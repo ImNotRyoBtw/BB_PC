@@ -194,6 +194,7 @@ namespace BBPC.UnityRuntime
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)container);
             RefreshPreview(roles, equipped);
             if (sortButton != null) { var t = sortButton.Find("Text"); if (t != null && t.TryGetComponent<Text>(out var st)) st.text = RecoveredLocalization.Text(SortKeys[sortMode], SortFallback[sortMode]); }
+            { var raw = frontend.Account.ServerRoles; int rawBf = raw?.bfs?.Length ?? -1, rawGf = raw?.gfs?.Length ?? -1, rawRv = raw?.revives?.Length ?? -1; Debug.Log("[BBPC.Skins] role/own recibido: bfs=" + rawBf + " gfs=" + rawGf + " revives=" + rawRv + " verificado=" + Services.OwnRolesVerified); }
             Say(roles.Count == 0 ? (Services.OwnRolesVerified ? "No hay personajes en esta lista." : "Skins sin datos. " + Services.Status) : roles.Count + " personajes · en uso: " + (equipped ?? "—"));
         }
 

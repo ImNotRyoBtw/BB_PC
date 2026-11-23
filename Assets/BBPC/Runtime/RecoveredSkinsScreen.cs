@@ -255,7 +255,7 @@ namespace BBPC.UnityRuntime
                 {
                     var canvas = previewHost.GetComponentInParent<Canvas>(); var root = (canvas != null ? canvas.rootCanvas.transform : page.Root.transform) as RectTransform;
                     var size = root != null ? root.rect.size : new Vector2(1080, 1920);
-                    animated = skinPreview.Show("bf-default", RecoveredSkinPreview.DefaultBfBundle, "BF_Default", new Vector2(size.x * .20f, size.y * .12f));
+                    animated = skinPreview.Show("bf-default", RecoveredSkinPreview.DefaultBfBundle, "BF_Default", new Vector2(size.x * .20f, size.y * .12f), new Vector2(0, -size.y * .055f)); // reference video: character centre at ~28% of the viewport height
                     if (animated) Debug.Log("[BBPC.Skins] preview animado BF_Default objetivo=" + (size.x * .20f).ToString("0") + "x" + (size.y * .12f).ToString("0") + " lienzo=" + size.x.ToString("0") + "x" + size.y.ToString("0"));
                 }
                 if (!animated) skinPreview.Hide();

@@ -34,8 +34,9 @@ namespace BBPC.UnityRuntime
         }
 
         // target = size in canvas units the character must occupy (original: ~20% width x ~12% height of the viewport).
-        public bool Show(string key, string bundle, string prefabName, Vector2 target)
+        public bool Show(string key, string bundle, string prefabName, Vector2 target, Vector2 offset = default)
         {
+            image.rectTransform.anchoredPosition = offset;
             if (actor != null && shown == key) { image.enabled = true; return true; }
             Hide();
             var prefab = Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(bundle, prefabName));

@@ -182,7 +182,9 @@ namespace BBPC.UnityRuntime
             if (string.IsNullOrEmpty(equipped)) equipped = all.Find(e => e.Default)?.Role.rid;
             if (string.IsNullOrEmpty(previewRid) || roles.Find(r => r.Role.rid == previewRid) == null) previewRid = roles.Find(r => r.Role.rid == equipped)?.Role.rid ?? (roles.Count > 0 ? roles[0].Role.rid : null);
             var scene = Array.Find(cells.scenes, s => s.name == "TripleCell");
-            for (int start = 0; start < roles.Count; start += 3)
+            // CustomBfPanel.GetNumberOfCells 0x28BA908: ceil(count / 3) rows; the GF list gets one more row when count % 3 == 0 (room for the "Get More" cell).
+            int rows = (roles.Count + 2) / 3 + (flag == RecoveredProfileFlag.GF && roles.Count % 3 == 0 ? 1 : 0);
+            for (int start = 0; start < rows * 3; start += 3)
             {
                 var tree = RecoveredUiBuilder.Build(cells, scene, container, frontend.PortraitCamera);
                 RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, "TripleCell", container);
@@ -190,7 +192,14 @@ namespace BBPC.UnityRuntime
                 foreach (var pair in tree.Objects)
                 {
                     if (pair.Value.TryGetComponent<Button>(out var b)) b.interactable = false;
-                    if (pair.Value.name == "MoreGfButton") pair.Value.SetActive(false);
+                    // TripletCellView.Refresh 0x28BAB60: the GF list shows getMoreIcon (silhouette default_gf + "get_more_to_shop") when the last slot
+                    // of the row is past the end of the list (the loop touches it once per slot, so the last slot decides).
+                    if (pair.Value.name == "MoreGfButton")
+                    {
+                        bool show = flag == RecoveredProfileFlag.GF && start + 2 >= roles.Count;
+                        pair.Value.SetActive(show);
+                        if (show && pair.Value.TryGetComponent<Button>(out var more)) { more.interactable = true; more.transition = Selectable.Transition.None; more.onClick.RemoveAllListeners(); more.onClick.AddListener(() => frontend.Navigation.Select(MainPage.Shop)); }
+                    }
                 }
                 for (int slot = 0; slot < 3; slot++)
                 {

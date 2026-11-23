@@ -12,7 +12,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredSkinPreview : MonoBehaviour
     {
         public const string DefaultBfBundle = "62dffd442afaf1dcf4e9e36bd08ad057"; // Dunk bundle, BF_Default prefab
-        private const float Pad = 1.3f, IdlePeriod = .5f;
+        private const float Pad = 1.3f, IdlePeriod = .5f, Fill = 1.15f;
         private static readonly string[] Poses = { "left_success", "down_success", "up_success", "right_success" };
         private RawImage image; private GameObject world, actor; private Camera cam; private RenderTexture rt; private Animator animator;
         private AudioSource source; private AudioClip[] clips = new AudioClip[0];
@@ -59,7 +59,8 @@ namespace BBPC.UnityRuntime
             rt = new RenderTexture(Mathf.Max(64, Mathf.RoundToInt(512 * aspect)), 512, 16, RenderTextureFormat.ARGB32) { name = "BBPC skin preview" }; rt.Create();
             cam.targetTexture = rt;
             // Canvas units per world unit so the sprite bounds fit the target box; the texture shows 'cam.orthographicSize' around them.
-            float scale = Mathf.Min(target.y / Mathf.Max(.01f, b.size.y), target.x / Mathf.Max(.01f, b.size.x));
+            // Sprite bounds include transparent margins; Fill compensates so the visible character measures ~20% x 12% like the original.
+            float scale = Fill * Mathf.Min(target.y / Mathf.Max(.01f, b.size.y), target.x / Mathf.Max(.01f, b.size.x));
             image.texture = rt; image.rectTransform.sizeDelta = new Vector2(2 * cam.orthographicSize * aspect, 2 * cam.orthographicSize) * scale;
             image.enabled = true;
             clips = Resources.LoadAll<AudioClip>("RecoveredSkins606/BfClick");

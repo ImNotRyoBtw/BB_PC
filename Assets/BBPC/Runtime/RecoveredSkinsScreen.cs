@@ -22,6 +22,7 @@ namespace BBPC.UnityRuntime
         private static readonly string[] SortFallback = { "Default", "By Rarity", "By Time", "All" };
         private RawImage preview;
         private RecoveredSkinPreview skinPreview;
+        private Transform getMoreButton;
         private RecoveredCoverCache covers;
         private Text statusLabel;
         private bool open, busy;
@@ -57,6 +58,8 @@ namespace BBPC.UnityRuntime
             skinPreview = RecoveredSkinPreview.Create(previewHost);
             if (previewHost.TryGetComponent<Button>(out var clickBf)) { clickBf.interactable = true; clickBf.transition = Selectable.Transition.None; clickBf.onClick.RemoveAllListeners(); clickBf.onClick.AddListener(() => { if (flag == RecoveredProfileFlag.BF && skinPreview.Active) skinPreview.Tap(); }); }
             else Debug.LogWarning("[BBPC.Skins] BfImageButton sin Button: el toque al personaje no está disponible.");
+            getMoreButton = panel.transform.Find("MainPanel/GetMoreButton");
+            if (getMoreButton != null && getMoreButton.TryGetComponent<Button>(out var gmb)) { gmb.interactable = true; gmb.onClick.RemoveAllListeners(); gmb.onClick.AddListener(() => frontend.Navigation.Select(MainPage.Shop)); }
             sortButton = panel.transform.Find("MainPanel/ShowBF/SortButton");
             pinButton = panel.transform.Find("MainPanel/ShowBF/StateSetButtons/TopButton");
             hideButton = panel.transform.Find("MainPanel/ShowBF/StateSetButtons/HideButton");
@@ -201,6 +204,8 @@ namespace BBPC.UnityRuntime
             if (sortButton != null) { var t = sortButton.Find("Text"); if (t != null && t.TryGetComponent<Text>(out var st)) st.text = RecoveredLocalization.Text(SortKeys[sortMode], SortFallback[sortMode]); }
             { var raw = frontend.Account.ServerRoles; int rawBf = raw?.bfs?.Length ?? -1, rawGf = raw?.gfs?.Length ?? -1, rawRv = raw?.revives?.Length ?? -1; Debug.Log("[BBPC.Skins] role/own recibido: bfs=" + rawBf + " gfs=" + rawGf + " revives=" + rawRv + " verificado=" + Services.OwnRolesVerified); }
             Say(roles.Count == 0 ? (Services.OwnRolesVerified ? "No hay personajes en esta lista." : "Skins sin datos. " + Services.Status) : roles.Count + " personajes · en uso: " + (equipped ?? "—"));
+            // The original page has no status line; keep it only for problems (the log line above still records the counts).
+            if (roles.Count > 0 && statusLabel != null) statusLabel.text = "";
         }
 
         private void BindCell(Transform cell, Entry entry, string equipped)
@@ -278,6 +283,10 @@ namespace BBPC.UnityRuntime
             }
             // PIN / HIDE toggle state 1 / 2 <-> 0 through role/action. The default role has no arrange entry, so it is not offered.
             bool arrangeable = entry != null && owned && !entry.Default;
+            // StateSetButtons.Refresh(null model) hides the PIN/HIDE group (CustomBfPanel.RefreshSetButton / StateSetButtons 0x28B731C).
+            if (pinButton != null && pinButton.parent != null) pinButton.parent.gameObject.SetActive(arrangeable);
+            // CustomBfPanel.RefreshAnimationList 0x28B8A78: GetMoreButton is active when the list has < 2 roles, never in the GF tab.
+            if (getMoreButton != null) getMoreButton.gameObject.SetActive(roles.Count < 2 && flag != RecoveredProfileFlag.GF);
             BindArrange(pinButton, arrangeable, entry, 1, "PIN", "PINNED");
             BindArrange(hideButton, arrangeable, entry, 2, "HIDE", "HIDDEN");
         }

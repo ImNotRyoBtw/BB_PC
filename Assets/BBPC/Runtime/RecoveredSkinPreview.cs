@@ -16,7 +16,8 @@ namespace BBPC.UnityRuntime
         private static readonly string[] Poses = { "left_success", "down_success", "up_success", "right_success" };
         private RawImage image; private GameObject world, actor; private Camera cam; private RenderTexture rt; private Animator animator;
         private AudioSource source; private AudioClip[] clips = new AudioClip[0];
-        private float timer; private bool startIdle; private int idleHash; private string shown;
+        private float timer; private bool startIdle; private int idleHash, leftHash, rightHash; private string shown;
+        private bool girl, isLeft, hasIdle, hasLeft, hasRight;
         private static bool warnedClips;
 
         public bool Active => actor != null;
@@ -34,7 +35,7 @@ namespace BBPC.UnityRuntime
         }
 
         // target = size in canvas units the character must occupy (original: ~20% width x ~12% height of the viewport).
-        public bool Show(string key, string bundle, string prefabName, Vector2 target, Vector2 offset = default)
+        public bool Show(string key, string bundle, string prefabName, Vector2 target, Vector2 offset = default, bool girlRole = false)
         {
             image.rectTransform.anchoredPosition = offset;
             if (actor != null && shown == key) { image.enabled = true; return true; }
@@ -50,6 +51,10 @@ namespace BBPC.UnityRuntime
             if (animator == null || !any) { Hide(); return false; }
             idleHash = Animator.StringToHash("Base Layer.idle");
             if (!animator.HasState(0, idleHash)) idleHash = 0;
+            // GirlAnimator.Start 0x2855B24: hasIdle / hasLeft / hasRight come from the controller (here: its states).
+            girl = girlRole; isLeft = false; hasIdle = idleHash != 0;
+            leftHash = Animator.StringToHash("Base Layer.IdleLeft"); rightHash = Animator.StringToHash("Base Layer.IdleRight");
+            hasLeft = animator.HasState(0, leftHash); hasRight = animator.HasState(0, rightHash);
             animator.Update(0);
             var camGo = new GameObject("camera", typeof(Camera)); camGo.transform.SetParent(world.transform, false);
             cam = camGo.GetComponent<Camera>(); cam.enabled = false; cam.orthographic = true; cam.clearFlags = CameraClearFlags.SolidColor;
@@ -64,8 +69,9 @@ namespace BBPC.UnityRuntime
             float scale = Fill * Mathf.Min(target.y / Mathf.Max(.01f, b.size.y), target.x / Mathf.Max(.01f, b.size.x));
             image.texture = rt; image.rectTransform.sizeDelta = new Vector2(2 * cam.orthographicSize * aspect, 2 * cam.orthographicSize) * scale;
             image.enabled = true;
-            clips = Resources.LoadAll<AudioClip>("RecoveredSkins606/BfClick");
-            if (clips.Length == 0 && !warnedClips) { warnedClips = true; Debug.LogWarning("[BBPC.Skins] Faltan los AudioClip bfClickSound (GameUIConfig); el toque no suena. Exportar a Resources/RecoveredSkins606/BfClick."); }
+            string folder = girl ? "GfClick" : "BfClick";
+            clips = Resources.LoadAll<AudioClip>("RecoveredSkins606/" + folder);
+            if (clips.Length == 0 && !warnedClips) { warnedClips = true; Debug.LogWarning("[BBPC.Skins] Faltan los AudioClip de GameUIConfig (" + folder + "); el toque no suena. Exportar a Resources/RecoveredSkins606/" + folder + "."); }
             shown = key; timer = 0; startIdle = false; LastPose = null;
             cam.Render();
             return true;
@@ -84,10 +90,30 @@ namespace BBPC.UnityRuntime
         public void Tap()
         {
             if (animator == null) return;
-            int index = Random.Range(0, 4); LastPose = Poses[index];
-            int hash = Animator.StringToHash("Base Layer." + Poses[index]);
-            if (animator.HasState(0, hash)) animator.Play(hash, 0, 0);
+            if (girl)
+            {
+                // GF branch: GirlAnimator.useMove = false, PlayIdleIfNeed, then a random gfAudios clip.
+                GirlIdleIfNeed(); LastPose = isLeft ? "IdleLeft" : "IdleRight";
+            }
+            else
+            {
+                int index = Random.Range(0, 4); LastPose = Poses[index];
+                int hash = Animator.StringToHash("Base Layer." + Poses[index]);
+                if (animator.HasState(0, hash)) animator.Play(hash, 0, 0);
+            }
             if (clips.Length > 0) source.PlayOneShot(clips[Random.Range(0, clips.Length)]);
+        }
+
+        // GirlAnimator.PlayIdleIfNeed 0x2855D64 (useMove = false): with an Idle state it waits for the clip to end, otherwise it always plays.
+        private void GirlIdleIfNeed()
+        {
+            if (hasIdle && animator.GetCurrentAnimatorStateInfo(0).normalizedTime < 1f) return;
+            // GirlAnimator.PlayIdle 0x2855E40: alternates IdleLeft / IdleRight; isLeft starts false, so the first one is IdleRight.
+            if (hasIdle) { animator.Play(idleHash, 0, 0); return; }
+            if (isLeft && hasLeft) animator.Play(leftHash, 0, 0);
+            else if (hasRight) animator.Play(rightHash, 0, 0);
+            else return;
+            isLeft = !isLeft;
         }
 
         private void Update()
@@ -96,8 +122,12 @@ namespace BBPC.UnityRuntime
             timer += Time.deltaTime;
             if (timer >= IdlePeriod)
             {
-                var info = animator.GetCurrentAnimatorStateInfo(0);
-                if ((!startIdle || !info.loop) && info.normalizedTime >= 1f && idleHash != 0) { animator.Play(idleHash, 0, 0); startIdle = true; }
+                if (girl) GirlIdleIfNeed();
+                else
+                {
+                    var info = animator.GetCurrentAnimatorStateInfo(0);
+                    if ((!startIdle || !info.loop) && info.normalizedTime >= 1f && idleHash != 0) { animator.Play(idleHash, 0, 0); startIdle = true; }
+                }
                 timer -= IdlePeriod;
             }
             cam.Render();

@@ -56,7 +56,7 @@ namespace BBPC.UnityRuntime
             preview = previewGo.GetComponent<RawImage>(); preview.enabled = false; preview.raycastTarget = false;
             // Animated preview (CharacterPresenter) + tap on the character (CustomBfPanel clickBf).
             skinPreview = RecoveredSkinPreview.Create(previewHost);
-            if (previewHost.TryGetComponent<Button>(out var clickBf)) { clickBf.interactable = true; clickBf.transition = Selectable.Transition.None; clickBf.onClick.RemoveAllListeners(); clickBf.onClick.AddListener(() => { if (flag == RecoveredProfileFlag.BF && skinPreview.Active) skinPreview.Tap(); }); }
+            if (previewHost.TryGetComponent<Button>(out var clickBf)) { clickBf.interactable = true; clickBf.transition = Selectable.Transition.None; clickBf.onClick.RemoveAllListeners(); clickBf.onClick.AddListener(() => { if ((flag == RecoveredProfileFlag.BF || flag == RecoveredProfileFlag.GF) && skinPreview.Active) skinPreview.Tap(); }); }
             else Debug.LogWarning("[BBPC.Skins] BfImageButton sin Button: el toque al personaje no está disponible.");
             getMoreButton = panel.transform.Find("MainPanel/GetMoreButton");
             if (getMoreButton != null && getMoreButton.TryGetComponent<Button>(out var gmb)) { gmb.interactable = true; gmb.onClick.RemoveAllListeners(); gmb.onClick.AddListener(() => frontend.Navigation.Select(MainPage.Shop)); }
@@ -251,12 +251,16 @@ namespace BBPC.UnityRuntime
             bool animated = false;
             if (skinPreview != null)
             {
-                if (entry != null && entry.Default && flag == RecoveredProfileFlag.BF)
+                bool bf = flag == RecoveredProfileFlag.BF, gf = flag == RecoveredProfileFlag.GF;
+                if (entry != null && entry.Default && (bf || gf))
                 {
                     var canvas = previewHost.GetComponentInParent<Canvas>(); var root = (canvas != null ? canvas.rootCanvas.transform : page.Root.transform) as RectTransform;
                     var size = root != null ? root.rect.size : new Vector2(1080, 1920);
-                    animated = skinPreview.Show("bf-default", RecoveredSkinPreview.DefaultBfBundle, "BF_Default", new Vector2(size.x * .20f, size.y * .12f), new Vector2(0, -size.y * .055f)); // reference video: character centre at ~28% of the viewport height
-                    if (animated) Debug.Log("[BBPC.Skins] preview animado BF_Default objetivo=" + (size.x * .20f).ToString("0") + "x" + (size.y * .12f).ToString("0") + " lienzo=" + size.x.ToString("0") + "x" + size.y.ToString("0"));
+                    // Reference video: BF ~20% x 12% with its centre at ~28% of the viewport height; GF ~20% x 15%, centre at ~26%.
+                    animated = bf
+                        ? skinPreview.Show("bf-default", RecoveredSkinPreview.DefaultBfBundle, "BF_Default", new Vector2(size.x * .20f, size.y * .12f), new Vector2(0, -size.y * .055f))
+                        : skinPreview.Show("gf-default", RecoveredSkinPreview.DefaultBfBundle, "GF_Default", new Vector2(size.x * .20f, size.y * .15f), new Vector2(0, -size.y * .031f), true);
+                    if (animated) Debug.Log("[BBPC.Skins] preview animado " + (bf ? "BF_Default" : "GF_Default") + " lienzo=" + size.x.ToString("0") + "x" + size.y.ToString("0"));
                 }
                 if (!animated) skinPreview.Hide();
             }

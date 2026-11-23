@@ -73,6 +73,9 @@ namespace BBPC.UnityRuntime
                         case "scroll": step = Scroll(F(s[1])); break;
                         case "shot": step = Shot(s.Length > 1 ? s[1] : "shot" + n); break;
                         case "ref": refW = F(s[1]); refH = F(s[2]); break;
+                        // `window W H`: resize the player window (the portrait UI letterboxes itself). The MCP resizes every capture to 854x480,
+                        // so a 1280x720 window keeps the true proportions in the returned image; a portrait window is squashed by it.
+                        case "window": step = Resize((int)F(s[1]), (int)F(s[2])); break;
                         case "unsafe": allowRisky = s.Length > 1 && s[1].ToLowerInvariant() == "on"; Log("unsafe=" + allowRisky); break;
                         case "key": case "type": Log(n + " '" + cmd + "' ignorado (sin inyección de teclado)"); break;
                         default: Log(n + " comando desconocido '" + cmd + "'"); break;
@@ -93,6 +96,12 @@ namespace BBPC.UnityRuntime
         }
 
         private IEnumerator Wait(float seconds) { yield return new WaitForSecondsRealtime(seconds); }
+
+        private IEnumerator Resize(int w, int h)
+        {
+            Screen.SetResolution(w, h, FullScreenMode.Windowed); yield return null; yield return null; yield return new WaitForSecondsRealtime(.5f);
+            Log("window " + Screen.width + "x" + Screen.height);
+        }
 
         private IEnumerator Shot(string label)
         {

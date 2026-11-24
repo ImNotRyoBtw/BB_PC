@@ -74,7 +74,7 @@ namespace BBPC.EditorTools
                 var clip=new AnimationClip{name=c.name,frameRate=c.rate,wrapMode=c.loop?WrapMode.Loop:WrapMode.ClampForever};
                 if(c.keys.Length>0)
                 {
-                    var frames=c.keys.Select(k=>new ObjectReferenceKeyframe{time=k.time,value=sprites[k.sprite]}).ToList();
+                    var frames=c.keys.Select(k=>new ObjectReferenceKeyframe{time=k.time,value=string.IsNullOrEmpty(k.sprite)?null:sprites[k.sprite]}).ToList();
                     if(frames[frames.Count-1].time<c.duration)frames.Add(new ObjectReferenceKeyframe{time=c.duration,value=frames[frames.Count-1].value});
                     AnimationUtility.SetObjectReferenceCurve(clip,EditorCurveBinding.PPtrCurve("",typeof(SpriteRenderer),"m_Sprite"),frames.ToArray());
                 }
@@ -93,7 +93,7 @@ namespace BBPC.EditorTools
                 // Replace only these generated controllers; source evidence and user-authored assets stay untouched.
                 if(File.Exists(path))AssetDatabase.DeleteAsset(path);
                 var controller=AnimatorController.CreateAnimatorControllerAtPath(path);var machine=controller.layers[0].stateMachine;
-                foreach(var s in c.states){var state=machine.AddState(s.name);state.motion=clips[s.clip];state.speed=s.speed;state.mirror=s.mirror;state.writeDefaultValues=true;if(s.name=="idle")machine.defaultState=state;}
+                foreach(var s in c.states){var state=machine.AddState(s.name);state.motion=string.IsNullOrEmpty(s.clip)?null:clips[s.clip];state.speed=s.speed;state.mirror=s.mirror;state.writeDefaultValues=true;if(s.name=="idle")machine.defaultState=state;}
                 controllers.Add(c.id,controller);
             }
             var material=new Material(Shader.Find("Sprites/Default")){name="Recovered original Sprites-Default"};Save(material,folder+"/Sprites-Default.mat");material=AssetDatabase.LoadAssetAtPath<Material>(folder+"/Sprites-Default.mat");
@@ -120,7 +120,7 @@ namespace BBPC.EditorTools
         private static GameObject Node(RecoveredRoleNode n,Dictionary<string,Sprite> sprites,Dictionary<string,AnimatorController> controllers,Material material)
         {
             var go=new GameObject(n.name);go.transform.localPosition=new Vector3(n.position[0],n.position[1],n.position[2]);go.transform.localRotation=new Quaternion(n.rotation[0],n.rotation[1],n.rotation[2],n.rotation[3]);go.transform.localScale=new Vector3(n.scale[0],n.scale[1],n.scale[2]);
-            if(n.hasRenderer){var r=n.renderer;var sr=go.AddComponent<SpriteRenderer>();sr.sprite=sprites[r.sprite];sr.color=new Color(r.color[0],r.color[1],r.color[2],r.color[3]);sr.flipX=r.flipX;sr.flipY=r.flipY;sr.enabled=r.enabled;sr.sortingLayerID=r.sortingLayer;sr.sortingOrder=r.sortingOrder;sr.sharedMaterial=material;}
+            if(n.hasRenderer){var r=n.renderer;var sr=go.AddComponent<SpriteRenderer>();if(!string.IsNullOrEmpty(r.sprite))sr.sprite=sprites[r.sprite];sr.color=new Color(r.color[0],r.color[1],r.color[2],r.color[3]);sr.flipX=r.flipX;sr.flipY=r.flipY;sr.enabled=r.enabled;sr.sortingLayerID=r.sortingLayer;sr.sortingOrder=r.sortingOrder;sr.sharedMaterial=material;}
             if(!string.IsNullOrEmpty(n.controller)){var animator=go.AddComponent<Animator>();animator.runtimeAnimatorController=controllers[n.controller];animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;animator.speed=0;}
             foreach(var child in n.children){var g=Node(child,sprites,controllers,material);g.transform.SetParent(go.transform,false);}go.SetActive(n.active);return go;
         }

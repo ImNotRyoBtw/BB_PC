@@ -79,6 +79,7 @@ namespace BBPC.UnityRuntime
                         case "inspect": step = Inspect(s[1], s.Length > 2 ? (int)F(s[2]) : 12); break;
                         case "clip": step = Clip(s); break;
                         case "ref": refW = F(s[1]); refH = F(s[2]); break;
+                        case "window": step = Resize((int)F(s[1]), (int)F(s[2])); break;
                         case "unsafe": allowRisky = s.Length > 1 && s[1].ToLowerInvariant() == "on"; Log("unsafe=" + allowRisky); break;
                         case "key": case "type": Log(n + " '" + cmd + "' ignorado (sin inyección de teclado)"); break;
                         default: Log(n + " comando desconocido '" + cmd + "'"); break;
@@ -99,6 +100,14 @@ namespace BBPC.UnityRuntime
         }
 
         private IEnumerator Wait(float seconds) { yield return new WaitForSecondsRealtime(seconds); }
+
+        // window W H: windowed resize (the game forces a portrait 414x896 window; captures are 854x480 so a 16:9 window avoids distortion).
+        private IEnumerator Resize(int w, int h)
+        {
+            Screen.SetResolution(Mathf.Max(320, w), Mathf.Max(240, h), FullScreenMode.Windowed);
+            yield return null; yield return null; yield return new WaitForSecondsRealtime(.5f);
+            Log("window " + Screen.width + "x" + Screen.height);
+        }
 
         private IEnumerator Shot(string label)
         {

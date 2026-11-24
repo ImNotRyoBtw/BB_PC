@@ -94,7 +94,27 @@ namespace BBPC.UnityRuntime
             if(string.IsNullOrEmpty(md5))return false;
             return File.Exists(Path.Combine(RecoveredStorage.Root,"BBPC.Content606/transport",md5.ToLowerInvariant()));
         }
+        // Diagnostic wrapper: one log file per preparation (RecoveredSongLog). Begin at start, Phase from the phase callback,
+        // End on ready / failed / cancelled (the inner coroutine ends without either callback) / exception.
         public static IEnumerator Prepare(SongItem item,Action<PreparedTutorial> ready,Action<string> failed,Action<float> progress,Func<bool> cancelled,bool allowNetwork=true,Action<string> phase=null)
+        {
+            RecoveredSongLog.Begin(item?.stage?.Key);
+            bool done=false;
+            Action<PreparedTutorial> onReady=p=>{if(!done){done=true;RecoveredSongLog.End(true,null);}ready(p);};
+            Action<string> onFailed=e=>{if(!done){done=true;RecoveredSongLog.End(false,e);}failed(e);};
+            Action<string> onPhase=p=>{RecoveredSongLog.Phase(p);phase?.Invoke(p);};
+            var inner=PrepareCore(item,onReady,onFailed,progress,cancelled,allowNetwork,onPhase);
+            while(true)
+            {
+                bool more;
+                try{more=inner.MoveNext();}
+                catch(Exception e){if(!done){done=true;RecoveredSongLog.End(false,e.GetType().Name+": "+e.Message);}throw;}
+                if(!more)break;
+                yield return inner.Current;
+            }
+            if(!done){done=true;RecoveredSongLog.End(false,"cancelado");}
+        }
+        private static IEnumerator PrepareCore(SongItem item,Action<PreparedTutorial> ready,Action<string> failed,Action<float> progress,Func<bool> cancelled,bool allowNetwork,Action<string> phase)
         {
             string blocker=PreparationBlocker(item);if(blocker!=""){failed(blocker);yield break;}
             if(RecoveredRoleAssets.ForStage(item.stage.sid,item.stage.aid)==null)

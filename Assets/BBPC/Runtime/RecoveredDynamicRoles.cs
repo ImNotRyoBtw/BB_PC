@@ -104,7 +104,14 @@ namespace BBPC.UnityRuntime
                     }
                     var rect=asset.rect==null?new Rect(0,0,texture.width,texture.height):new Rect(asset.rect[0],asset.rect[1],asset.rect[2],asset.rect[3]);
                     var sprite=Sprite.Create(texture,rect,new Vector2(asset.pivot[0],asset.pivot[1]),asset.ppu,0,SpriteMeshType.FullRect);
-                    if(asset.vertices!=null)sprite.OverrideGeometry(asset.vertices.Select(v=>new Vector2(v[0],v[1])).ToArray(),asset.triangles);
+                    // The worker writes sprite mesh vertices in world units relative to the pivot (Sprite.vertices); OverrideGeometry wants Sprite Rect space
+                    // (pixels, origin = rect bottom-left). Passing them raw made Unity reject every polygon ("vertices outside of the Sprite rectangle").
+                    if(asset.vertices!=null){// sprite.rect (not the requested rect): Sprite.Create clips rects that leave the texture, and the pivot is relative to the clipped rect.
+                    var real=sprite.rect;var pivotPixels=new Vector2(asset.pivot[0]*real.width,asset.pivot[1]*real.height);var points=asset.vertices.Select(v=>new Vector2(v[0]*asset.ppu+pivotPixels.x,v[1]*asset.ppu+pivotPixels.y)).ToArray();
+                    // Rounding at the rect border is tolerated (snapped); anything further than 1 px is reported with the sprite id.
+                    float overshoot=0;for(int p=0;p<points.Length;p++){var q=new Vector2(Mathf.Clamp(points[p].x,0,real.width),Mathf.Clamp(points[p].y,0,real.height));overshoot=Mathf.Max(overshoot,Vector2.Distance(q,points[p]));points[p]=q;}
+                    if(overshoot>1f)UnityEngine.Debug.LogWarning("[BBPC.Geometry] "+asset.id+": mesh vertices exceed the sprite rect by "+overshoot.ToString("0.0")+" px (rect "+real.width+"x"+real.height+" requested "+rect.width+"x"+rect.height+", pivot "+asset.pivot[0]+","+asset.pivot[1]+")");
+                    sprite.OverrideGeometry(points,asset.triangles);}
                     sprite.name=asset.id;pack.sprites.Add(asset.id,sprite);
                 }
                 catch(Exception e){errorText=e.GetType().Name+": "+e.Message;}

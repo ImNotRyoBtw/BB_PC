@@ -1,4 +1,5 @@
 using UnityEditor;
+using UnityEngine;
 
 namespace BBPC.Editor
 {
@@ -6,6 +7,8 @@ namespace BBPC.Editor
     // no NPOT rescale and uncompressed, as the Image sprite-swap animation expects the original pixels.
     public sealed class ReviveSpriteImporter : AssetPostprocessor
     {
+        public override uint GetVersion() => 1;
+
         private void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith("Assets/BBPC/Resources/RecoveredSkins606/Revive/") || !assetPath.EndsWith(".png")) return;
@@ -17,7 +20,7 @@ namespace BBPC.Editor
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.alphaIsTransparency = true;
-            importer.filterMode = UnityEngine.FilterMode.Bilinear;
+            importer.filterMode = FilterMode.Bilinear;
             var settings = new TextureImporterSettings(); importer.ReadTextureSettings(settings);
             settings.spriteMeshType = SpriteMeshType.FullRect; settings.spriteAlignment = (int)SpriteAlignment.Center;
             importer.SetTextureSettings(settings);

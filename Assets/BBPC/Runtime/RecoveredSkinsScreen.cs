@@ -22,6 +22,7 @@ namespace BBPC.UnityRuntime
         private static readonly string[] SortFallback = { "Default", "By Rarity", "By Time", "All" };
         private RawImage preview;
         private RecoveredSkinPreview skinPreview;
+        private RecoveredRevivePreview revivePreview;
         private Transform getMoreButton;
         private RecoveredCoverCache covers;
         private Text statusLabel;
@@ -50,13 +51,15 @@ namespace BBPC.UnityRuntime
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             covers = frontend.GetComponent<RecoveredCoverCache>() ?? frontend.gameObject.AddComponent<RecoveredCoverCache>();
             var death = previewHost.Find("BfDeath"); if (death != null) death.gameObject.SetActive(false);
+            // BfDeath (512x512, scale .7) hosts the bf_death prefab of the Revive role (CDN android_0609_death_eliteoctoling for the default one).
+            revivePreview = RecoveredRevivePreview.Create(death != null ? death : previewHost);
             var previewGo = new GameObject("BBPCPreview", typeof(RectTransform), typeof(RawImage));
             previewGo.transform.SetParent(previewHost, false); previewGo.transform.SetAsFirstSibling();
             var pr = (RectTransform)previewGo.transform; pr.anchorMin = pr.anchorMax = new Vector2(.5f, .5f); pr.sizeDelta = new Vector2(210, 210); pr.anchoredPosition = Vector2.zero;
             preview = previewGo.GetComponent<RawImage>(); preview.enabled = false; preview.raycastTarget = false;
             // Animated preview (CharacterPresenter) + tap on the character (CustomBfPanel clickBf).
             skinPreview = RecoveredSkinPreview.Create(previewHost);
-            if (previewHost.TryGetComponent<Button>(out var clickBf)) { clickBf.interactable = true; clickBf.transition = Selectable.Transition.None; clickBf.onClick.RemoveAllListeners(); clickBf.onClick.AddListener(() => { if ((flag == RecoveredProfileFlag.BF || flag == RecoveredProfileFlag.GF) && skinPreview.Active) skinPreview.Tap(); }); }
+            if (previewHost.TryGetComponent<Button>(out var clickBf)) { clickBf.interactable = true; clickBf.transition = Selectable.Transition.None; clickBf.onClick.RemoveAllListeners(); clickBf.onClick.AddListener(() => { if ((flag == RecoveredProfileFlag.BF || flag == RecoveredProfileFlag.GF) && skinPreview.Active) skinPreview.Tap(); else if (flag == RecoveredProfileFlag.Revive && revivePreview.Active) revivePreview.Tap(); }); }
             else Debug.LogWarning("[BBPC.Skins] BfImageButton sin Button: el toque al personaje no está disponible.");
             getMoreButton = panel.transform.Find("MainPanel/GetMoreButton");
             if (getMoreButton != null && getMoreButton.TryGetComponent<Button>(out var gmb)) { gmb.interactable = true; gmb.onClick.RemoveAllListeners(); gmb.onClick.AddListener(() => frontend.Navigation.Select(MainPage.Shop)); }
@@ -272,6 +275,12 @@ namespace BBPC.UnityRuntime
                     if (animated) Debug.Log("[BBPC.Skins] preview animado " + (bf ? "BF_Default" : "GF_Default") + " lienzo=" + size.x.ToString("0") + "x" + size.y.ToString("0"));
                 }
                 if (!animated) skinPreview.Hide();
+            }
+            if (revivePreview != null)
+            {
+                bool revive = flag == RecoveredProfileFlag.Revive && entry != null && entry.Default && revivePreview.Show();
+                if (!revive) { revivePreview.Hide(); var d = previewHost.Find("BfDeath"); if (d != null) d.gameObject.SetActive(false); }
+                animated |= revive;
             }
             if (preview != null)
             {

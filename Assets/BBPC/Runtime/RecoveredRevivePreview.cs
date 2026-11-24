@@ -52,13 +52,12 @@ namespace BBPC.UnityRuntime
                 foreach (var key in clip.keys)
                 {
                     if (sprites.ContainsKey(key.sprite)) continue;
-                    var bytes = Resources.Load<TextAsset>(Folder + key.sprite);
-                    if (bytes == null) { Debug.LogWarning("[BBPC.Skins] Falta el sprite " + key.sprite + " del Revive."); return false; }
-                    var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = key.sprite };
-                    if (!tex.LoadImage(bytes.bytes, false)) { Destroy(tex); return false; }
-                    sprites[key.sprite] = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), 100f);
+                    // Exported from the bundle by unity_export_bundle; ReviveSpriteImporter imports them as uncompressed Sprites.
+                    var sprite = Resources.Load<Sprite>(Folder + "Sprite/" + key.sprite);
+                    if (sprite == null) { Debug.LogWarning("[BBPC.Skins] Falta el sprite " + key.sprite + " del Revive."); return false; }
+                    sprites[key.sprite] = sprite;
                 }
-            sound = Resources.Load<AudioClip>(Folder + pack.audio);
+            sound = Resources.Load<AudioClip>(Folder + "AudioClip/" + pack.audio);
             var rt = image.rectTransform; rt.anchorMin = rt.anchorMax = new Vector2(.5f, .5f); rt.pivot = new Vector2(.5f, .5f);
             rt.sizeDelta = new Vector2(pack.rect.w, pack.rect.h); rt.anchoredPosition = new Vector2(pack.rect.x, pack.rect.y);
             loaded = true; failed = false;
@@ -107,6 +106,5 @@ namespace BBPC.UnityRuntime
             if (soundAt >= 0 && Time.unscaledTime >= soundAt) { soundAt = -1f; if (sound != null) { source.Stop(); source.PlayOneShot(sound); } }
         }
 
-        private void OnDestroy() { foreach (var s in sprites.Values) { if (s != null) { Destroy(s.texture); Destroy(s); } } sprites.Clear(); }
     }
 }

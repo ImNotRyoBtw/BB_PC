@@ -6,6 +6,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace BBPC.UnityRuntime
 {
@@ -14,6 +15,9 @@ namespace BBPC.UnityRuntime
     // screenshots are read from the game's own back buffer. Nothing depends on window focus, on other windows
     // being on top, or on the real mouse/keyboard, so it also works while the user keeps using the PC.
     // Script syntax (same as the MCP): wait S | click X Y [right] | move X Y | drag X1 Y1 X2 Y2 | scroll N | shot LABEL
+    //   inspect REGEX [max]                       -> logs matching active objects: path, rect (ref coords), animator clip, sprite, text
+    //   clip LABEL SECONDS FPS [target=REGEX] [pad=PX] [max=N]  -> frames to <folder>/<LABEL>/fNNN.png; with target= each frame is cropped
+    //       to that object's screen rect (follows it). Spaces are not allowed inside REGEX: use "." instead.
     // Coordinates are window pixels of a 1280x720 reference (origin top-left); `ref W H` changes the reference.
     // key / type are ignored (legacy Input cannot be injected); the game has no Enter handler in the menus.
     // Output: <folder>/status.txt (RUNNING | DONE | ERROR: ..), <folder>/driver.log, <folder>/<label>.png
@@ -72,10 +76,9 @@ namespace BBPC.UnityRuntime
                         case "drag": step = Drag(ToScreen(F(s[1]), F(s[2])), ToScreen(F(s[3]), F(s[4]))); break;
                         case "scroll": step = Scroll(F(s[1])); break;
                         case "shot": step = Shot(s.Length > 1 ? s[1] : "shot" + n); break;
+                        case "inspect": step = Inspect(s[1], s.Length > 2 ? (int)F(s[2]) : 12); break;
+                        case "clip": step = Clip(s); break;
                         case "ref": refW = F(s[1]); refH = F(s[2]); break;
-                        // `window W H`: resize the player window (the portrait UI letterboxes itself). The MCP resizes every capture to 854x480,
-                        // so a 1280x720 window keeps the true proportions in the returned image; a portrait window is squashed by it.
-                        case "window": step = Resize((int)F(s[1]), (int)F(s[2])); break;
                         case "unsafe": allowRisky = s.Length > 1 && s[1].ToLowerInvariant() == "on"; Log("unsafe=" + allowRisky); break;
                         case "key": case "type": Log(n + " '" + cmd + "' ignorado (sin inyección de teclado)"); break;
                         default: Log(n + " comando desconocido '" + cmd + "'"); break;
@@ -97,12 +100,6 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator Wait(float seconds) { yield return new WaitForSecondsRealtime(seconds); }
 
-        private IEnumerator Resize(int w, int h)
-        {
-            Screen.SetResolution(w, h, FullScreenMode.Windowed); yield return null; yield return null; yield return new WaitForSecondsRealtime(.5f);
-            Log("window " + Screen.width + "x" + Screen.height);
-        }
-
         private IEnumerator Shot(string label)
         {
             yield return new WaitForEndOfFrame();
@@ -111,6 +108,133 @@ namespace BBPC.UnityRuntime
             tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); tex.Apply();
             try { File.WriteAllBytes(Path.Combine(folder, Regex.Replace(label, "[^A-Za-z0-9_-]", "_") + ".png"), ImageConversion.EncodeToPNG(tex)); Log("shot " + label); }
             finally { Destroy(tex); }
+        }
+
+        // ---- object lookup / screen rects (Unity screen pixels, origin bottom-left) ----
+        private static List<Transform> Find(string pattern)
+        {
+            var rx = new Regex(pattern, RegexOptions.IgnoreCase); var list = new List<Transform>();
+            foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
+            {
+                if (!t.gameObject.scene.IsValid() || !t.gameObject.activeInHierarchy) continue;
+                if (rx.IsMatch(PathOf(t.gameObject))) list.Add(t);
+            }
+            list.Sort((a, b) => PathOf(a.gameObject).Length.CompareTo(PathOf(b.gameObject).Length));
+            return list;
+        }
+
+        private static Camera CameraFor(int layer)
+        {
+            foreach (var c in Camera.allCameras) if (c.enabled && (c.cullingMask & (1 << layer)) != 0) return c;
+            return Camera.main;
+        }
+
+        private static void Expand(ref Vector2 min, ref Vector2 max, Vector2 p)
+        {
+            min = Vector2.Min(min, p); max = Vector2.Max(max, p);
+        }
+
+        private static bool TryScreenRect(Transform t, out Rect r)
+        {
+            r = default(Rect); var min = new Vector2(float.MaxValue, float.MaxValue); var max = new Vector2(float.MinValue, float.MinValue); bool any = false;
+            var rt = t as RectTransform;
+            if (rt != null)
+            {
+                Camera cam = null; var canvas = t.GetComponentInParent<Canvas>();
+                if (canvas != null) { canvas = canvas.rootCanvas; if (canvas.renderMode != RenderMode.ScreenSpaceOverlay) cam = canvas.worldCamera != null ? canvas.worldCamera : Camera.main; }
+                var c = new Vector3[4]; rt.GetWorldCorners(c);
+                foreach (var w in c) { Expand(ref min, ref max, RectTransformUtility.WorldToScreenPoint(cam, w)); any = true; }
+            }
+            else
+            {
+                foreach (var rd in t.GetComponentsInChildren<Renderer>())
+                {
+                    var cam = CameraFor(rd.gameObject.layer); if (cam == null) continue;
+                    var b = rd.bounds;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                        Expand(ref min, ref max, cam.WorldToScreenPoint(corner)); any = true;
+                    }
+                }
+            }
+            if (!any || max.x <= min.x || max.y <= min.y) return false;
+            r = Rect.MinMaxRect(min.x, min.y, max.x, max.y); return true;
+        }
+
+        private string RefRect(Rect r)
+            => "(" + Mathf.RoundToInt(r.xMin * refW / Screen.width) + "," + Mathf.RoundToInt((Screen.height - r.yMax) * refH / Screen.height) + " "
+               + Mathf.RoundToInt(r.width * refW / Screen.width) + "x" + Mathf.RoundToInt(r.height * refH / Screen.height) + ")";
+
+        private IEnumerator Inspect(string pattern, int max)
+        {
+            var found = Find(pattern);
+            Log("inspect '" + pattern + "': " + found.Count + " coincidencias (se muestran " + Math.Min(max, found.Count) + ")");
+            for (int i = 0; i < found.Count && i < max; i++)
+            {
+                var t = found[i]; var sb = new System.Text.StringBuilder(PathOf(t.gameObject));
+                Rect r; if (TryScreenRect(t, out r)) sb.Append(" rect=" + RefRect(r));
+                try
+                {
+                    var an = t.GetComponent<Animator>();
+                    if (an != null && an.runtimeAnimatorController != null)
+                    {
+                        var ci = an.GetCurrentAnimatorClipInfo(0);
+                        sb.Append(" anim=" + (ci.Length > 0 ? ci[0].clip.name : "-") + "@" + an.GetCurrentAnimatorStateInfo(0).normalizedTime.ToString("0.00", CultureInfo.InvariantCulture));
+                    }
+                    var img = t.GetComponent<Image>(); if (img != null && img.sprite != null) sb.Append(" sprite=" + img.sprite.name);
+                    var sr = t.GetComponent<SpriteRenderer>(); if (sr != null && sr.sprite != null) sb.Append(" sprite=" + sr.sprite.name);
+                    var tx = t.GetComponent<Text>(); if (tx != null && !string.IsNullOrEmpty(tx.text)) sb.Append(" text=\"" + tx.text.Replace("\n", " ") + "\"");
+                }
+                catch (Exception e) { sb.Append(" (error leyendo componentes: " + e.GetType().Name + ")"); }
+                Log(sb.Length > 280 ? sb.ToString(0, 280) + "…" : sb.ToString());
+            }
+            yield break;
+        }
+
+        // clip LABEL SECONDS FPS [target=REGEX] [pad=PX] [max=N]
+        private IEnumerator Clip(string[] s)
+        {
+            string label = Regex.Replace(s.Length > 1 ? s[1] : "clip", "[^A-Za-z0-9_-]", "_");
+            float seconds = Mathf.Clamp(s.Length > 2 ? F(s[2]) : 3f, .2f, 20f), fps = Mathf.Clamp(s.Length > 3 ? F(s[3]) : 5f, .5f, 20f), pad = 8f;
+            string target = null; int max = 40;
+            for (int i = 4; i < s.Length; i++)
+            {
+                var kv = s[i].Split(new[] { '=' }, 2); if (kv.Length < 2) continue;
+                switch (kv[0].ToLowerInvariant())
+                {
+                    case "target": target = kv[1]; break;
+                    case "pad": pad = F(kv[1]); break;
+                    case "max": max = Mathf.Clamp((int)F(kv[1]), 1, 120); break;
+                }
+            }
+            string dir = Path.Combine(folder, label); Directory.CreateDirectory(dir);
+            float t0 = Time.realtimeSinceStartup; int count = 0; bool warned = false; Transform follow = null;
+            while (count < max)
+            {
+                float elapsed = Time.realtimeSinceStartup - t0; if (elapsed > seconds) break;
+                if (elapsed < count / fps) { yield return null; continue; }
+                yield return new WaitForEndOfFrame();
+                var full = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+                full.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); full.Apply();
+                Texture2D shot = full;
+                if (target != null)
+                {
+                    if (follow == null || !follow.gameObject.activeInHierarchy) { var f = Find(target); follow = f.Count > 0 ? f[0] : null; }
+                    Rect r;
+                    if (follow != null && TryScreenRect(follow, out r))
+                    {
+                        int x = Mathf.Clamp(Mathf.FloorToInt(r.xMin - pad), 0, Screen.width - 1), y = Mathf.Clamp(Mathf.FloorToInt(r.yMin - pad), 0, Screen.height - 1);
+                        int w = Mathf.Clamp(Mathf.CeilToInt(r.width + 2 * pad), 1, Screen.width - x), h = Mathf.Clamp(Mathf.CeilToInt(r.height + 2 * pad), 1, Screen.height - y);
+                        shot = new Texture2D(w, h, TextureFormat.RGB24, false); shot.SetPixels(full.GetPixels(x, y, w, h)); shot.Apply();
+                    }
+                    else if (!warned) { Log("clip '" + label + "': target '" + target + "' no encontrado o sin rect visible; se guardan cuadros completos"); warned = true; }
+                }
+                try { File.WriteAllBytes(Path.Combine(dir, "f" + count.ToString("000") + ".png"), ImageConversion.EncodeToPNG(shot)); }
+                finally { if (shot != full) Destroy(shot); Destroy(full); }
+                count++;
+            }
+            Log("clip " + label + ": " + count + " cuadros en " + seconds.ToString("0.0", CultureInfo.InvariantCulture) + " s" + (target != null ? ", target=" + target : ""));
         }
 
         private PointerEventData NewPointer(Vector2 pos, bool right)

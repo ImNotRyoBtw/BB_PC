@@ -206,7 +206,8 @@ namespace BBPC.UnityRuntime
         private void Judged(RecoveredStageNote n,HitQuality quality)
         {
             Text(View,"ScoreNumLabel",Session.Score.Score.ToString());Text(View,"HPCountLabel",Session.Score.Blood+"/"+Session.Score.CurrentMaxBlood);
-            Feedback.Show(quality,Session.Score.CurrentCombo);
+            // DealRecord cases 2/3 (CPU cells) change no score/combo, so no judgement popup is shown for them; role animations still run (RefreshWith).
+            if(n.Human)Feedback.Show(quality,Session.Score.CurrentCombo);
             Roles.Judged(n,quality,Session.TimeMs);
         }
         private void ShowResult(RecoveredStageResult result)

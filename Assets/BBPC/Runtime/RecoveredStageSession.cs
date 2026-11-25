@@ -104,9 +104,10 @@ namespace BBPC.UnityRuntime
                 if(!n.Spawned||n.Complete)continue;
                 if(!n.Human&&time>n.Action.ts)
                 {
-                    // CPU holds need their own checkpoint controller; do not turn them into player input.
-                    if(n.Hold)throw new NotSupportedException("CPU hold checkpoint controller not integrated");
-                    n.Hit=HitQuality.Perfect;Record(n);continue;
+                    // GameStageViewModel.DealRecord 0x2CF76D0 cases 2/3 (CPUSingleHit/CPUSingleHold): the record only marks the cell result (5) and its id; no score, combo or blood.
+                    // A CPU hold is closed when its tail passes (the lane keeps animating the held note until then).
+                    if(n.Hold&&time<n.Action.ts+n.Action.duration)continue;
+                    n.Head=HitQuality.Perfect;n.Hit=HitQuality.Perfect;Record(n);continue;
                 }
                 if(n.Head==HitQuality.None&&NoteJudgement.MissDeadlinePassed(n.Action.ts,time))
                 { n.Head=HitQuality.Miss;n.Hit=HitQuality.Miss;Record(n);if(Dead)break; }

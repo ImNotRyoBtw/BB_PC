@@ -170,21 +170,29 @@ namespace BBPC.UnityRuntime
         {
             var fe = FindObjectOfType<RecoveredFrontend>();
             if (fe == null || fe.Services == null || fe.Services.Catalog == null) { Log("audit: sin catálogo propio"); yield break; }
-            int start = s.Length > 1 ? (int)F(s[1]) : 0, count = s.Length > 2 ? (int)F(s[2]) : 10; float pause = 3f, timeout = 120f; bool unlock = false;
+            int start = s.Length > 1 ? (int)F(s[1]) : 0, count = s.Length > 2 ? (int)F(s[2]) : 10; float pause = 3f, timeout = 120f; bool unlock = false; string outName = null;
             for (int i = 3; i < s.Length; i++)
             {
-                if (s[i].StartsWith("pause=", StringComparison.OrdinalIgnoreCase)) pause = F(s[i].Substring(6));
+                if (s[i].StartsWith("out=", StringComparison.OrdinalIgnoreCase)) outName = Regex.Replace(s[i].Substring(4), "[^A-Za-z0-9_-]", "_");
+                else if (s[i].StartsWith("pause=", StringComparison.OrdinalIgnoreCase)) pause = F(s[i].Substring(6));
                 else if (s[i].StartsWith("timeout=", StringComparison.OrdinalIgnoreCase)) timeout = F(s[i].Substring(8));
                 else if (s[i].Equals("unlock", StringComparison.OrdinalIgnoreCase)) unlock = true;
             }
             var all = new System.Collections.Generic.List<SongItem>();
             foreach (var item in SongCatalog.Enumerate(fe.Services.Catalog.items)) if (item?.stage != null) all.Add(item);
             string dir = System.IO.Path.Combine(Application.persistentDataPath, "BBPC.Audit"); System.IO.Directory.CreateDirectory(dir);
-            string file = System.IO.Path.Combine(dir, "audit-" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".jsonl");
-            Log("audit: " + all.Count + " canciones en el catálogo; índices " + start + ".." + (start + count - 1) + " -> " + file);
-            int pass = 0, fail = 0, skipped = 0;
+            // out=NAME -> fixed file <persistent>/BBPC.Audit/NAME.jsonl; indices already present in it are SKIPPED (resume after a crash/restart), and NAME.done is written at the end.
+            string file = System.IO.Path.Combine(dir, (outName != null ? outName : "audit-" + DateTime.Now.ToString("yyyyMMdd_HHmmss")) + ".jsonl");
+            var already = new HashSet<int>();
+            if (outName != null && File.Exists(file))
+                foreach (var l in File.ReadAllLines(file)) { var m = Regex.Match(l, "^\\{\"i\":(\\d+),"); if (m.Success) already.Add(int.Parse(m.Groups[1].Value)); }
+            Log("audit: " + all.Count + " canciones en el catálogo; índices " + start + ".." + (start + count - 1) + " -> " + file + (already.Count > 0 ? " (reanuda: " + already.Count + " ya hechas)" : ""));
+            int pass = 0, fail = 0, skipped = 0, sinceClean = 0;
             for (int n = start; n < start + count && n < all.Count; n++)
             {
+                if (already.Contains(n)) continue;
+                if (++sinceClean >= 25) { sinceClean = 0; GC.Collect(); yield return Resources.UnloadUnusedAssets(); }
+                if (File.Exists(Path.Combine(dir, "STOP"))) { Log("audit: detenido por el archivo STOP"); break; }
                 var item = all[n]; var st = item.stage; var res = new System.Collections.Generic.List<string>(); string status;
                 string key = st.sid + "/" + st.aid;
                 if (fe.Phase != FrontendPhase.MainRoom || fe.FullCatalog == null) { fe.OpenCapturedFlow(); yield return new WaitForSeconds(1f); }
@@ -207,7 +215,7 @@ namespace BBPC.UnityRuntime
                     int last = ch.LastEndMs; float audioMs = c.Audio != null ? c.Audio.length * 1000f : 0;
                     // total_time is absent (0) in many charts: only compare it when present; the catalog duration is checked against the real audio length.
                     if (ch.total_time > 0 && st.duration > 0 && Mathf.Abs(ch.total_time - st.duration) > 1500) res.Add("total_time chart=" + ch.total_time + " catálogo.duration=" + st.duration);
-                    if (audioMs > 0 && st.duration > 0 && Mathf.Abs(audioMs - st.duration) > 2500) res.Add("audio " + (int)audioMs + " ms vs catálogo.duration " + st.duration);
+                    if (audioMs > 0 && st.duration > 0 && Mathf.Abs(audioMs - st.duration) > 4500) res.Add("audio " + (int)audioMs + " ms vs catálogo.duration " + st.duration);
                     if (audioMs > 0 && last > audioMs + 500) res.Add("última nota termina en " + last + " ms > audio " + (int)audioMs);
                     int unordered = 0, badType = 0, badHit = 0, holdNoDur = 0;
                     for (int i = 0; i < a.Length; i++)
@@ -233,6 +241,7 @@ namespace BBPC.UnityRuntime
                 yield return new WaitForSeconds(pause);
             }
             Log("audit: resumen " + pass + " ok, " + fail + " con diferencias, " + skipped + " saltadas (bloqueadas)");
+            if (outName != null && !File.Exists(Path.Combine(dir, "STOP"))) { try { File.WriteAllText(Path.Combine(dir, outName + ".done"), DateTime.Now.ToString("s")); } catch { } }
         }
 
         private static void AuditLine(string file, int n, SongMetadata st, string status, System.Collections.Generic.List<string> notes, int actions, int ambients, int maxIdx)

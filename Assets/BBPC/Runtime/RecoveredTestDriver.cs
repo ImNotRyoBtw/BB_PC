@@ -80,6 +80,9 @@ namespace BBPC.UnityRuntime
                         case "clip": step = Clip(s); break;
                         case "ref": refW = F(s[1]); refH = F(s[2]); break;
                         case "window": step = Resize((int)F(s[1]), (int)F(s[2])); break;
+                        case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;
+                        case "play": step = PlaySong(s); break;
+                        case "waitstate": step = WaitState(s); break;
                         case "unsafe": allowRisky = s.Length > 1 && s[1].ToLowerInvariant() == "on"; Log("unsafe=" + allowRisky); break;
                         case "key": case "type": Log(n + " '" + cmd + "' ignorado (sin inyección de teclado)"); break;
                         default: Log(n + " comando desconocido '" + cmd + "'"); break;
@@ -100,6 +103,79 @@ namespace BBPC.UnityRuntime
         }
 
         private IEnumerator Wait(float seconds) { yield return new WaitForSecondsRealtime(seconds); }
+
+        // botplay on|off: RecoveredPlayRoom.BotplayEnabled for the NEXT match (same switch as the P2 diagnostic panel). Server reports stay blocked
+        // (ServerReportsRequested=false is the default; nothing here enables it), so a bot run never reports a result.
+        private IEnumerator Botplay(bool on)
+        {
+            var fe = FindObjectOfType<RecoveredFrontend>();
+            if (fe == null || fe.PlayRoom == null) { Log("botplay: sin PlayRoom"); yield break; }
+            fe.PlayRoom.BotplayEnabled = on;
+            Log("botplay " + (on ? "ON" : "OFF") + " (reportes al servidor: " + (fe.ServerReportsRequested ? "SOLICITADOS" : "bloqueados") + ", reporte local: " + (fe.LocalReportsEnabled ? "ON" : "OFF") + ")");
+        }
+
+        // play SID [AID] [timeout=SECONDS] [start]
+        // Does what JUGAR does: RecoveredCatalogView.SelectStage(song, prepare:true) -> stage/info (read-only) -> stage/unlock ONLY when the live stage/info says
+        // unlock_status=false and the restriction is ad-gated (RecoveredServiceClient.EnsureStageAccess; one unlock is permanent for the account)
+        // -> converter/assets -> PlayRoom Prepared. With `start` it then calls PlayRoom.StartPreparedPlayback (countdown + play; combine with `botplay on`).
+        // Must be run on the Home/Freeplay page (Phase MainRoom). The phase log of the load goes to BBPC.Logs/songload.
+        private IEnumerator PlaySong(string[] s)
+        {
+            var fe = FindObjectOfType<RecoveredFrontend>();
+            if (fe == null || fe.Services == null) { Log("play: sin RecoveredFrontend/Services"); yield break; }
+            string sid = s[1], aid = ""; float timeout = 90f; bool start = false;
+            for (int i = 2; i < s.Length; i++)
+            {
+                if (s[i].Equals("start", StringComparison.OrdinalIgnoreCase)) start = true;
+                else if (s[i].StartsWith("timeout=", StringComparison.OrdinalIgnoreCase)) timeout = Mathf.Clamp(F(s[i].Substring(8)), 5f, 600f);
+                else if (aid.Length == 0) aid = s[i];
+            }
+            var catalog = fe.Services.Catalog;
+            if (catalog == null) { Log("play: catálogo propio aún no recibido"); yield break; }
+            SongItem found = null;
+            foreach (var item in SongCatalog.Enumerate(catalog.items))
+                if (item?.stage != null && item.stage.sid == sid && (aid.Length == 0 || item.stage.aid == aid)) { found = item; break; }
+            if (found == null) { Log("play: " + sid + "/" + aid + " no está en el catálogo propio"); yield break; }
+            var r = found.restriction;
+            Log("play: " + found.stage.title + " (" + found.stage.artist + ") " + sid + "/" + found.stage.aid + " catálogo: unlock_type=" + (r != null ? r.unlock_type.ToString() : "?") + " unlock_status=" + (r != null ? r.unlock_status.ToString() : "?")
+                + " (EnsureStageAccess lo confirma con stage/info y solo hace unlock si hace falta)");
+            if (fe.Phase != FrontendPhase.MainRoom) { Log("play: la fase actual es " + fe.Phase + "; hace falta MainRoom"); yield break; }
+            if (fe.FullCatalog == null) { Log("play: el catálogo completo no está abierto (ve a Home antes)"); yield break; }
+            fe.FullCatalog.SelectStage(found.stage, true);
+            float t0 = Time.realtimeSinceStartup; var last = fe.Phase; bool seenPreparing = false;
+            while (Time.realtimeSinceStartup - t0 < timeout)
+            {
+                if (fe.Phase != last) { Log("play: fase " + last + " -> " + fe.Phase + " (" + (Time.realtimeSinceStartup - t0).ToString("0.0", CultureInfo.InvariantCulture) + " s)"); last = fe.Phase; }
+                if (fe.Phase == FrontendPhase.SongPreparation) seenPreparing = true;
+                if (fe.Phase == FrontendPhase.PlayRoom && fe.PlayRoom.State == RecoveredPlayState.Prepared) break;
+                if (seenPreparing && fe.Phase == FrontendPhase.MainRoom) { Log("play: la preparación terminó sin PlayRoom: " + (fe.TutorialPreparationError ?? "(sin error registrado; mira BBPC.Logs/songload)")); yield break; }
+                yield return null;
+            }
+            if (!(fe.Phase == FrontendPhase.PlayRoom && fe.PlayRoom.State == RecoveredPlayState.Prepared)) { Log("play: tiempo agotado en fase " + fe.Phase + (fe.PlayRoom != null ? "/" + fe.PlayRoom.State : "") + " tras " + timeout + " s"); yield break; }
+            Log("play: PlayRoom listo (Prepared)");
+            if (start)
+            {
+                fe.PlayRoom.StartPreparedPlayback();
+                Log("play: StartPreparedPlayback (botplay=" + fe.PlayRoom.BotplayEnabled + ")");
+            }
+        }
+
+        // waitstate NAME [timeout=SECONDS]: waits until RecoveredPlayRoom.State == NAME (Closed|Prepared|Countdown|Playing|Paused|Dead|Results), logging each change.
+        private IEnumerator WaitState(string[] s)
+        {
+            var fe = FindObjectOfType<RecoveredFrontend>();
+            if (fe == null || fe.PlayRoom == null || s.Length < 2) { Log("waitstate: sin PlayRoom o falta el estado"); yield break; }
+            float timeout = 300f; for (int i = 2; i < s.Length; i++) if (s[i].StartsWith("timeout=", StringComparison.OrdinalIgnoreCase)) timeout = Mathf.Clamp(F(s[i].Substring(8)), 1f, 1800f);
+            float t0 = Time.realtimeSinceStartup; var last = fe.PlayRoom.State;
+            while (Time.realtimeSinceStartup - t0 < timeout)
+            {
+                var now = fe.PlayRoom.State;
+                if (now != last) { Log("waitstate: " + last + " -> " + now + " (" + (Time.realtimeSinceStartup - t0).ToString("0.0", CultureInfo.InvariantCulture) + " s)"); last = now; }
+                if (now.ToString().Equals(s[1], StringComparison.OrdinalIgnoreCase)) { Log("waitstate: alcanzado " + now); yield break; }
+                yield return null;
+            }
+            Log("waitstate: tiempo agotado; estado actual " + fe.PlayRoom.State);
+        }
 
         // window W H: windowed resize (the game forces a portrait 414x896 window; captures are 854x480 so a 16:9 window avoids distortion).
         private IEnumerator Resize(int w, int h)

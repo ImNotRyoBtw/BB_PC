@@ -71,7 +71,10 @@ namespace BBPC.UnityRuntime
             int cursor=0,role=3;
             foreach(var action in chart.actions)
             {
-                if(action.action_flag!=0)throw new NotSupportedException("Special action flag needs its controller");
+                // NoteActionFlag { Normal=0, SwitchBF=1, Fire=2, Shield=4 }. Ghidra: SwitchBF (1) is only read by the VS presenters (CoinFrenzy/OnlineVS/VSRoleAnimation),
+                // GameStageController never reads actionFlag, so a solo stage ignores it. Fire/Shield need the WorldBossRPG/RoleChallenge managers (IsFireNode 0x2CC7ACC,
+                // IsShieldNode 0x2CC7BB8) and stay unsupported here.
+                if(action.action_flag!=0&&action.action_flag!=1)throw new NotSupportedException("Action flag "+action.action_flag+" (Fire/Shield) needs the RPG/RoleChallenge controller");
                 // Refresh 0x2D06F00 carries the most recent valid role to each action. Ambient-only entries do not create cells.
                 while(cursor<temporal.Length&&temporal[cursor].ts<=action.ts)
                 { int value=temporal[cursor++].role_animation_type;if(value>=0&&value<=7)role=value; }
@@ -81,7 +84,9 @@ namespace BBPC.UnityRuntime
         public static CellKind CellType(RecoveredBeatmapAction action,int playType)
         {
             // GenCellType 0x2D06BAC: ALL remains raw0; it is not duplicated or changed into BF.
-            bool cpu=(playType==1&&action.hit_type==1)||(playType==2&&action.hit_type==2);
+            // BeatmapActionModel.GetHitType 0x2CC7D20: values outside HitType {ALL=0,BOSS=1,BF=2} read as 0. PlayRoomCenter+0x7C is the PlayType (GameType) itself.
+            int hit=action.hit_type>=0&&action.hit_type<=2?action.hit_type:0;
+            bool cpu=(playType==1&&hit==1)||(playType==2&&hit==2);
             return (CellKind)((action.Kind==CellKind.SingleHold?1:0)+(cpu?2:0));
         }
         public float PositionY(float timestamp,float time) => Math.Min(1050f,-373f+Speed*(timestamp-time));

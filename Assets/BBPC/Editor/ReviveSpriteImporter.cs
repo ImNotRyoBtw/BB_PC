@@ -7,11 +7,12 @@ namespace BBPC.Editor
     // no NPOT rescale and uncompressed, as the Image sprite-swap animation expects the original pixels.
     public sealed class ReviveSpriteImporter : AssetPostprocessor
     {
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         private void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith("Assets/BBPC/Resources/RecoveredSkins606/Revive/") || !assetPath.EndsWith(".png")) return;
+            // Also the rival (CPU) note sprites exported from the APK: Resources/Recovered606/Rival/*.png
+            if ((!assetPath.StartsWith("Assets/BBPC/Resources/RecoveredSkins606/Revive/") && !assetPath.StartsWith("Assets/BBPC/Resources/Recovered606/Rival/")) || !assetPath.EndsWith(".png")) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;

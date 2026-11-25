@@ -160,19 +160,24 @@ namespace BBPC.UnityRuntime
                 tree.Root.SetActive(false);(hold?holds:taps).Enqueue(tree);CreatedViews++;
             }
         }
+        private static readonly string[] RivalHeads={"boss_left_arrow","boss_down_arrow","boss_up_arrow","boss_right_arrow"};
+        private static Sprite RivalSprite(string name){var s=Resources.Load<Sprite>("Recovered606/Rival/"+name);if(s==null)Debug.LogWarning("[BBPC.Notes] falta el sprite rival "+name);return s;}
         private void Spawn(RecoveredStageNote n)
         {
             var pool=n.Hold?holds:taps;RecoveredUiTree tree;
             if(pool.Count>0){tree=pool.Dequeue();tree.Root.SetActive(true);}
             else{tree=RecoveredUiBuilder.Build(gameplay,Array.Find(gameplay.scenes,x=>x.name==(n.Hold?"HoldCell":"HitCell")),View.Find(n.Human?"PlayerCellNodesContainer":"RivalCellNodesContainer").transform);CreatedViews++;}
             live.Add(n,tree);
-            tree.Find("HeadNode").GetComponent<Image>().sprite=RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.heads[n.Action.key]);
+            // BaseBeatmapCell.RefreshUISprite -> KeyNoteUIManager.GetUISprite(key,type,light=isPlayerCell 0x28427F8): CPU cells (CellType 2/3) read KeyNoteInfo.transparency
+            // (boss_*_arrow head, boss_trail line, boss_trail_end tail; resources.assets 5873) instead of KeyNoteInfo.normal. The CPU lane never judges those notes.
+            var rival=!n.Human;
+            tree.Find("HeadNode").GetComponent<Image>().sprite=rival?RivalSprite(RivalHeads[n.Action.key]):RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.heads[n.Action.key]);
             tree.Find("HeadNode").SetActive(true);
             if(n.Hold)
             {
                 Hide(tree,"HeadShapeChangeNode");Hide(tree,"ShapeChangeLine");Hide(tree,"Line");
-                tree.Find("TailNode").GetComponent<Image>().sprite=RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.tails[n.Action.key]);
-                tree.Find("Line2D").GetComponent<Image>().sprite=RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.trails[n.Action.key]);
+                tree.Find("TailNode").GetComponent<Image>().sprite=rival?RivalSprite("boss_trail_end"):RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.tails[n.Action.key]);
+                tree.Find("Line2D").GetComponent<Image>().sprite=rival?RivalSprite("boss_trail"):RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.trails[n.Action.key]);
             }
         }
         private void Position(RecoveredStageNote n)

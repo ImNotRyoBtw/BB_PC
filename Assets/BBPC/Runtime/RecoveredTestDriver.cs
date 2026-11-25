@@ -199,7 +199,7 @@ namespace BBPC.UnityRuntime
                     if (seen && fe.Phase == FrontendPhase.MainRoom) break;
                     yield return null;
                 }
-                if (!prepared) { res.Add("load: " + (RecoveredSongLog.LastError.Length > 0 ? RecoveredSongLog.LastError : (seen ? "terminó sin PlayRoom" : "tiempo agotado"))); }
+                if (!prepared) { res.Add("load: " + (RecoveredSongLog.LastError.Length > 0 ? RecoveredSongLog.LastError : (seen ? "terminó sin PlayRoom" : "tiempo agotado"))); foreach (var smp in RecoveredSongLog.Samples) res.Add(smp); }
                 else
                 {
                     var c = fe.PlayRoom.Content; var ch = c.Chart; var a = ch.actions;
@@ -221,7 +221,7 @@ namespace BBPC.UnityRuntime
                     if (badType > 0) res.Add("action_type inesperado: " + badType);
                     if (badHit > 0) res.Add("hit_type inesperado: " + badHit);
                     if (holdNoDur > 0) res.Add("holds sin duración: " + holdNoDur);
-                    if (RecoveredSongLog.LastWarnings + RecoveredSongLog.LastErrors > 0) res.Add("log: " + RecoveredSongLog.LastWarnings + " warnings, " + RecoveredSongLog.LastErrors + " errors (ver songload)");
+                    if (RecoveredSongLog.LastWarnings + RecoveredSongLog.LastErrors > 0) { res.Add("log: " + RecoveredSongLog.LastWarnings + " warnings, " + RecoveredSongLog.LastErrors + " errors (ver songload)"); foreach (var smp in RecoveredSongLog.Samples) res.Add(smp); }
                     int mx = 0; foreach (var am in ch.ambients) mx = Mathf.Max(mx, am.bf_index, am.gf_index, am.boss_index, am.background_index);
                     AuditLine(file, n, st, res.Count == 0 ? "PASS" : "FAIL", res, a.Length, ch.ambients.Length, mx);
                     fe.PlayRoom.Close();

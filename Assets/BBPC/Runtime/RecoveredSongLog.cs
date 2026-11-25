@@ -18,6 +18,7 @@ namespace BBPC.UnityRuntime
         private static StreamWriter writer; private static string current, phase = "-"; private static Stopwatch clock;
         private static int logs, warnings, errors;
         // Result of the last finished load (read by the test driver's `audit` command).
+        public static readonly System.Collections.Generic.List<string> Samples = new System.Collections.Generic.List<string>(); // first warnings/errors of the current/last load
         public static bool LastOk; public static int LastWarnings, LastErrors; public static string LastError = "", LastKey = ""; public static long LastMs;
 
         public static void Begin(string key)
@@ -32,7 +33,7 @@ namespace BBPC.UnityRuntime
                     writer = new StreamWriter(Path.Combine(dir, safe + "-" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".log"), false, new UTF8Encoding(false)) { AutoFlush = true };
                 }
                 catch { writer = null; return; }
-                current = key; phase = "inicio"; clock = Stopwatch.StartNew(); logs = warnings = errors = 0;
+                Samples.Clear(); current = key; phase = "inicio"; clock = Stopwatch.StartNew(); logs = warnings = errors = 0;
                 Line("== carga de " + key + " ==");
                 Application.logMessageReceivedThreaded += OnLog;
             }
@@ -67,6 +68,7 @@ namespace BBPC.UnityRuntime
             {
                 if (writer == null || message.StartsWith("[BBPC.Song]")) return;
                 logs++; if (type == LogType.Warning) warnings++; else if (type != LogType.Log) errors++;
+                if (type != LogType.Log && Samples.Count < 6) Samples.Add("[" + type + "] " + (message.Length > 220 ? message.Substring(0, 220) : message));
                 Line("[" + type + "] " + message);
                 if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
                 {

@@ -72,6 +72,27 @@ namespace BBPC.UnityRuntime
             source.stage.sid=job.item.stage.sid;source.stage.aid=job.item.stage.aid;
             return source;
         }
+        // PrefabsList.SavePrefab 0x2E21BF0: a role name that is not in the stage bundle is looked up in Resources "RolePrefabs/{BF,GF,BOSS,BG}/<name>"; if that is also absent the
+        // original does NOT fail: BOSS -> RolePrefabs/BOSS/BOSS_selfmade, GF -> GF_selfmade, BF -> BF_selfmade (BG keeps a null prefab). The worker throws
+        // "Original root unavailable: NAME" for such names, so the missing name is mapped to the type's *_selfmade fallback and the conversion is repeated.
+        private static RecoveredRoleSource ConvertWithFallbacks(string converter,string directory,Job job,CancellationToken cancellation)
+        {
+            var cfg=job.item.stage.game_config;
+            for(int attempt=0;;attempt++)
+            {
+                try{return Convert(converter,directory,job,cancellation);}
+                catch(Exception e) when(attempt<24)
+                {
+                    var m=System.Text.RegularExpressions.Regex.Match(e.Message??"","Original root unavailable: (\\S+)");if(!m.Success)throw;
+                    string name=m.Groups[1].Value.Trim().TrimEnd('.',',',';');if(job.fallbacks.ContainsKey(name))throw;
+                    string type=cfg.bosses!=null&&cfg.bosses.Contains(name)?"BOSS":cfg.gfs!=null&&cfg.gfs.Contains(name)?"GF":cfg.bfs!=null&&cfg.bfs.Contains(name)?"BF":cfg.bgs!=null&&cfg.bgs.Contains(name)?"bg":null;
+                    string key=type==null?null:(type=="bg"?"bg_selfmade":type+"_selfmade");
+                    if(key==null||!job.fallbacks.TryGetValue(key,out var path))throw;
+                    job.fallbacks[name]=path;UnityEngine.Debug.Log("[BBPC.Roles] "+name+" no está en el bundle ni en RolePrefabs: se usa "+key+" como el original (PrefabsList.SavePrefab)");
+                    var receipt=Path.Combine(directory,"result.json");try{if(File.Exists(receipt))File.Delete(receipt);}catch{}
+                }
+            }
+        }
         public static IEnumerator Prepare(SongItem item,string bundle,Action<string> failed,Action<float> progress,Func<bool> cancelled,bool allowNetwork)
         {
             string converter=Path.Combine(Application.streamingAssetsPath,"Recovered606/StageConverter");
@@ -83,7 +104,7 @@ namespace BBPC.UnityRuntime
             var job=new Job{bundle=bundle,item=item,cameraSize=defaults.cameraSize,fallbacks=new Dictionary<string,string>()};
             foreach(var entry in defaults.resources)
             {var load=Resources.LoadAsync<GameObject>(entry.Value);yield return load;if(cancelled())yield break;if(load.asset!=null)job.fallbacks.Add(entry.Key,entry.Value);}
-            var cancellation=new CancellationTokenSource();var task=Task.Run(()=>Convert(converter,directory,job,cancellation.Token));
+            var cancellation=new CancellationTokenSource();var task=Task.Run(()=>ConvertWithFallbacks(converter,directory,job,cancellation.Token));
             // Observe completion even if the selected screen is cancelled; do not leave an unobserved fault.
             while(!task.IsCompleted){if(cancelled())cancellation.Cancel();yield return null;}
             cancellation.Dispose();

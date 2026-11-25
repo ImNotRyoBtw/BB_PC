@@ -17,6 +17,8 @@ namespace BBPC.UnityRuntime
         private static readonly object Gate = new object();
         private static StreamWriter writer; private static string current, phase = "-"; private static Stopwatch clock;
         private static int logs, warnings, errors;
+        // Result of the last finished load (read by the test driver's `audit` command).
+        public static bool LastOk; public static int LastWarnings, LastErrors; public static string LastError = "", LastKey = ""; public static long LastMs;
 
         public static void Begin(string key)
         {
@@ -53,6 +55,7 @@ namespace BBPC.UnityRuntime
             string summary = "[BBPC.Song] " + current + " ok=" + ok + " ms=" + clock.ElapsedMilliseconds + " logs=" + logs + " warnings=" + warnings + " errors=" + errors
                              + (string.IsNullOrEmpty(error) ? "" : " error=\"" + error + "\"");
             Line(summary);
+            LastOk = ok; LastWarnings = warnings; LastErrors = errors; LastError = error ?? ""; LastKey = current; LastMs = clock.ElapsedMilliseconds;
             try { writer.Dispose(); } catch { }
             writer = null;
             UnityEngine.Debug.Log(summary);

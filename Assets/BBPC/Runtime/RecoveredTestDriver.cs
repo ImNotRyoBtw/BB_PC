@@ -83,6 +83,7 @@ namespace BBPC.UnityRuntime
                         case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;
                         case "play": step = PlaySong(s); break;
                         case "waitstate": step = WaitState(s); break;
+                        case "audit": step = Audit(s); break;
                         case "unsafe": allowRisky = s.Length > 1 && s[1].ToLowerInvariant() == "on"; Log("unsafe=" + allowRisky); break;
                         case "key": case "type": Log(n + " '" + cmd + "' ignorado (sin inyección de teclado)"); break;
                         default: Log(n + " comando desconocido '" + cmd + "'"); break;
@@ -158,6 +159,93 @@ namespace BBPC.UnityRuntime
                 fe.PlayRoom.StartPreparedPlayback();
                 Log("play: StartPreparedPlayback (botplay=" + fe.PlayRoom.BotplayEnabled + ")");
             }
+        }
+
+        // audit START COUNT [pause=S] [timeout=S] [unlock]
+        // Loads COUNT songs of the own catalog (stable order, starting at index START) exactly like `play` (no match is started), checks what the decoded
+        // chart/audio/log say against the catalog (bpm, duration, key range, ordering, audio length, converter warnings/errors) and returns to Home between songs.
+        // Songs the live catalog marks locked are SKIPPED unless `unlock` is given (then EnsureStageAccess does the unlock, one per song, no gems).
+        // Output: one JSON line per song in <persistent>/BBPC.Audit/audit-<time>.jsonl and a PASS/FAIL line per song in driver.log. Run it in batches of 10.
+        private IEnumerator Audit(string[] s)
+        {
+            var fe = FindObjectOfType<RecoveredFrontend>();
+            if (fe == null || fe.Services == null || fe.Services.Catalog == null) { Log("audit: sin catálogo propio"); yield break; }
+            int start = s.Length > 1 ? (int)F(s[1]) : 0, count = s.Length > 2 ? (int)F(s[2]) : 10; float pause = 3f, timeout = 120f; bool unlock = false;
+            for (int i = 3; i < s.Length; i++)
+            {
+                if (s[i].StartsWith("pause=", StringComparison.OrdinalIgnoreCase)) pause = F(s[i].Substring(6));
+                else if (s[i].StartsWith("timeout=", StringComparison.OrdinalIgnoreCase)) timeout = F(s[i].Substring(8));
+                else if (s[i].Equals("unlock", StringComparison.OrdinalIgnoreCase)) unlock = true;
+            }
+            var all = new System.Collections.Generic.List<SongItem>();
+            foreach (var item in SongCatalog.Enumerate(fe.Services.Catalog.items)) if (item?.stage != null) all.Add(item);
+            string dir = System.IO.Path.Combine(Application.persistentDataPath, "BBPC.Audit"); System.IO.Directory.CreateDirectory(dir);
+            string file = System.IO.Path.Combine(dir, "audit-" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".jsonl");
+            Log("audit: " + all.Count + " canciones en el catálogo; índices " + start + ".." + (start + count - 1) + " -> " + file);
+            int pass = 0, fail = 0, skipped = 0;
+            for (int n = start; n < start + count && n < all.Count; n++)
+            {
+                var item = all[n]; var st = item.stage; var res = new System.Collections.Generic.List<string>(); string status;
+                string key = st.sid + "/" + st.aid;
+                if (fe.Phase != FrontendPhase.MainRoom || fe.FullCatalog == null) { fe.OpenCapturedFlow(); yield return new WaitForSeconds(1f); }
+                var rs = item.restriction;
+                if (rs != null && rs.unlock_status == false && !unlock) { status = "SKIP-locked"; skipped++; AuditLine(file, n, st, status, res, 0, 0, 0); Log("AUDIT " + n + " " + key + " " + st.title + " -> " + status); continue; }
+                fe.FullCatalog.SelectStage(st, true);
+                float t0 = Time.realtimeSinceStartup; bool prepared = false, seen = false;
+                while (Time.realtimeSinceStartup - t0 < timeout)
+                {
+                    if (fe.Phase == FrontendPhase.SongPreparation) seen = true;
+                    if (fe.Phase == FrontendPhase.PlayRoom && fe.PlayRoom.State == RecoveredPlayState.Prepared) { prepared = true; break; }
+                    if (seen && fe.Phase == FrontendPhase.MainRoom) break;
+                    yield return null;
+                }
+                if (!prepared) { res.Add("load: " + (RecoveredSongLog.LastError.Length > 0 ? RecoveredSongLog.LastError : (seen ? "terminó sin PlayRoom" : "tiempo agotado"))); }
+                else
+                {
+                    var c = fe.PlayRoom.Content; var ch = c.Chart; var a = ch.actions;
+                    if (st.bpm > 0 && Mathf.Abs(ch.bpm - st.bpm) > 0.01f) res.Add("bpm chart=" + ch.bpm + " catálogo=" + st.bpm);
+                    int last = ch.LastEndMs; float audioMs = c.Audio != null ? c.Audio.length * 1000f : 0;
+                    // total_time is absent (0) in many charts: only compare it when present; the catalog duration is checked against the real audio length.
+                    if (ch.total_time > 0 && st.duration > 0 && Mathf.Abs(ch.total_time - st.duration) > 1500) res.Add("total_time chart=" + ch.total_time + " catálogo.duration=" + st.duration);
+                    if (audioMs > 0 && st.duration > 0 && Mathf.Abs(audioMs - st.duration) > 2500) res.Add("audio " + (int)audioMs + " ms vs catálogo.duration " + st.duration);
+                    if (audioMs > 0 && last > audioMs + 500) res.Add("última nota termina en " + last + " ms > audio " + (int)audioMs);
+                    int unordered = 0, badType = 0, badHit = 0, holdNoDur = 0;
+                    for (int i = 0; i < a.Length; i++)
+                    {
+                        if (i > 0 && a[i].ts < a[i - 1].ts) unordered++;
+                        if (a[i].action_type < 0 || a[i].action_type > 3) badType++;
+                        if (a[i].action_type == 2 && a[i].duration <= 0) holdNoDur++;
+                        if (a[i].hit_type < 0 || a[i].hit_type > 3) badHit++;
+                    }
+                    if (unordered > 0) res.Add("acciones fuera de orden: " + unordered);
+                    if (badType > 0) res.Add("action_type inesperado: " + badType);
+                    if (badHit > 0) res.Add("hit_type inesperado: " + badHit);
+                    if (holdNoDur > 0) res.Add("holds sin duración: " + holdNoDur);
+                    if (RecoveredSongLog.LastWarnings + RecoveredSongLog.LastErrors > 0) res.Add("log: " + RecoveredSongLog.LastWarnings + " warnings, " + RecoveredSongLog.LastErrors + " errors (ver songload)");
+                    int mx = 0; foreach (var am in ch.ambients) mx = Mathf.Max(mx, am.bf_index, am.gf_index, am.boss_index, am.background_index);
+                    AuditLine(file, n, st, res.Count == 0 ? "PASS" : "FAIL", res, a.Length, ch.ambients.Length, mx);
+                    fe.PlayRoom.Close();
+                }
+                status = res.Count == 0 ? "PASS" : "FAIL"; if (res.Count == 0) pass++; else fail++;
+                if (!prepared) AuditLine(file, n, st, "FAIL", res, 0, 0, 0);
+                Log("AUDIT " + n + " " + key + " " + st.title + " (" + (RecoveredSongLog.LastMs / 1000f).ToString("0.0", CultureInfo.InvariantCulture) + " s) -> " + status + (res.Count > 0 ? ": " + string.Join(" | ", res) : ""));
+                fe.OpenCapturedFlow();
+                yield return new WaitForSeconds(pause);
+            }
+            Log("audit: resumen " + pass + " ok, " + fail + " con diferencias, " + skipped + " saltadas (bloqueadas)");
+        }
+
+        private static void AuditLine(string file, int n, SongMetadata st, string status, System.Collections.Generic.List<string> notes, int actions, int ambients, int maxIdx)
+        {
+            try
+            {
+                var sb = new System.Text.StringBuilder();
+                sb.Append("{\"i\":").Append(n).Append(",\"sid\":\"").Append(st.sid).Append("\",\"aid\":\"").Append(st.aid).Append("\",\"status\":\"").Append(status).Append("\",\"actions\":").Append(actions)
+                  .Append(",\"ambients\":").Append(ambients).Append(",\"maxIndex\":").Append(maxIdx).Append(",\"notes\":[");
+                for (int i = 0; i < notes.Count; i++) sb.Append(i > 0 ? "," : "").Append('"').Append(notes[i].Replace("\\", "\\\\").Replace("\"", "'")).Append('"');
+                sb.Append("]}\n"); System.IO.File.AppendAllText(file, sb.ToString());
+            }
+            catch { }
         }
 
         // waitstate NAME [timeout=SECONDS]: waits until RecoveredPlayRoom.State == NAME (Closed|Prepared|Countdown|Playing|Paused|Dead|Results), logging each change.

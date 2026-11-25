@@ -46,6 +46,63 @@ namespace BBPC.UnityRuntime
         }
         private readonly Transform parent;private readonly Camera ui;private readonly RawImage image;private readonly GameObject world;private readonly Camera camera;private readonly RenderTexture texture;
         private readonly Actor[] actors=new Actor[3];private readonly List<Actor> decorations=new List<Actor>();
+        // GameRoleAnimationPresenter.otherAnimators (+0x70): one entry (possibly null) per ambient other_index slot.
+        private readonly List<Actor> others=new List<Actor>();
+        public int OtherCount=>others.Count(a=>a!=null);public string OtherNames=>string.Join(",",others.Select(a=>a?.root.name??"-"));public int OtherRequests=>others.Sum(a=>a?.requests??0);
+        // PrefabsList.Init 0x2D211D0: group g takes groups[g] consecutive names of game_config.others (OtherPrefabsList = List<List<GameObject>>).
+        // TryInstantiateOthers 0x2D13484: destroys the previous others, then for slot i picks OtherPrefabsList[i][others[i]]; a missing group/index leaves a null entry.
+        private void TryInstantiateOthers(int[] indices)
+        {
+            foreach(var old in others)if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);}
+            others.Clear();
+            for(int i=0;i<indices.Length;i++)
+            {
+                Actor actor=null;
+                string name=null;int offset=0;
+                if(stage.groups!=null&&stage.others!=null&&i<stage.groups.Length)
+                {
+                    for(int g=0;g<i;g++)offset+=stage.groups[g];
+                    int index=indices[i];
+                    if(index>=0&&index<stage.groups[i]&&offset+index<stage.others.Length)name=stage.others[offset+index];
+                }
+                if(!string.IsNullOrEmpty(name)&&name!="NoAnimation")
+                {
+                    var go=RecoveredRoleAssets.Instantiate(stage.bundleMd5,name,world.transform);
+                    if(go!=null)
+                    {
+                        Layer(go);
+                        // "_ugoku" prefabs keep their Animator on child 0 (the original adds OtherAnimator there).
+                        var holder=name.Contains("_ugoku")&&go.transform.childCount>0?go.transform.GetChild(0).gameObject:go;
+                        var dyn=holder.GetComponentInChildren<RecoveredSpriteAnimator>(true)??go.GetComponentInChildren<RecoveredSpriteAnimator>(true);
+                        var carrier=go.GetComponentsInChildren<Renderer>(true).FirstOrDefault(r=>r!=null&&r.enabled);var owned=carrier!=null?carrier.GetComponent<RecoveredSpriteAnimator>():null;if(owned!=null)dyn=owned;
+                        var native=dyn==null?holder.GetComponentInChildren<Animator>():null;
+                        if(dyn!=null||native!=null)
+                        {
+                            var passive=go.GetComponentsInChildren<RecoveredSpriteAnimator>(true).Where(a=>a!=dyn).ToArray();foreach(var child in passive)child.Play(child.NativeDefaultState);
+                            actor=new Actor{root=go,animator=native,dynamicAnimator=dyn,nextIdle=time+idleInterval,passive=passive,passiveTimes=new float[passive.Length],passiveActive=passive.Select(a=>a.isActiveAndEnabled).ToArray(),passiveLast=time};
+                            if(dyn!=null)actor.Play(actor.IdleState,time);
+                        }
+                    }
+                }
+                others.Add(actor);
+            }
+            RoleChanges++;
+            Debug.Log("[BBPC.Others] t="+time.ToString("0.00")+" other_index=["+string.Join(",",indices)+"] groups=["+(stage.groups==null?"":string.Join(",",stage.groups))+"] -> "+OtherNames);
+        }
+        // OtherAnimator.SetAnimatorInfo 0x285665C: hit result 2 (miss) selects the *Fail trigger, otherwise *Success, by the note key. Trigger names are leftSuccess/leftFail...;
+        // the recovered controllers expose them as state names, so the exact trigger name is tried first, then the snake_case form the BF/boss controllers use.
+        private void RefreshOthers(RecoveredStageNote note,HitQuality quality)
+        {
+            var types=note.OtherTypes;if(types==null)return;
+            string key=new[]{"left","down","up","right"}[note.Action.key];bool fail=quality==HitQuality.Miss;
+            for(int i=0;i<types.Length&&i<others.Count;i++)
+            {
+                if(types[i]!=1||others[i]==null)continue;var actor=others[i];
+                if(actor.dynamicAnimator==null)continue;
+                string exact=key+(fail?"Fail":"Success"),snake=key+(fail?"_fail":"_success");
+                if(actor.dynamicAnimator.HasState(exact))actor.Play(exact,time);else if(actor.dynamicAnimator.HasState(snake))actor.Play(snake,time);else actor.requests++;
+            }
+        }
         private RecoveredRoleSource source;private RecoveredRoleStage stage;private GameObject background;private float time,bpm,idleInterval,cameraStart,cameraDuration;private Vector3 cameraFrom,cameraTo;
         private bool touching,noResult=true;private int currentHoldValue=-1,holdCount;
         private float cameraSizeFrom,cameraSizeTo;
@@ -126,6 +183,7 @@ namespace BBPC.UnityRuntime
             if(ambient.boss_index>=0)ChangeActor(1,stage.bosses,ambient.boss_index);
             if(ambient.gf_index>=0)ChangeActor(2,stage.gfs,ambient.gf_index);
             if(ambient.background_index>=0)ChangeBackground(ambient.background_index);
+            if(ambient.other_index!=null)TryInstantiateOthers(ambient.other_index);
             int index=ambient.camera_turn_type;
             if(index>=0&&(stage.cameraPositions!=null?index<stage.cameraPositions.Length:index<=2))
             {
@@ -154,6 +212,7 @@ namespace BBPC.UnityRuntime
             if(role==0||role==2||role==6||role==7)actors[0]?.Play(state,time);
             if(role==0||role==1||role==5||role==7)actors[1]?.Play(state,time);
             if(role==4||role==5||role==6||role==7)actors[2]?.Play(state,time);
+            RefreshOthers(note,quality);
         }
         // Original finger handlers set isTouch AFTER dispatching JudgeTouchInfos (0x2D23624/0x2D23C8C).
         // Keep their latch semantics, including release order; keyboard and mouse use the same path.
@@ -162,7 +221,7 @@ namespace BBPC.UnityRuntime
         public void Sample(float timestamp,bool render=true)
         {
             if(stage==null)return;time=Mathf.Max(0,timestamp/1000f);
-            foreach(var actor in actors)actor?.Sample(time,actor.girlDance?60/bpm:idleInterval,true);foreach(var actor in decorations)actor.Sample(time,idleInterval,false);
+            foreach(var actor in actors)actor?.Sample(time,actor.girlDance?60/bpm:idleInterval,true);foreach(var actor in decorations)actor.Sample(time,idleInterval,false);foreach(var actor in others)actor?.Sample(time,idleInterval,true);
             if(cameraDuration>0){float t=Mathf.Clamp01((time-cameraStart)/cameraDuration);camera.transform.localPosition=Vector3.LerpUnclamped(cameraFrom,cameraTo,t*(2-t));camera.orthographicSize=Mathf.LerpUnclamped(cameraSizeFrom,cameraSizeTo,t*(2-t));}
             camera.scene=ui.scene;if(render)camera.Render();
         }
@@ -171,6 +230,7 @@ namespace BBPC.UnityRuntime
         public void Clear()
         {
             for(int i=0;i<actors.Length;i++){if(actors[i]!=null){actors[i].root.SetActive(false);DestroyOwned(actors[i].root);}actors[i]=null;}
+            foreach(var old in others)if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);}others.Clear();
             if(background!=null){background.SetActive(false);DestroyOwned(background);}decorations.Clear();background=null;stage=null;image.enabled=false;BfIndex=BossIndex=BackgroundIndex=-1;CameraChanges=RoleChanges=0;
             touching=false;noResult=true;currentHoldValue=-1;holdCount=0;HoldRefreshSkipped=0;
         }

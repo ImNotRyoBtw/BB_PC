@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BBPC.UnityRuntime
 {
     public sealed class RecoveredRoleSource { public string version;public int converterVersion;public RecoveredRoleStage stage;public RecoveredRoleSprite[] assets;public RecoveredRoleClip[] clips;public RecoveredRoleController[] controllers;public RecoveredRolePrefab[] prefabs; }
-    public sealed class RecoveredRoleStage { public string sid,aid,bundleMd5,progressDarkResource,progressLightResource,cameraConfigSource;public string[] bfs,bosses,gfs,bgs;public int assetFlag;public bool assetFlagKnown;public float cameraSize;public float[][] cameraPositions;public float[] cameraSizes; }
+    public sealed class RecoveredRoleStage { public string sid,aid,bundleMd5,progressDarkResource,progressLightResource,cameraConfigSource;public string[] bfs,bosses,gfs,bgs,others;public int[] groups;public int assetFlag;public bool assetFlagKnown;public float cameraSize;public float[][] cameraPositions;public float[] cameraSizes; }
     public sealed class RecoveredRoleSprite { public string id,resource,sha256;public float[] pivot,rect;public float ppu;public float[][] vertices;public ushort[] triangles; }
     public sealed class RecoveredRoleClip { public string id,name;public float rate,duration;public bool loop;public RecoveredRoleKey[] keys;public RecoveredRoleTrack[] tracks;public RecoveredRoleFloat[] floats; }
     public sealed class RecoveredRoleTrack {public string path;public RecoveredRoleKey[] keys;}

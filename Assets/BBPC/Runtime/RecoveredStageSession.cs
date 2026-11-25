@@ -8,6 +8,8 @@ namespace BBPC.UnityRuntime
         public readonly RecoveredBeatmapAction Action;
         public readonly CellKind Kind;
         public readonly int RoleAnimation;
+        // BaseBeatmapCellModel.InitUserInfo.OtherTypes (+0x8): the latest non-null ambient other_type (GameStageDataProvider.Refresh 0x2D06F00). 1 = that extra actor animates with this note.
+        public int[] OtherTypes;
         public readonly int[] CheckpointTimes;
         public readonly HitResult?[] Checkpoints;
         public HitQuality Head=HitQuality.None,Hit=HitQuality.None;
@@ -68,7 +70,7 @@ namespace BBPC.UnityRuntime
             // Stable input order is required by the native forward cursors; do not silently reorder node IDs.
             for(int i=1;i<chart.actions.Length;i++)if(chart.actions[i].ts<chart.actions[i-1].ts)throw new FormatException("Unsorted actions");
             for(int i=1;i<temporal.Length;i++)if(temporal[i].ts<temporal[i-1].ts)throw new FormatException("Unsorted ambients");
-            int cursor=0,role=3;
+            int cursor=0,role=3;int[] otherTypes=null;
             foreach(var action in chart.actions)
             {
                 // NoteActionFlag { Normal=0, SwitchBF=1, Fire=2, Shield=4 }. Ghidra: SwitchBF (1) is only read by the VS presenters (CoinFrenzy/OnlineVS/VSRoleAnimation),
@@ -77,8 +79,8 @@ namespace BBPC.UnityRuntime
                 if(action.action_flag!=0&&action.action_flag!=1)throw new NotSupportedException("Action flag "+action.action_flag+" (Fire/Shield) needs the RPG/RoleChallenge controller");
                 // Refresh 0x2D06F00 carries the most recent valid role to each action. Ambient-only entries do not create cells.
                 while(cursor<temporal.Length&&temporal[cursor].ts<=action.ts)
-                { int value=temporal[cursor++].role_animation_type;if(value>=0&&value<=7)role=value; }
-                Notes.Add(new RecoveredStageNote(action,CellType(action,playType),role));
+                { var ambient=temporal[cursor++];int value=ambient.role_animation_type;if(value>=0&&value<=7)role=value;if(ambient.other_type!=null)otherTypes=ambient.other_type; }
+                var note=new RecoveredStageNote(action,CellType(action,playType),role);note.OtherTypes=otherTypes;Notes.Add(note);
             }
         }
         public static CellKind CellType(RecoveredBeatmapAction action,int playType)

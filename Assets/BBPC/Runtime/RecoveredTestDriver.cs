@@ -207,7 +207,7 @@ namespace BBPC.UnityRuntime
                     if (seen && fe.Phase == FrontendPhase.MainRoom) break;
                     yield return null;
                 }
-                if (!prepared) { res.Add("load: " + (RecoveredSongLog.LastError.Length > 0 ? RecoveredSongLog.LastError : (seen ? "terminó sin PlayRoom" : "tiempo agotado"))); foreach (var smp in RecoveredSongLog.Samples) res.Add(smp); }
+                if (!prepared) { res.Add("load: " + (RecoveredSongLog.LastError.Length > 0 ? RecoveredSongLog.LastError : (seen ? "terminó sin PlayRoom" + (string.IsNullOrEmpty(fe.TutorialPreparationError) ? " (sin error registrado; restriction unlock_type=" + (item.restriction != null ? item.restriction.unlock_type.ToString() : "?") + " status=" + (item.restriction != null ? item.restriction.unlock_status.ToString() : "?") + ")" : ": " + fe.TutorialPreparationError) : "tiempo agotado en fase " + fe.Phase))); foreach (var smp in RecoveredSongLog.Samples) res.Add(smp); }
                 else
                 {
                     var c = fe.PlayRoom.Content; var ch = c.Chart; var a = ch.actions;

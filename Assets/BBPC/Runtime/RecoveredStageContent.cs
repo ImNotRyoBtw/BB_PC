@@ -173,7 +173,7 @@ namespace BBPC.UnityRuntime
             byte[] jsonBytes=RecoveredContentBytes.Decode(beatmap,beatmapBytes);
             byte[] mp3Bytes=RecoveredContentBytes.Decode(audioLocation,audioBytes);
             var chart=RecoveredBeatmap.Parse(new UTF8Encoding(false,true).GetString(jsonBytes));
-            if(durationMs<=0||chart.LastEndMs>durationMs)throw new InvalidDataException("Chart exceeds stage duration");
+            if(durationMs<=0||chart.LastEndMs>durationMs)throw new InvalidDataException("Chart exceeds stage duration: lastEnd="+chart.LastEndMs+"ms catalogDuration="+durationMs+"ms notes="+chart.actions.Length);
             Write(path,mp3Bytes);
             return new DecodedStage{
                 Chart=chart,

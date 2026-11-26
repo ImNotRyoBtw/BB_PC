@@ -124,7 +124,10 @@ namespace BBPC.UnityRuntime
                         pack.textureFiles.Add(asset.resource,texture);
                     }
                     var rect=asset.rect==null?new Rect(0,0,texture.width,texture.height):new Rect(asset.rect[0],asset.rect[1],asset.rect[2],asset.rect[3]);
-                    var sprite=Sprite.Create(texture,rect,new Vector2(asset.pivot[0],asset.pivot[1]),asset.ppu,0,SpriteMeshType.FullRect);
+                    // Float noise such as 807.0001 over an 807 px texture: Sprite.Create refuses it, the original rect is clipped to the texture.
+                    rect=Rect.MinMaxRect(Mathf.Max(0,rect.xMin),Mathf.Max(0,rect.yMin),Mathf.Min(texture.width,rect.xMax),Mathf.Min(texture.height,rect.yMax));
+                    var border=asset.border!=null&&asset.border.Length==4?new Vector4(asset.border[0],asset.border[1],asset.border[2],asset.border[3]):Vector4.zero;
+                    var sprite=Sprite.Create(texture,rect,new Vector2(asset.pivot[0],asset.pivot[1]),asset.ppu,0,SpriteMeshType.FullRect,border);
                     // The worker writes sprite mesh vertices in world units relative to the pivot (Sprite.vertices); OverrideGeometry wants Sprite Rect space
                     // (pixels, origin = rect bottom-left). Passing them raw made Unity reject every polygon ("vertices outside of the Sprite rectangle").
                     if(asset.vertices!=null){// sprite.rect (not the requested rect): Sprite.Create clips rects that leave the texture, and the pivot is relative to the clipped rect.
@@ -163,7 +166,9 @@ namespace BBPC.UnityRuntime
         private static GameObject Node(RecoveredRoleNode node,Pack pack,Transform parent)
         {
             var go=new GameObject(node.name);go.transform.SetParent(parent,false);go.transform.localPosition=new Vector3(node.position[0],node.position[1],node.position[2]);go.transform.localRotation=new Quaternion(node.rotation[0],node.rotation[1],node.rotation[2],node.rotation[3]);go.transform.localScale=new Vector3(node.scale[0],node.scale[1],node.scale[2]);
-            if(node.hasRenderer){var r=node.renderer;var sr=go.AddComponent<SpriteRenderer>();if(!string.IsNullOrEmpty(r.sprite))sr.sprite=pack.sprites[r.sprite];sr.color=new Color(r.color[0],r.color[1],r.color[2],r.color[3]);sr.flipX=r.flipX;sr.flipY=r.flipY;sr.enabled=r.enabled;sr.sortingLayerID=r.sortingLayer;sr.sortingOrder=r.sortingOrder;}
+            if(node.hasRenderer){var r=node.renderer;var sr=go.AddComponent<SpriteRenderer>();if(!string.IsNullOrEmpty(r.sprite))sr.sprite=pack.sprites[r.sprite];sr.color=new Color(r.color[0],r.color[1],r.color[2],r.color[3]);sr.flipX=r.flipX;sr.flipY=r.flipY;sr.enabled=r.enabled;sr.sortingLayerID=r.sortingLayer;sr.sortingOrder=r.sortingOrder;
+                // SpriteDrawMode Simple=0/Sliced=1/Tiled=2 with the authored size (SpriteRenderer.m_Size / m_SpriteTileMode).
+                if(r.drawMode>0&&r.size!=null&&r.size.Length==2){sr.drawMode=(SpriteDrawMode)r.drawMode;sr.size=new Vector2(r.size[0],r.size[1]);if(r.drawMode==2)sr.tileMode=(SpriteTileMode)r.tileMode;}}
             if(node.bossExtra!=null){var config=go.AddComponent<RecoveredBossExtraConfig>();config.orderInLayer=node.bossExtra.orderInLayer;config.enabled=node.bossExtra.enabled;}
             foreach(var child in node.children)Node(child,pack,go.transform);
             if(!string.IsNullOrEmpty(node.controller)){var animation=go.AddComponent<RecoveredSpriteAnimator>();animation.Initialize(pack.source,node.controller,pack.sprites);animation.KeepStateOnDisable=node.keepAnimatorState;if(node.hasAnimatorSettings)animation.enabled=node.animatorEnabled;}

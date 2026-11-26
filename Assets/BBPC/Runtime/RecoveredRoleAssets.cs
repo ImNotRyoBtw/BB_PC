@@ -5,7 +5,7 @@ namespace BBPC.UnityRuntime
 {
     public sealed class RecoveredRoleSource { public string version;public int converterVersion;public RecoveredRoleStage stage;public RecoveredRoleSprite[] assets;public RecoveredRoleClip[] clips;public RecoveredRoleController[] controllers;public RecoveredRolePrefab[] prefabs; }
     public sealed class RecoveredRoleStage { public string sid,aid,bundleMd5,progressDarkResource,progressLightResource,cameraConfigSource;public string[] bfs,bosses,gfs,bgs,others;public int[] groups;public int assetFlag;public bool assetFlagKnown;public float cameraSize;public float[][] cameraPositions;public float[] cameraSizes; }
-    public sealed class RecoveredRoleSprite { public string id,resource,sha256;public float[] pivot,rect;public float ppu;public float[][] vertices;public ushort[] triangles; }
+    public sealed class RecoveredRoleSprite { public string id,resource,sha256;public float[] pivot,rect,border;public float ppu;public float[][] vertices;public ushort[] triangles; }
     public sealed class RecoveredRoleClip { public string id,name;public float rate,duration;public bool loop;public RecoveredRoleKey[] keys;public RecoveredRoleTrack[] tracks;public RecoveredRoleFloat[] floats; }
     public sealed class RecoveredRoleTrack {public string path;public RecoveredRoleKey[] keys;}
     public sealed class RecoveredRoleKey { public float time;public string sprite; }
@@ -17,7 +17,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredRolePrefab { public string name,source,resource;public RecoveredRoleNode root; }
     public sealed class RecoveredRoleNode { public string id,name,controller;public float[] position,rotation,scale;public bool active,hasRenderer,hasAnimatorSettings,animatorEnabled,keepAnimatorState;public RecoveredRoleRenderer renderer;public RecoveredRoleNode[] children;public RecoveredBossExtraData bossExtra; }
     public sealed class RecoveredBossExtraData {public string source,script;public int orderInLayer;public bool enabled;}
-    public sealed class RecoveredRoleRenderer { public string sprite;public float[] color;public bool flipX,flipY,enabled;public int sortingOrder,sortingLayer; }
+    public sealed class RecoveredRoleRenderer { public string sprite;public float[] color;public bool flipX,flipY,enabled;public int sortingOrder,sortingLayer,drawMode,tileMode;public float[] size; }
     public static class RecoveredRoleAssets
     {
         private static RecoveredRoleSource source;

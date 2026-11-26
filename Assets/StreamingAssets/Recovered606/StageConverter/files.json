@@ -15,7 +15,7 @@
                   },
                   {
                       "path":  "defaults.json",
-                      "sha256":  "7e7f5f8fb8de21cb5939f48514a206c568211589d44f251441505e9042d6eabb"
+                      "sha256":  "e34ed295475cf0dfce1a825379accb05ec7567ef397f63b3e88e9388c1206790"
                   },
                   {
                       "path":  "K4os.Compression.LZ4.dll",
@@ -47,7 +47,7 @@
                   },
                   {
                       "path":  "StagePackWorker.exe",
-                      "sha256":  "8bbf10e1ea9f625b36fd0da2fd8d07649fd9452bcb7c529a7799d538bd56b45b"
+                      "sha256":  "d1bcfaaac6e1616321e21b792cf550635a3c433f6ce223b41458a0cac778593c"
                   },
                   {
                       "path":  "StagePackWorker.exe.config",

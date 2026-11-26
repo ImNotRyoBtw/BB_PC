@@ -1,7 +1,22 @@
 ﻿{
     "resources":  {
+                      "bg_Hex":  "RoleStages606/Generated/62dffd442afaf1dcf4e9e36bd08ad057/bg_Hex",
+                      "BF_selfmade":  "RoleStages606/Generated/apk606/BF_selfmade",
+                      "bg_city":  "RoleStages606/Generated/apk606/bg_city",
+                      "bg_WhittyStreet":  "RoleStages606/Generated/apk606/bg_WhittyStreet",
+                      "bg_stage":  "RoleStages606/Generated/apk606/bg_stage",
+                      "bg_car-D":  "RoleStages606/Generated/apk606/bg_car-D",
+                      "GF_week7_song1-3":  "RoleStages606/Generated/apk606/GF_week7_song1-3",
                       "BF_Default":  "RoleStages606/Generated/62dffd442afaf1dcf4e9e36bd08ad057/BF_Default",
-                      "GF_Default":  "RoleStages606/Generated/62dffd442afaf1dcf4e9e36bd08ad057/GF_Default"
+                      "bg_zavodila_casanova":  "RoleStages606/Generated/apk606/bg_zavodila_casanova",
+                      "bg_Tricky":  "RoleStages606/Generated/apk606/bg_Tricky",
+                      "bg_tankman":  "RoleStages606/Generated/apk606/bg_tankman",
+                      "GF_Default":  "RoleStages606/Generated/62dffd442afaf1dcf4e9e36bd08ad057/GF_Default",
+                      "bg_impostorgreen":  "RoleStages606/Generated/apk606/bg_impostorgreen",
+                      "bg_selfmade":  "RoleStages606/Generated/apk606/bg_selfmade",
+                      "BOSS_selfmade":  "RoleStages606/Generated/apk606/BOSS_selfmade",
+                      "GF_selfmade":  "RoleStages606/Generated/apk606/GF_selfmade",
+                      "bg_normal":  "RoleStages606/Generated/apk606/bg_normal"
                   },
     "cameraSize":  5.0
 }

@@ -155,11 +155,13 @@ namespace BBPC.UnityRuntime
                 var carrier=go.GetComponentsInChildren<Renderer>(true).FirstOrDefault(r=>r!=null&&r.enabled);
                 var owned=carrier!=null?carrier.GetComponent<RecoveredSpriteAnimator>():null;
                 if(owned!=null)dynamicAnimator=owned;
-                if(animator==null&&dynamicAnimator==null)throw new InvalidOperationException("Original animated role has no controller: "+names[index]);
+                // A role prefab whose Animator has no controller (e.g. bf_start, gf_undertale_star_thunder) is a static sprite in Unity: BoyAnimator/GirlAnimator/BossAnimator
+                // calls on an Animator without controller do nothing, so it is shown still instead of failing the stage.
+                if(animator!=null&&animator.runtimeAnimatorController==null&&dynamicAnimator==null)animator=null;
                 if(animator!=null)animator.Update(0);
                 // GirlAnimator alternates the two idle triggers. Detect the recovered controller family,
                 // rather than restricting the behavior to the single shared GF_Default prefab name.
-                bool dance=slot==2&&(dynamicAnimator!=null?dynamicAnimator.HasState("IdleLeft")&&dynamicAnimator.HasState("IdleRight")&&!dynamicAnimator.HasState("idle"):
+                bool dance=slot==2&&(animator==null&&dynamicAnimator==null?false:dynamicAnimator!=null?dynamicAnimator.HasState("IdleLeft")&&dynamicAnimator.HasState("IdleRight")&&!dynamicAnimator.HasState("idle"):
                     animator.HasState(0,Animator.StringToHash("Base Layer.IdleLeft"))&&animator.HasState(0,Animator.StringToHash("Base Layer.IdleRight")));
                 var passive=go.GetComponentsInChildren<RecoveredSpriteAnimator>(true).Where(a=>a!=dynamicAnimator).ToArray();
                 foreach(var child in passive)child.Play(child.NativeDefaultState);

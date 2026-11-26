@@ -220,7 +220,7 @@ namespace BBPC.UnityRuntime
                     Vector3 vector=property.StartsWith("m_LocalPosition",StringComparison.Ordinal)?target.localPosition:property.StartsWith("m_LocalScale",StringComparison.Ordinal)?target.localScale:target.localEulerAngles;vector[axis]=value;
                     if(property.StartsWith("m_LocalPosition",StringComparison.Ordinal))target.localPosition=vector;else if(property.StartsWith("m_LocalScale",StringComparison.Ordinal))target.localScale=vector;else target.localEulerAngles=vector;
                 }
-                else {var sr=target.GetComponent<SpriteRenderer>();if(property=="m_Enabled")sr.enabled=value>=.5f;else{var color=sr.color;color["rgba".IndexOf(property[property.Length-1])]=value;sr.color=color;}}
+                else {var sr=target.GetComponent<SpriteRenderer>();if(property=="m_Enabled")sr.enabled=value>=.5f;else if(property=="m_FlipX")sr.flipX=value>=.5f;else if(property=="m_FlipY")sr.flipY=value>=.5f;else if(property=="m_SortingOrder")sr.sortingOrder=Mathf.RoundToInt(value);else{var color=sr.color;color["rgba".IndexOf(property[property.Length-1])]=value;sr.color=color;}}
             }
         }
         public static float Evaluate(RecoveredRoleFloatKey[] keys,float time)

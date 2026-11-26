@@ -173,7 +173,10 @@ namespace BBPC.UnityRuntime
             byte[] jsonBytes=RecoveredContentBytes.Decode(beatmap,beatmapBytes);
             byte[] mp3Bytes=RecoveredContentBytes.Decode(audioLocation,audioBytes);
             var chart=RecoveredBeatmap.Parse(new UTF8Encoding(false,true).GetString(jsonBytes));
-            if(durationMs<=0||chart.LastEndMs>durationMs)throw new InvalidDataException("Chart exceeds stage duration: lastEnd="+chart.LastEndMs+"ms catalogDuration="+durationMs+"ms notes="+chart.actions.Length);
+            // PlayRoomCenter/GameStageController::PlayFinishDuration 0x2CDF708/0x2D18368: stage duration if >0, else beatmap total_time if >0, else the audio length (AudioPlayer::Duration).
+            // The original never rejects a chart whose last note passes that duration (StageJsonParser 0x2CC8168 and GameStageDataProvider::Refresh 0x2D06F00 do no such check; docs/agent-reports/T2).
+            if(durationMs<=0&&chart.total_time>0)durationMs=chart.total_time;
+            if(durationMs<=0)throw new InvalidDataException("No stage duration and no total_time in the beatmap (original would fall back to the audio length)");
             Write(path,mp3Bytes);
             return new DecodedStage{
                 Chart=chart,

@@ -28,7 +28,9 @@ namespace BBPC.UnityRuntime
             for(int i=0;i<model.actions.Length;i++)
             {
                 var action=model.actions[i];
-                if(action==null || action.ts<0 || action.duration<0 || action.key<0 || action.key>3) throw new FormatException("Invalid beatmap action scalar");
+                if(action==null || action.duration<0) throw new FormatException("Invalid beatmap action scalar");
+                // BeatmapActionModel::GetKey 0x2CC7E14 maps any value whose uint is >2 to lane 3; the original parser does not filter ts (StageJsonParser 0x2CC8168; docs/agent-reports/T5: YzZ_ERL has ts=int.MinValue).
+                if((uint)action.key>2)action.key=3;
                 checked { int end=action.ts+action.duration; if(end<action.ts) throw new FormatException("Invalid beatmap end"); }
                 action.NodeId=i; action.Bpm=model.bpm; // StageJsonParser 0x2CC8168, original list order.
             }

@@ -65,8 +65,9 @@ namespace BBPC.UnityRuntime
                 while(!operation.isDone) { progress(Mathf.Clamp(request.downloadProgress,0,0.99f)); yield return null; }
                 if(request.result!=UnityWebRequest.Result.Success) { Debug.LogError(request.error);failed(request.error);yield break; }
                 var audio=DownloadHandlerAudioClip.GetContent(request);
-                if(audio==null || audio.samples<=0 || audio.channels<=0 || audio.length*1000<chart.LastEndMs)
-                { Debug.LogError("Packaged audio did not cover its native chart");failed("Packaged audio did not cover its native chart");yield break; }
+                if(audio==null || audio.samples<=0 || audio.channels<=0)
+                { Debug.LogError("Packaged audio is empty");failed("Packaged audio is empty");yield break; }
+                // The original never compares audio length with the chart end (StageJsonParser 0x2CC8168, PlayFinishDuration 0x2D18368; docs/agent-reports/T2,T5).
                 progress(1);ready(new PreparedTutorial(definition,chart,audio));
             }
         }

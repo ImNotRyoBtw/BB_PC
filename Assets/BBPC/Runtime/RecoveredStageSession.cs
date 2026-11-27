@@ -127,7 +127,8 @@ namespace BBPC.UnityRuntime
             {
                 var a=temporal[AmbientCursor++];if(a.camera_turn_type>=0&&a.camera_turn_type<=2)CameraEvents++;
                 if(a.bgm_time_line_type==0)BgmStartEvents++;if(a.bgm_time_line_type==1)BgmEndEvents++;
-                Ambient?.Invoke(a);
+                // GameStageController::ChangeCameraOrRoles 0x2D17640 (L2839-2861): camera/roles/background/others are skipped when BGMTimeLineType==End (docs/agent-reports/T5).
+                if(a.bgm_time_line_type!=1)Ambient?.Invoke(a);
             }
         }
         public void Input(LaneContact contact,float time)

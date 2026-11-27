@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
             public RecoveredSpriteAnimator[] passive=new RecoveredSpriteAnimator[0];public float[] passiveTimes=new float[0];public bool[] passiveActive=new bool[0];public float passiveLast;
             public string IdleState=>dynamicAnimator!=null?dynamicAnimator.DefaultState:"idle";
             public Sprite Sprite=>dynamicAnimator!=null?dynamicAnimator.CurrentSprite:animator?.GetComponent<SpriteRenderer>()?.sprite;
-            public void Play(string name,float time){if(dynamicAnimator!=null){if(dynamicAnimator.Play(name)){state=name;started=time;}requests++;return;}if(animator==null)return;int hash=Animator.StringToHash("Base Layer."+name);if(!animator.HasState(0,hash))throw new InvalidOperationException("Original animator state absent: "+name);state=name;started=time;animator.Play(hash,0,0);animator.Update(0);requests++;}
+            public void Play(string name,float time){if(dynamicAnimator!=null){if(dynamicAnimator.Play(name)){state=name;started=time;}requests++;return;}if(animator==null)return;int hash=Animator.StringToHash("Base Layer."+name);if(!animator.HasState(0,hash)){requests++;return;/* Unity Animator.Play on an absent state only warns; it is a no-op, not an exception (stage aZ4/zKB role prefabs without 'idle') */}state=name;started=time;animator.Play(hash,0,0);animator.Update(0);requests++;}
             public void Sample(float time,float interval,bool idle)
             {
                 if(animator==null&&dynamicAnimator==null)return;

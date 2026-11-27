@@ -204,7 +204,7 @@ namespace BBPC.UnityRuntime
         }
         private Transform Target(string path)=>string.IsNullOrEmpty(path)?transform:transform.Find(path)??throw new InvalidDataException("Original animation path missing: "+path);
         private void SpriteTrack(string path,RecoveredRoleKey[] keys,float time)
-        {if(keys==null||keys.Length==0)return;int i=0;while(i+1<keys.Length&&keys[i+1].time<=time)i++;Target(path).GetComponent<SpriteRenderer>().sprite=sprites[keys[i].sprite];}
+        {if(keys==null||keys.Length==0)return;int i=0;while(i+1<keys.Length&&keys[i+1].time<=time)i++;Target(path).GetComponent<SpriteRenderer>().sprite=string.IsNullOrEmpty(keys[i].sprite)?null:sprites[keys[i].sprite];/* null sprite keyframe = renderer shows nothing, as in Unity */}
         public void Sample(float elapsed)
         {
             if(clip==null)return;

@@ -184,8 +184,9 @@ namespace BBPC.UnityRuntime
     {
         private RecoveredRoleSource source;private RecoveredRoleController controller;private Dictionary<string,Sprite> sprites;
         private RecoveredRoleState state;private RecoveredRoleClip clip;private float transitionOffset;private readonly Dictionary<Transform,Vector3[]> defaults=new Dictionary<Transform,Vector3[]>();
-        public string DefaultState=>controller.states.Any(s=>s.name=="idle")?"idle":controller.states[controller.defaultState].name;
-        public string NativeDefaultState=>controller.states[controller.defaultState].name;
+        // A controller with no states or an out-of-range default (e.g. 4mvr/lnMO, 8Lkr/r1DD role prefabs) is inert in Unity: Animator.Play on an absent state is a silent no-op.
+        public string DefaultState=>controller.states.Any(s=>s.name=="idle")?"idle":NativeDefaultState;
+        public string NativeDefaultState=>controller.defaultState>=0&&controller.defaultState<controller.states.Length?controller.states[controller.defaultState].name:null;
         public bool KeepStateOnDisable {get;set;}
         public bool HasState(string name)=>controller.states.Any(s=>s.name==name);
         public bool Loop=>clip!=null&&clip.loop;public float Length=>state==null||clip==null?0:clip.duration/Mathf.Abs(state.speed);

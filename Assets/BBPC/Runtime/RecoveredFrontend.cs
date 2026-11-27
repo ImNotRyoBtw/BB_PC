@@ -564,7 +564,7 @@ namespace BBPC.UnityRuntime
             yield return RecoveredPreparationTrace.Guard(PrepareRemoteStageCore(details,allowNetwork,trace,selectedKey),error=>{failure=error;Debug.LogException(error);},()=>false);
             if(failure!=null)
             {
-                preparingTutorial=false;TutorialPreparationError=trace.phase+": "+failure.GetType().Name+": "+failure.Message;
+                preparingTutorial=false;TutorialPreparationError=trace.phase+": "+failure.GetType().Name+": "+failure.Message+(failure is IndexOutOfRangeException||failure is NullReferenceException||failure is ArgumentException?" @ "+(failure.StackTrace==null?"":failure.StackTrace.Length>260?failure.StackTrace.Substring(0,260):failure.StackTrace).Replace("\n"," | "):"");
                 ShowMainRoom();ShowUnavailable(TutorialPreparationError);trace.Finish("failed",failure);
             }
             else if(trace.status=="running"){preparingTutorial=false;trace.Finish("cancelled");}

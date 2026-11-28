@@ -17,15 +17,32 @@ namespace BBPC.UnityRuntime
         private readonly PeriodState[] states = new PeriodState[4];
         private bool open, refreshedThisOpen; private float nextTick;
 
+        private RecoveredSeasonHotfixLoader loader;
+
         public void Initialize(RecoveredFrontend host)
         {
             frontend = host;
             var page = frontend.Navigation.Pages[MainPage.Versus];
+            Bind(page.Find);
+            // Season hotfix (S28...): descarga/convierte el bundle y reemplaza el contenedor S25 sin bloquear (RecoveredSeasonHotfixLoader).
+            loader = gameObject.AddComponent<RecoveredSeasonHotfixLoader>(); loader.Initialize(host);
+        }
+
+        // Los botones del override (SeasonPanelSelector.overrideContainer) sustituyen a los del contenedor por defecto.
+        public void UseOverride(RecoveredUiTree tree)
+        {
+            foreach (var b in buttons) if (b != null) b.SetActive(false);
+            Bind(tree.Find);
+            if (open) ActivateChain();
+        }
+
+        private void Bind(Func<string, GameObject> find)
+        {
             for (int i = 0; i < 4; i++)
             {
-                buttons[i] = page.Find(Names[i]);
+                buttons[i] = find(Names[i]);
                 if (buttons[i] == null) throw new InvalidOperationException("SeasonPanel: falta " + Names[i]);
-                var t = buttons[i].transform.Find("OpenTimeText"); if (t != null) labels[i] = t.GetComponent<Text>();
+                labels[i] = null; var t = buttons[i].transform.Find("OpenTimeText"); if (t != null) labels[i] = t.GetComponent<Text>();
                 var b = buttons[i].GetComponent<Button>(); int k = i;
                 if (b != null) { b.interactable = true; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => Debug.Log("[BBPC.Season] click " + Order[k] + " state=" + states[k])); }
                 buttons[i].SetActive(false);
@@ -34,11 +51,16 @@ namespace BBPC.UnityRuntime
 
         public void SetOpen(bool value)
         {
-            open = value; if (!value) return; long bt=RecoveredBoot.Begin();
+            open = value; if (loader != null) loader.SetPageOpen(value); if (!value) return; long bt=RecoveredBoot.Begin();
             // Navigation deja inactivo el SeasonPanel (lleva .SeasonPanelPresenter): se activa la cadena hasta la raiz de la pagina.
+            ActivateChain();
+            refreshedThisOpen = false; frontend.Services.RefreshSeasonForVersusPanel(); nextTick = 0; RecoveredBoot.End("SeasonPanel.SetOpen",bt);
+        }
+
+        private void ActivateChain()
+        {
             var root = frontend.Navigation.Pages[MainPage.Versus].Root.transform;
             foreach (var b in buttons) for (var t = b.transform.parent; t != null && t != root; t = t.parent) t.gameObject.SetActive(true);
-            refreshedThisOpen = false; frontend.Services.RefreshSeasonForVersusPanel(); nextTick = 0; RecoveredBoot.End("SeasonPanel.SetOpen",bt);
         }
 
         private void Update()

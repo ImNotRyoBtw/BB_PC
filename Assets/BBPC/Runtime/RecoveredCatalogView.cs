@@ -35,25 +35,36 @@ namespace BBPC.UnityRuntime
         private static string LegacyFavoriteKey(SongMetadata song)=>"BBPC.Windows.Favorite606."+Uri.EscapeDataString(song.Key);
         public void Open(RecoveredFrontend host,SongCatalog catalog)
         {
-            Close();frontend=host;covers=host.GetComponent<RecoveredCoverCache>()??host.gameObject.AddComponent<RecoveredCoverCache>();covers.AllowRemote=Application.isPlaying&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-access-check")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-cover-check")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-validate")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-online-check")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-account-probe")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-account-wealth-probe")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-stage-check")<0;index=new RecoveredCatalogIndex(catalog);scroll=host.MainRoom.Find("SonglistScrollView").GetComponent<ScrollRect>();
+            long ob=RecoveredBoot.Begin();Close();frontend=host;covers=host.GetComponent<RecoveredCoverCache>()??host.gameObject.AddComponent<RecoveredCoverCache>();covers.AllowRemote=Application.isPlaying&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-access-check")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-cover-check")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-validate")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-online-check")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-account-probe")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-account-wealth-probe")<0&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-stage-check")<0;index=new RecoveredCatalogIndex(catalog);scroll=host.MainRoom.Find("SonglistScrollView").GetComponent<ScrollRect>();
             height=Math.Abs(host.Data.row.objects[0].rect[7]);
             layout=new RecoveredCatalogLayout(host,host.MainRoom.Find("FilterContainer").GetComponent<RectTransform>().rect.height);header=layout.HeaderHeight;
             ApplyHeader(0);
             if(height<=0)throw new InvalidOperationException("Original SongCellView height invalid");
             for(int i=scroll.content.childCount-1;i>=0;i--){var child=scroll.content.GetChild(i);child.gameObject.SetActive(false);if(Application.isPlaying)Destroy(child.gameObject);else DestroyImmediate(child.gameObject);}rows.Clear();
-            favorites.Clear();bool migrated=false;
-            foreach(var group in index.Entries.GroupBy(i=>i.stage.sid))
+            RecoveredBoot.End("Open:index",ob);ob=RecoveredBoot.Begin();favorites.Clear();
+            if(favoritesLoad!=null)StopCoroutine(favoritesLoad);
+            favoritesLoad=StartCoroutine(LoadFavorites(index));
+            scroll.onValueChanged.RemoveListener(Scrolled);scroll.onValueChanged.AddListener(Scrolled);
+            BindSearch();BindFilters();host.MainRoom.Find("DiffSelected")?.SetActive(false);host.MainRoom.Find("LoadingIndicator")?.SetActive(false);
+            RecoveredBoot.End("Open:favorites+binds",ob);ob=RecoveredBoot.Begin();newOnly=false;Filter("",0,0,false);RecoveredBoot.End("Open:Filter",ob);
+            // The server list wins over the local mirror when it was already read for this identity.
+        }
+        private Coroutine favoritesLoad;
+        // Leer ~3300 favoritos de PlayerPrefs (registro) costaba ~0.5 s en un frame: se reparte en trozos de 8 ms.
+        private System.Collections.IEnumerator LoadFavorites(RecoveredCatalogIndex source)
+        {
+            bool migrated=false;long slice=System.Diagnostics.Stopwatch.GetTimestamp(),budget=System.Diagnostics.Stopwatch.Frequency/125;
+            foreach(var group in source.Entries.GroupBy(i=>i.stage.sid))
             {
                 var song=group.First().stage;int stored=RecoveredPreferences.GetInt(FavoriteKey(song),-1);
                 if(stored<0&&group.Any(i=>RecoveredPreferences.GetInt(LegacyFavoriteKey(i.stage),0)==1)){stored=1;RecoveredPreferences.SetInt(FavoriteKey(song),1);migrated=true;}
                 if(stored==1)favorites.Add(song.sid);
+                if(System.Diagnostics.Stopwatch.GetTimestamp()-slice>budget){yield return null;slice=System.Diagnostics.Stopwatch.GetTimestamp();if(source!=index)yield break;}
             }
             if(migrated)RecoveredPreferences.Save();
-            scroll.onValueChanged.RemoveListener(Scrolled);scroll.onValueChanged.AddListener(Scrolled);
-            BindSearch();BindFilters();host.MainRoom.Find("DiffSelected")?.SetActive(false);host.MainRoom.Find("LoadingIndicator")?.SetActive(false);
-            newOnly=false;Filter("",0,0,false);
-            // The server list wins over the local mirror when it was already read for this identity.
-            if(host.Services!=null&&host.Services.FavoritesVerified)ApplyServerFavorites(host.Services.ServerFavorites);
+            favoritesLoad=null;
+            if(frontend.Services!=null&&frontend.Services.FavoritesVerified)ApplyServerFavorites(frontend.Services.ServerFavorites);
+            if(favoritesOnly&&visible!=null)Filter(query,genre,difficulty,true);else{first=-1;Refresh();}
         }
         public void Filter(string text,int selectedGenre=0,int selectedDifficulty=0,bool onlyFavorites=false)
         {

@@ -160,7 +160,12 @@ namespace BBPC.UnityRuntime
             if(cache)
             {
                 if(route!=RecoveredReadContracts.Catalog)throw new ArgumentException("ETag policy not recovered for this route");
-                try{cached=store.Load(route,owner,validate);}catch(IOException e){CacheError=e.GetType().Name;}catch(UnauthorizedAccessException e){CacheError=e.GetType().Name;}
+                // Lectura + parse del catalogo en hilo secundario (el hilo principal no se bloquea).
+                Exception loadError=null;long lt=RecoveredBoot.Begin();
+                var loadTask=System.Threading.Tasks.Task.Run(()=>{try{cached=store.Load(route,owner,validate);}catch(Exception e){loadError=e;}});
+                while(!loadTask.IsCompleted)yield return null;
+                RecoveredBoot.End("Get cache load (hilo)",lt);
+                if(loadError is IOException||loadError is UnauthorizedAccessException)CacheError=loadError.GetType().Name;else if(loadError!=null)throw loadError;
             }
             using(var request=UnityWebRequest.Get("https://api.makeawesomeapps.com"+route+"?"+query))
             {
@@ -185,6 +190,15 @@ namespace BBPC.UnityRuntime
                     if(request.downloadedBytes>16*1024*1024){attempt.failure="ResponseLimit";Status="Respuesta supera límite de lectura local";yield break;}
                     body=request.downloadHandler.text;
                 }
+                long gt=RecoveredBoot.Begin();
+                // Validar y guardar la cache (parse del catalogo) en hilo secundario; el resultado se evalua abajo en el mismo orden.
+                Exception storeError=null;
+                if(cache&&!attempt.cacheUsed)
+                {
+                    string etag=request.GetResponseHeader("ETag");
+                    var storeTask=System.Threading.Tasks.Task.Run(()=>{try{validate(body);store.Store(route,owner,body,etag,validate);}catch(Exception e){storeError=e;}});
+                    while(!storeTask.IsCompleted)yield return null;
+                }
                 try
                 {
                     var envelope=JsonUtility.FromJson<ResponseStatus>(body);if(envelope!=null)attempt.envelopeStatus=envelope.status;
@@ -192,10 +206,10 @@ namespace BBPC.UnityRuntime
                     if(cache&&!attempt.cacheUsed)
                     {
                         // Never replace a known-good cache with an app error or incomplete JSON.
-                        validate(body);
-                        try{store.Store(route,owner,body,request.GetResponseHeader("ETag"),validate);}catch(IOException e){CacheError=e.GetType().Name;}catch(UnauthorizedAccessException e){CacheError=e.GetType().Name;}
+                        if(storeError is IOException||storeError is UnauthorizedAccessException)CacheError=storeError.GetType().Name;else if(storeError!=null)throw storeError;
                     }
-                    receive(body);attempt.contractAccepted=true;
+                    RecoveredBoot.End("Get "+route+" validar/guardar",gt);gt=RecoveredBoot.Begin();
+                    receive(body);attempt.contractAccepted=true;RecoveredBoot.End("Get "+route+" aplicar",gt);
                 }
                 catch(ArgumentException){attempt.failure="InvalidJson";Status="Respuesta JSON no válida";}
                 catch(FormatException){attempt.failure="ContractRejected";Status="Contrato de respuesta rechazado";LogRejected(route,attempt,body);}
@@ -806,7 +820,7 @@ namespace BBPC.UnityRuntime
             yield return ReadAccount(WealthRefreshTrigger.Splash);
             yield return Get(RecoveredReadContracts.OwnRoles,body=>{Account.ApplyOwnRoles(body);OwnRolesVerified=true;AccountChanged?.Invoke();});
             yield return FetchSeason();
-            yield return Get(RecoveredReadContracts.Catalog,body=>{Catalog=CatalogEnvelope.Parse(body);Status=ProfileVerified?"Perfil propio y catálogo recibidos; recursos y servicios restantes pendientes":"Catálogo recibido; perfil no verificado";},true);
+            yield return Get(RecoveredReadContracts.Catalog,body=>{long pt=RecoveredBoot.Begin();Catalog=CatalogEnvelope.Parse(body);RecoveredBoot.End("online catalog parse",pt);Status=ProfileVerified?"Perfil propio y catálogo recibidos; recursos y servicios restantes pendientes":"Catálogo recibido; perfil no verificado";},true);
             // OBSERVED (user LogF.txt): GET /beatmusic/favorite/list answers CollectionFavListRespModel{items:[StageModel]}.
             yield return FetchFavoriteList(sids=>{});
         }

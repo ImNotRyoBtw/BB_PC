@@ -40,7 +40,16 @@ namespace BBPC.UnityRuntime
         }
     }
     public sealed class CatalogEnvelope { public int status; public int? err_code; public SongCatalog data;
+        // Misma respuesta se valida/guarda/recibe: se parsea una vez (en hilo secundario) y las demas llamadas reutilizan el resultado.
+        private static string memoJson; private static SongCatalog memoResult; private static readonly object memoLock = new object();
         public static SongCatalog Parse(string json)
+        {
+            lock (memoLock) { if (memoResult != null && ReferenceEquals(json, memoJson)) return memoResult; }
+            var result = ParseUncached(json);
+            lock (memoLock) { memoJson = json; memoResult = result; }
+            return result;
+        }
+        private static SongCatalog ParseUncached(string json)
         {
             var envelope = SongCatalog.Read<CatalogEnvelope>(json);
             if (envelope == null || envelope.status != 1 || envelope.err_code.GetValueOrDefault()!=0 || envelope.data == null) throw new FormatException("Catalog envelope rejected");

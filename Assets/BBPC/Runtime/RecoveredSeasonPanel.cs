@@ -34,11 +34,11 @@ namespace BBPC.UnityRuntime
 
         public void SetOpen(bool value)
         {
-            open = value; if (!value) return;
+            open = value; if (!value) return; long bt=RecoveredBoot.Begin();
             // Navigation deja inactivo el SeasonPanel (lleva .SeasonPanelPresenter): se activa la cadena hasta la raiz de la pagina.
             var root = frontend.Navigation.Pages[MainPage.Versus].Root.transform;
             foreach (var b in buttons) for (var t = b.transform.parent; t != null && t != root; t = t.parent) t.gameObject.SetActive(true);
-            refreshedThisOpen = false; frontend.Services.RefreshSeasonForVersusPanel(); nextTick = 0;
+            refreshedThisOpen = false; frontend.Services.RefreshSeasonForVersusPanel(); nextTick = 0; RecoveredBoot.End("SeasonPanel.SetOpen",bt);
         }
 
         private void Update()

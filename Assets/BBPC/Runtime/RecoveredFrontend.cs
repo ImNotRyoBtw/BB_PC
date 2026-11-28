@@ -68,6 +68,7 @@ namespace BBPC.UnityRuntime
         }
         private void Update()
         {
+            RecoveredBoot.Frame();
             if(notice!=null && Time.unscaledTime>=noticeUntil)notice.gameObject.SetActive(false);
             if (Input.GetKeyDown(KeyCode.F1) || ((Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) && Input.GetKeyDown(KeyCode.I)))
             ToggleInspection();
@@ -289,7 +290,11 @@ namespace BBPC.UnityRuntime
         {
             var core = GetComponent<PortBootstrap>();
             if (core.Clock == null || core.NormalScores == null) throw new InvalidOperationException("P1 gameplay core did not initialize");
-            Initialize();
+            long st=RecoveredBoot.Begin();
+            InitializeSplash(); Splash.Root.SetActive(true); Phase = FrontendPhase.Splash; ConfigureViewport(Screen.width, Screen.height);
+            RecoveredBoot.End("Splash listo",st);
+            yield return null; yield return null; // dibuja el Splash antes del trabajo pesado
+            st=RecoveredBoot.Begin();Initialize();RecoveredBoot.End("Start/Initialize",st);
             yield return BootstrapLocalFrontend();
             var args = Environment.GetCommandLineArgs(); int test = Array.IndexOf(args, "-bbpc-validate");
             int stages=Array.IndexOf(args,"-bbpc-stage-check");
@@ -332,16 +337,45 @@ namespace BBPC.UnityRuntime
                 else Debug.Log("[BBPC.Online] arranque OFFLINE: OnlineEnabled="+pref+", flag -bbpc-online="+flag+", identidad guardada="+hasId);
             }
         }
+        private SongCatalog offlineParsed;
+        // Misma condicion que el arranque online de Start(): sin banderas de validacion y con OnlineEnabled=1 (o -bbpc-online + identidad guardada).
+        private bool WantsOnlineBoot()
+        {
+            var args=Environment.GetCommandLineArgs();
+            foreach(var flag in new[]{"-bbpc-validate","-bbpc-stage-check","-bbpc-access-check","-bbpc-cover-check","-bbpc-account-probe","-bbpc-account-wealth-probe","-bbpc-dunk-check","-bbpc-online-check"})
+                if(Array.IndexOf(args,flag)>=0)return false;
+            return RecoveredPreferences.GetInt("BBPC.Windows.OnlineEnabled",0)==1||(Array.IndexOf(args,"-bbpc-online")>=0&&Services.HasPersistedPair);
+        }
         private System.Collections.IEnumerator BootstrapLocalFrontend()
         {
-            // Offline Windows bootstrap. This is not the original network/bootstrap implementation.
-            ShowCatalog(); ShowSplash(); float readyAt = Time.time;
-            while (Time.time - readyAt < 0.75f) yield return null; // Native SplashPresenter.Update minimum; no fade.
-            ShowMainRoom(); Navigation.Select(MainPage.Home);
+            // El Splash original (SplashPresenter) espera sus pasos de red y un minimo de 0.75 s; aqui: pasos online reales del port (config/hora/perfil/roles/season/catalogo)
+            // con tope de 30 s (si falla, se sigue con el catalogo offline) y sin fade.
+            ShowSplash(); float readyAt = Time.time, started = Time.unscaledTime;
+            bool online = WantsOnlineBoot();
+            if (online) { Application.runInBackground = true; Debug.Log("[BBPC.Online] arranque online desde el Splash"); StartOwnOnlineTest(); }
+            System.Threading.Tasks.Task offlineTask = null;
+            if (catalogSnapshot != null && catalogOrigin == CatalogOrigin.PublicOffline606)
+            {
+                string text = catalogSnapshot.text;
+                offlineTask = System.Threading.Tasks.Task.Run(() => { try { offlineParsed = CatalogEnvelope.Parse(text); } catch (Exception) { } });
+            }
+            while (true)
+            {
+                bool minimum = Time.time - readyAt >= 0.75f;
+                bool onlineDone = !online || Services.Finished || Time.unscaledTime - started > 30f;
+                bool catalogReady = (online && Services.Catalog != null) || offlineTask == null || offlineTask.IsCompleted;
+                if (minimum && onlineDone && catalogReady) break;
+                yield return null;
+            }
+            RecoveredBoot.End("Splash espera total (ms desde splash)", RecoveredBoot.Begin() - (long)((Time.unscaledTime - started) * 1000));
+            long bt=RecoveredBoot.Begin();ShowCatalog();RecoveredBoot.End("ShowCatalog",bt);
+            bt=RecoveredBoot.Begin();ShowMainRoom(); Navigation.Select(MainPage.Home);RecoveredBoot.End("ShowMainRoom",bt);
         }
-        public void Initialize()
+        private bool splashReady;
+        // El Splash (camara + ui.json + Splash) se construye primero para poder mostrarlo y girar la rueda antes del resto.
+        private void InitializeSplash()
         {
-            if (Initialized) return;
+            if (splashReady) return; splashReady = true;
 
             var clearObject = new GameObject("Windows letterbox clear", typeof(Camera)); clearObject.transform.SetParent(transform, false);
             var clear = clearObject.GetComponent<Camera>(); clear.clearFlags = CameraClearFlags.SolidColor; clear.backgroundColor = Color.black; clear.cullingMask = 0; clear.depth = -101;
@@ -350,23 +384,37 @@ namespace BBPC.UnityRuntime
             PortraitCamera = cameraObject.GetComponent<Camera>(); PortraitCamera.clearFlags = CameraClearFlags.SolidColor; PortraitCamera.backgroundColor = Color.black;
             PortraitCamera.enabled = true; PortraitCamera.targetDisplay = 0; PortraitCamera.depth = -100; PortraitCamera.orthographic = true; PortraitCamera.orthographicSize = 896;
             PortraitCamera.nearClipPlane = 0.1f; PortraitCamera.farClipPlane = 1000;
+            long bt=RecoveredBoot.Begin();
             var source = Resources.Load<TextAsset>("Recovered606/ui");
             if (source == null) throw new InvalidOperationException("Missing recovered UI data");
             Data = JsonUtility.FromJson<RecoveredUiData>(source.text);
             if (Data.sourceVersion != "6.0.6") throw new InvalidOperationException("Incorrect asset version");
+            RecoveredBoot.End("ui.json load+parse",bt);bt=RecoveredBoot.Begin();
             Splash = RecoveredUiBuilder.Build(Data, Data.scenes[0], transform, PortraitCamera);
+            RecoveredBoot.End("build Splash",bt);
+            var spinner = Splash.Find("LoadingIndicator");
+            if (spinner != null && spinner.GetComponent<RecoveredLoadingIndicator>() == null) spinner.AddComponent<RecoveredLoadingIndicator>();
+        }
+        public void Initialize()
+        {
+            if (Initialized) return;
+            InitializeSplash(); long bt=RecoveredBoot.Begin();
             MainRoom = RecoveredUiBuilder.Build(Data, Data.scenes[1], transform, PortraitCamera);
+            RecoveredBoot.End("build MainRoom",bt);bt=RecoveredBoot.Begin();
             var loadingSource = Resources.Load<TextAsset>("Recovered606/loading");
             if (loadingSource != null)
             {
                 var loadingData = JsonUtility.FromJson<RecoveredUiData>(loadingSource.text);
                 Loading = RecoveredUiBuilder.Build(loadingData, loadingData.scenes[0], transform, PortraitCamera); Loading.Root.SetActive(false);
             }
+            RecoveredBoot.End("loading.json build",bt);bt=RecoveredBoot.Begin();
             var playHost = new GameObject("Recovered PlayRoom host"); playHost.transform.SetParent(transform,false);
             RecoveredStageContent.EnsureLocalBindings();
             PlayRoom = playHost.AddComponent<RecoveredPlayRoom>(); PlayRoom.Initialize(PortraitCamera);PlayRoom.ReturnToMenu=ShowMainRoom;PlayRoom.Replay=variant=>{if(variant.StartsWith("remote:",StringComparison.Ordinal)&&SelectedStageInfo!=null)StartCoroutine(PrepareRemoteStageFlow(SelectedStageInfo));else PrepareLocalTutorial(variant);};PlayRoom.StateChanged=state=>{if(state==RecoveredPlayState.Countdown)Phase=FrontendPhase.StageCountdown;else if(state==RecoveredPlayState.Dead)Phase=FrontendPhase.Defeat;else if(state==RecoveredPlayState.Playing||state==RecoveredPlayState.Paused)Phase=FrontendPhase.PlayRoom;};PlayRoom.ResultsShown=OnResultsShown;
             MainRoom.Root.SetActive(false);
+            RecoveredBoot.End("PlayRoom init",bt);bt=RecoveredBoot.Begin();
             Navigation = new RecoveredNavigation(MainRoom, PortraitCamera, OnMainPageChanged);
+            RecoveredBoot.End("Navigation",bt);bt=RecoveredBoot.Begin();
             // Exact native customNewHint/friendNewHint references; Awake hides both.
             MainRoom.Objects["level3:5"].SetActive(false); MainRoom.Objects["level3:24"].SetActive(false);
             var battlePassBarRoot = MainRoom.Find("BattlePassBar");
@@ -375,17 +423,20 @@ namespace BBPC.UnityRuntime
                 BattlePassBar = gameObject.AddComponent<RecoveredBattlePassBar>();
                 BattlePassBar.Initialize(this, battlePassBarRoot);
             }
+            RecoveredBoot.End("BattlePassBar",bt);bt=RecoveredBoot.Begin();
             if (catalogSnapshot == null)
             {
                 catalogSnapshot = Resources.Load<TextAsset>("Catalog606/public-freeplay");
                 if (catalogSnapshot != null) catalogOrigin = CatalogOrigin.PublicOffline606;
                 else {catalogSnapshot=Resources.Load<TextAsset>("Catalog606/captured-catalog");if(catalogSnapshot!=null)catalogOrigin=CatalogOrigin.Captured606Partial;}
             }
+            RecoveredBoot.End("Resources.Load public-freeplay",bt);bt=RecoveredBoot.Begin();
             // Do not display serialized authoring counts as a player's saved progress.
             foreach (var name in new[] { "DiamondsText", "CountText", "NumText", "Countdown" })
                 foreach (var pair in MainRoom.Objects) if (pair.Value.name == name && pair.Value.TryGetComponent<Text>(out var text)) text.text = "—";
             foreach (var pair in MainRoom.Objects)
                 if (pair.Value.TryGetComponent<Button>(out var button)) { button.interactable = false; }
+            RecoveredBoot.End("MainRoom text/button loops",bt);bt=RecoveredBoot.Begin();
             Bind("FreePlayButton", () => ShowCatalog());
             Bind("StoryModeButton", ShowStoryCatalog);
             // MainRoom buttons recovered from Recovered606/ui.json. Each one answers from verified
@@ -407,26 +458,38 @@ namespace BBPC.UnityRuntime
                 diamondAdd.onClick.AddListener(()=>Navigation.Select(MainPage.Shop));
             }
             Bind("BattlePassBar", () => HomeDialogs.ShowBattlePass());
+            RecoveredBoot.End("Binds",bt);bt=RecoveredBoot.Begin();
             if (FindObjectOfType<EventSystem>() == null) new GameObject("BB_PC input", typeof(EventSystem), typeof(StandaloneInputModule)).transform.SetParent(transform);
             if (GetComponent<RecoveredDebugCapture>() == null) gameObject.AddComponent<RecoveredDebugCapture>();
             string driverFolder = RecoveredTestDriver.FolderFromArgs();
             if (driverFolder != null && GetComponent<RecoveredTestDriver>() == null) gameObject.AddComponent<RecoveredTestDriver>().Begin(driverFolder);
+            RecoveredBoot.End("EventSystem/Capture/Driver",bt);bt=RecoveredBoot.Begin();
             Services = GetComponent<RecoveredServiceClient>() ?? gameObject.AddComponent<RecoveredServiceClient>();
+            RecoveredBoot.End("AddComponent Services",bt);bt=RecoveredBoot.Begin();
             Account = Services.Account;
+            RecoveredBoot.End("Services.Account",bt);bt=RecoveredBoot.Begin();
             Services.AccountChanged = RefreshOwnAccountHud;
             Services.FavoritesChanged = () => FullCatalog?.ApplyServerFavorites(Services.ServerFavorites);
-            Services.Completed = () => { ApplyCatalogArrival(Services.Catalog); LogOnlineOutcome(); };
+            Services.Completed = () => { long ct=RecoveredBoot.Begin();ApplyCatalogArrival(Services.Catalog);RecoveredBoot.End("ApplyCatalogArrival",ct); LogOnlineOutcome(); };
             // Navigation already builds the recovered Shop/Character pages. Do not cover them
             // with the procedural Windows shop controls; original data bindings remain pending.
+            RecoveredBoot.End("binds+Services",bt);bt=RecoveredBoot.Begin();
+            RecoveredBoot.End("Services",bt);bt=RecoveredBoot.Begin();
             Results=gameObject.AddComponent<RecoveredResultPanel>();Results.Build(this);
+            RecoveredBoot.End("ResultPanel",bt);bt=RecoveredBoot.Begin();
             HomeDialogs=gameObject.AddComponent<RecoveredHomeDialogs>();HomeDialogs.Initialize(this);
             // A missing slot in these pages must never take the whole frontend down: log and leave the page as authored.
+            RecoveredBoot.End("HomeDialogs",bt);bt=RecoveredBoot.Begin();
             try{ShopScreen=gameObject.AddComponent<RecoveredShopScreen>();ShopScreen.Initialize(this);}catch(Exception e){Debug.LogException(e);if(ShopScreen!=null)Destroy(ShopScreen);ShopScreen=null;}
+            RecoveredBoot.End("ShopScreen",bt);bt=RecoveredBoot.Begin();
             try{SeasonPanel=gameObject.AddComponent<RecoveredSeasonPanel>();SeasonPanel.Initialize(this);}catch(Exception e){Debug.LogException(e);if(SeasonPanel!=null)Destroy(SeasonPanel);SeasonPanel=null;}
+            RecoveredBoot.End("SeasonPanel.Init",bt);bt=RecoveredBoot.Begin();
             try{SkinsScreen=gameObject.AddComponent<RecoveredSkinsScreen>();SkinsScreen.Initialize(this);}catch(Exception e){Debug.LogException(e);if(SkinsScreen!=null)Destroy(SkinsScreen);SkinsScreen=null;}
             if(BattlePassBar!=null)BattlePassBar.OnClickAction=HomeDialogs.ShowBattlePass;
+            RecoveredBoot.End("SkinsScreen",bt);bt=RecoveredBoot.Begin();
             CreateDiagnostics(); Initialized = true; RefreshOwnAccountHud(); ConfigureViewport(Screen.width, Screen.height);
             Report("Recursos 6.0.6 recuperados. Inicialización remota pendiente. Usa MainRoom para inspeccionar el menú.");
+            RecoveredBoot.End("Initialize fin",bt);
         }
         private void Bind(string name, UnityEngine.Events.UnityAction action)
         {
@@ -640,13 +703,15 @@ namespace BBPC.UnityRuntime
             Stories?.Close();
             MainRoom.Find("StoryMode")?.SetActive(false);MainRoom.Find("FreePlayMode")?.SetActive(true);
             FullCatalog?.Close();
+            long sb=RecoveredBoot.Begin();
             SongCatalog catalog;
             if (Services != null && Services.Catalog != null) { catalog = Services.Catalog; catalogOrigin = CatalogOrigin.Verified606Snapshot; }
             else
             {
                 if (catalogSnapshot == null || catalogOrigin == CatalogOrigin.Unavailable) { Report(Selection.PreparationBlocker()); return; }
-                catalog = catalogOrigin==CatalogOrigin.PublicOffline606?CatalogEnvelope.Parse(catalogSnapshot.text):SongCatalog.Parse(catalogSnapshot.text);
+                catalog = catalogOrigin==CatalogOrigin.PublicOffline606?(offlineParsed??(offlineParsed=CatalogEnvelope.Parse(catalogSnapshot.text))):SongCatalog.Parse(catalogSnapshot.text);
             }
+            RecoveredBoot.End("ShowCatalog:parse",sb);sb=RecoveredBoot.Begin();
             var localTutorial=RecoveredTutorialContent.Definition("normal");
             var tutorialStage=new SongMetadata{sid=localTutorial.sid,aid=localTutorial.aid,title=localTutorial.title,artist=localTutorial.artist,hp=localTutorial.hp,play_type=localTutorial.playType,difficulty_v2=localTutorial.difficulty};
             var elasticStage=SongCatalog.Read<SongMetadata>(Resources.Load<TextAsset>("LocalStages606/stage").text);
@@ -654,7 +719,7 @@ namespace BBPC.UnityRuntime
             {
                 var entries=new System.Collections.Generic.List<SongItem>(catalog.items);entries.Insert(0,new SongItem{stage=tutorialStage});
                 var offline=new SongCatalog{items=entries.ToArray(),filters=catalog.filters};CatalogCount=entries.Count;
-                FullCatalog=GetComponent<RecoveredCatalogView>()??gameObject.AddComponent<RecoveredCatalogView>();FullCatalog.Open(this,offline);
+                RecoveredBoot.End("ShowCatalog:stages",sb);sb=RecoveredBoot.Begin();FullCatalog=GetComponent<RecoveredCatalogView>()??gameObject.AddComponent<RecoveredCatalogView>();FullCatalog.Open(this,offline);RecoveredBoot.End("CatalogView.Open",sb);
                 Report(catalogOrigin==CatalogOrigin.PublicOffline606?"Catálogo público offline; favoritos guardados solo en Windows.":"Catálogo del servicio; recursos y acceso de cada canción aún requieren validación.");return;
             }
             var displayed=new System.Collections.Generic.List<SongItem>(catalog.items);displayed.Add(new SongItem{stage=tutorialStage});displayed.Add(new SongItem{stage=elasticStage});

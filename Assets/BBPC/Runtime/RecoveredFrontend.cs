@@ -28,6 +28,7 @@ namespace BBPC.UnityRuntime
         public RecoveredResultPanel Results {get;private set;}
         public RecoveredHomeDialogs HomeDialogs {get;private set;}
         public RecoveredShopScreen ShopScreen {get;private set;}
+        public RecoveredSeasonPanel SeasonPanel {get;private set;}
         public RecoveredSkinsScreen SkinsScreen {get;private set;}
         public RecoveredBattlePassBar BattlePassBar {get;private set;}
         public const string PopupAdsPurchaseKey = "iap_remove_popup_ad_299_android_sku";
@@ -421,6 +422,7 @@ namespace BBPC.UnityRuntime
             HomeDialogs=gameObject.AddComponent<RecoveredHomeDialogs>();HomeDialogs.Initialize(this);
             // A missing slot in these pages must never take the whole frontend down: log and leave the page as authored.
             try{ShopScreen=gameObject.AddComponent<RecoveredShopScreen>();ShopScreen.Initialize(this);}catch(Exception e){Debug.LogException(e);if(ShopScreen!=null)Destroy(ShopScreen);ShopScreen=null;}
+            try{SeasonPanel=gameObject.AddComponent<RecoveredSeasonPanel>();SeasonPanel.Initialize(this);}catch(Exception e){Debug.LogException(e);if(SeasonPanel!=null)Destroy(SeasonPanel);SeasonPanel=null;}
             try{SkinsScreen=gameObject.AddComponent<RecoveredSkinsScreen>();SkinsScreen.Initialize(this);}catch(Exception e){Debug.LogException(e);if(SkinsScreen!=null)Destroy(SkinsScreen);SkinsScreen=null;}
             if(BattlePassBar!=null)BattlePassBar.OnClickAction=HomeDialogs.ShowBattlePass;
             CreateDiagnostics(); Initialized = true; RefreshOwnAccountHud(); ConfigureViewport(Screen.width, Screen.height);
@@ -447,7 +449,7 @@ namespace BBPC.UnityRuntime
         private void OnMainPageChanged(MainPage page)
         {
             HomeDialogs?.Close();
-            Skins?.SetOpen(page==MainPage.Character); Store?.SetOpen(page==MainPage.Shop); ShopScreen?.SetOpen(page==MainPage.Shop); SkinsScreen?.SetOpen(page==MainPage.Character);
+            Skins?.SetOpen(page==MainPage.Character); Store?.SetOpen(page==MainPage.Shop); ShopScreen?.SetOpen(page==MainPage.Shop); SkinsScreen?.SetOpen(page==MainPage.Character); SeasonPanel?.SetOpen(page==MainPage.Versus);
             Report(page==MainPage.Home?"Catálogo local; acceso de cada canción sujeto a verificación.":page.ToString());
         }
         public void ShowPopupAdsEntitlement()

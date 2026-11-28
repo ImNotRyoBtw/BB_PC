@@ -59,11 +59,11 @@ namespace BBPC.UnityRuntime
             string body=null;
             yield return FetchObserved(RecoveredReadContracts.Season,value=>body=value,parameters);
             if(body==null)yield break;
-            try{Season=RecoveredSeasonData.Parse(body);SeasonRawJson=body;RecoveredPreferences.SetString("BBPC.Windows.Season606.Envelope",body);RecoveredPreferences.Save();receive?.Invoke(Season);}
+            try{Season=RecoveredSeasonData.Parse(body);SeasonRawJson=body;receive?.Invoke(Season);}
             catch(FormatException e){Status="Temporada rechazada: "+e.Message;}
         }
         public void RefreshSeasonForVersusPanel(){StartCoroutine(FetchSeason(Season!=null?Season.season_id:0));}
-        public PeriodResult GetPeriodState(SeasonButton button){long? now=CurrentServerTimestamp;return Season==null||now==null?new PeriodResult{State=PeriodState.NoIncoming}:Season.GetPeriodState(button,now.Value);}
+        public PeriodResult GetPeriodState(SeasonButton button){long? now=CurrentServerTimestamp;return Season==null||now==null?new PeriodResult{State=PeriodState.NoIncoming}:Season.GetPeriodState(button,now.Value,DynamicConfiguration);}
         public bool ProfileVerified{get;private set;}
         public bool WealthVerified{get;private set;}
         public bool AccountRefreshRunning{get;private set;}
@@ -805,6 +805,7 @@ namespace BBPC.UnityRuntime
             yield return Get(RecoveredReadContracts.DynamicConfig,body=>{DynamicConfiguration=RecoveredConfiguration.Parse(body);DynamicConfigVerified=true;RecoveredPreferences.SetString("BBPC.Windows.DynamicConfig606.Envelope",body);RecoveredPreferences.Save();});
             yield return ReadAccount(WealthRefreshTrigger.Splash);
             yield return Get(RecoveredReadContracts.OwnRoles,body=>{Account.ApplyOwnRoles(body);OwnRolesVerified=true;AccountChanged?.Invoke();});
+            yield return FetchSeason();
             yield return Get(RecoveredReadContracts.Catalog,body=>{Catalog=CatalogEnvelope.Parse(body);Status=ProfileVerified?"Perfil propio y catálogo recibidos; recursos y servicios restantes pendientes":"Catálogo recibido; perfil no verificado";},true);
             // OBSERVED (user LogF.txt): GET /beatmusic/favorite/list answers CollectionFavListRespModel{items:[StageModel]}.
             yield return FetchFavoriteList(sids=>{});

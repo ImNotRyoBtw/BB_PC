@@ -7,14 +7,15 @@ namespace BBPC.UnityRuntime
     public enum PeriodState { Opening = 0, Incoming = 1, IncomingNextSeason = 2, NoIncoming = 3, NeedRefresh = 4 }
     public enum SeasonButton { TeamVS, BossFight, WorldBoss, Holiday }
     public struct PeriodResult { public PeriodState State; public long DiffTs; public long? RequestingRefreshTs; }
-    public sealed class RecoveredWorldBossEntry { public string id, period_id; public long start_ts, close_ts; }
+    public sealed class RecoveredWorldBossEntry { public string id, period_id; public long start_ts, close_ts; public int remaining_plays, season_id, min_rank; }
     public sealed class RecoveredBundleRef { public string name, url, md5; public bool Valid { get { return !string.IsNullOrEmpty(url); } } }
     public sealed class RecoveredSeasonHotfix { public RecoveredBundleRef Main, Attract, TeamVS; }
     public sealed class RecoveredSeasonData
     {
         public int season_id; public long start_ts, end_ts;
-        public long bossfight_close_ts, bossfight_refresh_ts;
-        public List<RecoveredWorldBossEntry> world_boss_entry = new List<RecoveredWorldBossEntry>();
+        public long bossfight_close_ts, bossfight_refresh_ts; public int bossfight_next_start_season_id; public bool bossfight_present, teamvs_present;
+        public int player_rank = -1; public string next_activity_id; public long next_activity_open_ts;
+        public List<RecoveredWorldBossEntry> world_boss_entry; // null = clave ausente
         public string teamvs_period_id; public long teamvs_close_ts, teamvs_refresh_ts; public int teamvs_next_start_season_id;
         public string activity_id; public long activity_close_ts;
         public string raw; // JSON crudo de la respuesta
@@ -24,40 +25,78 @@ namespace BBPC.UnityRuntime
             var d = RecoveredConfiguration.Parse(body).Values;
             var s = new RecoveredSeasonData { raw = body };
             s.season_id = (int)L(d, "season_id"); s.start_ts = L(d, "start_ts"); s.end_ts = L(d, "end_ts");
-            var boss = M(d, "boss_fight_entry"); s.bossfight_close_ts = L(boss, "close_ts"); s.bossfight_refresh_ts = L(boss, "refresh_ts");
+            var boss = M(d, "boss_fight_entry"); s.bossfight_close_ts = L(boss, "close_ts"); s.bossfight_refresh_ts = L(boss, "refresh_ts"); s.bossfight_next_start_season_id = (int)L(boss, "next_start_season_id"); s.bossfight_present = d.ContainsKey("boss_fight_entry");
             object wb; List<object> list = d.TryGetValue("world_boss_entry", out wb) ? wb as List<object> : null;
-            if (list != null) foreach (object o in list) { var e = o as Dictionary<string, object>; if (e == null) continue; s.world_boss_entry.Add(new RecoveredWorldBossEntry { id = S(e, "id"), period_id = S(e, "period_id"), start_ts = L(e, "start_ts"), close_ts = L(e, "close_ts") }); }
-            var tv = M(d, "team_vs_entry"); s.teamvs_period_id = S(tv, "period_id"); s.teamvs_close_ts = L(tv, "close_ts"); s.teamvs_refresh_ts = L(tv, "refresh_ts"); s.teamvs_next_start_season_id = (int)L(tv, "next_start_season_id");
+            if (list != null) s.world_boss_entry = new List<RecoveredWorldBossEntry>();
+            if (list != null) foreach (object o in list) { var e = o as Dictionary<string, object>; if (e == null) continue; s.world_boss_entry.Add(new RecoveredWorldBossEntry { id = S(e, "id"), period_id = S(e, "period_id"), start_ts = L(e, "start_ts"), close_ts = L(e, "close_ts"), remaining_plays = (int)L(e, "remaining_plays"), season_id = (int)L(e, "season_id"), min_rank = (int)L(e, "min_rank") }); }
+            var tv = M(d, "team_vs_entry"); s.teamvs_period_id = S(tv, "period_id"); s.teamvs_close_ts = L(tv, "close_ts"); s.teamvs_refresh_ts = L(tv, "refresh_ts"); s.teamvs_next_start_season_id = (int)L(tv, "next_start_season_id"); s.teamvs_present = d.ContainsKey("team_vs_entry");
             var act = M(d, "activity"); s.activity_id = S(act, "activity_id"); s.activity_close_ts = L(act, "close_ts");
+            var ri = M(M(d, "record"), "rank_info"); if (ri.ContainsKey("rank")) s.player_rank = (int)L(ri, "rank");
+            var nx = M(d, "next_activity"); s.next_activity_id = S(nx, "activity_id"); s.next_activity_open_ts = L(nx, "open_ts");
             return s;
         }
 
-        // now = hora de servidor corregida (RecoveredServiceClient.CurrentServerTimestamp), ms.
-        public PeriodResult GetPeriodState(SeasonButton button, long now)
+        // now = hora de servidor corregida (RecoveredServiceClient.CurrentServerTimestamp), ms. Logica por boton: analysis/agent-reports/season-panel-periods.md (Ghidra).
+        // DEFAULT original = NoIncoming. Rango = Season.Record.RankInfo.Rank (record.rank_info.rank), -1 si no hay (VSRankModel nulo).
+        public PeriodResult GetPeriodState(SeasonButton button, long now, RecoveredConfiguration dynamicConfig = null)
         {
+            int playerRank = player_rank;
             var r = new PeriodResult { State = PeriodState.NoIncoming };
             switch (button)
             {
                 case SeasonButton.TeamVS:
-                    // Decomp TeamVSButtonStateSelector (0x29094DC): GetRelationOfClosePeriod(now): 0 Opening(diff=close-now), 1 Incoming*(diff=refresh-now), 2 NeedRefresh, otro NoIncoming.
-                    // TODO(RE): umbrales de GetRelationOfClosePeriod no verificados (offsets +0x18=close_ts, +0x28=refresh_ts, +0x38=next_start_season_id inferidos).
-                    if (teamvs_close_ts <= 0) return r;
+                    if (!teamvs_present) return r;
                     if (now < teamvs_close_ts) { r.State = PeriodState.Opening; r.DiffTs = teamvs_close_ts - now; }
-                    else if (teamvs_refresh_ts > now) { r.State = teamvs_next_start_season_id == season_id ? PeriodState.Incoming : PeriodState.IncomingNextSeason; r.DiffTs = teamvs_refresh_ts - now; }
-                    else if (teamvs_refresh_ts > 0) { r.State = PeriodState.NeedRefresh; r.RequestingRefreshTs = teamvs_refresh_ts; }
+                    else if (teamvs_refresh_ts <= now) { r.State = PeriodState.NeedRefresh; if (teamvs_refresh_ts > 0) r.RequestingRefreshTs = teamvs_refresh_ts; }
+                    else { r.State = teamvs_next_start_season_id == season_id ? PeriodState.Incoming : PeriodState.IncomingNextSeason; r.DiffTs = teamvs_refresh_ts - now; }
                     return r;
                 case SeasonButton.BossFight:
-                    // TODO(RE): semantica exacta (VSGameManager+0x48 -> +0xc0, +0x10/+0x20/+0x3c) pendiente; solo Opening mientras no pase close_ts, si no NoIncoming.
-                    if (bossfight_close_ts > now) { r.State = PeriodState.Opening; r.DiffTs = bossfight_close_ts - now; }
+                    if (!bossfight_present) return r;
+                    if (bossfight_close_ts - now == 0 || bossfight_close_ts < now)
+                    {
+                        long rf = bossfight_refresh_ts;
+                        if (rf < 1) return r;
+                        if (now - rf != 0 && rf <= now) { r.State = PeriodState.NeedRefresh; r.DiffTs = now - rf; r.RequestingRefreshTs = rf; }
+                        else if (season_id < bossfight_next_start_season_id) { r.State = PeriodState.IncomingNextSeason; r.DiffTs = rf - now; }
+                        else { r.State = PeriodState.Incoming; r.DiffTs = rf - now; }
+                    }
+                    else { r.State = PeriodState.Opening; r.DiffTs = bossfight_close_ts - now; }
                     return r;
-                case SeasonButton.Holiday:
-                    // TODO(RE): TryGetHolidayActivityModel y campos +0x18/+0x40 sin mapear; se usa activity.close_ts como fin.
-                    if (!string.IsNullOrEmpty(activity_id) && activity_close_ts > now) { r.State = PeriodState.Opening; r.DiffTs = activity_close_ts - now; }
+                case SeasonButton.WorldBoss:
+                    if (world_boss_entry == null) return r;
+                    RecoveredWorldBossEntry cur = null;
+                    foreach (var e in world_boss_entry) if (!(e.close_ts < now || (e.start_ts <= now && e.remaining_plays < 1))) { cur = e; break; }
+                    if (cur == null)
+                    {
+                        long last = world_boss_entry.Count > 0 ? world_boss_entry[world_boss_entry.Count - 1].close_ts : 0;
+                        r.State = PeriodState.NeedRefresh; r.DiffTs = now - last; r.RequestingRefreshTs = last; return r;
+                    }
+                    int rel = cur.close_ts < now ? 2 : now < cur.start_ts ? 0 : cur.remaining_plays < 1 ? 2 : 1;
+                    if (rel == 0) { if (playerRank < cur.min_rank) return r; r.State = season_id < cur.season_id ? PeriodState.IncomingNextSeason : PeriodState.Incoming; r.DiffTs = cur.start_ts - now; }
+                    else if (rel == 1) { if (season_id < cur.season_id || playerRank < cur.min_rank) return r; r.State = PeriodState.Opening; r.DiffTs = cur.close_ts - now; }
                     return r;
-                default:
-                    // TODO(RE): WorldBoss (GetCurrentDisplayingWorldBoss / WorldBossEntryModel.GetRelation) pendiente: NoIncoming.
+                default: // Holiday
+                    bool curHol = !string.IsNullOrEmpty(activity_id) && HolidayModel(dynamicConfig, activity_id) != null;
+                    if (curHol && activity_close_ts != now && now <= activity_close_ts) { r.State = PeriodState.Opening; r.DiffTs = activity_close_ts - now; return r; }
+                    if (string.IsNullOrEmpty(next_activity_id) || HolidayModel(dynamicConfig, next_activity_id) == null) return r;
+                    if (now < next_activity_open_ts) { r.State = PeriodState.Incoming; r.DiffTs = next_activity_open_ts - now; }
+                    else { r.State = PeriodState.NeedRefresh; r.DiffTs = now - next_activity_open_ts; }
                     return r;
             }
+        }
+
+        // /app_config/dynamic -> holiday_activity[activityId] (HolidayActivityModel); null si no existe.
+        public static Dictionary<string, object> HolidayModel(RecoveredConfiguration dynamicConfig, string activityId)
+        {
+            if (dynamicConfig == null || string.IsNullOrEmpty(activityId)) return null;
+            var all = M(dynamicConfig.Values, "holiday_activity"); object m;
+            return all.TryGetValue(activityId, out m) ? m as Dictionary<string, object> : null;
+        }
+        // entry_time_color del modelo Holiday del periodo actual (o el siguiente si no hay actual); null = blanco.
+        public string HolidayTimeColor(RecoveredConfiguration dynamicConfig)
+        {
+            var m = HolidayModel(dynamicConfig, activity_id) ?? HolidayModel(dynamicConfig, next_activity_id);
+            return S(m, "entry_time_color");
         }
 
         // /app_config/dynamic -> season_hotfix_bundle[season].{main,attract,teamvs}.android{url,md5}; null si no hay modelo (original: NoBundleException).

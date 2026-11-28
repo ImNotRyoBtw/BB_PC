@@ -1,0 +1,42 @@
+# BB_PC — port nativo Windows de Beat Battle (Beat Music) 6.0.6
+
+Port fiel por ingeniería inversa. Unity 2022.3.62f3, repo git `main` en `C:\Users\elpri\Downloads\BB_PC\unity\BB_PC`.
+Workspace: `C:\Users\elpri\Downloads\BB_PC\` (tools\, docs\, analysis\ = evidencia, Ghidra/dump). Builds finales: `Builds\flan\BB_PC.exe`.
+
+## Reglas del usuario (siempre)
+- Responder en **español**, breve y conversacional. Los tokens son oro: no volcar logs/archivos grandes, greps precisos, pocos polls.
+- **Nunca declarar PASS/listo**: el usuario verifica en el Player. Informa qué cambiaste, qué probaste y qué difiere del original.
+- Fidelidad: comparar contra Ghidra (`docs`/`analysis`, TODO_ordenado = decompilación Assembly-CSharp), dump.cs, assets originales. Nada parcial/inventado; usar assets originales.
+- Actuar, no anunciar el siguiente paso. Si algo tarda, decir en pocas palabras qué haces y seguir.
+- Orden: (1) arreglar bugs/fallos de carga, (2) optimizar carga (sin congelar, progreso real: descarga de assets y luego preparación, natural), (3) más features del port. Si traducir no es viable: simulador aparte que corra los bundles originales sin traducir.
+- `git commit` antes de cambios riesgosos (sin push salvo que lo pida). No borrar muestras/evidencia sin pedir.
+
+## Compilar y probar (sin MCP)
+- `python tools\handoff\bbpc_cli.py test "wait 240; botplay on; play SID AID timeout=200 start; wait 30; shot" --rebuild --max 700`
+  - `--rebuild` ≈ 8–10 min (Unity batchmode). Sin él reutiliza `%TEMP%\bbpc_mcp\build`. Capturas en `_mcp_data\shots\*.jpg` (léelas con Read).
+  - Empieza con `wait 240`: el arranque online es lento; sin eso "catálogo propio aún no recibido". Tras un `play` exitoso queda en PlayRoom → **una canción por ejecución**. `wait` máx 60 s por paso (encadena varios).
+  - Pasos: `wait N`, `botplay on`, `play SID AID timeout=S start`, `shot`, `click x y`, `waitstate`, `audit`. Driver: `Assets/BBPC/Runtime/RecoveredTestDriver.cs`.
+- Solo compilar: `python tools\handoff\bbpc_cli.py build`. Si Unity ya está abierto da "Another Unity instance".
+- Conversor de packs (mcs 4.5, **sin funciones locales C#**): fuente `tools\freeplay\StagePackWorker.cs`; compilar con `powershell tools\freeplay\build_stage_worker.ps1` (regenera files.json/defaults.json en `Assets\StreamingAssets\Recovered606\StageConverter`). Probar sin lanzar el juego: `python _mcp_data\scripts\worker_rerun.py <subcadena sid/aid> <maxchars>` (reconvierte los jobs fallidos cacheados; `/` = todos).
+- Scripts útiles en `_mcp_data\scripts\*.py` (se ejecutan con `python`, cwd = proyecto): `grep_player`/`tail_player` (Player.log), `asset_grep` (regex específico, si no inunda), `cs_grep` (StagePackWorker.cs), `chart_*`, `audit_summary`, `failed_packs`, `overnight_*` (auditoría masiva de ~3300 canciones; borra `BBPC.Audit\overnight.done` antes de relanzar), `video_ui`, `pack_videos`, `add_module`.
+- Notas de sesiones previas: `_mcp_data\PORTING_NOTES.md` (léelo por partes con grep, es largo). Informe T5 de cartas/ambients: `docs\agent-reports\T5-charts-ambients.md`.
+- Datos runtime: `%USERPROFILE%\AppData\LocalLow\DefaultCompany\BB_PC\` (`nnwc_stages.json` catálogo; `BBPC.Content606\transport\<md5>` bundles; `packs-v2\<key>` job.json/result.json/source.json; `BBPC.Audit`).
+- Red: usa Psiphon; python necesita `PROBE_PROXY` para CDN/API.
+
+## Arquitectura clave
+- Canción: `RecoveredStageContent.Prepare` → `RecoveredDynamicRoles.Prepare/Convert` → `StagePackWorker.exe` (AssetStudio) convierte el bundle del stage a pack (sprites PNG, clips, controllers, prefabs, `source.json`) en `packs-v2` → runtime reconstruye (`RecoveredRoleAssets`, `RecoveredRolePresentation`, `RecoveredSpriteAnimator`).
+- Chart `.bpm`: md5 check, AES-ECB clave = md5(basename) en hex ASCII, PKCS7, XOR con suma de bytes del basename &255 → JSON (actions/ambients/bpm…). Parse en `RecoveredBeatmap.cs`, sesión en `RecoveredStageSession.cs`.
+- Comportamientos originales (Ghidra) ya aplicados: PlayFinishDuration; sin validar chart vs audio; GetKey uint>2→carril 3; ambient End no toca cámara/roles/bg; Animator.Play de estado ausente = no-op; sprite null en keyframe = ocultar; bundles `<name>_video` (TextAsset mp4).
+
+## Estado (28-nov-2026)
+Auditoría: 3305 filas, 2915 PASS (solo carga/botplay) / 390 FAIL. Arreglado: Pow/Long Sky, IndexOutOfRange, cámaras duplicadas, sprites null, estado de animator ausente, stages Hex sin asset (alias a Dunk lJY/MZm).
+Hecho hoy (commit 42eb3ac + cambios sin commitear de video): el conversor omite Canvas/RawImage/VideoPlayer/ParticleSystem/CanvasScaler/GraphicRaycaster (los cuenta en `result.json.skipped`); extrae el mp4 `<prefab>_video` a `videos/` y emite `videos[]` en source.json (prefab,file,rtWidth/Height,size,scale,order,looping). Runtime: `RecoveredBgVideo.Attach` (quad con RenderTexture + VideoPlayer, tamaño/orden del Canvas original) llamado en `RecoveredRolePresentation.ChangeBackground`. Módulos Unity añadidos a `Packages\manifest.json`: video, particlesystem. **Compila y Twiddle Finger (6qbg/j0Ab) entra a PlayRoom; falta ver el video en pantalla** (solo sale en bg2/bg3/bg5, cambios de fondo a mitad de canción; las capturas a 15–180 s salieron idénticas con un icono ▶ central → posible juego pausado/terminado: revisar). Oh God No (4mbk/moDE) convierte, pero **no hay partículas** (no hay runtime).
+
+## Pendientes
+1. Confirmar video en pantalla (ideas: añadir paso `waitsong S` al driver para capturar a un segundo de canción; mirar logs `[BBPC.Video]`; que el video arranque al activarse el bg, como `BgVideoPlayer`).
+2. Runtime ParticleSystem (30 canciones; ej. "LiZi"): leer parámetros del ParticleSystem del bundle en el conversor y recrearlos.
+3. Shaders `Unlit/Blooming2D` (Akage lzkY/Vp8z) y `Custom/SnowOnTexture` (Always Here EZzl/lBrz).
+4. 287 canciones "cancelado" (timeout 120 s por conversión lenta); re-auditar tras cambios; warnings no de carga (260 holds duration 0, 46 bpm chart≠catálogo, 17 audio≠catálogo).
+5. T5: tap con duration>0 no debe alargar el reciclaje (`RecoveredBeatmap.LastEndMs`, `RecoveredStageSession.cs:118`); original procesa 1 ambient por llamada con `>` estricto.
+6. Otros: bolas moradas VS Matt/Boxing Match no desaparecen, skins animadas de pago, Revive de pago, animación de draw/Saltar, diálogos EX.
+7. Luego: optimizar carga (primeras conversiones 70–110 s) y más features.

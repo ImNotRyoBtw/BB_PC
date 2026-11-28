@@ -69,7 +69,7 @@ namespace BBPC.UnityRuntime
             foreach(var texture in source.assets.GroupBy(sprite=>sprite.resource))
                 if(texture.Select(sprite=>sprite.sha256).Distinct().Count()!=1||RecoveredContentBytes.Hash(File.ReadAllBytes(SafePath(directory,texture.Key)))!=texture.First().sha256)throw new InvalidDataException("Converted sprite/atlas integrity failed");
             // The art cache is shared by identical bundle/config across variants, never their access grants.
-            source.stage.sid=job.item.stage.sid;source.stage.aid=job.item.stage.aid;
+            source.stage.sid=job.item.stage.sid;source.stage.aid=job.item.stage.aid;source.directory=directory;
             return source;
         }
         // PrefabsList.SavePrefab 0x2E21BF0: a role name that is not in the stage bundle is looked up in Resources "RolePrefabs/{BF,GF,BOSS,BG}/<name>"; if that is also absent the

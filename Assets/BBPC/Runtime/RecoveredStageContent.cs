@@ -31,6 +31,7 @@ namespace BBPC.UnityRuntime
         {
             if(item?.stage==null)return "stage/info no disponible";
             if(item.restriction?.unlock_status!=true)return "Etapa sin acceso remoto confirmado; no se simula recompensa publicitaria.";
+            {var c=item.stage.game_config;if(c!=null&&c.asset==null&&Same(c.bfs,new[]{"BF_Default"})&&Same(c.gfs,new[]{"GF_Default"})&&Same(c.bosses,new[]{"Hex_all"})&&Same(c.bgs,new[]{"bg_Hex"})&&RecoveredRoleAssets.ForStage("lJY","MZm")!=null)RecoveredRoleAssets.AliasStage(item.stage.sid,item.stage.aid,"lJY","MZm");}
             if(!RecoveredReadContracts.ValidRemoteFile(item.stage.beatmap)||!RecoveredReadContracts.ValidRemoteFile(item.stage.beatmap_data))return "Faltan descriptores BPM/BPMD válidos";
             var source=RecoveredRoleAssets.ForStage(item.stage.sid,item.stage.aid);
             if(source==null)return RecoveredReadContracts.ValidRemoteFile(item.stage.game_config?.asset)&&File.Exists(Path.Combine(Application.streamingAssetsPath,"Recovered606/StageConverter/StagePackWorker.exe"))?"":"Falta descriptor/conversor Windows de los actores/escenario: "+string.Join(", ",(item.stage.game_config?.bosses??new string[0]).Concat(item.stage.game_config?.bgs??new string[0]));

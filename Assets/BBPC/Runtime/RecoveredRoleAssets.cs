@@ -34,9 +34,14 @@ namespace BBPC.UnityRuntime
         private static readonly Queue<string> recentKeys = new Queue<string>();
         private const int CacheLimit = 8;
         private static string StageKey(string sid,string aid) => sid+"\u001f"+(aid??"");
+        // Stages whose stage/info and catalog carry no asset (game_config.asset null) and whose actors are the app-resident defaults
+        // (BF_Default/GF_Default/Hex_all/bg_Hex, e.g. 'Encore' ZO3/nw1) play with the same prefabs as the built-in Dunk stage lJY/MZm.
+        private static readonly Dictionary<string,string[]> aliases=new Dictionary<string,string[]>();
+        public static void AliasStage(string sid,string aid,string fromSid,string fromAid){aliases[StageKey(sid,aid)]=new[]{fromSid,fromAid};}
         public static RecoveredRoleSource ForStage(string sid,string aid)
         {
             if(string.IsNullOrEmpty(sid))return null;
+            if(aliases.TryGetValue(StageKey(sid,aid),out var target))return ForStage(target[0],target[1]);
             var dynamicPack=RecoveredDynamicRoles.ForStage(sid,aid);if(dynamicPack!=null)return dynamicPack;
             if(indexedPaths==null)
             {

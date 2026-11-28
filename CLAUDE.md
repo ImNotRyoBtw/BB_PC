@@ -40,3 +40,17 @@ Hecho hoy (commit 42eb3ac + cambios sin commitear de video): el conversor omite 
 5. T5: tap con duration>0 no debe alargar el reciclaje (`RecoveredBeatmap.LastEndMs`, `RecoveredStageSession.cs:118`); original procesa 1 ambient por llamada con `>` estricto.
 6. Otros: bolas moradas VS Matt/Boxing Match no desaparecen, skins animadas de pago, Revive de pago, animación de draw/Saltar, diálogos EX.
 7. Luego: optimizar carga (primeras conversiones 70–110 s) y más features.
+
+
+## Zonas de trabajo (dos agentes en paralelo)
+La sesión de claude.ai con MCP ("sesión MCP") conoce a fondo el conversor/video y sigue activa. Para no pisarse:
+- **Sesión MCP (no tocar estos archivos):** `tools/freeplay/StagePackWorker.cs`, `Assets/BBPC/Runtime/RecoveredBgVideo.cs`, `RecoveredRolePresentation.ChangeBackground`, `RecoveredRoleAssets.cs`, `RecoveredDynamicRoles.cs`, `Packages/manifest.json`. Trabajo: video de fondo, ParticleSystem, shaders Blooming2D/SnowOnTexture, 287 timeouts, re-auditoría.
+- **Claude Code (zona libre), incluye TODO lo online** (API/servicios `RecoveredServiceClient*`, tienda, skins/roles, pase, misiones, leaderboard, VS/season panel, partidas online UDP/WS; RE del API en `HANDOFF_BBPC_RE.md`, `probe.py`, cuenta de prueba; pruebas de red con `PROBE_PROXY`/Psiphon) y: pendientes 5–7 (T5: reciclaje de tap con duración y un ambient por llamada; avisos no de carga: holds duración 0, bpm/audio ≠ catálogo; bolas moradas VS Matt/Boxing Match; skins animadas/Revive de pago; animación draw/Saltar; diálogos EX), optimización de la carga (no congelar + progreso real) y más features del port. Si necesitas tocar un archivo de la otra zona, pídeselo al usuario.
+- **Una sola Unity/build a la vez** (comparten el proyecto y `%TEMP%\bbpc_mcp`): antes de compilar comprueba `tasklist | findstr /i Unity` y avisa al usuario si la otra sesión está compilando. Commits pequeños y frecuentes en `main`; `git pull`-style no aplica (mismo árbol): revisa `git status` antes de editar.
+- Cuando acabes algo, añade 3–5 líneas a `_mcp_data/PORTING_NOTES.md` (qué, dónde, qué falta) para que la sesión MCP lo vea.
+
+## Subagentes (.claude/agents)
+`explorador` (haiku, solo lectura: localizar código/evidencia), `obrero` (sonnet, implementa y prueba cambios acotados), `auditor` (sonnet, revisa diffs). Flujo: explorador → tú decides → obrero con lista de archivos → auditor si es delicado. Usa Opus/tú solo para decisiones y RE difícil.
+
+## Recuperar estructuras reales
+Para prefabs/texturas/componentes usa el typetree real del bundle (UnityPy / AssetRipper / AssetStudio como el conversor), no solo dump.cs/Ghidra. `unity_export_bundle`-style: `pip install UnityPy` y exportar de COPIAS de `BBPC.Content606\transport\<md5>`. Ejemplo ya hecho: Canvas/RawImage/VideoPlayer vía `DumpTree` y `video_ui.py`.

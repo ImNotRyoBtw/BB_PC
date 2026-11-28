@@ -54,3 +54,19 @@ La sesión de claude.ai con MCP ("sesión MCP") conoce a fondo el conversor/vide
 
 ## Recuperar estructuras reales
 Para prefabs/texturas/componentes usa el typetree real del bundle (UnityPy / AssetRipper / AssetStudio como el conversor), no solo dump.cs/Ghidra. `unity_export_bundle`-style: `pip install UnityPy` y exportar de COPIAS de `BBPC.Content606\transport\<md5>`. Ejemplo ya hecho: Canvas/RawImage/VideoPlayer vía `DumpTree` y `video_ui.py`.
+
+
+## Recursos reales (rutas absolutas; W = C:\Users\elpri\Downloads\BB_PC, D = C:\Users\elpri\Downloads)
+- **Decompilado Ghidra legible de Assembly-CSharp:** `D\TODO_ordenado\TODO\1_GHIDRA_legible_Assembly-CSharp` (índice: `D\TODO_ordenado\TODO\LEEME.md`); otros dll: `2_GHIDRA_legible_otros_dll`, `3_ILSPY_otros_dll`; herramientas: `4_herramientas`. Las direcciones tipo `0x2D17640` de los comentarios salen de aquí.
+- **dump.cs / script.json 6.0.6 (il2cpp):** `W\analysis\m0\dumps\6.0.6\` (también `1.0.4\`, `types.csv`, `methods-focus.csv`, `comparison.json`). Export AssetRipper (scripts/prefabs): `W\analysis\integration-v418\assetripper-export\ExportedProject`.
+- **Ghidra 12.1.4:** `W\ghidra_12.1.4_PUBLIC_20260921` (headless `support\analyzeHeadless.bat`); pipeline propio en `D\ghidra_pipeline`; logs de flujo en `W\analysis\freeplay-v411` y `freeplay-audit-v2`. **JADX:** `W\tools\jadx` (jar headless-mcp) y `D\jadx-1-5-5`. **Frida:** `D\frida-server-16.2.1-android-arm64`, `D\frida-gadget-14.2.14-android-arm.so` (Android; el juego Windows no usa frida). **REA** (rea-agents, MCP opcional): ver `~\.claude\mcp`.
+- **APK/XAPK:** `W\Beat+Battle+Full+Mod+Fight_6.0.6_APKPure.xapk`, `W\6.0.6.zip`; versiones viejas en `W\com.happy.game.beat.music.fight.android*`.
+- **Logs de red/UI del juego real (hook BBPC-V4, cuenta real) — NUNCA leerlos enteros (5–9 MB):** `W\LogReal606.txt`, `LogF.txt`, `LogAll.txt`, `LogUI.txt`, `LogPass.txt`, `LogShopown.txt`, `LogReport.txt`, `HTTP_BB.txt`; derivados en `W\analysis\logreal606`, `network-v412`, `http-role-client-id-606`. Contratos: `W\docs\network-contracts.md`. Resúmenes de UI/red: `W\BB_PC fase Freeplay — UI y red observadas en LogReal*.md`.
+- **Handoffs/mapas (leer por secciones, con grep):** `W\BB_PC_HANDOFF_MIGRACION.md`, `W\HANDOFF-BB_PC-20261105.md`, `W\ROADMAP_BB_PC.md`, `W\BBPC_HERRAMIENTAS_ASSETS.md`, `W\AGENTS.md` (reglas del proyecto de Codex), `W\docs\gameplay-map.md`, `W\docs\checkpoint-actual.md`, `W\docs\next-functions.md`, `W\LOADING_SPINNER_NOTES.md`, `W\REVIVE_PORT_NOTES.md`, `W\BF_TICKET_LOTTERY_NOTES.md`, `W\Notas418.md`.
+- **Skills (`~\.claude\skills`):** `reverse-engineer-anything` (flujo RE: úsalo para binarios/bundles/APK), `ponytail` (cambio mínimo y seguro), `caveman`/`i-have-adhd` (respuestas breves). Cárgalos con la herramienta Skill cuando aplique.
+- **Cuenta de prueba / API:** en Windows hace falta `PROBE_PROXY` (Psiphon) para CDN/API; el port habla con el servidor real (`RecoveredServiceClient*`). Catálogo en `%USERPROFILE%\AppData\LocalLow\DefaultCompany\BB_PC\nnwc_stages.json`.
+
+## Política de tokens (obligatoria)
+- Prohibido leer enteros: logs (`Log*.txt`, Player.log, Editor.log), `PORTING_NOTES.md`, dump.cs, `types.csv`, `comparison.json`, `*.md` >300 líneas, exports de AssetRipper. Usa `grep -n`/`Select-String` con patrón específico, `head`/`tail`, o Read con offset/limit.
+- Si hace falta digerir algo grande (logs de Frida/red, handoff, decompilado de una clase), delega al **explorador (haiku)**: que lo transcriba/resuma con rutas y líneas, máx. 40 líneas. El agente principal y el obrero trabajan sobre ese resumen.
+- Sin sondeos a ciegas: una build/prueba = una espera larga útil; no lances 10 consultas de estado.

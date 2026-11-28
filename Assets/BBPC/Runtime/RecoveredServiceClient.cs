@@ -49,6 +49,21 @@ namespace BBPC.UnityRuntime
         public bool OwnRolesVerified{get;private set;}
         public RecoveredConfiguration Configuration{get;private set;}
         public RecoveredConfiguration DynamicConfiguration{get;private set;}
+        public RecoveredSeasonData Season{get;private set;}
+        public string SeasonRawJson{get;private set;}
+        public RecoveredSeasonHotfix SeasonHotfix=>Season==null?null:RecoveredSeasonData.ReadHotfix(DynamicConfiguration,Season.season_id);
+        // Original: al arrancar GET battle/season; al abrir VersusPanel GET battle/season?season_id=<actual> (LogReal606 ids 19/271).
+        public IEnumerator FetchSeason(int seasonId=0,Action<RecoveredSeasonData> receive=null)
+        {
+            var parameters=seasonId>0?new Dictionary<string,string>{{"season_id",seasonId.ToString(CultureInfo.InvariantCulture)}}:null;
+            string body=null;
+            yield return FetchObserved(RecoveredReadContracts.Season,value=>body=value,parameters);
+            if(body==null)yield break;
+            try{Season=RecoveredSeasonData.Parse(body);SeasonRawJson=body;RecoveredPreferences.SetString("BBPC.Windows.Season606.Envelope",body);RecoveredPreferences.Save();receive?.Invoke(Season);}
+            catch(FormatException e){Status="Temporada rechazada: "+e.Message;}
+        }
+        public void RefreshSeasonForVersusPanel(){StartCoroutine(FetchSeason(Season!=null?Season.season_id:0));}
+        public PeriodResult GetPeriodState(SeasonButton button){long? now=CurrentServerTimestamp;return Season==null||now==null?new PeriodResult{State=PeriodState.NoIncoming}:Season.GetPeriodState(button,now.Value);}
         public bool ProfileVerified{get;private set;}
         public bool WealthVerified{get;private set;}
         public bool AccountRefreshRunning{get;private set;}
@@ -230,6 +245,7 @@ namespace BBPC.UnityRuntime
             if(withVerifiedWealth)yield return ReadAccount();
             else yield return Get(RecoveredReadContracts.Profile,body=>{Account.ApplyServerProfile(body,Identity.Auid);ProfileVerified=true;AccountChanged?.Invoke();});
             yield return Get(RecoveredReadContracts.OwnRoles,body=>{Account.ApplyOwnRoles(body);OwnRolesVerified=true;AccountChanged?.Invoke();});
+            yield return FetchSeason();
             if(withVerifiedWealth)yield break;
             var cache=new RecoveredReadCache(RecoveredStorage.Root);
             var entry=cache.Load(RecoveredReadContracts.Catalog,Identity.Auid+"\n"+Identity.Udid,b=>CatalogEnvelope.Parse(b));
@@ -385,11 +401,11 @@ namespace BBPC.UnityRuntime
             if (sids != null && receive != null) receive(sids);
         }
         // Best-effort read of an observed GET route that has no account side effect.
-        public IEnumerator FetchObserved(string route, Action<string> receive)
+        public IEnumerator FetchObserved(string route, Action<string> receive, Dictionary<string,string> parameters=null)
         {
             EnsureIdentity();
             if (!Identity.HasPair || !TimeSynced) { Status = "Lectura remota: identidad propia y hora verificadas requeridas"; yield break; }
-            yield return Get(route, receive);
+            yield return Get(route, receive, false, parameters);
         }
         public IEnumerator FetchLeaderboard(string route, Action<RecoveredLeaderboardPayload> receive)
         {

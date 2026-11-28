@@ -124,6 +124,7 @@ namespace BBPC.UnityRuntime
         // Routes recovered from the 6.0.6 APIConst table (end.txt / analysis/m0/dumps/6.0.6/dump.cs).
         // AppConfigManager stores one flat key->value dictionary; /common/init/config shares that shape.
         public const string InitConfig="/common/init/config";
+        public const string Season="/beatmusic/battle/season";
         public const string FavoriteList="/beatmusic/favorite/list";
         public const string LeaderboardRegion="/beatmusic/leaderboard/region",LeaderboardWorld="/beatmusic/leaderboard/world",LeaderboardRules="/beatmusic/leaderboard/rules",LeaderboardChallenge="/beatmusic/leaderboard/challenge";
         public const string TaskPeriodList="/beatmusic/task/period/list",TaskBattle="/beatmusic/task/battle",SignIn="/beatmusic/task/signin";
@@ -150,14 +151,14 @@ namespace BBPC.UnityRuntime
         {
             Identity,Time,Catalog,Profile,Wealth,StageInfo,Config,DynamicConfig,Advertise,OwnRoles,InitConfig,
             FavoriteList,LeaderboardRegion,LeaderboardWorld,LeaderboardRules,LeaderboardChallenge,TaskPeriodList,TaskBattle,SignIn,
-            ShopGoods,StageFree,UserBoxList,RoleCollection,RoleConfig,EmoticonList,GamepadList,AdventureInfo,StoryList,StoryInfo
+            ShopGoods,StageFree,UserBoxList,RoleCollection,RoleConfig,EmoticonList,GamepadList,AdventureInfo,StoryList,StoryInfo,Season
         };
         public static bool IsAllowed(string route)=>route!=null&&ReadRoutes.Contains(route);
         // Player-initiated writes only. Every route here has a captured body; none is ever called
         // automatically and no reward/ownership is granted locally.
         public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward;
         // RankPanel.IntroduceButtonOnClick passes the selected leaderboard ID to rules.
-        public static bool AllowsParameter(string route,string key)=>(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id");
+        public static bool AllowsParameter(string route,string key)=>(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&key=="season_id");
 
         // OBSERVED (user LogReport.txt 2026-10-30, two captures): POST /beatmusic/result/report body.
         // Field order, names and the decors/extra_blood constants below are byte-for-byte the captured body.

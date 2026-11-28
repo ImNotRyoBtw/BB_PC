@@ -26,3 +26,10 @@
 
 _mcp_data/shots/
 _mcp_data/downloads/
+
+_ref/
+
+# zips/volcados sueltos
+*.zip
+*.7z
+*.stackdump

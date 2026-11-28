@@ -82,7 +82,7 @@ namespace BBPC.UnityRuntime
         {
             if (Identity == null) Identity = new RecoveredIdentity((k,d) => RecoveredPreferences.GetString(k,d), (k,v) => RecoveredPreferences.SetString(k,v ?? ""), RecoveredPreferences.Save);
         }
-        private void Awake(){if(account==null)account=new RecoveredLocalAccountState();}
+        private void Awake(){long t=RecoveredBoot.Begin();RecoveredPreferences.GetString("BBPC.Boot.probe","");RecoveredBoot.End("PlayerPrefs primer acceso",t);t=RecoveredBoot.Begin();if(account==null)account=new RecoveredLocalAccountState();RecoveredBoot.End("Account ctor",t);}
         public static IdentityPayload ParseIdentity(string body)
         {
             var e = JsonUtility.FromJson<IdentityEnvelope>(body);

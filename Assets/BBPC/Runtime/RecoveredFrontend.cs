@@ -79,6 +79,8 @@ namespace BBPC.UnityRuntime
         public const string Revision = "Freeplay-v4.20";
         private void Awake()
         {
+            // Primer uso de DataContractJsonSerializer (Mono) cuesta ~1.7 s en RecoveredLocalAccountState.Load: se calienta en un hilo mientras se construye la UI.
+            System.Threading.Tasks.Task.Run(() => { try { SongCatalog.Read<RecoveredProfileData>("{}"); SongCatalog.Read<RecoveredWealthData>("{}"); SongCatalog.Read<RecoveredRoleSelectionData>("{}"); SongCatalog.Read<RecoveredAppConfigData>("{}"); SongCatalog.Read<RecoveredDynamicConfigData>("{}"); SongCatalog.Read<RecoveredProfilePayload>("{}"); SongCatalog.Read<RecoveredOwnRolesPayload>("{}"); SongCatalog.Read<CatalogEnvelope>("{}"); } catch (Exception) { } });
             // A hidden unattended Player must keep ticking from the first Splash frame.
             // Setting this in P3 validation is too late: bootstrap can stall before reaching it.
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-access-check")>=0||Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-cover-check")>=0||Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-validate")>=0||Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-online-check")>=0||Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-account-probe")>=0||Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-dunk-check")>=0||Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-account-wealth-probe")>=0||Array.IndexOf(Environment.GetCommandLineArgs(),"-bbpc-stage-check")>=0)

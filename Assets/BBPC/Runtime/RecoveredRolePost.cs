@@ -72,29 +72,40 @@ namespace BBPC.UnityRuntime
 
     // POST /beatmusic/role/config for the VS team (UserProfileManager.UpdateVSBattleBFsAsync, Ghidra _d__24.c): body
     // {"client_id":"<32hex>","mflag":8,"battle_bfs":[<info>|null,<info>|null,<info>|null]} where <info> is
-    // RoleModel.ConvertBFToPostInfo = {"rid":..,"decors":{..},"ex_level":N (only when set)}. Never captured on the wire (LogReal606/HTTP_BB only
-    // contain the profile READ with the same 3-slot array of objects/nulls). decors are sent empty (the port has no decor model).
+    // RoleModel.ConvertBFToPostInfo (RoleModel.c:896) = {"rid":..,"decors":{"<DecorLocation>":{"type":N,"did"|"rid":..}},"ex_level":N (only when set)}.
+    // decors: one entry per location of the role's decor_info that has an equipped decor (RoleDecorModel type 1 -> did, 2 -> rid), so the save keeps them.
+    // Never captured on the wire (the test account owns no decors, so its decors are {}).
     public sealed class RecoveredBattleTeamOperation
     {
-        [DataContract] private sealed class EmptyDecor {}
-        [DataContract] private sealed class Role
-        {[DataMember(Order=0)] public string rid;[DataMember(Order=1)] public EmptyDecor decors=new EmptyDecor();[DataMember(Order=2,EmitDefaultValue=false)] public int? ex_level;}
-        [DataContract] private sealed class Payload
-        {[DataMember(Order=0)] public string client_id;[DataMember(Order=1)] public long mflag;[DataMember(Order=2)] public Role[] battle_bfs;}
         public string ClientId {get;}
         public string[] Rids {get;}
         public string Json {get;}
-        public RecoveredBattleTeamOperation(string[] rids,int?[] exLevels)
+        // decorSources[i]: role object (profile battle_bfs entry or own role) whose decor_info carries the equipped decors of slot i; may be null.
+        public RecoveredBattleTeamOperation(string[] rids,int?[] exLevels,RecoveredServerRole[] decorSources=null)
         {
             if(rids==null||rids.Length!=3)throw new ArgumentException("3 team slots required");
             Rids=(string[])rids.Clone();ClientId=Guid.NewGuid().ToString("N");
-            var roles=new Role[3];
-            for(int i=0;i<3;i++)if(!string.IsNullOrEmpty(rids[i])){if(rids[i].Length>256)throw new ArgumentException("Role RID too long");roles[i]=new Role{rid=rids[i],ex_level=exLevels!=null&&i<exLevels.Length?exLevels[i]:null};}
-            using(var stream=new MemoryStream())
+            var sb=new StringBuilder();sb.Append("{\"client_id\":\"").Append(ClientId).Append("\",\"mflag\":").Append((long)RecoveredProfileFlag.BattleBFs).Append(",\"battle_bfs\":[");
+            for(int i=0;i<3;i++)
             {
-                new DataContractJsonSerializer(typeof(Payload)).WriteObject(stream,new Payload{client_id=ClientId,mflag=(long)RecoveredProfileFlag.BattleBFs,battle_bfs=roles});
-                Json=Encoding.UTF8.GetString(stream.ToArray());
+                if(i>0)sb.Append(',');
+                if(string.IsNullOrEmpty(rids[i])){sb.Append("null");continue;}
+                if(rids[i].Length>256)throw new ArgumentException("Role RID too long");
+                sb.Append("{\"rid\":").Append(Quote(rids[i])).Append(",\"decors\":{");
+                var src=decorSources!=null&&i<decorSources.Length?decorSources[i]:null;bool first=true;
+                if(src!=null&&src.decor_info!=null)foreach(var kv in src.decor_info)
+                {
+                    var d=kv.Value!=null?kv.Value.decor:null;if(d==null)continue;string id=d.type==1?(d.decor!=null?d.decor.did:null):d.type==2?(d.role!=null?d.role.rid:null):null;
+                    if(string.IsNullOrEmpty(id))continue;
+                    if(!first)sb.Append(',');first=false;
+                    sb.Append(Quote(kv.Key)).Append(":{\"type\":").Append(d.type).Append(d.type==1?",\"did\":":",\"rid\":").Append(Quote(id)).Append('}');
+                }
+                sb.Append('}');
+                if(exLevels!=null&&i<exLevels.Length&&exLevels[i].HasValue)sb.Append(",\"ex_level\":").Append(exLevels[i].Value);
+                sb.Append('}');
             }
+            sb.Append("]}");Json=sb.ToString();
         }
+        private static string Quote(string v){return "\""+v.Replace("\\","\\\\").Replace("\"","\\\"")+"\"";}
     }
 }

@@ -201,6 +201,19 @@ namespace BBPC.UnityRuntime
             StartCoroutine(Save());
         }
 
+        // Decors equipados por slot: battle_bfs del perfil con el mismo rid; si no, el rol propio (decor_info).
+        private RecoveredServerRole[] DecorSources()
+        {
+            var r = new RecoveredServerRole[3]; var bfs = profile.user.battle_bfs;
+            for (int i = 0; i < 3; i++)
+            {
+                if (slots[i] == null) continue;
+                if (bfs != null) foreach (var b in bfs) if (b != null && b.rid == slots[i] && b.decor_info != null) r[i] = b;
+                if (r[i] == null) r[i] = list.Find(x => Rid(x) == slots[i]);
+            }
+            return r;
+        }
+
         private IEnumerator Save()
         {
             saving = true;
@@ -208,7 +221,7 @@ namespace BBPC.UnityRuntime
             var exLevels = new int?[3];
             for (int i = 0; i < 3; i++) { var r = slots[i] != null ? list.Find(x => Rid(x) == slots[i]) : null; exLevels[i] = r != null ? r.ex_level : null; }
             RecoveredBattleTeamOperation op = null; bool ok = false;
-            try { op = new RecoveredBattleTeamOperation(slots, exLevels); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamEdit] " + e.Message); }
+            try { op = new RecoveredBattleTeamOperation(slots, exLevels, DecorSources()); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamEdit] " + e.Message); }
             if (op != null)
             {
                 Debug.Log("[BBPC.TeamEdit] POST /beatmusic/role/config body=" + op.Json);

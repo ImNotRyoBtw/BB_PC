@@ -90,7 +90,7 @@ namespace BBPC.UnityRuntime
                 if (HasScript(item, "UnityEngine.UI.AspectRatioFitter")) { var a = go.AddComponent<AspectRatioFitter>(); a.aspectMode = (AspectRatioFitter.AspectMode)item.aspect.mode; a.aspectRatio = item.aspect.ratio; a.enabled = item.aspect.enabled; }
                 if (item.mask) go.AddComponent<Mask>().showMaskGraphic = item.maskGraphic;
                 if (item.button) { var b = go.AddComponent<Button>(); b.targetGraphic = go.GetComponent<Graphic>(); b.interactable = false; b.transition = Selectable.Transition.None; }
-                if (HasScript(item, "UnityEngine.UI.ContentSizeFitter")) { var f = go.AddComponent<ContentSizeFitter>(); f.horizontalFit = (ContentSizeFitter.FitMode)item.fit[0]; f.verticalFit = (ContentSizeFitter.FitMode)item.fit[1]; }
+                if (HasScript(item, "UnityEngine.UI.ContentSizeFitter") && item.fit != null && item.fit.Length >= 2) { var f = go.AddComponent<ContentSizeFitter>(); f.horizontalFit = (ContentSizeFitter.FitMode)item.fit[0]; f.verticalFit = (ContentSizeFitter.FitMode)item.fit[1]; }
             }
             foreach (var item in source.objects)
             {
@@ -116,7 +116,7 @@ namespace BBPC.UnityRuntime
                     slider.minValue = f.min; slider.maxValue = f.max; slider.wholeNumbers = f.wholeNumbers;
                     slider.direction = (Slider.Direction)f.direction; slider.interactable = f.interactable; slider.value = f.value;
                 }
-                if (HasScript(item, "UnityEngine.UI.ScrollRect"))
+                if (HasScript(item, "UnityEngine.UI.ScrollRect") && item.scroll != null)
                 {
                     var f = item.scroll; ScrollRect s = item.name=="SongsScrollView" ? tree.Objects[item.id].AddComponent<RecoveredNestedScrollRect>() : tree.Objects[item.id].AddComponent<ScrollRect>();
                     if (!string.IsNullOrEmpty(f.content) && tree.Transforms.TryGetValue(f.content, out var content)) s.content = content as RectTransform;

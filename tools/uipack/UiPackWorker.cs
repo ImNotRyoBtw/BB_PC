@@ -67,6 +67,7 @@ class UiConv
   string res;if(!fonts.TryGetValue(f.m_Name,out res)){Warn("font without port equivalent: "+f.m_Name);return "";}
   string id="Font:"+Safe(f.m_Name);if(!assets.ContainsKey(id))assets[id]=new JObject{{"id",id},{"name",f.m_Name},{"type","Font"},{"resource",res}};return id;
  }
+ static string TRef(AssetStudio.Object owner,JToken ptr){var t=Resolve(owner,ptr);return t==null?"":"t"+t.m_PathID;}
  static bool Flag(JToken t){return t!=null&&(int)t!=0;}
 
  // ---- Animation (AnimationClip curves -> anim.json). Streamed = Hermite keys, Dense = per-frame samples (linear), Constant = single key. ----
@@ -221,6 +222,20 @@ class UiConv
      shadows.Add(new JObject{{"enabled",Flag(md["m_Enabled"])},{"style",(int)md["m_Style"]},{"color",A(md["m_EffectColor"],"rgba")},{"distance",A(md["m_EffectDistance"],"xy")},{"useGraphicAlpha",Flag(md["m_UseGraphicAlpha"])},{"blur",md["m_BlurFactor"]!=null?(float)md["m_BlurFactor"]:1f}});break;
     }
     case ".LocalizedText":loc=(string)md["key"];scripts.Add(cls);break;
+    case "UnityEngine.UI.HorizontalLayoutGroup":case "UnityEngine.UI.VerticalLayoutGroup":case "UnityEngine.UI.GridLayoutGroup":
+    {
+     scripts.Add(cls);var pd=md["m_Padding"];bool grid=cls.EndsWith("GridLayoutGroup");
+     item["layout"]=new JObject{{"enabled",Flag(md["m_Enabled"])},{"kind",grid?2:cls.EndsWith("HorizontalLayoutGroup")?0:1},{"alignment",(int)md["m_ChildAlignment"]},{"startCorner",grid?(int)md["m_StartCorner"]:0},{"startAxis",grid?(int)md["m_StartAxis"]:0},{"constraint",grid?(int)md["m_Constraint"]:0},{"constraintCount",grid?(int)md["m_ConstraintCount"]:0},{"padding",new JArray((int)pd["m_Left"],(int)pd["m_Right"],(int)pd["m_Top"],(int)pd["m_Bottom"])},{"spacing",grid?A(md["m_Spacing"],"xy"):new JArray((float)md["m_Spacing"],0f)},{"cellSize",grid?A(md["m_CellSize"],"xy"):new JArray(0,0)},{"flags",grid?new JArray(false,false,false,false,false,false,false):new JArray(Flag(md["m_ChildForceExpandWidth"]),Flag(md["m_ChildForceExpandHeight"]),Flag(md["m_ChildControlWidth"]),Flag(md["m_ChildControlHeight"]),Flag(md["m_ChildScaleWidth"]),Flag(md["m_ChildScaleHeight"]),Flag(md["m_ReverseArrangement"]))}};break;
+    }
+    case "UnityEngine.UI.ContentSizeFitter":scripts.Add(cls);item["fit"]=new JArray((int)md["m_HorizontalFit"],(int)md["m_VerticalFit"]);break;
+    case "UnityEngine.UI.LayoutElement":
+     scripts.Add(cls);item["layoutElement"]=new JObject{{"enabled",Flag(md["m_Enabled"])},{"ignore",Flag(md["m_IgnoreLayout"])},{"priority",(int)md["m_LayoutPriority"]},{"sizes",new JArray((float)md["m_MinWidth"],(float)md["m_MinHeight"],(float)md["m_PreferredWidth"],(float)md["m_PreferredHeight"],(float)md["m_FlexibleWidth"],(float)md["m_FlexibleHeight"])}};break;
+    case "UnityEngine.UI.ScrollRect":
+     scripts.Add(cls);item["scroll"]=new JObject{{"content",TRef(c,md["m_Content"])},{"viewport",TRef(c,md["m_Viewport"])},{"horizontal",Flag(md["m_Horizontal"])},{"vertical",Flag(md["m_Vertical"])},{"inertia",Flag(md["m_Inertia"])},{"movement",(int)md["m_MovementType"]},{"elasticity",(float)md["m_Elasticity"]},{"deceleration",(float)md["m_DecelerationRate"]},{"sensitivity",(float)md["m_ScrollSensitivity"]}};break;
+    case "UnityEngine.UI.Slider":
+     scripts.Add(cls);item["slider"]=new JObject{{"fillRect",TRef(c,md["m_FillRect"])},{"handleRect",TRef(c,md["m_HandleRect"])},{"min",(float)md["m_MinValue"]},{"max",(float)md["m_MaxValue"]},{"value",(float)md["m_Value"]},{"wholeNumbers",Flag(md["m_WholeNumbers"])},{"interactable",Flag(md["m_Interactable"])},{"direction",(int)md["m_Direction"]}};break;
+    case "UnityEngine.UI.CanvasScaler":
+     scripts.Add(cls);item["scaler"]=new JObject{{"mode",(int)md["m_UiScaleMode"]},{"resolution",A(md["m_ReferenceResolution"],"xy")},{"match",(float)md["m_MatchWidthOrHeight"]},{"ppu",(float)md["m_ReferencePixelsPerUnit"]}};break;
     case "UnityEngine.UI.GraphicRaycaster":case ".GraphicRaycaster":scripts.Add("UnityEngine.UI.GraphicRaycaster");break;
     default:scripts.Add(cls);break;
    }

@@ -309,8 +309,10 @@ namespace BBPC.UnityRuntime
             if (pinButton != null && pinButton.parent != null) pinButton.parent.gameObject.SetActive(arrangeable);
             // CustomBfPanel.RefreshAnimationList 0x28B8A78: GetMoreButton is active when the list has < 2 roles, never in the GF tab.
             if (getMoreButton != null) getMoreButton.gameObject.SetActive(roles.Count < 2 && flag != RecoveredProfileFlag.GF);
-            BindArrange(pinButton, arrangeable, entry, 1, "PIN", "PINNED");
-            BindArrange(hideButton, arrangeable, entry, 2, "HIDE", "HIDDEN");
+            BindArrange(pinButton, arrangeable, entry, 1, RecoveredLocalization.Text("order_top", "PIN"), RecoveredLocalization.Text("order_topped", "PINNED"));
+            BindArrange(hideButton, arrangeable, entry, 2, RecoveredLocalization.Text("order_hide", "HIDE"), RecoveredLocalization.Text("order_hidden", "HIDDEN"));
+            // StateSetButtons.RefreshSelected 0x28BA2F4: Hide button active = !selected (skin in use).
+            if (hideButton != null) hideButton.gameObject.SetActive(!using_);
         }
 
         private void BindArrange(Transform t, bool enabled, Entry entry, int target, string off, string on)

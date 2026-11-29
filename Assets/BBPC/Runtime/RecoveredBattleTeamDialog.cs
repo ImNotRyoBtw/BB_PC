@@ -236,8 +236,14 @@ namespace BBPC.UnityRuntime
                 var scene = hp != null ? Array.Find(hp.scenes, s => s.name == "QueueDescriptionDialog") : null;
                 if (scene == null) { Debug.LogWarning("[BBPC.TeamEdit] QueueDescriptionDialog: " + RecoveredUiPacks.LastError); return; }
                 var t = RecoveredUiBuilder.Build(hp, scene, tree.Root.transform.parent, frontend.PortraitCamera); help = t.Root; help.transform.SetAsLastSibling(); Debug.Log("[BBPC.TeamEdit] ayuda abierta objetos=" + t.Objects.Count);
-                var cv = help.GetComponent<Canvas>() ?? help.AddComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 40; if (help.GetComponent<GraphicRaycaster>() == null) help.AddComponent<GraphicRaycaster>();
-                var rt = (RectTransform)help.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one; rt.localPosition = new Vector3(rt.localPosition.x, rt.localPosition.y, 0);
+                // Igual que SeasonDialog/RecordDialog: la raiz authored (Canvas de tamano 0) se reparenta al contenedor y se estira.
+                var dlg = t.Find("QueueDescriptionDialog") ?? help; dlg.SetActive(true);
+                if (dlg != help) dlg.transform.SetParent(help.transform, false);
+                var cv = dlg.GetComponent<Canvas>() ?? dlg.AddComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 40; if (dlg.GetComponent<GraphicRaycaster>() == null) dlg.AddComponent<GraphicRaycaster>();
+                var rt = (RectTransform)dlg.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one; rt.localPosition = new Vector3(rt.localPosition.x, rt.localPosition.y, 0);
+                var hrt = (RectTransform)help.transform; hrt.anchorMin = Vector2.zero; hrt.anchorMax = Vector2.one; hrt.offsetMin = hrt.offsetMax = Vector2.zero; hrt.localScale = Vector3.one;
+                foreach (var cg in help.GetComponentsInChildren<CanvasGroup>(true)) Debug.Log("[BBPC.TeamEdit] ayuda CG " + cg.name + " a=" + cg.alpha + " act=" + cg.gameObject.activeInHierarchy);
+                Debug.Log("[BBPC.TeamEdit] ayuda dlg=" + dlg.name + " act=" + dlg.activeInHierarchy + " rect=" + rt.rect + " scale=" + rt.lossyScale + " canvasMode=" + cv.renderMode + " cam=" + (cv.worldCamera != null) + " rootAct=" + help.activeInHierarchy);
                 var title = t.Find("TitleText"); if (title != null && title.TryGetComponent<Text>(out var tt)) tt.text = RecoveredLocalization.Text("battle_team_explain", tt.text);
                 var desc = t.Find("DescriptionText"); if (desc != null && desc.TryGetComponent<Text>(out var dt)) dt.text = RecoveredLocalization.Text("battle_team_explain_a", "") + " " + RecoveredLocalization.Text("battle_team_explain_b", "");
                 foreach (var pair in t.Objects) if (pair.Value.name == "BFIcon" && pair.Value.TryGetComponent<RawImage>(out var raw) && defaultRole != null && defaultRole.icon != null)

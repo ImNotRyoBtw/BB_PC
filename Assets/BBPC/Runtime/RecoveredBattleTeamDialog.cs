@@ -16,7 +16,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredBattleTeamDialog : MonoBehaviour
     {
         public const string PackMd5 = "8cc8a349726c0202456795e8d1797a6f";
-        private RecoveredFrontend frontend; private RecoveredCoverCache covers; private RecoveredUiData pack;
+        private RecoveredFrontend frontend; private RecoveredCoverCache covers; private RecoveredUiData pack, rarityData; private Text selText; private Image selImg;
         private RecoveredUiTree tree; private Transform listContainer, previewHost, noBf; private RawImage coverPreview; private RecoveredSkinPreview skinPreview;
         private readonly Button[] tabs = new Button[3]; private readonly List<GameObject> rows = new List<GameObject>();
         private string[] slots = new string[3], original = new string[3]; private string previewRid; private int active; private List<RecoveredServerRole> list = new List<RecoveredServerRole>(); // list[0] == null -> "No BF"
@@ -39,6 +39,8 @@ namespace BBPC.UnityRuntime
             if (own == null || profile == null || profile.user == null) { Debug.LogWarning("[BBPC.TeamEdit] sin roles/perfil del servidor: no se abre"); return; }
             pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = PackMd5 });
             if (pack == null) { Debug.LogWarning("[BBPC.TeamEdit] " + RecoveredUiPacks.LastError); return; }
+            // BFCoverComponent.qualityBgDict/qualityIconDict viven en sharedassets3 (no en el bundle lightdialog11): sprites 1k/2k/3k/s/u/ex* del mismo set que el panel de skins.
+            var rs = Resources.Load<TextAsset>("RecoveredSkins606/skins"); rarityData = rs != null ? JsonUtility.FromJson<RecoveredUiData>(rs.text) : pack;
             var scene = Array.Find(pack.scenes, s => s.name == "BattleBFTeamEditDialog");
             if (scene == null) { Debug.LogWarning("[BBPC.TeamEdit] escena BattleBFTeamEditDialog ausente"); return; }
             // PrepareChangeSelectedRoles: slots = battle_bfs del perfil (vacio -> BF equipado en el primero).
@@ -104,8 +106,8 @@ namespace BBPC.UnityRuntime
             if (closeGo != null && closeGo.TryGetComponent<Button>(out var cb)) { cb.interactable = true; cb.transition = Selectable.Transition.None; cb.onClick.RemoveAllListeners(); cb.onClick.AddListener(Close); }
             // <Start>b__1 (async): "click_select_bf", SE_Select, VSTeamRolesManager.SetSelectingRole(slot activo, rol en preview); no cierra ni envia nada.
             var selGo = tree.Find("SelectButton");
-            if (selGo != null && selGo.TryGetComponent<Button>(out var sb)) { sb.interactable = true; sb.transition = Selectable.Transition.None; sb.onClick.RemoveAllListeners(); sb.onClick.AddListener(() => { slots[active] = previewRid; Populate(); }); }
-            var sel = tree.Find("SelectButton"); if (sel != null && sel.TryGetComponent<Image>(out var si)) si.enabled = true;
+            if (selGo != null && selGo.TryGetComponent<Button>(out var sb)) { sb.interactable = true; sb.transition = Selectable.Transition.None; sb.onClick.RemoveAllListeners(); sb.onClick.AddListener(() => { if (selImg != null && !selImg.enabled) return; slots[active] = previewRid; Populate(); }); }
+            var sel = tree.Find("SelectButton"); if (sel != null) { selImg = sel.GetComponent<Image>(); var st = sel.transform.Find("Text"); selText = st != null ? st.GetComponent<Text>() : null; }
         }
 
         private void BuildPreviewHost()
@@ -140,6 +142,15 @@ namespace BBPC.UnityRuntime
                 }
             if (listContainer != null) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)listContainer);
             RefreshPreview();
+            RefreshChoice();
+        }
+
+        // RefreshAnimationList (0x28ACAF4): rol previsualizado ya en alguno de los 3 slots (FindIndex sobre previewRoleKeys) -> "Inuse_bf" y choiceImage oculta (no se puede elegir dos veces); si no "Choose_bf".
+        private void RefreshChoice()
+        {
+            bool inUse = false; if (previewRid != null) for (int i = 0; i < 3; i++) if (SlotRole(i) == previewRid) inUse = true;
+            if (selText != null) selText.text = RecoveredLocalization.Text(inUse ? "Inuse_bf" : "Choose_bf", inUse ? "In use" : "Choose");
+            if (selImg != null) selImg.enabled = !inUse;
         }
 
         private void BindCell(Transform cell, int idx)
@@ -153,14 +164,16 @@ namespace BBPC.UnityRuntime
             if (empty) { if (icon != null) icon.gameObject.SetActive(false); if (ri != null) ri.gameObject.SetActive(false); }
             else
             {
-                RecoveredRarity.Apply(pack, cover != null ? cover.GetComponent<Image>() : null, ri != null ? ri.GetComponent<Image>() : null, role);
+                RecoveredRarity.Apply(rarityData, cover != null ? cover.GetComponent<Image>() : null, ri != null ? ri.GetComponent<Image>() : null, role);
                 if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && role.icon != null)
                 { icon.gameObject.SetActive(true); var binding = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); binding.Bind(covers, role.icon, raw, null, false, true); }
             }
-            int pos = -1; for (int i = 0; i < 3; i++) if (!empty && slots[i] == rid) { pos = i; break; } else if (empty && i != 0 && slots[i] == null && i == active) { pos = i; break; }
+            int pos = -1; for (int i = 0; i < 3; i++) if (!empty && SlotRole(i) == rid) { pos = i; break; } else if (empty && i != 0 && slots[i] == null && i == active) { pos = i; break; }
             var num = cell.Find("NumberImage"); if (num != null) { num.gameObject.SetActive(pos >= 0); var nl = num.Find("Text"); if (nl == null) nl = cell.Find("Text"); if (nl != null && nl.TryGetComponent<Text>(out var t)) t.text = "No." + (pos + 1); }
-            bool chosen = empty ? previewRid == null : previewRid == rid;
-            var select = cell.Find("SelectImage"); if (select != null) select.gameObject.SetActive(chosen);
+            // TeamIconButton.RefreshIconButton: SelectImage = rol en el slot activo (indice en previewRoleKeys == miembro activo); el marco de preseleccion (sprites[1]) = rol previsualizado.
+            var select = cell.Find("SelectImage"); if (select != null) select.gameObject.SetActive(pos == active);
+            bool previewed = empty ? previewRid == null : previewRid == rid;
+            if (cell.TryGetComponent<Image>(out var frame)) { var fs = RecoveredRarity.Find(rarityData, previewed ? "xuanzhongdi" : "fuhuod"); if (fs != null) frame.sprite = fs; }
             if (cell.TryGetComponent<Button>(out var button))
             {
                 button.interactable = true; button.transition = Selectable.Transition.None; button.onClick.RemoveAllListeners();

@@ -234,7 +234,7 @@ class UiConv
      scripts.Add("Coffee.UIEffects.UIShadow");
      shadows.Add(new JObject{{"enabled",Flag(md["m_Enabled"])},{"style",(int)md["m_Style"]},{"color",A(md["m_EffectColor"],"rgba")},{"distance",A(md["m_EffectDistance"],"xy")},{"useGraphicAlpha",Flag(md["m_UseGraphicAlpha"])},{"blur",md["m_BlurFactor"]!=null?(float)md["m_BlurFactor"]:1f}});break;
     }
-    case ".LocalizedText":loc=(string)md["key"];scripts.Add(cls);break;
+    case ".LocalizedText":case "Universal.Modules.Base.LocalizedText":loc=(string)md["key"];scripts.Add(cls);break;
     case "UnityEngine.UI.HorizontalLayoutGroup":case "UnityEngine.UI.VerticalLayoutGroup":case "UnityEngine.UI.GridLayoutGroup":
     {
      scripts.Add(cls);var pd=md["m_Padding"];bool grid=cls.EndsWith("GridLayoutGroup");

@@ -11,7 +11,7 @@ namespace BBPC.UnityRuntime
     // usa VSGameManager.Season (GET battle/season: title, record.wins/fails/boss_assault_kills/divinity_display_times, record.max_rank_info).
     // RecordDialog.RefreshData (Ghidra 0x273A760): titleText = "vs_season_num"(season_id) [+ "-" + title]; rankImageComponent.SetText(max_rank_info.rank_num); AssaultKillsText/DivinityDisplayTimesText visibles si > 0
     // ("vs_assault_kills"/"vs_divinity_times"); playText = wins+fails, winText = wins, failText = fails; PlayerRawImage = cover del rol 0 del equipo VS (oculto hasta cargar); RefreshMaxRankImage(max_rank_info).
-    // No portado: particulas de RankEffectController (sin runtime ParticleSystem); NameBox usa solo el nombre (guild/ranking ocultos como en RecoveredFrontend.ApplyProfileName).
+    // No portado: particulas de RankEffectController (sin runtime ParticleSystem); NameBox: nombre + marco equipado; el clan (GuildParent, fuera) no se muestra: el port no tiene modelo de clan (NameBoxComponent.RefreshGuild usa GuildPlayerIntroModel).
     public sealed class RecoveredRecordDialog : MonoBehaviour
     {
         public const string PackMd5 = "7ecbb6f452d964c9e158ced1f60164cd";
@@ -85,6 +85,9 @@ namespace BBPC.UnityRuntime
             var w = T("TimesText", "WinText"); if (w != null) w.text = se.wins.ToString();
             var f = T("TimesText", "LoseText"); if (f != null) f.text = se.fails.ToString();
             RecoveredFrontend.ApplyProfileName(tree, frontend.Account.Profile != null ? frontend.Account.Profile.screen_name : "");
+            // NameBoxComponent.RefreshBorder(UserNameManager box): marco equipado (name_box.fore_box) sobre el Image del NameBox.
+            var box = tree.Find("NameBoxComponent");
+            if (box != null && box.TryGetComponent<Image>(out var boxImg)) { var bb = box.GetComponent<RecoveredCoverBinding>() ?? box.AddComponent<RecoveredCoverBinding>(); var pu = frontend.Account.ServerProfile != null ? frontend.Account.ServerProfile.user : null; bb.BindLocalSprite(covers, pu != null && pu.name_box != null ? pu.name_box.fore_box : null, boxImg); }
             LoadCover();
             RefreshMaxRankImage(se);
         }

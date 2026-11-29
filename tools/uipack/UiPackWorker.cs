@@ -61,8 +61,21 @@ class UiConv
  {
   var o=Resolve(owner,ptr) as Sprite;return o==null?"":Export(o);
  }
+ // Fonts live in the external font_assets bundle (CAB-62586c4f...): pathID -> name/Resources path (same fonts, already extracted).
+ static readonly Dictionary<long,string[]> extFonts=new Dictionary<long,string[]>{
+  {4969962359865170450L,new[]{"chatlong-zrro3","Recovered606/Fonts/resources.assets_912"}},
+  {-1728366689007755146L,new[]{"FORTE","Recovered606/Fonts/resources.assets_913"}},
+  {8205276534984544055L,new[]{"CLASH FONT_CN_REGULAR FINAL","Recovered606/Fonts/resources.assets_914"}},
+  {-8002349129444488859L,new[]{"BAUHS93","Recovered606/Fonts/sharedassets1.assets_9"}},
+  {-4022992263703020938L,new[]{"28 DAYS LATER","Recovered606/Fonts/sharedassets2.assets_146"}},
+  {-2267543893878553763L,new[]{"ARLRDBD","Recovered606/Fonts/sharedassets3.assets_407"}}};
  static string FontRef(AssetStudio.Object owner,JToken ptr)
  {
+  if(ptr!=null&&ptr.Type!=JTokenType.Null&&(int)ptr["m_FileID"]!=0)
+  {
+   string[] e;if(!extFonts.TryGetValue((long)ptr["m_PathID"],out e))return "";
+   string eid="Font:"+Safe(e[0]);if(!assets.ContainsKey(eid))assets[eid]=new JObject{{"id",eid},{"name",e[0]},{"type","Font"},{"resource",e[1]}};return eid;
+  }
   var f=Resolve(owner,ptr) as AssetStudio.Font;if(f==null)return "";
   string res;if(!fonts.TryGetValue(f.m_Name,out res)){Warn("font without port equivalent: "+f.m_Name);return "";}
   string id="Font:"+Safe(f.m_Name);if(!assets.ContainsKey(id))assets[id]=new JObject{{"id",id},{"name",f.m_Name},{"type","Font"},{"resource",res}};return id;
@@ -294,7 +307,7 @@ class UiConv
    var list=new JArray();Convert(go,"",list);scenes.Add(new JObject{{"name",name},{"objects",list}});Console.WriteLine("Scene "+name+" objects="+list.Count);
   }
   foreach(var g in bgRoots)bgList.Add(new JObject{{"name",g.m_Name},{"root",BgNode(g)}});
-  File.WriteAllText(Path.Combine(output,"pad.v1"),"1");
+  File.WriteAllText(Path.Combine(output,"pad.v2"),"1");
   File.WriteAllText(Path.Combine(output,"anim.json"),new JObject{{"clips",clipList},{"animators",animList},{"bgs",bgList}}.ToString(Formatting.None),new UTF8Encoding(false));
   var pack=new JObject{{"sourceVersion","6.0.6"},{"scenes",scenes},{"assets",new JArray(assets.Values)}};
   File.WriteAllText(Path.Combine(output,"pack.json"),pack.ToString(Formatting.None),new UTF8Encoding(false));

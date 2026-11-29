@@ -1,0 +1,97 @@
+{
+  "md5": "8cc8a349726c0202456795e8d1797a6f",
+  "scenes": [
+    "BattleBFTeamEditDialog",
+    "TeamTripleCell"
+  ],
+  "sprites": 74,
+  "animators": [
+    {
+      "object": "Content",
+      "controller": "RoleDecorContainer",
+      "clips": [
+        "RoleDecor"
+      ]
+    },
+    {
+      "object": "RoleEntryAnim",
+      "controller": "",
+      "clips": []
+    },
+    {
+      "object": "RPGRoleEffect",
+      "controller": "RPGRoleEffect",
+      "clips": [
+        "HitBoss",
+        "ShieldBroken",
+        "SpellHealing",
+        "HitShield",
+        "JerryShow",
+        "TomShow",
+        "CheeseShow",
+        "CheeseShow13",
+        "TomShow13",
+        "JerryShow13"
+      ]
+    },
+    {
+      "object": "Boom",
+      "controller": "bird_kill",
+      "clips": [
+        "angry_bird"
+      ]
+    },
+    {
+      "object": "Tyre1",
+      "controller": "Tyre",
+      "clips": [
+        "Wheel"
+      ]
+    },
+    {
+      "object": "Tyre2",
+      "controller": "Tyre",
+      "clips": [
+        "Wheel"
+      ]
+    },
+    {
+      "object": "back",
+      "controller": "baiyin",
+      "clips": [
+        "baiyin"
+      ]
+    },
+    {
+      "object": "front",
+      "controller": "baiyin",
+      "clips": [
+        "baiyin"
+      ]
+    },
+    {
+      "object": "back",
+      "controller": "jiezoudashi",
+      "clips": [
+        "jiezoudashi"
+      ]
+    },
+    {
+      "object": "front",
+      "controller": "jiezoudashi",
+      "clips": [
+        "jiezoudashi"
+      ]
+    },
+    {
+      "object": "boostaura",
+      "controller": "boostaura",
+      "clips": [
+        "boostaura"
+      ]
+    }
+  ],
+  "warnings": [
+    "animator sin AnimatorController: RoleEntryAnim"
+  ]
+}

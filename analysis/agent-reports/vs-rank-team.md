@@ -90,3 +90,7 @@ RankImageComponent.c, VSTeamRolesManager.c, VSNormalPanel*.c, NMNH/Game/UserProf
 - Skins: Hide se oculta si la skin esta en uso o en profile.battle_bfs (StateSetButtons.RefreshSelected 0x28BA2F4 + CustomBfPanel ~l.1804; BattleBFs=+0x48 en dump); textos i18n order_top/topped/hide/hidden. No portado: cambio de sprites buttonIcons ni offsetMin/sizeDelta de Pin/Hide.
 - Edit Team "?": la raiz authored (Canvas tamano 0) ahora se reparenta/estira como SeasonDialog; logs "[BBPC.TeamEdit] ayuda CG/dlg" con alpha/rect/escala. No BF: BFCover sin Image (sin rect blanco).
 - Pendiente feedback: pestanas amarillo/cyan (sprites light/darkSpriteA/B del dialogo, hoy solo tinte), actor A BF algo alto, "temp bf" (oculta; sprite estatico gigante), bocina recortada.
+
+## RankBar: StarBooster, VSPassBar, rareza S (29-nov, 3 lineas)
+- RecoveredRarity.Find cae a Resources/RecoveredSkins606/skins (s/1k/2k/3k/u/ex*); StarBooster en RankBar = star_boost.count, UpdateCard 0x2AF9D88 (x0 gris no interactable / x{n}). Captura: "x0" visible.
+- "Claim Reward" es VSPassBar.ClaimTip (HasAnyCompleteReward), no RankBar; hoy contador = rank_rewards status 1 (0 en la cuenta de prueba, asi que no se vio el tip); click solo log [BBPC.Claim]. Falta: nivel/exp real de VSPass. Nombre bestFit: refit forzado, sin confirmar.

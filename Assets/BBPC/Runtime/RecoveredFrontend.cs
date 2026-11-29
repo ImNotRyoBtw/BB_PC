@@ -80,7 +80,7 @@ namespace BBPC.UnityRuntime
         public const string Revision = "Freeplay-v4.20";
         private void Awake()
         {
-            gameObject.AddComponent<RecoveredProbeEarly>(); gameObject.AddComponent<RecoveredProbeEnd>();
+            gameObject.AddComponent<RecoveredHitchDiag>(); gameObject.AddComponent<RecoveredProbeEarly>(); gameObject.AddComponent<RecoveredProbeEnd>();
             // Primer uso de DataContractJsonSerializer (Mono) cuesta ~1.7 s en RecoveredLocalAccountState.Load: se calienta en un hilo mientras se construye la UI.
             System.Threading.Tasks.Task.Run(() => { try { SongCatalog.Read<RecoveredProfileData>("{}"); SongCatalog.Read<RecoveredWealthData>("{}"); SongCatalog.Read<RecoveredRoleSelectionData>("{}"); SongCatalog.Read<RecoveredAppConfigData>("{}"); SongCatalog.Read<RecoveredDynamicConfigData>("{}"); SongCatalog.Read<RecoveredProfilePayload>("{}"); SongCatalog.Read<RecoveredOwnRolesPayload>("{}"); SongCatalog.Read<CatalogEnvelope>("{}"); } catch (Exception) { } });
             // A hidden unattended Player must keep ticking from the first Splash frame.
@@ -361,7 +361,7 @@ namespace BBPC.UnityRuntime
             if (catalogSnapshot != null && catalogOrigin == CatalogOrigin.PublicOffline606)
             {
                 string text = catalogSnapshot.text;
-                offlineTask = System.Threading.Tasks.Task.Run(() => { try { offlineParsed = CatalogEnvelope.Parse(text); } catch (Exception) { } });
+                offlineTask = System.Threading.Tasks.Task.Run(() => { RecoveredHitchDiag.MaybeDelayCatalog(); try { offlineParsed = CatalogEnvelope.Parse(text); } catch (Exception) { } });
             }
             while (true)
             {

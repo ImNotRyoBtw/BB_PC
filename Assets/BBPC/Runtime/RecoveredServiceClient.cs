@@ -162,7 +162,7 @@ namespace BBPC.UnityRuntime
                 if(route!=RecoveredReadContracts.Catalog)throw new ArgumentException("ETag policy not recovered for this route");
                 // Lectura + parse del catalogo en hilo secundario (el hilo principal no se bloquea).
                 Exception loadError=null;long lt=RecoveredBoot.Begin();
-                var loadTask=System.Threading.Tasks.Task.Run(()=>{try{cached=store.Load(route,owner,validate);}catch(Exception e){loadError=e;}});
+                var loadTask=System.Threading.Tasks.Task.Run(()=>{RecoveredHitchDiag.MaybeDelayCatalog();try{cached=store.Load(route,owner,validate);}catch(Exception e){loadError=e;}});
                 while(!loadTask.IsCompleted)yield return null;
                 RecoveredBoot.End("Get cache load (hilo)",lt);
                 if(loadError is IOException||loadError is UnauthorizedAccessException)CacheError=loadError.GetType().Name;else if(loadError!=null)throw loadError;
@@ -196,7 +196,7 @@ namespace BBPC.UnityRuntime
                 if(cache&&!attempt.cacheUsed)
                 {
                     string etag=request.GetResponseHeader("ETag");
-                    var storeTask=System.Threading.Tasks.Task.Run(()=>{try{validate(body);store.Store(route,owner,body,etag,validate);}catch(Exception e){storeError=e;}});
+                    var storeTask=System.Threading.Tasks.Task.Run(()=>{RecoveredHitchDiag.MaybeDelayCatalog();try{validate(body);store.Store(route,owner,body,etag,validate);}catch(Exception e){storeError=e;}});
                     while(!storeTask.IsCompleted)yield return null;
                 }
                 try

@@ -1,0 +1,74 @@
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Text;
+using Unity.Profiling;
+using Unity.Profiling.LowLevel;
+using Unity.Profiling.LowLevel.Unsafe;
+using UnityEngine;
+namespace BBPC.UnityRuntime
+{
+    // Detector unico de paradas: hueco real entre Update consecutivos con Stopwatch.GetTimestamp (orden de ejecucion -32000).
+    // Registra ProfilerRecorder de marcadores del motor y, en un hueco >300 ms, imprime los 5 mayores del frame anterior.
+    [DefaultExecutionOrder(-32000)]
+    public sealed class RecoveredHitchDiag : MonoBehaviour
+    {
+        private static readonly double Ms = 1000.0 / Stopwatch.Frequency;
+        private long last, t0; private int frame;
+        private readonly List<ProfilerRecorder> recs = new List<ProfilerRecorder>();
+        private readonly List<string> names = new List<string>();
+        private readonly List<long> vals = new List<long>();
+        private static int delayFlag = -1; // se resuelve en el hilo principal (persistentDataPath no se puede leer desde otros hilos)
+        public static bool DelayCatalog()
+        {
+            if (delayFlag >= 0) return delayFlag == 1;
+            delayFlag = Probe() ? 1 : 0; return delayFlag == 1;
+        }
+        private static bool Probe()
+        {
+            return System.IO.File.Exists(System.IO.Path.Combine(Application.persistentDataPath, "bbpc_delay_catalog")) || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-bbpcDelayCatalog") >= 0;
+        }
+        // Retrasa ~60 s el parse del catalogo en hilo (A/B del diagnostico).
+        public static void MaybeDelayCatalog() { try { if (delayFlag == 1) { UnityEngine.Debug.Log("[BBPC.Hitch] parse de catalogo retrasado 60 s (flag)"); System.Threading.Thread.Sleep(60000); } } catch (System.Exception) { } }
+        private static string T() { return (Stopwatch.GetTimestamp() * Ms).ToString("F0"); }
+        private void Awake()
+        {
+            t0 = last = Stopwatch.GetTimestamp(); DelayCatalog();
+            UnityEngine.Debug.Log("[BBPC.Hitch] init runInBackground=" + Application.runInBackground + " focused=" + Application.isFocused + " dev=" + UnityEngine.Debug.isDebugBuild + " flagDelay=" + DelayCatalog());
+            // Latido en hilo secundario: si tambien se retrasa, el proceso entero se detuvo (CPU/SO/antivirus); si no, bloqueo del hilo principal.
+            var hb = new System.Threading.Thread(() => { long p = Stopwatch.GetTimestamp(); while (true) { System.Threading.Thread.Sleep(20); long n2 = Stopwatch.GetTimestamp(); double d = (n2 - p) * Ms; p = n2; if (d > 300) UnityEngine.Debug.Log("[BBPC.Hitch] hilo-latido parado " + d.ToString("F0") + " ms t=" + ((n2 - t0) * Ms).ToString("F0")); } }); hb.IsBackground = true; hb.Start();
+            try
+            {
+                var all = new List<ProfilerRecorderHandle>(); ProfilerRecorderHandle.GetAvailable(all);
+                string[] keys = { "Canvas", "GC", "Font", "Text", "Loading", "Gfx", "Integrate", "PersistentManager", "WaitForPresent", "Render", "PlayerLoop", "Semaphore", "Garbage" };
+                var sb = new StringBuilder(); int n = 0;
+                foreach (var h in all)
+                {
+                    var d = ProfilerRecorderHandle.GetDescription(h);
+                    if (d.UnitType != ProfilerMarkerDataUnit.TimeNanoseconds && d.UnitType != ProfilerMarkerDataUnit.Bytes && d.UnitType != ProfilerMarkerDataUnit.Count) continue;
+                    bool m = false; foreach (var k in keys) if (d.Name.IndexOf(k, System.StringComparison.OrdinalIgnoreCase) >= 0) { m = true; break; }
+                    if (!m || n >= 150) continue;
+                    var r = new ProfilerRecorder(h, 1); if (!r.Valid) continue; r.Start(); recs.Add(r);
+                    string nm = d.Name + (d.UnitType == ProfilerMarkerDataUnit.TimeNanoseconds ? "" : "[" + d.UnitType + "]"); names.Add(nm); n++; sb.Append(nm).Append('|');
+                    if (sb.Length > 1800) { UnityEngine.Debug.Log("[BBPC.Hitch] markers " + sb); sb.Length = 0; }
+                }
+                UnityEngine.Debug.Log("[BBPC.Hitch] markers(" + n + "/" + all.Count + ") " + sb);
+            }
+            catch (System.Exception e) { UnityEngine.Debug.Log("[BBPC.Hitch] profiler no disponible: " + e.Message); }
+        }
+        private void Update()
+        {
+            long now = Stopwatch.GetTimestamp(); double gap = (now - last) * Ms; last = now; frame++;
+            if (gap <= 300 || frame < 3) return;
+            vals.Clear(); for (int i = 0; i < recs.Count; i++) vals.Add(recs[i].Valid ? recs[i].LastValue : 0);
+            var sb = new StringBuilder();
+            for (int k = 0; k < 5; k++)
+            {
+                int bi = -1; long bv = 0; for (int i = 0; i < vals.Count; i++) if (vals[i] > bv) { bv = vals[i]; bi = i; }
+                if (bi < 0) break; sb.Append(names[bi]).Append('=').Append(names[bi].EndsWith("]") ? bv.ToString() : (bv / 1000000.0).ToString("F1") + "ms").Append(' '); vals[bi] = 0;
+            }
+            UnityEngine.Debug.Log("[BBPC.Hitch] gap=" + gap.ToString("F0") + " ms t=" + ((now - t0) * Ms).ToString("F0") + " frame=" + frame + " unscaledDt=" + (int)(Time.unscaledDeltaTime * 1000) + " rib=" + Application.runInBackground + " focus=" + Application.isFocused + " paso=" + RecoveredBoot.Last + " top: " + sb);
+        }
+        private void OnApplicationFocus(bool f) { UnityEngine.Debug.Log("[BBPC.Hitch] focus=" + f + " tms=" + ((Stopwatch.GetTimestamp() - t0) * Ms).ToString("F0") + " rib=" + Application.runInBackground); }
+        private void OnApplicationPause(bool p) { UnityEngine.Debug.Log("[BBPC.Hitch] pause=" + p + " tms=" + ((Stopwatch.GetTimestamp() - t0) * Ms).ToString("F0")); }
+    }
+}

@@ -85,3 +85,8 @@ RankImageComponent.c, VSTeamRolesManager.c, VSNormalPanel*.c, NMNH/Game/UserProf
 - TeamButton ("Edit Team"): no hay codigo en Ghidra que ponga cabezas (teamButtonIcon sin uso en PersonalEditorButtons); las tres cabezas son parte del sprite `team` del prefab, ya iguales en el port.
 - RoleQueue: la escala 145 de los slots se respeta; el actor salia ~10% mas pequeno que en la captura original -> `RoleScale` 1.1 (env BBPC_VS_ROLE_SCALE para calibrar). `RoleQueue.NormalizeHeight` (0x2AF9020, ajusta a un tamano de referencia con CanvasScaler) no portado.
 - Ghidra `StateSetButtons.Refresh` 0x28B731C: modelo nulo -> oculta el grupo; si no, boton 0 texto `order_topped`/`order_top` y boton 1 `order_hidden`/`order_hide` (i18n) con iconos buttonIcons[estado]. El port usa literales "PIN/PINNED/HIDE/HIDDEN" en vez de esas keys (diferencia). Las reglas "pineada+en uso = solo Pinned; Elegir activo = Pin y Hide" dependen de `CustomBfPanel.RefreshSetButton` (no decompilado aqui): sin verificar.
+
+## Skins Pin/Hide y ayuda Edit Team (29-nov, 3 lineas)
+- Skins: Hide se oculta si la skin esta en uso o en profile.battle_bfs (StateSetButtons.RefreshSelected 0x28BA2F4 + CustomBfPanel ~l.1804; BattleBFs=+0x48 en dump); textos i18n order_top/topped/hide/hidden. No portado: cambio de sprites buttonIcons ni offsetMin/sizeDelta de Pin/Hide.
+- Edit Team "?": la raiz authored (Canvas tamano 0) ahora se reparenta/estira como SeasonDialog; logs "[BBPC.TeamEdit] ayuda CG/dlg" con alpha/rect/escala. No BF: BFCover sin Image (sin rect blanco).
+- Pendiente feedback: pestanas amarillo/cyan (sprites light/darkSpriteA/B del dialogo, hoy solo tinte), actor A BF algo alto, "temp bf" (oculta; sprite estatico gigante), bocina recortada.

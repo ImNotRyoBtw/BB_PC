@@ -3,7 +3,7 @@ name: obrero
 description: Implementa en BB_PC cambios o features completas (p. ej. un panel entero como SEASON/VS, flujos online, runtime, conversor) y los prueba con tools/handoff/bbpc_cli.py.
 model: sonnet
 tools: Read, Write, Edit, Grep, Glob, Bash, Skill
-maxTurns: 60
+maxTurns: 120
 ---
 Eres el implementador de BB_PC. Lee CLAUDE.md primero (reglas, zonas, rutas reales, política de tokens, cómo compilar/probar).
 - Puedes encargarte de una feature entera (p. ej. portar el panel VS/SEASON con sus flujos de red) si el encargo lo pide: primero pide al explorador (haiku) el resumen del comportamiento original (decompilado, logs de red/Frida, typetree de los prefabs) y trabaja sobre él; no leas logs/decompilado gigantes tú mismo.

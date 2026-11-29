@@ -71,3 +71,8 @@ RankImageComponent.c, VSTeamRolesManager.c, VSNormalPanel*.c, NMNH/Game/UserProf
 ## Edit Team (BattleBFTeamEditDialog)
 - Prefab en `lightdialog11_assets_all_52ed5bcd...bundle` (APK aa/Android). Convertido con UiPackWorker (roots BattleBFTeamEditDialog + TeamTripleCell) a `Assets/StreamingAssets/Recovered606/UiPacks/8cc8a349726c0202456795e8d1797a6f/` (md5 del bundle).
 - `Assets/BBPC/Runtime/RecoveredBattleTeamDialog.cs`; `RecoveredVsHome` engancha TeamButton; `RecoveredBattleTeamOperation` (RecoveredRolePost.cs) + `RecoveredServiceClient.ChangeBattleTeam`.
+
+## Edit Team: layout exportado y POST con decors (2026-11-29)
+- UiPackWorker (tools/uipack, copia en W y en el repo) ahora exporta HorizontalLayoutGroup/VerticalLayoutGroup/GridLayoutGroup (layout), ContentSizeFitter (fit), LayoutElement, ScrollRect (content/viewport como "t<pathid>"), Slider y CanvasScaler en el formato de RecoveredUiData. Pack 8cc8a349... reconvertido (6 layouts, 2 scroll, 3 scaler; content/viewport resueltos). RecoveredUiBuilder: guardas para fit/scroll nulos.
+- Resultado: el dialogo abre en el Player (shot: fondo morado, personaje, barra, 3 pestanas, celda del BF, scroll). Sin Exception.
+- POST battle_bfs: decors = por cada location de decor_info del rol con `decor` equipado (RoleDecorModel type 1 -> {"type":1,"did"}, 2 -> {"type":2,"rid"}), tomado del battle_bfs del perfil con el mismo rid o del rol propio (RoleModel.c:896). Contrato nuevo RecoveredRoleDecorEquip. La cuenta de prueba no tiene decors -> `{}`. Forma de `decor` en el servidor no capturada: inferida del dump (RoleLocationDecorInfo."decor"). No se envio el POST real.

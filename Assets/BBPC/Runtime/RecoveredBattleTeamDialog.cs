@@ -204,7 +204,7 @@ namespace BBPC.UnityRuntime
         // Decors equipados por slot: battle_bfs del perfil con el mismo rid; si no, el rol propio (decor_info).
         private RecoveredServerRole[] DecorSources()
         {
-            var r = new RecoveredServerRole[3]; var bfs = profile.user.battle_bfs;
+            var r = new RecoveredServerRole[3]; var bfs = frontend.Account.ServerProfile.user.battle_bfs;
             for (int i = 0; i < 3; i++)
             {
                 if (slots[i] == null) continue;

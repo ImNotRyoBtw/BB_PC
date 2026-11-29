@@ -296,7 +296,7 @@ class UiConv
  {
   string bundle=args[0];output=Path.GetFullPath(args[1]);md5=args[2].ToLowerInvariant();Directory.CreateDirectory(output);
   var roots=new List<string>();for(int i=3;i<args.Length;i++)roots.Add(args[i]);
-  manager=new AssetsManager();manager.LoadFiles(bundle);
+  manager=new AssetsManager();var load=new List<string>{bundle};var deps=Environment.GetEnvironmentVariable("BBPC_UI_DEPS");if(!string.IsNullOrEmpty(deps))foreach(var dp in deps.Split(new char[]{';'}))if(dp.Length>0)load.Add(dp);manager.LoadFiles(load.ToArray()); // BBPC_UI_DEPS: bundles con los MonoScript externos (toastmessage...)
   Console.WriteLine("Files="+manager.assetsFileList.Count+" Objects="+manager.assetsFileList.Sum(f=>f.Objects.Count));
   var info=new JObject();if(roots.Count==0)roots=RootsFromHotfix(info);
   if(roots.Count==0)throw new InvalidDataException("No UI roots (SeasonHotfixSo missing and none given)");

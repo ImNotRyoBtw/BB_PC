@@ -19,7 +19,7 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend frontend; private RecoveredUiTree page;
         private Transform rankBar, roleQueue;
         private bool open; private float nextTick; private string rankSig, roleSig; private bool rolesLoading;
-        private RecoveredBattleTeamDialog teamDialog; private RecoveredRecordDialog recordDialog; private bool claiming; private int claimedSeason = -1; private IDisposable wheel; private readonly List<GameObject> actors = new List<GameObject>();
+        private RecoveredBattleTeamDialog teamDialog; private RecoveredRecordDialog recordDialog; private RecoveredSeasonDialog seasonDialog; private bool claiming; private int claimedSeason = -1; private IDisposable wheel; private readonly List<GameObject> actors = new List<GameObject>();
 
         public void Initialize(RecoveredFrontend host)
         {
@@ -33,6 +33,10 @@ namespace BBPC.UnityRuntime
             recordDialog = gameObject.AddComponent<RecoveredRecordDialog>(); recordDialog.Initialize(host);
             var rb2 = page.Find("RecordButton");
             if (rb2 != null && rb2.TryGetComponent<Button>(out var recordButton)) { recordButton.interactable = true; recordButton.transition = Selectable.Transition.None; recordButton.onClick.RemoveAllListeners(); recordButton.onClick.AddListener(recordDialog.Open); }
+            // RankBar.RewardButton (<RefreshRankBar>b__30_0): Tracker click_show_rank_reward + DialogTool.CreateSeasonDialog(Season) -> SeasonDialogWithKeepSake.
+            seasonDialog = gameObject.AddComponent<RecoveredSeasonDialog>(); seasonDialog.Initialize(host);
+            var rwb = page.Find("RewardButton");
+            if (rwb != null && rwb.TryGetComponent<Button>(out var rewardButton)) { rewardButton.interactable = true; rewardButton.transition = Selectable.Transition.None; rewardButton.onClick.RemoveAllListeners(); rewardButton.onClick.AddListener(seasonDialog.Open); }
             var rq = page.Find("RoleQueue"); if (rq != null) { var bubble = rq.transform.Find("ShowEmoticonComponent/BgImage"); if (bubble != null) bubble.gameObject.SetActive(false); /* burbuja de emoji: solo en ShowEmoji */ roleQueue = rq.transform; foreach (Transform t in roleQueue) if (t.name == "Single" || t.name == "Couple" || t.name == "Triple") t.gameObject.SetActive(false); }
         }
 

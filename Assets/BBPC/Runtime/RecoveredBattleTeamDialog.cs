@@ -228,13 +228,14 @@ namespace BBPC.UnityRuntime
         // Las tres BFCover traen el BFIcon (RawImage) sin textura en el prefab: se rellenan con el icono del BF por defecto (como en la captura original).
         private void OpenHelp()
         {
+            Debug.Log("[BBPC.TeamEdit] OpenHelp");
             if (help != null || tree == null) return;
             try
             {
                 var hp = RecoveredUiPacks.Load(new RemoteSongFile { md5 = "bc8121867d8c438e9e68f6a2b4922cce" });
                 var scene = hp != null ? Array.Find(hp.scenes, s => s.name == "QueueDescriptionDialog") : null;
                 if (scene == null) { Debug.LogWarning("[BBPC.TeamEdit] QueueDescriptionDialog: " + RecoveredUiPacks.LastError); return; }
-                var t = RecoveredUiBuilder.Build(hp, scene, tree.Root.transform, frontend.PortraitCamera); help = t.Root; help.transform.SetAsLastSibling();
+                var t = RecoveredUiBuilder.Build(hp, scene, tree.Root.transform.parent, frontend.PortraitCamera); help = t.Root; help.transform.SetAsLastSibling(); Debug.Log("[BBPC.TeamEdit] ayuda abierta objetos=" + t.Objects.Count);
                 var cv = help.GetComponent<Canvas>() ?? help.AddComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 40; if (help.GetComponent<GraphicRaycaster>() == null) help.AddComponent<GraphicRaycaster>();
                 var rt = (RectTransform)help.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one; rt.localPosition = new Vector3(rt.localPosition.x, rt.localPosition.y, 0);
                 var title = t.Find("TitleText"); if (title != null && title.TryGetComponent<Text>(out var tt)) tt.text = RecoveredLocalization.Text("battle_team_explain", tt.text);
@@ -300,6 +301,7 @@ namespace BBPC.UnityRuntime
         private void Destroy_()
         {
             if (skinPreview != null) skinPreview.Hide();
+            if (help != null) { Destroy(help); help = null; }
             if (tree != null && tree.Root != null) { tree.Root.SetActive(false); Destroy(tree.Root); }
             tree = null; rows.Clear();
         }

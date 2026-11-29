@@ -62,6 +62,10 @@ namespace BBPC.UnityRuntime
             string failure = null;
             try
             {
+                // A pack converted before anim.json existed (older worker) is stale: reconvert it from the bundle.
+                string packed = RecoveredUiPacks.FindDirectory(md5);
+                if (packed != null && !File.Exists(Path.Combine(packed, "anim.json")) && packed.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
+                { try { Directory.Delete(packed, true); } catch (Exception e) { Debug.LogWarning("[BBPC.Hotfix] pack antiguo: " + e.Message); } }
                 if (RecoveredUiPacks.FindDirectory(md5) == null)
                 {
                     byte[] bytes = null; float t = Time.realtimeSinceStartup;
@@ -121,6 +125,21 @@ namespace BBPC.UnityRuntime
             finally { try { File.Delete(bundle); } catch (Exception) { } }
         }
 
+        // anim.json: Animator clips of the override buttons (RecoveredUiClipPlayer) and the vsPanelBgOverride SpriteRenderer prefab as Versus page background.
+        private void AttachAnimations(RecoveredUiData data, string dir, RecoveredUiTree tree, RecoveredUiTree page)
+        {
+            var anim = RecoveredUiAnim.Load(dir); if (anim == null) { Debug.LogWarning("[BBPC.Hotfix] sin anim.json: sin animaciones"); return; }
+            int players = 0;
+            foreach (var a in anim.animators)
+            {
+                GameObject go; if (!tree.Objects.TryGetValue(a.owner, out go)) continue;
+                RecoveredUiClipPlayer.Attach(go, anim, a, data); players++;
+            }
+            var bg = page.Find("BackGround");
+            if (bg != null) RecoveredVsBackground.Attach(bg, anim, data, frontend.PortraitCamera);
+            Debug.Log("[BBPC.Hotfix] animaciones: " + players + " botones, fondo " + (bg != null && anim.bgs != null && anim.bgs.Length > 0 ? anim.bgs[0].name : "ninguno"));
+        }
+
         // Main thread: build the authored override under SeasonPanel (overrideContainer) and hide the default container.
         private string Apply(RemoteSongFile remote)
         {
@@ -137,6 +156,7 @@ namespace BBPC.UnityRuntime
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, scene.name, host);
             container.SetActive(false);
             if (frontend.SeasonPanel != null) frontend.SeasonPanel.UseOverride(tree);
+            AttachAnimations(data, dir, tree, page);
             Applied = true;
             RecoveredBoot.End("SeasonHotfix.Apply", t0);
             Debug.Log("[BBPC.Hotfix] override " + scene.name + " aplicado (" + tree.Objects.Count + " objetos)");

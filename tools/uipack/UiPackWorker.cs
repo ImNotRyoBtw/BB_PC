@@ -62,6 +62,100 @@ class UiConv
   string id="Font:"+Safe(f.m_Name);if(!assets.ContainsKey(id))assets[id]=new JObject{{"id",id},{"name",f.m_Name},{"type","Font"},{"resource",res}};return id;
  }
  static bool Flag(JToken t){return t!=null&&(int)t!=0;}
+
+ // ---- Animation (AnimationClip curves -> anim.json). Streamed = Hermite keys, Dense = per-frame samples (linear), Constant = single key. ----
+ static readonly JArray clipList=new JArray(),animList=new JArray(),bgList=new JArray();
+ static readonly HashSet<string> clipDone=new HashSet<string>();
+ static readonly List<GameObject> bgRoots=new List<GameObject>();
+ static readonly string[] NamedProps={"m_Color.r","m_Color.g","m_Color.b","m_Color.a","m_Enabled","m_FillAmount","m_Alpha","m_IsActive","m_AnchoredPosition.x","m_AnchoredPosition.y","m_SizeDelta.x","m_SizeDelta.y","m_Pivot.x","m_Pivot.y","m_FlipX","m_FlipY"};
+ static uint Crc(string path){uint crc=0xffffffff;foreach(byte b in Encoding.UTF8.GetBytes(path)){crc^=b;for(int i=0;i<8;i++)crc=(crc>>1)^((crc&1)!=0?0xedb88320u:0);}return crc^0xffffffff;}
+ static Dictionary<uint,string> PathsOf(GameObject root)
+ {
+  var r=new Dictionary<uint,string>();r[Crc("")]="";PathVisit(root.m_Transform,"",r);return r;
+ }
+ static void PathVisit(Transform t,string path,Dictionary<uint,string> r)
+ {
+  foreach(var ptr in t.m_Children){Transform ct;GameObject cg;if(!ptr.TryGet(out ct)||!ct.m_GameObject.TryGet(out cg))continue;string p=path==""?cg.m_Name:path+"/"+cg.m_Name;r[Crc(p)]=p;PathVisit(ct,p,r);}
+ }
+ static string[] BindingProps(int type,uint attr,bool ptr)
+ {
+  if(ptr)return new[]{"m_Sprite"};
+  if((type==4||type==224)&&(attr==1||attr==3||attr==4)){string stem=attr==1?"m_LocalPosition":attr==3?"m_LocalScale":"localEulerAnglesRaw";return new[]{stem+".x",stem+".y",stem+".z"};}
+  if((type==4||type==224)&&attr==2)return new[]{"m_LocalRotation.x","m_LocalRotation.y","m_LocalRotation.z","m_LocalRotation.w"};
+  foreach(var n in NamedProps)if(Crc(n)==attr)return new[]{n};
+  return null;
+ }
+ static JObject ClipJson(AnimationClip c,Dictionary<uint,string> paths)
+ {
+  var raw=JObject.FromObject(new {muscle=c.m_MuscleClip,frames=c.m_MuscleClip.m_Clip.m_StreamedClip.ReadData(),bindings=c.m_ClipBindingConstant});
+  var clip=raw["muscle"]["m_Clip"];int streamed=(int)clip["m_StreamedClip"]["curveCount"],dense=(int)clip["m_DenseClip"]["m_CurveCount"],cursor=0;
+  var constant=clip["m_ConstantClip"]["data"];var dc=clip["m_DenseClip"];int frames=(int)dc["m_FrameCount"];float rate=(float)dc["m_SampleRate"],begin=(float)dc["m_BeginTime"];var samples=dc["m_SampleArray"];
+  var tracks=new JArray();var sprites=new JArray();
+  foreach(var binding in raw["bindings"]["genericBindings"])
+  {
+   uint pathHash=(uint)binding["path"];string path;bool resolved=paths.TryGetValue(pathHash,out path);
+   bool ptr=(int)binding["isPPtrCurve"]!=0;int type=(int)binding["typeID"];uint attr=(uint)binding["attribute"];
+   var props=BindingProps(type,attr,ptr);
+   if(props==null){Warn("clip "+c.m_Name+": binding sin mapa type="+type+" attr="+attr);cursor++;continue;}
+   if(!resolved){cursor+=props.Length;continue;}
+   foreach(var prop in props)
+   {
+    var keys=new JArray();bool linear=false;int cur=cursor;
+    if(cursor<streamed)
+    {
+     foreach(var frame in raw["frames"]){double time=(double)frame["time"];if(double.IsInfinity(time)||time>1e20)continue;foreach(var key in frame["keyList"].Where(k=>(int)k["index"]==cur))
+      {
+       if(ptr){int index=(int)(float)key["value"];var pp=c.m_ClipBindingConstant.pptrCurveMapping[index];Sprite sp;keys.Add(new JObject{{"t",Math.Max(0,time)},{"s",pp.TryGet(out sp)?Export(sp):""}});}
+       else{float iv=(float)key["inSlope"],ov=(float)key["outSlope"];bool step=float.IsInfinity(iv)||float.IsInfinity(ov);keys.Add(new JArray(Math.Max(0,time),(float)key["value"],step?0f:iv,step?0f:ov,step?1:0));}
+      }}
+    }
+    else if(cursor<streamed+dense)
+    {
+     if(ptr){Warn("clip "+c.m_Name+": sprite denso ignorado");cursor++;continue;}
+     linear=true;int ci=cursor-streamed;for(int f=0;f<frames;f++)keys.Add(new JArray(begin+f/rate,(float)samples[f*dense+ci],0f,0f,0));
+    }
+    else
+    {
+     int index2=cursor-streamed-dense;float v=(float)constant[index2];
+     if(ptr){var pp2=c.m_ClipBindingConstant.pptrCurveMapping[(int)v];Sprite sp2;keys.Add(new JObject{{"t",0},{"s",pp2.TryGet(out sp2)?Export(sp2):""}});}
+     else keys.Add(new JArray(0,v,0f,0f,0));
+    }
+    if(ptr){var ts=new JArray();var ss=new JArray();foreach(JObject k in keys){ts.Add(k["t"]);ss.Add(k["s"]);}sprites.Add(new JObject{{"path",path},{"type",type},{"t",ts},{"s",ss}});}
+    else{var tt=new JArray();var vv=new JArray();var ii=new JArray();var oo=new JArray();var st=new JArray();foreach(JArray k in keys){tt.Add(k[0]);vv.Add(k[1]);ii.Add(k[2]);oo.Add(k[3]);st.Add(k[4]);}tracks.Add(new JObject{{"path",path},{"type",type},{"prop",prop},{"linear",linear},{"t",tt},{"v",vv},{"i",ii},{"o",oo},{"step",st}});}
+    cursor++;
+   }
+  }
+  return new JObject{{"name",c.m_Name},{"rate",c.m_SampleRate},{"start",raw["muscle"]["m_StartTime"]},{"duration",raw["muscle"]["m_StopTime"]},{"loop",Flag(raw["muscle"]["m_LoopTime"])},{"tracks",tracks},{"sprites",sprites},{"events",c.m_Events.Length}};
+ }
+ // Layer-0 state machine: states (clip, speed, transitions). The runtime follows only exit-time transitions without conditions.
+ static void ExportAnimator(GameObject go,Animator an,string objectId,AssetStudio.Object ctl)
+ {
+  var ac=ctl as AnimatorController;if(ac==null){Warn("animator sin AnimatorController: "+go.m_Name);return;}
+  var paths=PathsOf(go);var d=Data(ac);var names=new Dictionary<uint,string>();foreach(var x in d["m_TOS"])names[(uint)x["Key"]]=(string)x["Value"];
+  var machines=d["m_Controller"]["m_StateMachineArray"];var m=machines[0]["data"];var states=new JArray();
+  foreach(var wrapper in m["m_StateConstantArray"])
+  {
+   var st=wrapper["data"];string clipName="";var bt=st["m_BlendTreeConstantArray"];
+   if(bt.Any()){var nodes=bt[0]["data"]["m_NodeArray"];if(bt.Count()!=1||nodes.Count()!=1)Warn("blend tree no trivial: "+ac.m_Name);var cl=Resolve(ac,d["m_AnimationClips"][(int)nodes[0]["data"]["m_ClipID"]]) as AnimationClip;
+    if(cl!=null){clipName=cl.m_Name;if(clipDone.Add(objectId+"|"+cl.m_Name)){var cj=ClipJson(cl,paths);cj["owner"]=objectId;clipList.Add(cj);}}}
+   var trs=new JArray();foreach(var tw in st["m_TransitionConstantArray"]){var tr=tw["data"];trs.Add(new JObject{{"dest",(int)tr["m_DestinationState"]},{"exitTime",(float)tr["m_ExitTime"]},{"hasExitTime",Flag(tr["m_HasExitTime"])},{"conditions",tr["m_ConditionConstantArray"].Count()},{"duration",(float)tr["m_TransitionDuration"]}});}
+   states.Add(new JObject{{"name",names.ContainsKey((uint)st["m_NameID"])?names[(uint)st["m_NameID"]]:""},{"clip",clipName},{"speed",(float)st["m_Speed"]},{"transitions",trs}});
+  }
+  animList.Add(new JObject{{"owner",objectId},{"name",go.m_Name},{"controller",ac.m_Name},{"defaultState",(int)m["m_DefaultState"]},{"states",states}});
+ }
+ static JObject BgNode(GameObject go)
+ {
+  var gd=Data(go);var t=Data(go.m_Transform);var n=new JObject{{"name",go.m_Name},{"active",Flag(gd["m_IsActive"])},{"position",A(t["m_LocalPosition"],"xyz")},{"rotation",A(t["m_LocalRotation"],"xyzw")},{"scale",A(t["m_LocalScale"],"xyz")}};
+  foreach(var p in gd["m_Component"])
+  {
+   var c=Resolve(go,p["component"]??p);if(c==null)continue;
+   if(c.type==ClassIDType.SpriteRenderer){var sr=Data(c);n["renderer"]=new JObject{{"sprite",SpriteRef(c,sr["m_Sprite"])},{"color",A(sr["m_Color"],"rgba")},{"flipX",Flag(sr["m_FlipX"])},{"flipY",Flag(sr["m_FlipY"])},{"enabled",Flag(sr["m_Enabled"])},{"sortingOrder",(int)sr["m_SortingOrder"]},{"drawMode",(int)sr["m_DrawMode"]},{"size",A(sr["m_Size"],"xy")}};}
+   else if(c is Animator){string oid="bg"+go.m_PathID;try{ExportAnimator(go,(Animator)c,oid,Resolve(c,Data(c)["m_Controller"]));n["animator"]=oid;}catch(Exception e){Warn("animacion bg "+go.m_Name+": "+e.Message);}}
+  }
+  var kids=new JArray();
+  foreach(var cp in go.m_Transform.m_Children){Transform ct;GameObject cg;if(cp.TryGet(out ct)&&ct.m_GameObject.TryGet(out cg))kids.Add(BgNode(cg));}
+  n["children"]=kids;return n;
+ }
  static JObject Convert(GameObject go,string parentTransformId,JArray list)
  {
   var gd=Data(go);var item=new JObject();var scripts=new JArray();
@@ -85,6 +179,7 @@ class UiConv
    {
     var d=Data(c);var ctl=Resolve(c,d["m_Controller"]);var clips=new JArray();
     var ac=ctl as AnimatorController;if(ac!=null)foreach(var cp in ac.m_AnimationClips){AnimationClip clip;if(cp.TryGet(out clip))clips.Add(clip.m_Name);}
+    try{ExportAnimator(go,(Animator)c,"go"+go.m_PathID,ctl);}catch(Exception e){Warn("animacion "+go.m_Name+": "+e);}
     animators.Add(new JObject{{"object",go.m_Name},{"controller",ctl is NamedObject?((NamedObject)ctl).m_Name:""},{"clips",clips}});scripts.Add("Animator");continue;
    }
    if(!(c is MonoBehaviour)){scripts.Add(c.type.ToString());continue;}
@@ -157,7 +252,8 @@ class UiConv
    }
    // vsPanelBgOverride: SerializableDictionary<int,{bgSprite,prefab}>: report the prefab names (SpriteRenderer backgrounds, not UI).
    var bgs=new JArray();var vb=d["vsPanelBgOverride"];
-   if(vb!=null&&vb["m_values"]!=null)foreach(var v in vb["m_values"]){var g=Resolve(mb,v["prefab"]) as GameObject;if(g!=null)bgs.Add(g.m_Name);}
+   if(vb!=null&&vb["m_values"]!=null)foreach(var v in vb["m_values"]){var g=Resolve(mb,v["prefab"]) as GameObject;if(g!=null){bgs.Add(g.m_Name);bgRoots.Add(g);}}
+   if(vb!=null&&vb["m_keys"]!=null)info["vsPanelBgKeys"]=vb["m_keys"];
    info["vsPanelBgPrefabs"]=bgs;
   }
   return names;
@@ -176,6 +272,8 @@ class UiConv
    var go=FindRoot(name);if(go==null)throw new InvalidDataException("Root prefab not found: "+name);
    var list=new JArray();Convert(go,"",list);scenes.Add(new JObject{{"name",name},{"objects",list}});Console.WriteLine("Scene "+name+" objects="+list.Count);
   }
+  foreach(var g in bgRoots)bgList.Add(new JObject{{"name",g.m_Name},{"root",BgNode(g)}});
+  File.WriteAllText(Path.Combine(output,"anim.json"),new JObject{{"clips",clipList},{"animators",animList},{"bgs",bgList}}.ToString(Formatting.None),new UTF8Encoding(false));
   var pack=new JObject{{"sourceVersion","6.0.6"},{"scenes",scenes},{"assets",new JArray(assets.Values)}};
   File.WriteAllText(Path.Combine(output,"pack.json"),pack.ToString(Formatting.None),new UTF8Encoding(false));
   info["md5"]=md5;info["scenes"]=new JArray(roots.Distinct());info["sprites"]=sprites;info["animators"]=animators;info["warnings"]=warnings;

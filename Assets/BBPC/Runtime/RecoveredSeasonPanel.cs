@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,7 +8,7 @@ namespace BBPC.UnityRuntime
 {
     // SeasonPanel de la pagina Versus (jerarquia original de navigation.json). Replica PeriodicUpdateHandler (recalculo cada 1 s) +
     // PeriodicGameModeButtonStyle/HolidayDisplayButtonStyle (visibilidad y texto). Sin navegacion a destinos todavia.
-    // Faltan: sonido SE_Tap (no existe en el port), sprite unknownFight/closedTint (no estan en el json de navigation), imagen/titulo Holiday (EntryCover/EntryTitle), rango real del jugador (-1).
+    // Faltan: sonido SE_Tap (no existe en el port), sprite unknownFight/closedTint (no estan en el json de navigation), rango real del jugador (-1).
     public sealed class RecoveredSeasonPanel : MonoBehaviour
     {
         private static readonly SeasonButton[] Order = { SeasonButton.TeamVS, SeasonButton.BossFight, SeasonButton.WorldBoss, SeasonButton.Holiday };
@@ -63,6 +65,39 @@ namespace BBPC.UnityRuntime
             foreach (var b in buttons) for (var t = b.transform.parent; t != null && t != root; t = t.parent) t.gameObject.SetActive(true);
         }
 
+        // HolidayDisplayButtonStyle.HandleResult: Opening -> modelo de la actividad actual; Incoming -> el de la siguiente. Title.text = entry_title, Title.color = entry_title_color
+        // (si no parsea: negro), imagen = NetImage.LoadWithIndicator(entry_cover) solo si cambia la URL, Button.enabled = Opening, tinte closedTint (0.5 gris, del prefab) si no esta abierto.
+        private GameObject holidayButton; private string holidayUrl;
+        private void ApplyHoliday(GameObject button, PeriodState state)
+        {
+            var s = frontend.Services; if (s == null || s.Season == null) return;
+            var model = RecoveredSeason.HolidayModel(s.DynamicConfiguration, state == PeriodState.Opening ? s.Season.activity_id : s.Season.next_activity_id);
+            if (model == null) return;
+            var titleT = button.transform.Find("Title"); var title = titleT == null ? null : titleT.GetComponent<Text>();
+            if (title != null)
+            {
+                object text, color; Color parsed;
+                title.text = model.TryGetValue("entry_title", out text) ? text as string : "";
+                title.color = model.TryGetValue("entry_title_color", out color) && color is string && ColorUtility.TryParseHtmlString((string)color, out parsed) ? parsed : new Color(0, 0, 0, 1);
+            }
+            var btn = button.GetComponent<Button>(); if (btn != null) { btn.enabled = state == PeriodState.Opening; if (btn.targetGraphic != null) btn.targetGraphic.color = state == PeriodState.Opening ? Color.white : new Color(.5f, .5f, .5f, 1); }
+            var raw = button.GetComponent<RawImage>(); object cover; if (raw == null || !model.TryGetValue("entry_cover", out cover)) return;
+            var image = CoverOf(cover); string url = RecoveredCoverCache.PublicUrl(image);
+            if (url == null || (holidayButton == button && holidayUrl == url)) return;
+            var cache = frontend.GetComponent<RecoveredCoverCache>(); if (cache == null) { cache = frontend.gameObject.AddComponent<RecoveredCoverCache>(); cache.AllowRemote = Application.isPlaying; }
+            var indicator = button.transform.Find("LoadingIndicator");
+            (button.GetComponent<RecoveredCoverBinding>() ?? button.AddComponent<RecoveredCoverBinding>()).Bind(cache, image, raw, indicator == null ? null : indicator.gameObject, true);
+            holidayButton = button; holidayUrl = url;
+        }
+
+        private static SongImage CoverOf(object cover)
+        {
+            var d = cover as Dictionary<string, object>; var r = new SongImage(); if (d == null) return r;
+            object uri, urls; if (d.TryGetValue("uri", out uri)) r.uri = uri as string;
+            var list = new List<string>(); if (d.TryGetValue("urls", out urls) && urls is IEnumerable && !(urls is string)) foreach (var u in (IEnumerable)urls) if (u is string) list.Add((string)u);
+            r.urls = list.ToArray(); return r;
+        }
+
         private void Update()
         {
             if (!open || Time.unscaledTime < nextTick) return;
@@ -74,6 +109,7 @@ namespace BBPC.UnityRuntime
                 if (r.State == PeriodState.NeedRefresh) { refresh = true; buttons[i].SetActive(false); continue; }
                 if (r.State == PeriodState.NoIncoming) { buttons[i].SetActive(false); continue; }
                 buttons[i].SetActive(true);
+                if (Order[i] == SeasonButton.Holiday) ApplyHoliday(buttons[i], r.State);
                 if (labels[i] == null) continue;
                 string color = "#FEC53D";
                 if (Order[i] == SeasonButton.Holiday && s.Season != null) { var c = s.Season.HolidayTimeColor(s.DynamicConfiguration); if (!string.IsNullOrEmpty(c)) color = c; }

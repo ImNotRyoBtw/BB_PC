@@ -106,7 +106,7 @@ namespace BBPC.UnityRuntime
             go.SetActive(false);
             var role = SelectedRole0(); if (role == null || role.icon == null) return;
             go.SetActive(true); raw.enabled = false;
-            var binding = go.GetComponent<RecoveredCoverBinding>() ?? go.AddComponent<RecoveredCoverBinding>(); binding.Bind(covers, role.icon, raw, null, true, true);
+            var binding = go.GetComponent<RecoveredCoverBinding>() ?? go.AddComponent<RecoveredCoverBinding>(); binding.fitBox = new Vector2(400, 275); binding.Bind(covers, role.icon, raw, null, true, true); // b__0: textura -> tamano que cabe en 400x275
         }
 
         // VSTeamRolesManager.GetSelectedRole(0): battle_bfs[0] del perfil; vacio -> BF equipado; "__DEFAULT_BF__"/null -> BF por defecto.

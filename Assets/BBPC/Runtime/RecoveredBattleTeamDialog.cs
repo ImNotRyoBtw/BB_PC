@@ -72,6 +72,7 @@ namespace BBPC.UnityRuntime
             WireButtons();
             BuildPreviewHost();
             Populate();
+            { var h = new Dictionary<string, int>(); foreach (var r in list) { if (r == null) continue; string k = (r.rarity_v2.HasValue ? r.rarity_v2.Value.ToString() : "null") + "/r" + r.rarity; h[k] = h.TryGetValue(k, out var c) ? c + 1 : 1; } var sb = new System.Text.StringBuilder(); foreach (var kv in h) sb.Append(kv.Key).Append('=').Append(kv.Value).Append(' '); Debug.Log("[BBPC.TeamEdit] rarity_v2/rarity: " + sb); }
             Debug.Log("[BBPC.TeamEdit] abierto slots=" + string.Join(",", Array.ConvertAll(slots, s => s ?? "-")) + " roles=" + (list.Count - 1));
         }
 

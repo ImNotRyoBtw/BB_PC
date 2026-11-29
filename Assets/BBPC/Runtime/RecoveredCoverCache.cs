@@ -171,15 +171,17 @@ namespace BBPC.UnityRuntime
             target.rectTransform.sizeDelta=new Vector2(width,height);
             target.gameObject.SetActive(true);target.enabled=true;return true;
         }
+        public Vector2 fitBox;
         private void Display(Texture2D texture)
         {
             owns=true;image.texture=texture;
             if(fitParent)
             {
-                var bounds=((RectTransform)image.transform.parent).rect.size;
+                // fitBox != 0: caja fija sin mover el rect (RecordDialog.LoadTexture: cabe en 400x275 en su posicion authored); si no, rect del padre centrado.
+                var bounds=fitBox!=Vector2.zero?fitBox:((RectTransform)image.transform.parent).rect.size;
                 float scale=Mathf.Min(bounds.x/texture.width,bounds.y/texture.height);
                 image.rectTransform.sizeDelta=new Vector2(texture.width*scale,texture.height*scale);
-                image.rectTransform.anchoredPosition=Vector2.zero;
+                if(fitBox==Vector2.zero)image.rectTransform.anchoredPosition=Vector2.zero;
             }
             else if(!preserveLayout)image.rectTransform.sizeDelta=OriginalCellSize(texture.width,texture.height);
             image.gameObject.SetActive(true);image.enabled=true;if(fallback!=null)fallback.SetActive(false);

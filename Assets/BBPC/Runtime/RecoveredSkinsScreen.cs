@@ -312,7 +312,7 @@ namespace BBPC.UnityRuntime
             BindArrange(pinButton, arrangeable, entry, 1, RecoveredLocalization.Text("order_top", "PIN"), RecoveredLocalization.Text("order_topped", "PINNED"));
             BindArrange(hideButton, arrangeable, entry, 2, RecoveredLocalization.Text("order_hide", "HIDE"), RecoveredLocalization.Text("order_hidden", "HIDDEN"));
             // StateSetButtons.RefreshSelected 0x28BA2F4: Hide button active = !selected (skin in use).
-            if (hideButton != null) hideButton.gameObject.SetActive(!using_);
+            if (hideButton != null) { bool inTeam = false; var bb = frontend.Account.ServerProfile?.user?.battle_bfs; if (role != null && flag == RecoveredProfileFlag.BF && bb != null) foreach (var r in bb) if (r != null && r.rid == role.rid) inTeam = true; hideButton.gameObject.SetActive(!(using_ || inTeam)); } // 2nd signal (uVar7): rid in profile list (+0x48, taken as battle_bfs)
         }
 
         private void BindArrange(Transform t, bool enabled, Entry entry, int target, string off, string on)

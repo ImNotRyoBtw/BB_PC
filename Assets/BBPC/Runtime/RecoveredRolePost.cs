@@ -69,4 +69,32 @@ namespace BBPC.UnityRuntime
             return result.result.Value==0; // PostHttpResult.Succeed, not Boolean true or UpdateProfileResult.
         }
     }
+
+    // POST /beatmusic/role/config for the VS team (UserProfileManager.UpdateVSBattleBFsAsync, Ghidra _d__24.c): body
+    // {"client_id":"<32hex>","mflag":8,"battle_bfs":[<info>|null,<info>|null,<info>|null]} where <info> is
+    // RoleModel.ConvertBFToPostInfo = {"rid":..,"decors":{..},"ex_level":N (only when set)}. Never captured on the wire (LogReal606/HTTP_BB only
+    // contain the profile READ with the same 3-slot array of objects/nulls). decors are sent empty (the port has no decor model).
+    public sealed class RecoveredBattleTeamOperation
+    {
+        [DataContract] private sealed class EmptyDecor {}
+        [DataContract] private sealed class Role
+        {[DataMember(Order=0)] public string rid;[DataMember(Order=1)] public EmptyDecor decors=new EmptyDecor();[DataMember(Order=2,EmitDefaultValue=false)] public int? ex_level;}
+        [DataContract] private sealed class Payload
+        {[DataMember(Order=0)] public string client_id;[DataMember(Order=1)] public long mflag;[DataMember(Order=2)] public Role[] battle_bfs;}
+        public string ClientId {get;}
+        public string[] Rids {get;}
+        public string Json {get;}
+        public RecoveredBattleTeamOperation(string[] rids,int?[] exLevels)
+        {
+            if(rids==null||rids.Length!=3)throw new ArgumentException("3 team slots required");
+            Rids=(string[])rids.Clone();ClientId=Guid.NewGuid().ToString("N");
+            var roles=new Role[3];
+            for(int i=0;i<3;i++)if(!string.IsNullOrEmpty(rids[i])){if(rids[i].Length>256)throw new ArgumentException("Role RID too long");roles[i]=new Role{rid=rids[i],ex_level=exLevels!=null&&i<exLevels.Length?exLevels[i]:null};}
+            using(var stream=new MemoryStream())
+            {
+                new DataContractJsonSerializer(typeof(Payload)).WriteObject(stream,new Payload{client_id=ClientId,mflag=(long)RecoveredProfileFlag.BattleBFs,battle_bfs=roles});
+                Json=Encoding.UTF8.GetString(stream.ToArray());
+            }
+        }
+    }
 }

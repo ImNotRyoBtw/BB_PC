@@ -19,12 +19,16 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend frontend; private RecoveredUiTree page;
         private Transform rankBar, roleQueue;
         private bool open; private float nextTick; private string rankSig, roleSig; private bool rolesLoading;
-        private IDisposable wheel; private readonly List<GameObject> actors = new List<GameObject>();
+        private RecoveredBattleTeamDialog teamDialog; private IDisposable wheel; private readonly List<GameObject> actors = new List<GameObject>();
 
         public void Initialize(RecoveredFrontend host)
         {
             frontend = host; page = host.Navigation.Pages[MainPage.Versus];
             var rb = page.Find("RankBar"); if (rb != null) { rankBar = rb.transform; rb.SetActive(false); } // hasta tener Season (el original oculta Rank sin season)
+            // PersonalEditorButtons.TeamVS -> VSTeamRolesManager.PrepareChangeSelectedRoles -> BattleBFTeamEditDialog.
+            teamDialog = gameObject.AddComponent<RecoveredBattleTeamDialog>(); teamDialog.Initialize(host);
+            var tb = page.Find("TeamButton");
+            if (tb != null && tb.TryGetComponent<Button>(out var teamButton)) { teamButton.interactable = true; teamButton.transition = Selectable.Transition.None; teamButton.onClick.RemoveAllListeners(); teamButton.onClick.AddListener(teamDialog.Open); }
             var rq = page.Find("RoleQueue"); if (rq != null) { var bubble = rq.transform.Find("ShowEmoticonComponent/BgImage"); if (bubble != null) bubble.gameObject.SetActive(false); /* burbuja de emoji: solo en ShowEmoji */ roleQueue = rq.transform; foreach (Transform t in roleQueue) if (t.name == "Single" || t.name == "Couple" || t.name == "Triple") t.gameObject.SetActive(false); }
         }
 

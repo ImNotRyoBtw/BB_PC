@@ -69,7 +69,7 @@ namespace BBPC.UnityRuntime
                     if (!nestedCanvas) { canvas.renderMode = viewportCamera == null ? RenderMode.ScreenSpaceOverlay : RenderMode.ScreenSpaceCamera; canvas.worldCamera = viewportCamera; canvas.planeDistance = 100; canvas.targetDisplay = 0; t.localScale = Vector3.one; }
                     canvas.overrideSorting = item.canvasSettings.overrideSorting; canvas.sortingOrder = item.canvasSettings.sortingOrder; canvas.enabled = item.canvasSettings.enabled;
                     go.AddComponent<GraphicRaycaster>();
-                    if (HasScript(item, "UnityEngine.UI.CanvasScaler")) { var s = go.AddComponent<RecoveredCanvasScaler>(); s.uiScaleMode = (CanvasScaler.ScaleMode)item.scaler.mode; s.referenceResolution = V2(item.scaler.resolution); s.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; s.matchWidthOrHeight = item.scaler.match; s.referencePixelsPerUnit = item.scaler.ppu; }
+                    if (HasScript(item, "UnityEngine.UI.CanvasScaler") && item.scaler != null) { var s = go.AddComponent<RecoveredCanvasScaler>(); s.uiScaleMode = (CanvasScaler.ScaleMode)item.scaler.mode; s.referenceResolution = V2(item.scaler.resolution); s.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; s.matchWidthOrHeight = item.scaler.match; s.referencePixelsPerUnit = item.scaler.ppu; }
                 }
                 if (HasScript(item, "UnityEngine.UI.RawImage") && item.rawImage != null)
                 {

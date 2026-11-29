@@ -57,3 +57,17 @@ RankImageComponent.c, VSTeamRolesManager.c, VSNormalPanel*.c, NMNH/Game/UserProf
 - RefreshCurrentStars/SetUIDisplayForState: rank<600 -> StarBg_i si i<max, StarLight_i si i<star, StarsByRank on / StarsByNumber off; >=600 -> NumberText=star. BonusSlider.value=bonus_point. Image del icono solo si rank<800; GodImage si >=800. Sin sprite -> se oculta.
 - RoleQueue: battle_bfs del perfil persistido; vacio -> BF equipado; "__DEFAULT_BF__" -> BF_Default (bundle Dunk 62dffd...). Grupo Single/Couple/Triple segun cuenta; [0]=centro (SortingGroup 5), luego izquierda (4) y derecha (3) como los slots originales (escala 145 heredada del slot). Idle relanzado cada 0.5 s (BoyAnimator.PlayIdleIfNeed). Carga con Resources.LoadAsync + 1 actor por frame, rueda RecoveredClaimLoading.
 - No portado / sin verificar: skins de pago (no hay prefab reconstruido: se omiten con aviso `[BBPC.VsHome]`); MasterSlider (InitMasterSlider, rank>=600); corazones/escudos/StarBooster/DefendCard (ocultos, la respuesta no trae datos); efectos de particulas del rango; asignacion de indices [1],[2] a izquierda/derecha inferida de los ordenes de SortingGroup (AddAnimators truncado en el decompilado).
+
+## Guardar equipo VS (resuelto)
+- Ruta: `POST https://api.makeawesomeapps.com/beatmusic/role/config?<CommonQuery>` (UserProfileManager.UpdateVSBattleBFsAsync -> ChangeRoleConfigInfoAsync, "/beatmusic/role/config", _d__24.c / _d__27.c).
+- Body (Ghidra _d__24.c:150-170): `{"client_id":"<Guid N>","mflag":8,"battle_bfs":[<info|null>,<info|null>,<info|null>]}` (+ `"token"` solo si hay token de sala). mflag 8 = MFlag.Battle_BFs. Loop de 3 slots; rol null -> null.
+- `<info>` = RoleModel.ConvertBFToPostInfo (RoleModel.c:896): `{"rid":..,"decors":{<DecorLocation>:{"type":N,"did":..}},"ex_level":N (solo si tiene)}`. El port envia `decors:{}` (sin modelo de decor).
+- Evidencia real: LogReal606/HTTP_BB/LogF solo traen la LECTURA del perfil con `battle_bfs:[{rid:"bf_revbf",...,decor_info},null,null]` (3 slots, objetos/null). NO hay ningun POST mflag 8 capturado; body inferido del decompilado.
+- Original guarda en `BattleBFTeamEditDialog.Close` si `VSTeamRolesManager.NeedUpdate` (preview != seleccionado), no en cada celda.
+
+## Skins no default en RoleQueue
+- El port solo puede dibujar el BF por defecto (bundle Dunk 62dffd.., prefab BF_Default via RecoveredSkinPreview/Resources). RecoveredSkinsScreen tambien: skins no default = portada estatica. Falta: descargar `animation.url/md5` del rol (role/own), convertirlo con StagePackWorker/RecoveredDynamicRoles a prefab y exponer una API para instanciar un rol por rid; eso vive en RecoveredDynamicRoles/RecoveredRoleAssets/StagePackWorker (zona de la otra sesion). Sin eso VsHome omite el rol con [BBPC.VsHome].
+
+## Edit Team (BattleBFTeamEditDialog)
+- Prefab en `lightdialog11_assets_all_52ed5bcd...bundle` (APK aa/Android). Convertido con UiPackWorker (roots BattleBFTeamEditDialog + TeamTripleCell) a `Assets/StreamingAssets/Recovered606/UiPacks/8cc8a349726c0202456795e8d1797a6f/` (md5 del bundle).
+- `Assets/BBPC/Runtime/RecoveredBattleTeamDialog.cs`; `RecoveredVsHome` engancha TeamButton; `RecoveredBattleTeamOperation` (RecoveredRolePost.cs) + `RecoveredServiceClient.ChangeBattleTeam`.

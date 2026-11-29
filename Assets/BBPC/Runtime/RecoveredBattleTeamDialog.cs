@@ -1,0 +1,237 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using Debug = UnityEngine.Debug;
+
+namespace BBPC.UnityRuntime
+{
+    // BattleBFTeamEditDialog (TeamButton "Edit Team" del panel VS), prefab original Assets/Prefabs/MainRoom/BattleTeam/BattleBFTeamEditDialog (bundle lightdialog11,
+    // convertido con UiPackWorker a StreamingAssets/Recovered606/UiPacks/8cc8a349...; escenas BattleBFTeamEditDialog + TeamTripleCell).
+    // Logica (Ghidra): VSTeamRolesManager.PrepareChangeSelectedRoles (copia el equipo a preview), GetOwnBfs(index) (lista de BF propios; para index != 0 el elemento 0 pasa a null = celda
+    // "No BF"), SetSelectingRole (cada celda fija el rol del slot activo), TeamMemberButtonClicked (pestanas No1-3), Close -> NeedUpdate -> UpdateSelectingBFToSelected ->
+    // UserProfileManager.UpdateVSBattleBFsAsync (POST /beatmusic/role/config mflag 8 battle_bfs). Close y SelectButton guardan si el equipo cambio.
+    // No portado: decoraciones (DecorativePanel), EX level/Challenge/estado pin-hide, orden por rareza (SortButton), actor 3D del rol (solo BF por defecto animado, resto portada).
+    public sealed class RecoveredBattleTeamDialog : MonoBehaviour
+    {
+        public const string PackMd5 = "8cc8a349726c0202456795e8d1797a6f";
+        private RecoveredFrontend frontend; private RecoveredCoverCache covers; private RecoveredUiData pack;
+        private RecoveredUiTree tree; private Transform listContainer, previewHost, noBf; private RawImage coverPreview; private RecoveredSkinPreview skinPreview;
+        private readonly Button[] tabs = new Button[3]; private readonly List<GameObject> rows = new List<GameObject>();
+        private string[] slots = new string[3], original = new string[3]; private string previewRid; private int active; private List<RecoveredServerRole> list = new List<RecoveredServerRole>(); // list[0] == null -> "No BF"
+        private RecoveredServerRole defaultRole; private bool saving; private IDisposable wheel;
+        public bool IsOpen => tree != null;
+
+        public void Initialize(RecoveredFrontend host) { frontend = host; covers = host.GetComponent<RecoveredCoverCache>() ?? host.gameObject.AddComponent<RecoveredCoverCache>(); }
+
+        private static string Rid(RecoveredServerRole r) => r != null ? r.rid : null;
+
+        public void Open()
+        {
+            if (IsOpen) return;
+            try { OpenCore(); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamEdit] Open fallo: " + e); Destroy_(); }
+        }
+
+        private void OpenCore()
+        {
+            var own = frontend.Account.ServerRoles; var profile = frontend.Account.ServerProfile;
+            if (own == null || profile == null || profile.user == null) { Debug.LogWarning("[BBPC.TeamEdit] sin roles/perfil del servidor: no se abre"); return; }
+            pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = PackMd5 });
+            if (pack == null) { Debug.LogWarning("[BBPC.TeamEdit] " + RecoveredUiPacks.LastError); return; }
+            var scene = Array.Find(pack.scenes, s => s.name == "BattleBFTeamEditDialog");
+            if (scene == null) { Debug.LogWarning("[BBPC.TeamEdit] escena BattleBFTeamEditDialog ausente"); return; }
+            // PrepareChangeSelectedRoles: slots = battle_bfs del perfil (vacio -> BF equipado en el primero).
+            slots = new string[3];
+            var u = profile.user;
+            if (u.battle_bfs != null && u.battle_bfs.Length > 0) for (int i = 0; i < 3 && i < u.battle_bfs.Length; i++) slots[i] = u.battle_bfs[i] != null && !string.IsNullOrEmpty(u.battle_bfs[i].rid) ? u.battle_bfs[i].rid : null;
+            else slots[0] = u.bf != null && !string.IsNullOrEmpty(u.bf.rid) ? u.bf.rid : null;
+            original = (string[])slots.Clone(); active = 0; defaultRole = own.default_bf; previewRid = SlotRole(0);
+            BuildList(own);
+            var page = frontend.Navigation.Pages[MainPage.Versus];
+            tree = RecoveredUiBuilder.Build(pack, scene, page.Root.transform, frontend.PortraitCamera);
+            tree.Root.transform.SetAsLastSibling();
+            // Los dos paneles son Canvas con RectTransform de tamano 0 (pantalla completa en el original): se estiran sobre el contenedor.
+            foreach (var n in new[] { "MainEditPanel", "ButtonEditPanel" })
+            {
+                var go = tree.Find(n); if (go == null) continue;
+                go.transform.SetParent(tree.Root.transform, false);
+                if (go.TryGetComponent<Canvas>(out var cv)) { cv.overrideSorting = true; cv.sortingOrder = n == "MainEditPanel" ? 30 : 31; }
+                var r = (RectTransform)go.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one; r.localPosition = new Vector3(r.localPosition.x, r.localPosition.y, 0);
+            }
+            var authored = tree.Find("BattleBFTeamEditDialog"); if (authored != null) authored.SetActive(false);
+            foreach (var pair in tree.Objects)
+            {
+                var n = pair.Value.name; var go = pair.Value;
+                if (n == "RoleDecorContainer" || n == "DecorativePanel" || n == "StateSetButtons" || n == "IntroduceButton") go.SetActive(false); // sin actor 3D de rol / decor / pin-hide / texto de ayuda
+                if (go.TryGetComponent<Button>(out var b)) b.interactable = false;
+            }
+            foreach (var go in tree.Objects.Values) if (go.name == "SortButton") go.SetActive(false); // orden por rareza no portado: modo 0 fijo
+            WireButtons();
+            BuildPreviewHost();
+            Populate();
+            Debug.Log("[BBPC.TeamEdit] abierto slots=" + string.Join(",", Array.ConvertAll(slots, s => s ?? "-")) + " roles=" + (list.Count - 1));
+        }
+
+        // OwnRolesManager.GetAniListByType(0,0) = modo 0: defecto, fijados (arrange_state 1 por ts), resto; ocultos (2) fuera. index != 0 -> primer elemento (defecto) = null.
+        private void BuildList(RecoveredOwnRolesPayload own)
+        {
+            list = new List<RecoveredServerRole>(); var seen = new HashSet<string>();
+            var pinned = new List<KeyValuePair<long, RecoveredServerRole>>(); var others = new List<RecoveredServerRole>();
+            if (own.bfs != null) foreach (var it in own.bfs)
+            {
+                if (it?.role == null || string.IsNullOrWhiteSpace(it.role.rid) || !seen.Add(it.role.rid)) continue;
+                int st = it.arrange_state != null ? it.arrange_state.state : 0;
+                if (st == 2) continue; if (st == 1) pinned.Add(new KeyValuePair<long, RecoveredServerRole>(it.arrange_state.ts, it.role)); else others.Add(it.role);
+            }
+            pinned.Sort((a, b) => a.Key.CompareTo(b.Key));
+            if (defaultRole != null) seen.Add(defaultRole.rid); list.Add(defaultRole); foreach (var p in pinned) list.Add(p.Value); list.AddRange(others);
+        }
+
+        private string SlotRole(int slot) => slots[slot] ?? (slot == 0 && defaultRole != null ? defaultRole.rid : null);
+
+        private RecoveredServerRole Entry(int i) => i == 0 && active != 0 ? null : list[i];
+
+        private void WireButtons()
+        {
+            string[] names = { "No1", "No2", "No3" };
+            for (int i = 0; i < 3; i++)
+            {
+                var go = tree.Find(names[i]); if (go == null || !go.TryGetComponent<Button>(out var b)) continue;
+                int k = i; b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { active = k; previewRid = SlotRole(k); Populate(); }); tabs[i] = b;
+            }
+            var closeGo = tree.Find("CloseButton");
+            if (closeGo != null && closeGo.TryGetComponent<Button>(out var cb)) { cb.interactable = true; cb.transition = Selectable.Transition.None; cb.onClick.RemoveAllListeners(); cb.onClick.AddListener(Close); }
+            // <Start>b__1 (async): "click_select_bf", SE_Select, VSTeamRolesManager.SetSelectingRole(slot activo, rol en preview); no cierra ni envia nada.
+            var selGo = tree.Find("SelectButton");
+            if (selGo != null && selGo.TryGetComponent<Button>(out var sb)) { sb.interactable = true; sb.transition = Selectable.Transition.None; sb.onClick.RemoveAllListeners(); sb.onClick.AddListener(() => { slots[active] = previewRid; Populate(); }); }
+            var sel = tree.Find("SelectButton"); if (sel != null && sel.TryGetComponent<Image>(out var si)) si.enabled = true;
+        }
+
+        private void BuildPreviewHost()
+        {
+            var noGo = tree.Find("NoBF"); noBf = noGo != null ? noGo.transform : null; previewHost = noBf != null ? noBf.parent : null;
+            if (previewHost == null) return;
+            var go = new GameObject("BBPCTeamPreview", typeof(RectTransform), typeof(RawImage)); go.transform.SetParent(previewHost, false);
+            var r = (RectTransform)go.transform; r.anchorMin = r.anchorMax = new Vector2(.5f, .5f); r.sizeDelta = new Vector2(420, 420); r.anchoredPosition = new Vector2(0, 5);
+            coverPreview = go.GetComponent<RawImage>(); coverPreview.raycastTarget = false; coverPreview.enabled = false;
+            skinPreview = RecoveredSkinPreview.Create(previewHost);
+            var content = tree.Find("IconScroll"); var cont = content != null ? content.transform.Find("Viewport/Container") : null; listContainer = cont;
+            if (cont != null) { var fit = cont.GetComponent<ContentSizeFitter>() ?? cont.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize; }
+        }
+
+        private void Populate()
+        {
+            foreach (var r in rows) if (r != null) { r.SetActive(false); Destroy(r); }
+            rows.Clear();
+            for (int i = 0; i < 3; i++) if (tabs[i] != null && tabs[i].targetGraphic != null) tabs[i].targetGraphic.color = i == active ? Color.white : new Color(.65f, .65f, .65f, 1f);
+            var cellScene = Array.Find(pack.scenes, s => s.name == "TeamTripleCell");
+            if (listContainer != null && cellScene != null)
+                for (int start = 0; start < list.Count; start += 3)
+                {
+                    var t = RecoveredUiBuilder.Build(pack, cellScene, listContainer, frontend.PortraitCamera);
+                    RecoveredUiBuilder.UseAuthoredLayoutRoot(t, "TeamTripleCell", listContainer); rows.Add(t.Root);
+                    for (int s = 0; s < 3; s++)
+                    {
+                        var cell = t.Root.transform.Find("LayoutGroup/TeamIconButton" + (s + 1)); if (cell == null) continue;
+                        int idx = start + s; if (idx >= list.Count) { cell.gameObject.SetActive(false); continue; }
+                        BindCell(cell, idx);
+                    }
+                }
+            if (listContainer != null) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)listContainer);
+            RefreshPreview();
+        }
+
+        private void BindCell(Transform cell, int idx)
+        {
+            var role = Entry(idx); bool empty = role == null; string rid = Rid(role);
+            foreach (var h in new[] { "NewImage", "RoleChallenge", "UpgradeIcon", "Upgrade", "MAX", "StateIconImage" }) { var x = cell.Find(h); if (x == null) x = cell.Find("BFCover/" + h); if (x != null) x.gameObject.SetActive(false); }
+            var nameT = cell.Find("BfNameText"); if (nameT != null) { nameT.gameObject.SetActive(!empty); if (!empty && nameT.TryGetComponent<Text>(out var nt)) nt.text = role.title ?? role.rid; }
+            var def = cell.Find("DefaultText"); bool isDefault = !empty && defaultRole != null && rid == defaultRole.rid;
+            if (def != null) { def.gameObject.SetActive(empty || isDefault); if (isDefault && def.TryGetComponent<Text>(out var dt)) dt.text = RecoveredLocalization.Text("bf_initial_role", dt.text); }
+            var cover = cell.Find("BFCover"); var icon = cell.Find("BFCover/BFIcon"); var ri = cell.Find("BFCover/RarityIcon");
+            if (empty) { if (icon != null) icon.gameObject.SetActive(false); if (ri != null) ri.gameObject.SetActive(false); }
+            else
+            {
+                RecoveredRarity.Apply(pack, cover != null ? cover.GetComponent<Image>() : null, ri != null ? ri.GetComponent<Image>() : null, role);
+                if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && role.icon != null)
+                { icon.gameObject.SetActive(true); var binding = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); binding.Bind(covers, role.icon, raw, null, false, true); }
+            }
+            int pos = -1; for (int i = 0; i < 3; i++) if (!empty && slots[i] == rid) { pos = i; break; } else if (empty && i != 0 && slots[i] == null && i == active) { pos = i; break; }
+            var num = cell.Find("NumberImage"); if (num != null) { num.gameObject.SetActive(pos >= 0); var nl = num.Find("Text"); if (nl == null) nl = cell.Find("Text"); if (nl != null && nl.TryGetComponent<Text>(out var t)) t.text = "No." + (pos + 1); }
+            bool chosen = empty ? previewRid == null : previewRid == rid;
+            var select = cell.Find("SelectImage"); if (select != null) select.gameObject.SetActive(chosen);
+            if (cell.TryGetComponent<Button>(out var button))
+            {
+                button.interactable = true; button.transition = Selectable.Transition.None; button.onClick.RemoveAllListeners();
+                string value = rid; button.onClick.AddListener(() => { previewRid = value; Populate(); }); // SelectRole: solo preview (RefreshAnimationList + ShowRoleObject)
+            }
+        }
+
+        private void RefreshPreview()
+        {
+            string rid = previewRid; var role = rid != null ? list.Find(r => Rid(r) == rid) : null;
+            bool animated = false;
+            if (skinPreview != null)
+            {
+                if (role != null && defaultRole != null && role.rid == defaultRole.rid)
+                {
+                    var canvas = previewHost.GetComponentInParent<Canvas>(); var root = (canvas != null ? canvas.rootCanvas.transform : null) as RectTransform;
+                    var size = root != null ? root.rect.size : new Vector2(1080, 1920);
+                    animated = skinPreview.Show("bf-default", RecoveredSkinPreview.DefaultBfBundle, "BF_Default", new Vector2(size.x * .20f, size.y * .12f), new Vector2(0, 5));
+                }
+                if (!animated) skinPreview.Hide();
+            }
+            if (noBf != null) noBf.gameObject.SetActive(role == null);
+            if (coverPreview != null)
+            {
+                coverPreview.enabled = false;
+                if (!animated && role != null && role.icon != null)
+                { var binding = coverPreview.GetComponent<RecoveredCoverBinding>() ?? coverPreview.gameObject.AddComponent<RecoveredCoverBinding>(); binding.Bind(covers, role.icon, coverPreview, null, true, true); }
+            }
+        }
+
+        private bool Changed() { for (int i = 0; i < 3; i++) if (slots[i] != original[i]) return true; return false; }
+
+        // BattleBFTeamEditDialog.Close: NeedUpdate -> UpdateSelectingBFToSelected (POST) -> cierra.
+        private void Close()
+        {
+            if (saving || tree == null) return;
+            if (!Changed()) { Destroy_(); return; }
+            StartCoroutine(Save());
+        }
+
+        private IEnumerator Save()
+        {
+            saving = true;
+            try { wheel = RecoveredClaimLoading.Begin(tree.Root.transform, frontend.PortraitCamera); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamEdit] rueda: " + e.Message); }
+            var exLevels = new int?[3];
+            for (int i = 0; i < 3; i++) { var r = slots[i] != null ? list.Find(x => Rid(x) == slots[i]) : null; exLevels[i] = r != null ? r.ex_level : null; }
+            RecoveredBattleTeamOperation op = null; bool ok = false;
+            try { op = new RecoveredBattleTeamOperation(slots, exLevels); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamEdit] " + e.Message); }
+            if (op != null)
+            {
+                Debug.Log("[BBPC.TeamEdit] POST /beatmusic/role/config body=" + op.Json);
+                IEnumerator run = null; try { run = frontend.Services.ChangeBattleTeam(op, v => ok = v); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamEdit] " + e.Message); }
+                if (run != null) yield return StartCoroutine(Guard(run));
+            }
+            Debug.Log("[BBPC.TeamEdit] guardado=" + ok + (ok ? "" : " estado=" + frontend.Services.Status));
+            if (wheel != null) { wheel.Dispose(); wheel = null; }
+            saving = false; Destroy_();
+        }
+
+        private IEnumerator Guard(IEnumerator inner)
+        {
+            while (true) { object cur; try { if (!inner.MoveNext()) yield break; cur = inner.Current; } catch (Exception e) { Debug.LogWarning("[BBPC.TeamEdit] " + e.Message); yield break; } yield return cur; }
+        }
+
+        private void Destroy_()
+        {
+            if (skinPreview != null) skinPreview.Hide();
+            if (tree != null && tree.Root != null) { tree.Root.SetActive(false); Destroy(tree.Root); }
+            tree = null; rows.Clear();
+        }
+
+        private void OnDestroy() { if (wheel != null) wheel.Dispose(); }
+    }
+}

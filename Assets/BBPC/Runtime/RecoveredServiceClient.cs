@@ -360,6 +360,36 @@ namespace BBPC.UnityRuntime
             }
             finally{BfChangeRunning=false;}
         }
+        // UserProfileManager.UpdateVSBattleBFsAsync: POST /beatmusic/role/config with mflag 8 (see RecoveredBattleTeamOperation). Same transport/validation as ChangeRoleEquip,
+        // then the profile is re-read so battle_bfs reflects what the server accepted.
+        public IEnumerator ChangeBattleTeam(RecoveredBattleTeamOperation operation,Action<bool> receive)
+        {
+            EnsureIdentity();
+            if(operation==null||receive==null)throw new ArgumentNullException("Team operation/callback required");
+            if(BfChangeRunning||!Identity.HasPair||!TimeSynced||!ProfileVerified||!OwnRolesVerified)throw new InvalidOperationException("Verified current own profile and roles required");
+            foreach(var rid in operation.Rids)if(!string.IsNullOrEmpty(rid)&&!OwnsRole(new RecoveredBfOperation(rid)))throw new InvalidOperationException("Role ownership not confirmed: "+rid);
+            if(!sentBfOperations.Add(operation.ClientId))throw new InvalidOperationException("Operation already sent");
+            BfChangeRunning=true;bool accepted=false;
+            try
+            {
+                using(var request=new UnityWebRequest("https://api.makeawesomeapps.com"+RecoveredBfOperation.Route+"?"+CommonQuery(),"POST"))
+                {
+                    request.uploadHandler=new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(operation.Json));request.downloadHandler=new DownloadHandlerBuffer();
+                    request.SetRequestHeader("Content-Type","application/json");ApplyCookie(request);request.timeout=15;request.redirectLimit=0;
+                    if(RecoveredStorage.Isolated)throw new InvalidOperationException("Remote API disabled during isolated offline validation");
+                    yield return request.SendWebRequest();StoreCookie(request);
+                    if(request.result==UnityWebRequest.Result.Success&&request.responseCode==200&&request.downloadedBytes<1024*1024)
+                    {try{accepted=RecoveredBfOperation.Succeeded(request.downloadHandler.text);}catch(FormatException){Status="Respuesta de equipo VS no valida";}}
+                }
+                if(accepted)
+                {
+                    ProfileVerified=false;
+                    yield return Get(RecoveredReadContracts.Profile,body=>{Account.ApplyServerProfile(body,Identity.Auid);ProfileVerified=true;AccountChanged?.Invoke();});
+                }
+                receive(accepted);
+            }
+            finally{BfChangeRunning=false;}
+        }
         public bool OwnsRole(RecoveredBfOperation operation)
         {
             if(operation==null)return false;

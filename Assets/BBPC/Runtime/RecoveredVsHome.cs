@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
     // Solo muestra (sin Edit Team). Sin datos de corazones/escudos/booster en la respuesta: DefendCardPresenter y StarBoosterPresenter quedan ocultos.
     public sealed class RecoveredVsHome : MonoBehaviour
     {
-        private const string DefaultRid = "__DEFAULT_BF__"; private static readonly float RoleScale = float.TryParse(Environment.GetEnvironmentVariable("BBPC_VS_ROLE_SCALE"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rs) ? rs : 1.35f;
+        private const string DefaultRid = "__DEFAULT_BF__"; private static readonly float RoleScale = float.TryParse(Environment.GetEnvironmentVariable("BBPC_VS_ROLE_SCALE"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rs) ? rs : 1.1f;
         private RecoveredFrontend frontend; private RecoveredUiTree page;
         private Transform rankBar, roleQueue;
         private bool open; private float nextTick; private string rankSig, roleSig; private bool rolesLoading;
@@ -174,7 +174,7 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < n; i++)
             {
                 if (slots[i] == null) continue;
-                // Calibrado contra la captura original (vs-panel 05-11): el actor ocupa ~1.35x lo que sale con la escala 145 del prefab (relacion personaje/boton 0.43 vs 0.32).
+                // Calibrado contra la captura original (vs-panel 05-11): el actor ocupa ~1.1x lo que sale con la escala 145 (ancho del actor 21.5% de la pantalla en la captura; con 1.0 salia 19%, 1.35 se pasaba a 27%).
                 slots[i].localScale = Vector3.one * (145f * RoleScale);
                 var sg = slots[i].GetComponent<SortingGroup>() ?? slots[i].gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = orders[i];
                 if (rids[i] != DefaultRid || prefab == null) { Debug.LogWarning("[BBPC.VsHome] rol '" + rids[i] + "' sin prefab reconstruido (solo BF por defecto)"); continue; }

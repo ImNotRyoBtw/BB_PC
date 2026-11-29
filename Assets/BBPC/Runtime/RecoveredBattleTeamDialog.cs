@@ -167,7 +167,7 @@ namespace BBPC.UnityRuntime
         // RefreshAnimationList (0x28ACAF4): rol previsualizado ya en alguno de los 3 slots (FindIndex sobre previewRoleKeys) -> "Inuse_bf" y choiceImage oculta (no se puede elegir dos veces); si no "Choose_bf".
         private void RefreshChoice()
         {
-            bool inUse = false; if (previewRid != null) for (int i = 0; i < 3; i++) if (SlotRole(i) == previewRid) inUse = true;
+            bool inUse = false; if (previewRid != null) { for (int i = 0; i < 3; i++) if (SlotRole(i) == previewRid) inUse = true; } else for (int i = 1; i < 3; i++) if (slots[i] == null) inUse = true; // modelo nulo (No BF) ya esta en un slot vacio -> En uso (capturas 05-39/05-41)
             if (selText != null) selText.text = RecoveredLocalization.Text(inUse ? "Inuse_bf" : "Choose_bf", inUse ? "In use" : "Choose");
             if (selImg != null) selImg.enabled = !inUse;
         }
@@ -235,7 +235,7 @@ namespace BBPC.UnityRuntime
                 var scene = hp != null ? Array.Find(hp.scenes, s => s.name == "QueueDescriptionDialog") : null;
                 if (scene == null) { Debug.LogWarning("[BBPC.TeamEdit] QueueDescriptionDialog: " + RecoveredUiPacks.LastError); return; }
                 var t = RecoveredUiBuilder.Build(hp, scene, tree.Root.transform, frontend.PortraitCamera); help = t.Root; help.transform.SetAsLastSibling();
-                var cv = help.AddComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 40; help.AddComponent<GraphicRaycaster>();
+                var cv = help.GetComponent<Canvas>() ?? help.AddComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 40; if (help.GetComponent<GraphicRaycaster>() == null) help.AddComponent<GraphicRaycaster>();
                 var rt = (RectTransform)help.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one; rt.localPosition = new Vector3(rt.localPosition.x, rt.localPosition.y, 0);
                 var title = t.Find("TitleText"); if (title != null && title.TryGetComponent<Text>(out var tt)) tt.text = RecoveredLocalization.Text("battle_team_explain", tt.text);
                 var desc = t.Find("DescriptionText"); if (desc != null && desc.TryGetComponent<Text>(out var dt)) dt.text = RecoveredLocalization.Text("battle_team_explain_a", "") + " " + RecoveredLocalization.Text("battle_team_explain_b", "");

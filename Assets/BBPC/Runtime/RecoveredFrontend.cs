@@ -64,6 +64,7 @@ namespace BBPC.UnityRuntime
         }
         private void LateUpdate()
         {
+            RecoveredBoot.Late();
             if (PortraitCamera != null && PortraitCamera.targetTexture == null) ConfigureViewport(Screen.width, Screen.height);
         }
         private void Update()
@@ -79,6 +80,7 @@ namespace BBPC.UnityRuntime
         public const string Revision = "Freeplay-v4.20";
         private void Awake()
         {
+            gameObject.AddComponent<RecoveredProbeEarly>(); gameObject.AddComponent<RecoveredProbeEnd>();
             // Primer uso de DataContractJsonSerializer (Mono) cuesta ~1.7 s en RecoveredLocalAccountState.Load: se calienta en un hilo mientras se construye la UI.
             System.Threading.Tasks.Task.Run(() => { try { SongCatalog.Read<RecoveredProfileData>("{}"); SongCatalog.Read<RecoveredWealthData>("{}"); SongCatalog.Read<RecoveredRoleSelectionData>("{}"); SongCatalog.Read<RecoveredAppConfigData>("{}"); SongCatalog.Read<RecoveredDynamicConfigData>("{}"); SongCatalog.Read<RecoveredProfilePayload>("{}"); SongCatalog.Read<RecoveredOwnRolesPayload>("{}"); SongCatalog.Read<CatalogEnvelope>("{}"); } catch (Exception) { } });
             // A hidden unattended Player must keep ticking from the first Splash frame.
@@ -296,7 +298,7 @@ namespace BBPC.UnityRuntime
             InitializeSplash(); Splash.Root.SetActive(true); Phase = FrontendPhase.Splash; ConfigureViewport(Screen.width, Screen.height);
             RecoveredBoot.End("Splash listo",st);
             yield return null; yield return null; // dibuja el Splash antes del trabajo pesado
-            st=RecoveredBoot.Begin();Initialize();RecoveredBoot.End("Start/Initialize",st);
+            st=RecoveredBoot.Begin();if (initSteps == null) initSteps = InitializeSteps(); yield return initSteps;RecoveredBoot.End("Start/Initialize",st);
             yield return BootstrapLocalFrontend();
             var args = Environment.GetCommandLineArgs(); int test = Array.IndexOf(args, "-bbpc-validate");
             int stages=Array.IndexOf(args,"-bbpc-stage-check");
@@ -397,12 +399,17 @@ namespace BBPC.UnityRuntime
             var spinner = Splash.Find("LoadingIndicator");
             if (spinner != null && spinner.GetComponent<RecoveredLoadingIndicator>() == null) spinner.AddComponent<RecoveredLoadingIndicator>();
         }
-        public void Initialize()
+        // Un solo enumerador: Initialize() sincrono continua los pasos pendientes en vez de volver sin inicializar.
+        private System.Collections.IEnumerator initSteps;
+        public void Initialize() { if (initSteps == null) initSteps = InitializeSteps(); while (initSteps.MoveNext()) { } }
+        // Mismo cuerpo de siempre; los yield entre pasos pesados dejan girar la rueda del Splash (Initialize() sincrono los ignora).
+        private System.Collections.IEnumerator InitializeSteps()
         {
-            if (Initialized) return;
+            if (Initialized) yield break;
             InitializeSplash(); long bt=RecoveredBoot.Begin();
             MainRoom = RecoveredUiBuilder.Build(Data, Data.scenes[1], transform, PortraitCamera);
-            RecoveredBoot.End("build MainRoom",bt);bt=RecoveredBoot.Begin();
+            MainRoom.Root.SetActive(false);
+            RecoveredBoot.End("build MainRoom",bt);bt=RecoveredBoot.Begin();yield return null;bt=RecoveredBoot.Begin();
             var loadingSource = Resources.Load<TextAsset>("Recovered606/loading");
             if (loadingSource != null)
             {
@@ -413,8 +420,7 @@ namespace BBPC.UnityRuntime
             var playHost = new GameObject("Recovered PlayRoom host"); playHost.transform.SetParent(transform,false);
             RecoveredStageContent.EnsureLocalBindings();
             PlayRoom = playHost.AddComponent<RecoveredPlayRoom>(); PlayRoom.Initialize(PortraitCamera);PlayRoom.ReturnToMenu=ShowMainRoom;PlayRoom.Replay=variant=>{if(variant.StartsWith("remote:",StringComparison.Ordinal)&&SelectedStageInfo!=null)StartCoroutine(PrepareRemoteStageFlow(SelectedStageInfo));else PrepareLocalTutorial(variant);};PlayRoom.StateChanged=state=>{if(state==RecoveredPlayState.Countdown)Phase=FrontendPhase.StageCountdown;else if(state==RecoveredPlayState.Dead)Phase=FrontendPhase.Defeat;else if(state==RecoveredPlayState.Playing||state==RecoveredPlayState.Paused)Phase=FrontendPhase.PlayRoom;};PlayRoom.ResultsShown=OnResultsShown;
-            MainRoom.Root.SetActive(false);
-            RecoveredBoot.End("PlayRoom init",bt);bt=RecoveredBoot.Begin();
+            RecoveredBoot.End("PlayRoom init",bt);bt=RecoveredBoot.Begin();yield return null;bt=RecoveredBoot.Begin();
             Navigation = new RecoveredNavigation(MainRoom, PortraitCamera, OnMainPageChanged);
             RecoveredBoot.End("Navigation",bt);bt=RecoveredBoot.Begin();
             // Exact native customNewHint/friendNewHint references; Awake hides both.
@@ -481,9 +487,9 @@ namespace BBPC.UnityRuntime
             RecoveredBoot.End("ResultPanel",bt);bt=RecoveredBoot.Begin();
             HomeDialogs=gameObject.AddComponent<RecoveredHomeDialogs>();HomeDialogs.Initialize(this);
             // A missing slot in these pages must never take the whole frontend down: log and leave the page as authored.
-            RecoveredBoot.End("HomeDialogs",bt);bt=RecoveredBoot.Begin();
+            RecoveredBoot.End("HomeDialogs",bt);bt=RecoveredBoot.Begin();yield return null;bt=RecoveredBoot.Begin();
             try{ShopScreen=gameObject.AddComponent<RecoveredShopScreen>();ShopScreen.Initialize(this);}catch(Exception e){Debug.LogException(e);if(ShopScreen!=null)Destroy(ShopScreen);ShopScreen=null;}
-            RecoveredBoot.End("ShopScreen",bt);bt=RecoveredBoot.Begin();
+            RecoveredBoot.End("ShopScreen",bt);bt=RecoveredBoot.Begin();yield return null;bt=RecoveredBoot.Begin();
             try{SeasonPanel=gameObject.AddComponent<RecoveredSeasonPanel>();SeasonPanel.Initialize(this);}catch(Exception e){Debug.LogException(e);if(SeasonPanel!=null)Destroy(SeasonPanel);SeasonPanel=null;}
             RecoveredBoot.End("SeasonPanel.Init",bt);bt=RecoveredBoot.Begin();
             try{SkinsScreen=gameObject.AddComponent<RecoveredSkinsScreen>();SkinsScreen.Initialize(this);}catch(Exception e){Debug.LogException(e);if(SkinsScreen!=null)Destroy(SkinsScreen);SkinsScreen=null;}

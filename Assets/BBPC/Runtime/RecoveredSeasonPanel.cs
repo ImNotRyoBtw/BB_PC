@@ -86,6 +86,7 @@ namespace BBPC.UnityRuntime
             if (url == null || (holidayButton == button && holidayUrl == url)) return;
             var cache = frontend.GetComponent<RecoveredCoverCache>(); if (cache == null) { cache = frontend.gameObject.AddComponent<RecoveredCoverCache>(); cache.AllowRemote = Application.isPlaying; }
             var indicator = button.transform.Find("LoadingIndicator");
+            if (indicator != null && indicator.GetComponent<RecoveredLoadingIndicator>() == null) indicator.gameObject.AddComponent<RecoveredLoadingIndicator>();
             (button.GetComponent<RecoveredCoverBinding>() ?? button.AddComponent<RecoveredCoverBinding>()).Bind(cache, image, raw, indicator == null ? null : indicator.gameObject, true);
             holidayButton = button; holidayUrl = url;
         }

@@ -27,6 +27,10 @@ namespace BBPC.UnityRuntime
         private readonly Dictionary<string,Job> pending=new Dictionary<string,Job>();
         private readonly Dictionary<string,float> retryAfter=new Dictionary<string,float>();
         private long tick;
+        // Presupuesto de decodificacion de portadas por frame (Texture2D.LoadImage corre en el hilo principal).
+        private static int budgetFrame=-1;private static long budgetTicks;
+        public bool CanDecode(){if(budgetFrame!=Time.frameCount){budgetFrame=Time.frameCount;budgetTicks=0;}return budgetTicks<8*System.Diagnostics.Stopwatch.Frequency/1000;}
+        public bool InMemory(string key)=>entries.ContainsKey(key);
         public static string Key(string url){using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(url))).Replace("-","").ToLowerInvariant();}
         public static string PublicUrl(SongImage cover)
         {
@@ -48,7 +52,8 @@ namespace BBPC.UnityRuntime
         {
             if(bytes.Length>4*1024*1024)return null;
             var texture=new Texture2D(2,2,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,name="Cover-"+key};
-            if(!ImageConversion.LoadImage(texture,bytes,true)||texture.width>4096||texture.height>4096){DestroyTexture(texture);return null;}
+            CanDecode();long t0=System.Diagnostics.Stopwatch.GetTimestamp();bool decoded=ImageConversion.LoadImage(texture,bytes,true);budgetTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-t0;
+            if(!decoded||texture.width>4096||texture.height>4096){DestroyTexture(texture);return null;}
             while(entries.Count>=32)
             {
                 string oldest=null;long stamp=long.MaxValue;foreach(var pair in entries)if(pair.Value.users==0&&pair.Value.used<stamp){oldest=pair.Key;stamp=pair.Value.used;}
@@ -61,6 +66,7 @@ namespace BBPC.UnityRuntime
         {
             string key=Key(url);float until;
             if(cancelled()||!AllowRemote||retryAfter.TryGetValue(key,out until)&&Time.realtimeSinceStartup<until)yield break;
+            while(Application.isPlaying&&!InMemory(key)&&!CanDecode()){if(cancelled())yield break;yield return null;}
             var cached=Acquire(key);if(cached!=null){completed(cached);yield break;}
             Job job;bool added=!pending.TryGetValue(key,out job);if(added){job=new Job();pending.Add(key,job);}
             job.subscribers.Add(cancelled);
@@ -123,7 +129,7 @@ namespace BBPC.UnityRuntime
             this.preserveLayout=preserveLayout;this.fitParent=fitParent;
             needsRefresh=false;localSprite=false;localTexture=false;descriptor=cover;ResetBinding();cache=source;spriteImage=null;image=target;fallback=placeholder;if(image==null)return;image.enabled=false;if(fallback!=null)fallback.SetActive(true);
             string url=RecoveredCoverCache.PublicUrl(cover);if(url==null)return;key=RecoveredCoverCache.Key(url);
-            var texture=cache.Acquire(key);if(texture!=null){Display(texture);return;}
+            var texture=(!cache.AllowRemote||!Application.isPlaying||cache.InMemory(key)||cache.CanDecode())?cache.Acquire(key):null;if(texture!=null){Display(texture);return;}
             if(cache.AllowRemote&&Application.isPlaying)
             {
                 int version=generation;string boundKey=key;

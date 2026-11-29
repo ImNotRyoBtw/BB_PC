@@ -181,7 +181,7 @@ namespace BBPC.UnityRuntime
             var nameT = cell.Find("BfNameText"); if (nameT != null) { nameT.gameObject.SetActive(!empty); if (!empty && nameT.TryGetComponent<Text>(out var nt)) nt.text = isDefault ? RecoveredLocalization.Text("bf_initial_role", nt.text) : (role.title ?? role.rid); }
             var def = cell.Find("DefaultText"); if (def != null) def.gameObject.SetActive(empty);
             var cover = cell.Find("BFCover"); var icon = cell.Find("BFCover/BFIcon"); var ri = cell.Find("BFCover/RarityIcon");
-            if (empty) { if (icon != null) icon.gameObject.SetActive(false); if (ri != null) ri.gameObject.SetActive(false); }
+            if (empty) { if (cover != null && cover.TryGetComponent<Image>(out var coverBg)) coverBg.enabled = false; /* No BF: sin rect blanco de rareza */ if (icon != null) icon.gameObject.SetActive(false); if (ri != null) ri.gameObject.SetActive(false); }
             else
             {
                 RecoveredRarity.Apply(rarityData, cover != null ? cover.GetComponent<Image>() : null, ri != null ? ri.GetComponent<Image>() : null, role);

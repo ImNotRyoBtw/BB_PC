@@ -17,10 +17,9 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredSeasonDialog : MonoBehaviour
     {
         public const string PackMd5 = "33fcd04fc9e4c4ba8f554ffe8f08e5b9";
-        [Serializable] private sealed class RankJ { public int rank, level, star, rank_num; }
-        [Serializable] private sealed class RewardJ { public RankJ rank_info; public RecoveredTaskReward[] rewards; public int status; public string rank_description, reward_description; }
-        [Serializable] private sealed class ListJ { public RewardJ[] rank_rewards; }
-        [Serializable] private sealed class EnvJ { public ListJ data; }
+        public sealed class RankJ { public int rank, level, star, rank_num; }
+        public sealed class RewardJ { public RankJ rank_info; public RecoveredTaskReward[] rewards; public int status; public string rank_description, reward_description; }
+        public sealed class ListJ { public RewardJ[] rank_rewards; }
 
         private RecoveredFrontend frontend; private RecoveredCoverCache covers; private RecoveredUiTree tree, template; private RecoveredUiData pack; private IDisposable wheel; private bool opening;
         public bool IsOpen => tree != null || opening;
@@ -69,8 +68,9 @@ namespace BBPC.UnityRuntime
         private RewardJ[] Build(RecoveredUiTree page, RecoveredSeasonData se, out UiScene barScene)
         {
             barScene = null;
-            var env = JsonUtility.FromJson<EnvJ>(se.raw); var rr = env != null && env.data != null ? env.data.rank_rewards : null;
-            if (rr == null) { var l = JsonUtility.FromJson<ListJ>(se.raw); rr = l != null ? l.rank_rewards : null; }
+            ListJ lj = null; // SongCatalog.Read (lector propio de los contratos: soporta Nullable/Dictionary que JsonUtility ignora)
+            try { lj = RecoveredReadContracts.Data<ListJ>(se.raw); } catch (Exception) { try { lj = SongCatalog.Read<ListJ>(se.raw); } catch (Exception e) { Debug.LogWarning("[BBPC.SeasonDialog] rank_rewards: " + e.Message); } }
+            var rr = lj != null ? lj.rank_rewards : null;
             pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = PackMd5 });
             if (pack == null) { Debug.LogWarning("[BBPC.SeasonDialog] " + RecoveredUiPacks.LastError); return null; }
             var scene = Array.Find(pack.scenes, s => s.name == "SeasonDialogWithKeepSake"); barScene = Array.Find(pack.scenes, s => s.name == "RewardBar");
@@ -88,10 +88,18 @@ namespace BBPC.UnityRuntime
             var close = tree.Find("CloseButton");
             if (close != null && close.TryGetComponent<Button>(out var cb)) { cb.interactable = true; cb.onClick.RemoveAllListeners(); cb.onClick.AddListener(Destroy_); }
             // SeasonDialogWithKeepSake.Start: SetTabActive(tab, tab == tabInfos[index = 0]) -> Rank activa (contenido + backImage, boton no interactivo); Keepsake off.
+            // LocalizedText de los botones de pestana (typetree heavydialog7): vs_rank_rewards / collection_tab_title.
+            Label("RankButton", "vs_rank_rewards", "Rank Reward"); Label("KeepsakeButton", "collection_tab_title", "Keepsake");
             Tab("RankButton", "Rank", true); Tab("KeepsakeButton", "Keepsake", false);
             string title = Fmt("vs_season_num", "Season _$$_", se.season_id); if (!string.IsNullOrEmpty(se.title)) title += "-" + se.title;
             foreach (var go in tree.Objects.Values) if (go != null && go.name == "TitleText" && go.TryGetComponent<Text>(out var tt)) { tt.supportRichText = false; tt.text = title; }
             return rr ?? new RewardJ[0];
+        }
+
+        private void Label(string button, string key, string fallback)
+        {
+            var b = tree.Find(button); var t = b != null ? b.transform.Find("RankRewardText") : null;
+            if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = RecoveredLocalization.Text(key, fallback);
         }
 
         private void Tab(string button, string content, bool active)

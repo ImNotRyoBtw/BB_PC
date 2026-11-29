@@ -24,3 +24,6 @@ Como HolidayDisplayButtonStyle.HandleResult: Opening -> modelo `holiday_activity
 - bossFightPrepareOverride (scene 2 del pack) convertido pero no enganchado; attract/teamvs (otros bundles) no tocados.
 - Indicador de carga del boton Holiday (LoadingIndicator rota 360 grados/s en el original) queda estatico; fuente `RemoteFont` no implementada.
 - Transiciones condicionales de Animator y vsPanelBgOverride por rank (solo clave 0/minima).
+
+## Dependencias de scripts (BBPC_UI_DEPS)
+Bundles UI cuyos MonoBehaviour apuntan a MonoScript externos (p.ej. heavydialog7) salen con scripts "?" y 0 sprites. Variable de entorno `BBPC_UI_DEPS` = rutas de bundles separadas por `;` que se cargan junto al principal (heavydialog7: `toastmessage_assets_all_0a2378bc...`, CAB-0f1722...). Ejemplo: `UiPackWorker.exe heavydialog7_*.bundle out 33fcd04f... SeasonDialogWithKeepSake RewardBar KeepsakeRewardBar` -> 23 sprites. `build_ui_worker.ps1` solo compila bien desde W\tools\uipack (desde el repo crea un `unity\` anidado).

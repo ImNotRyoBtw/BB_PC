@@ -37,3 +37,6 @@ Notas:
 - Pendiente de digerir: `_global/VSPassBar.c` (UpdateVSPass, WS del pase), `Pages/MainRoom/SeasonPanel/BaseSeasonPanelButtonEventHandler._HandleOnClick`, cuerpo de `VersusPanel.__c._Start_b__10_0`, `RankBar.RequestAllRankRewards` (URL exacta).
 
 Prioridad (lo que falta, para datos reales): 1) RewardButton → POST battle/reward + GetRewardDialog; 2) RecordButton (buscar endpoint en LogReal); 3) VSPassBar (dialogo VSPassDialog + API); 4) DetailButton y PreSeasonRankPanel.continue; 5) TeamButton/EntryEffect/EditEmoji (tiendas y roles, probablemente zona online); 6) VSNeedPlay/VSError retry.
+
+## Implementado: RewardButton -> SeasonDialogWithKeepSake
+RecoveredSeasonDialog.cs (pack heavydialog7 33fcd04f, escenas SeasonDialogWithKeepSake/RewardBar). Lista rank_rewards con rewards>0 o rank 800 (9 barras, una por frame, ~420 ms total), nombre de rango, celdas diamante/rol/name_box, estado Received (status 2), barras maestras con name_box en RankNameBorder. Diferencias: pestana Keepsake sin portar (GET battle/keepsake/tasks, params/respuesta no capturados), MoreButton/Leaderboard de Beat God (IntroDialog), UpgradeIcon, particulas; el original no marca el rango actual (RewardBar.Refresh no lee Highlight); name_box en barras maestras no se vio cargado en la captura (verificar).

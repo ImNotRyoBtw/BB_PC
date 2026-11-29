@@ -45,7 +45,13 @@ class UiConv
   using(var img=s.GetImage())
   {
    if(img==null)throw new InvalidDataException("Sprite decode failed: "+s.m_Name);
-   using(var ms=new MemoryStream()){img.SaveAsPng(ms);var bytes=ms.ToArray();File.WriteAllBytes(Path.Combine(output,file),bytes);
+   // GetImage returns the alpha-trimmed textureRect; pad it to the full m_Rect at textureRectOffset (as StagePackWorker does) so Image stretches the original frame, not the trimmed one.
+   var offset=s.m_RD.textureRectOffset;int pw=(int)Math.Ceiling(s.m_Rect.width),ph=(int)Math.Ceiling(s.m_Rect.height),px=(int)Math.Floor(offset.X),py=ph-img.Height-(int)Math.Floor(offset.Y);
+   using(var padded=(img.Width==pw&&img.Height==ph)?null:new Image<SixLabors.ImageSharp.PixelFormats.Bgra32>(pw,ph))
+   using(var ms=new MemoryStream()){
+    if(padded==null)img.SaveAsPng(ms);
+    else{for(int yy=0;yy<img.Height;yy++)for(int xx=0;xx<img.Width;xx++)if(xx+px>=0&&xx+px<pw&&yy+py>=0&&yy+py<ph)padded[xx+px,yy+py]=img[xx,yy];padded.SaveAsPng(ms);}
+    var bytes=ms.ToArray();File.WriteAllBytes(Path.Combine(output,file),bytes);
     assets[id]=new JObject{{"id",id},{"name",s.m_Name},{"type","Sprite"},{"path",file},{"sha256",Hash(bytes)},{"resource","file:"+md5+"/"+file},{"ppu",s.m_PixelsToUnits},{"border",new JArray(s.m_Border.X,s.m_Border.Y,s.m_Border.Z,s.m_Border.W)},{"pivot",new JArray(s.m_Pivot.X,s.m_Pivot.Y)},{"rect",new JArray(s.m_Rect.x,s.m_Rect.y,s.m_Rect.width,s.m_Rect.height)}};
     sprites++;}
   }
@@ -273,6 +279,7 @@ class UiConv
    var list=new JArray();Convert(go,"",list);scenes.Add(new JObject{{"name",name},{"objects",list}});Console.WriteLine("Scene "+name+" objects="+list.Count);
   }
   foreach(var g in bgRoots)bgList.Add(new JObject{{"name",g.m_Name},{"root",BgNode(g)}});
+  File.WriteAllText(Path.Combine(output,"pad.v1"),"1");
   File.WriteAllText(Path.Combine(output,"anim.json"),new JObject{{"clips",clipList},{"animators",animList},{"bgs",bgList}}.ToString(Formatting.None),new UTF8Encoding(false));
   var pack=new JObject{{"sourceVersion","6.0.6"},{"scenes",scenes},{"assets",new JArray(assets.Values)}};
   File.WriteAllText(Path.Combine(output,"pack.json"),pack.ToString(Formatting.None),new UTF8Encoding(false));

@@ -108,4 +108,18 @@ namespace BBPC.UnityRuntime
         }
         private static string Quote(string v){return "\""+v.Replace("\\","\\\\").Replace("\"","\\\"")+"\"";}
     }
+
+    // POST /beatmusic/battle/reward for one rank reward (RankBar.RequestAllRankRewards -> RankHelper.GetRewardModels(seasonID, rank, level, null, RequireRewardType.Rank=0), Ghidra
+    // RankHelper._GetRewardModels_d__8): body {client_id (Guid N), season_id, type, rank, level [, receive_id]}. Response data.rewards = List<RewardModel> (captura real con type 1 / receive_id del VS Pass).
+    public sealed class RecoveredRankRewardOperation
+    {
+        public const string Route="/beatmusic/battle/reward";
+        public string ClientId {get;}
+        public string Json {get;}
+        public RecoveredRankRewardOperation(int seasonId,int rank,int level)
+        {
+            ClientId=Guid.NewGuid().ToString("N");
+            Json="{\"client_id\":\""+ClientId+"\",\"season_id\":"+seasonId+",\"type\":0,\"rank\":"+rank+",\"level\":"+level+"}";
+        }
+    }
 }

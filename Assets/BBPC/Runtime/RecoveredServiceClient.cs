@@ -390,6 +390,23 @@ namespace BBPC.UnityRuntime
             }
             finally{BfChangeRunning=false;}
         }
+        // RankHelper.GetRewardModels: POST /beatmusic/battle/reward. receive(body) con el JSON de respuesta (status 1) o null si falla. Solo se llama para recompensas con status Unreceived.
+        public IEnumerator ClaimRankReward(RecoveredRankRewardOperation operation,Action<string> receive)
+        {
+            EnsureIdentity();
+            if(operation==null||receive==null)throw new ArgumentNullException("Reward operation/callback required");
+            if(!Identity.HasPair||!TimeSynced)throw new InvalidOperationException("Verified identity and server time required");
+            if(RecoveredStorage.Isolated)throw new InvalidOperationException("Remote API disabled during isolated offline validation");
+            string result=null;
+            using(var request=new UnityWebRequest("https://api.makeawesomeapps.com"+RecoveredRankRewardOperation.Route+"?"+CommonQuery(),"POST"))
+            {
+                request.uploadHandler=new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(operation.Json));request.downloadHandler=new DownloadHandlerBuffer();
+                request.SetRequestHeader("Content-Type","application/json");ApplyCookie(request);request.timeout=15;request.redirectLimit=0;
+                yield return request.SendWebRequest();StoreCookie(request);
+                if(request.result==UnityWebRequest.Result.Success&&request.responseCode==200&&request.downloadedBytes<1024*1024)result=request.downloadHandler.text;
+            }
+            receive(result);
+        }
         public bool OwnsRole(RecoveredBfOperation operation)
         {
             if(operation==null)return false;

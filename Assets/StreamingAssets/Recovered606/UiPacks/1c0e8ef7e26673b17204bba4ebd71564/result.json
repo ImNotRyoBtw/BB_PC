@@ -1,0 +1,14 @@
+{
+  "md5": "1c0e8ef7e26673b17204bba4ebd71564",
+  "scenes": [
+    "BaseDialog"
+  ],
+  "sprites": 4,
+  "animators": [],
+  "warnings": [
+    "external reference file=1 id=4969962359865170450 from MonoBehaviour 2208922440866683666",
+    "external reference file=1 id=-2267543893878553763 from MonoBehaviour -3397963634390871517",
+    "external reference file=1 id=4969962359865170450 from MonoBehaviour 6842115902311900432",
+    "external reference file=1 id=4969962359865170450 from MonoBehaviour 5394799890615074989"
+  ]
+}

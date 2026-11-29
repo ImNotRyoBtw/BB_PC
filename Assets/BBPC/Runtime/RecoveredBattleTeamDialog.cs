@@ -230,7 +230,10 @@ namespace BBPC.UnityRuntime
             }
             Debug.Log("[BBPC.TeamEdit] guardado=" + ok + (ok ? "" : " estado=" + frontend.Services.Status));
             if (wheel != null) { wheel.Dispose(); wheel = null; }
-            saving = false; Destroy_();
+            saving = false;
+            // BattleBFTeamEditDialog.Close: fallo -> DialogTool.CreateErrorDialog(I18N "loading_fail_retry", "tips", "ok", dialog => dialog.Dismiss()); el dialogo de equipo sigue abierto.
+            if (!ok) { RecoveredErrorDialog.Show(frontend, tree.Root.transform.parent, "loading_fail_retry", "Server is busy. Load failed.Tap to retry"); yield break; }
+            Destroy_();
         }
 
         private IEnumerator Guard(IEnumerator inner)

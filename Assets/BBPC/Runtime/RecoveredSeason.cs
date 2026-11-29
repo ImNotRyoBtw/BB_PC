@@ -14,7 +14,7 @@ namespace BBPC.UnityRuntime
     {
         public int season_id; public long start_ts, end_ts;
         public long bossfight_close_ts, bossfight_refresh_ts; public int bossfight_next_start_season_id; public bool bossfight_present, teamvs_present;
-        public int player_rank = -1, rank_level = 3, rank_star, rank_bonus, max_rank = -1; public bool has_rank_info; public Dictionary<int, Dictionary<int, int>> rank_stars = new Dictionary<int, Dictionary<int, int>>(); public string next_activity_id; public long next_activity_open_ts;
+        public string title; public List<int[]> unreceived_rewards = new List<int[]>(); public int wins, fails, assault_kills, divinity_times, max_level, max_star, max_rank_num; public int player_rank = -1, rank_level = 3, rank_star, rank_bonus, max_rank = -1; public bool has_rank_info; public Dictionary<int, Dictionary<int, int>> rank_stars = new Dictionary<int, Dictionary<int, int>>(); public string next_activity_id; public long next_activity_open_ts;
         public List<RecoveredWorldBossEntry> world_boss_entry; // null = clave ausente
         public string teamvs_period_id; public long teamvs_close_ts, teamvs_refresh_ts; public int teamvs_next_start_season_id;
         public string activity_id; public long activity_close_ts;
@@ -35,11 +35,15 @@ namespace BBPC.UnityRuntime
             // VSRankModel (RankBar.RefreshRankBar): rank 0x10, level 0x14, star 0x18, bonus_point 0x2c. Sin rank_info el original usa 100 / 3 / 0.
             s.has_rank_info = ri.ContainsKey("rank"); s.rank_level = ri.ContainsKey("level") ? (int)L(ri, "level") : 3; s.rank_star = (int)L(ri, "star"); s.rank_bonus = (int)L(ri, "bonus_point");
             var mri = M(M(d, "record"), "max_rank_info"); if (mri.ContainsKey("rank")) s.max_rank = (int)L(mri, "rank");
+            // VSRecordModel (RecordDialog.RefreshData): wins/fails/boss_assault_kills/divinity_display_times; VSSeasonModel.title; max_rank_info.rank_num (Nullable, ausente = 0).
+            var rec = M(d, "record"); s.title = S(d, "title"); s.wins = (int)L(rec, "wins"); s.fails = (int)L(rec, "fails"); s.assault_kills = (int)L(rec, "boss_assault_kills"); s.divinity_times = (int)L(rec, "divinity_display_times");
+            s.max_level = (int)L(mri, "level"); s.max_star = (int)L(mri, "star"); s.max_rank_num = (int)L(mri, "rank_num");
             // RankHelper.Init(rank_rewards): starRequirementForNextLevel[rango][rank_info.level] = rank_info.star (GetMaxStars).
             object rr; if (d.TryGetValue("rank_rewards", out rr) && rr is List<object>) foreach (object o in (List<object>)rr)
             {
                 var e = M(o as Dictionary<string, object>, "rank_info"); if (!e.ContainsKey("rank")) continue; int rk = (int)L(e, "rank");
                 Dictionary<int, int> lv; if (!s.rank_stars.TryGetValue(rk, out lv)) s.rank_stars[rk] = lv = new Dictionary<int, int>(); lv[(int)L(e, "level")] = (int)L(e, "star");
+                if (L(o as Dictionary<string, object>, "status") == 1) s.unreceived_rewards.Add(new[] { rk, (int)L(e, "level") }); // VSRankRewardStatus.Unreceived
             }
             var nx = M(d, "next_activity"); s.next_activity_id = S(nx, "activity_id"); s.next_activity_open_ts = L(nx, "open_ts");
             return s;

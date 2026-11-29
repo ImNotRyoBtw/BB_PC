@@ -19,7 +19,7 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend frontend; private RecoveredUiTree page;
         private Transform rankBar, roleQueue;
         private bool open; private float nextTick; private string rankSig, roleSig; private bool rolesLoading;
-        private RecoveredBattleTeamDialog teamDialog; private IDisposable wheel; private readonly List<GameObject> actors = new List<GameObject>();
+        private RecoveredBattleTeamDialog teamDialog; private RecoveredRecordDialog recordDialog; private bool claiming; private int claimedSeason = -1; private IDisposable wheel; private readonly List<GameObject> actors = new List<GameObject>();
 
         public void Initialize(RecoveredFrontend host)
         {
@@ -29,6 +29,10 @@ namespace BBPC.UnityRuntime
             teamDialog = gameObject.AddComponent<RecoveredBattleTeamDialog>(); teamDialog.Initialize(host);
             var tb = page.Find("TeamButton");
             if (tb != null && tb.TryGetComponent<Button>(out var teamButton)) { teamButton.interactable = true; teamButton.transition = Selectable.Transition.None; teamButton.onClick.RemoveAllListeners(); teamButton.onClick.AddListener(teamDialog.Open); }
+            // VSNormalPanel.recordButton (<Start>b__14_0): DialogTool.TryShowRecordDialog -> RecordDialog.RefreshData.
+            recordDialog = gameObject.AddComponent<RecoveredRecordDialog>(); recordDialog.Initialize(host);
+            var rb2 = page.Find("RecordButton");
+            if (rb2 != null && rb2.TryGetComponent<Button>(out var recordButton)) { recordButton.interactable = true; recordButton.transition = Selectable.Transition.None; recordButton.onClick.RemoveAllListeners(); recordButton.onClick.AddListener(recordDialog.Open); }
             var rq = page.Find("RoleQueue"); if (rq != null) { var bubble = rq.transform.Find("ShowEmoticonComponent/BgImage"); if (bubble != null) bubble.gameObject.SetActive(false); /* burbuja de emoji: solo en ShowEmoji */ roleQueue = rq.transform; foreach (Transform t in roleQueue) if (t.name == "Single" || t.name == "Couple" || t.name == "Triple") t.gameObject.SetActive(false); }
         }
 
@@ -55,7 +59,7 @@ namespace BBPC.UnityRuntime
             if (s.Season != null && rankBar != null)
             {
                 var se = s.Season; string sig = se.season_id + ":" + se.has_rank_info + ":" + se.player_rank + ":" + se.rank_level + ":" + se.rank_star + ":" + se.rank_bonus + ":" + se.rank_stars.Count;
-                if (sig != rankSig) { rankSig = sig; ApplyRank(se); }
+                if (sig != rankSig) { rankSig = sig; ApplyRank(se); StartClaim(se); }
             }
             var profile = frontend.Account.ServerProfile;
             if (profile != null && profile.user != null && !rolesLoading)
@@ -112,6 +116,31 @@ namespace BBPC.UnityRuntime
             }
             var bonusSlider = rankBar.Find("Rank/BonusSlider"); if (bonusSlider != null) { bonusSlider.gameObject.SetActive(true); bonusSlider.GetComponent<Slider>().value = bonus; }
             Debug.Log("[BBPC.VsHome] RankBar rank=" + rank + " level=" + level + " star=" + star + "/" + max + " bonus=" + bonus + " icon=RankIcon/" + RankIconName(rank, level) + " info=" + se.has_rank_info);
+        }
+
+        // RankBar.RefreshRankBar -> SequentialPopupDialogsAndAnimation -> GetAllRewards -> RequestAllRankRewards: por cada VSRankRewardModel con Status == Unreceived (1),
+        // RankHelper.GetRewardModels(season, rank, level) = POST /beatmusic/battle/reward (+ GetRewardDialog con lo recibido, NO portado). Es una peticion que cobra recompensas reales:
+        // solo se envia con la variable de entorno BBPC_CLAIM_RANK_REWARDS=1 y nunca con el driver de pruebas activo.
+        private void StartClaim(RecoveredSeasonData se)
+        {
+            if (claiming || se.unreceived_rewards.Count == 0 || claimedSeason == se.season_id) return;
+            if (Environment.GetEnvironmentVariable("BBPC_CLAIM_RANK_REWARDS") != "1" || GetComponent<RecoveredTestDriver>() != null || frontend.GetComponent<RecoveredTestDriver>() != null)
+            { Debug.Log("[BBPC.VsHome] recompensas de rango sin cobrar=" + se.unreceived_rewards.Count + " (cobro automatico desactivado)"); return; }
+            claimedSeason = se.season_id; StartCoroutine(Claim(se));
+        }
+
+        private IEnumerator Claim(RecoveredSeasonData se)
+        {
+            claiming = true;
+            foreach (var rl in se.unreceived_rewards)
+            {
+                var op = new RecoveredRankRewardOperation(se.season_id, rl[0], rl[1]); string body = null; bool done = false;
+                Debug.Log("[BBPC.VsHome] POST " + RecoveredRankRewardOperation.Route + " body=" + op.Json);
+                IEnumerator run = null; try { run = frontend.Services.ClaimRankReward(op, b => { body = b; done = true; }); } catch (Exception e) { Debug.LogWarning("[BBPC.VsHome] reward: " + e.Message); break; }
+                while (true) { bool more; try { more = run.MoveNext(); } catch (Exception e) { Debug.LogWarning("[BBPC.VsHome] reward: " + e.Message); break; } if (!more) break; yield return run.Current; }
+                Debug.Log("[BBPC.VsHome] reward rank=" + rl[0] + " level=" + rl[1] + " ok=" + (done && body != null) + (body != null ? " body=" + body : ""));
+            }
+            claiming = false;
         }
 
         // ---- RoleQueue -----------------------------------------------------------------------------------------------------------

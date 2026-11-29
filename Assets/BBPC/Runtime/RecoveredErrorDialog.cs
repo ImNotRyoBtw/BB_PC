@@ -1,0 +1,40 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+using Debug = UnityEngine.Debug;
+
+namespace BBPC.UnityRuntime
+{
+    // DialogTool.CreateErrorDialog(message, title = "tips", done = "ok", doneAction): BaseDialog original (Assets/Dialog/BaseDialog, pack UiPackWorker 1c0e8ef7...).
+    // titleText = I18N "tips"; messageText = mensaje; done = I18N "retry" (cuando done == "ok"); CancelButton oculto sin cancelAction. DoneButton -> doneAction (p.ej. Dismiss).
+    public static class RecoveredErrorDialog
+    {
+        public const string PackMd5 = "1c0e8ef7e26673b17204bba4ebd71564";
+
+        public static GameObject Show(RecoveredFrontend frontend, Transform parent, string messageKey, string fallback, Action onDone = null)
+        {
+            try
+            {
+                var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = PackMd5 });
+                if (pack == null) { Debug.LogWarning("[BBPC.ErrorDialog] " + RecoveredUiPacks.LastError); return null; }
+                var scene = Array.Find(pack.scenes, s => s.name == "BaseDialog");
+                if (scene == null) return null;
+                var tree = RecoveredUiBuilder.Build(pack, scene, parent, frontend.PortraitCamera);
+                var root = tree.Root; root.transform.SetAsLastSibling();
+                var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = 60; }
+                var rt = (RectTransform)root.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one; rt.localPosition = new Vector3(rt.localPosition.x, rt.localPosition.y, 0);
+                SetText(tree, "TitleText", RecoveredLocalization.Text("tips", "Tips"));
+                SetText(tree, "MessageText", RecoveredLocalization.Text(messageKey, fallback));
+                SetText(tree, "DoneText", RecoveredLocalization.Text("retry", "Retry"));
+                var cancel = tree.Find("CancelButton"); if (cancel != null) cancel.SetActive(false);
+                var done = tree.Find("DoneButton");
+                if (done != null && done.TryGetComponent<Button>(out var b)) { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { UnityEngine.Object.Destroy(root); if (onDone != null) onDone(); }); }
+                return root;
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.ErrorDialog] " + e.Message); return null; }
+        }
+
+        private static void SetText(RecoveredUiTree tree, string name, string text)
+        { var go = tree.Find(name); if (go != null && go.TryGetComponent<Text>(out var t)) { t.supportRichText = false; t.text = text; } }
+    }
+}

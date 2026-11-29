@@ -14,7 +14,7 @@ namespace BBPC.UnityRuntime
     {
         public int season_id; public long start_ts, end_ts;
         public long bossfight_close_ts, bossfight_refresh_ts; public int bossfight_next_start_season_id; public bool bossfight_present, teamvs_present;
-        public string title; public List<int[]> unreceived_rewards = new List<int[]>(); public int wins, fails, assault_kills, divinity_times, max_level, max_star, max_rank_num; public int player_rank = -1, rank_level = 3, rank_star, rank_bonus, max_rank = -1; public bool has_rank_info; public Dictionary<int, Dictionary<int, int>> rank_stars = new Dictionary<int, Dictionary<int, int>>(); public string next_activity_id; public long next_activity_open_ts;
+        public string title; public List<int[]> unreceived_rewards = new List<int[]>(); public int wins, fails, assault_kills, divinity_times, max_level, max_star, max_rank_num; public int player_rank = -1, rank_level = 3, rank_star, rank_bonus, max_rank = -1; public int star_boost_count; public bool has_rank_info; public Dictionary<int, Dictionary<int, int>> rank_stars = new Dictionary<int, Dictionary<int, int>>(); public string next_activity_id; public long next_activity_open_ts;
         public List<RecoveredWorldBossEntry> world_boss_entry; // null = clave ausente
         public string teamvs_period_id; public long teamvs_close_ts, teamvs_refresh_ts; public int teamvs_next_start_season_id;
         public string activity_id; public long activity_close_ts;
@@ -34,6 +34,7 @@ namespace BBPC.UnityRuntime
             var ri = M(M(d, "record"), "rank_info"); if (ri.ContainsKey("rank")) s.player_rank = (int)L(ri, "rank");
             // VSRankModel (RankBar.RefreshRankBar): rank 0x10, level 0x14, star 0x18, bonus_point 0x2c. Sin rank_info el original usa 100 / 3 / 0.
             s.has_rank_info = ri.ContainsKey("rank"); s.rank_level = ri.ContainsKey("level") ? (int)L(ri, "level") : 3; s.rank_star = (int)L(ri, "star"); s.rank_bonus = (int)L(ri, "bonus_point");
+            s.star_boost_count = (int)L(M(d, "star_boost"), "count"); // StarBoosterPresenter: VSStarBoosterModel.count (+0x10)
             var mri = M(M(d, "record"), "max_rank_info"); if (mri.ContainsKey("rank")) s.max_rank = (int)L(mri, "rank");
             // VSRecordModel (RecordDialog.RefreshData): wins/fails/boss_assault_kills/divinity_display_times; VSSeasonModel.title; max_rank_info.rank_num (Nullable, ausente = 0).
             var rec = M(d, "record"); s.title = S(d, "title"); s.wins = (int)L(rec, "wins"); s.fails = (int)L(rec, "fails"); s.assault_kills = (int)L(rec, "boss_assault_kills"); s.divinity_times = (int)L(rec, "divinity_display_times");

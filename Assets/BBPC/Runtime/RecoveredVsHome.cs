@@ -89,8 +89,10 @@ namespace BBPC.UnityRuntime
             // RefreshRankBar: sin rank_info -> newRanks 100, newLevels 3, newStars 0, newPoint 0 (valores por defecto del original).
             int rank = se.has_rank_info ? se.player_rank : 100, level = se.rank_level, star = se.rank_star, bonus = se.rank_bonus;
             rankBar.gameObject.SetActive(true);
-            foreach (var n in new[] { "DefendCardPresenter", "StarBoosterPresenter", "Rank/DefendCardPresenter", "Rank/StarBoosterRemainingTimeParent", "Rank/MasterSlider", "Rank/DeadLineImage", "Rank/RankEffectController", "Rank/BonusSlider/Fill Area/BoosterEffect" })
+            foreach (var n in new[] { "DefendCardPresenter", "Rank/DefendCardPresenter", "Rank/StarBoosterRemainingTimeParent", "Rank/MasterSlider", "Rank/DeadLineImage", "Rank/RankEffectController", "Rank/BonusSlider/Fill Area/BoosterEffect" })
             { var t = rankBar.Find(n); if (t != null) t.gameObject.SetActive(false); }
+            ApplyStarBooster(se.star_boost_count);
+            ApplyPassBar(se);
             // RefreshMaxRankImage -> RankImageComponent.SetSprite(sprite, rank): sprite nulo = oculta; Image solo si rank < 800, GodImage si rank >= 800.
             var icon = rankBar.Find("Rank/RankImageComponent");
             if (icon != null)
@@ -120,6 +122,31 @@ namespace BBPC.UnityRuntime
             }
             var bonusSlider = rankBar.Find("Rank/BonusSlider"); if (bonusSlider != null) { bonusSlider.gameObject.SetActive(true); bonusSlider.GetComponent<Slider>().value = bonus; }
             Debug.Log("[BBPC.VsHome] RankBar rank=" + rank + " level=" + level + " star=" + star + "/" + max + " bonus=" + bonus + " icon=RankIcon/" + RankIconName(rank, level) + " info=" + se.has_rank_info);
+        }
+
+        // StarBoosterPresenter.UpdateCard (0x2AF9D88): HaveCard -> boton interactable + "<color=white>x</color>{count}"; si no, no interactable + "<color=white>x0</color>" (el gris es el tinte disabled del Button).
+        // UpdateDisplay: sin VSStarBoosterModel activo el original no hace nada mas (RemainingTime oculto).
+        private void ApplyStarBooster(int count)
+        {
+            var sp = rankBar.Find("StarBoosterPresenter"); if (sp == null) return;
+            sp.gameObject.SetActive(true);
+            var sb = sp.Find("StarBooster"); if (sb == null) return;
+            if (sb.TryGetComponent<Button>(out var b)) { b.transition = Selectable.Transition.ColorTint; b.interactable = count > 0; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => Debug.Log("[BBPC.StarBooster] pendiente: UseStarBooster (POST no portado) count=" + count)); }
+            var t = sb.Find("Text"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = count > 0 ? "<color=\"white\">x</color>" + count : "<color=\"white\">x0</color>";
+            Debug.Log("[BBPC.VsHome] StarBooster count=" + count + " interactable=" + (count > 0));
+        }
+
+        // VSPassBar (UpdateTipContent 0x2732BB4): HasAnyCompleteReward -> ClaimTip activo y expProgressContent (Content) oculto. LevelText = NumText.
+        // Sin datos VSPass en el port: contador = recompensas de rank_rewards con status 1 (decision del encargo). Solo visual; sin POST.
+        private void ApplyPassBar(RecoveredSeasonData se)
+        {
+            var bar = page.Find("VSPassBar"); if (bar == null) return;
+            int n = se.unreceived_rewards.Count; bar.SetActive(true);
+            var num = bar.transform.Find("NumText"); if (num != null && num.TryGetComponent<Text>(out var nt)) nt.text = n.ToString();
+            var content = bar.transform.Find("Content"); if (content != null) content.gameObject.SetActive(n == 0);
+            var tip = bar.transform.Find("ClaimTip"); if (tip != null) tip.gameObject.SetActive(n > 0);
+            if (bar.TryGetComponent<Button>(out var b)) { b.interactable = true; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => Debug.Log("[BBPC.Claim] pendiente (VSPassBar, rank_rewards status 1 = " + n + "); sin POST")); }
+            Debug.Log("[BBPC.VsHome] VSPassBar count=" + n);
         }
 
         // RankBar.RefreshRankBar -> SequentialPopupDialogsAndAnimation -> GetAllRewards -> RequestAllRankRewards: por cada VSRankRewardModel con Status == Unreceived (1),

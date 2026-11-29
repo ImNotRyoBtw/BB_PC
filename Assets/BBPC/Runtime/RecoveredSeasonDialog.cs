@@ -197,7 +197,7 @@ namespace BBPC.UnityRuntime
             }
             else if (rw.type == 2 && rw.role != null)
             {
-                if (nm != null) { nm.GetComponent<Text>().text = rw.role.title ?? ""; nm.gameObject.SetActive(true); }
+                if (nm != null) { var nt = nm.GetComponent<Text>(); nt.text = rw.role.title ?? ""; nm.gameObject.SetActive(true); Canvas.ForceUpdateCanvases(); nt.enabled = false; nt.enabled = true; nt.SetAllDirty(); /* bestFit: refit con el rect ya activo */ }
                 cover.gameObject.SetActive(true);
                 RecoveredRarity.Apply(pack, cover.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, rw.role);
                 if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && rw.role.icon != null)

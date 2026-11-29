@@ -13,6 +13,15 @@ namespace BBPC.UnityRuntime
 
         public static Sprite Find(RecoveredUiData data, string name)
         {
+            var r = Look(data, name); if (r != null) return r;
+            // 1k/2k/3k/s/u/ex* viven en sharedassets3 (no en cada bundle): fallback al set de skins.
+            if (fallback == null) { var ta = Resources.Load<TextAsset>("RecoveredSkins606/skins"); fallback = ta != null ? JsonUtility.FromJson<RecoveredUiData>(ta.text) : new RecoveredUiData(); }
+            return ReferenceEquals(fallback, data) ? null : Look(fallback, name);
+        }
+        private static RecoveredUiData fallback;
+        private static Sprite Look(RecoveredUiData data, string name)
+        {
+            if (data == null || data.assets == null) return null;
             foreach (var asset in data.assets) if (asset.type == "Sprite" && asset.name == name) return RecoveredUiBuilder.Asset<Sprite>(data, asset.id);
             return null;
         }

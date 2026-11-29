@@ -71,17 +71,17 @@ namespace BBPC.UnityRuntime
         private void ApplyHoliday(GameObject button, PeriodState state)
         {
             var s = frontend.Services; if (s == null || s.Season == null) return;
-            var model = RecoveredSeason.HolidayModel(s.DynamicConfiguration, state == PeriodState.Opening ? s.Season.activity_id : s.Season.next_activity_id);
+            var model = RecoveredSeasonData.HolidayModel(s.DynamicConfiguration, state == PeriodState.Opening ? s.Season.activity_id : s.Season.next_activity_id);
             if (model == null) return;
             var titleT = button.transform.Find("Title"); var title = titleT == null ? null : titleT.GetComponent<Text>();
             if (title != null)
             {
-                object text, color; Color parsed;
+                object text, color; Color parsed = Color.black;
                 title.text = model.TryGetValue("entry_title", out text) ? text as string : "";
                 title.color = model.TryGetValue("entry_title_color", out color) && color is string && ColorUtility.TryParseHtmlString((string)color, out parsed) ? parsed : new Color(0, 0, 0, 1);
             }
             var btn = button.GetComponent<Button>(); if (btn != null) { btn.enabled = state == PeriodState.Opening; if (btn.targetGraphic != null) btn.targetGraphic.color = state == PeriodState.Opening ? Color.white : new Color(.5f, .5f, .5f, 1); }
-            var raw = button.GetComponent<RawImage>(); object cover; if (raw == null || !model.TryGetValue("entry_cover", out cover)) return;
+            var raw = button.GetComponent<RawImage>(); object cover = null; if (raw == null || !model.TryGetValue("entry_cover", out cover)) return;
             var image = CoverOf(cover); string url = RecoveredCoverCache.PublicUrl(image);
             if (url == null || (holidayButton == button && holidayUrl == url)) return;
             var cache = frontend.GetComponent<RecoveredCoverCache>(); if (cache == null) { cache = frontend.gameObject.AddComponent<RecoveredCoverCache>(); cache.AllowRemote = Application.isPlaying; }

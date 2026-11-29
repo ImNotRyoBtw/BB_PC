@@ -1,0 +1,250 @@
+===== GET /beatmusic/battle/season  (params: season_id=28&need_description=1&refresh_ts=0)
+response: object{2}
+  status: int = 1
+  data: object{24}
+    season_id: int = 28
+    start_ts: int = 1792735200000
+    end_ts: int = 1797566400000
+    bossfight_collection_id: str = "bossfight_s28"
+    version: str = "6.0.6"
+    rank_rewards: array[25]
+      [0]: object{1}
+        rank_info: object{4}
+          rank: int = 100
+          min_star: int = 0
+          level: int = 3
+          star: int = 3
+    title: str = "Grand Dash"
+    collection_id: str = "collect_s28"
+    record: object{6}
+      rank_info: object{4}
+        rank: int = 100
+        level: int = 3
+        star: int = 0
+        bonus_point: int = 0
+      max_rank_info: object{4}
+        rank: int = 100
+        level: int = 3
+        star: int = 0
+        bonus_point: int = 0
+      wins: int = 0
+      fails: int = 0
+      boss_assault_kills: int = 0
+      divinity_display_times: int = 0
+    open_condition: object{2}
+      current_round: int = 0
+      need_round: int = 5
+    description: str = "*Compete worldwide and climb the ranks!\n*Reach Beat Master
+    description_detail: str = "<b><size=42><color=red>Season 28: GRAND DASH</color></size>
+    vs_pass: object{5}
+      is_premium: bool = false
+      exp: int = 0
+      level_tasks: array[50]
+        [0]: object{5}
+          level: int = 1
+          exp_by_diamond: float = 5.0
+          min_exp: int = 0
+          free: array[4]
+            [0]: object{3}
+              receive_id: str = "1_free_2"
+              reward: object{2}
+                type: int = 2
+                role: object{9}
+                  rid: str = "bf_s28_bird"
+                  type: int = 0
+                  rarity: int = 5
+                  rarity_v2: int = 20
+                  title: str = "Red as BF"
+                  icon: object{2}
+                    urls: array[1]
+                      [0]: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_s28
+                    uri: str = "/mtools/beatmusic/role/bf_s28_bird.png"
+                  head_icon: object{2}
+                    urls: array[1]
+                      [0]: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/ic
+                    uri: str = "mtools/beatmusic/resource/icon-bf_s28_bird_iconO.png"
+                  head_icon_dark: object{2}
+                    urls: array[1]
+                      [0]: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/ic
+                    uri: str = "mtools/beatmusic/resource/icon-bf_s28_bird_iconG.png"
+                  animation: object{2}
+                    url: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/androi
+                    md5: str = "1007e5cf6e7235e5c199137312405d53"
+              status: int = 1
+          premium: array[4]
+            [0]: object{3}
+              receive_id: str = "1_premium_2"
+              reward: object{2}
+                type: int = 2
+                role: object{7}
+                  rid: str = "bf_vspass_documicgf"
+                  type: int = 0
+                  rarity: int = 5
+                  rarity_v2: int = 20
+                  title: str = "Documic GF as BF"
+                  icon: object{2}
+                    urls: array[1]
+                      [0]: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_
+                    uri: str = "/mtools/beatmusic/role/cover_bf_documicgf_ugoku.png"
+                  animation: object{2}
+                    url: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/androi
+                    md5: str = "f99d09a9d3fd2dc97de4dcf8b42da1fe"
+              status: int = 0
+      exp_by_diamond: int = 5
+      has_purchased: bool = false
+    star_shield: int = 0
+    private_room: bool = true
+    boss_fight_entry: object{6}
+      collection_id: str = "bossfight_s28"
+      close_ts: int = 1795996800000
+      refresh_ts: int = 1796407200000
+      weeks: int = 5
+      assault: object{2}
+        cycle_id: str = "20261127"
+        round_task_reset_ts: int = 1796342400000
+      summon_entry: object{2}
+        min_rank: int = 100
+        use_relics: array[2]
+          [0]: int = 3
+    star_boost: object{1}
+      count: int = 0
+    world_boss_entry: array[3]
+      [0]: object{14}
+        season_id: int = 28
+        id: str = "worldboss_s28_halloween_zardy"
+        period_id: str = "28_202611290000"
+        start_ts: int = 1795910400000
+        close_ts: int = 1795910700000
+        highest_diamond: int = 2800
+        description: str = "Super Boss is a challenging new co-op mode. Matchmaking ass
+        description_guild: str = "Clan Super Boss is a challenging co-op mode where 5 to 9 me
+        role: object{9}
+          rid: str = "worldboss_s28_halloween_zardy"
+          type: int = 0
+          rarity: int = 5
+          rarity_v2: int = 20
+          title: str = "Zardy"
+          icon: object{2}
+            urls: array[1]
+              [0]: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/worldz
+            uri: str = "/mtools/beatmusic/role/worldzardy.png"
+          head_icon: object{2}
+            urls: array[1]
+              [0]: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/za
+            uri: str = "mtools/beatmusic/resource/zardy_iconO.png"
+          head_icon_dark: object{2}
+            urls: array[1]
+              [0]: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/za
+            uri: str = "mtools/beatmusic/resource/zardy_iconG.png"
+          animation: object{2}
+            url: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/androi
+            md5: str = "ab6c8812c0c2bfeb60e5ba54ed027397"
+        remaining_plays: int = 1
+        reward_receive: object{3}
+          current: int = 3
+          max: int = 3
+          next_ts: int = 1796342400000
+        reward_receive_guild: object{3}
+          current: int = 3
+          max: int = 3
+          next_ts: int = 1796342400000
+        play_mode: int = 0
+        min_rank: int = 300
+    team_vs_entry: object{6}
+      period_id: str = "28_2026112700"
+      close_ts: int = 1795996800000
+      refresh_ts: int = 1796407200000
+      round_task_reset_ts: int = 1796342400000
+      next_start_season_id: int = 28
+      summon_entry: object{3}
+        min_rank: int = 100
+        use_relics: array[2]
+          [0]: int = 3
+        rewards: array[1]
+          [0]: object{2}
+            type: int = 1
+            quantity: int = 300
+    keepsake_tasks_id: str = "28"
+    relics: int = 0
+    divinity: int = 0
+    battle_1v1_entry: object{1}
+      summon_entry: object{5}
+        min_rank: int = 300
+        rewards: array[3]
+          [0]: object{2}
+            type: int = 4
+            quantity: int = 1
+        use_relics: array[2]
+          [0]: int = 3
+        god_slaying: object{3}
+          min_rank: int = 300
+          rewards: array[1]
+            [0]: object{2}
+              type: int = 1
+              quantity: int = 1500
+          use_relics: array[1]
+            [0]: int = 25
+        trial: object{6}
+          trial_id: str = "28_20261127"
+          status: int = 3
+          end_ts: int = 1796342400000
+          target: int = 10
+          finish: int = 0
+          remaining_rewards: array[3]
+            [0]: object{2}
+              type: int = 1
+              quantity: int = 1650
+    season_theme: int = 2
+
+===== GET /beatmusic/battle/keepsake/tasks  (params: id=28)
+response: object{2}
+  status: int = 1
+  data: object{1}
+    tasks: array[5]
+      [0]: array[1]
+        [0]: object{7}
+          tid: str = "28#2#s28_mariomadness#1"
+          type: int = 2
+          target: int = 80
+          finish: int = 0
+          rewards: array[1]
+            [0]: object{2}
+              type: int = 2
+              role: object{9}
+                rid: str = "bf_s28_mariomadness"
+                type: int = 0
+                rarity: int = 5
+                rarity_v2: int = 20
+                title: str = "MX as BF"
+                icon: object{2}
+                  urls: array[1]
+                    [0]: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_
+                  uri: str = "/mtools/beatmusic/role/cover_s28_mx.png"
+                head_icon: object{2}
+                  urls: array[1]
+                    [0]: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/ic
+                  uri: str = "mtools/beatmusic/resource/icon-2MX_iconO.png"
+                head_icon_dark: object{2}
+                  urls: array[1]
+                    [0]: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/ic
+                  uri: str = "mtools/beatmusic/resource/icon-2MX_iconG.png"
+                animation: object{2}
+                  url: str = "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/androi
+                  md5: str = "ab616d2294f887d9a1362472db3050ec"
+          status: int = 0
+          keepsake: object{1}
+            id: str = "s28_mariomadness"
+
+===== GET /beatmusic/battle/activity/tasks  (params: season_id=28)
+response: object{2}
+  status: int = 1
+  data: object{3}
+    daily: object{2}
+      tasks: array[0]
+      expiration: int = 1795996800000
+    weekly: object{2}
+      tasks: array[0]
+      expiration: int = 1796342400000
+    season: object{2}
+      tasks: array[0]
+      expiration: int = 1797566400000

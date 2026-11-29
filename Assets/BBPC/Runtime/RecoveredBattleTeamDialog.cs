@@ -158,9 +158,10 @@ namespace BBPC.UnityRuntime
         {
             var role = Entry(idx); bool empty = role == null; string rid = Rid(role);
             foreach (var h in new[] { "NewImage", "RoleChallenge", "UpgradeIcon", "Upgrade", "MAX", "StateIconImage" }) { var x = cell.Find(h); if (x == null) x = cell.Find("BFCover/" + h); if (x != null) x.gameObject.SetActive(false); }
-            var nameT = cell.Find("BfNameText"); if (nameT != null) { nameT.gameObject.SetActive(!empty); if (!empty && nameT.TryGetComponent<Text>(out var nt)) nt.text = role.title ?? role.rid; }
-            var def = cell.Find("DefaultText"); bool isDefault = !empty && defaultRole != null && rid == defaultRole.rid;
-            if (def != null) { def.gameObject.SetActive(empty || isDefault); if (isDefault && def.TryGetComponent<Text>(out var dt)) dt.text = RecoveredLocalization.Text("bf_initial_role", dt.text); }
+            // RefreshIconButton: bfNone ("No BF") solo con modelo nulo; bfName = "bf_initial_role" para __DEFAULT_BF__, si no el titulo del rol.
+            bool isDefault = !empty && defaultRole != null && rid == defaultRole.rid;
+            var nameT = cell.Find("BfNameText"); if (nameT != null) { nameT.gameObject.SetActive(!empty); if (!empty && nameT.TryGetComponent<Text>(out var nt)) nt.text = isDefault ? RecoveredLocalization.Text("bf_initial_role", nt.text) : (role.title ?? role.rid); }
+            var def = cell.Find("DefaultText"); if (def != null) def.gameObject.SetActive(empty);
             var cover = cell.Find("BFCover"); var icon = cell.Find("BFCover/BFIcon"); var ri = cell.Find("BFCover/RarityIcon");
             if (empty) { if (icon != null) icon.gameObject.SetActive(false); if (ri != null) ri.gameObject.SetActive(false); }
             else

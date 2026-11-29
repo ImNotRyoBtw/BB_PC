@@ -25,3 +25,11 @@
 1. Jerarquía del prefab RecordDialog (typetree) y LoadTexture.
 2. RankHelper.GetTitleI18NText para el título de 2 líneas.
 3. Edit Team: estado "in team" en BattleBFTeamEditDialog.c.
+
+## Implementado (2026-11-29)
+- Causa del texto en ingles: UiPackWorker comparaba la clase `.LocalizedText` pero el nombre real es `Universal.Modules.Base.LocalizedText` -> `key` nunca se exportaba. Corregido (W\tools\uipack y copia del repo, `pad.v3` invalida packs runtime viejos); packs Record (7ecbb6f4), EditTeam (8cc8a349) y BaseDialog (1c0e8ef7) reconvertidos: ahora llevan keys (vs_total_games, vs_wins, vs_loss, vs_highest_rank, no_bf_text, tips...). 17e5d1f6/a3f146f7 (Tools/ui_pack viejo) y 33fcd04f (SeasonDialog, necesita BBPC_UI_DEPS) no se reconvirtieron.
+- Titulo: RankHelper.GetTitleI18NText (0x272C308) = "vs_season_num"(n) + "-" + title: el port ya lo hacia igual; las 2 lineas salen del Text (bestFit 7..70, rect 500x120, wrap).
+- Personaje: RecordDialog.LoadTexture usa RoleModel.Icon (+0x28, dump.cs) de GetSelectedRole(0); b__0 lo ajusta a una caja 400x275 sin mover el rect. Antes el port lo encajaba en el padre (100x100). Ahora `RecoveredCoverBinding.fitBox`.
+- NameBox: marco equipado (user.name_box.fore_box). El clan (GuildParent fuera, "N25") sale de GuildPlayerIntroModel (sistema de clanes): el port no lo tiene -> oculto.
+- Edit Team: RefreshAnimationList 0x28ACAF4: rol previsualizado en cualquiera de los 3 slots -> "Inuse_bf" + choiceImage oculta; el click del boton (Start_b__1) solo actua si choiceImage.enabled -> un rol no puede estar en 2 slots (sin swap). SelectImage = rol en el slot activo; marco de preseleccion = sprite distinto.
+- Rareza: BFCoverComponent.qualityBgDict/qualityIconDict estan en sharedassets3, no en lightdialog11: Edit Team usa ahora el set de RecoveredSkins606 (1k/2k/3k/s/u/ex*).

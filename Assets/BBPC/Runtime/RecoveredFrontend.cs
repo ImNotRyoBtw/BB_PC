@@ -361,7 +361,7 @@ namespace BBPC.UnityRuntime
             if (catalogSnapshot != null && catalogOrigin == CatalogOrigin.PublicOffline606)
             {
                 string text = catalogSnapshot.text;
-                offlineTask = System.Threading.Tasks.Task.Run(() => { RecoveredHitchDiag.MaybeDelayCatalog(); try { offlineParsed = CatalogEnvelope.Parse(text); } catch (Exception) { } });
+                offlineTask = System.Threading.Tasks.Task.Run(() => { var th = System.Threading.Thread.CurrentThread; var pr = th.Priority; th.Priority = System.Threading.ThreadPriority.BelowNormal; RecoveredHitchDiag.MaybeDelayCatalog(); try { offlineParsed = CatalogEnvelope.Parse(text); } catch (Exception) { } finally { th.Priority = pr; } });
             }
             while (true)
             {

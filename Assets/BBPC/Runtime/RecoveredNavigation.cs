@@ -37,7 +37,7 @@ namespace BBPC.UnityRuntime
                 {
                     var original = Array.Find(scene.objects,x=>x.id==pair.Key);
                     bool requiresModel = pair.Value.name == "PopupWindow" || pair.Value.name == "DetailDisplayPanel" || pair.Value.name == "BannerCell" || pair.Value.name == "LoadingIndicator";
-                    foreach(var script in original.scripts) if(script==".NameBoxComponent" || script==".FriendOrEmojiComponent" || script==".RankBar" || script==".SeasonPanelPresenter" || script==".LoadingIndicator") requiresModel=true;
+                    foreach(var script in original.scripts) if(script==".NameBoxComponent" || script==".FriendOrEmojiComponent" || script==".SeasonPanelPresenter" || script==".LoadingIndicator") requiresModel=true;
                     if (requiresModel) pair.Value.SetActive(false);
                     if (pair.Value.TryGetComponent<Text>(out var text))
                     {

@@ -1,0 +1,166 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UI;
+using Debug = UnityEngine.Debug;
+
+namespace BBPC.UnityRuntime
+{
+    // NormalPanel de la pagina Versus: RankBar (rango/estrellas/bonus del /season record.rank_info) y RoleQueue (equipo VS en idle).
+    // Fuentes: RankBar.RefreshRankBar/SetUIDisplayForState/RefreshMaxRankImage/RefreshCurrentStars, RankIconHelper.GetRankSpriteByRl,
+    // RankImageComponent.SetSprite, RankHelper.GetMaxStars/Init (Ghidra); VSTeamRolesManager.InitSelectedRoles/CheckSelectedSafe, RoleQueue.AddAnimators/AddAnimatorByObject.
+    // Solo muestra (sin Edit Team). Sin datos de corazones/escudos/booster en la respuesta: DefendCardPresenter y StarBoosterPresenter quedan ocultos.
+    public sealed class RecoveredVsHome : MonoBehaviour
+    {
+        private const string DefaultRid = "__DEFAULT_BF__";
+        private RecoveredFrontend frontend; private RecoveredUiTree page;
+        private Transform rankBar, roleQueue;
+        private bool open; private float nextTick; private string rankSig, roleSig; private bool rolesLoading;
+        private IDisposable wheel; private readonly List<GameObject> actors = new List<GameObject>();
+
+        public void Initialize(RecoveredFrontend host)
+        {
+            frontend = host; page = host.Navigation.Pages[MainPage.Versus];
+            var rb = page.Find("RankBar"); if (rb != null) { rankBar = rb.transform; rb.SetActive(false); } // hasta tener Season (el original oculta Rank sin season)
+            var rq = page.Find("RoleQueue"); if (rq != null) { var bubble = rq.transform.Find("ShowEmoticonComponent/BgImage"); if (bubble != null) bubble.gameObject.SetActive(false); /* burbuja de emoji: solo en ShowEmoji */ roleQueue = rq.transform; foreach (Transform t in roleQueue) if (t.name == "Single" || t.name == "Couple" || t.name == "Triple") t.gameObject.SetActive(false); }
+        }
+
+        public void SetOpen(bool value) { open = value; nextTick = 0; RefreshWheel(); }
+
+        private void RefreshWheel()
+        {
+            bool want = open && rolesLoading;
+            if (want && wheel == null)
+            {
+                try { wheel = RecoveredClaimLoading.Begin(page.Root.transform, frontend.PortraitCamera); }
+                catch (Exception e) { Debug.LogWarning("[BBPC.VsHome] rueda: " + e.Message); }
+            }
+            else if (!want && wheel != null) { wheel.Dispose(); wheel = null; }
+        }
+
+        private void OnDestroy() { if (wheel != null) wheel.Dispose(); }
+
+        private void Update()
+        {
+            if (!open || Time.unscaledTime < nextTick) return;
+            nextTick = Time.unscaledTime + .5f;
+            var s = frontend.Services; if (s == null) return;
+            if (s.Season != null && rankBar != null)
+            {
+                var se = s.Season; string sig = se.season_id + ":" + se.has_rank_info + ":" + se.player_rank + ":" + se.rank_level + ":" + se.rank_star + ":" + se.rank_bonus + ":" + se.rank_stars.Count;
+                if (sig != rankSig) { rankSig = sig; ApplyRank(se); }
+            }
+            var profile = frontend.Account.ServerProfile;
+            if (profile != null && profile.user != null && !rolesLoading)
+            {
+                var u = profile.user; string sig = (u.bf != null ? u.bf.rid : "") + "|";
+                if (u.battle_bfs != null) foreach (var r in u.battle_bfs) sig += (r != null ? r.rid : "null") + ",";
+                if (sig != roleSig) { roleSig = sig; StartCoroutine(LoadRoles(u)); }
+            }
+        }
+
+        // ---- RankBar -------------------------------------------------------------------------------------------------------------
+        // RankIconHelper.GetRankSpriteByRl: "RankIcon/" + id(rango) + ("-" + level si rango no es 600/700/800 y level != 0). Id por defecto "1".
+        public static string RankIconName(int rank, int level)
+        {
+            string id;
+            switch (rank) { case 100: id = "1"; break; case 200: id = "2"; break; case 300: id = "3"; break; case 400: id = "4"; break; case 500: id = "5"; break; case 550: id = "6"; break; case 600: id = "7"; break; case 700: id = "8"; break; case 800: id = "9"; break; default: id = "1"; break; }
+            if (rank != 600 && rank != 700 && rank != 800 && level != 0) id += "-" + level;
+            return id;
+        }
+
+        private void ApplyRank(RecoveredSeasonData se)
+        {
+            // RefreshRankBar: sin rank_info -> newRanks 100, newLevels 3, newStars 0, newPoint 0 (valores por defecto del original).
+            int rank = se.has_rank_info ? se.player_rank : 100, level = se.rank_level, star = se.rank_star, bonus = se.rank_bonus;
+            rankBar.gameObject.SetActive(true);
+            foreach (var n in new[] { "DefendCardPresenter", "StarBoosterPresenter", "Rank/DefendCardPresenter", "Rank/StarBoosterRemainingTimeParent", "Rank/MasterSlider", "Rank/DeadLineImage", "Rank/RankEffectController", "Rank/BonusSlider/Fill Area/BoosterEffect" })
+            { var t = rankBar.Find(n); if (t != null) t.gameObject.SetActive(false); }
+            // RefreshMaxRankImage -> RankImageComponent.SetSprite(sprite, rank): sprite nulo = oculta; Image solo si rank < 800, GodImage si rank >= 800.
+            var icon = rankBar.Find("Rank/RankImageComponent");
+            if (icon != null)
+            {
+                var sprite = Resources.Load<Sprite>("Recovered606/Sprites/RankIcon_" + RankIconName(rank, level));
+                icon.gameObject.SetActive(sprite != null);
+                var img = icon.GetComponent<Image>(); if (img != null) { if (sprite != null) img.sprite = sprite; img.enabled = rank < 800; }
+                var god = icon.Find("GodImage"); if (god != null) god.gameObject.SetActive(rank >= 800);
+            }
+            // RefreshCurrentStars(rank, stars, GetMaxStars): <600 -> StarBg_i activo si i < max, StarLight_i activo si i < stars; >=600 -> NumberText = stars.
+            int max = se.GetMaxStars(rank, level);
+            var byRank = rankBar.Find("Rank/StarsByRank"); var byNumber = rankBar.Find("Rank/StarsByNumber");
+            if (rank < 600)
+            {
+                if (byRank != null) byRank.gameObject.SetActive(true);
+                if (byNumber != null) byNumber.gameObject.SetActive(false);
+                for (int i = 0; i < 5 && byRank != null; i++)
+                {
+                    var bg = byRank.Find("StarBg" + i); if (bg == null) continue; bg.gameObject.SetActive(i < max);
+                    var light = bg.Find("StarLight" + i); if (light != null) light.gameObject.SetActive(i < star);
+                }
+            }
+            else
+            {
+                if (byRank != null) byRank.gameObject.SetActive(false);
+                if (byNumber != null) { byNumber.gameObject.SetActive(true); var nt = byNumber.Find("NumberText"); if (nt != null) nt.GetComponent<Text>().text = star.ToString(); }
+            }
+            var bonusSlider = rankBar.Find("Rank/BonusSlider"); if (bonusSlider != null) { bonusSlider.gameObject.SetActive(true); bonusSlider.GetComponent<Slider>().value = bonus; }
+            Debug.Log("[BBPC.VsHome] RankBar rank=" + rank + " level=" + level + " star=" + star + "/" + max + " bonus=" + bonus + " icon=RankIcon/" + RankIconName(rank, level) + " info=" + se.has_rank_info);
+        }
+
+        // ---- RoleQueue -----------------------------------------------------------------------------------------------------------
+        // VSTeamRolesManager.InitSelectedRoles/CheckSelectedSafe: selectedRoles = profile.battle_bfs; vacio -> BF equipado; "__DEFAULT_BF__" -> BF por defecto.
+        // Solo el BF por defecto tiene prefab reconstruido en el port (las skins de pago no se descargan/convierten aun).
+        private IEnumerator LoadRoles(RecoveredServerUser u)
+        {
+            rolesLoading = true; RefreshWheel(); long t0 = Stopwatch.GetTimestamp();
+            var rids = new List<string>();
+            if (u.battle_bfs != null) foreach (var r in u.battle_bfs) rids.Add(r != null && !string.IsNullOrEmpty(r.rid) ? r.rid : DefaultRid);
+            if (rids.Count == 0) rids.Add(u.bf != null && !string.IsNullOrEmpty(u.bf.rid) ? u.bf.rid : DefaultRid);
+            string res = RecoveredRoleAssets.PrefabResource(RecoveredSkinPreview.DefaultBfBundle, "BF_Default");
+            var req = Resources.LoadAsync<GameObject>(res); yield return req;
+            foreach (var a in actors) if (a != null) Destroy(a);
+            actors.Clear();
+            var prefab = req.asset as GameObject; int n = Math.Min(rids.Count, 3);
+            Transform group = null; Transform[] slots = new Transform[0]; int[] orders = new int[0];
+            string gname = n == 1 ? "Single" : n == 2 ? "Couple" : "Triple";
+            foreach (Transform t in roleQueue) if (t.name == "Single" || t.name == "Couple" || t.name == "Triple") { bool on = t.name == gname; t.gameObject.SetActive(on); if (on) group = t; }
+            if (group != null)
+            {
+                // roles[0] = centro (orden 5), siguientes izquierda/derecha; ordenes de SortingGroup de los slots originales (typetree base_seasonpanel).
+                string[] names = n == 1 ? new[] { "SingleMiddle" } : n == 2 ? new[] { "CoupleLeft", "CoupleRight" } : new[] { "TripleMiddle", "TripleLeft", "TripleRight" };
+                orders = n == 1 ? new[] { 5 } : n == 2 ? new[] { 5, 4 } : new[] { 5, 4, 3 };
+                slots = new Transform[n]; for (int i = 0; i < n; i++) slots[i] = group.Find(names[i]);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                if (slots[i] == null) continue;
+                var sg = slots[i].GetComponent<SortingGroup>() ?? slots[i].gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = orders[i];
+                if (rids[i] != DefaultRid || prefab == null) { Debug.LogWarning("[BBPC.VsHome] rol '" + rids[i] + "' sin prefab reconstruido (solo BF por defecto)"); continue; }
+                var go = Instantiate(prefab, slots[i], false); SetLayer(go, slots[i].gameObject.layer); actors.Add(go);
+                go.AddComponent<IdleKeeper>();
+                yield return null; // un actor por frame
+            }
+            Debug.Log("[BBPC.VsHome] RoleQueue " + gname + " roles=" + string.Join(",", rids.ToArray()) + " ms=" + (Stopwatch.GetTimestamp() - t0) * 1000 / Stopwatch.Frequency);
+            rolesLoading = false; RefreshWheel();
+        }
+
+        private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }
+
+        // BoyAnimator.PlayIdleIfNeed cada 0.5 s (RoleQueue.Update): relanza idle si el estado no es loop y termino.
+        private sealed class IdleKeeper : MonoBehaviour
+        {
+            private Animator animator; private int idle; private float timer; private bool started;
+            private void Awake() { animator = GetComponentInChildren<Animator>(); idle = Animator.StringToHash("Base Layer.idle"); if (animator != null && !animator.HasState(0, idle)) idle = 0; }
+            private void Update()
+            {
+                if (animator == null || idle == 0) return;
+                timer += Time.deltaTime; if (timer < .5f) return; timer -= .5f;
+                var info = animator.GetCurrentAnimatorStateInfo(0);
+                if ((!started || !info.loop) && info.normalizedTime >= 1f) { animator.Play(idle, 0, 0); started = true; }
+            }
+        }
+    }
+}

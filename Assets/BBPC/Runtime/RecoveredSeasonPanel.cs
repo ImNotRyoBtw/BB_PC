@@ -19,7 +19,7 @@ namespace BBPC.UnityRuntime
         private readonly PeriodState[] states = new PeriodState[4];
         private bool open, refreshedThisOpen; private float nextTick;
 
-        private RecoveredSeasonHotfixLoader loader;
+        private RecoveredSeasonHotfixLoader loader; private RecoveredVsHome home;
 
         public void Initialize(RecoveredFrontend host)
         {
@@ -28,6 +28,7 @@ namespace BBPC.UnityRuntime
             Bind(page.Find);
             // Season hotfix (S28...): descarga/convierte el bundle y reemplaza el contenedor S25 sin bloquear (RecoveredSeasonHotfixLoader).
             loader = gameObject.AddComponent<RecoveredSeasonHotfixLoader>(); loader.Initialize(host);
+            home = gameObject.AddComponent<RecoveredVsHome>(); home.Initialize(host);
         }
 
         // Los botones del override (SeasonPanelSelector.overrideContainer) sustituyen a los del contenedor por defecto.
@@ -53,7 +54,7 @@ namespace BBPC.UnityRuntime
 
         public void SetOpen(bool value)
         {
-            open = value; if (loader != null) loader.SetPageOpen(value); if (!value) return; long bt=RecoveredBoot.Begin();
+            open = value; if (loader != null) loader.SetPageOpen(value); if (home != null) home.SetOpen(value); if (!value) return; long bt=RecoveredBoot.Begin();
             // Navigation deja inactivo el SeasonPanel (lleva .SeasonPanelPresenter): se activa la cadena hasta la raiz de la pagina.
             ActivateChain();
             refreshedThisOpen = false; frontend.Services.RefreshSeasonForVersusPanel(); nextTick = 0; RecoveredBoot.End("SeasonPanel.SetOpen",bt);

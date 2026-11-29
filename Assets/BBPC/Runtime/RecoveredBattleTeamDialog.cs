@@ -20,7 +20,7 @@ namespace BBPC.UnityRuntime
         private RecoveredUiTree tree; private Transform listContainer, previewHost, noBf; private RawImage coverPreview; private RecoveredSkinPreview skinPreview;
         private readonly Button[] tabs = new Button[3]; private readonly List<GameObject> rows = new List<GameObject>();
         private string[] slots = new string[3], original = new string[3]; private string previewRid; private int active; private List<RecoveredServerRole> list = new List<RecoveredServerRole>(); // list[0] == null -> "No BF"
-        private RecoveredServerRole defaultRole; private bool saving; private IDisposable wheel;
+        private RecoveredServerRole defaultRole; private Text sortText; private GameObject help; private bool saving; private IDisposable wheel;
         public bool IsOpen => tree != null;
 
         public void Initialize(RecoveredFrontend host) { frontend = host; covers = host.GetComponent<RecoveredCoverCache>() ?? host.gameObject.AddComponent<RecoveredCoverCache>(); }
@@ -65,10 +65,19 @@ namespace BBPC.UnityRuntime
             foreach (var pair in tree.Objects)
             {
                 var n = pair.Value.name; var go = pair.Value;
-                if (n == "RoleDecorContainer" || n == "DecorativePanel" || n == "StateSetButtons" || n == "IntroduceButton") go.SetActive(false); // sin actor 3D de rol / decor / pin-hide / texto de ayuda
+                if (n == "RoleDecorContainer" || n == "DecorativePanel" || n == "StateSetButtons") go.SetActive(false); // sin actor 3D de rol / decor / pin-hide
                 if (go.TryGetComponent<Button>(out var b)) b.interactable = false;
             }
-            foreach (var go in tree.Objects.Values) if (go.name == "SortButton") go.SetActive(false); // orden por rareza no portado: modo 0 fijo
+            foreach (var go in tree.Objects.Values) if (go.name == "SortButton" && (go.transform.parent == null || go.transform.parent.name != "ShowBFQueue")) go.SetActive(false); // el de DecorativeMovePanel es de decoraciones
+            sortText = null;
+            foreach (var go in tree.Objects.Values) if (go.name == "SortButton" && go.activeSelf && go.TryGetComponent<Button>(out var sbt))
+            {
+                var tt = go.transform.Find("Text"); sortText = tt != null ? tt.GetComponent<Text>() : null;
+                sbt.interactable = true; sbt.transition = Selectable.Transition.None; sbt.onClick.RemoveAllListeners();
+                sbt.onClick.AddListener(() => { RecoveredSkinsScreen.RarityOrder = (RecoveredSkinsScreen.RarityOrder + 1) % 4; BuildList(frontend.Account.ServerRoles); Populate(); }); // <Start>b__6: RarityOrder = (RarityOrder+1)%4, texto, recarga la lista
+            }
+            var intro = tree.Find("IntroduceButton");
+            if (intro != null && intro.TryGetComponent<Button>(out var ib)) { ib.interactable = true; ib.transition = Selectable.Transition.None; ib.onClick.RemoveAllListeners(); ib.onClick.AddListener(OpenHelp); } // DialogTool.CreateQueueDescriptionDialog
             WireButtons();
             BuildPreviewHost();
             Populate();
@@ -76,20 +85,28 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.TeamEdit] abierto slots=" + string.Join(",", Array.ConvertAll(slots, s => s ?? "-")) + " roles=" + (list.Count - 1));
         }
 
-        // OwnRolesManager.GetAniListByType(0,0) = modo 0: defecto, fijados (arrange_state 1 por ts), resto; ocultos (2) fuera. index != 0 -> primer elemento (defecto) = null.
+        // OwnRolesManager.GetAniListByType(0, RarityOrder) (misma logica que RecoveredSkinsScreen.Ordered): modos 0-2 sin ocultos (arrange 2), 3 con ocultos; 1 = rareza desc, 2 = unlock_ts desc;
+        // fijados (1) primero (por ts asc en modos 0/3), defecto siempre en el indice 0 (index != 0 -> null = "No BF").
         private void BuildList(RecoveredOwnRolesPayload own)
         {
-            list = new List<RecoveredServerRole>(); var seen = new HashSet<string>();
-            var pinned = new List<KeyValuePair<long, RecoveredServerRole>>(); var others = new List<RecoveredServerRole>();
+            list = new List<RecoveredServerRole>(); var seen = new HashSet<string>(); int mode = RecoveredSkinsScreen.RarityOrder;
+            var rest = new List<TeamEntry>(); int n = 0;
+            if (defaultRole != null) seen.Add(defaultRole.rid);
             if (own.bfs != null) foreach (var it in own.bfs)
             {
                 if (it?.role == null || string.IsNullOrWhiteSpace(it.role.rid) || !seen.Add(it.role.rid)) continue;
                 int st = it.arrange_state != null ? it.arrange_state.state : 0;
-                if (st == 2) continue; if (st == 1) pinned.Add(new KeyValuePair<long, RecoveredServerRole>(it.arrange_state.ts, it.role)); else others.Add(it.role);
+                if (st == 2 && mode != 3) continue;
+                rest.Add(new TeamEntry { Role = it.role, State = st, Ts = it.arrange_state != null ? it.arrange_state.ts : -1, Unlock = it.restriction != null ? it.restriction.unlock_ts : 0, Index = n++ });
             }
-            pinned.Sort((a, b) => a.Key.CompareTo(b.Key));
-            if (defaultRole != null) seen.Add(defaultRole.rid); list.Add(defaultRole); foreach (var p in pinned) list.Add(p.Value); list.AddRange(others);
+            if (mode == 1) rest.Sort((a, b) => { int c = RecoveredSkinsScreen.RarityKey(b.Role).CompareTo(RecoveredSkinsScreen.RarityKey(a.Role)); return c != 0 ? c : a.Index.CompareTo(b.Index); });
+            else if (mode == 2) rest.Sort((a, b) => { int c = b.Unlock.CompareTo(a.Unlock); return c != 0 ? c : a.Index.CompareTo(b.Index); });
+            var pinned = rest.FindAll(e => e.State == 1);
+            if (mode == 0 || mode == 3) pinned.Sort((a, b) => { int c = a.Ts.CompareTo(b.Ts); return c != 0 ? c : a.Index.CompareTo(b.Index); });
+            list.Add(defaultRole); foreach (var e in pinned) list.Add(e.Role); foreach (var e in rest) if (e.State != 1) list.Add(e.Role);
         }
+
+        private sealed class TeamEntry { public RecoveredServerRole Role; public int State, Index; public long Ts, Unlock; }
 
         private string SlotRole(int slot) => slots[slot] ?? (slot == 0 && defaultRole != null ? defaultRole.rid : null);
 
@@ -142,6 +159,7 @@ namespace BBPC.UnityRuntime
                     }
                 }
             if (listContainer != null) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)listContainer);
+            if (sortText != null) sortText.text = RecoveredSkinsScreen.RarityOrderText();
             RefreshPreview();
             RefreshChoice();
         }
@@ -158,9 +176,10 @@ namespace BBPC.UnityRuntime
         {
             var role = Entry(idx); bool empty = role == null; string rid = Rid(role);
             foreach (var h in new[] { "NewImage", "RoleChallenge", "UpgradeIcon", "Upgrade", "MAX", "StateIconImage" }) { var x = cell.Find(h); if (x == null) x = cell.Find("BFCover/" + h); if (x != null) x.gameObject.SetActive(false); }
-            var nameT = cell.Find("BfNameText"); if (nameT != null) { nameT.gameObject.SetActive(!empty); if (!empty && nameT.TryGetComponent<Text>(out var nt)) nt.text = role.title ?? role.rid; }
-            var def = cell.Find("DefaultText"); bool isDefault = !empty && defaultRole != null && rid == defaultRole.rid;
-            if (def != null) { def.gameObject.SetActive(empty || isDefault); if (isDefault && def.TryGetComponent<Text>(out var dt)) dt.text = RecoveredLocalization.Text("bf_initial_role", dt.text); }
+            bool isDefault = !empty && defaultRole != null && rid == defaultRole.rid;
+            // TeamIconButton: BfNameText = bf_initial_role para el BF por defecto (si no, el titulo); DefaultText ("No BF") solo con modelo nulo.
+            var nameT = cell.Find("BfNameText"); if (nameT != null) { nameT.gameObject.SetActive(!empty); if (!empty && nameT.TryGetComponent<Text>(out var nt)) nt.text = isDefault ? RecoveredLocalization.Text("bf_initial_role", nt.text) : (role.title ?? role.rid); }
+            var def = cell.Find("DefaultText"); if (def != null) def.gameObject.SetActive(empty);
             var cover = cell.Find("BFCover"); var icon = cell.Find("BFCover/BFIcon"); var ri = cell.Find("BFCover/RarityIcon");
             if (empty) { if (icon != null) icon.gameObject.SetActive(false); if (ri != null) ri.gameObject.SetActive(false); }
             else
@@ -203,6 +222,29 @@ namespace BBPC.UnityRuntime
                 if (!animated && role != null && role.icon != null)
                 { var binding = coverPreview.GetComponent<RecoveredCoverBinding>() ?? coverPreview.gameObject.AddComponent<RecoveredCoverBinding>(); binding.Bind(covers, role.icon, coverPreview, null, true, true); }
             }
+        }
+
+        // QueueDescriptionDialog (prefab del bundle lightdialog12 -> UiPackWorker): Start pone descriptionText = battle_team_explain_a + " " + battle_team_explain_b; titulo = battle_team_explain.
+        // Las tres BFCover traen el BFIcon (RawImage) sin textura en el prefab: se rellenan con el icono del BF por defecto (como en la captura original).
+        private void OpenHelp()
+        {
+            if (help != null || tree == null) return;
+            try
+            {
+                var hp = RecoveredUiPacks.Load(new RemoteSongFile { md5 = "bc8121867d8c438e9e68f6a2b4922cce" });
+                var scene = hp != null ? Array.Find(hp.scenes, s => s.name == "QueueDescriptionDialog") : null;
+                if (scene == null) { Debug.LogWarning("[BBPC.TeamEdit] QueueDescriptionDialog: " + RecoveredUiPacks.LastError); return; }
+                var t = RecoveredUiBuilder.Build(hp, scene, tree.Root.transform, frontend.PortraitCamera); help = t.Root; help.transform.SetAsLastSibling();
+                var cv = help.AddComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 40; help.AddComponent<GraphicRaycaster>();
+                var rt = (RectTransform)help.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one; rt.localPosition = new Vector3(rt.localPosition.x, rt.localPosition.y, 0);
+                var title = t.Find("TitleText"); if (title != null && title.TryGetComponent<Text>(out var tt)) tt.text = RecoveredLocalization.Text("battle_team_explain", tt.text);
+                var desc = t.Find("DescriptionText"); if (desc != null && desc.TryGetComponent<Text>(out var dt)) dt.text = RecoveredLocalization.Text("battle_team_explain_a", "") + " " + RecoveredLocalization.Text("battle_team_explain_b", "");
+                foreach (var pair in t.Objects) if (pair.Value.name == "BFIcon" && pair.Value.TryGetComponent<RawImage>(out var raw) && defaultRole != null && defaultRole.icon != null)
+                { var binding = raw.GetComponent<RecoveredCoverBinding>() ?? raw.gameObject.AddComponent<RecoveredCoverBinding>(); binding.Bind(covers, defaultRole.icon, raw, null, false, true); }
+                var close = t.Find("CloseButton");
+                if (close != null && close.TryGetComponent<Button>(out var cb)) { cb.interactable = true; cb.transition = Selectable.Transition.None; cb.onClick.RemoveAllListeners(); cb.onClick.AddListener(() => { Destroy(help); help = null; }); }
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.TeamEdit] ayuda: " + e.Message); if (help != null) Destroy(help); help = null; }
         }
 
         private bool Changed() { for (int i = 0; i < 3; i++) if (slots[i] != original[i]) return true; return false; }

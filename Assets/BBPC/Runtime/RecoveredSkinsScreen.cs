@@ -18,7 +18,7 @@ namespace BBPC.UnityRuntime
         private RecoveredUiTree page;
         private Transform container, selectButton, previewHost, sortButton, pinButton, hideButton;
         // OwnRolesHelper.RarityOrder (Ghidra): 0 default, 1 by rarity, 2 by time, 3 all (hidden included); the button cycles (mode + 1) % 4.
-        private int sortMode; private static readonly string[] SortKeys = { "order_by_default", "order_by_rarity", "order_by_time", "order_by_all" };
+        private static int sortMode; /* OwnRolesHelper.RarityOrder: estatico, compartido con Edit Team */ public static int RarityOrder { get { return sortMode; } set { sortMode = value; } } public static string RarityOrderText() { return RecoveredLocalization.Text(SortKeys[sortMode], SortFallback[sortMode]); } private static readonly string[] SortKeys = { "order_by_default", "order_by_rarity", "order_by_time", "order_by_all" };
         private static readonly string[] SortFallback = { "Default", "By Rarity", "By Time", "All" };
         private RawImage preview;
         private RecoveredSkinPreview skinPreview;
@@ -146,7 +146,7 @@ namespace BBPC.UnityRuntime
         // (ex_level + 100 for EX, else rarity_v2 < 100 as is, else 30; no rarity_v2 = lowest), mode 2 = descending restriction.unlock_ts, 0 and 3 keep the saved order.
         // Then pinned roles (state 1) come first - ordered by arrange_state.ts ascending (missing = -1) only in modes 0 and 3 - followed by the rest.
         // The default role is always inserted at index 0.
-        private static int RarityKey(RecoveredServerRole r)
+        public static int RarityKey(RecoveredServerRole r)
         {
             if (r.ex_level.HasValue) return r.ex_level.Value + 100;
             if (!r.rarity_v2.HasValue) return -1;

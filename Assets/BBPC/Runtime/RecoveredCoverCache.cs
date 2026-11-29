@@ -150,6 +150,15 @@ namespace BBPC.UnityRuntime
             target.type=Image.Type.Simple;target.sprite=ownedSprite;target.enabled=true;
             return true;
         }
+        // Como BindLocalSprite, pero si no esta en disco/memoria lo descarga (cache de portadas) y lo aplica al llegar.
+        public bool BindSprite(RecoveredCoverCache source,SongImage cover,Image target)
+        {
+            if(BindLocalSprite(source,cover,target))return true;
+            string url=RecoveredCoverCache.PublicUrl(cover);if(url==null||target==null||!source.AllowRemote||!Application.isPlaying)return false;
+            int version=generation;string boundKey=key;
+            source.StartCoroutine(source.Fetch(url,tex=>{if(version==generation&&this!=null&&isActiveAndEnabled){owns=true;ownedSprite=Sprite.Create(tex,new Rect(0,0,tex.width,tex.height),new Vector2(.5f,.5f));target.type=Image.Type.Simple;target.sprite=ownedSprite;target.enabled=true;}else source.Release(boundKey);},()=>version!=generation||this==null));
+            return false;
+        }
         public bool BindLocalTexture(RecoveredCoverCache source,SongImage cover,RawImage target,Vector2 bounds,Texture placeholder=null,Vector2 placeholderSize=default)
         {
             if(bounds.x<=0||bounds.y<=0)throw new ArgumentOutOfRangeException("bounds");

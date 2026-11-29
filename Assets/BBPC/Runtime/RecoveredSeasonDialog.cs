@@ -176,7 +176,7 @@ namespace BBPC.UnityRuntime
                 // RefreshMasterUI: celdas y "+" off; el primer reward de tipo 3 (name box) se dibuja en RankNameBorder (sprite fore_box, enabled).
                 foreach (var c in cells) c.gameObject.SetActive(false); On(bar, "MoreText", false);
                 if (count > 0 && m.rewards[0].type == 3 && m.rewards[0].name_box != null && border != null && border.TryGetComponent<Image>(out var bimg))
-                { bimg.enabled = true; var b = border.gameObject.GetComponent<RecoveredCoverBinding>() ?? border.gameObject.AddComponent<RecoveredCoverBinding>(); b.BindLocalSprite(covers, m.rewards[0].name_box.fore_box, bimg); }
+                { bimg.enabled = true; var b = border.gameObject.GetComponent<RecoveredCoverBinding>() ?? border.gameObject.AddComponent<RecoveredCoverBinding>(); b.BindSprite(covers, m.rewards[0].name_box.fore_box, bimg); }
                 if (rank == 800) On(bar, "RankNameBorder/GetImageObj", false); // Beat God: getObject off (MoreButton/Leaderboard: IntroDialog no portado)
             }
         }
@@ -207,7 +207,7 @@ namespace BBPC.UnityRuntime
             {
                 var nb = cell.Find("NameBoxComponent"); if (nb == null) return; nb.gameObject.SetActive(true);
                 foreach (var p in new[] { "NameParent", "rankingText", "FriendOrEmoji", "GuildParent" }) On(nb, p, false);
-                if (nb.TryGetComponent<Image>(out var nbi)) { var b = nb.gameObject.GetComponent<RecoveredCoverBinding>() ?? nb.gameObject.AddComponent<RecoveredCoverBinding>(); b.BindLocalSprite(covers, rw.name_box.fore_box, nbi); }
+                if (nb.TryGetComponent<Image>(out var nbi)) { var b = nb.gameObject.GetComponent<RecoveredCoverBinding>() ?? nb.gameObject.AddComponent<RecoveredCoverBinding>(); b.BindSprite(covers, rw.name_box.fore_box, nbi); }
             }
             else Debug.LogWarning("[BBPC.SeasonDialog] recompensa tipo " + rw.type + " no portada");
         }

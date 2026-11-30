@@ -16,7 +16,7 @@ namespace BBPC.UnityRuntime
         private const string PackMd5 = "50d67efdf2dd1ab9584c0cdd93504b65", TipMd5 = "a7860e0bdf141021f992a086d57061c1";
         private RecoveredFrontend frontend; private RecoveredUiTree tree, tip; private RecoveredUiData pack; private RecoveredVsPassModel pass;
         private RecoveredUiData cellsData; private RectTransform content, viewport; private readonly List<GameObject> rows = new List<GameObject>();
-        private GameObject popup, alert; private bool busy; private int version = -1; private float nextTick; private Font font; private int unlockedRows;
+        private List<Row> rowData = new List<Row>(); private int lastKeyEnd = -2; private GameObject popup, alert; private bool busy; private int version = -1; private float nextTick; private Font font; private int unlockedRows;
         private struct Row { public int level; public bool hide, end, unlocked; public RecoveredVsPassTask free, prem; }
         public bool IsOpen => tree != null;
 
@@ -69,6 +69,7 @@ namespace BBPC.UnityRuntime
         {
             if (tree == null) return;
             if (Input.GetKeyDown(KeyCode.Escape)) { if (alert != null) Destroy(alert); else if (popup != null) ClosePopup(); else if (tip != null) CloseTip(); else CloseDialog(); }
+            if (rowData.Count > 0) { float hh = rows.Count > 0 ? ((RectTransform)rows[0].transform).sizeDelta.y : 459f; int end = Mathf.Min(rowData.Count - 1, Mathf.FloorToInt((content.anchoredPosition.y + viewport.rect.height) / hh)); if (end != lastKeyEnd) BindKeyReward(end); }
             if (Time.unscaledTime < nextTick) return; nextTick = Time.unscaledTime + 1f;
             var se = frontend.Services.Season; var p = RecoveredVsPassState.Get(se); if (p == null) return; pass = p;
             if (version != RecoveredVsPassState.Version) { version = RecoveredVsPassState.Version; Refresh(false); }
@@ -97,7 +98,7 @@ namespace BBPC.UnityRuntime
             SetLevelNumber(level);
             BuildRows();
             BindBuyBar();
-            BindKeyReward();
+            BindKeyReward(lastKeyEnd < -1 ? 0 : lastKeyEnd);
             if (scrollToCurrent) ScrollToCurrent();
         }
 
@@ -138,7 +139,7 @@ namespace BBPC.UnityRuntime
             tpl.gameObject.SetActive(false);
             foreach (var g in rows) if (g != null) Destroy(g);
             rows.Clear();
-            var data = Rows(); float h = ((RectTransform)tpl).sizeDelta.y; if (h <= 1) h = 459f;
+            var data = Rows(); rowData = data; lastKeyEnd = -2; float h = ((RectTransform)tpl).sizeDelta.y; if (h <= 1) h = 459f;
             unlockedRows = 0;
             for (int i = 0; i < data.Count; i++)
             {
@@ -206,16 +207,17 @@ namespace BBPC.UnityRuntime
             if (buy != null) { buy.interactable = true; buy.transition = Selectable.Transition.None; buy.onClick.RemoveAllListeners(); buy.onClick.AddListener(OnBuy); }
         }
 
-        // GetNextKeyReward: primer reward de rol no recibido de las filas aun no alcanzadas (el original lo recalcula con el scroll).
-        private void BindKeyReward()
+        // GetNextKeyReward(endCellIndex) (0x273..): primer reward de rol (isKeyReward: premium si CanReceive, si no el free) en una fila posterior a la ultima visible.
+        private void BindKeyReward(int endIdx)
         {
+            lastKeyEnd = endIdx;
             var kr = Path("Rewards/BattlePassKeyRewrad"); if (kr == null) return;
-            RecoveredTaskReward found = null; int cur = RecoveredVsPassState.CurrentLevel(pass);
-            foreach (var r in Rows())
+            RecoveredTaskReward found = null; bool can = pass.CanReceivePremium;
+            for (int i = Math.Max(0, endIdx + 1); i < rowData.Count && found == null; i++)
             {
-                if (r.level < cur) continue;
-                if (r.free != null && r.free.reward != null && r.free.reward.type == 2 && r.free.status != 2) { found = r.free.reward; break; }
-                if (r.prem != null && r.prem.reward != null && r.prem.reward.type == 2 && r.prem.status != 2) { found = r.prem.reward; break; }
+                var r = rowData[i];
+                if (can && r.prem != null && r.prem.reward != null && r.prem.reward.type == 2) found = r.prem.reward;
+                else if (r.free != null && r.free.reward != null && r.free.reward.type == 2) found = r.free.reward;
             }
             kr.gameObject.SetActive(found != null && found.role != null); if (found == null || found.role == null) return;
             var nm = kr.Find("KeyRewardName"); if (nm != null && nm.TryGetComponent<Text>(out var tx)) tx.text = found.role.title ?? "";
@@ -238,7 +240,8 @@ namespace BBPC.UnityRuntime
         {
             Canvas.ForceUpdateCanvases();
             float h = rows.Count > 0 ? ((RectTransform)rows[0].transform).sizeDelta.y : 459f;
-            float y = Mathf.Max(0, (unlockedRows - 1) * h), max = Mathf.Max(0, content.rect.height - viewport.rect.height);
+            int first = 0, curLevel = RecoveredVsPassState.CurrentLevel(pass); for (int i = 0; i < rowData.Count; i++) if (rowData[i].level == curLevel) { first = i; break; }
+            float y = first * h, max = Mathf.Max(0, content.rect.height - viewport.rect.height);
             content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Min(y, max));
         }
 
@@ -258,7 +261,7 @@ namespace BBPC.UnityRuntime
             if (wheel != null) wheel.Dispose();
             RecoveredTaskRewardResultData result = null;
             if (resp != null) { try { result = RecoveredReadContracts.ReadTaskRewardResult(resp); } catch (Exception e) { Debug.LogWarning("[BBPC.VsPass] respuesta reward: " + e.Message); } }
-            if (result == null || result.rewards == null || result.rewards.Length == 0) { busy = false; if (tree != null) Alert(RecoveredLocalization.Text("network_error", "Network error, please try again."), null, false); yield break; }
+            if (result == null || result.rewards == null || result.rewards.Length == 0) { busy = false; if (tree != null) Alert(RecoveredLocalization.Text("vs_internet_error", "An Internet error occured"), null, false); yield break; }
             task.status = 2; RecoveredVsPassState.Touch(); // VSPassManager: model.Status = Received + SendUpdateEvent
             if (tree != null) { version = RecoveredVsPassState.Version; float y = content.anchoredPosition.y; Refresh(false); content.anchoredPosition = new Vector2(content.anchoredPosition.x, y); ShowReward(result.rewards, 0); }
             busy = false;
@@ -287,7 +290,7 @@ namespace BBPC.UnityRuntime
             if (wheel != null) wheel.Dispose();
             RecoveredVsPassExchanged res = null;
             if (resp != null) { try { res = RecoveredReadContracts.Data<RecoveredVsPassExchanged>(resp); } catch (Exception e) { Debug.LogWarning("[BBPC.VsPass] respuesta exchange: " + e.Message); } }
-            if (res == null) { busy = false; if (tree != null) Alert(RecoveredLocalization.Text("network_error", "Network error, please try again."), null, false); yield break; }
+            if (res == null) { busy = false; if (tree != null) Alert(RecoveredLocalization.Text("vs_internet_error", "An Internet error occured"), null, false); yield break; }
             RecoveredVsPassState.ApplyExchange(pass, res.exp); // exp total + tareas del nivel actual a Complete
             if (tree != null) { version = RecoveredVsPassState.Version; Refresh(false); }
             busy = false;
@@ -387,7 +390,7 @@ namespace BBPC.UnityRuntime
                         // KeepStarPresenter / StarBoosterPresenter (mismo patron que BFTicket): titulo + cantidad.
                         var st = mask.Find(reward.type == 4 ? "KeepStar" : "StarBooster"); st.gameObject.SetActive(true);
                         var title = st.Find("TitleText"); if (title != null) { title.gameObject.SetActive(true); title.GetComponent<Text>().text = RecoveredLocalization.Text(reward.type == 4 ? "star_keeper" : "star_booster", reward.type == 4 ? "Starkeeper" : "Star Booster"); }
-                        var show = st.Find("ShowText"); if (show != null) show.GetComponent<Text>().text = "";
+                        var show = st.Find("ShowText"); if (show != null) { show.gameObject.SetActive(true); show.GetComponent<Text>().text = RecoveredLocalization.Text(reward.type == 4 ? "star_keeper_explain" : "star_booster_explain", ""); }
                         var count = st.Find("CountText"); if (count != null) count.GetComponent<Text>().text = "x" + reward.quantity;
                         label.text = ""; break;
                     }

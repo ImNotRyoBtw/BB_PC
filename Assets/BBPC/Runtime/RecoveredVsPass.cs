@@ -17,6 +17,17 @@ namespace BBPC.UnityRuntime
     // VSPassManager (Singleton): estado local mutable. Se re-parsea cuando /season trae un JSON nuevo; Version sube con cada cambio para que Bar/Dialog se repinten.
     public static class RecoveredVsPassState
     {
+        // RewardHelper.DealReward: case 4 = RankHelper.ShieldCount += qty, case 8 = VSStarBoosterModel.count += qty. Suma local sobre la season en memoria (el original no refetchea /season).
+        public static void DealRewards(RecoveredSeasonData se, IEnumerable<RecoveredTaskReward> rewards)
+        {
+            if (se == null || rewards == null) return;
+            foreach (var rw in rewards)
+            {
+                if (rw == null) continue;
+                if (rw.type == 4) se.star_shield += rw.quantity; else if (rw.type == 8) se.star_boost_count += rw.quantity; else continue;
+                Debug.Log("[BBPC.VsPass] DealReward type=" + rw.type + " +" + rw.quantity + " -> shield=" + se.star_shield + " booster=" + se.star_boost_count);
+            }
+        }
         private static string lastRaw; private static RecoveredVsPassModel current;
         public static int Version { get; private set; }
         public static void Touch() { Version++; }

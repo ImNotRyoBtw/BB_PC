@@ -213,7 +213,7 @@ namespace BBPC.UnityRuntime
             if (cell.TryGetComponent<Button>(out var button))
             {
                 button.interactable = true; button.transition = Selectable.Transition.None; button.onClick.RemoveAllListeners();
-                string value = rid; button.onClick.AddListener(() => { previewRid = value; Populate(); }); // SelectRole: solo preview (RefreshAnimationList + ShowRoleObject)
+                string value = rid; button.onClick.AddListener(() => { if (previewRid == value) return; /* SelectRole 0x28AC89C: mismo rol -> return */ previewRid = value; Populate(); }); // SelectRole: solo preview (RefreshAnimationList + ShowRoleObject)
             }
         }
 

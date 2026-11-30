@@ -170,7 +170,7 @@ namespace BBPC.UnityRuntime
             bool can = pass.CanReceivePremium; int type = task.reward.type;
             if (type == 3) Debug.Log("[BBPC.VsPass] cell nameframe receive_id=" + task.receive_id + " box=" + (task.reward.name_box == null ? "null" : task.reward.name_box.box_id + " fore=" + (task.reward.name_box.fore_box == null ? "null" : "ok")));
             if (type == 4 || type == 8) BindStar(container, item, task.reward, vipRow, can);
-            else RecoveredBattlePassCells.BindContainer(cellsData, container, item, vipRow, can);
+            else { if (type == 3) { var nbImg = container.Find("NameBox/RateBg/Image"); if (nbImg != null) nbImg.gameObject.SetActive(true); } /* RawImage inactivo en el prefab: sin esto isActiveAndEnabled=false descarta la descarga */ RecoveredBattlePassCells.BindContainer(cellsData, container, item, vipRow, can); }
             bool claimable = task.status == 1 && (!vipRow || can);
             foreach (var b in container.GetComponentsInChildren<Button>(true))
             {
@@ -241,7 +241,7 @@ namespace BBPC.UnityRuntime
         {
             Canvas.ForceUpdateCanvases();
             float h = rows.Count > 0 ? ((RectTransform)rows[0].transform).sizeDelta.y : 459f;
-            int first = 0, curLevel = RecoveredVsPassState.CurrentLevel(pass); for (int i = 0; i < rowData.Count; i++) if (rowData[i].level == curLevel) { first = i; break; }
+            int first = 0, curLevel = RecoveredVsPassState.CurrentLevel(pass); int dbgLevel; if (int.TryParse(Environment.GetEnvironmentVariable("BBPC_VSPASS_SCROLL_LEVEL"), out dbgLevel)) curLevel = dbgLevel; /* solo pruebas */ for (int i = 0; i < rowData.Count; i++) if (rowData[i].level == curLevel) { first = i; break; }
             float y = first * h, max = Mathf.Max(0, content.rect.height - viewport.rect.height);
             content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Min(y, max));
         }
@@ -263,8 +263,7 @@ namespace BBPC.UnityRuntime
             RecoveredTaskRewardResultData result = null;
             if (resp != null) { try { result = RecoveredReadContracts.ReadTaskRewardResult(resp); } catch (Exception e) { Debug.LogWarning("[BBPC.VsPass] respuesta reward: " + e.Message); } }
             if (result == null || result.rewards == null || result.rewards.Length == 0) { busy = false; if (tree != null) Alert(RecoveredLocalization.Text("vs_internet_error", "An Internet error occured"), null, false); yield break; }
-            // RewardHelper.DealReward: case 4 = RankHelper.ShieldCount += qty, case 8 = VSStarBoosterModel.count += qty (suma local, sin refetch de /season).
-            foreach (var rw in result.rewards) { if (rw == null) continue; if (rw.type == 4) se.star_shield += rw.quantity; else if (rw.type == 8) se.star_boost_count += rw.quantity; if (rw.type == 4 || rw.type == 8) Debug.Log("[BBPC.VsPass] DealReward type=" + rw.type + " +" + rw.quantity + " -> shield=" + se.star_shield + " booster=" + se.star_boost_count); }
+            RecoveredVsPassState.DealRewards(frontend.Services.Season, result.rewards); // RewardHelper.DealReward casos 4/8 (suma local)
             task.status = 2; RecoveredVsPassState.Touch(); // VSPassManager: model.Status = Received + SendUpdateEvent
             if (tree != null) { version = RecoveredVsPassState.Version; float y = content.anchoredPosition.y; Refresh(false); content.anchoredPosition = new Vector2(content.anchoredPosition.x, y); ShowReward(result.rewards, 0); }
             busy = false;

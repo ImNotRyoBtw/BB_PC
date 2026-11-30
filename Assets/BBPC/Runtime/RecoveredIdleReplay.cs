@@ -18,8 +18,8 @@ namespace BBPC.UnityRuntime
         private void LateUpdate()
         {
             var cur = transform.localScale;
-            if ((cur - baseScale).sqrMagnitude > 1e-8f) { if (fitted == null || (cur - fitted.Value).sqrMagnitude > 1e-8f) fitted = cur; }
-            else if (fitted != null) transform.localScale = fitted.Value;
+            if ((cur - baseScale).sqrMagnitude > 1e-8f) { if (fitted == null || (cur - fitted.Value).sqrMagnitude > 1e-8f) { fitted = cur; Debug.Log("[BBPC.IdleReplay] escala ajustada " + name + " base=" + baseScale + " fit=" + cur + " animatorEnRaiz=" + (GetComponent<RecoveredSpriteAnimator>() != null)); } }
+            else if (fitted != null) { transform.localScale = fitted.Value; Debug.Log("[BBPC.IdleReplay] escala reimpuesta " + name + " " + fitted.Value); }
         }
         private void Update()
         {

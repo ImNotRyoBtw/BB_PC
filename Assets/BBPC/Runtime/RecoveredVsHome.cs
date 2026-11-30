@@ -55,6 +55,7 @@ namespace BBPC.UnityRuntime
 
         private void OnDestroy() { if (wheel != null) wheel.Dispose(); }
 
+        private bool simDone;
         private void Update()
         {
             if (!open || Time.unscaledTime < nextTick) return;
@@ -62,6 +63,7 @@ namespace BBPC.UnityRuntime
             var s = frontend.Services; if (s == null) return;
             if (s.Season != null && rankBar != null)
             {
+                var sim = Environment.GetEnvironmentVariable("BBPC_SIM_DEAL"); if (!string.IsNullOrEmpty(sim) && !simDone) { simDone = true; var pp = sim.Split(':'); int st, q; if (pp.Length == 2 && int.TryParse(pp[0], out st) && int.TryParse(pp[1], out q)) RecoveredVsPassState.DealRewards(s.Season, new[] { new RecoveredTaskReward { type = st, quantity = q } }); } // solo pruebas: simula la respuesta de /battle/reward sin POST
                 var se = s.Season; string sig = se.season_id + ":" + se.private_room + ":" + se.has_rank_info + ":" + se.player_rank + ":" + se.rank_level + ":" + se.rank_star + ":" + se.rank_bonus + ":" + se.rank_stars.Count + ":" + se.star_boost_count + ":" + se.star_shield;
                 if (sig != rankSig) { rankSig = sig; ApplyRank(se); ApplyBottomButtons(se); StartClaim(se); }
             }

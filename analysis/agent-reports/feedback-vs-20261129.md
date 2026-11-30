@@ -33,3 +33,42 @@ Encima de la barra hay un botón "1 | Claim Reward" con punto rojo (recompensas 
 ## Deuda técnica
 - Pack Edit Team 8cc8a349…: tiene 5 sprites inyectados a mano (bfd, xuanzhongdi, bukexuandi, biqoqian1-xz, biaoqian2-xz) que salen de refs de MonoBehaviour. UiPackWorker no exporta refs de sprites de MonoBehaviour, así que reconvertir el pack (p. ej. con un nuevo marcador pad.vN) los perdería. Pendiente: que el worker las exporte.
 - jiasuanniuhui.png está en Resources/Recovered606/Sprites, ignorado por git.
+
+## Feedback 30-nov (cuenta real)
+Edit Team/Skins:
+- CRÍTICO: elegir No BF asignó A BF → 3 A BF en el lobby.
+- temp bf: idle sin loop.
+- Al cambiar de skin queda 1 frame de la anterior.
+- PNG estático encima de A BF en idle.
+- Iconos de Skins no cargan (rects cyan).
+- Icono de celda pequeño.
+- Fuente del botón de orden y de "En uso" = la fuente del botón jugar.
+- Toast de hide: "THE CHARACTERS ARE HIDDEN; SWITCH TO 'ALL' SORTING TO VIEW THEM".
+- Pin no adelanta a la Default (¿correcto?).
+
+VS Pass (heredado del pase freeplay):
+- Comprar niveles.
+- Oscurecer niveles no completados.
+- VIP: reclamar sin VIP no hace nada.
+- Skins: role unlock con reason pass.
+- GetRewardDialog con brillo y 2º botón.
+- "Ends in N Day(s)".
+- Botón "Obtén recompensas" con corona → diálogo VIP.
+- Rect +500 diamantes con candado.
+- Barra de nivel real.
+- Número de nivel real.
+- Accesorio gigante, sin distinguir de skin.
+- Skin S con rect blanco.
+- Reclamar star keepers y star boosters.
+
+Lobby season:
+- VSPassBar: nivel real (41), 3/5, Ends in, Claim Reward con punto.
+- Número de protectores de estrella.
+
+SeasonDialog:
+- "Micrófono de / Diamante - IV": el wrap difiere.
+- Faltan partículas (MCP).
+- Icono de Beat God = cuadro blanco "500".
+
+Assets:
+- Hay más bundles en assets/aa/Android (vs pass, vip tip, ticket, summon, guild, private message, boss assault, gamepad…).

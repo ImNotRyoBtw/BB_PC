@@ -32,3 +32,8 @@
 - Entrega el informe (SubagentHandback) antes del turno 100, con un commit WIP previo.
 - Copia la build: `cp -rf "$TEMP/bbpc_mcp/build/." C:/Users/elpri/Downloads/BB_PC/Builds/claude-latest/`
 - Informe de ≤25 líneas, punto por punto: qué cambió, qué se vio en la captura y qué difiere aún.
+
+## Herramientas extra de RE
+- El Ghidra legible ya trae los literales inline: grep de la clave o ruta (p. ej. "use_diamonds_levelup") sobre `1_GHIDRA_legible_Assembly-CSharp` lleva a quien la usa.
+- `C:\Users\elpri\Downloads\BB_PC\analysis\m0\dumps\6.0.6\stringliteral.json` (1,5 MB, 17 555 literales con dirección): lista completa de claves i18n, rutas de API y claves Addressable. Grep de un patrón (p. ej. `"/beatmusic/`), nunca leerlo entero.
+- `script.json` (108 MB, en la misma carpeta) mapea VA → método/firma. Úsalo para resolver direcciones sueltas (FUN_xxx, trazas de Frida) con grep de la dirección. NUNCA lo leas entero.

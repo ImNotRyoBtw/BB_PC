@@ -15,7 +15,7 @@ AUTORIZACIÓN DEL USUARIO: arreglar el CONVERSOR de roles "definitivamente", aun
 
 ## Canción gratis
 8. El diálogo se queda vacío unos frames: el original carga stage/free en el arranque (confirmar) y lo cachea.
-9. SE al pulsar Obtener&Jugar y la X (ahora solo suena al entrar).
+9. SE: en el original suenan 'Ahora no' y la X, y Obtener&Jugar con OTRO sonido (probablemente el mismo de pulsar Jugar en freeplay; comprobar si el port ya lo tiene).
 
 ## Tienda
 10. Legacy: una skin S muestra los iconos S y R pegados.

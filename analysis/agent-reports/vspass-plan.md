@@ -52,4 +52,4 @@ Fuentes: Ghidra `TODO_ordenado/TODO/1_GHIDRA_legible_Assembly-CSharp/_global/` (
 10. Probar con el driver y capturas; informar sin declarar PASS.
 
 ## Bundles aa/Android (extraídos 30-nov)
-Todos los bundles Addressables del APK (75, 51 MB) están en C:\Userslpri\Downloads\BB_PCnalysisa_android\. Incluyen vspassdialog, vspassticketdialog, vspassviptipdialog, summondialog, guilddialog, privatemessage, bossassaultdialog, lightdialog*/heavydialog*, toastmessage, catalog.json y las tablas de localización (spanish(es) incluida). Para ver los prefabs usa typetree_api y UiPackWorker (con BBPC_UI_DEPS).
+Todos los bundles Addressables del APK (75, 51 MB) están en C:/Users/elpri/Downloads/BB_PC/analysis/aa_android/. Incluyen vspassdialog, vspassticketdialog, vspassviptipdialog, summondialog, guilddialog, privatemessage, bossassaultdialog, lightdialog*/heavydialog*, toastmessage, catalog.json y las tablas de localización (spanish(es) incluida). Para ver los prefabs usa typetree_api y UiPackWorker (con BBPC_UI_DEPS).

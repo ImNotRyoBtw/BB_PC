@@ -56,4 +56,4 @@ Fecha: 2026-11-30. Solo lectura.
 8. Localizar bundles de dialogs en aa/Android (unzip -l del xapk sin filtrar) y listar nombres.
 
 ## Bundles aa/Android (extraídos 30-nov)
-Todos los bundles Addressables del APK (75, 51 MB) están en C:\Userslpri\Downloads\BB_PCnalysisa_android\. Incluyen vspassdialog, vspassticketdialog, vspassviptipdialog, summondialog, guilddialog, privatemessage, bossassaultdialog, lightdialog*/heavydialog*, toastmessage, catalog.json y las tablas de localización (spanish(es) incluida). Para ver los prefabs usa typetree_api y UiPackWorker (con BBPC_UI_DEPS).
+Todos los bundles Addressables del APK (75, 51 MB) están en C:/Users/elpri/Downloads/BB_PC/analysis/aa_android/. Incluyen vspassdialog, vspassticketdialog, vspassviptipdialog, summondialog, guilddialog, privatemessage, bossassaultdialog, lightdialog*/heavydialog*, toastmessage, catalog.json y las tablas de localización (spanish(es) incluida). Para ver los prefabs usa typetree_api y UiPackWorker (con BBPC_UI_DEPS).

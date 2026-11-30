@@ -62,13 +62,17 @@ namespace BBPC.UnityRuntime
             statusLabel = labelGo.GetComponent<Text>(); statusLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             statusLabel.fontSize = 24; statusLabel.alignment = TextAnchor.LowerCenter; statusLabel.color = Color.yellow; statusLabel.raycastTarget = false; statusLabel.text = "";
             labelGo.transform.SetAsLastSibling();
+            prefetch = true;
             try { legacyDialog = frontend.gameObject.AddComponent<RecoveredLegacyDialog>(); legacyDialog.Initialize(frontend, page.Root.transform); legacyDialog.Sliders = sliderData; legacyDialog.Covers = covers; }
             catch (Exception e) { Debug.LogException(e); if (legacyDialog != null) Destroy(legacyDialog); legacyDialog = null; }
             try { explainDialog = frontend.gameObject.AddComponent<RecoveredExplainDialog>(); explainDialog.Initialize(frontend, page.Root.transform, covers, cells); }
             catch (Exception e) { Debug.LogException(e); explainDialog = null; }
             try { themedDialog = frontend.gameObject.AddComponent<RecoveredThemedDialog>(); themedDialog.Initialize(frontend, page.Root.transform, legacyDialog != null ? legacyDialog.Rewards : null, covers, cells); themedDialog.Explain = explainDialog; themedDialog.Sliders = sliderData; }
             catch (Exception e) { Debug.LogException(e); themedDialog = null; }
+            // ShopManager original: carga al inicio; la pagina se construye una vez y se reutiliza (no se destruye al cambiar de pestana).
+            if (!busy && !loadedOnce) StartCoroutine(Load());
         }
+        private bool prefetch;
 
         private void Say(string message)
         {
@@ -218,6 +222,7 @@ namespace BBPC.UnityRuntime
         // ---- layout ------------------------------------------------------------------------------------------------
         private void Populate()
         {
+            var sr = content.GetComponentInParent<ScrollRect>(); float keepY = content.anchoredPosition.y; bool keep = loadedPopulated && sr != null;
             Clear();
             if (store == null) return;
             // Bind into the authored slots of the original Content (GiftBagBanner, RafflePanel, BFStorePreviewPanel, ...).
@@ -233,13 +238,15 @@ namespace BBPC.UnityRuntime
             RefreshWealthTexts();
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
             if (bfDialog != null) FillBfDialog();
-            StartCoroutine(RelayoutNextFrames());
+            loadedPopulated = true;
+            StartCoroutine(RelayoutNextFrames(keep ? keepY : (float?)null));
         }
+        private bool loadedPopulated;
 
         // Fonts, sprites and fitters settle a frame later; rebuilding again avoids the stacked/overlapping first paint.
-        private IEnumerator RelayoutNextFrames()
+        private IEnumerator RelayoutNextFrames(float? restoreY = null)
         {
-            for (int i = 0; i < 3; i++) { yield return null; if (content == null) yield break; Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate(content); }
+            for (int i = 0; i < 3; i++) { yield return null; if (content == null) yield break; Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate(content); if (restoreY.HasValue) content.anchoredPosition = new Vector2(content.anchoredPosition.x, restoreY.Value); }
         }
 
         // Content's VerticalLayoutGroup reads LayoutElement; slots authored with a fixed sizeDelta but no LayoutElement collapse to 0

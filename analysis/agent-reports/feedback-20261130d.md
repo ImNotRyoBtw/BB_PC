@@ -26,3 +26,10 @@ AUTORIZACIÓN DEL USUARIO: arreglar el CONVERSOR de roles "definitivamente", aun
 
 ## Leaderboard (auditar)
 15. Durante la carga, el original no muestra celdas, ni barras de desafío y región, y el globo va sin texto. El port sí enseña las barras. El original pone el nombre del país ("México"), no "región".
+
+## Estado shop5 (puntos 10-14)
+- 10: premium legacy tenia 2 RarityIcon por slot (uno inactivo bajo BFCoverBack, otro activo authored con "R"); ahora se aplica RecoveredRarity estricto a ambos conservando su activo (RecoveredShopScreen.BindLegacyPanel). Sin verificar en captura.
+- 11: ProbabilitiesModel trae title+cover propios (verificado en shop_goods: "Rare BF", "GF", "Accessories", "BF Revivir"); la fila usa title+cover (sin rareza) y el type 5 usa decor.icon/title en BFCover (el original usa DecorCover con sprite de ubicacion: no portado). Contratos: RecoveredProbability.title/cover y RecoveredRewardModel.decor. Sin verificar en captura (no se llego a abrir el "?"). Saltos de linea del texto: no tocado.
+- 12: la pagina Shop tiene su propio CountText (prefab "-") que la barra no refrescaba; RefreshWealthTexts lo rellena (SetOpen y Populate). En captura la barra muestra 4 tickets.
+- 13: grid BF: spacing (4,0), padding (18,18,0,0) = HLG de BFStoreRowCell (filas contiguas de 407). Fuente de diamantes NO investigada.
+- 14: cache de /shop/goods sin caducidad (antes 60 s), precarga en Initialize, Populate conserva scroll al refrescar, LoadingIndicator de pagina si existe (log "[BBPC.Shop] page LoadingIndicator=True"). La captura 1ª mostro las muestras del prefab vacias con la carga a medias (antes de la precarga). La precarga con pagina inactiva NO se ha probado (lock ocupado por otro obreo).

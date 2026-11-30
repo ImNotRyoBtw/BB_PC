@@ -93,3 +93,8 @@ No probado en el Player: el lock de build lo tuvo vsvip/shop4 ~45 min. El BB_PC.
 - C: con el dialogo nuevo, 540x960 -> 1280x720 -> 540x960 mantiene posiciones y textos (capturas en _mcp_data\shots\20261130_095315_*, 100924_*). No reproduje el fallo con el dialogo viejo (Progressive desde JSON); causa no determinada, no se toco RecoveredUiBuilder.
 - D: fotos en uploads\Free Song (2). Capturas coinciden en layout (titulo, marco, tira, boton, "Ahora no", X). Difieren: cuenta de test (cancion/dificultad distintas), dificultad en ingles "Ultimate" (original "Experto" en es: mapeo de la lista, no tocado), marco rosa por estilo Ultimate.
 - Paso driver `freesong`. Obtener&Jugar sin accion (anuncio recompensado) salvo FreeUnlockStatus. Build copiada a claude-latest.
+
+## freesong2 (obrero)
+- Obtener&Jugar bloqueada: POST /beatmusic/stage/unlocking {"reason":"daily_free","sid"} (Dictionary->POSTRequest, sin client_id; OK = HTTP200; fallo = aviso loading_fail_retry_later) -> refresca stage/free -> SelectFreeStage (flujo normal). Ruta en IsAllowedWrite. BBPC_DRYRUN_TEAM=1 lo omite con log. Probado en dryrun: entra a PlayRoom.
+- Etiqueta dificultad: clave/mapeo correctos (Experto=difficulty_expert); la cuenta tiene otra cancion (Ultimate real). StageMetaModel.Difficulty = JSON difficulty_v2 solo; el port lee difficulty_v2 igual (clamp 1..8). Sin fallback a difficulty.
+- Pendiente: estado desbloqueado (Next/cuenta atras) existe en codigo pero no se vio en captura (cuenta bloqueada).

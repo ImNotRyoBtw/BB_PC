@@ -174,6 +174,7 @@ namespace BBPC.UnityRuntime
         private void BindCover(RecoveredUiTree t, string path, SongImage image, bool authoredBox = false)
         {
             var node = P(t, path); if (node == null || !node.TryGetComponent<RawImage>(out var raw) || image == null) return;
+            node.gameObject.SetActive(true); // RawImage inactivo en el prefab: con el binding inactivo la descarga se descarta (isActiveAndEnabled)
             var binding = node.GetComponent<RecoveredCoverBinding>() ?? node.gameObject.AddComponent<RecoveredCoverBinding>();
             binding.useAuthoredBox = authoredBox;
             binding.Bind(covers, image, raw, null, false, true);
@@ -427,6 +428,9 @@ namespace BBPC.UnityRuntime
             var back = bfDialog.transform.Find("Canvas/Container/BackButton")?.GetComponent<Button>();
             if (back != null) { back.interactable = true; back.onClick.RemoveAllListeners(); back.onClick.AddListener(CloseBfDialog); }
             FillBfDialog();
+            var cv = bfDialog.GetComponentInChildren<Canvas>(true); var rt = bfDialog.transform as RectTransform;
+            Debug.Log("[BBPC.Shop] BFStoreDialog: pack=" + (bfStoreData != null) + " parent=" + bfDialog.transform.parent?.name + " activeInHierarchy=" + bfDialog.activeInHierarchy + " scale=" + bfDialog.transform.localScale
+                + " rect=" + (rt != null ? rt.rect.ToString() : "sin RectTransform") + " canvas=" + (cv == null ? "null" : cv.renderMode + "/sort=" + cv.sortingOrder + "/override=" + cv.overrideSorting + "/cam=" + (cv.worldCamera != null ? cv.worldCamera.name : "null") + "/active=" + cv.gameObject.activeInHierarchy + "/scale=" + cv.transform.localScale));
         }
 
         private void CloseBfDialog() { if (bfDialog != null) { bfDialog.SetActive(false); Destroy(bfDialog); bfDialog = null; } }
@@ -575,7 +579,7 @@ namespace BBPC.UnityRuntime
         {
             var z = zone;
             if (t.Root.TryGetComponent<Image>(out var bg)) bg.color = Hex(zone.config?.bg_color, bg.color);
-            var edge = P(t, "EdgeImage"); if (edge != null && edge.TryGetComponent<Image>(out var ei)) { edge.gameObject.SetActive(true); ei.color = Hex(zone.config?.edge_color, ei.color); }
+            var edge = P(t, "EdgeImage"); if (edge != null && edge.TryGetComponent<Image>(out var ei)) { /* original: solo set_color; el GO sigue inactivo como en el prefab */ ei.color = Hex(zone.config?.edge_color, ei.color); }
             var featured = Featured(zone);
             var title = P(t, "TitleText")?.GetComponent<Text>();
             if (title != null) { title.text = featured?.title ?? ""; title.color = Hex(zone.config?.title_color, title.color); }

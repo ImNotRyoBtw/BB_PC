@@ -133,7 +133,7 @@ namespace BBPC.UnityRuntime
             if(cache.AllowRemote&&Application.isPlaying)
             {
                 int version=generation;string boundKey=key;
-                cache.StartCoroutine(cache.Fetch(url,result=>{if(version==generation&&isActiveAndEnabled)Display(result);else source.Release(boundKey);},()=>version!=generation));
+                cache.StartCoroutine(cache.Fetch(url,result=>{if(this!=null&&version==generation&&isActiveAndEnabled)Display(result);else source.Release(boundKey);},()=>this==null||version!=generation));
             }
         }
         public bool BindLocalSprite(RecoveredCoverCache source,SongImage cover,Image target)

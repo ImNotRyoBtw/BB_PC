@@ -56,6 +56,21 @@ namespace BBPC.UnityRuntime
             b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => click());
         }
 
+        // Resultado de una tirada (LotteryPresenter._Draw): animacion de regalo; con varias premios, despues la rejilla Get10RewardDialog.
+        // Si no hay animacion posible (sin pack / solo tipos sin animacion) se muestra la rejilla directamente.
+        public static IEnumerator ShowDrawResult(RecoveredFrontend frontend, Transform parent, RecoveredCoverCache covers, RecoveredUiData cells,
+            RecoveredRewardModel[] result, RecoveredRewardsDialog grid, Action closed)
+        {
+            bool animated = false;
+            if (result != null && result.Length > 0)
+            {
+                int playable = 0; foreach (var r in result) if (r != null && (r.type == 1 || r.type == 2 && r.role != null)) playable++;
+                animated = playable > 0 && RecoveredUiPacks.Load(new RemoteSongFile { md5 = RewardMd5 }) != null;
+                if (animated) yield return PlayRewards(frontend, parent, covers, cells, result, sk => { });
+            }
+            if (grid != null && (!animated || result.Length > 1)) grid.Show(result, closed); else if (closed != null) closed();
+        }
+
         // Animacion de regalo por recompensa; Saltar (solo >1) y el fin llaman a done(skipped).
         public static IEnumerator PlayRewards(RecoveredFrontend frontend, Transform parent, RecoveredCoverCache covers, RecoveredUiData shopCells,
             RecoveredRewardModel[] rewards, Action<bool> done)

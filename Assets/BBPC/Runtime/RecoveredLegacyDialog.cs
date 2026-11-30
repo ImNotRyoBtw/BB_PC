@@ -154,10 +154,7 @@ namespace BBPC.UnityRuntime
             button.onClick.AddListener(() =>
             {
                 if (busy) return;
-                if (armed == button && Time.unscaledTime - armedAt < 4f) { Disarm(); StartCoroutine(Spin(zone, payment)); return; }
-                Disarm(); armed = button; armedAt = Time.unscaledTime; armedLabel = label; armedText = label != null ? label.text : null;
-                if (label != null) label.text = "¿Confirmar?";
-                Say("Pulsa de nuevo para confirmar: gasta " + payment.quantity + " diamantes, sin reintento automático.");
+                StartCoroutine(Spin(zone, payment)); // sin confirmacion: el original (LotteryPresenter._Draw) tira directamente
             });
         }
 
@@ -180,8 +177,8 @@ namespace BBPC.UnityRuntime
                     if (result.rewards != null) foreach (var r in result.rewards) if (r?.role != null) names.Add(r.role.title ?? r.role.rid);
                     yield return Services.RefreshWealth(WealthRefreshTrigger.Payment, v => { });
                     yield return Services.RefreshOwnRoles(v => { });
-                    int skipped = rewards.Show(result.rewards, () => changed?.Invoke());
-                    Say(skipped > 0 ? skipped + " premio(s) de tipo no soportado no se muestran; saldo ya actualizado." : "");
+                    Say("");
+                    yield return RecoveredShopDialogs.ShowDrawResult(frontend, parent, Covers, null, result.rewards, rewards, () => changed?.Invoke());
                     changed?.Invoke();
                 }
                 else Say((Services.Status ?? "") + " No se reintenta: revisa inventario antes de otro giro.");

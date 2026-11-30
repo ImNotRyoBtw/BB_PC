@@ -156,7 +156,19 @@ namespace BBPC.UnityRuntime
             if (expirationMs <= 0) return "";
             var span = TimeSpan.FromMilliseconds(expirationMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             if (span.TotalSeconds <= 0) return "";
-            return span.TotalHours >= 72 ? "Ends in " + (int)Math.Ceiling(span.TotalDays) + " Day(s)" : "Ends in " + (int)Math.Max(1, Math.Ceiling(span.TotalHours)) + " Hour(s)";
+            return RecoveredLocalization.Text("ends_in", "Ends in") + " " + RecoveredTimeText.RemainingString((long)span.TotalMilliseconds);
+        }
+
+        // BFStoreDiscountBar.UpdateRemainTime (Ghidra 0x2774C..): ends_in + " <color=#FFCC00>" + time + "</color>"; time = days (day_singular/plural when >=1 day), else hours, else minutes.
+        private static string DiscountRemaining(long expirationMs)
+        {
+            var span = TimeSpan.FromMilliseconds(expirationMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            int n; string one, many;
+            if (span.Days >= 1) { n = span.Days; one = "day_singular"; many = "day_plural"; }
+            else if (span.Hours > 0) { n = span.Hours; one = "hour_singular"; many = "hour_plural"; }
+            else { n = Math.Max(0, span.Minutes); one = "minute_singular"; many = "minute_plural"; }
+            string time = RecoveredLocalization.Text(n != 1 ? many : one, "_$$_").Replace("_$$_", n.ToString()).Trim();
+            return RecoveredLocalization.Text("ends_in", "Ends in") + " <color=#FFCC00>" + time + "</color>";
         }
 
         private void BindCover(RecoveredUiTree t, string path, SongImage image, bool authoredBox = false)
@@ -224,6 +236,9 @@ namespace BBPC.UnityRuntime
                 if (sku == null || rowSlots.Count == 0) continue;
                 var t = Spawn("DiamondsPanel", rowSlots[Math.Min(n / 3, rowSlots.Count - 1)]); n++;
                 SetText(t, "Text", sku.quantity.ToString());
+                // DiamondSpriteHelper.GetDiamondSpriteByQuantity (Ghidra 0x2D8E938): one original sprite per pack size.
+                var gem = P(t, "Image"); var gemSprite = Resources.Load<Sprite>("RecoveredRewards606/Sprites/" + RecoveredRewardsDialog.GemSpriteName(sku.quantity));
+                if (gem != null && gemSprite != null && gem.TryGetComponent<Image>(out var gemImage)) gemImage.sprite = gemSprite;
                 SetText(t, "BuyButton/Text", "—"); // real-money purchase: not implemented on Windows
             }
         }
@@ -369,8 +384,7 @@ namespace BBPC.UnityRuntime
                 var remain = info != null ? info.Find("DiscountRemainTime/DiscountRemainTimeText") : null;
                 if (discounted && remain != null && remain.TryGetComponent<Text>(out var rt))
                 {
-                    var span = TimeSpan.FromMilliseconds(d.expiration - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-                    rt.text = "Ends in <color=#FFCC00>" + Math.Max(0, (int)Math.Ceiling(span.TotalDays)) + " días</color>";
+                    rt.text = DiscountRemaining(d.expiration);
                 }
             
             }
@@ -585,6 +599,7 @@ namespace BBPC.UnityRuntime
                     RecoveredUiBuilder.UseAuthoredLayoutRoot(s, "NormalSlider", content);
                     spawned.Add(s.Root);
                     SetText(s, "Text", progress.progress + "/" + progress.guarantee);
+                    { var ft = P(s, "Text"); var font = RecoveredUiBuilder.Asset<Font>(cells, "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055"); if (ft != null && font != null && ft.TryGetComponent<Text>(out var ftext)) ftext.font = font; }
                     BindCover(s, "BfImage", progress.icon, true);
                     float ratio = progress.guarantee > 0 ? Mathf.Clamp01((float)progress.progress / progress.guarantee) : 0f;
                     if (s.Root.TryGetComponent<Slider>(out var slider)) slider.value = ratio;
@@ -616,20 +631,14 @@ namespace BBPC.UnityRuntime
         }
 
         // ---- confirmation + requests -------------------------------------------------------------------------------
-        // Two-step confirmation. A null action leaves the button disabled (owned, unconfirmed price, etc.).
+        // The original lottery draw / discount request has no confirmation dialog (only BFStore and banner purchases use ConfirmPurchaseDialog,
+        // Ghidra: ShopPanel.PurchaseBanner, BFStoreHelper.SimplePurchaseBF); the tap sends the request. A null action leaves the button disabled.
         private void Wire(Button button, Text label, Action action)
         {
             button.onClick.RemoveAllListeners();
             button.interactable = action != null; if (action == null) return;
             button.transition = Selectable.Transition.None;
-            button.onClick.AddListener(() =>
-            {
-                if (busy) return;
-                if (armed == button && Time.unscaledTime - armedAt < ArmSeconds) { Disarm(); action(); return; }
-                Disarm(); armed = button; armedAt = Time.unscaledTime; armedLabel = label; armedText = label != null ? label.text : null;
-                if (label != null) label.text = "¿Confirmar?";
-                Say("Pulsa de nuevo para confirmar: gasta saldo, sin reintento automático.");
-            });
+            button.onClick.AddListener(() => { if (!busy) action(); });
         }
 
         // Compra con diamantes: dialogo original ConfirmPurchaseDialog (purchase_confirm); el POST solo tras pulsar YES. Sin pack: confirmacion de dos toques.

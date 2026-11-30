@@ -29,10 +29,10 @@ namespace BBPC.UnityRuntime
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, scene.name, parent);
             var rect = tree.Root.transform as RectTransform; if (rect != null) { rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero; }
             tree.Root.transform.SetAsLastSibling();
-            Transform content = null, close = null;
-            foreach (var c in tree.Root.GetComponentsInChildren<Transform>(true)) { if (c.name == "Content" && content == null) content = c; if (c.name == "Close") close = c; if (c.name == "Explain") c.gameObject.SetActive(false); }
+            Transform content = null, close = null, explain = null;
+            foreach (var c in tree.Root.GetComponentsInChildren<Transform>(true)) { if (c.name == "Content" && content == null) content = c; if (c.name == "Close") close = c; if (c.name == "Explain") explain = c; }
             if (close != null && close.TryGetComponent<Button>(out var cb)) { cb.onClick.RemoveAllListeners(); cb.onClick.AddListener(Close); }
-            if (content == null || zone.probabilities == null) return;
+            if (content == null || zone.probabilities == null) { if (explain != null) explain.gameObject.SetActive(true); return; }
             var list = new List<RecoveredProbability>(zone.probabilities); list.Sort((x, y) => x.pos.CompareTo(y.pos));
             foreach (var pr in list)
             {
@@ -43,12 +43,25 @@ namespace BBPC.UnityRuntime
                 SetText(row, "NameText", role != null ? (role.title ?? role.rid) : pr.pid);
                 SetText(row, "GlText", pr.display_probability);
                 foreach (var n in new[] { "UpgradeIcon", "DecorCover", "KeepStar", "StarBooster", "FriendOrEmoji", "NameBoxComponent", "IconImage" }) Hide(row, n);
+                var first = pr.rewards != null && pr.rewards.Length > 0 ? pr.rewards[0] : null;
+                if (role == null && first != null && first.type == 1)
+                {
+                    // Gemas: DiamondSpriteHelper.GetDiamondSpriteByQuantity; el nombre es la cantidad (foto del original: 250 / 150 / 100).
+                    SetText(row, "NameText", first.quantity.ToString());
+                    var gc = Sub(row.Root.transform, "BFCover"); var gi = gc != null ? gc.Find("BFIcon") : null;
+                    var gs = Resources.Load<Sprite>("RecoveredRewards606/Sprites/" + RecoveredRewardsDialog.GemSpriteName(first.quantity));
+                    if (gi != null && gs != null && gi.TryGetComponent<RawImage>(out var graw)) { graw.texture = gs.texture; graw.enabled = true; gi.gameObject.SetActive(true); }
+                    var gr = gc != null ? gc.Find("RarityIcon") : null; if (gr != null) gr.gameObject.SetActive(false);
+                    continue;
+                }
                 if (role == null) continue;
                 var cover = Sub(row.Root.transform, "BFCover"); if (cover == null) continue;
                 var icon = cover.Find("BFIcon"); var rarity = cover.Find("RarityIcon");
                 if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && role.icon != null) { var b = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, role.icon, raw, null, false, true); }
                 RecoveredRarity.Apply(cells, Sub(row.Root.transform, "BgImage")?.GetComponent<Image>(), rarity != null ? rarity.GetComponent<Image>() : null, role);
             }
+            // ExplainDialog.RefreshList: expTextObj.SetAsLastSibling + SetActive(true) (texto fijo del prefab, incluido el aviso de Apple).
+            if (explain != null) { explain.SetAsLastSibling(); explain.gameObject.SetActive(true); }
         }
 
         public void Close() { if (tree != null && tree.Root != null) { tree.Root.SetActive(false); Destroy(tree.Root); } tree = null; }

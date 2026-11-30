@@ -40,3 +40,11 @@
 
 ## Ajustes del usuario
 - Las pruebas comparten PlayerPrefs con el usuario (HKCU\Software\DefaultCompany\BB_PC). No pulses los ajustes (engranaje). El 30-nov un clic de prueba dejó la música apagada (BGM=0). Si un clic tuyo cae ahí, avisa.
+
+## Lock ATÓMICO (desde 30-nov tarde; sustituye al lock de archivo)
+El lock de archivo tenía carreras: dos obreros lo creaban a la vez y se pisaban pruebas.
+- Para coger el lock: `mkdir "$TEMP/bbpc_build.lockdir" 2>/dev/null && echo <nombre> > "$TEMP/bbpc_build.lockdir/owner"`.
+  - Si el mkdir falla, otro obrero lo tiene: espera y reintenta. Antes de cada reintento haz una espera larga (sleep 300 en foreground, no en background).
+  - Antes de esperar, mira si el dueño sigue vivo: si no hay Unity.exe ni BB_PC.exe y el owner tiene más de 40 min (ls -la --time-style=+%H:%M), es un lock huérfano. Avisa al coordinador en vez de borrarlo tú.
+- Para liberarlo: `rm -rf "$TEMP/bbpc_build.lockdir"`, solo si el owner es tuyo.
+- No dejes shells esperando en background: al terminar tu encargo no debe quedar ningún proceso tuyo vivo.

@@ -89,9 +89,10 @@ namespace BBPC.UnityRuntime
             // RefreshRankBar: sin rank_info -> newRanks 100, newLevels 3, newStars 0, newPoint 0 (valores por defecto del original).
             int rank = se.has_rank_info ? se.player_rank : 100, level = se.rank_level, star = se.rank_star, bonus = se.rank_bonus;
             rankBar.gameObject.SetActive(true);
-            foreach (var n in new[] { "DefendCardPresenter", "Rank/DefendCardPresenter", "Rank/StarBoosterRemainingTimeParent", "Rank/MasterSlider", "Rank/DeadLineImage", "Rank/RankEffectController", "Rank/BonusSlider/Fill Area/BoosterEffect" })
+            foreach (var n in new[] { "DefendCardPresenter", "Rank/StarBoosterRemainingTimeParent", "Rank/MasterSlider", "Rank/DeadLineImage", "Rank/RankEffectController", "Rank/BonusSlider/Fill Area/BoosterEffect" })
             { var t = rankBar.Find(n); if (t != null) t.gameObject.SetActive(false); }
             ApplyStarBooster(se.star_boost_count);
+            ApplyDefendCard(se.star_shield);
             ApplyPassBar(se);
             // RefreshMaxRankImage -> RankImageComponent.SetSprite(sprite, rank): sprite nulo = oculta; Image solo si rank < 800, GodImage si rank >= 800.
             var icon = rankBar.Find("Rank/RankImageComponent");
@@ -160,17 +161,25 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.VsHome] StarBooster count=" + count + " interactable=" + (count > 0));
         }
 
-        // VSPassBar (UpdateTipContent 0x2732BB4): HasAnyCompleteReward -> ClaimTip activo y expProgressContent (Content) oculto. LevelText = NumText.
-        // Sin datos VSPass en el port: contador = recompensas de rank_rewards con status 1 (decision del encargo). Solo visual; sin POST.
+        // VSPassBar (RecoveredVsPassBar): nivel/progreso/tiempo reales de /season vs_pass; ClaimTip si HasAnyCompleteReward; clic abre VSPassDialog.
+        private RecoveredVsPassDialog passDialog;
         private void ApplyPassBar(RecoveredSeasonData se)
         {
             var bar = page.Find("VSPassBar"); if (bar == null) return;
-            int n = se.unreceived_rewards.Count; bar.SetActive(true);
-            var num = bar.transform.Find("NumText"); if (num != null && num.TryGetComponent<Text>(out var nt)) nt.text = n.ToString();
-            var content = bar.transform.Find("Content"); if (content != null) content.gameObject.SetActive(n == 0);
-            var tip = bar.transform.Find("ClaimTip"); if (tip != null) tip.gameObject.SetActive(n > 0);
-            if (bar.TryGetComponent<Button>(out var b)) { b.interactable = true; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => Debug.Log("[BBPC.Claim] pendiente (VSPassBar, rank_rewards status 1 = " + n + "); sin POST")); }
-            Debug.Log("[BBPC.VsHome] VSPassBar count=" + n);
+            if (passDialog == null) { passDialog = gameObject.AddComponent<RecoveredVsPassDialog>(); passDialog.Initialize(frontend); }
+            bar.SetActive(true);
+            var pb = bar.GetComponent<RecoveredVsPassBar>() ?? bar.AddComponent<RecoveredVsPassBar>();
+            pb.Bind(frontend, () => passDialog.Open());
+        }
+
+        // DefendCardPresenter.InitCard (0x2AF5D30): Card activo si star_shield > 0, texto "x"+count. Heart (RankHelper +0x28) sin dato en /season: oculto.
+        private void ApplyDefendCard(int count)
+        {
+            var dp = rankBar.Find("Rank/DefendCardPresenter"); if (dp == null) return;
+            dp.gameObject.SetActive(true);
+            var card = dp.Find("Card"); if (card != null) { card.gameObject.SetActive(count > 0); var t = card.Find("Text"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = "x" + count; }
+            var heart = dp.Find("Heart"); if (heart != null) heart.gameObject.SetActive(false);
+            Debug.Log("[BBPC.VsHome] StarShield(Defend card) count=" + count);
         }
 
         // RankBar.RefreshRankBar -> SequentialPopupDialogsAndAnimation -> GetAllRewards -> RequestAllRankRewards: por cada VSRankRewardModel con Status == Unreceived (1),

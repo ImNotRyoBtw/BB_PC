@@ -122,7 +122,7 @@ namespace BBPC.UnityRuntime
         private static readonly long[] DiamondSprites={3205420759337366382,-1572751035783244487,-2146947574363465261,-7766419136579984734,-7869597558075028958,-88553308187825991,-326585753505158145,-8803654637615215888,-1020985930838149902,-6168142473530558835,-956927641279571672};
         // AbstractBattlePassRewardView.UpdateLockStatus (0x29D1C04): status 2 -> received mask, no lock; VIP row without VIP -> lock, no receive;
         // status 1 -> receive button; status 0 -> lock.
-        private static void SetState(Transform view,Transform mask,RecoveredTaskPeriodItem task,bool vipRow,bool hasVip)
+        internal static void SetState(Transform view,Transform mask,RecoveredTaskPeriodItem task,bool vipRow,bool hasVip)
         {
             bool done=task.status==2,vipLocked=vipRow&&!hasVip&&!done;
             bool receive=!done&&!vipLocked&&task.status==1;

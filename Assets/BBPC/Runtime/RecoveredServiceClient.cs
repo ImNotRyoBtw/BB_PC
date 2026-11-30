@@ -407,6 +407,27 @@ namespace BBPC.UnityRuntime
             }
             receive(result);
         }
+        // VS Pass (VSPassManager.TryRequestBattleReward 0x278F32C / TryExchangeDiamondForNextLevel 0x278F46C): POST /beatmusic/battle/reward y /battle/exchange.
+        // Solo se llama por clic del usuario; receive(body) = JSON de respuesta o null si falla. Registra "[BBPC.VsPass] POST ... body=" antes de enviar.
+        public IEnumerator PostVsPass(string route,string json,Action<string> receive)
+        {
+            EnsureIdentity();
+            if(receive==null)throw new ArgumentNullException("receive");
+            if(route!="/beatmusic/battle/reward"&&route!="/beatmusic/battle/exchange")throw new ArgumentException("Route not allowed");
+            if(!Identity.HasPair||!TimeSynced){Status="VS Pass requiere identidad propia y hora verificadas";receive(null);yield break;}
+            if(RecoveredStorage.Isolated){receive(null);yield break;}
+            Debug.Log("[BBPC.VsPass] POST "+route+" body="+json);
+            string result=null;
+            using(var request=new UnityWebRequest("https://api.makeawesomeapps.com"+route+"?"+CommonQuery(),"POST"))
+            {
+                request.uploadHandler=new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(json));request.downloadHandler=new DownloadHandlerBuffer();
+                request.SetRequestHeader("Content-Type","application/json");ApplyCookie(request);request.timeout=15;request.redirectLimit=0;
+                yield return request.SendWebRequest();StoreCookie(request);
+                if(request.result==UnityWebRequest.Result.Success&&request.responseCode==200&&request.downloadedBytes<1024*1024)result=request.downloadHandler.text;
+                Debug.Log("[BBPC.VsPass] POST "+route+" http="+request.responseCode+" bytes="+request.downloadedBytes);
+            }
+            receive(result);
+        }
         public bool OwnsRole(RecoveredBfOperation operation)
         {
             if(operation==null)return false;

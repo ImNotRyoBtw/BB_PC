@@ -245,8 +245,7 @@ namespace BBPC.UnityRuntime
             var icon = cell.Find("BFCover/BFIcon");
             if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && role.icon != null)
             {
-                var binding = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>();
-                binding.Bind(covers, role.icon, raw, null, false, true);
+                RecoveredVisibleBind.Defer(icon.gameObject, covers, role.icon, raw);
             }
             if (cell.TryGetComponent<Button>(out var button))
             {
@@ -274,7 +273,20 @@ namespace BBPC.UnityRuntime
                         : skinPreview.Show("gf-default", RecoveredSkinPreview.DefaultBfBundle, "GF_Default", new Vector2(size.x * .20f, size.y * .15f), new Vector2(0, -size.y * .031f), true);
                     if (animated) Debug.Log("[BBPC.Skins] preview animado " + (bf ? "BF_Default" : "GF_Default") + " lienzo=" + size.x.ToString("0") + "x" + size.y.ToString("0"));
                 }
-                if (!animated) skinPreview.Hide();
+                bool dyn = !animated && entry != null && !entry.Default && (bf || gf) && role != null;
+                if (dyn)
+                {
+                    var canvas2 = previewHost.GetComponentInParent<Canvas>(); var root2 = (canvas2 != null ? canvas2.rootCanvas.transform : page.Root.transform) as RectTransform;
+                    var size2 = root2 != null ? root2.rect.size : new Vector2(1080, 1920);
+                    // Misma caja y posicion que el Default; portada estatica hasta que el rol este listo (BF de pago: bundle bajo demanda).
+                    var sp = frontend.Splash != null ? frontend.Splash.Find("LoadingIndicator") : null;
+                    var cover = preview; var myRid = role.rid;
+                    skinPreview.LoadRole((bf ? "bf-" : "gf-") + role.rid, role.rid, role.animation, gf,
+                        bf ? new Vector2(size2.x * .20f, size2.y * .12f) : new Vector2(size2.x * .20f, size2.y * .15f),
+                        bf ? new Vector2(0, -size2.y * .055f) : new Vector2(0, -size2.y * .031f), sp != null ? sp.transform : null,
+                        ok => { if (ok && cover != null && previewRid == myRid) cover.enabled = false; });
+                }
+                else if (!animated) skinPreview.Hide();
             }
             if (revivePreview != null)
             {
@@ -285,7 +297,7 @@ namespace BBPC.UnityRuntime
             if (preview != null)
             {
                 preview.enabled = false;
-                if (!animated && role?.icon != null)
+                if (!animated && !(skinPreview != null && skinPreview.Active && role != null && skinPreview.Key == (flag == RecoveredProfileFlag.BF ? "bf-" : "gf-") + role.rid) && role?.icon != null)
                 {
                     var binding = preview.GetComponent<RecoveredCoverBinding>() ?? preview.gameObject.AddComponent<RecoveredCoverBinding>();
                     binding.Bind(covers, role.icon, preview, null, true, true);

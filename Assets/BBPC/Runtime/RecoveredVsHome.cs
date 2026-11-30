@@ -204,13 +204,37 @@ namespace BBPC.UnityRuntime
                 // Calibrado contra la captura original (vs-panel 05-11): el actor ocupa ~1.1x lo que sale con la escala 145 (ancho del actor 21.5% de la pantalla en la captura; con 1.0 salia 19%, 1.35 se pasaba a 27%).
                 slots[i].localScale = Vector3.one * (145f * RoleScale);
                 var sg = slots[i].GetComponent<SortingGroup>() ?? slots[i].gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = orders[i];
-                if (rids[i] != DefaultRid || prefab == null) { Debug.LogWarning("[BBPC.VsHome] rol '" + rids[i] + "' sin prefab reconstruido (solo BF por defecto)"); continue; }
+                if (rids[i] != DefaultRid)
+                {
+                    // BF de pago: PrepareRole(rid, animation.url, md5) bajo demanda (cache LRU en disco) + InstantiateRole(bf_play) + RecoveredRolePlayer idle, a la altura del Default.
+                    var own = frontend.Account.ServerRoles; RecoveredServerRole role = null;
+                    if (own != null && own.bfs != null) foreach (var r in own.bfs) if (r != null && r.rid == rids[i]) { role = r; break; }
+                    if (role == null || role.animation == null || string.IsNullOrEmpty(role.animation.md5)) { Debug.LogWarning("[BBPC.VsHome] rol '" + rids[i] + "' sin animation en role/own"); continue; }
+                    string err = null; yield return RecoveredDynamicRoles.PrepareRole(role.rid, role.animation.url, role.animation.md5, null, e => err = e, () => this == null, "BF");
+                    if (err != null) { Debug.LogWarning("[BBPC.VsHome] rol '" + rids[i] + "' no cargado: " + err); continue; }
+                    var dyn = RecoveredDynamicRoles.InstantiateRole(role.animation.md5, "bf_play", slots[i]);
+                    if (dyn == null) { Debug.LogWarning("[BBPC.VsHome] rol '" + rids[i] + "' sin prefab bf_play"); continue; }
+                    SetLayer(dyn, slots[i].gameObject.layer); actors.Add(dyn);
+                    var rp = RecoveredRolePlayer.Attach(dyn); yield return null;
+                    if (prefab != null) { float h = DefaultHeight(prefab, slots[i]); if (h > 0) rp.FitHeight(h); }
+                    Debug.Log("[BBPC.VsHome] rol animado " + rids[i] + " slot=" + slots[i].name);
+                    continue;
+                }
+                if (prefab == null) { Debug.LogWarning("[BBPC.VsHome] sin prefab BF_Default"); continue; }
                 var go = Instantiate(prefab, slots[i], false); SetLayer(go, slots[i].gameObject.layer); actors.Add(go);
                 go.AddComponent<IdleKeeper>();
                 yield return null; // un actor por frame
             }
             Debug.Log("[BBPC.VsHome] RoleQueue " + gname + " roles=" + string.Join(",", rids.ToArray()) + " ms=" + (Stopwatch.GetTimestamp() - t0) * 1000 / Stopwatch.Frequency);
             rolesLoading = false; RefreshWheel();
+        }
+
+        // Altura mundial (en el slot) del BF por defecto: referencia para FitHeight de las skins (RoleQueue.NormalizeHeight, constante original no confirmada).
+        private static float DefaultHeight(GameObject prefab, Transform slot)
+        {
+            var tmp = Instantiate(prefab, slot, false); tmp.GetComponentInChildren<Animator>()?.Update(0); float h = 0; bool any = false; Bounds bb = default;
+            foreach (var r in tmp.GetComponentsInChildren<SpriteRenderer>(false)) if (r.enabled && r.sprite != null) { if (!any) { bb = r.bounds; any = true; } else bb.Encapsulate(r.bounds); }
+            if (any) h = bb.size.y; Destroy(tmp); return h;
         }
 
         private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }

@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -35,27 +37,32 @@ namespace BBPC.UnityRuntime
         }
 
         // target = size in canvas units the character must occupy (original: ~20% width x ~12% height of the viewport).
-        public bool Show(string key, string bundle, string prefabName, Vector2 target, Vector2 offset = default, bool girlRole = false)
+        public bool Show(string key, string bundle, string prefabName, Vector2 target, Vector2 offset = default, bool girlRole = false) { return ShowCore(key, bundle, prefabName, target, offset, girlRole, null); }
+
+        private bool ShowCore(string key, string bundle, string prefabName, Vector2 target, Vector2 offset, bool girlRole, Func<Transform, GameObject> make)
         {
+            if (make == null) { gen++; HideSpinner(); loadingKey = null; }
             image.rectTransform.anchoredPosition = offset;
             if (actor != null && shown == key) { image.enabled = true; return true; }
-            Hide();
-            var prefab = Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(bundle, prefabName));
-            if (prefab == null) return false;
+            HideActorOnly();
+            GameObject prefab = null;
+            if (make == null) { prefab = Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(bundle, prefabName)); if (prefab == null) return false; }
             world = new GameObject("BBPC skin preview world"); world.transform.position = new Vector3(50000, 50000, 0);
-            actor = Instantiate(prefab, world.transform, false); SetLayer(actor, 30);
+            actor = make != null ? make(world.transform) : Instantiate(prefab, world.transform, false);
+            if (actor == null) { Destroy(world); world = null; return false; }
+            SetLayer(actor, 30); dynamicRole = make != null;
             animator = actor.GetComponentInChildren<Animator>();
             var renderers = actor.GetComponentsInChildren<SpriteRenderer>(true);
             bool any = false; Bounds b = default;
             foreach (var r in renderers) if (r.enabled && r.sprite != null) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
-            if (animator == null || !any) { Hide(); return false; }
+            if ((animator == null && !dynamicRole) || !any) { HideActorOnly(); return false; }
             idleHash = Animator.StringToHash("Base Layer.idle");
-            if (!animator.HasState(0, idleHash)) idleHash = 0;
+            if (animator == null || !animator.HasState(0, idleHash)) idleHash = 0;
             // GirlAnimator.Start 0x2855B24: hasIdle / hasLeft / hasRight come from the controller (here: its states).
             girl = girlRole; isLeft = false; hasIdle = idleHash != 0;
             leftHash = Animator.StringToHash("Base Layer.IdleLeft"); rightHash = Animator.StringToHash("Base Layer.IdleRight");
-            hasLeft = animator.HasState(0, leftHash); hasRight = animator.HasState(0, rightHash);
-            animator.Update(0);
+            hasLeft = animator != null && animator.HasState(0, leftHash); hasRight = animator != null && animator.HasState(0, rightHash);
+            if (animator != null) animator.Update(0);
             var camGo = new GameObject("camera", typeof(Camera)); camGo.transform.SetParent(world.transform, false);
             cam = camGo.GetComponent<Camera>(); cam.enabled = false; cam.orthographic = true; cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0, 0, 0, 0); cam.cullingMask = 1 << 30;
@@ -79,16 +86,68 @@ namespace BBPC.UnityRuntime
 
         public void Hide()
         {
+            gen++; HideSpinner(); loadingKey = null; HideActorOnly();
+        }
+
+        private int gen; private bool dynamicRole; private string loadingKey; private GameObject spinner;
+
+        // Skin de pago: spinner pequeno en la posicion de la vista previa, PrepareRole (cancelable al elegir otra skin), InstantiateRole + RecoveredRolePlayer idle.
+        // Si falla se mantiene la portada estatica (done(false)). Original: RoleDecorBasePart.Load muestra LoadingIndicator en el contenedor del rol; CancelLoad al cambiar.
+        public void LoadRole(string key, string rid, RemoteSongFile animation, bool girlRole, Vector2 target, Vector2 offset, Transform spinnerSource, Action<bool> done)
+        {
+            if (shown == key && actor != null) { image.rectTransform.anchoredPosition = offset; image.enabled = true; done?.Invoke(true); return; }
+            if (loadingKey == key) return;
+            Hide(); loadingKey = key; int my = gen;
+            if (animation == null || string.IsNullOrEmpty(animation.url) || string.IsNullOrEmpty(animation.md5)) { loadingKey = null; Debug.LogWarning("[BBPC.Skins] rol " + rid + " sin animation url/md5; portada estatica"); done?.Invoke(false); return; }
+            ShowSpinner(spinnerSource, offset);
+            StartCoroutine(LoadRoutine(my, key, rid, animation, girlRole, target, offset, done));
+        }
+
+        private IEnumerator LoadRoutine(int my, string key, string rid, RemoteSongFile animation, bool girlRole, Vector2 target, Vector2 offset, Action<bool> done)
+        {
+            string err = null; var t0 = System.Diagnostics.Stopwatch.StartNew();
+            yield return RecoveredDynamicRoles.PrepareRole(rid, animation.url, animation.md5, null, e => err = e, () => gen != my, girlRole ? "GF" : "BF");
+            if (gen != my) yield break; // cancelado por otra seleccion
+            bool ok = false;
+            if (err == null)
+            {
+                string prefab = girlRole ? "gf_play" : "bf_play";
+                ok = ShowCore(key, null, prefab, target, offset, girlRole, parent => { var go = RecoveredDynamicRoles.InstantiateRole(animation.md5, prefab, parent); if (go != null) RecoveredRolePlayer.Attach(go); return go; });
+                if (!ok) err = "InstantiateRole/bounds fallo (" + prefab + ")";
+            }
+            if (gen != my) yield break;
+            loadingKey = null; HideSpinner();
+            Debug.Log("[BBPC.Skins] rol " + rid + " animado=" + ok + " en " + t0.ElapsedMilliseconds + " ms" + (err != null ? " error=" + err : ""));
+            if (!ok) Debug.LogWarning("[BBPC.Skins] rol " + rid + " no cargado, queda la portada estatica: " + err);
+            done?.Invoke(ok);
+        }
+
+        private void ShowSpinner(Transform source, Vector2 offset)
+        {
+            HideSpinner(); if (source == null || transform.parent == null) return;
+            spinner = Instantiate(source.gameObject, transform.parent, false); spinner.SetActive(true); spinner.name = "BBPCRoleSpinner";
+            if (spinner.GetComponent<RecoveredLoadingIndicator>() == null) spinner.AddComponent<RecoveredLoadingIndicator>();
+            foreach (var g in spinner.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+            var rt = spinner.transform as RectTransform; if (rt == null) return;
+            rt.anchorMin = rt.anchorMax = new Vector2(.5f, .5f); rt.anchoredPosition = offset; rt.localRotation = Quaternion.identity;
+            float m = Mathf.Max(rt.rect.width, rt.rect.height); rt.localScale = Vector3.one * (m > 90f ? 90f / m : 1f);
+            spinner.transform.SetAsLastSibling();
+        }
+        private void HideSpinner() { if (spinner != null) { Destroy(spinner); spinner = null; } }
+
+        private void HideActorOnly()
+        {
             if (image != null) { image.enabled = false; image.texture = null; }
             if (cam != null) cam.targetTexture = null;
             if (rt != null) { rt.Release(); Destroy(rt); rt = null; }
             if (world != null) Destroy(world);
-            world = actor = null; cam = null; animator = null; shown = null;
+            world = actor = null; cam = null; animator = null; shown = null; dynamicRole = false;
         }
 
         // CustomBfPanel.<Start>b__4, BF branch.
         public void Tap()
         {
+            if (dynamicRole) { var rp = actor != null ? actor.GetComponent<RecoveredRolePlayer>() : null; if (rp != null && !girl) { LastPose = Poses[UnityEngine.Random.Range(0, 4)]; if (!rp.Play(LastPose)) LastPose = null; } if (clips.Length > 0) source.PlayOneShot(clips[UnityEngine.Random.Range(0, clips.Length)]); return; }
             if (animator == null) return;
             if (girl)
             {
@@ -118,7 +177,8 @@ namespace BBPC.UnityRuntime
 
         private void Update()
         {
-            if (actor == null || animator == null) return;
+            if (actor == null) return;
+            if (animator == null) { cam.Render(); return; }
             timer += Time.deltaTime;
             if (timer >= IdlePeriod)
             {

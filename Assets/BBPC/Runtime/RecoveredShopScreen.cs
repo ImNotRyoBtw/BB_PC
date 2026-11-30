@@ -477,7 +477,29 @@ namespace BBPC.UnityRuntime
             lazyCovers = false; // las siguientes (tienda principal) enlazan al instante
             // Tras el layout final: con las celdas ya colocadas, Defer solo pide las que caen dentro del viewport (y las demas al hacer scroll).
             foreach (var dc in deferredCovers) if (dc.Key != null) RecoveredVisibleBind.Defer(dc.Key.gameObject, covers, dc.Value, dc.Key);
-            deferredCovers.Clear();
+            var pendingCovers = new List<KeyValuePair<RawImage, SongImage>>(deferredCovers); deferredCovers.Clear();
+            StartCoroutine(RetryBfCovers(bfDialog, pendingCovers));
+        }
+
+        // VisibleBind no reintenta: una descarga caida (timeout 15 s + retryAfter 30 s del cache) dejaba el rect vacio para siempre.
+        // Pasados 35 s sin imagen se vuelve a pedir; Defer solo enlaza si la celda esta (casi) visible.
+        private IEnumerator RetryBfCovers(GameObject dialog, List<KeyValuePair<RawImage, SongImage>> pending)
+        {
+            var since = new Dictionary<RawImage, float>();
+            while (dialog != null && dialog == bfDialog)
+            {
+                yield return new WaitForSecondsRealtime(5f);
+                foreach (var pc in pending)
+                {
+                    var raw = pc.Key; if (raw == null || raw.enabled && raw.texture != null) { continue; }
+                    float t; if (!since.TryGetValue(raw, out t)) { since[raw] = Time.unscaledTime; continue; }
+                    if (Time.unscaledTime - t < 35f) continue;
+                    since[raw] = Time.unscaledTime;
+                    if (!raw.gameObject.activeInHierarchy) continue;
+                    Debug.Log("[BBPC.Shop] portada BF sin cargar, reintento: " + raw.transform.parent?.parent?.name);
+                    RecoveredVisibleBind.Defer(raw.gameObject, covers, pc.Value, raw);
+                }
+            }
         }
 
         private void AddBfCell(Transform parent, RecoveredRoleGoods good, RecoveredShopDiscount discount)

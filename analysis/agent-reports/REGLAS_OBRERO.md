@@ -37,3 +37,6 @@
 - El Ghidra legible ya trae los literales inline: grep de la clave o ruta (p. ej. "use_diamonds_levelup") sobre `1_GHIDRA_legible_Assembly-CSharp` lleva a quien la usa.
 - `C:\Users\elpri\Downloads\BB_PC\analysis\m0\dumps\6.0.6\stringliteral.json` (1,5 MB, 17 555 literales con dirección): lista completa de claves i18n, rutas de API y claves Addressable. Grep de un patrón (p. ej. `"/beatmusic/`), nunca leerlo entero.
 - `script.json` (108 MB, en la misma carpeta) mapea VA → método/firma. Úsalo para resolver direcciones sueltas (FUN_xxx, trazas de Frida) con grep de la dirección. NUNCA lo leas entero.
+
+## Ajustes del usuario
+- Las pruebas comparten PlayerPrefs con el usuario (HKCU\Software\DefaultCompany\BB_PC). No pulses los ajustes (engranaje). El 30-nov un clic de prueba dejó la música apagada (BGM=0). Si un clic tuyo cae ahí, avisa.

@@ -61,12 +61,14 @@ namespace BBPC.UnityRuntime
             var binding = current.GetComponent<RecoveredCoverBinding>() ?? current.AddComponent<RecoveredCoverBinding>();
             binding.Bind(covers, song.cover, tree.Find("CoverIcon").GetComponent<RawImage>(), tree.Find("CoverBackground"), true, true);
             tree.Find("Current").SetActive(!unlocked); tree.Find("Next").SetActive(unlocked);
-            tree.Find("PlaySoonButton").SetActive(unlocked); tree.Find("GetAndPlayButton").SetActive(!unlocked); tree.Find("FavoritesButton").SetActive(!unlocked);
+            tree.Find("PlaySoonButton ").SetActive(unlocked); tree.Find("GetAndPlayButton").SetActive(!unlocked); tree.Find("FavoritesButton").SetActive(!unlocked);
             var fav = tree.Find("FavoritesButton");
+            // FavoritesButton.ChangeUI: lightSprite (shoucangl, amarilla) = favorita; darkSprite (shoucangw, gris) = no favorita (campos del MonoBehaviour del prefab).
+            var pk = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Md5 });
             Action refresh = () =>
             {
                 bool sel = f.FullCatalog?.IsFavorite(song) ?? false;
-                tree.Find("FavoriteImageImage").GetComponent<Image>().sprite = RecoveredUiBuilder.Asset<Sprite>(f.Data, sel ? "resources.assets:1618" : "resources.assets:1511");
+                tree.Find("FavoriteImageImage").GetComponent<Image>().sprite = RecoveredUiBuilder.Asset<Sprite>(pk, sel ? "Sprite:shoucangl_948320765966378383" : "Sprite:shoucangw_-1568211849923088573");
             };
             refresh();
             Wire(fav, () => { f.FullCatalog?.ToggleFavorite(song); refresh(); });

@@ -85,3 +85,11 @@ No probado en el Player: el lock de build lo tuvo vsvip/shop4 ~45 min. El BB_PC.
 - D3: costText usa colorTicket (1,.82,.078) / colorDiamond (.204,.851,1) del prefab; visto amarillo el "1" en pantalla.
 - D1: banner RemainTime = ends_in + "  <size=26><color=#FFCC00>t</color></size>" (ShopBannerCell); visto en amarillo.
 - Sin hacer: ad_interval/boton anuncio, desc de zonas, pid_wins, rotate.all_rewards.
+
+## Estado obrero freesong (30-nov) - tag backup/pre-freesong-20261130
+- A: free_song_policy!=1 -> RecommendDialog (bundle lightdialog3 c2896daa, NO "dialog"; convertido con UiPackWorker a UiPacks/c2896daa..., raices RecommendDialog + ProgressiveFreeSongDialog). RecoveredFreeSongDialog.cs (Build/Bind); HomeDialogs.ShowFreeStage elige segun politica. Policy 1 sigue con el path JSON antiguo (sin tocar, no probado).
+- B: RecommendDialog.RefreshUI 0x2D9EEA0 usa DifficultyStyleConfig.GetStyle: texto+color+sombra, BorderImage.sprite del estilo (mismo mapeo que RecoveredDifficultyStyles de la lista). Antes solo cambiaba el texto, de ahi "rect de una, texto de otra". Animator del marco no portado. La "estrella" de la foto es FavoritesButton (gris/amarilla: shoucangw/shoucangl del MonoBehaviour; shoucangl anadida al pack.json a mano desde el bundle).
+- Estado unlocked (status && type==2): Next + PlaySoon + cuenta atras HH:MM:SS (Update 0x2D9F330). No probado.
+- C: con el dialogo nuevo, 540x960 -> 1280x720 -> 540x960 mantiene posiciones y textos (capturas en _mcp_data\shots\20261130_095315_*, 100924_*). No reproduje el fallo con el dialogo viejo (Progressive desde JSON); causa no determinada, no se toco RecoveredUiBuilder.
+- D: fotos en uploads\Free Song (2). Capturas coinciden en layout (titulo, marco, tira, boton, "Ahora no", X). Difieren: cuenta de test (cancion/dificultad distintas), dificultad en ingles "Ultimate" (original "Experto" en es: mapeo de la lista, no tocado), marco rosa por estilo Ultimate.
+- Paso driver `freesong`. Obtener&Jugar sin accion (anuncio recompensado) salvo FreeUnlockStatus. Build copiada a claude-latest.

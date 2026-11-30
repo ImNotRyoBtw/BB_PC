@@ -53,3 +53,7 @@ Fuentes: Ghidra `TODO_ordenado/TODO/1_GHIDRA_legible_Assembly-CSharp/_global/` (
 
 ## Bundles aa/Android (extraídos 30-nov)
 Todos los bundles Addressables del APK (75, 51 MB) están en C:/Users/elpri/Downloads/BB_PC/analysis/aa_android/. Incluyen vspassdialog, vspassticketdialog, vspassviptipdialog, summondialog, guilddialog, privatemessage, bossassaultdialog, lightdialog*/heavydialog*, toastmessage, catalog.json y las tablas de localización (spanish(es) incluida). Para ver los prefabs usa typetree_api y UiPackWorker (con BBPC_UI_DEPS).
+
+## Pase freeplay: estado (30-nov)
+- Hecho: "ends_in"+TimeHelper (RecoveredTimeText), estados UpdateLockStatus (tick/candado/VIP sin reclamar), mascara de niveles no alcanzados, FinalSBF (ultimo VIP), NextByDiamond (coste=max(pbd,1)*(target-point), confirmacion use_diamonds_levelup, POST task/battle/exchange {client_id,bid,cost,point}), tipos 2 (rareza) / 5 (accesorio fit), "received" X/Y. Archivos: RecoveredBattlePass{Bar,Cells,Dialog}.cs. Item 9: BattlePassManager solo llama RewardHelper.DealReward (local), no hay role/unlocking/v2.
+- Falta: dialogo VIP real (placeholder), BattlePassKeyRewrad (rol siguiente), vistas StarShield/StarBooster/Emoticon, segundo boton de GetRewardDialog, rol (type 2) en GetRewardDialog; verificar en Player con la cuenta real (nivel 2, 3/5).

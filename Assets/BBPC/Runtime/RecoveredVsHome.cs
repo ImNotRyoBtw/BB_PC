@@ -179,6 +179,7 @@ namespace BBPC.UnityRuntime
         {
             var dp = rankBar.Find("Rank/DefendCardPresenter"); if (dp == null) return;
             dp.gameObject.SetActive(true);
+            if(rankBar!=null&&count>0)rankBar.SetAsLastSibling(); // la carta (esquina izq. del RankBar) debe quedar sobre el boton Boss Fight, no tapada
             var card = dp.Find("Card"); if (card != null) { card.gameObject.SetActive(count > 0); var t = card.Find("Text"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = "x" + count; }
             var heart = dp.Find("Heart"); if (heart != null) heart.gameObject.SetActive(false);
             Debug.Log("[BBPC.VsHome] StarShield(Defend card) count=" + count);

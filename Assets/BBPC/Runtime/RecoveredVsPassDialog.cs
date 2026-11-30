@@ -203,7 +203,7 @@ namespace BBPC.UnityRuntime
             int cost = RecoveredVsPassState.NextRankRequireCostDiamond(pass);
             foreach (var t in bar.GetComponentsInChildren<Text>(true)) t.text = cost.ToString();
             var track = bar.GetComponent<RecoveredBattlePassBuyBar>() ?? bar.gameObject.AddComponent<RecoveredBattlePassBuyBar>();
-            track.Setup(content, viewport, unlockedRows, rows.Count > 0 ? ((RectTransform)rows[0].transform).sizeDelta.y : 459f);
+            track.Setup(content, viewport, unlockedRows, rows.Count > 0 ? ((RectTransform)rows[0].transform).sizeDelta.y : 459f, 0f); // filas del VS Pass sin TopPadding (celdas en -i*h)
             var buy = bar.GetComponentInChildren<Button>(true);
             if (buy != null) { buy.interactable = true; buy.transition = Selectable.Transition.None; buy.onClick.RemoveAllListeners(); buy.onClick.AddListener(OnBuy); }
         }

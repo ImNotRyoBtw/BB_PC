@@ -98,16 +98,16 @@ namespace BBPC.UnityRuntime
     // (UpdateBuyNextBarTransform/WithScroller); hidden while that boundary is outside the viewport.
     public sealed class RecoveredBattlePassBuyBar : MonoBehaviour
     {
-        private RectTransform content,viewport,rect;private int level;private float height;
-        public void Setup(RectTransform contentRect,RectTransform viewportRect,int unlockingLevel,float cellHeight)
-        {content=contentRect;viewport=viewportRect;level=unlockingLevel;height=cellHeight;rect=(RectTransform)transform;Place();}
+        private RectTransform content,viewport,rect;private int level;private float height,topPadding=RecoveredBattlePassCells.TopPadding;
+        public void Setup(RectTransform contentRect,RectTransform viewportRect,int unlockingLevel,float cellHeight,float padding=RecoveredBattlePassCells.TopPadding)
+        {topPadding=padding;content=contentRect;viewport=viewportRect;level=unlockingLevel;height=cellHeight;rect=(RectTransform)transform;Place();}
         private void LateUpdate(){Place();}
         private void Place()
         {
             if(content==null||viewport==null||rect==null)return;
             var parent=rect.parent as RectTransform;if(parent==null)return;
             // Boundary in content space is -level*cellHeight below the content top (cells anchored top-left, as in Apply).
-            Vector3 world=content.TransformPoint(new Vector3(0,-(RecoveredBattlePassCells.TopPadding+level*height),0));
+            Vector3 world=content.TransformPoint(new Vector3(0,-(topPadding+level*height),0));
             Vector3 local=parent.InverseTransformPoint(world);
             float top=local.y+rect.rect.height*.5f-parent.rect.yMax;
             rect.anchoredPosition=new Vector2(rect.anchoredPosition.x,top);

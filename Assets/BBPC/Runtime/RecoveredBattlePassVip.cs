@@ -43,6 +43,10 @@ namespace BBPC.UnityRuntime
             var tryVip = RecoveredShopDialogs.Find(tree, "TryVipText")?.GetComponent<Text>(); if (tryVip != null) tryVip.text = "";
             Action close = () => { if (root != null) { root.SetActive(false); UnityEngine.Object.Destroy(root); } };
             RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "DoneButton"), close);
+            // Viewport del texto legal llega con anchors 0/0 y tamano 0 (mascara vacia): estirarlo al Scroll View como en la foto original.
+            foreach (var rt in root.GetComponentsInChildren<RectTransform>(true))
+                if (rt.name == "Viewport" && rt.parent != null && rt.parent.name == "Scroll View" && rt.rect.width < 1f)
+                { rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; Debug.Log("[BBPC.Pass] SubscribeDialog: Viewport del texto legal estirado"); }
             // SubscribeDialog.Start: MonoExtension.SetVisible(restoreButton, false) incondicional (Restore solo existe en el listener iOS): oculto.
             var restore = RecoveredShopDialogs.Find(tree, "RestoreButton"); if (restore != null) restore.gameObject.SetActive(false);
             string[] pending = { "SubscribeButton", "TermsButton", "ProvacyButton" };

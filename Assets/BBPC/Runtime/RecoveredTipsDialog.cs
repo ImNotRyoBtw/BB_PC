@@ -20,8 +20,9 @@ namespace BBPC.UnityRuntime
                 var tree = RecoveredUiBuilder.Build(pack, scene, parent, frontend.PortraitCamera);
                 var root = tree.Root; root.transform.SetAsLastSibling();
                 var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = sortingOrder; }
-                var rt = (RectTransform)root.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one;
-                rt.localPosition = new Vector3(rt.localPosition.x, rt.localPosition.y, 0);
+                var rt = root.transform as RectTransform; root.transform.localScale = Vector3.one;
+                if (rt != null) { rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; }
+                root.transform.localPosition = new Vector3(root.transform.localPosition.x, root.transform.localPosition.y, 0);
                 SetText(tree, "TitleText", RecoveredLocalization.Text("tips", "Tips"));
                 SetText(tree, "MessageText", message);
                 SetText(tree, "DoneText", RecoveredLocalization.Text("ok", "OK"));

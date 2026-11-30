@@ -447,6 +447,7 @@ namespace BBPC.UnityRuntime
             BindDiscountBar(bfDialog.transform.Find("Canvas/Container/Cotent/BFStoreDiscountBar"), d, discounted);
             var grid = bfDialog.transform.Find("Canvas/Container/Cotent/ScrollView/Viewport/Content");
             ClearSamples(grid);
+            Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)bfDialog.transform); // el viewport mide 0 hasta el primer layout
             var g = grid.GetComponent<GridLayoutGroup>() ?? grid.gameObject.AddComponent<GridLayoutGroup>();
             var scene = Array.Find(cells.scenes, x => x.name == "BFStoreCell"); var size = scene.objects[0].rect;
             float width = Mathf.Max(300f, ((RectTransform)grid.parent).rect.width > 10f ? ((RectTransform)grid.parent).rect.width : 1080f);

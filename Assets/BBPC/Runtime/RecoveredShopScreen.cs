@@ -182,12 +182,12 @@ namespace BBPC.UnityRuntime
             return RecoveredLocalization.Text("ends_in", "Ends in") + " <color=#FFCC00>" + time + "</color>";
         }
 
-        private void BindCover(RecoveredUiTree t, string path, SongImage image, bool authoredBox = false)
+        private void BindCover(RecoveredUiTree t, string path, SongImage image, bool authoredBox = false, Vector2 box = default)
         {
             var node = P(t, path); if (node == null || !node.TryGetComponent<RawImage>(out var raw) || image == null) return;
             node.gameObject.SetActive(true); // RawImage inactivo en el prefab: con el binding inactivo la descarga se descarta (isActiveAndEnabled)
             var binding = node.GetComponent<RecoveredCoverBinding>() ?? node.gameObject.AddComponent<RecoveredCoverBinding>();
-            binding.useAuthoredBox = authoredBox;
+            binding.useAuthoredBox = authoredBox; binding.fitBox = box;
             if (lazyCovers) { deferredCovers.Add(new KeyValuePair<RawImage, SongImage>(raw, image)); return; } // dialogo BF: solo se descargan las celdas visibles (EnhancedScroller)
             binding.Bind(covers, image, raw, null, false, true);
         }
@@ -476,7 +476,7 @@ namespace BBPC.UnityRuntime
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)grid);
             lazyCovers = false; // las siguientes (tienda principal) enlazan al instante
             // Tras el layout final: con las celdas ya colocadas, Defer solo pide las que caen dentro del viewport (y las demas al hacer scroll).
-            foreach (var dc in deferredCovers) if (dc.Key != null) RecoveredVisibleBind.Defer(dc.Key.gameObject, covers, dc.Value, dc.Key);
+            foreach (var dc in deferredCovers) if (dc.Key != null) RecoveredVisibleBind.Defer(dc.Key.gameObject, covers, dc.Value, dc.Key, dc.Key.TryGetComponent<RecoveredCoverBinding>(out var cb) ? cb.fitBox : default);
             var pendingCovers = new List<KeyValuePair<RawImage, SongImage>>(deferredCovers); deferredCovers.Clear();
             StartCoroutine(RetryBfCovers(bfDialog, pendingCovers));
         }
@@ -497,7 +497,7 @@ namespace BBPC.UnityRuntime
                     since[raw] = Time.unscaledTime;
                     if (!raw.gameObject.activeInHierarchy) continue;
                     Debug.Log("[BBPC.Shop] portada BF sin cargar, reintento: " + raw.transform.parent?.parent?.name);
-                    RecoveredVisibleBind.Defer(raw.gameObject, covers, pc.Value, raw);
+                    RecoveredVisibleBind.Defer(raw.gameObject, covers, pc.Value, raw, raw.TryGetComponent<RecoveredCoverBinding>(out var cb2) ? cb2.fitBox : default);
                 }
             }
         }
@@ -517,7 +517,7 @@ namespace BBPC.UnityRuntime
             if (sale) SetText(t, "Container/Discount/DiscountText", discount.off + "% off");
             Show(t, "Container/BFCover/UpgradeIcon", false);
             ApplyRarity(t, "Container/BFCover", good.role);
-            BindCover(t, "Container/BFCover/BFIcon", good.role.icon, true);
+            BindCover(t, "Container/BFCover/BFIcon", good.role.icon, true, new Vector2(260f, 230f)); // BFStoreCell: UpdateRole(260,230)
             var button = t.Root.GetComponent<Button>(); if (button == null) return;
             var label = P(t, "Container/SaleInfo/Price/Price/PriceText")?.GetComponent<Text>();
             var g = good; int p = price;

@@ -291,7 +291,7 @@ namespace BBPC.UnityRuntime
             var icon = cell.Find("BFCover/BFIcon");
             if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && role.icon != null)
             {
-                RecoveredVisibleBind.Defer(icon.gameObject, covers, role.icon, raw);
+                RecoveredVisibleBind.Defer(icon.gameObject, covers, role.icon, raw, new Vector2(260f, 230f)); // IconButton: UpdateRole(260,230)
             }
             if (cell.TryGetComponent<Button>(out var button))
             {

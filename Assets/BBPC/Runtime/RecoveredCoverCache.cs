@@ -183,8 +183,7 @@ namespace BBPC.UnityRuntime
         public Vector2 fitBox;
         // useAuthoredBox: la caja de ajuste es el rect authored del RawImage (p.ej. BFIcon 200x200); se centra en su centro authored aunque el pivote/anclas no sean centrales.
         public bool useAuthoredBox;
-        // fillAuthored (opt-in, con useAuthoredBox): la textura RELLENA el rect authored del RawImage (BFCoverComponent.UpdateRole->LoadTexture: sin SetNativeSize/preserveAspect), en vez de ajuste uniforme.
-        public bool fillAuthored;
+        // fitBox = (wi,hi) que pasa el caller original a BFCoverComponent.UpdateRole/UpdateTexture (o BFCoverNetImage 270x260): LoadTexture b__0 hace ajuste UNIFORME dentro de esa caja (nunca estira ni usa el rect authored).
         private bool authoredCaptured;private Vector2 authoredSize,authoredCenter;
         private void CaptureAuthored()
         {
@@ -204,7 +203,6 @@ namespace BBPC.UnityRuntime
                 var bounds=fitBox!=Vector2.zero?fitBox:useAuthoredBox&&authoredSize.x>1f?authoredSize:((RectTransform)image.transform.parent).rect.size;
                 float scale=Mathf.Min(bounds.x/texture.width,bounds.y/texture.height);
                 var size=new Vector2(texture.width*scale,texture.height*scale);
-                if(fillAuthored&&useAuthoredBox&&authoredSize.x>1f)size=authoredSize;
                 if(box&&useAuthoredBox&&authoredSize.x>1f)
                 {
                     rt.sizeDelta=size;rt.anchoredPosition=authoredCenter-Vector2.Scale(new Vector2(.5f,.5f)-rt.pivot,size);

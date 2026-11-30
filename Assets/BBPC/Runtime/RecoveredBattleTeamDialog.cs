@@ -201,7 +201,7 @@ namespace BBPC.UnityRuntime
                 if (cover != null && cover.TryGetComponent<Image>(out var coverOn)) coverOn.enabled = true;
                 RecoveredRarity.Apply(rarityData, cover != null ? cover.GetComponent<Image>() : null, ri != null ? ri.GetComponent<Image>() : null, role);
                 if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && role.icon != null)
-                { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, role.icon, raw); }
+                { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, role.icon, raw, new Vector2(260f, 230f)); /* TeamIconButton: UpdateRole(260,230) */ }
             }
             if (empty) foreach (var g in cell.GetComponentsInChildren<Graphic>(true)) Debug.Log("[BBPC.TeamEdit] NoBF graf " + g.transform.name + " (" + g.GetType().Name + ") en=" + g.enabled + " act=" + g.gameObject.activeInHierarchy + " sprite=" + (g is Image gi && gi.sprite != null ? gi.sprite.name : "-") + " col=" + g.color + " rect=" + ((RectTransform)g.transform).rect.size);
             int pos = -1; for (int i = 0; i < 3; i++) if (!empty && SlotRole(i) == rid) { pos = i; break; } else if (empty && i != 0 && slots[i] == null && i == active) { pos = i; break; }

@@ -231,7 +231,7 @@ namespace BBPC.UnityRuntime
                 if (host != null && raw != null && found.role.icon != null)
                 {
                     var cache = host.GetComponent<RecoveredCoverCache>() ?? host.gameObject.AddComponent<RecoveredCoverCache>();
-                    var binding = raw.gameObject.GetComponent<RecoveredCoverBinding>() ?? raw.gameObject.AddComponent<RecoveredCoverBinding>(); binding.fillAuthored = true; binding.useAuthoredBox = true; binding.Bind(cache, found.role.icon, raw, null, true, true);
+                    var binding = raw.gameObject.GetComponent<RecoveredCoverBinding>() ?? raw.gameObject.AddComponent<RecoveredCoverBinding>(); binding.fitBox = new Vector2(270f, 260f); binding.useAuthoredBox = true; /* BFCoverNetImage.LoadWithIndicator: 270x260 uniforme */ binding.Bind(cache, found.role.icon, raw, null, true, true);
                 }
             }
         }

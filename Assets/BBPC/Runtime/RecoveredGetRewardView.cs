@@ -36,7 +36,7 @@ namespace BBPC.UnityRuntime
                         var ri = P(cover, "RarityIcon"); RecoveredRarity.Apply(data, cover.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, reward.role);
                         var up = P(cover, "UpgradeIcon"); if (up != null) up.gameObject.SetActive(false);
                         var raw = P(cover, "BFIcon").GetComponent<RawImage>(); raw.gameObject.SetActive(true);
-                        if (reward.role != null && reward.role.icon != null) cover.gameObject.AddComponent<RecoveredCoverBinding>().Bind(cache, reward.role.icon, raw, null, true, true);
+                        if (reward.role != null && reward.role.icon != null) { var rb = cover.gameObject.AddComponent<RecoveredCoverBinding>(); rb.fitBox = new Vector2(400, 520); /* RewardDisplay.referencedSize (lightdialog6) */ rb.Bind(cache, reward.role.icon, raw, null, true, true); }
                         break;
                     }
                 case RecoveredRewardType.Emoticon: // BFCoverPresenter case 7: portada = emoticon.cover, marco = qualityBgDict[0]; hint = decor?.title (null) -> ""

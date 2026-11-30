@@ -150,6 +150,7 @@ namespace BBPC.UnityRuntime
             if (rec != null) { foreach (Transform c in rec) c.gameObject.SetActive(false); string on = rank == 400 ? "1" : rank == 500 || rank == 550 ? "2" : rank == 600 || rank == 800 ? "3" : rank == 700 ? "4" : null; var t = on != null ? rec.Find(on) : null; if (t != null) t.gameObject.SetActive(true); }
             var nameT = bar.Find("RankNameBorder/RankNameText"); Text nameText = nameT != null ? nameT.GetComponent<Text>() : null;
             if (nameText != null) nameText.text = RankName(rank, level);
+            if (nameText != null) Debug.Log("[BBPC.SeasonDlg] RankNameText '" + nameText.text + "' rect=" + ((RectTransform)nameText.transform).rect.size + " border=" + (border != null ? ((RectTransform)border).rect.size.ToString() : "-") + " font=" + (nameText.font != null ? nameText.font.name : "-") + " size=" + nameText.fontSize + " best=" + nameText.resizeTextForBestFit + "/" + nameText.resizeTextMinSize + "-" + nameText.resizeTextMaxSize + " hov=" + nameText.horizontalOverflow + " vov=" + nameText.verticalOverflow + " pref=" + nameText.preferredWidth);
             var cells = new List<Transform>(); var rwt = bar.Find("RewardTranaform"); if (rwt != null) foreach (Transform c in rwt) if (c.name == "RewardDisplayCell") cells.Add(c);
             int count = m.rewards != null ? m.rewards.Length : 0;
             if (rank < 600)

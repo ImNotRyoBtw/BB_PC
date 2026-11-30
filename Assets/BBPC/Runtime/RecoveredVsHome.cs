@@ -62,8 +62,8 @@ namespace BBPC.UnityRuntime
             var s = frontend.Services; if (s == null) return;
             if (s.Season != null && rankBar != null)
             {
-                var se = s.Season; string sig = se.season_id + ":" + se.has_rank_info + ":" + se.player_rank + ":" + se.rank_level + ":" + se.rank_star + ":" + se.rank_bonus + ":" + se.rank_stars.Count;
-                if (sig != rankSig) { rankSig = sig; ApplyRank(se); StartClaim(se); }
+                var se = s.Season; string sig = se.season_id + ":" + se.private_room + ":" + se.has_rank_info + ":" + se.player_rank + ":" + se.rank_level + ":" + se.rank_star + ":" + se.rank_bonus + ":" + se.rank_stars.Count;
+                if (sig != rankSig) { rankSig = sig; ApplyRank(se); ApplyBottomButtons(se); StartClaim(se); }
             }
             var profile = frontend.Account.ServerProfile;
             if (profile != null && profile.user != null && !rolesLoading)
@@ -124,14 +124,38 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.VsHome] RankBar rank=" + rank + " level=" + level + " star=" + star + "/" + max + " bonus=" + bonus + " icon=RankIcon/" + RankIconName(rank, level) + " info=" + se.has_rank_info);
         }
 
+        // VSNormalPanel.LoadData: privateRoomButton.SetActive(VSGameManager.CurrentSeasonModel.PrivateRoom (Nullable<bool> en 0x78/0x79)); guildButton.SetActive(GuildManager.<min season> <= CurrentSeasonID).
+        // La prefab trae PrivateRoomButton inactivo; el original lo activa con el flag private_room de la season. Sin POST: el clic solo registra.
+        private void ApplyBottomButtons(RecoveredSeasonData se)
+        {
+            var pr = page.Find("PrivateRoomButton");
+            if (pr != null)
+            {
+                pr.SetActive(se.private_room);
+                if (pr.TryGetComponent<Button>(out var b)) { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => Debug.Log("[BBPC.VsHome] PrivateRoom pendiente (sin POST)")); }
+            }
+            // GuildButton.RedIconImage (RedDotComponent): sin notificaciones de clan el punto no se muestra (el original no lo pinta con valor 0).
+            var dot = page.Find("RedIconImage"); if (dot != null) dot.SetActive(false);
+            Debug.Log("[BBPC.VsHome] PrivateRoom active=" + se.private_room);
+        }
+
         // StarBoosterPresenter.UpdateCard (0x2AF9D88): HaveCard -> boton interactable + "<color=white>x</color>{count}"; si no, no interactable + "<color=white>x0</color>" (el gris es el tinte disabled del Button).
         // UpdateDisplay: sin VSStarBoosterModel activo el original no hace nada mas (RemainingTime oculto).
+        // Button.m_Transition = 2 (SpriteSwap) en el prefab: highlighted/pressed/selected = jiasuanniu, disabled = jiasuanniuhui (sharedassets3 id 551, exportado del typetree).
+        private static void SetBoosterSprites(Button b)
+        {
+            var on = b.targetGraphic is Image img ? img.sprite : null; var off = Resources.Load<Sprite>("Recovered606/Sprites/jiasuanniuhui");
+            b.transition = Selectable.Transition.SpriteSwap;
+            b.spriteState = new SpriteState { highlightedSprite = on, pressedSprite = on, selectedSprite = on, disabledSprite = off };
+            if (off == null) Debug.LogWarning("[BBPC.VsHome] falta jiasuanniuhui");
+        }
+
         private void ApplyStarBooster(int count)
         {
             var sp = rankBar.Find("StarBoosterPresenter"); if (sp == null) return;
             sp.gameObject.SetActive(true);
             var sb = sp.Find("StarBooster"); if (sb == null) return;
-            if (sb.TryGetComponent<Button>(out var b)) { b.transition = Selectable.Transition.ColorTint; b.interactable = count > 0; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => Debug.Log("[BBPC.StarBooster] pendiente: UseStarBooster (POST no portado) count=" + count)); }
+            if (sb.TryGetComponent<Button>(out var b)) { SetBoosterSprites(b); b.interactable = count > 0; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => Debug.Log("[BBPC.StarBooster] pendiente: UseStarBooster (POST no portado) count=" + count)); }
             var t = sb.Find("Text"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = count > 0 ? "<color=\"white\">x</color>" + count : "<color=\"white\">x0</color>";
             Debug.Log("[BBPC.VsHome] StarBooster count=" + count + " interactable=" + (count > 0));
         }

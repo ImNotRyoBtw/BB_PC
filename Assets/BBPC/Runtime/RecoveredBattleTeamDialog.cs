@@ -188,6 +188,7 @@ namespace BBPC.UnityRuntime
                 if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && role.icon != null)
                 { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, role.icon, raw); }
             }
+            if (empty) foreach (var g in cell.GetComponentsInChildren<Graphic>(true)) Debug.Log("[BBPC.TeamEdit] NoBF graf " + g.transform.name + " (" + g.GetType().Name + ") en=" + g.enabled + " act=" + g.gameObject.activeInHierarchy + " sprite=" + (g is Image gi && gi.sprite != null ? gi.sprite.name : "-") + " col=" + g.color + " rect=" + ((RectTransform)g.transform).rect.size);
             int pos = -1; for (int i = 0; i < 3; i++) if (!empty && SlotRole(i) == rid) { pos = i; break; } else if (empty && i != 0 && slots[i] == null && i == active) { pos = i; break; }
             var num = cell.Find("NumberImage"); if (num != null) { num.gameObject.SetActive(pos >= 0); var nl = num.Find("Text"); if (nl == null) nl = cell.Find("Text"); if (nl != null && nl.TryGetComponent<Text>(out var t)) t.text = "No." + (pos + 1); }
             // TeamIconButton.RefreshIconButton: SelectImage = rol en el slot activo (indice en previewRoleKeys == miembro activo); el marco de preseleccion (sprites[1]) = rol previsualizado.
@@ -255,7 +256,9 @@ namespace BBPC.UnityRuntime
                 foreach (var cg in help.GetComponentsInChildren<CanvasGroup>(true)) Debug.Log("[BBPC.TeamEdit] ayuda CG " + cg.name + " a=" + cg.alpha + " act=" + cg.gameObject.activeInHierarchy);
                 Debug.Log("[BBPC.TeamEdit] ayuda dlg=" + dlg.name + " act=" + dlg.activeInHierarchy + " rect=" + rt.rect + " scale=" + rt.lossyScale + " canvasMode=" + cv.renderMode + " cam=" + (cv.worldCamera != null) + " rootAct=" + help.activeInHierarchy);
                 var title = t.Find("TitleText"); if (title != null && title.TryGetComponent<Text>(out var tt)) tt.text = RecoveredLocalization.Text("battle_team_explain", tt.text);
-                var desc = t.Find("DescriptionText"); if (desc != null && desc.TryGetComponent<Text>(out var dt)) dt.text = RecoveredLocalization.Text("battle_team_explain_a", "") + " " + RecoveredLocalization.Text("battle_team_explain_b", "");
+                var desc = t.Find("DescriptionText"); if (desc != null && desc.TryGetComponent<Text>(out var dt)) dt.text = RecoveredLocalization.Text("battle_team_explain_a", "").TrimEnd() + "
+" + RecoveredLocalization.Text("battle_team_explain_b", "").TrimStart(); /* el original (4 lineas) rompe tras "Online Battle"; el i18n extraido no trae el salto */
+                Debug.Log("[BBPC.TeamEdit] ayuda desc rect=" + ((RectTransform)desc.transform).rect.size + " font=" + (dt.font != null ? dt.font.name : "-") + " size=" + dt.fontSize + " best=" + dt.resizeTextForBestFit + " hov=" + dt.horizontalOverflow);
                 foreach (var pair in t.Objects) if (pair.Value.name == "BFIcon" && pair.Value.TryGetComponent<RawImage>(out var raw) && defaultRole != null && defaultRole.icon != null)
                 { var binding = raw.GetComponent<RecoveredCoverBinding>() ?? raw.gameObject.AddComponent<RecoveredCoverBinding>(); binding.Bind(covers, defaultRole.icon, raw, null, false, true); }
                 var close = t.Find("CloseButton");

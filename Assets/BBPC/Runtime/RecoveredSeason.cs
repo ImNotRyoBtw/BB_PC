@@ -13,7 +13,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredSeasonData
     {
         public int season_id; public long start_ts, end_ts;
-        public long bossfight_close_ts, bossfight_refresh_ts; public int bossfight_next_start_season_id; public bool bossfight_present, teamvs_present;
+        public long bossfight_close_ts, bossfight_refresh_ts; public int bossfight_next_start_season_id; public bool bossfight_present, teamvs_present, private_room; // private_room = VSSeasonModel.PrivateRoom (Nullable<bool>): activa PrivateRoomButton
         public string title; public List<int[]> unreceived_rewards = new List<int[]>(); public int wins, fails, assault_kills, divinity_times, max_level, max_star, max_rank_num; public int player_rank = -1, rank_level = 3, rank_star, rank_bonus, max_rank = -1; public int star_boost_count; public bool has_rank_info; public Dictionary<int, Dictionary<int, int>> rank_stars = new Dictionary<int, Dictionary<int, int>>(); public string next_activity_id; public long next_activity_open_ts;
         public List<RecoveredWorldBossEntry> world_boss_entry; // null = clave ausente
         public string teamvs_period_id; public long teamvs_close_ts, teamvs_refresh_ts; public int teamvs_next_start_season_id;
@@ -23,7 +23,7 @@ namespace BBPC.UnityRuntime
         public static RecoveredSeasonData Parse(string body)
         {
             var d = RecoveredConfiguration.Parse(body).Values;
-            var s = new RecoveredSeasonData { raw = body };
+            var s = new RecoveredSeasonData { raw = body }; { object pr; s.private_room = d.TryGetValue("private_room", out pr) && pr is bool && (bool)pr; }
             s.season_id = (int)L(d, "season_id"); s.start_ts = L(d, "start_ts"); s.end_ts = L(d, "end_ts");
             var boss = M(d, "boss_fight_entry"); s.bossfight_close_ts = L(boss, "close_ts"); s.bossfight_refresh_ts = L(boss, "refresh_ts"); s.bossfight_next_start_season_id = (int)L(boss, "next_start_season_id"); s.bossfight_present = d.ContainsKey("boss_fight_entry");
             object wb; List<object> list = d.TryGetValue("world_boss_entry", out wb) ? wb as List<object> : null;

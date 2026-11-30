@@ -64,6 +64,7 @@ namespace BBPC.UnityRuntime
         private void OnBuyNextBattlePassLevel(RecoveredBattlePassData pass,int cost,int request)
         {
             if(!Current(request)||!pendingClaims.Add("exchange"))return;
+            cost=RecoveredBattlePassHelpers.NextLevelCost(pass); // como el original: DiamondForNextRank vivo al pulsar
             string message=RecoveredLocalization.Text("use_diamonds_levelup","Use _$$_ gems to unlock the next level reward of Battle Pass?").Replace("_$$_",cost.ToString());
             ShowSimpleConfirm(message,()=>StartCoroutine(ExchangeBattlePass(pass,cost,request)),true,()=>pendingClaims.Remove("exchange"));
         }

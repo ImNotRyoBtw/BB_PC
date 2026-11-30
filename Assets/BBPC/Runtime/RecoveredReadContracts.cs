@@ -162,7 +162,7 @@ namespace BBPC.UnityRuntime
         public static bool IsAllowed(string route)=>route!=null&&ReadRoutes.Contains(route);
         // Player-initiated writes only. Every route here has a captured body; none is ever called
         // automatically and no reward/ownership is granted locally.
-        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange;
+        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile; // Profile: POST (rename/nameframe) solo por clic del usuario
         // RankPanel.IntroduceButtonOnClick passes the selected leaderboard ID to rules.
         public static bool AllowsParameter(string route,string key)=>(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&key=="season_id");
 

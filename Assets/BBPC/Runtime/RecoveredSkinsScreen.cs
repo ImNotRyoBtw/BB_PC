@@ -23,7 +23,7 @@ namespace BBPC.UnityRuntime
         private RawImage preview;
         private RecoveredSkinPreview skinPreview;
         private RecoveredRevivePreview revivePreview;
-        private Transform getMoreButton;
+        private Transform getMoreButton, nameZone, introButton;
         private RecoveredCoverCache covers;
         private Text statusLabel;
         private bool open, busy;
@@ -63,6 +63,13 @@ namespace BBPC.UnityRuntime
             else Debug.LogWarning("[BBPC.Skins] BfImageButton sin Button: el toque al personaje no está disponible.");
             getMoreButton = panel.transform.Find("MainPanel/GetMoreButton");
             if (getMoreButton != null && getMoreButton.TryGetComponent<Button>(out var gmb)) { gmb.interactable = true; gmb.onClick.RemoveAllListeners(); gmb.onClick.AddListener(() => frontend.Navigation.Select(MainPage.Shop)); }
+            // CustomBfPanel: introduceButton "?" -> DialogTool.CreateDialog (titulo percentage_notify, mensaje bf_/gf_/bf_revive_introduction segun AniTypes, alineado a la izquierda).
+            introButton = panel.transform.Find("MainPanel/IntroduceButton");
+            if (introButton != null && introButton.TryGetComponent<Button>(out var ib)) { ib.interactable = true; ib.onClick.RemoveAllListeners(); ib.onClick.AddListener(OpenIntro); }
+            // UserNameZone: NameBoxComponent (nombre + marco equipado) + ChangeNameButton (activado en Start, b__50_0 = ChooseChange/ChangeName).
+            nameZone = panel.transform.Find("MainPanel/ShowBF/UserNameZone");
+            var changeName = nameZone != null ? nameZone.Find("ChangeNameButton") : null;
+            if (changeName != null) { changeName.gameObject.SetActive(true); if (changeName.TryGetComponent<Button>(out var cnb)) { cnb.interactable = true; cnb.onClick.RemoveAllListeners(); cnb.onClick.AddListener(() => StartCoroutine(RecoveredRenameDialog.OpenChange(frontend, RefreshNameZone))); } }
             sortButton = panel.transform.Find("MainPanel/ShowBF/SortButton");
             pinButton = panel.transform.Find("MainPanel/ShowBF/StateSetButtons/TopButton");
             hideButton = panel.transform.Find("MainPanel/ShowBF/StateSetButtons/HideButton");
@@ -82,6 +89,27 @@ namespace BBPC.UnityRuntime
             statusLabel = labelGo.GetComponent<Text>(); statusLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             statusLabel.fontSize = 24; statusLabel.alignment = TextAnchor.LowerCenter; statusLabel.color = Color.yellow; statusLabel.raycastTarget = false;
             labelGo.transform.SetAsLastSibling();
+        }
+
+        private void OpenIntro()
+        {
+            string key = flag == RecoveredProfileFlag.BF ? "bf_introduction" : flag == RecoveredProfileFlag.GF ? "gf_introduction" : "bf_revive_introduction";
+            Debug.Log("[BBPC.Skins] ? -> " + key);
+            RecoveredRenameDialog.Info(frontend, RecoveredLocalization.Text("percentage_notify", "Instruction"), RecoveredLocalization.Text(key, ""), true);
+        }
+
+        // NameBoxComponent.SetContentWithUserProfileEnable: nombre del perfil + marco equipado (name_box.fore_box); sin rango, clan ni emoji.
+        private void RefreshNameZone()
+        {
+            if (nameZone == null) return;
+            var box = nameZone.Find("NameBoxComponent"); if (box == null) return;
+            RecoveredFrontend.ApplyProfileName(page, frontend.Account.Profile != null ? frontend.Account.Profile.screen_name : "");
+            var user = frontend.Account.ServerProfile != null ? frontend.Account.ServerProfile.user : null;
+            if (box.TryGetComponent<Image>(out var img))
+            {
+                var bind = box.GetComponent<RecoveredCoverBinding>() ?? box.gameObject.AddComponent<RecoveredCoverBinding>();
+                if (user != null && user.name_box != null && user.name_box.fore_box != null) bind.BindSprite(covers, user.name_box.fore_box, img); else img.enabled = false;
+            }
         }
 
         private void BindTab(Transform t, RecoveredProfileFlag target)
@@ -175,12 +203,27 @@ namespace BBPC.UnityRuntime
             return copy;
         }
 
+        private readonly Dictionary<string, Sprite> tabSprites = new Dictionary<string, Sprite>();
+        private Sprite TabSprite(string name)
+        {
+            if (tabSprites.TryGetValue(name, out var sp)) return sp;
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredBattleTeamDialog.PackMd5 });
+            if (pack != null) foreach (var a in pack.assets) if (a.type == "Sprite" && a.name == name) { sp = RecoveredUiBuilder.Asset<Sprite>(pack, a.id); break; }
+            tabSprites[name] = sp; return sp;
+        }
+
         private static Transform P(RecoveredUiTree t, string path) => t.Root.transform.Find(path);
 
         private void Populate()
         {
             Clear();
-            foreach (var pair in tabs) if (pair.Value != null && pair.Value.targetGraphic != null) pair.Value.targetGraphic.color = pair.Key == flag ? Color.white : new Color(.65f, .65f, .65f, 1f);
+            // CustomBfPanel lightSpriteA/B (amarillo = pestana actual) y darkSpriteA/B (cyan = resto): mismos sprites originales que Edit Team (pack 8cc8...); Role/Revive = A, Gf = B.
+            foreach (var pair in tabs) if (pair.Value != null && pair.Value.targetGraphic is Image tabImg)
+            {
+                bool b = pair.Key == RecoveredProfileFlag.GF, cur = pair.Key == flag;
+                var ts = TabSprite(b ? (cur ? "biaoqian2-xz" : "biaoqian2-wxz") : (cur ? "biqoqian1-xz" : "biaoqian1-wxz"));
+                if (ts != null) tabImg.sprite = ts; tabImg.color = Color.white;
+            }
             for (int i = container.childCount - 1; i >= 0; i--) { var c = container.GetChild(i).gameObject; if (!spawned.Contains(c)) { c.SetActive(false); Destroy(c); } }
             var all = Roles(); var roles = Ordered(all);
             string equipped = Services.SelectedRole(flag);
@@ -215,7 +258,7 @@ namespace BBPC.UnityRuntime
                 }
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)container);
-            RefreshPreview(roles, equipped);
+            RefreshPreview(roles, equipped); RefreshNameZone();
             if (sortButton != null) { var t = sortButton.Find("Text"); if (t != null && t.TryGetComponent<Text>(out var st)) st.text = RecoveredLocalization.Text(SortKeys[sortMode], SortFallback[sortMode]); }
             { var raw = frontend.Account.ServerRoles; int rawBf = raw?.bfs?.Length ?? -1, rawGf = raw?.gfs?.Length ?? -1, rawRv = raw?.revives?.Length ?? -1; Debug.Log("[BBPC.Skins] role/own recibido: bfs=" + rawBf + " gfs=" + rawGf + " revives=" + rawRv + " verificado=" + Services.OwnRolesVerified); }
             Say(roles.Count == 0 ? (Services.OwnRolesVerified ? "No hay personajes en esta lista." : "Skins sin datos. " + Services.Status) : roles.Count + " personajes · en uso: " + (equipped ?? "—"));

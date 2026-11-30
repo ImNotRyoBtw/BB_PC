@@ -12,6 +12,7 @@ namespace BBPC.UnityRuntime
 
         public static void Defer(GameObject host, RecoveredCoverCache covers, SongImage cover, RawImage raw)
         {
+            host.SetActive(true); // BFIcon viene inactivo en el prefab (TripleCell): inactivo no corre Update y la descarga asincrona se descarta (isActiveAndEnabled)
             var v = host.GetComponent<RecoveredVisibleBind>() ?? host.AddComponent<RecoveredVisibleBind>();
             if (!v.haveAuthored) { v.authored = raw.rectTransform.sizeDelta; v.haveAuthored = true; } /* rect authored del BFIcon (200x200 en TeamIconButton): el original no lo encoge al padre */
             v.covers = covers; v.cover = cover; v.raw = raw; v.done = false; v.next = 0; raw.enabled = false;

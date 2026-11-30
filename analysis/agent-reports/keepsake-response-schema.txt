@@ -98,7 +98,7 @@ response: object{2}
       collection_id: str = "bossfight_s28"
       close_ts: int = 1795996800000
       refresh_ts: int = 1796407200000
-      weeks: int = 5
+      weeks: int = 6
       assault: object{2}
         cycle_id: str = "20261127"
         round_task_reset_ts: int = 1796342400000
@@ -112,9 +112,9 @@ response: object{2}
       [0]: object{14}
         season_id: int = 28
         id: str = "worldboss_s28_halloween_zardy"
-        period_id: str = "28_202611290000"
-        start_ts: int = 1795910400000
-        close_ts: int = 1795910700000
+        period_id: str = "28_202611300000"
+        start_ts: int = 1795996800000
+        close_ts: int = 1795997100000
         highest_diamond: int = 2800
         description: str = "Super Boss is a challenging new co-op mode. Matchmaking ass
         description_guild: str = "Clan Super Boss is a challenging co-op mode where 5 to 9 me
@@ -241,7 +241,7 @@ response: object{2}
   data: object{3}
     daily: object{2}
       tasks: array[0]
-      expiration: int = 1795996800000
+      expiration: int = 1796083200000
     weekly: object{2}
       tasks: array[0]
       expiration: int = 1796342400000

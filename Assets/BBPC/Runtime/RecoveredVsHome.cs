@@ -100,7 +100,7 @@ namespace BBPC.UnityRuntime
                 var sprite = Resources.Load<Sprite>("Recovered606/Sprites/RankIcon_" + RankIconName(rank, level));
                 icon.gameObject.SetActive(sprite != null);
                 var img = icon.GetComponent<Image>(); if (img != null) { if (sprite != null) img.sprite = sprite; img.enabled = rank < 800; }
-                var god = icon.Find("GodImage"); if (god != null) god.gameObject.SetActive(rank >= 800);
+                var god = icon.Find("GodImage"); if (god != null) { god.gameObject.SetActive(rank >= 800); if (rank >= 800) RecoveredSeasonDialog.ApplyGodSprites(god); }
             }
             // RefreshCurrentStars(rank, stars, GetMaxStars): <600 -> StarBg_i activo si i < max, StarLight_i activo si i < stars; >=600 -> NumberText = stars.
             int max = se.GetMaxStars(rank, level);

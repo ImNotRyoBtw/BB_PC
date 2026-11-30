@@ -55,3 +55,16 @@ F1. SE en el resto de pantallas (pestañas de filtro, buscador, navegación…),
 - "?": RecoveredSkinsScreen.OpenIntro (BaseDialog via RecoveredTipsDialog, titulo percentage_notify, texto bf_/gf_/bf_revive_introduction).
 - Pendiente: compilar, verificar posiciones (UserNameZone, ChangeNameButton), mapeo de textos de resultado de marco, draw_info del marco, color del nombre, tabla de resultados UpdateProfileResult (inferida).
 - Commit: 5f9acb1.
+
+## Estado obrero vsvip (A1-A5, B1-B4)
+- A3 hecho: PremiumPassBtn y Confirm del VipTip -> RecoveredBattlePassVipDialog.Open (SubscribeDialog; Ghidra VSPassDialog.ShowVipDialog -> ShowBuyPassDialog("vip_pass") -> CreateVIPDialog). Capturado: X izq., luz arriba.
+- B4 hecho: VipButton (RecoveredFrontend.ShowVipStatus) abre el mismo dialogo (HomePageTopView lambda -> CreateVIPDialog "game_end_jump"). Sin capturar.
+- A4: "LV{0}:{1}" (VSPassDialog 0x273.., BattlePassKeyRewardView) -> "LV5:Fuzz as BF" (formato original sin espacio). Capturado.
+- A5: strict en key reward (celdas ya lo eran via BindContainer). Sin comprobar Paper BF lv10 en captura.
+- A1: RankBar.SetAsLastSibling si star_shield>0 (carta sobre Boss Fight); captura: carta x2 entera sobre el boton.
+- A2: RecoveredBattlePassBuyBar usaba TopPadding=87 del pase freeplay; VS pass pasa 0. NO verificado (el driver `scroll` no movio la lista).
+- B1: RecoveredSubscribePulse (DOScale 0.9<->1.0, 0.52 s, loop, unscaled; Ghidra SubscribeDialog.Start). No hay Animator en el prefab salvo "light". Sin comprobar visualmente.
+- B2: el original deja TryVipText="" si IAPManager no esta inicializado: ya es asi (sin precio inventado).
+- B3: log real previo: POST battle/reward -> result=null (sin GetRewardDialog). Causa no determinada: anadido log "[BBPC.Pass] reward response=" (RecoveredServiceClient) y parser tolerante a {rewards:[..]} (RecoveredReadContracts). Falta reclamar uno real y leer el log; rewardpreview no probado.
+- A6: fillAuthored opt-in en RecoveredCoverBinding (RecoveredCoverCache.cs): textura estirada al rect authored de BFIcon (200x200, uv 0..1, centrado en el pack del VS pass). Activado en celdas Role del pase y key reward del VS pass. Tienda/Skins pueden usar `binding.fillAuthored=true; useAuthoredBox=true` si su original rellena. Sin captura de comparacion.
+- Tag backup/pre-vsvip-20261130; commits WIP; build copiada a Builds\claude-latest.

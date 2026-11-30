@@ -55,7 +55,7 @@ namespace BBPC.UnityRuntime
                 foreach (var reward in rewards)
                 {
                     if (reward == null) continue;
-                    if (reward.type != 1 && !(reward.type == 2 && reward.role != null)) { skipped++; continue; }
+                    if (reward.type != (int)RecoveredRewardType.Diamond && !(reward.type == (int)RecoveredRewardType.Role && reward.role != null)) { skipped++; continue; }
                     var t = RecoveredUiBuilder.Build(data, cell, content, frontend.PortraitCamera);
                     RecoveredUiBuilder.UseAuthoredLayoutRoot(t, "RewardPanel", content);
                     foreach (var pair in t.Objects) if (pair.Value.name == "Lighting") pair.Value.SetActive(false);
@@ -74,7 +74,7 @@ namespace BBPC.UnityRuntime
             var bg = t.Root.transform.Find("bgImage")?.GetComponent<Image>();
             var name = t.Root.transform.Find("NameText")?.GetComponent<Text>();
             var cover = t.Root.transform.Find("BFCover");
-            if (reward.type == 1)
+            if (reward.type == (int)RecoveredRewardType.Diamond)
             {
                 if (bg != null) { var s = Load(GemSpriteName(reward.quantity)); if (s != null) bg.sprite = s; }
                 if (name != null) name.text = reward.quantity.ToString();

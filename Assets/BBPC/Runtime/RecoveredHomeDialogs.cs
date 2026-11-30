@@ -509,6 +509,7 @@ namespace BBPC.UnityRuntime
                 yield return host.Services.ClaimBattlePassReward(pass.bid,task.tid,type,value=>result=value);
             if(result!=null)task.status=2;
             if(Current(request))BindBattlePassRewards(pass);
+            Debug.Log("[BBPC.Pass] claim tid="+task.tid+" result="+(result==null?"null":(result.rewards==null?0:result.rewards.Length).ToString()+" rewards")+" current="+Current(request));
             if(result!=null&&Current(request))ShowClaimRewards(result.rewards,request);
             // Reconcile even when an accepted response could not be parsed; never assume a retry is safe.
             {

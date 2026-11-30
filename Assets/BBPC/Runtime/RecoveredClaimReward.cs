@@ -7,6 +7,7 @@ namespace BBPC.UnityRuntime
     public sealed partial class RecoveredHomeDialogs
     {
         private GameObject rewardRoot;
+        private bool rewardPreview; // solo pruebas (driver): sin POST ni DealReward
         private System.Collections.IEnumerator AnimateClaimLighting(GameObject popup,Transform lighting)
         {
             // 6.0.6 ResultLighting clip -1410213415492431638, controller 1887317873089241960.
@@ -28,10 +29,11 @@ namespace BBPC.UnityRuntime
         }
         private void ShowClaimRewards(RecoveredTaskReward[] rewards,int request,int index=0,bool periodPoints=false)
         {
-            if(!Current(request))return;
+            if(!rewardPreview&&!Current(request))return;
             CloseClaimReward();
-            while(index<(rewards?.Length??0)&&(rewards[index]==null||rewards[index].type==6||rewards[index].type==9||(periodPoints&&(rewards[index].type==13||rewards[index].type==14))))index++;
-            if(index>=(rewards?.Length??0))return;
+            if(index==0&&rewards!=null&&!rewardPreview){RecoveredDealReward.Apply(host.Services,rewards);StartCoroutine(RecoveredDealReward.Reconcile(host.Services));} // RewardHelper.DealReward
+            while(index<(rewards?.Length??0)&&(rewards[index]==null||rewards[index].type==(int)RecoveredRewardType.ActivePoint||rewards[index].type==(int)RecoveredRewardType.EventActivePoint||(periodPoints&&(rewards[index].type==(int)RecoveredRewardType.DailyActivePoint||rewards[index].type==(int)RecoveredRewardType.WeeklyActivePoint))))index++;
+            if(index>=(rewards?.Length??0)){rewardPreview=false;return;}
             var reward=rewards[index];
             var resource=Resources.Load<TextAsset>("RecoveredClaimReward606/dialogs");
             if(resource==null)throw new InvalidOperationException("Missing original claim reward dialog");
@@ -44,72 +46,34 @@ namespace BBPC.UnityRuntime
             canvas.overrideSorting=true;canvas.sortingOrder=960;
             var mask=RequirePath(rewardRoot.transform,"MaskImage");
             foreach(var name in new[]{"AwardDisplayCell1","AwardDisplayCell2","AwardDisplayCell3"})RequirePath(rewardRoot.transform,name).gameObject.SetActive(false);
-            foreach(var name in new[]{"BFCover","DecorCover","NameBoxComponent","KeepStar","StarBooster","BFTicket"})RequirePath(mask,name).gameObject.SetActive(false);
-            var label=RequirePath(mask,"NameText").GetComponent<Text>();
-            label.text=reward.quantity.ToString();
-            if(reward.type==1)
-            {
-                var cover=RequirePath(mask,"BFCover");cover.gameObject.SetActive(true);
-                cover.GetComponent<Image>().enabled=false;
-                foreach(var name in new[]{"RarityIcon","UpgradeIcon"})RequirePath(cover,name).gameObject.SetActive(false);
-                var icon=RequirePath(cover,"BFIcon");icon.gameObject.SetActive(true);icon.GetComponent<RawImage>().enabled=false;
-                var graphic=new GameObject("Diamond",typeof(RectTransform),typeof(Image));
-                var rect=(RectTransform)graphic.transform;rect.SetParent(icon,false);rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.sizeDelta=Vector2.zero;
-                var image=graphic.GetComponent<Image>();image.sprite=RecoveredRewardSprites.Diamond(reward.quantity);image.preserveAspect=true;
-            }
-            else if(reward.type==12)
-            {
-                var ticket=RequirePath(mask,"BFTicket");ticket.gameObject.SetActive(true);
-                RequirePath(ticket,"CardRawImage").GetComponent<Image>().sprite=RecoveredRewardSprites.Ticket(reward.quantity,true);
-                RequirePath(ticket,"TitleText").GetComponent<Text>().text="BF TICKET";
-                RequirePath(ticket,"ShowText").GetComponent<Text>().text="";
-                RequirePath(ticket,"CountText").GetComponent<Text>().text="x"+reward.quantity;
-                label.text="";
-            }
-            else if(reward.type==3)
-            {
-                label.text=reward.name_box?.box_title??"";
-                var namebox=RequirePath(mask,"NameBoxComponent");
-                namebox.gameObject.SetActive(reward.name_box!=null);
-                RequirePath(namebox,"NameParent/NameText").gameObject.SetActive(false);
-                foreach(var path in new[]{"rankingText","FriendOrEmoji","GuildParent","NameParent/GuildParent"})RequirePath(namebox,path).gameObject.SetActive(false);
-                var cache=host.GetComponent<RecoveredCoverCache>()??host.gameObject.AddComponent<RecoveredCoverCache>();
-                namebox.gameObject.AddComponent<RecoveredCoverBinding>().BindLocalSprite(cache,reward.name_box?.fore_box,namebox.GetComponent<Image>());
-            }
-            else if(reward.type==5)
-            {
-                label.text=reward.decor?.title??"";
-                var decor=RequirePath(mask,"DecorCover");decor.gameObject.SetActive(true);
-                decor.GetComponent<Image>().enabled=false;
-                var location=RequirePath(decor,"IconImage").GetComponent<Image>();
-                location.sprite=RecoveredRewardSprites.DecorLocation(reward.decor);
-                location.gameObject.SetActive(true);location.enabled=location.sprite!=null;
-                var cache=host.GetComponent<RecoveredCoverCache>()??host.gameObject.AddComponent<RecoveredCoverCache>();
-                decor.gameObject.AddComponent<RecoveredCoverBinding>().BindLocalTexture(cache,reward.decor?.icon,RequirePath(decor,"DecorIcon").GetComponent<RawImage>(),new Vector2(400,520));
-            }
-            else
-            {
-                // TODO: bind remaining non-currency presenters using their native presenter methods.
-                label.text="Recompensa "+reward.type+" x "+reward.quantity;
-            }
-            if(reward.cover!=null)
-            {
-                var cover=RequirePath(mask,"BFCover");cover.gameObject.SetActive(true);
-                ((RectTransform)cover).sizeDelta=new Vector2(400,520);
-                cover.GetComponent<Image>().enabled=false;
-                foreach(var name in new[]{"RarityIcon","UpgradeIcon"})RequirePath(cover,name).gameObject.SetActive(false);
-                var icon=RequirePath(cover,"BFIcon").GetComponent<RawImage>();
-                var fallback=icon.transform.Find("Diamond");
-                var cache=host.GetComponent<RecoveredCoverCache>()??host.gameObject.AddComponent<RecoveredCoverCache>();
-                cover.gameObject.AddComponent<RecoveredCoverBinding>().Bind(cache,reward.cover,icon,fallback==null?null:fallback.gameObject,true,true);
-            }
+            RecoveredGetRewardView.Bind(host,data,mask,reward);
             var button=RequirePath(mask,"GetButton").GetComponent<Button>();
-            RequirePath(button.transform,"Text").GetComponent<Text>().text="RECLAMAR";
+            RequirePath(button.transform,"Text").GetComponent<Text>().text=RecoveredLocalization.Text("receive","RECLAMAR");
             button.interactable=true;button.onClick.RemoveAllListeners();
             int next=index+1;
             button.onClick.AddListener(()=>ShowClaimRewards(rewards,request,next,periodPoints));
             rewardRoot.SetActive(true);Canvas.ForceUpdateCanvases();
             StartCoroutine(AnimateClaimLighting(rewardRoot,RequirePath(mask,"Lighting")));
+        }
+        // Driver `rewardpreview TYPE [id]`: abre el GetRewardDialog con datos reales de la cuenta (primer rol/decor/nameframe/efecto propios). Sin POST.
+        public void PreviewReward(int type,string id)
+        {
+            var svc=host.Services;var roles=svc.Account.ServerRoles;var user=svc.Account.ServerProfile==null?null:svc.Account.ServerProfile.user;
+            var rw=new RecoveredTaskReward{type=type,quantity=2};
+            switch((RecoveredRewardType)type)
+            {
+                case RecoveredRewardType.Diamond:rw.quantity=string.IsNullOrEmpty(id)?100:int.Parse(id);break;
+                case RecoveredRewardType.Role:
+                    foreach(var c in(roles==null?null:roles.bfs)??new RecoveredCustomRole[0])if(c!=null&&c.role!=null&&(string.IsNullOrEmpty(id)||c.role.rid==id)){rw.role=c.role;break;}
+                    break;
+                case RecoveredRewardType.Border:rw.name_box=user==null?null:user.name_box;break;
+                case RecoveredRewardType.Decor:
+                    foreach(var d in(roles==null?null:roles.decors)??new RecoveredOwnedDecor[0])if(d!=null&&d.decor!=null){rw.decor=d.decor;break;}
+                    break;
+                case RecoveredRewardType.EntryEffect:rw.entry_effect=user!=null&&user.entry_effects!=null&&user.entry_effects.Length>0?user.entry_effects[0]:null;break;
+            }
+            Debug.Log("[BBPC.Reward] preview type="+type+" role="+(rw.role!=null)+" box="+(rw.name_box!=null)+" decor="+(rw.decor!=null)+" effect="+(rw.entry_effect!=null));
+            rewardPreview=true;ShowClaimRewards(new[]{rw},generation);
         }
     }
 }

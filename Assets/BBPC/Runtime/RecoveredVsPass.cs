@@ -24,7 +24,7 @@ namespace BBPC.UnityRuntime
             foreach (var rw in rewards)
             {
                 if (rw == null) continue;
-                if (rw.type == 4) se.star_shield += rw.quantity; else if (rw.type == 8) se.star_boost_count += rw.quantity; else continue;
+                if (rw.type == (int)RecoveredRewardType.StarShield) se.star_shield += rw.quantity; else if (rw.type == (int)RecoveredRewardType.StarBooster) se.star_boost_count += rw.quantity; else continue;
                 Debug.Log("[BBPC.VsPass] DealReward type=" + rw.type + " +" + rw.quantity + " -> shield=" + se.star_shield + " booster=" + se.star_boost_count);
             }
         }

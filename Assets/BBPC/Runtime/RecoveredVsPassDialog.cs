@@ -263,7 +263,7 @@ namespace BBPC.UnityRuntime
             RecoveredTaskRewardResultData result = null;
             if (resp != null) { try { result = RecoveredReadContracts.ReadTaskRewardResult(resp); } catch (Exception e) { Debug.LogWarning("[BBPC.VsPass] respuesta reward: " + e.Message); } }
             if (result == null || result.rewards == null || result.rewards.Length == 0) { busy = false; if (tree != null) Alert(RecoveredLocalization.Text("vs_internet_error", "An Internet error occured"), null, false); yield break; }
-            RecoveredVsPassState.DealRewards(frontend.Services.Season, result.rewards); // RewardHelper.DealReward casos 4/8 (suma local)
+            RecoveredDealReward.Apply(frontend.Services, result.rewards); // RewardHelper.DealReward (4/8 shield/booster, 1, 12, 2, 5)
             task.status = 2; RecoveredVsPassState.Touch(); // VSPassManager: model.Status = Received + SendUpdateEvent
             if (tree != null) { version = RecoveredVsPassState.Version; float y = content.anchoredPosition.y; Refresh(false); content.anchoredPosition = new Vector2(content.anchoredPosition.x, y); ShowReward(result.rewards, 0); }
             busy = false;
@@ -347,63 +347,7 @@ namespace BBPC.UnityRuntime
             var cv = popup.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = 960; }
             var mask = popup.transform.Find("GetRewardDialog/MaskImage") ?? FindDeep(popup.transform, "MaskImage");
             foreach (var n in new[] { "AwardDisplayCell1", "AwardDisplayCell2", "AwardDisplayCell3" }) { var a = FindDeep(popup.transform, n); if (a != null) a.gameObject.SetActive(false); }
-            foreach (var n in new[] { "BFCover", "DecorCover", "NameBoxComponent", "KeepStar", "StarBooster", "BFTicket" }) { var a = mask.Find(n); if (a != null) a.gameObject.SetActive(false); }
-            var label = mask.Find("NameText").GetComponent<Text>(); label.text = reward.quantity.ToString();
-            var host = frontend; var cache = host.GetComponent<RecoveredCoverCache>() ?? host.gameObject.AddComponent<RecoveredCoverCache>();
-            switch (reward.type)
-            {
-                case 1:
-                    {
-                        var cover = mask.Find("BFCover"); cover.gameObject.SetActive(true); cover.GetComponent<Image>().enabled = false;
-                        foreach (var n in new[] { "RarityIcon", "UpgradeIcon" }) cover.Find(n).gameObject.SetActive(false);
-                        var icon = cover.Find("BFIcon"); icon.gameObject.SetActive(true); icon.GetComponent<RawImage>().enabled = false;
-                        var g = new GameObject("Diamond", typeof(RectTransform), typeof(Image)); var rr = (RectTransform)g.transform; rr.SetParent(icon, false); rr.anchorMin = Vector2.zero; rr.anchorMax = Vector2.one; rr.sizeDelta = Vector2.zero;
-                        var im = g.GetComponent<Image>(); im.sprite = RecoveredRewardSprites.Diamond(reward.quantity); im.preserveAspect = true; break;
-                    }
-                case 2:
-                    {
-                        label.text = reward.role != null ? reward.role.title ?? "" : "";
-                        var cover = mask.Find("BFCover"); cover.gameObject.SetActive(true); ((RectTransform)cover).sizeDelta = new Vector2(400, 520);
-                        var ri = cover.Find("RarityIcon"); RecoveredRarity.Apply(data, cover.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, reward.role);
-                        var up = cover.Find("UpgradeIcon"); if (up != null) up.gameObject.SetActive(false);
-                        var raw = cover.Find("BFIcon").GetComponent<RawImage>(); raw.gameObject.SetActive(true);
-                        if (reward.role != null && reward.role.icon != null) cover.gameObject.AddComponent<RecoveredCoverBinding>().Bind(cache, reward.role.icon, raw, null, true, true);
-                        break;
-                    }
-                case 3:
-                    {
-                        label.text = reward.name_box != null ? reward.name_box.box_title ?? "" : "";
-                        var nb = mask.Find("NameBoxComponent"); nb.gameObject.SetActive(reward.name_box != null);
-                        foreach (var p in new[] { "NameParent/NameText", "rankingText", "FriendOrEmoji", "GuildParent", "NameParent/GuildParent" }) { var a = nb.Find(p); if (a != null) a.gameObject.SetActive(false); }
-                        nb.gameObject.AddComponent<RecoveredCoverBinding>().BindLocalSprite(cache, reward.name_box != null ? reward.name_box.fore_box : null, nb.GetComponent<Image>());
-                        break;
-                    }
-                case 5:
-                    {
-                        label.text = reward.decor != null ? reward.decor.title ?? "" : "";
-                        var dc = mask.Find("DecorCover"); dc.gameObject.SetActive(true); dc.GetComponent<Image>().enabled = false;
-                        var loc = dc.Find("IconImage").GetComponent<Image>(); loc.sprite = RecoveredRewardSprites.DecorLocation(reward.decor); loc.gameObject.SetActive(true); loc.enabled = loc.sprite != null;
-                        dc.gameObject.AddComponent<RecoveredCoverBinding>().BindLocalTexture(cache, reward.decor != null ? reward.decor.icon : null, dc.Find("DecorIcon").GetComponent<RawImage>(), new Vector2(400, 520));
-                        break;
-                    }
-                case 4:
-                case 8:
-                    {
-                        // KeepStarPresenter / StarBoosterPresenter (mismo patron que BFTicket): titulo + cantidad.
-                        var st = mask.Find(reward.type == 4 ? "KeepStar" : "StarBooster"); st.gameObject.SetActive(true);
-                        var title = st.Find("TitleText"); if (title != null) { title.gameObject.SetActive(true); title.GetComponent<Text>().text = RecoveredLocalization.Text(reward.type == 4 ? "star_keeper" : "star_booster", reward.type == 4 ? "Starkeeper" : "Star Booster"); }
-                        var show = st.Find("ShowText"); if (show != null) { show.gameObject.SetActive(true); show.GetComponent<Text>().text = RecoveredLocalization.Text(reward.type == 4 ? "star_keeper_explain" : "star_booster_explain", ""); }
-                        var count = st.Find("CountText"); if (count != null) count.GetComponent<Text>().text = "x" + reward.quantity;
-                        label.text = ""; break;
-                    }
-                case 12:
-                    {
-                        var tk = mask.Find("BFTicket"); tk.gameObject.SetActive(true);
-                        tk.Find("CardRawImage").GetComponent<Image>().sprite = RecoveredRewardSprites.Ticket(reward.quantity, true);
-                        tk.Find("TitleText").GetComponent<Text>().text = "BF TICKET"; tk.Find("ShowText").GetComponent<Text>().text = ""; tk.Find("CountText").GetComponent<Text>().text = "x" + reward.quantity; label.text = ""; break;
-                    }
-                default: label.text = "Reward " + reward.type + " x " + reward.quantity; break;
-            }
+            RecoveredGetRewardView.Bind(frontend, data, mask, reward); // vista compartida con RecoveredClaimReward (todos los tipos del GetRewardDialog)
             var button = mask.Find("GetButton").GetComponent<Button>();
             button.transform.Find("Text").GetComponent<Text>().text = RecoveredLocalization.Text("receive", "RECEIVE");
             button.interactable = true; button.onClick.RemoveAllListeners(); int next = index + 1;

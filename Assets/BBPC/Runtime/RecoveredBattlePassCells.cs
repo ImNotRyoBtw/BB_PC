@@ -139,9 +139,9 @@ namespace BBPC.UnityRuntime
             string variant=null,title=null,path=null;SongImage image=null;
             switch(reward.type)
             {
-                case 2: variant="Role";title=reward.role?.title;image=reward.role?.icon;path="RateBg/BFCover/BFIcon";break;
-                case 3: variant="NameBox";title=reward.name_box?.box_title;image=reward.name_box?.fore_box;path="RateBg/Image";break;
-                case 5: variant="Decor";title=reward.decor?.title;image=reward.decor?.icon;path="RateBg/DecorCover/DecorIcon";break;
+                case (int)RecoveredRewardType.Role: variant="Role";title=reward.role?.title;image=reward.role?.icon;path="RateBg/BFCover/BFIcon";break;
+                case (int)RecoveredRewardType.Border: variant="NameBox";title=reward.name_box?.box_title;image=reward.name_box?.fore_box;path="RateBg/Image";break;
+                case (int)RecoveredRewardType.Decor: variant="Decor";title=reward.decor?.title;image=reward.decor?.icon;path="RateBg/DecorCover/DecorIcon";break;
             }
             if(variant==null||image==null){Debug.Log("[BBPC.Pass] recompensa tipo "+reward.type+" sin vista portada (oculta)");container.gameObject.SetActive(false);return;}
             container.gameObject.SetActive(true);

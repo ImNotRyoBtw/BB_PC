@@ -75,6 +75,7 @@ namespace BBPC.UnityRuntime
                         case "move": pointer = ToScreen(F(s[1]), F(s[2])); Log(n + " move"); break;
                         case "drag": step = Drag(ToScreen(F(s[1]), F(s[2])), ToScreen(F(s[3]), F(s[4]))); break;
                         case "scroll": step = Scroll(F(s[1])); break;
+                        case "rewardpreview": { var rfe = FindObjectOfType<RecoveredFrontend>(); if (rfe != null && rfe.HomeDialogs != null) rfe.HomeDialogs.PreviewReward(int.Parse(s[1]), s.Length > 2 ? s[2] : null); Log(n + " rewardpreview"); step = Wait(2f); break; }
                         case "openpass": { var pfe = FindObjectOfType<RecoveredFrontend>(); if (pfe != null && pfe.HomeDialogs != null) pfe.HomeDialogs.ShowBattlePass(); Log(n + " openpass"); step = Wait(1f); break; }
                         case "passscroll": { var sr = GameObject.Find("BattlePassDialog(Clone)") ?? GameObject.Find("BattlePassDialog"); var sc = sr == null ? null : sr.transform.Find("Rewards/RewardScroll").GetComponent<UnityEngine.UI.ScrollRect>(); if (sc != null) sc.verticalNormalizedPosition = F(s[1]); Log(n + " passscroll " + (sc != null)); step = Wait(1f); break; }
                         case "scrollshop": { UnityEngine.UI.ScrollRect ssr = null; foreach (var cand in FindObjectsOfType<UnityEngine.UI.ScrollRect>()) if (cand.content != null && cand.content.Find("RafflePanel") != null) ssr = cand; if (ssr != null) ssr.verticalNormalizedPosition = F(s[1]); Log(n + " scrollshop " + (ssr != null)); step = Wait(1f); break; }

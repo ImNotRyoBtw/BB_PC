@@ -79,7 +79,8 @@ namespace BBPC.UnityRuntime
             var intro = tree.Find("IntroduceButton");
             if (intro != null && intro.TryGetComponent<Button>(out var ib)) { ib.interactable = true; ib.transition = Selectable.Transition.None; ib.onClick.RemoveAllListeners(); ib.onClick.AddListener(OpenHelp); } // DialogTool.CreateQueueDescriptionDialog
             WireButtons();
-            foreach (var tx in tree.Root.GetComponentsInChildren<Text>(true)) if (tx.transform.parent != null && (tx.transform.parent.name == "SortButton" || tx.transform.parent.name == "SelectButton")) Debug.Log("[BBPC.Fonts] TeamEdit " + tx.transform.parent.name + " font=" + (tx.font != null ? tx.font.name : "null") + " size=" + tx.fontSize + " style=" + tx.fontStyle);
+            var thick = RecoveredUiBuilder.Asset<Font>(pack, "Font:chatlong-zrro3"); /* el original muestra Sort/Select con la fuente gruesa del boton Play (resources.assets_912); el prefab de este pack las referencia como CLASH (914) */
+            foreach (var tx in tree.Root.GetComponentsInChildren<Text>(true)) if (tx.transform.parent != null && (tx.transform.parent.name == "SortButton" || tx.transform.parent.name == "SelectButton")) { if (thick != null) tx.font = thick; Debug.Log("[BBPC.Fonts] TeamEdit " + tx.transform.parent.name + " font=" + (tx.font != null ? tx.font.name : "null") + " size=" + tx.fontSize + " style=" + tx.fontStyle); }
             BuildPreviewHost();
             Populate();
             { var h = new Dictionary<string, int>(); foreach (var r in list) { if (r == null) continue; string k = (r.rarity_v2.HasValue ? r.rarity_v2.Value.ToString() : "null") + "/r" + r.rarity; h[k] = h.TryGetValue(k, out var c) ? c + 1 : 1; } var sb = new System.Text.StringBuilder(); foreach (var kv in h) sb.Append(kv.Key).Append('=').Append(kv.Value).Append(' '); Debug.Log("[BBPC.TeamEdit] rarity_v2/rarity: " + sb); }

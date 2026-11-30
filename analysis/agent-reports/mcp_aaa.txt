@@ -1,0 +1,19 @@
+API lista (commit ea8eeb7), todo en BBPC.UnityRuntime:
+
+RecoveredDynamicRoles.PrepareRole(string rid, string url, string md5, Action<float> progress, Action<string> error, Func<bool> cancelled, string type = null /*"BF"|"GF"|null*/, bool allowNetwork = true)  -> IEnumerator
+RecoveredDynamicRoles.IsRoleReady(string md5) -> bool
+RecoveredDynamicRoles.HasRolePrefab(md5, name) / RolePrefabNames(md5)
+RecoveredDynamicRoles.InstantiateRole(string md5, string prefabName, Transform parent) -> GameObject (null si el rol o el prefab no existe)
+RecoveredRolePlayer.Attach(GameObject role, bool playIdle=true) -> anima el rol en UI (muestrea con tiempo no escalado)
+  .Play(state), .PlayIdle(), .SpriteHeight(), .FitHeight(float alturaMundo)
+
+Comportamiento
+- progress: 0-50 % descarga real (md5 verificado, caché atómica en BBPC.Content606/transport/<md5>); 50-100 % conversión + sprites.
+- Idempotente por md5; llamadas concurrentes comparten una conversión; cancelación mata el conversor sin dejar packs usables a medias (solo cuenta con result.json success).
+- Cachea 24 packs de rol (LRU), separado del pack del stage. Prefabs buscados: bf_play, bf_play_ugoku, bf_play_giant, bf_death, gf_play; los que no estén se omiten.
+- Tiempos medidos: neo_normal frío 11 s (conversión), gf_staff frío 4.5 s, en caché 0 ms (2ª llamada 10-16 ms). Alturas sin ajustar: bf 1.86 u, gf 2.14 u. El idle usa el estado "idle" (todos los controllers probados lo tienen).
+- Prueba rápida: driver `role RID URL MD5 [BF|GF]`.
+
+Uso: PrepareRole -> InstantiateRole(md5,"bf_play",parent) -> RecoveredRolePlayer.Attach(go) -> FitHeight(h). Necesita un SpriteRenderer visible por una cámara; en UI de Canvas pon el GO bajo una cámara/RenderTexture o escala/orden de capa propios.
+
+Pendiente/sin verificar: nombre exacto del estado idle del original, constante de RoleQueue.NormalizeHeight (la pasas tú a FitHeight), revive y decor (android_0609_death_*, deco_*) no probados; en mi prueba los BF skins solo traían bf_play (sin ugoku/giant/death). Avísame si algún bundle de rol falla al convertir y me pasas rid/url/md5.

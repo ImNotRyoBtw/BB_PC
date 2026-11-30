@@ -22,3 +22,10 @@
 La "barra de bonus points" es la RankBar del VS (RecoveredVsHome): icono de rango + 3 estrellas + barra fina de progreso.
 Al final de la barra, abajo a la derecha, va el icono del cohete Star Booster con "x0" (gris con 0).
 Encima de la barra hay un botón "1 | Claim Reward" con punto rojo (recompensas pendientes).
+
+## Pendientes visuales (tanda siguiente)
+13. Cohete Star Booster: el gris del port no es el mismo que el del original. Revisar ColorBlock.disabledColor del Button del prefab (¿se exporta?) o CanvasGroup/tinte.
+14. Ayuda Edit Team: saltos de línea distintos (¿_a + "\n" + _b?).
+15. Rect blanco en la tarjeta No BF (sigue tras 6511034).
+16. Nombres de rango en SeasonDialog partidos en 2 líneas ("Micrófono de Bronce - II"). El refit no sirvió; revisar el rect/fuente del NameText.
+17. Private Room no aparece en el VS (solo Clan centrado con punto rojo); el original muestra Clan y Private Room lado a lado.

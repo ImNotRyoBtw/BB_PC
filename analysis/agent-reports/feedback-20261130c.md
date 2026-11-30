@@ -46,3 +46,12 @@ E4. Falta el diálogo para cambiar de nameframe.
 
 ## F. Sonido
 F1. SE en el resto de pantallas (pestañas de filtro, buscador, navegación…), según las llamadas a SoundManager.Play en Ghidra.
+
+## Estado skins2 (E1-E4 + "?") - obrero skins2
+- NO COMPILADO NI PROBADO: el lock bbpc_build.lock lo tenia `vsvip` durante toda mi sesion; no compile ni lance el juego. Codigo sin verificar (puede tener errores de compilacion).
+- E1: RecoveredVisibleBind.Defer ahora hace host.SetActive(true) (BFIcon viene inactivo en TripleCell de skins.json).
+- E2: pestanas con sprites del pack 8cc8 (biqoqian1-xz / biaoqian1-wxz / biaoqian2-xz / -wxz); Role y Revive = A, Gf = B (supuesto, igual que Edit Team; A/B por boton no verificado en el MonoBehaviour).
+- E3/E4: RecoveredRenameDialog.cs (Choose/ChangeName) y RecoveredNameFrameDialog.cs; packs UiPackWorker 0cda37e7 (ChangeNameDialog) y 16abc1e3 (ChooseChangeDialog, ChangeBorderDialog, BorderButton). Endpoint POST /beatmusic/user/profile/v2 (nombre type 0 {screen_name,diamond,client_id}; marco type 1 {box_id,client_id}); lista GET /beatmusic/user/box/list ({items}). El marco se aplica al CERRAR si cambio la seleccion. Anadidos RecoveredServiceClient.GetUserBoxes/PostProfileChange y Profile en IsAllowedWrite. Log [BBPC.Profile] POST ... body= antes de cada POST; BBPC_DRYRUN_TEAM=1 los omite.
+- "?": RecoveredSkinsScreen.OpenIntro (BaseDialog via RecoveredTipsDialog, titulo percentage_notify, texto bf_/gf_/bf_revive_introduction).
+- Pendiente: compilar, verificar posiciones (UserNameZone, ChangeNameButton), mapeo de textos de resultado de marco, draw_info del marco, color del nombre, tabla de resultados UpdateProfileResult (inferida).
+- Commit: 5f9acb1.

@@ -188,7 +188,7 @@ namespace BBPC.UnityRuntime
             node.gameObject.SetActive(true); // RawImage inactivo en el prefab: con el binding inactivo la descarga se descarta (isActiveAndEnabled)
             var binding = node.GetComponent<RecoveredCoverBinding>() ?? node.gameObject.AddComponent<RecoveredCoverBinding>();
             binding.useAuthoredBox = authoredBox;
-            if (lazyCovers) { RecoveredVisibleBind.Defer(node.gameObject, covers, image, raw); return; } // dialogo BF: solo se descargan las celdas visibles (EnhancedScroller)
+            if (lazyCovers) { deferredCovers.Add(new KeyValuePair<RawImage, SongImage>(raw, image)); return; } // dialogo BF: solo se descargan las celdas visibles (EnhancedScroller)
             binding.Bind(covers, image, raw, null, false, true);
         }
 
@@ -418,7 +418,7 @@ namespace BBPC.UnityRuntime
         }
 
         // ---- BFStoreDialog ("Comprobar todo"; original prefab from heavydialog10) -----------------------------------------------
-        private GameObject bfDialog; private bool lazyCovers;
+        private GameObject bfDialog; private bool lazyCovers; private readonly List<KeyValuePair<RawImage, SongImage>> deferredCovers = new List<KeyValuePair<RawImage, SongImage>>();
         private RecoveredUiData bfStoreData;
 
         private void OpenBfDialog()
@@ -469,12 +469,15 @@ namespace BBPC.UnityRuntime
             g.cellSize = new Vector2(cell, size[7]); g.spacing = new Vector2(4, 8); g.padding = new RectOffset(18, 18, 0, 20);
             g.constraint = GridLayoutGroup.Constraint.FixedColumnCount; g.constraintCount = 3; g.childAlignment = TextAnchor.UpperCenter;
             var fit = grid.GetComponent<ContentSizeFitter>() ?? grid.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            lazyCovers = true;
+            lazyCovers = true; deferredCovers.Clear();
             if (store.bf_store.role_goods_list != null)
                 foreach (var good in store.bf_store.role_goods_list)
                     if (good?.role != null && !string.IsNullOrWhiteSpace(good.role.rid)) AddBfCell(grid, good, discounted ? d : null);
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)grid);
-            lazyCovers = false; // las celdas ya estan registradas; las siguientes (tienda principal) enlazan al instante
+            lazyCovers = false; // las siguientes (tienda principal) enlazan al instante
+            // Tras el layout final: con las celdas ya colocadas, Defer solo pide las que caen dentro del viewport (y las demas al hacer scroll).
+            foreach (var dc in deferredCovers) if (dc.Key != null) RecoveredVisibleBind.Defer(dc.Key.gameObject, covers, dc.Value, dc.Key);
+            deferredCovers.Clear();
         }
 
         private void AddBfCell(Transform parent, RecoveredRoleGoods good, RecoveredShopDiscount discount)

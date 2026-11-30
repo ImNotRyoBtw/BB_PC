@@ -432,7 +432,7 @@
       "enabled": true,
       "bestFit": true,
       "rich": true,
-      "raycast": true,
+      "raycast": false,
       "lineSpacing": 1.0,
       "color": [
        1.0,
@@ -4575,7 +4575,7 @@
    "type": "Sprite",
    "path": "Sprites/banner.png",
    "sha256": "50cde60a001a51faae8829c06fb2a3f0c724664dc67d0283d00d54a16223fff2",
-   "resource": "Explain/Sprites/banner",
+   "resource": "RecoveredExplain606/Sprites/banner",
    "ppu": 100.0,
    "border": [
     0.0,
@@ -4594,7 +4594,7 @@
    "type": "Sprite",
    "path": "Sprites/close.png",
    "sha256": "8f5a9f4c92fdfc318c8c0548707863d82f71cbead9531cde32269974cf83259c",
-   "resource": "Explain/Sprites/close",
+   "resource": "RecoveredExplain606/Sprites/close",
    "ppu": 100.0,
    "border": [
     0.0,
@@ -4613,7 +4613,7 @@
    "type": "Sprite",
    "path": "Sprites/fengex.png",
    "sha256": "eb948eb11b992030e9cc53dbb086f3a93ecfc157f5066856f797f4a19dfe0763",
-   "resource": "Explain/Sprites/fengex",
+   "resource": "RecoveredExplain606/Sprites/fengex",
    "ppu": 100.0,
    "border": [
     0.0,
@@ -4632,7 +4632,7 @@
    "type": "Sprite",
    "path": "Sprites/Background.png",
    "sha256": "7bf2ecf061df211489a9cdca7ddceb0ed40161401d40277404ee06764dded8e7",
-   "resource": "Explain/Sprites/Background",
+   "resource": "RecoveredExplain606/Sprites/Background",
    "ppu": 200.0,
    "border": [
     10.0,
@@ -4651,7 +4651,7 @@
    "type": "Sprite",
    "path": "Sprites/UIMask.png",
    "sha256": "89a0ec7e3cf6ce0de93392bdf6d43f6b0e92286aa77780f49df8d5167ba1d334",
-   "resource": "Explain/Sprites/UIMask",
+   "resource": "RecoveredExplain606/Sprites/UIMask",
    "ppu": 200.0,
    "border": [
     10.0,
@@ -4670,7 +4670,7 @@
    "type": "Sprite",
    "path": "Sprites/xxk.png",
    "sha256": "efb4eb527638b1cf1ffb4bb765bbcbedfec1d90da95cf91de193bf4f14a528a4",
-   "resource": "Explain/Sprites/xxk",
+   "resource": "RecoveredExplain606/Sprites/xxk",
    "ppu": 100.0,
    "border": [
     0.0,
@@ -4689,7 +4689,7 @@
    "type": "Sprite",
    "path": "Sprites/bk.png",
    "sha256": "7c63cc39e6e0eda45305b953d058b45c81659137cb8c57bc07048daf91e57aec",
-   "resource": "Explain/Sprites/bk",
+   "resource": "RecoveredExplain606/Sprites/bk",
    "ppu": 100.0,
    "border": [
     0.0,
@@ -4708,7 +4708,7 @@
    "type": "Sprite",
    "path": "Sprites/r.png",
    "sha256": "7b5aacba4f8d963e44bb69ea5dae076159086141f34deccc799977658f2f5e84",
-   "resource": "Explain/Sprites/r",
+   "resource": "RecoveredExplain606/Sprites/r",
    "ppu": 100.0,
    "border": [
     0.0,
@@ -4727,7 +4727,7 @@
    "type": "Sprite",
    "path": "Sprites/empty.png",
    "sha256": "0ac4f07beb5c3b4d89626e06ddb5aaa52f02337a459f10b4a1f2b79768955751",
-   "resource": "Explain/Sprites/empty",
+   "resource": "RecoveredExplain606/Sprites/empty",
    "ppu": 100.0,
    "border": [
     0.0,
@@ -4746,7 +4746,7 @@
    "type": "Sprite",
    "path": "Sprites/shengjijiantou.png",
    "sha256": "2cfa275bf243a0cd7cb38e8fbe5f9007a9db6b1a04218d424daf072c1e5509da",
-   "resource": "Explain/Sprites/shengjijiantou",
+   "resource": "RecoveredExplain606/Sprites/shengjijiantou",
    "ppu": 100.0,
    "border": [
     0.0,
@@ -4765,7 +4765,7 @@
    "type": "Sprite",
    "path": "Sprites/baoxingka.png",
    "sha256": "6ce20a7565e123c3458ea1034dbbe2153a5a89d4cb611d2c66c58e224eb97331",
-   "resource": "Explain/Sprites/baoxingka",
+   "resource": "RecoveredExplain606/Sprites/baoxingka",
    "ppu": 100.0,
    "border": [
     0.0,
@@ -4784,7 +4784,7 @@
    "type": "Sprite",
    "path": "Sprites/jiasuka.png",
    "sha256": "951db8110ce084d9be165d0bf308a3a854010fbdfc1a5126fcf6184b21eaede7",
-   "resource": "Explain/Sprites/jiasuka",
+   "resource": "RecoveredExplain606/Sprites/jiasuka",
    "ppu": 100.0,
    "border": [
     0.0,

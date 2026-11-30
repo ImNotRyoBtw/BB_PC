@@ -33,3 +33,7 @@ AUTORIZACIÓN DEL USUARIO: arreglar el CONVERSOR de roles "definitivamente", aun
 - 12: la pagina Shop tiene su propio CountText (prefab "-") que la barra no refrescaba; RefreshWealthTexts lo rellena (SetOpen y Populate). En captura la barra muestra 4 tickets.
 - 13: grid BF: spacing (4,0), padding (18,18,0,0) = HLG de BFStoreRowCell (filas contiguas de 407). Fuente de diamantes NO investigada.
 - 14: cache de /shop/goods sin caducidad (antes 60 s), precarga en Initialize, Populate conserva scroll al refrescar, LoadingIndicator de pagina si existe (log "[BBPC.Shop] page LoadingIndicator=True"). La captura 1ª mostro las muestras del prefab vacias con la carga a medias (antes de la precarga). La precarga con pagina inactiva NO se ha probado (lock ocupado por otro obreo).
+
+## Aclaración tienda (usuario, tras shop5)
+El original NO precarga la tienda en el arranque. La pide UNA vez al entrar por primera vez. Mientras carga muestra la silueta ya construida (el layout de la página con sus celdas) más el loading indicator unos frames. Después la deja cacheada: al salir y volver no recarga.
+Foto: la más reciente en uploads\Shop. shop5 añadió una precarga en Initialize: hay que revertirla y cargar al entrar. Antes el port mostraba la página vacía tipo placeholder.

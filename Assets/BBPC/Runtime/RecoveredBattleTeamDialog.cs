@@ -79,6 +79,7 @@ namespace BBPC.UnityRuntime
             var intro = tree.Find("IntroduceButton");
             if (intro != null && intro.TryGetComponent<Button>(out var ib)) { ib.interactable = true; ib.transition = Selectable.Transition.None; ib.onClick.RemoveAllListeners(); ib.onClick.AddListener(OpenHelp); } // DialogTool.CreateQueueDescriptionDialog
             WireButtons();
+            foreach (var tx in tree.Root.GetComponentsInChildren<Text>(true)) if (tx.transform.parent != null && (tx.transform.parent.name == "SortButton" || tx.transform.parent.name == "SelectButton")) Debug.Log("[BBPC.Fonts] TeamEdit " + tx.transform.parent.name + " font=" + (tx.font != null ? tx.font.name : "null") + " size=" + tx.fontSize + " style=" + tx.fontStyle);
             BuildPreviewHost();
             Populate();
             { var h = new Dictionary<string, int>(); foreach (var r in list) { if (r == null) continue; string k = (r.rarity_v2.HasValue ? r.rarity_v2.Value.ToString() : "null") + "/r" + r.rarity; h[k] = h.TryGetValue(k, out var c) ? c + 1 : 1; } var sb = new System.Text.StringBuilder(); foreach (var kv in h) sb.Append(kv.Key).Append('=').Append(kv.Value).Append(' '); Debug.Log("[BBPC.TeamEdit] rarity_v2/rarity: " + sb); }
@@ -244,7 +245,7 @@ namespace BBPC.UnityRuntime
                 coverPreview.enabled = false;
                 if (!animated && role != null && role.icon != null && !(skinPreview != null && ((skinPreview.Active && skinPreview.Key == "bf-" + role.rid) || skinPreview.IsLoading("bf-" + role.rid))))
                 { var binding = coverPreview.GetComponent<RecoveredCoverBinding>() ?? coverPreview.gameObject.AddComponent<RecoveredCoverBinding>(); binding.Bind(covers, role.icon, coverPreview, null, true, true); }
-                else if (!animated && coverPreview.TryGetComponent<RecoveredCoverBinding>(out var cb0)) cb0.Bind(covers, null, coverPreview, null, true, true);
+                else if (coverPreview.TryGetComponent<RecoveredCoverBinding>(out var cb0)) cb0.Bind(covers, null, coverPreview, null, true, true);
             }
         }
 
@@ -313,6 +314,7 @@ namespace BBPC.UnityRuntime
             if (op != null)
             {
                 Debug.Log("[BBPC.TeamEdit] POST /beatmusic/role/config body=" + op.Json);
+                if (Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.TeamEdit] DRYRUN no se envia; body=" + op.Json); { var nb = new RecoveredServerRole[3]; for (int i = 0; i < 3; i++) nb[i] = slots[i] != null ? list.Find(x => Rid(x) == slots[i]) : null; frontend.Account.ServerProfile.user.battle_bfs = nb; } if (wheel != null) { wheel.Dispose(); wheel = null; } saving = false; Destroy_(); yield break; }
                 IEnumerator run = null; try { run = frontend.Services.ChangeBattleTeam(op, v => ok = v); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamEdit] " + e.Message); }
                 if (run != null) yield return StartCoroutine(Guard(run));
             }

@@ -67,6 +67,7 @@ namespace BBPC.UnityRuntime
             pinButton = panel.transform.Find("MainPanel/ShowBF/StateSetButtons/TopButton");
             hideButton = panel.transform.Find("MainPanel/ShowBF/StateSetButtons/HideButton");
             if (sortButton != null && sortButton.TryGetComponent<Button>(out var sb)) { sb.interactable = true; sb.onClick.RemoveAllListeners(); sb.onClick.AddListener(() => { sortMode = (sortMode + 1) % SortKeys.Length; Populate(); }); }
+            foreach (var tx in panel.GetComponentsInChildren<Text>(true)) if (tx.transform.parent != null && (tx.transform.parent.name == "SortButton" || tx.transform.parent.name == "SelectButton" || tx.transform.parent.name.Contains("Play") || tx.transform.parent.name == "HideButton")) Debug.Log("[BBPC.Fonts] Skins " + tx.transform.parent.name + " font=" + (tx.font != null ? tx.font.name : "null") + " size=" + tx.fontSize + " style=" + tx.fontStyle);
             var tabRoot = panel.transform.Find("MainPanel/ShowBF/ListButtons/GameObject");
             if (tabRoot != null)
             {
@@ -90,6 +91,8 @@ namespace BBPC.UnityRuntime
             b.onClick.AddListener(() => { flag = target; previewRid = null; Populate(); });
         }
 
+        private float tipUntil;
+        private void Update() { if (tipUntil > 0 && Time.unscaledTime > tipUntil) { tipUntil = 0; if (statusLabel != null) statusLabel.text = ""; } }
         private void Say(string message)
         {
             Debug.Log("[BBPC.Skins] " + message);
@@ -346,8 +349,11 @@ namespace BBPC.UnityRuntime
             {
                 Say(state == 1 ? "Fijando…" : state == 2 ? "Ocultando…" : "Restaurando…");
                 bool ok = false;
-                yield return Services.ArrangeRole(rid, state, v => ok = v);
+                if (Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.Skins] DRYRUN ArrangeRole rid=" + rid + " state=" + state + " (sin POST)"); ok = true; }
+                else yield return Services.ArrangeRole(rid, state, v => ok = v);
                 if (!ok) Say(Services.Status ?? "No se pudo cambiar.");
+                // CustomBfPanel <Start>b__11: tras ocultar (no al restaurar) FavoriteTipsDialog con I18N "order_hidden_tip".
+                else if (state == 2) { Say(RecoveredLocalization.Text("order_hidden_tip", "The characters are hidden; switch to 'All' sorting to view them")); tipUntil = Time.unscaledTime + 3.5f; }
             }
             finally { busy = false; }
             Populate();

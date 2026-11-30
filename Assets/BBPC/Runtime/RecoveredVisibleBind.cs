@@ -6,13 +6,14 @@ namespace BBPC.UnityRuntime
     // (EnhancedScroller instancia/recicla solo las visibles; el panel no precarga). RecoveredCoverCache ya guarda en disco/memoria, asi que la 2a vez sale de cache.
     public sealed class RecoveredVisibleBind : MonoBehaviour
     {
-        public static int Requested; // celdas cuyo Bind ya se pidio (diagnostico)
-        private RecoveredCoverCache covers; private SongImage cover; private RawImage raw; private bool done; private float next;
+        public static int Requested; private static int diag; // celdas cuyo Bind ya se pidio (diagnostico)
+        private RecoveredCoverCache covers; private SongImage cover; private RawImage raw; private bool done; private float next; private Vector2 authored; private bool haveAuthored;
         private ScrollRect scroll; private readonly Vector3[] a = new Vector3[4], b = new Vector3[4];
 
         public static void Defer(GameObject host, RecoveredCoverCache covers, SongImage cover, RawImage raw)
         {
             var v = host.GetComponent<RecoveredVisibleBind>() ?? host.AddComponent<RecoveredVisibleBind>();
+            if (!v.haveAuthored) { v.authored = raw.rectTransform.sizeDelta; v.haveAuthored = true; } /* rect authored del BFIcon (200x200 en TeamIconButton): el original no lo encoge al padre */
             v.covers = covers; v.cover = cover; v.raw = raw; v.done = false; v.next = 0; raw.enabled = false;
             v.TryBind();
         }
@@ -27,11 +28,17 @@ namespace BBPC.UnityRuntime
             {
                 var vp = scroll.viewport != null ? scroll.viewport : scroll.transform as RectTransform;
                 vp.GetWorldCorners(a); ((RectTransform)transform).GetWorldCorners(b);
-                float h = a[1].y - a[0].y, pad = h * .15f;
-                if (b[2].y < a[0].y - pad || b[0].y > a[1].y + pad || b[2].x < a[0].x || b[0].x > a[2].x) return;
+                float h = a[1].y - a[0].y, w = a[2].x - a[0].x, pad = Mathf.Max(h, 0f) * .15f;
+                // Viewport degenerado (sin layout todavia / tamano 0): no hay criterio fiable, se pide ya. Comparacion con tolerancia en ambos ejes.
+                bool degenerate = h < 1f || w < 1f;
+                if (!degenerate && (b[2].y < a[0].y - pad || b[0].y > a[1].y + pad || b[2].x < a[0].x - w * .15f || b[0].x > a[2].x + w * .15f))
+                {
+                    if (diag < 3 && Time.unscaledTime > 3f) { diag++; Debug.Log("[BBPC.Covers] fuera de viewport " + name + " vp=" + a[0] + "/" + a[2] + " celda=" + b[0] + "/" + b[2]); }
+                    return;
+                }
             }
             done = true; Requested++; if (Requested % 10 == 1) Debug.Log("[BBPC.Covers] iconos pedidos bajo demanda: " + Requested + " (" + name + ")");
-            (GetComponent<RecoveredCoverBinding>() ?? gameObject.AddComponent<RecoveredCoverBinding>()).Bind(covers, cover, raw, null, false, true);
+            var bd = GetComponent<RecoveredCoverBinding>() ?? gameObject.AddComponent<RecoveredCoverBinding>(); bd.fitBox = authored; bd.Bind(covers, cover, raw, null, false, true);
         }
     }
 }

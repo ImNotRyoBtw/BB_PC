@@ -205,7 +205,8 @@ namespace BBPC.UnityRuntime
         {
             rolesLoading = true; RefreshWheel(); long t0 = Stopwatch.GetTimestamp();
             var rids = new List<string>();
-            if (u.battle_bfs != null) foreach (var r in u.battle_bfs) rids.Add(r != null && !string.IsNullOrEmpty(r.rid) ? r.rid : DefaultRid);
+            // CheckSelectedSafe solo sustituye el slot 0 vacio por el BF por defecto; los slots 1-2 vacios ("No BF") quedan sin rol (no se rellenan).
+            if (u.battle_bfs != null) for (int bi = 0; bi < u.battle_bfs.Length; bi++) { var r = u.battle_bfs[bi]; bool has = r != null && !string.IsNullOrEmpty(r.rid); if (has) rids.Add(r.rid); else if (bi == 0) rids.Add(DefaultRid); }
             if (rids.Count == 0) rids.Add(u.bf != null && !string.IsNullOrEmpty(u.bf.rid) ? u.bf.rid : DefaultRid);
             string res = RecoveredRoleAssets.PrefabResource(RecoveredSkinPreview.DefaultBfBundle, "BF_Default");
             var req = Resources.LoadAsync<GameObject>(res); yield return req;
@@ -239,7 +240,7 @@ namespace BBPC.UnityRuntime
                     var dyn = RecoveredDynamicRoles.InstantiateRole(role.animation.md5, "bf_play", slots[i]);
                     if (dyn == null) { Debug.LogWarning("[BBPC.VsHome] rol '" + rids[i] + "' sin prefab bf_play"); continue; }
                     SetLayer(dyn, slots[i].gameObject.layer); actors.Add(dyn);
-                    var rp = RecoveredRolePlayer.Attach(dyn); yield return null;
+                    var rp = RecoveredRolePlayer.Attach(dyn); RecoveredIdleReplay.Attach(dyn, rp); yield return null;
                     if (prefab != null) { float h = DefaultHeight(prefab, slots[i]); if (h > 0) rp.FitHeight(h); }
                     Debug.Log("[BBPC.VsHome] rol animado " + rids[i] + " slot=" + slots[i].name);
                     continue;

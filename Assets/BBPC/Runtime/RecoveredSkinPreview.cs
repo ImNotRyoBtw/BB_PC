@@ -132,7 +132,7 @@ namespace BBPC.UnityRuntime
             if (err == null)
             {
                 string prefab = girlRole ? "gf_play" : "bf_play";
-                ok = ShowCore(key, null, prefab, target, offset, girlRole, parent => { var go = RecoveredDynamicRoles.InstantiateRole(animation.md5, prefab, parent); if (go != null) RecoveredRolePlayer.Attach(go); return go; });
+                ok = ShowCore(key, null, prefab, target, offset, girlRole, parent => { var go = RecoveredDynamicRoles.InstantiateRole(animation.md5, prefab, parent); if (go != null) RecoveredIdleReplay.Attach(go, RecoveredRolePlayer.Attach(go)); return go; });
                 if (!ok) err = "InstantiateRole/bounds fallo (" + prefab + ")";
             }
             if (gen != my) yield break;
@@ -160,14 +160,14 @@ namespace BBPC.UnityRuntime
             if (image != null) { image.enabled = false; image.texture = null; }
             if (cam != null) cam.targetTexture = null;
             if (rt != null) { rt.Release(); Destroy(rt); rt = null; }
-            if (world != null) Destroy(world);
+            if (world != null) { world.SetActive(false); Destroy(world); } /* Destroy es diferido: sin SetActive el actor viejo (mismo mundo 50000,50000, layer 30) se renderiza bajo el nuevo un frame */
             world = actor = null; cam = null; animator = null; shown = null; dynamicRole = false;
         }
 
         // CustomBfPanel.<Start>b__4, BF branch.
         public void Tap()
         {
-            if (dynamicRole) { var rp = actor != null ? actor.GetComponent<RecoveredRolePlayer>() : null; if (rp != null && !girl) { LastPose = Poses[UnityEngine.Random.Range(0, 4)]; if (!rp.Play(LastPose)) LastPose = null; } if (clips.Length > 0) source.PlayOneShot(clips[UnityEngine.Random.Range(0, clips.Length)]); return; }
+            if (dynamicRole) { var rp = actor != null ? actor.GetComponent<RecoveredRolePlayer>() : null; if (rp != null && !girl) { LastPose = Poses[UnityEngine.Random.Range(0, 4)]; if (!rp.Play(LastPose)) LastPose = null; else { var rr = actor.GetComponent<RecoveredIdleReplay>(); if (rr != null) rr.Restart(); } } if (clips.Length > 0) source.PlayOneShot(clips[UnityEngine.Random.Range(0, clips.Length)]); return; }
             if (animator == null) return;
             if (girl)
             {

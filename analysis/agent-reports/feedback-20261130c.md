@@ -98,3 +98,7 @@ No probado en el Player: el lock de build lo tuvo vsvip/shop4 ~45 min. El BB_PC.
 - Obtener&Jugar bloqueada: POST /beatmusic/stage/unlocking {"reason":"daily_free","sid"} (Dictionary->POSTRequest, sin client_id; OK = HTTP200; fallo = aviso loading_fail_retry_later) -> refresca stage/free -> SelectFreeStage (flujo normal). Ruta en IsAllowedWrite. BBPC_DRYRUN_TEAM=1 lo omite con log. Probado en dryrun: entra a PlayRoom.
 - Etiqueta dificultad: clave/mapeo correctos (Experto=difficulty_expert); la cuenta tiene otra cancion (Ultimate real). StageMetaModel.Difficulty = JSON difficulty_v2 solo; el port lee difficulty_v2 igual (clamp 1..8). Sin fallback a difficulty.
 - Pendiente: estado desbloqueado (Next/cuenta atras) existe en codigo pero no se vio en captura (cuenta bloqueada).
+
+## Nuevas fotos (usuario, 30-nov tarde)
+- uploads\Skin_Name_change_and_Season\: apartado de skins, su "?", diálogos de cambiar nombre y /season de una cuenta Beat God, que muestra más botones según el rango; el original lee rank 100-800 de /season. Ojo: el usuario tiene fondos retocados.
+- uploads\Free Song\: diálogo con contador y el botón gris "Vuelve pronto". Al tocarlo se oscurece (¿transición ColorTint del Button?).

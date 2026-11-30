@@ -102,3 +102,7 @@ RankImageComponent.c, VSTeamRolesManager.c, VSNormalPanel*.c, NMNH/Game/UserProf
 ## Visual 13-17 (29-nov-2026)
 - Cohete Star Booster: el prefab usa Button.m_Transition=SpriteSwap (disabled = sprite `jiasuanniuhui`, sharedassets3 id 551, exportado a Resources/Recovered606/Sprites); `RecoveredVsHome.SetBoosterSprites`. Private Room: `VSSeasonModel.PrivateRoom` (Nullable<bool>, JSON `private_room`) activa PrivateRoomButton (`RecoveredSeasonData.private_room`, `ApplyBottomButtons`); punto rojo de Clan oculto. Ayuda Edit Team: `_a.TrimEnd() + "\n" + _b` (4 lineas como el original).
 - NoBF: BFCover desactivado en celda vacia NO quita el rect blanco (sigue visible); no es ningun Graphic activo del log `[BBPC.TeamEdit] NoBF graf` (solo marco, tick, DefaultText, NumberImage, Text): pendiente. SeasonDialog: el original tambien parte los nombres largos en 2 lineas (rect 380x80, bestFit 20-40); el separador en Ghidra es " - ".
+
+## Edit Team: pestanas, tarjeta No BF, actor (2026-11-29, EditTeam3)
+- TeamIconButton.sprites del bundle = [bfd, xuanzhongdi, bukexuandi] (planos, sin hueco blanco; los de RecoveredSkins606 tienen hueco). Inyectados en pack.json a mano (UiPackWorker no exporta refs de MonoBehaviour) junto con lightSpriteA/B (biqoqian1-xz, biaoqian2-xz); No1/No3 usan A, No2 usa B (activa=xz amarillo, resto wxz).
+- Actor del slot: PreviewOffset (-5,-105) en RecoveredBattleTeamDialog (pies ~15 px sobre "En uso", captura 04-05-35). La "bocina" de A BF es el RarityIcon "r" de la celda, no un decor.

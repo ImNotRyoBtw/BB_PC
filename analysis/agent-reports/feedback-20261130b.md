@@ -45,3 +45,10 @@
 - 17: HECHO: sprites de gemas por cantidad (gem_1500…gem_60000).
 - 18: CLASH en el contador del NormalSlider (sin captura). 19: ExplainDialog con el texto fijo del prefab (sin captura).
 - Iconos del BF Store: cuadros naranja/azul sin imagen.
+
+## Estado shop3 (commits 'tienda 3')
+- Driver: paso `scrollshop <0..1>` (ScrollRect que contiene RafflePanel). OK.
+- BFStoreDialog: invisible por Canvas hijo con escala 0/rect 0 y raiz sin RectTransform. Arreglado con RecoveredExplainDialog.FitRoot (tambien Explain/Legacy/Themed). Visible, celdas 3 columnas, iconos cargan (BindCover activa el RawImage).
+- Loteria: EdgeImage ya no se activa (el original solo hace set_color, GO inactivo). Capturas sin rects estirados.
+- "?" (ExplainDialog): ya visible ("Instruccion") pero filas con "0", sin nombre ni icono: falta revisar zone.probabilities / textos.
+- Sin verificar: Legacy/Themed tras FitRoot, 0/10 CLASH (se ve distinto al ojo, comparar), "Ends in" amarillo en BF Store OK ("Ends in 5 dias").

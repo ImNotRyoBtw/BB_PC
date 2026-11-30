@@ -1,0 +1,53 @@
+{
+  "md5": "5cd5109f2042575ed50ab6db6e6b3b49",
+  "scenes": [
+    "RewardAnimationDialog"
+  ],
+  "sprites": 52,
+  "animators": [
+    {
+      "object": "StartImage",
+      "controller": "Start",
+      "clips": [
+        "Surprise",
+        "Start"
+      ]
+    },
+    {
+      "object": "GreatBgImage",
+      "controller": "BgImage",
+      "clips": [
+        "Bg"
+      ]
+    },
+    {
+      "object": "SpecialEffectImage",
+      "controller": "SpecialEffect",
+      "clips": [
+        "SpecialEffect"
+      ]
+    },
+    {
+      "object": "RewardImage",
+      "controller": "RawImage",
+      "clips": [
+        "RawImage"
+      ]
+    },
+    {
+      "object": "RarityImage",
+      "controller": "RarityImage",
+      "clips": [
+        "RarityImage"
+      ]
+    },
+    {
+      "object": "RewardText",
+      "controller": "Text",
+      "clips": [
+        "Text"
+      ]
+    }
+  ],
+  "warnings": []
+}

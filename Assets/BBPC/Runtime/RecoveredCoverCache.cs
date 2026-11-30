@@ -127,7 +127,7 @@ namespace BBPC.UnityRuntime
         public void Bind(RecoveredCoverCache source,SongImage cover,RawImage target,GameObject placeholder,bool preserveLayout=false,bool fitParent=false)
         {
             this.preserveLayout=preserveLayout;this.fitParent=fitParent;
-            needsRefresh=false;localSprite=false;localTexture=false;descriptor=cover;ResetBinding();cache=source;spriteImage=null;image=target;fallback=placeholder;if(image==null)return;image.enabled=false;if(fallback!=null)fallback.SetActive(true);
+            needsRefresh=false;localSprite=false;localTexture=false;descriptor=cover;ResetBinding();cache=source;spriteImage=null;if(target!=image)authoredCaptured=false;image=target;if(useAuthoredBox)CaptureAuthored();fallback=placeholder;if(image==null)return;image.enabled=false;if(fallback!=null)fallback.SetActive(true);
             string url=RecoveredCoverCache.PublicUrl(cover);if(url==null)return;key=RecoveredCoverCache.Key(url);
             var texture=(!cache.AllowRemote||!Application.isPlaying||cache.InMemory(key)||cache.CanDecode())?cache.Acquire(key):null;if(texture!=null){Display(texture);return;}
             if(cache.AllowRemote&&Application.isPlaying)
@@ -181,16 +181,36 @@ namespace BBPC.UnityRuntime
             target.gameObject.SetActive(true);target.enabled=true;return true;
         }
         public Vector2 fitBox;
+        // useAuthoredBox: la caja de ajuste es el rect authored del RawImage (p.ej. BFIcon 200x200); se centra en su centro authored aunque el pivote/anclas no sean centrales.
+        public bool useAuthoredBox;
+        private bool authoredCaptured;private Vector2 authoredSize,authoredCenter;
+        private void CaptureAuthored()
+        {
+            if(authoredCaptured||image==null)return;authoredCaptured=true;
+            var r=image.rectTransform;authoredSize=r.rect.size;authoredCenter=r.anchoredPosition+Vector2.Scale(new Vector2(.5f,.5f)-r.pivot,authoredSize);
+        }
         private void Display(Texture2D texture)
         {
             owns=true;image.texture=texture;
             if(fitParent)
             {
-                // fitBox != 0: caja fija sin mover el rect (RecordDialog.LoadTexture: cabe en 400x275 en su posicion authored); si no, rect del padre centrado.
-                var bounds=fitBox!=Vector2.zero?fitBox:((RectTransform)image.transform.parent).rect.size;
+                // fitBox != 0 / useAuthoredBox: caja fija centrada en su centro authored (RecordDialog.LoadTexture); si no, rect del padre centrado.
+                // Con anclas estiradas sizeDelta se SUMA al padre (banner enorme): se fuerzan anclas/pivote centrales.
+                var rt=image.rectTransform;
+                if(useAuthoredBox&&!authoredCaptured)CaptureAuthored();
+                bool box=fitBox!=Vector2.zero||useAuthoredBox&&authoredSize.x>1f;
+                var bounds=fitBox!=Vector2.zero?fitBox:useAuthoredBox&&authoredSize.x>1f?authoredSize:((RectTransform)image.transform.parent).rect.size;
                 float scale=Mathf.Min(bounds.x/texture.width,bounds.y/texture.height);
-                image.rectTransform.sizeDelta=new Vector2(texture.width*scale,texture.height*scale);
-                if(fitBox==Vector2.zero)image.rectTransform.anchoredPosition=Vector2.zero;
+                var size=new Vector2(texture.width*scale,texture.height*scale);
+                if(box&&useAuthoredBox&&authoredSize.x>1f)
+                {
+                    rt.sizeDelta=size;rt.anchoredPosition=authoredCenter-Vector2.Scale(new Vector2(.5f,.5f)-rt.pivot,size);
+                }
+                else if(box)rt.sizeDelta=size;
+                else
+                {
+                    rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);rt.pivot=new Vector2(.5f,.5f);rt.sizeDelta=size;rt.anchoredPosition=Vector2.zero;
+                }
             }
             else if(!preserveLayout)image.rectTransform.sizeDelta=OriginalCellSize(texture.width,texture.height);
             image.gameObject.SetActive(true);image.enabled=true;if(fallback!=null)fallback.SetActive(false);

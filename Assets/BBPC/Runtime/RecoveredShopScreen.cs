@@ -159,10 +159,11 @@ namespace BBPC.UnityRuntime
             return span.TotalHours >= 72 ? "Ends in " + (int)Math.Ceiling(span.TotalDays) + " Day(s)" : "Ends in " + (int)Math.Max(1, Math.Ceiling(span.TotalHours)) + " Hour(s)";
         }
 
-        private void BindCover(RecoveredUiTree t, string path, SongImage image)
+        private void BindCover(RecoveredUiTree t, string path, SongImage image, bool authoredBox = false)
         {
             var node = P(t, path); if (node == null || !node.TryGetComponent<RawImage>(out var raw) || image == null) return;
             var binding = node.GetComponent<RecoveredCoverBinding>() ?? node.gameObject.AddComponent<RecoveredCoverBinding>();
+            binding.useAuthoredBox = authoredBox;
             binding.Bind(covers, image, raw, null, false, true);
         }
 
@@ -306,7 +307,7 @@ namespace BBPC.UnityRuntime
             {
                 var label = P(t, "Content/DiscountPrice/Price/PriceText")?.GetComponent<Text>();
                 var b = banner; var g = good; int p = price;
-                Wire(button, label, owned || p < 0 ? null : (Action)(() => StartCoroutine(Buy(b.type, b.id, g.role.rid, p))));
+                WireBuy(button, label, g.role.title ?? g.role.rid, p, owned || p < 0 ? null : (Action)(() => StartCoroutine(Buy(b.type, b.id, g.role.rid, p))));
             }
             return t.Root;
         }
@@ -341,7 +342,7 @@ namespace BBPC.UnityRuntime
             {
                 allButton.onClick.RemoveAllListeners(); allButton.interactable = goods.Length > 3;
                 var captured = goods; var dd = discounted ? d : null;
-                allButton.onClick.AddListener(() => { try { OpenBfDialog(); } catch (Exception e) { Debug.LogException(e); Say("Tienda BF: " + e.Message); } });
+                allButton.onClick.AddListener(() => { Debug.Log("[BBPC.Shop] Comprobar todo: click"); try { OpenBfDialog(); } catch (Exception e) { Debug.LogException(e); Say("Tienda BF: " + e.Message); } });
             }
         }
 
@@ -455,11 +456,11 @@ namespace BBPC.UnityRuntime
             if (sale) SetText(t, "Container/Discount/DiscountText", discount.off + "% off");
             Show(t, "Container/BFCover/UpgradeIcon", false);
             ApplyRarity(t, "Container/BFCover", good.role);
-            BindCover(t, "Container/BFCover/BFIcon", good.role.icon);
+            BindCover(t, "Container/BFCover/BFIcon", good.role.icon, true);
             var button = t.Root.GetComponent<Button>(); if (button == null) return;
             var label = P(t, "Container/SaleInfo/Price/Price/PriceText")?.GetComponent<Text>();
             var g = good; int p = price;
-            Wire(button, label, owned || good.original_price < 0 ? null : (Action)(() => StartCoroutine(Buy(2, g.role.rid, g.role.rid, p))));
+            WireBuy(button, label, g.role.title ?? g.role.rid, p, owned || good.original_price < 0 ? null : (Action)(() => StartCoroutine(Buy(2, g.role.rid, g.role.rid, p))));
         }
 
         // ---- lotteries ---------------------------------------------------------------------------------------------
@@ -537,7 +538,7 @@ namespace BBPC.UnityRuntime
                 if (back != null)
                 {
                     var icon = back.Find("BFIcon"); var rarity = back.Find("RarityIcon");
-                    if (icon != null) { icon.gameObject.SetActive(true); if (icon.TryGetComponent<RawImage>(out var raw) && role.icon != null) { var b = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, role.icon, raw, null, false, true); } }
+                    if (icon != null) { icon.gameObject.SetActive(true); if (icon.TryGetComponent<RawImage>(out var raw) && role.icon != null) { var b = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); b.useAuthoredBox = true; b.Bind(covers, role.icon, raw, null, false, true); } }
                     RecoveredRarity.Apply(cells, back.GetComponent<Image>(), rarity != null ? rarity.GetComponent<Image>() : null, role);
                     if (rarity != null) rarity.gameObject.SetActive(true);
                 }
@@ -567,7 +568,7 @@ namespace BBPC.UnityRuntime
             SetText(t, "SubTitleText", Remaining(zone.expiration).ToUpperInvariant());
             if (featured != null)
             {
-                var cover = P(t, "ShowImage/BFImage"); if (cover != null) { cover.gameObject.SetActive(true); BindCover(t, "ShowImage/BFImage", featured.icon); }
+                var cover = P(t, "ShowImage/BFImage"); if (cover != null) { cover.gameObject.SetActive(true); BindCover(t, "ShowImage/BFImage", featured.icon, true); }
                 var rarity = P(t, "ShowImage/RarityImage");
                 if (rarity != null && rarity.TryGetComponent<Image>(out var ri)) { RecoveredRarity.Apply(cells, null, ri, featured); rarity.gameObject.SetActive(ri.enabled); }
             }
@@ -584,7 +585,7 @@ namespace BBPC.UnityRuntime
                     RecoveredUiBuilder.UseAuthoredLayoutRoot(s, "NormalSlider", content);
                     spawned.Add(s.Root);
                     SetText(s, "Text", progress.progress + "/" + progress.guarantee);
-                    BindCover(s, "BfImage", progress.icon);
+                    BindCover(s, "BfImage", progress.icon, true);
                     float ratio = progress.guarantee > 0 ? Mathf.Clamp01((float)progress.progress / progress.guarantee) : 0f;
                     if (s.Root.TryGetComponent<Slider>(out var slider)) slider.value = ratio;
                     else { var fill = P(s, "Fill Area/Fill") as RectTransform; if (fill != null) fill.anchorMax = new Vector2(ratio, fill.anchorMax.y); }
@@ -631,6 +632,20 @@ namespace BBPC.UnityRuntime
             });
         }
 
+        // Compra con diamantes: dialogo original ConfirmPurchaseDialog (purchase_confirm); el POST solo tras pulsar YES. Sin pack: confirmacion de dos toques.
+        private GameObject confirmDialog;
+        private void WireBuy(Button button, Text label, string itemName, int price, Action action)
+        {
+            if (action == null) { Wire(button, label, null); return; }
+            button.onClick.RemoveAllListeners(); button.interactable = true; button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() =>
+            {
+                if (busy || confirmDialog != null) return;
+                confirmDialog = RecoveredShopDialogs.OpenConfirmPurchase(frontend, frontend.Navigation.Pages[MainPage.Shop].Root.transform, price, itemName, action);
+                if (confirmDialog == null) { Say("Sin dialogo de confirmacion: compra no enviada."); }
+            });
+        }
+
         private void Disarm()
         {
             if (armedLabel != null && armedText != null) armedLabel.text = armedText;
@@ -646,6 +661,7 @@ namespace BBPC.UnityRuntime
             try
             {
                 RecoveredPurchaseResultData result = null;
+                Debug.Log("[BBPC.Shop] POST /beatmusic/shop/goods/purchase body= type=" + type + " id=" + id + " rids=[" + rid + "] diamond=" + diamond);
                 yield return Services.PurchaseGoods(type, id, new[] { rid }, diamond, v => result = v);
                 if (result != null) { yield return Reconcile(); Say("Compra respondida; saldo e inventario actualizados."); }
                 else Say((Services.Status ?? "") + " No se reintenta: revisa inventario antes de otra compra.");
@@ -660,13 +676,21 @@ namespace BBPC.UnityRuntime
             try
             {
                 RecoveredLotteryResultData result = null;
+                Debug.Log("[BBPC.Shop] POST /beatmusic/shop/goods/lottery body= id=" + zone.id + " guess=" + payment.guess + " ptype=" + payment.ptype);
                 yield return Services.SpinLottery(zone.id, payment.guess, payment.ptype, v => result = v);
                 if (result != null)
                 {
                     var names = new List<string>();
                     if (result.rewards != null) foreach (var r in result.rewards) if (r?.role != null) names.Add(r.role.title ?? r.role.rid);
                     yield return Reconcile();
-                    if (legacyDialog != null && legacyDialog.Rewards != null) { int skipped = legacyDialog.Rewards.Show(result.rewards, null); Say(skipped > 0 ? skipped + " premio(s) no soportado(s) sin mostrar." : ""); }
+                    if (result.rewards != null && result.rewards.Length > 0)
+                    {
+                        // RewardAnimationDialog (regalo); Saltar solo con varias; la rejilla Get10RewardDialog tras la x10 (foto del original).
+                        bool skippedAnim = false, animDone = false;
+                        yield return RecoveredShopDialogs.PlayRewards(frontend, frontend.Navigation.Pages[MainPage.Shop].Root.transform, covers, cells, result.rewards, sk => { skippedAnim = sk; animDone = true; });
+                        if (legacyDialog != null && legacyDialog.Rewards != null && result.rewards.Length > 1) { int skipped = legacyDialog.Rewards.Show(result.rewards, null); Say(skipped > 0 ? skipped + " premio(s) no soportado(s) sin mostrar." : ""); }
+                    }
+                    else if (legacyDialog != null && legacyDialog.Rewards != null) { int skipped = legacyDialog.Rewards.Show(result.rewards, null); Say(skipped > 0 ? skipped + " premio(s) no soportado(s) sin mostrar." : ""); }
                     else Say(names.Count > 0 ? "Premios: " + string.Join(", ", names) : "Ruleta respondida; revisa inventario.");
                 }
                 else Say((Services.Status ?? "") + " No se reintenta: revisa inventario antes de otro giro.");

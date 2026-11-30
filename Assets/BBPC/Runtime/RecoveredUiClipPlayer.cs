@@ -52,6 +52,8 @@ namespace BBPC.UnityRuntime
         }
 
         private void OnEnable() { if (!ready) return; state = ctl.defaultState; time = 0; Apply(); }
+        // Equivale al trigger del Animator original (p.ej. RewardAnimationDialog.ControlAni -> "get"): salta al estado por nombre.
+        public void PlayState(string stateName) { if (!ready) return; for (int i = 0; i < ctl.states.Length; i++) if (ctl.states[i].name == stateName) { state = i; time = 0; Apply(); return; } }
         private void Update() { if (ready) { Step(Time.deltaTime); Apply(); } }
 
         private UcClip Clip() { UcClip c; return state >= 0 && state < ctl.states.Length && clips.TryGetValue(ctl.states[state].clip ?? "", out c) ? c : null; }

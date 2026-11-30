@@ -1,0 +1,17 @@
+{
+  "md5": "4ac850663e5ff3ccd1d596e6f4e77957",
+  "scenes": [
+    "VSPassTicketDialog"
+  ],
+  "sprites": 3,
+  "animators": [
+    {
+      "object": "Lighting",
+      "controller": "Lighting",
+      "clips": [
+        "ResultLighting"
+      ]
+    }
+  ],
+  "warnings": []
+}

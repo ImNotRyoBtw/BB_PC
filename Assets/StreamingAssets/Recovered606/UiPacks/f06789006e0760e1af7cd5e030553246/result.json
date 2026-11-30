@@ -1,0 +1,17 @@
+{
+  "md5": "f06789006e0760e1af7cd5e030553246",
+  "scenes": [
+    "SubscribeDialog"
+  ],
+  "sprites": 13,
+  "animators": [
+    {
+      "object": "light",
+      "controller": "light",
+      "clips": [
+        "light"
+      ]
+    }
+  ],
+  "warnings": []
+}

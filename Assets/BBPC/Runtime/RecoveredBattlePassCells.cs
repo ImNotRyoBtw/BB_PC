@@ -169,6 +169,8 @@ namespace BBPC.UnityRuntime
             var raw=view.Find(path).GetComponent<RawImage>();
             var binding=raw.gameObject.GetComponent<RecoveredCoverBinding>()??raw.gameObject.AddComponent<RecoveredCoverBinding>();
             // fitParent: keep the icon inside its authored cover (skins/accessories came out at native size).
+            binding.useAuthoredBox=variant!="NameBox"; // caja = rect authored de BFIcon/DecorIcon (270x260), centrada en su centro authored
+            Debug.Log("[BBPC.Pass] cell "+variant+" type="+reward.type+" title="+title+" roleType="+(reward.role!=null?reward.role.type.ToString():"-")+" rarity="+(reward.role!=null?reward.role.rarity+"/"+reward.role.rarity_v2:"-")+" img="+RecoveredCoverCache.PublicUrl(image));
             binding.Bind(cache,image,raw,null,true,variant!="NameBox");
         }
         internal static void BindContainer(RecoveredUiData data,Transform container,RecoveredTaskPeriodItem task,bool vipRow,bool hasVip)

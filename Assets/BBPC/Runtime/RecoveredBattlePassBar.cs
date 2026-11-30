@@ -12,6 +12,7 @@ namespace BBPC.UnityRuntime
     // by this assembly. Linear coroutines and explicit snapshots replace those mechanisms below.
     public sealed class RecoveredBattlePassBar : MonoBehaviour
     {
+        private RecoveredFrontend frontend;
         private Slider slider;
         private Text sliderText, levelText, revText;
         private GameObject claimTip;
@@ -49,6 +50,8 @@ namespace BBPC.UnityRuntime
             // observables repeatedly; absent those observables we do not simulate duplicate delivery.
             if (button != null) button.onClick.AddListener(HandleClick);
             nextRefresh = Time.unscaledTime;
+            this.frontend = frontend;
+            // BattlePassManager es un singleton: la barra se alimenta de sus datos (precarga en el arranque, SetPoint tras el report).
             // Never hide/reparent the root, replace art/layout, or add Slider to a non-Slider object.
         }
 
@@ -60,14 +63,46 @@ namespace BBPC.UnityRuntime
             return text;
         }
 
+        private void OnManagerChanged()
+        {
+            var pass = frontend.Services.BattlePass;
+            if (pass == null || slider == null) return;
+            try { Apply(pass, RecoveredBattlePassHelpers.HaveCompleteTask(pass)); }
+            catch (Exception e) { Debug.LogWarning("[BBPC.Pass] barra: " + e.Message); }
+        }
+        // SplashPresenter.TryShowMainListAsync (0x2DE5990) llama BattlePassManager.RefreshBattlePassData al arrancar; aqui
+        // esperamos a que haya identidad/hora (como el splash espera su login) y reintentamos si falla.
+        private IEnumerator Preload()
+        {
+            for (int attempt = 0; attempt < 30 && frontend.Services.BattlePass == null; attempt++)
+            {
+                while (!frontend.Services.TimeSynced) yield return new WaitForSecondsRealtime(1f);
+                yield return frontend.Services.FetchBattlePass(value => { });
+                if (frontend.Services.BattlePass == null) yield return new WaitForSecondsRealtime(5f);
+            }
+        }
+        // AppStatusPresenter.OnApplicationPause (0x26644D4): al volver del fondo vuelve a pedir el pase.
+        private void OnApplicationPause(bool pause)
+        {
+            if (!pause && frontend != null && frontend.Services.BattlePass != null && Time.unscaledTime - frontend.Services.BattlePassFetchedAt > 30f)
+                StartCoroutine(frontend.Services.FetchBattlePass(value => { }));
+        }
         private void HandleClick() { OnClickAction?.Invoke(); }
         private void OnEnable()
         {
             nextRefresh = Time.unscaledTime;
             if (slider != null) UpdateRemainingText();
         }
+        private bool hooked;
         private void Update()
         {
+            // Services se crea despues que la barra (RecoveredFrontend.InitializeSteps): enganchar en cuanto exista.
+            if (!hooked && frontend != null && frontend.Services != null)
+            {
+                hooked = true;
+                frontend.Services.BattlePassChanged += OnManagerChanged;
+                if (frontend.Services.BattlePass != null) OnManagerChanged(); else StartCoroutine(Preload());
+            }
             if (slider == null || Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + 1f;
             // Native timer updates presentation only. No polling HTTP request belongs here.
@@ -80,6 +115,7 @@ namespace BBPC.UnityRuntime
         }
         private void OnDestroy()
         {
+            if (hooked && frontend != null && frontend.Services != null) frontend.Services.BattlePassChanged -= OnManagerChanged;
             if (button != null) button.onClick.RemoveListener(HandleClick);
         }
 
@@ -188,9 +224,11 @@ namespace BBPC.UnityRuntime
             }
             else
             {
-                // TODO: corrected server clock + TimeHelper formatting/keys are not exposed.
-                // Keep the timer ticking without fabricating a countdown from the local wall clock.
-                revText.text = "";
+                // BattlePassManager.GetRemainingTimeText (0x266A130): I18N("ends_in") + "<color=#FCE840> " + remaining + "</color>".
+                revText.supportRichText = true;
+                long? now = frontend != null && frontend.Services != null ? frontend.Services.CurrentServerTimestamp : (long?)null;
+                string time = now.HasValue && currentPass != null && currentPass.expiration > 0 ? RecoveredTimeText.RemainingString(currentPass.expiration - now.Value) : "";
+                revText.text = string.IsNullOrEmpty(time) ? "" : RecoveredLocalization.Text("ends_in", "Ends in") + "<color=#FCE840> " + time + "</color>";
             }
         }
     }
@@ -225,6 +263,18 @@ namespace BBPC.UnityRuntime
                 if(level.free.status!=2)level.free.status=1;
                 if(level.vip!=null&&level.vip.status!=2)level.vip.status=1;
             }
+        }
+        // BattlePassManager.RefreshHaveCompleteTask (0x266A538): algun free en status 1, o VIP en status 1 con VIP activo, o bonus en status 1.
+        public static bool HaveCompleteTask(RecoveredBattlePassData pass)
+        {
+            foreach(var level in pass.level_tasks??Array.Empty<RecoveredBattlePassLevel>())
+            {
+                if(level==null)continue;
+                if(level.free!=null&&level.free.status==1)return true;
+                if(pass.has_purchased&&level.vip!=null&&level.vip.status==1)return true;
+            }
+            foreach(var task in pass.bonus??Array.Empty<RecoveredTaskPeriodItem>())if(task!=null&&task.status==1)return true;
+            return false;
         }
         // Index of the first level not yet reached (== level_tasks.Length when all are).
         public static int UnlockingIndex(RecoveredBattlePassData pass)

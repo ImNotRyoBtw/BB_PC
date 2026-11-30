@@ -472,6 +472,9 @@ namespace BBPC.UnityRuntime
             // Dynamic rewards and prices require their recovered bindings; prefab examples are not account data.
             foreach(var path in new[]{"TopPanel/FinalSBF","Rewards/NextByDiamond","Rewards/BattlePassKeyRewrad","TopPanel/TopPanelRight/VipPassBtn"})
                 RequirePath(root.transform,path).gameObject.SetActive(false);
+            // BattlePassDialog.ShowDialog (0x29D...) no pide nada: lee los datos de BattlePassManager (cargados en el splash). Sin datos aun, los pide.
+            var cached=host.Services.BattlePass;
+            if(cached!=null){BindBattlePassProgress(cached);BindBattlePassRewards(cached);return;}
             RequirePath(root.transform,"PointProgress/Point").GetComponent<Text>().text="—";
             RequirePath(root.transform,"PointProgress/PointProgressText").GetComponent<Text>().text="—";
             RequirePath(root.transform,"PointProgress/PointSlider").GetComponent<Slider>().value=0;
@@ -485,7 +488,6 @@ namespace BBPC.UnityRuntime
             if(!Current(request)||pass==null)yield break;
             BindBattlePassProgress(pass);
             BindBattlePassRewards(pass);
-            host.BattlePassBar?.Apply(pass);
         }
         internal void BindBattlePassRewards(RecoveredBattlePassData pass)
         {
@@ -496,7 +498,7 @@ namespace BBPC.UnityRuntime
                 if(!Current(request)||!pendingClaims.Add(task.tid))return;
                 button.interactable=false;
                 StartCoroutine(ClaimBattlePass(pass,task,type,request));
-            },battlePassRewardsBound,ShowBattlePassVipPlaceholder);
+            },battlePassRewardsBound,ShowBattlePassVip);
             battlePassRewardsBound=true;
             BindBattlePassExtras(pass);
         }
@@ -515,7 +517,7 @@ namespace BBPC.UnityRuntime
                 pendingClaims.Remove(task.tid);
                 if(Current(request))
                 {
-                    if(refreshed!=null){BindBattlePassProgress(refreshed);BindBattlePassRewards(refreshed);host.BattlePassBar?.Apply(refreshed);}
+                    if(refreshed!=null){BindBattlePassProgress(refreshed);BindBattlePassRewards(refreshed);}
                     else BindBattlePassRewards(pass);
                 }
                 yield return host.Services.RefreshWealth(WealthRefreshTrigger.Reward,value=>{});

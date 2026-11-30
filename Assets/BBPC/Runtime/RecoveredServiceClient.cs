@@ -515,8 +515,29 @@ namespace BBPC.UnityRuntime
             string body=null;
             yield return FetchObserved(RecoveredReadContracts.TaskBattle,value=>body=value);
             if(body==null)yield break;
-            try { receive(RecoveredReadContracts.ReadBattlePass(body)); }
-            catch(FormatException e) { Status="Pase rechazado: "+e.Message; }
+            RecoveredBattlePassData pass;
+            try { pass=RecoveredReadContracts.ReadBattlePass(body); }
+            catch(FormatException e) { Status="Pase rechazado: "+e.Message; yield break; }
+            StoreBattlePass(pass);
+            receive(pass);
+        }
+        // BattlePassManager (Singleton): el original guarda los datos del pase (RefreshBattlePassData en el splash y al volver del
+        // fondo, SetPoint con el 'point' del report). Barra y dialogo leen de aqui, nunca vacios.
+        public RecoveredBattlePassData BattlePass{get;private set;}
+        public float BattlePassFetchedAt{get;private set;}=-1000f;
+        public event Action BattlePassChanged;
+        public void StoreBattlePass(RecoveredBattlePassData pass)
+        {
+            BattlePass=pass;BattlePassFetchedAt=Time.unscaledTime;
+            BattlePassChanged?.Invoke();
+        }
+        // BattlePassManager.SetPoint (0x266A50C): point -> RefreshUnlockingLevel -> RefreshHaveCompleteTask. Solo local, sin peticion.
+        public void SetBattlePassPoint(int point)
+        {
+            if(BattlePass==null)return;
+            BattlePass.point=point;
+            try{RecoveredBattlePassHelpers.PromoteReached(BattlePass);}catch(Exception e){Debug.LogException(e);}
+            BattlePassChanged?.Invoke();
         }
         public IEnumerator FetchPeriodicTasks(Action<RecoveredTaskPeriodList> receive)
         {
@@ -689,7 +710,7 @@ namespace BBPC.UnityRuntime
             string rjm = offline?null:RecoveredResult606.ReportQueryValue(result.score, Identity.Udid, Identity.Auid, LastReportClientId, result.sid);
             yield return PostJson(RecoveredReadContracts.ResultReport, payload, value => body = value, rjm);
             if (body == null) { receive(null); yield break; }
-            try { var answer=RecoveredReadContracts.ReadReportResult(body);LogResultEvent(RecoveredReadContracts.ResultReport,"accepted",answer.gain_diamond);receive(answer); }
+            try { var answer=RecoveredReadContracts.ReadReportResult(body);LogResultEvent(RecoveredReadContracts.ResultReport,"accepted",answer.gain_diamond);if(answer.point.HasValue)SetBattlePassPoint(answer.point.Value);receive(answer); }
             catch (FormatException e) { Status = "Report rechazado: " + e.Message; receive(null); }
         }
         // OBSERVED (user LogReport.txt 2026-10-30): POST /beatmusic/result/reward reuses the

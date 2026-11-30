@@ -31,7 +31,7 @@ namespace BBPC.UnityRuntime
                 var label=vip.GetComponentInChildren<Text>(true);
                 if(label!=null)label.text=RecoveredLocalization.Text("VIP_passbonus",label.text);
                 var button=vip.GetComponent<Button>();
-                if(button!=null){button.interactable=true;button.onClick.RemoveAllListeners();button.onClick.AddListener(ShowBattlePassVipPlaceholder);}
+                if(button!=null){button.interactable=true;button.onClick.RemoveAllListeners();button.onClick.AddListener(ShowBattlePassVip);}
             }
             // NextByDiamond bar between the last reached level and the next one.
             var bar=root.transform.Find("Rewards/NextByDiamond");
@@ -55,10 +55,12 @@ namespace BBPC.UnityRuntime
             }
         }
 
-        private void ShowBattlePassVipPlaceholder()
+        // BattlePassDialog.OnClickVipPassBtn (0x29D...): BattlePassProductHelper.ShowBuyPassDialog("vip_pass","enter_refer","battle_pass_top").
+        // Aqui se abre el SubscribeDialog original (heavydialog4); la compra (suscripcion de tienda) no esta portada: Subscribe no hace nada.
+        internal void ShowBattlePassVip()
         {
-            Debug.Log("[BBPC.Pass] VipPassBtn: dialogo VIP (vip_pass/enter_refer=battle_pass_extra) aun no portado");
-            ShowSimpleConfirm("VIP: pendiente de portar (compra de suscripcion).",null,false);
+            if(!IsOpen)return;
+            RecoveredBattlePassVipDialog.Open(host,root.transform);
         }
 
         private void OnBuyNextBattlePassLevel(RecoveredBattlePassData pass,int cost,int request)
@@ -66,7 +68,8 @@ namespace BBPC.UnityRuntime
             if(!Current(request)||!pendingClaims.Add("exchange"))return;
             cost=RecoveredBattlePassHelpers.NextLevelCost(pass); // como el original: DiamondForNextRank vivo al pulsar
             string message=RecoveredLocalization.Text("use_diamonds_levelup","Use _$$_ gems to unlock the next level reward of Battle Pass?").Replace("_$$_",cost.ToString());
-            ShowSimpleConfirm(message,()=>StartCoroutine(ExchangeBattlePass(pass,cost,request)),true,()=>pendingClaims.Remove("exchange"));
+            if(RecoveredBattlePassVipDialog.OpenTips(host,root.transform,message,()=>StartCoroutine(ExchangeBattlePass(pass,cost,request)),()=>pendingClaims.Remove("exchange"))==null)
+                pendingClaims.Remove("exchange");
         }
 
         private IEnumerator ExchangeBattlePass(RecoveredBattlePassData pass,int cost,int request)
@@ -76,7 +79,7 @@ namespace BBPC.UnityRuntime
             {
                 Debug.Log("[BBPC.Pass] gemas insuficientes ("+wealth.diamond+"<"+cost+"): el original ofrece ir a la tienda");
                 pendingClaims.Remove("exchange");
-                if(Current(request))ShowSimpleConfirm(RecoveredLocalization.Text("gem_not_enough","Not enough gems. Go to purchase?"),null,false);
+                if(Current(request))RecoveredBattlePassVipDialog.OpenTips(host,root.transform,RecoveredLocalization.Text("gem_not_enough","Not enough gems. Go to purchase?"),()=>Debug.Log("[BBPC.Pass] gemas insuficientes: ir a la tienda no portado desde el pase"),null);
                 yield break;
             }
             RecoveredBattlePassExchangeData result=null;
@@ -86,38 +89,8 @@ namespace BBPC.UnityRuntime
             RecoveredBattlePassData refreshed=null;
             yield return host.Services.FetchBattlePass(value=>refreshed=value);
             pendingClaims.Remove("exchange");
-            if(Current(request)&&refreshed!=null){BindBattlePassProgress(refreshed);BindBattlePassRewards(refreshed);host.BattlePassBar?.Apply(refreshed);}
+            if(Current(request)&&refreshed!=null){BindBattlePassProgress(refreshed);BindBattlePassRewards(refreshed);}
             yield return host.Services.RefreshWealth(WealthRefreshTrigger.Reward,value=>{});
-        }
-
-        // Minimal alert (BaseDialog CreateAlertDialog equivalent): message + OK (+ Cancel). Child of the open dialog, so Close() removes it.
-        private void ShowSimpleConfirm(string message,Action ok,bool withCancel,Action cancelled=null)
-        {
-            if(!IsOpen)return;
-            var shade=new GameObject("BBPCAlert",typeof(RectTransform),typeof(Image));
-            shade.transform.SetParent(root.transform,false);
-            var shadeRect=(RectTransform)shade.transform;shadeRect.anchorMin=Vector2.zero;shadeRect.anchorMax=Vector2.one;shadeRect.sizeDelta=Vector2.zero;
-            shade.GetComponent<Image>().color=new Color(0,0,0,.65f);
-            var box=new GameObject("Box",typeof(RectTransform),typeof(Image));box.transform.SetParent(shade.transform,false);
-            var boxRect=(RectTransform)box.transform;boxRect.anchorMin=new Vector2(.08f,.36f);boxRect.anchorMax=new Vector2(.92f,.64f);boxRect.sizeDelta=Vector2.zero;
-            box.GetComponent<Image>().color=new Color(.1f,.1f,.2f,1f);
-            var text=new GameObject("Text",typeof(RectTransform),typeof(Text));text.transform.SetParent(box.transform,false);
-            var textRect=(RectTransform)text.transform;textRect.anchorMin=new Vector2(.05f,.38f);textRect.anchorMax=new Vector2(.95f,.95f);textRect.sizeDelta=Vector2.zero;
-            var label=text.GetComponent<Text>();label.font=font;label.text=message;label.alignment=TextAnchor.MiddleCenter;label.color=Color.white;
-            label.resizeTextForBestFit=true;label.resizeTextMinSize=20;label.resizeTextMaxSize=60;
-            Action<string,float,float,Color,Action> make=(caption,x0,x1,color,act)=>
-            {
-                var b=new GameObject(caption,typeof(RectTransform),typeof(Image),typeof(Button));b.transform.SetParent(box.transform,false);
-                var r=(RectTransform)b.transform;r.anchorMin=new Vector2(x0,.06f);r.anchorMax=new Vector2(x1,.32f);r.sizeDelta=Vector2.zero;
-                b.GetComponent<Image>().color=color;
-                var t=new GameObject("T",typeof(RectTransform),typeof(Text));t.transform.SetParent(b.transform,false);
-                var tr=(RectTransform)t.transform;tr.anchorMin=Vector2.zero;tr.anchorMax=Vector2.one;tr.sizeDelta=Vector2.zero;
-                var tt=t.GetComponent<Text>();tt.font=font;tt.text=caption;tt.alignment=TextAnchor.MiddleCenter;tt.color=Color.white;tt.resizeTextForBestFit=true;tt.resizeTextMinSize=16;tt.resizeTextMaxSize=50;
-                b.GetComponent<Button>().onClick.AddListener(()=>{UnityEngine.Object.Destroy(shade);act?.Invoke();});
-            };
-            string okText=RecoveredLocalization.Text("ok","OK"),cancelText=RecoveredLocalization.Text("cancel","Cancel");
-            if(withCancel){make(cancelText,.08f,.46f,new Color(.45f,.2f,.2f),cancelled);make(okText,.54f,.92f,new Color(.9f,.5f,.05f),ok);}
-            else make(okText,.3f,.7f,new Color(.9f,.5f,.05f),ok);
         }
     }
 

@@ -28,3 +28,11 @@
 19. Botón "?" de la lotería: diálogo de probabilidades con "Instrucción", S 1 %, rare BF 3 %, gemas…, texto "You will get an animation for at most ten draw…" y el aviso "not related to Apple Inc…".
 
 ## Usuario: ofrece capturar con Frida los requests de reclamar starkeepers/boosters, skins/accesorios del pase y equipar accesorios.
+
+## Estado tras el obrero freepass2 (commits 20aea33, ae64be0)
+- Hecho (8): precarga del pase en el arranque (SplashPresenter.TryShowMainListAsync → RefreshBattlePassData) y refresco al volver del fondo; el report hace SetPoint(resp.point); el diálogo se rellena desde la caché. Barra del main room: "3/5", "Ends in 3 Day(s)".
+- Hecho: la animación de la barra solo ocurre al volver al main room (previousPoint estático). Sin probar jugando.
+- Hecho (1): padding 87, celda Extra 602, sin scroll de más. (2)/(4): iconos inactivos activados + useAuthoredBox; ya cargan Stare BF y Magic Show BF.
+- Hecho (7): SubscribeDialog original (heavydialog4, pack f06789…). Faltan: ocultar Restore, texto legal vacío, precio.
+- MAL (6): abre ConfirmPurchaseDialog (banda azul NO/YES); el original es "Consejos" (morado, CANCELAR/ACEPTAR), aún sin localizar.
+- Pendiente (3): la revive con rarity 4 sale con R (el original es blanco sin R); el accesorio Dead BF no aparece. (5): fuente del Explain de Extra.

@@ -109,6 +109,7 @@ namespace BBPC.UnityRuntime
     // Observed local task/battle response; historical task IDs never establish current eligibility.
     public sealed class RecoveredBattlePassData
     { public string bid; public int point,point_by_diamond; public long expiration; public bool has_purchased; public RecoveredBattlePassLevel[] level_tasks; public RecoveredTaskPeriodItem[] bonus; }
+    public sealed class RecoveredBattlePassExchangeData { public int cost,point; }
     public sealed class RecoveredBattlePassLevel { public int level; public RecoveredTaskPeriodItem free,vip; }
     public sealed class RecoveredTaskPeriodList { public RecoveredSignInBlock signin; public RecoveredTaskPeriodBlock daily,weekly; public long refresh_ts; }
     public sealed class RecoveredSignInBlock { public int signin_task_type; public RecoveredTaskPeriodItem[] tasks; }
@@ -160,7 +161,7 @@ namespace BBPC.UnityRuntime
         public static bool IsAllowed(string route)=>route!=null&&ReadRoutes.Contains(route);
         // Player-initiated writes only. Every route here has a captured body; none is ever called
         // automatically and no reward/ownership is granted locally.
-        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward;
+        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange;
         // RankPanel.IntroduceButtonOnClick passes the selected leaderboard ID to rules.
         public static bool AllowsParameter(string route,string key)=>(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&key=="season_id");
 
@@ -290,6 +291,16 @@ public sealed class RecoveredDiscountResult { public RecoveredShopDiscount disco
         }
         // Native BattlePassManager async 0x276F87C; GOT relocations resolved against ScriptString.
         public const string BattlePassReward="/beatmusic/task/battle/reward";
+        // BattlePassManager.TryExchangeDiamondForNextLevel async (b__28_0_d): {client_id GuidN, bid, cost=DiamondForNextRank, point=battlePassData.Point}; data {cost,point}.
+        public const string BattlePassExchange="/beatmusic/task/battle/exchange";
+        public static string BattlePassExchangeBody(string clientId,string bid,int cost,int point)
+        {
+            if(!Guid.TryParseExact(clientId,"N",out _))throw new FormatException("BattlePass client_id must be GuidN");
+            var sb=new StringBuilder(160);sb.Append('{');
+            AppendString(sb,"client_id",clientId);AppendString(sb,"bid",bid??"");AppendInt(sb,"cost",cost);AppendInt(sb,"point",point);
+            sb.Append('}');return sb.ToString();
+        }
+        public static RecoveredBattlePassExchangeData ReadBattlePassExchange(string body)=>Data<RecoveredBattlePassExchangeData>(body);
         public static string BattlePassRewardBody(string clientId,string bid,string tid,int receiveType)
         {
             if(!Guid.TryParseExact(clientId,"N",out _))throw new FormatException("BattlePass client_id must be GuidN");

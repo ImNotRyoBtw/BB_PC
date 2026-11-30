@@ -215,6 +215,33 @@ namespace BBPC.UnityRuntime
                 :RecoveredLocalization.Text(key,"_$$_");
             return template.Replace("_$$_",value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
+        // BattlePassManager.RefreshUnlockingLevel (0x2669CCC): every level whose free target the point reached has its free/VIP task
+        // promoted to status 1 (completed) unless already 2. Applied to the DTO before binding, as the manager does.
+        public static void PromoteReached(RecoveredBattlePassData pass)
+        {
+            foreach(var level in pass.level_tasks??Array.Empty<RecoveredBattlePassLevel>())
+            {
+                if(level==null||level.free==null||pass.point<level.free.target)break;
+                if(level.free.status!=2)level.free.status=1;
+                if(level.vip!=null&&level.vip.status!=2)level.vip.status=1;
+            }
+        }
+        // Index of the first level not yet reached (== level_tasks.Length when all are).
+        public static int UnlockingIndex(RecoveredBattlePassData pass)
+        {
+            var levels=pass.level_tasks??Array.Empty<RecoveredBattlePassLevel>();
+            for(int i=0;i<levels.Length;i++)if(levels[i]?.free!=null&&pass.point<levels[i].free.target)return i;
+            return levels.Length;
+        }
+        public static bool IsFullLevelUnlocked(RecoveredBattlePassData pass)=>UnlockingIndex(pass)>=(pass.level_tasks?.Length??0);
+        // DiamondForNextRank = Max(PointByDiamond,1) * (nextTarget - point); 100000 once the last level is reached.
+        public static int NextLevelCost(RecoveredBattlePassData pass)
+        {
+            int i=UnlockingIndex(pass);
+            var levels=pass.level_tasks??Array.Empty<RecoveredBattlePassLevel>();
+            if(i>=levels.Length)return 100000;
+            return Math.Max(pass.point_by_diamond,1)*(levels[i].free.target-pass.point);
+        }
         public static List<RecoveredBattlePassLevel> GetAllBattlePassLevels(RecoveredBattlePassData pass)
         {
             if (pass == null) throw new ArgumentNullException(nameof(pass));

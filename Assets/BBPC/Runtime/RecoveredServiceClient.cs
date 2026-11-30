@@ -719,10 +719,25 @@ namespace BBPC.UnityRuntime
             if(!offline&&(!Identity.HasPair||!TimeSynced)){Status="Recompensa de pase requiere identidad propia y hora verificadas";receive(null);yield break;}
             if(RecoveredStorage.Isolated&&!offline){receive(null);yield break;}
             string body=null;
+            Debug.Log("[BBPC.Pass] POST "+RecoveredReadContracts.BattlePassReward+" body="+payload);
             yield return PostJson(RecoveredReadContracts.BattlePassReward,payload,value=>body=value);
             if(body==null){receive(null);yield break;}
             try{receive(RecoveredReadContracts.ReadBattlePassRewardResult(body));}
             catch(FormatException e){Status="Recompensa de pase rechazada: "+e.Message;receive(null);}
+        }
+        public IEnumerator ExchangeBattlePassLevel(string bid,int cost,int point,Action<RecoveredBattlePassExchangeData> receive)
+        {
+            if(receive==null)throw new ArgumentNullException(nameof(receive));
+            string payload=RecoveredReadContracts.BattlePassExchangeBody(RecoveredReadContracts.NewClientId(),bid,cost,point);
+            EnsureIdentity();
+            if(!Identity.HasPair||!TimeSynced){Status="Compra de nivel requiere identidad propia y hora verificadas";receive(null);yield break;}
+            if(RecoveredStorage.Isolated){receive(null);yield break;}
+            string body=null;
+            Debug.Log("[BBPC.Pass] POST "+RecoveredReadContracts.BattlePassExchange+" body="+payload);
+            yield return PostJson(RecoveredReadContracts.BattlePassExchange,payload,value=>body=value);
+            if(body==null){receive(null);yield break;}
+            try{receive(RecoveredReadContracts.ReadBattlePassExchange(body));}
+            catch(FormatException e){Status="Compra de nivel rechazada: "+e.Message;receive(null);}
         }
         // OBSERVED (user LogReport.txt 2026-10-30): POST /beatmusic/shop/goods/purchase body
         // {"client_id":"<32hex>","type":2,"id":"<rid>","rids":["<rid>"],"diamond":7800}.

@@ -49,8 +49,11 @@ namespace BBPC.UnityRuntime
         internal void BindBattlePassCountdown(long expiration,long? serverTimestamp)
         {
             battlePassExpiration=expiration;
-            RequirePath(root.transform,"TopPanel/TopPanelRight/RemainDay/RemainDayText").GetComponent<Text>().text=
-                serverTimestamp.HasValue&&expiration>0?RecoveredBattlePassHelpers.RemainingTime(expiration-serverTimestamp.Value)??"":"";
+            // BattlePassManager.GetRemainingTimeText (0x266A130): I18N("ends_in") + "<color=#FCE840> " + TimeHelper.GetRemainingTimeString(ms) + "</color>".
+            var remain=RequirePath(root.transform,"TopPanel/TopPanelRight/RemainDay/RemainDayText").GetComponent<Text>();
+            remain.supportRichText=true;
+            string time=serverTimestamp.HasValue&&expiration>0?RecoveredTimeText.RemainingString(expiration-serverTimestamp.Value):"";
+            remain.text=time.Length>0?RecoveredLocalization.Text("ends_in","Ends in")+"<color=#FCE840> "+time+"</color>":"";
         }
         private void ApplyAudio()
         {
@@ -493,8 +496,9 @@ namespace BBPC.UnityRuntime
                 if(!Current(request)||!pendingClaims.Add(task.tid))return;
                 button.interactable=false;
                 StartCoroutine(ClaimBattlePass(pass,task,type,request));
-            },battlePassRewardsBound);
+            },battlePassRewardsBound,ShowBattlePassVipPlaceholder);
             battlePassRewardsBound=true;
+            BindBattlePassExtras(pass);
         }
         private IEnumerator ClaimBattlePass(RecoveredBattlePassData pass,RecoveredTaskPeriodItem task,int type,int request)
         {
@@ -515,6 +519,8 @@ namespace BBPC.UnityRuntime
                     else BindBattlePassRewards(pass);
                 }
                 yield return host.Services.RefreshWealth(WealthRefreshTrigger.Reward,value=>{});
+                // BattlePassManager.TryReceiveReward only calls RewardHelper.DealReward (local OwnRolesManager.AddRewardRole); no role/unlocking/v2 call exists in the pass flow. Re-read own roles to mirror it.
+                if(result!=null)yield return host.Services.RefreshOwnRoles(value=>{});
             }
         }
         internal void BindBattlePassProgress(RecoveredBattlePassData pass)
@@ -524,7 +530,7 @@ namespace BBPC.UnityRuntime
             var progress=RecoveredBattlePassProgress.From(pass);
             var slider=RequirePath(root.transform,"PointProgress/PointSlider").GetComponent<Slider>();
             slider.maxValue=progress.Target;slider.value=progress.Point;
-            RequirePath(root.transform,"PointProgress/PointProgressText").GetComponent<Text>().text=progress.Point+" / "+progress.Target;
+            RequirePath(root.transform,"PointProgress/PointProgressText").GetComponent<Text>().text=progress.Point+"/"+progress.Target; // RefreshPointProgress: String.Format("{0}/{1}")
             RequirePath(root.transform,"PointProgress/Point").GetComponent<Text>().text=progress.DisplayLevel.ToString();
         }
         // OBSERVED: TaskRewardStatus, dump 6.0.6 lines 16234–16241.

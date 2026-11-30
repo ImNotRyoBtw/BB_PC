@@ -75,6 +75,8 @@ namespace BBPC.UnityRuntime
                         case "move": pointer = ToScreen(F(s[1]), F(s[2])); Log(n + " move"); break;
                         case "drag": step = Drag(ToScreen(F(s[1]), F(s[2])), ToScreen(F(s[3]), F(s[4]))); break;
                         case "scroll": step = Scroll(F(s[1])); break;
+                        case "openpass": { var pfe = FindObjectOfType<RecoveredFrontend>(); if (pfe != null && pfe.HomeDialogs != null) pfe.HomeDialogs.ShowBattlePass(); Log(n + " openpass"); step = Wait(1f); break; }
+                        case "passscroll": { var sr = GameObject.Find("BattlePassDialog(Clone)") ?? GameObject.Find("BattlePassDialog"); var sc = sr == null ? null : sr.transform.Find("Rewards/RewardScroll").GetComponent<UnityEngine.UI.ScrollRect>(); if (sc != null) sc.verticalNormalizedPosition = F(s[1]); Log(n + " passscroll " + (sc != null)); step = Wait(1f); break; }
                         case "shot": step = Shot(s.Length > 1 ? s[1] : "shot" + n); break;
                         case "inspect": step = Inspect(s[1], s.Length > 2 ? (int)F(s[2]) : 12); break;
                         case "clip": step = Clip(s); break;

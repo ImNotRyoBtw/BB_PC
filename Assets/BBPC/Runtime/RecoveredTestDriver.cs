@@ -83,6 +83,7 @@ namespace BBPC.UnityRuntime
                         case "inspect": step = Inspect(s[1], s.Length > 2 ? (int)F(s[2]) : 12); break;
                         case "clip": step = Clip(s); break;
                         case "ref": refW = F(s[1]); refH = F(s[2]); break;
+                        case "freesong": { var ffe = FindObjectOfType<RecoveredFrontend>(); if (ffe != null && ffe.HomeDialogs != null) ffe.HomeDialogs.ShowFreeStage(); Log(n + " freesong"); break; }
                         case "window": step = Resize((int)F(s[1]), (int)F(s[2])); break;
                         case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;
                         case "play": step = PlaySong(s); break;

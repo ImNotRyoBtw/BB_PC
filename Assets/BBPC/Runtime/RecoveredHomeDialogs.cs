@@ -555,8 +555,12 @@ namespace BBPC.UnityRuntime
                 yield return new WaitForSeconds(3f);
             }
         }
+        private RecoveredUiTree freeTree;
+        // ABManager.GetFreeSongPolicy(): 1 = ProgressiveFreeSongDialog, otro = RecommendDialog (pack lightdialog3 c2896daa).
+        private bool FreePolicyProgressive(){object p;var c=host.Services?.Configuration;return c!=null&&c.Values.TryGetValue("free_song_policy",out p)&&Convert.ToString(p,System.Globalization.CultureInfo.InvariantCulture)=="1";}
         public void ShowFreeStage()
         {
+            if(!FreePolicyProgressive()){ShowRecommendDialog();return;}
             OpenOriginal("ProgressiveFreeSongDialog","Canvas/RecommendPanel/ShowPanel/Close","RecoveredNavigationDialogs606/dialogs");
             var panel=RequirePath(root.transform,"Canvas/RecommendPanel/ShowPanel");
             var later=RequirePath(panel,"Later").GetComponent<Button>();later.interactable=true;later.onClick.AddListener(Close);
@@ -569,6 +573,14 @@ namespace BBPC.UnityRuntime
                 if(label.name=="SongText"||label.name=="ArtistText"||label.name=="DifficultyText"||label.name=="CountdownText"||label.name.StartsWith("UnlockStatusText"))label.text="";
             StartCoroutine(FreeStage(generation));
         }
+        private void ShowRecommendDialog()
+        {
+            Close();host.DismissNotice();
+            freeTree=RecoveredFreeSongDialog.Build(host,"RecommendDialog");if(freeTree==null)return;
+            root=freeTree.Root;RecoveredSoundManager.PlayOneShot("SE_Tap");
+            foreach(var t in freeTree.Root.GetComponentsInChildren<Text>(true))if(t.name=="SongText"||t.name=="ArtistText"||t.name=="DifficultyText"||t.name=="CountdownText")t.text="";
+            StartCoroutine(FreeStage(generation));
+        }
         private IEnumerator FreeStage(int request)
         {
             SongMetadata song = null;
@@ -577,8 +589,16 @@ namespace BBPC.UnityRuntime
             if(song==null)yield break;
             // RefreshUI: model.expiration>0 -> NextNeedShowTimestamp.Value = expiration; FreeSongHelper.hasShownThisSession.
             freeShownThisSession=true;if(host.Services.FreeExpiration>0){RecoveredPreferences.SetString(FreeShownKey,host.Services.FreeExpiration.ToString(System.Globalization.CultureInfo.InvariantCulture));RecoveredPreferences.Save();}
+            if(root!=null&&root.name=="RecommendDialog")
+            {
+                var sv=host.Services;
+                RecoveredFreeSongDialog.Bind(host,freeTree,song,sv.FreeUnlockStatus&&sv.FreeUnlockType==2,sv.FreeExpiration,SelectFreeStageOrAd,Close);
+                yield break;
+            }
             BindFreeStage(song);
         }
+        // RecommendDialog.DealADRewarded (0x2D9FDCC): exige anuncio recompensado; sin anuncios en Windows: sin accion salvo desbloqueado.
+        private void SelectFreeStageOrAd(SongMetadata song){if(host.Services.FreeUnlockStatus)SelectFreeStage(song);else Debug.Log("[BBPC.FreeSong] Obtener&Jugar requiere anuncio recompensado (DealADRewarded 0x2D9FDCC); sin accion en Windows. sid="+song.sid);}
         internal void BindFreeStage(SongMetadata song)
         {
             if(song==null)throw new ArgumentNullException(nameof(song));

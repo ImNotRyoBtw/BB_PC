@@ -1,0 +1,24 @@
+{
+  "md5": "c2896daa5a05d0b4013b8900023ca4fc",
+  "scenes": [
+    "RecommendDialog",
+    "ProgressiveFreeSongDialog"
+  ],
+  "sprites": 15,
+  "animators": [
+    {
+      "object": "BorderImage",
+      "controller": "",
+      "clips": []
+    },
+    {
+      "object": "BorderImage",
+      "controller": "",
+      "clips": []
+    }
+  ],
+  "warnings": [
+    "animator sin AnimatorController: BorderImage",
+    "animator sin AnimatorController: BorderImage"
+  ]
+}

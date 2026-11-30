@@ -1,6 +1,6 @@
 ---
 name: obrero
-description: Implementa en BB_PC cambios o features completas (p. ej. un panel entero como SEASON/VS, flujos online, runtime, conversor) y los prueba con tools/handoff/bbpc_cli.py.
+description: Implementa en BB_PC cambios o features completas (p. ej. un panel entero como SEASON/VS, flujos online, runtime, conversor) y los prueba con C:\Users\elpri\Downloads\BB_PC\tools\handoff\bbpc_cli.py.
 model: sonnet
 tools: Read, Write, Edit, Grep, Glob, Bash, Skill
 maxTurns: 120

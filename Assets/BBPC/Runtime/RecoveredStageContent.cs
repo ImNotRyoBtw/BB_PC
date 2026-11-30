@@ -186,9 +186,9 @@ namespace BBPC.UnityRuntime
                     chartSha256=RecoveredContentBytes.Hash(jsonBytes),audioSha256=RecoveredContentBytes.Hash(mp3Bytes)}
             };
         }
-        private static void Write(string path,byte[] bytes)
+        internal static void Write(string path,byte[] bytes)
         {Directory.CreateDirectory(Path.GetDirectoryName(path));string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";try{File.WriteAllBytes(temp,bytes);if(File.Exists(path))File.Replace(temp,path,null);else File.Move(temp,path);}finally{if(File.Exists(temp))File.Delete(temp);}}
-        private static IEnumerator Fetch(RemoteSongFile location,int limit,Action<byte[]> ready,Action<string> failed,Func<bool> cancelled,bool allowNetwork)
+        internal static IEnumerator Fetch(RemoteSongFile location,int limit,Action<byte[]> ready,Action<string> failed,Func<bool> cancelled,bool allowNetwork,Action<float> progress=null)
         {
             string key=location.md5.ToLowerInvariant();string disk=Path.Combine(RecoveredStorage.Root,"BBPC.Content606/transport",key);
             string bundled=Path.Combine(Application.streamingAssetsPath,"Recovered606/Transport",key);
@@ -211,7 +211,7 @@ namespace BBPC.UnityRuntime
                     request.timeout=30;request.redirectLimit=0;UnityWebRequestAsyncOperation operation=null;string startError=null;
                     try{operation=request.SendWebRequest();}catch(InvalidOperationException e){startError=e.Message;}
                     if(startError!=null){failed(startError);yield break;}
-                    while(!operation.isDone){if(cancelled()){request.Abort();yield break;}if(request.downloadedBytes>(ulong)limit){request.Abort();break;}yield return null;}
+                    while(!operation.isDone){if(cancelled()){request.Abort();yield break;}if(request.downloadedBytes>(ulong)limit){request.Abort();break;}progress?.Invoke(request.downloadProgress);yield return null;}
                     if(request.result!=UnityWebRequest.Result.Success||request.responseCode!=200||request.downloadedBytes>(ulong)limit)
                     {
                         if(attempt<2)continue;

@@ -83,6 +83,7 @@ namespace BBPC.UnityRuntime
                         case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;
                         case "play": step = PlaySong(s); break;
                         case "waitstate": step = WaitState(s); break;
+                        case "role": step = RoleTest(s); break;
                         case "audit": step = Audit(s); break;
                         case "unsafe": allowRisky = s.Length > 1 && s[1].ToLowerInvariant() == "on"; Log("unsafe=" + allowRisky); break;
                         case "key": case "type": Log(n + " '" + cmd + "' ignorado (sin inyección de teclado)"); break;
@@ -104,6 +105,27 @@ namespace BBPC.UnityRuntime
         }
 
         private IEnumerator Wait(float seconds) { yield return new WaitForSecondsRealtime(seconds); }
+
+        // role RID URL MD5 [BF|GF]: RecoveredDynamicRoles.PrepareRole (download -> convert -> sprites), instantiate + idle, height fit, and an idempotent second call.
+        private IEnumerator RoleTest(string[] s)
+        {
+            string rid = s[1], url = s[2], md5 = s[3], type = s.Length > 4 ? s[4] : null;
+            var watch = System.Diagnostics.Stopwatch.StartNew(); float last = -1; string err = null; bool failed = false;
+            yield return RecoveredDynamicRoles.PrepareRole(rid, url, md5, x => { if (x - last >= .1f || x >= 1f) { last = x; Log("role progreso " + (x * 100).ToString("0") + "% a los " + watch.Elapsed.TotalSeconds.ToString("0.0") + " s"); } }, e => { err = e; failed = true; }, () => false, type);
+            if (failed) { Log("role ERROR: " + err); yield break; }
+            Log("role listo=" + RecoveredDynamicRoles.IsRoleReady(md5) + " en " + watch.Elapsed.TotalSeconds.ToString("0.0") + " s; prefabs: " + string.Join(",", RecoveredDynamicRoles.RolePrefabNames(md5)));
+            var root = new GameObject("RoleTest");
+            foreach (var name in RecoveredDynamicRoles.RolePrefabNames(md5))
+            {
+                var go = RecoveredDynamicRoles.InstantiateRole(md5, name, root.transform); var player = RecoveredRolePlayer.Attach(go);
+                yield return null; yield return null;
+                float h = player.SpriteHeight(); bool fit = player.FitHeight(2f);
+                Log("role instancia " + name + ": altura " + h.ToString("0.00") + " -> " + player.SpriteHeight().ToString("0.00") + " (ajustada=" + fit + ")");
+            }
+            watch.Restart(); bool again = false; yield return RecoveredDynamicRoles.PrepareRole(rid, url, md5, null, e => again = true, () => false, type);
+            Log("role segunda llamada " + (again ? "FALLÓ" : "ok") + " en " + watch.Elapsed.TotalMilliseconds.ToString("0") + " ms");
+            Destroy(root);
+        }
 
         // botplay on|off: RecoveredPlayRoom.BotplayEnabled for the NEXT match (same switch as the P2 diagnostic panel). Server reports stay blocked
         // (ServerReportsRequested=false is the default; nothing here enables it), so a bot run never reports a result.

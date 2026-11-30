@@ -12,14 +12,14 @@ Workspace: `C:\Users\elpri\Downloads\BB_PC\` (tools\, docs\, analysis\ = evidenc
 - `git commit` antes de cambios riesgosos (sin push salvo que lo pida). No borrar muestras/evidencia sin pedir.
 
 ## Compilar y probar (sin MCP)
-- `python tools\handoff\bbpc_cli.py test "wait 240; botplay on; play SID AID timeout=200 start; wait 30; shot" --rebuild --max 700`
+- `python C:\Users\elpri\Downloads\BB_PC\tools\handoff\bbpc_cli.py test "wait 240; botplay on; play SID AID timeout=200 start; wait 30; shot" --rebuild --max 700`
   - `--rebuild` ≈ 8–10 min (Unity batchmode). Sin él reutiliza `%TEMP%\bbpc_mcp\build`. Capturas en `_mcp_data\shots\*.jpg` (léelas con Read).
   - Empieza con `wait 240`: el arranque online es lento; sin eso "catálogo propio aún no recibido". Tras un `play` exitoso queda en PlayRoom → **una canción por ejecución**. `wait` máx 60 s por paso (encadena varios).
   - Pasos: `wait N`, `botplay on`, `play SID AID timeout=S start`, `shot`, `click x y`, `waitstate`, `audit`. Driver: `Assets/BBPC/Runtime/RecoveredTestDriver.cs`.
-- Solo compilar: `python tools\handoff\bbpc_cli.py build`. Si Unity ya está abierto da "Another Unity instance".
-- Conversor de packs (mcs 4.5, **sin funciones locales C#**): fuente `tools\freeplay\StagePackWorker.cs`; compilar con `powershell tools\freeplay\build_stage_worker.ps1` (regenera files.json/defaults.json en `Assets\StreamingAssets\Recovered606\StageConverter`). Probar sin lanzar el juego: `python _mcp_data\scripts\worker_rerun.py <subcadena sid/aid> <maxchars>` (reconvierte los jobs fallidos cacheados; `/` = todos).
+- Solo compilar: `python C:\Users\elpri\Downloads\BB_PC\tools\handoff\bbpc_cli.py build`. Si Unity ya está abierto da "Another Unity instance".
+- Conversor de packs (mcs 4.5, **sin funciones locales C#**): fuente `C:\Users\elpri\Downloads\BB_PC\tools\freeplay\StagePackWorker.cs`; compilar con `powershell C:\Users\elpri\Downloads\BB_PC\tools\freeplay\build_stage_worker.ps1` (regenera files.json/defaults.json en `Assets\StreamingAssets\Recovered606\StageConverter`). Probar sin lanzar el juego: `python _mcp_data\scripts\worker_rerun.py <subcadena sid/aid> <maxchars>` (reconvierte los jobs fallidos cacheados; `/` = todos).
 - Scripts útiles en `_mcp_data\scripts\*.py` (se ejecutan con `python`, cwd = proyecto): `grep_player`/`tail_player` (Player.log), `asset_grep` (regex específico, si no inunda), `cs_grep` (StagePackWorker.cs), `chart_*`, `audit_summary`, `failed_packs`, `overnight_*` (auditoría masiva de ~3300 canciones; borra `BBPC.Audit\overnight.done` antes de relanzar), `video_ui`, `pack_videos`, `add_module`.
-- Notas de sesiones previas: `_mcp_data\PORTING_NOTES.md` (léelo por partes con grep, es largo). Informe T5 de cartas/ambients: `docs\agent-reports\T5-charts-ambients.md`.
+- Notas de sesiones previas: `_mcp_data\PORTING_NOTES.md` (léelo por partes con grep, es largo). Informe T5 de cartas/ambients: `C:\Users\elpri\Downloads\BB_PC\docs\agent-reports\T5-charts-ambients.md`.
 - Datos runtime: `%USERPROFILE%\AppData\LocalLow\DefaultCompany\BB_PC\` (`nnwc_stages.json` catálogo; `BBPC.Content606\transport\<md5>` bundles; `packs-v2\<key>` job.json/result.json/source.json; `BBPC.Audit`).
 - Red: usa Psiphon; python necesita `PROBE_PROXY` para CDN/API.
 
@@ -44,7 +44,7 @@ Hecho hoy (commit 42eb3ac + cambios sin commitear de video): el conversor omite 
 
 ## Zonas de trabajo (dos agentes en paralelo)
 La sesión de claude.ai con MCP ("sesión MCP") conoce a fondo el conversor/video y sigue activa. Para no pisarse:
-- **Sesión MCP (no tocar estos archivos):** `tools/freeplay/StagePackWorker.cs`, `Assets/BBPC/Runtime/RecoveredBgVideo.cs`, `RecoveredRolePresentation.ChangeBackground`, `RecoveredRoleAssets.cs`, `RecoveredDynamicRoles.cs`, `Packages/manifest.json`. Trabajo: video de fondo, ParticleSystem, shaders Blooming2D/SnowOnTexture, 287 timeouts, re-auditoría.
+- **Sesión MCP (no tocar estos archivos):** `C:\Users\elpri\Downloads\BB_PC\tools\freeplay\StagePackWorker.cs`, `Assets/BBPC/Runtime/RecoveredBgVideo.cs`, `RecoveredRolePresentation.ChangeBackground`, `RecoveredRoleAssets.cs`, `RecoveredDynamicRoles.cs`, `Packages/manifest.json`. Trabajo: video de fondo, ParticleSystem, shaders Blooming2D/SnowOnTexture, 287 timeouts, re-auditoría.
 - **Claude Code (zona libre), incluye TODO lo online** (API/servicios `RecoveredServiceClient*`, tienda, skins/roles, pase, misiones, leaderboard, VS/season panel, partidas online UDP/WS; RE del API en `HANDOFF_BBPC_RE.md`, `probe.py`, cuenta de prueba; pruebas de red con `PROBE_PROXY`/Psiphon) y: pendientes 5–7 (T5: reciclaje de tap con duración y un ambient por llamada; avisos no de carga: holds duración 0, bpm/audio ≠ catálogo; bolas moradas VS Matt/Boxing Match; skins animadas/Revive de pago; animación draw/Saltar; diálogos EX), optimización de la carga (no congelar + progreso real) y más features del port. Si necesitas tocar un archivo de la otra zona, pídeselo al usuario.
 - **Una sola Unity/build a la vez** (comparten el proyecto y `%TEMP%\bbpc_mcp`): antes de compilar comprueba `tasklist | findstr /i Unity` y avisa al usuario si la otra sesión está compilando. Commits pequeños y frecuentes en `main`; `git pull`-style no aplica (mismo árbol): revisa `git status` antes de editar.
 - Cuando acabes algo, añade 3–5 líneas a `_mcp_data/PORTING_NOTES.md` (qué, dónde, qué falta) para que la sesión MCP lo vea.
@@ -79,4 +79,4 @@ Carpeta `C:\Users\elpri\Downloads\BB_PC\unity\BB_PC\_ref\` (ignorada por git). E
 - `_ref\chat\INDEX.md` + `_ref\chat\logs_y_notas\*` — capturas JSON de la API, notas e informes de sesiones previas.
 
 ## Carpeta `analysis` (desorden de agentes anteriores)
-`C:\Users\elpri\Downloads\BB_PC\analysis` tiene ~70 carpetas de Codex (integration-v41x, Freeplay-shop-v4.2x, p2-*, p3-*, v41x…): **ignóralas**, son versiones antiguas. Vigentes: `analysis\m0\dumps\6.0.6` (dump.cs/script.json), `analysis\logreal606`, `analysis\typetree` (+`typetree-comparison-5screens.md`), `analysis\t5`, `analysis\integration-v418\assetripper-export`, y `C:\Users\elpri\Downloads\BB_PC\docs\`. Lo que generes nuevo va en `analysis\agent-reports\`.
+`C:\Users\elpri\Downloads\BB_PC\analysis` tiene ~70 carpetas de Codex (integration-v41x, Freeplay-shop-v4.2x, p2-*, p3-*, v41x…): **ignóralas**, son versiones antiguas. Vigentes: `analysis\m0\dumps\6.0.6` (dump.cs/script.json), `analysis\logreal606`, `analysis\typetree` (+`typetree-comparison-5screens.md`), `analysis\t5`, `analysis\integration-v418\assetripper-export`, y `C:\Users\elpri\Downloads\BB_PC\docs\`. Lo que generes nuevo va en `C:\Users\elpri\Downloads\BB_PC\analysis\agent-reports\`.

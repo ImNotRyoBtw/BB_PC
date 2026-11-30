@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
     public static class RecoveredDynamicRoles
     {
         private sealed class Pack {public RecoveredRoleSource source;public RecoveredCoverCache icons;public Texture2D dark,light;public readonly Dictionary<string,Sprite> sprites=new Dictionary<string,Sprite>();public readonly List<Texture2D> textures=new List<Texture2D>();public readonly Dictionary<string,Texture2D> textureFiles=new Dictionary<string,Texture2D>();}
-        public sealed class Job {public string bundle;public SongItem item;public Dictionary<string,string> fallbacks;public float cameraSize;}
+        public sealed class Job {public string bundle;public SongItem item;public Dictionary<string,string> fallbacks;public float cameraSize;public bool optionalRoots;}
         public sealed class Defaults {public Dictionary<string,string> resources;public float cameraSize;}
         public sealed class FileEntry {public string path,sha256;}
         public sealed class Files {public FileEntry[] files;}
@@ -93,7 +93,9 @@ namespace BBPC.UnityRuntime
                 }
             }
         }
-        public static IEnumerator Prepare(SongItem item,string bundle,Action<string> failed,Action<float> progress,Func<bool> cancelled,bool allowNetwork)
+        public static IEnumerator Prepare(SongItem item,string bundle,Action<string> failed,Action<float> progress,Func<bool> cancelled,bool allowNetwork)=>PrepareCore(item,bundle,failed,progress,cancelled,allowNetwork,false);
+        // asRole: the pack is a standalone BF/GF skin bundle (see PrepareRole). It is cached in 'roles' and never evicts the selected stage pack.
+        private static IEnumerator PrepareCore(SongItem item,string bundle,Action<string> failed,Action<float> progress,Func<bool> cancelled,bool allowNetwork,bool asRole)
         {
             string converter=Path.Combine(Application.streamingAssetsPath,"Recovered606/StageConverter");
             if(!File.Exists(Path.Combine(converter,"StagePackWorker.exe"))){failed("Conversor Windows no incluido en esta build");yield break;}
@@ -104,7 +106,7 @@ namespace BBPC.UnityRuntime
             var job=new Job{bundle=bundle,item=item,cameraSize=defaults.cameraSize,fallbacks=new Dictionary<string,string>()};
             foreach(var entry in defaults.resources)
             {var load=Resources.LoadAsync<GameObject>(entry.Value);yield return load;if(cancelled())yield break;if(load.asset!=null)job.fallbacks.Add(entry.Key,entry.Value);}
-            var cancellation=new CancellationTokenSource();var task=Task.Run(()=>ConvertWithFallbacks(converter,directory,job,cancellation.Token));
+            var cancellation=new CancellationTokenSource();var task=Task.Run(()=>asRole?ConvertRole(converter,directory,job,cancellation.Token):ConvertWithFallbacks(converter,directory,job,cancellation.Token));
             // Observe completion even if the selected screen is cancelled; do not leave an unobserved fault.
             while(!task.IsCompleted){if(cancelled())cancellation.Cancel();yield return null;}
             cancellation.Dispose();
@@ -143,16 +145,100 @@ namespace BBPC.UnityRuntime
                 progress((i+1f)/pack.source.assets.Length);yield return null;
             }
             var icons=new GameObject("Original stage progress artwork");pack.icons=icons.AddComponent<RecoveredCoverCache>();pack.icons.AllowRemote=allowNetwork;
-            foreach(bool light in new[]{false,true})
+            foreach(bool light in asRole?new bool[0]:new[]{false,true})
             {
                 var descriptor=light?item.stage.progress_icon?.light:item.stage.progress_icon?.dark;string url=RecoveredCoverCache.PublicUrl(descriptor);if(url==null)continue;
                 var image=pack.icons.Acquire(RecoveredCoverCache.Key(url));
                 if(image==null&&allowNetwork)yield return pack.icons.Fetch(url,value=>image=value,cancelled);
                 if(cancelled()){Release(pack);yield break;}if(light)pack.light=image;else pack.dark=image;
             }
+            if(asRole){AddRole(pack);yield break;}
             // Keep only the selected dynamic pack. Previous PlayRoom has closed before a new JUGAR.
             foreach(var old in stages.Values.Distinct())Release(old);stages.Clear();bundles.Clear();
             stages.Add(item.stage.Key,pack);bundles.Add(pack.source.stage.bundleMd5,pack);
+        }
+        // ---------------------------------------------------------------------------------------------------------------------
+        // BF/GF skin bundles on demand (original: OwnRolesManager.LoadPrefabAsync 0x277F744 -> SimpleAssetBundleManager.Download 0x2641C58, md5-checked disk cache).
+        // PrepareRole = download (0..50 %, real HTTP progress, md5-verified, atomic cache write) + StagePackWorker conversion + sprite build (50..100 %).
+        // Idempotent per md5 (ready packs return at once; concurrent calls share one conversion). Cancellation kills the converter; a pack only counts as converted
+        // once result.json says success, so a cancelled run never leaves a usable-but-corrupt pack. Role packs live in an LRU (24) separate from the selected stage pack.
+        private static readonly Dictionary<string,Pack> roles=new Dictionary<string,Pack>();
+        private static readonly List<string> roleOrder=new List<string>();
+        private static readonly HashSet<string> rolesPreparing=new HashSet<string>();
+        private const int RoleCacheLimit=24;
+        // Prefabs looked up in a role bundle (Ghidra report skins-carga-demanda): BF skins bf_play/bf_play_ugoku/bf_play_giant/bf_death, GF skins gf_play. Absent ones are dropped, not faked.
+        private static readonly string[] RoleBfPrefabs={"bf_play","bf_play_ugoku","bf_play_giant","bf_death"};
+        private static readonly string[] RoleGfPrefabs={"gf_play"};
+        private static void AddRole(Pack pack)
+        {
+            string md5=pack.source.stage.bundleMd5;
+            if(roles.TryGetValue(md5,out var old)){roles.Remove(md5);roleOrder.Remove(md5);Release(old);}
+            roles[md5]=pack;roleOrder.Add(md5);
+            while(roleOrder.Count>RoleCacheLimit){string first=roleOrder[0];roleOrder.RemoveAt(0);if(roles.TryGetValue(first,out var evicted)){roles.Remove(first);Release(evicted);}}
+        }
+        public static bool IsRoleReady(string md5)=>!string.IsNullOrEmpty(md5)&&roles.ContainsKey(md5.ToLowerInvariant());
+        public static bool HasRolePrefab(string md5,string prefabName)=>!string.IsNullOrEmpty(md5)&&roles.TryGetValue(md5.ToLowerInvariant(),out var pack)&&pack.source.prefabs.Any(p=>p.name==prefabName);
+        public static string[] RolePrefabNames(string md5)=>!string.IsNullOrEmpty(md5)&&roles.TryGetValue(md5.ToLowerInvariant(),out var pack)?pack.source.prefabs.Select(p=>p.name).ToArray():new string[0];
+        // type: "BF" or "GF" restricts the lookup (saves one converter retry); null looks for both families.
+        public static IEnumerator PrepareRole(string rid,string url,string md5,Action<float> progress,Action<string> error,Func<bool> cancelled,string type=null,bool allowNetwork=true)
+        {
+            progress=progress??(x=>{});error=error??(e=>{});cancelled=cancelled??(()=>false);
+            if(string.IsNullOrEmpty(md5)||string.IsNullOrEmpty(url)){error("Role url/md5 missing");yield break;}
+            md5=md5.ToLowerInvariant();
+            if(roles.ContainsKey(md5)){progress(1f);yield break;}
+            if(rolesPreparing.Contains(md5))
+            {
+                while(rolesPreparing.Contains(md5)){if(cancelled())yield break;yield return null;}
+                if(roles.ContainsKey(md5))progress(1f);else error("Role preparation failed");
+                yield break;
+            }
+            rolesPreparing.Add(md5);
+            try
+            {
+                byte[] bundle=null;string err=null;
+                yield return RecoveredStageContent.Fetch(new RemoteSongFile{url=url,md5=md5},64*1024*1024,b=>bundle=b,e=>err=e,cancelled,allowNetwork,x=>progress(x*.5f));
+                if(cancelled())yield break;if(err!=null){error(err);yield break;}
+                string path=Path.Combine(RecoveredStorage.Root,"BBPC.Content606/transport",md5);
+                if(!File.Exists(path)){var store=Task.Run(()=>RecoveredStageContent.Write(path,bundle));while(!store.IsCompleted)yield return null;if(store.IsFaulted){error(store.Exception.GetBaseException().Message);yield break;}if(cancelled())yield break;}
+                bundle=null;progress(.5f);
+                string kind=(type??"").ToUpperInvariant();
+                var cfg=new SongGameConfig{bfs=kind=="GF"?new string[0]:(string[])RoleBfPrefabs.Clone(),gfs=kind=="BF"?new string[0]:(string[])RoleGfPrefabs.Clone(),bosses=new string[0],bgs=new string[0],others=new string[0],groups=new int[0],asset=new RemoteSongFile{url=url,md5=md5}};
+                var item=new SongItem{stage=new SongMetadata{sid="role:"+(rid??md5),aid="",game_config=cfg}};
+                yield return PrepareCore(item,path,e=>err=e,x=>progress(.5f+x*.5f),cancelled,allowNetwork,true);
+                if(cancelled())yield break;if(err!=null){error(err);yield break;}
+                if(!roles.ContainsKey(md5)){error("Role conversion produced no pack");yield break;}
+                progress(1f);
+            }
+            finally{rolesPreparing.Remove(md5);}
+        }
+        // Like ConvertWithFallbacks but a role bundle simply may not contain some of the candidate prefabs: the worker names the first missing root, it is removed and the conversion repeated.
+        private static RecoveredRoleSource ConvertRole(string converter,string directory,Job job,CancellationToken cancellation)
+        {
+            var cfg=job.item.stage.game_config;job.optionalRoots=true;// absent candidate prefabs are skipped by the worker in ONE pass (was one converter run per missing prefab)
+            string sourcePath=Path.Combine(directory,"source.json"),receiptPath=Path.Combine(directory,"result.json");
+            if(File.Exists(sourcePath)&&File.Exists(receiptPath))
+            {try{var cached=RecoveredRoleAssets.ReadSource(File.ReadAllText(sourcePath));cfg.bfs=cached.stage.bfs??new string[0];cfg.gfs=cached.stage.gfs??new string[0];cfg.bosses=cached.stage.bosses??new string[0];cfg.bgs=cached.stage.bgs??new string[0];cfg.others=cached.stage.others??new string[0];}catch(Exception){}}
+            for(int attempt=0;;attempt++)
+            {
+                try{return Convert(converter,directory,job,cancellation);}
+                catch(Exception e) when(attempt<8)
+                {
+                    var m=System.Text.RegularExpressions.Regex.Match(e.Message??"","Original root unavailable: (\\S+)");if(!m.Success)throw;
+                    string name=m.Groups[1].Value.Trim().TrimEnd('.',',',';');
+                    int before=cfg.bfs.Length+cfg.gfs.Length;cfg.bfs=cfg.bfs.Where(n=>n!=name).ToArray();cfg.gfs=cfg.gfs.Where(n=>n!=name).ToArray();
+                    if(cfg.bfs.Length+cfg.gfs.Length==before||cfg.bfs.Length+cfg.gfs.Length==0)throw;
+                    try{if(File.Exists(receiptPath))File.Delete(receiptPath);}catch(Exception){}
+                }
+            }
+        }
+        // Creates a fresh instance of a prefab of a prepared role (null when the role or the prefab is absent). Use RecoveredRolePlayer.Attach to animate it.
+        public static GameObject InstantiateRole(string md5,string prefabName,Transform parent)
+        {
+            if(string.IsNullOrEmpty(md5))return null;md5=md5.ToLowerInvariant();
+            if(!roles.TryGetValue(md5,out var pack))return null;
+            var prefab=pack.source.prefabs.FirstOrDefault(p=>p.name==prefabName);if(prefab==null)return null;
+            roleOrder.Remove(md5);roleOrder.Add(md5);
+            return Node(prefab.root,pack,parent);
         }
         private static void Release(Pack pack){foreach(var sprite in pack.sprites.Values)UnityEngine.Object.Destroy(sprite);foreach(var texture in pack.textures)UnityEngine.Object.Destroy(texture);if(pack.icons!=null)UnityEngine.Object.Destroy(pack.icons.gameObject);}
         private static void DebugException(Exception error){UnityEngine.Debug.LogException(error);}

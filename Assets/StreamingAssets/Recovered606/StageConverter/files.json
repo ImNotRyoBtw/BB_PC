@@ -47,7 +47,7 @@
                   },
                   {
                       "path":  "StagePackWorker.exe",
-                      "sha256":  "8417b59238f878888c2ca0bb935074ed348cc696f19850a6b6dcaf1ec190ba6a"
+                      "sha256":  "e97f99c1549e7068904e1458b1cf8a09de865280c50a620eaace79efd3e8b744"
                   },
                   {
                       "path":  "StagePackWorker.exe.config",

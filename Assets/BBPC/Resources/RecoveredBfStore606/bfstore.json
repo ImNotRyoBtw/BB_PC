@@ -356,7 +356,7 @@
      "text": {
       "value": "99999999",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:-1728366689007755146",
       "size": 40,
       "style": 0,
       "alignment": 4,
@@ -766,7 +766,7 @@
      "text": {
       "value": "BF Store",
       "key": "bfstore_title",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 60,
       "style": 0,
       "alignment": 4,
@@ -983,7 +983,7 @@
      "text": {
       "value": "Get Random Discount",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 30,
       "style": 0,
       "alignment": 4,
@@ -1250,7 +1250,7 @@
      "text": {
       "value": "SALE",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 28,
       "style": 0,
       "alignment": 4,
@@ -1337,7 +1337,7 @@
      "text": {
       "value": "<color=#FF5656>70%OFF</color> for Next 3 Purchase",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 36,
       "style": 0,
       "alignment": 4,
@@ -1491,7 +1491,7 @@
      "text": {
       "value": "Remaining time: <color=#FFCC00>7 days</color>",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 28,
       "style": 0,
       "alignment": 4,
@@ -2406,7 +2406,7 @@
      "text": {
       "value": "MAX",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 14,
       "style": 0,
       "alignment": 5,
@@ -2575,7 +2575,7 @@
      "text": {
       "value": "BF Name",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 30,
       "style": 0,
       "alignment": 4,
@@ -2909,7 +2909,7 @@
      "text": {
       "value": "30000",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 28,
       "style": 0,
       "alignment": 3,
@@ -3263,7 +3263,7 @@
      "text": {
       "value": "1500",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 42,
       "style": 0,
       "alignment": 3,
@@ -3539,7 +3539,7 @@
      "text": {
       "value": "owned",
       "key": "already_owned",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 42,
       "style": 0,
       "alignment": 3,
@@ -3693,7 +3693,7 @@
      "text": {
       "value": "30%\noff",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 27,
       "style": 0,
       "alignment": 4,
@@ -4271,7 +4271,7 @@
      "text": {
       "value": "MAX",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 14,
       "style": 0,
       "alignment": 5,
@@ -4440,7 +4440,7 @@
      "text": {
       "value": "BF Name",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 30,
       "style": 0,
       "alignment": 4,
@@ -4774,7 +4774,7 @@
      "text": {
       "value": "30000",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 28,
       "style": 0,
       "alignment": 3,
@@ -5128,7 +5128,7 @@
      "text": {
       "value": "1500",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 42,
       "style": 0,
       "alignment": 3,
@@ -5404,7 +5404,7 @@
      "text": {
       "value": "owned",
       "key": "already_owned",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 42,
       "style": 0,
       "alignment": 3,
@@ -5558,7 +5558,7 @@
      "text": {
       "value": "30%\noff",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 27,
       "style": 0,
       "alignment": 4,
@@ -6136,7 +6136,7 @@
      "text": {
       "value": "MAX",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 14,
       "style": 0,
       "alignment": 5,
@@ -6305,7 +6305,7 @@
      "text": {
       "value": "BF Name",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 30,
       "style": 0,
       "alignment": 4,
@@ -6639,7 +6639,7 @@
      "text": {
       "value": "30000",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 28,
       "style": 0,
       "alignment": 3,
@@ -6993,7 +6993,7 @@
      "text": {
       "value": "1500",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 42,
       "style": 0,
       "alignment": 3,
@@ -7269,7 +7269,7 @@
      "text": {
       "value": "owned",
       "key": "already_owned",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 42,
       "style": 0,
       "alignment": 3,
@@ -7423,7 +7423,7 @@
      "text": {
       "value": "30%\noff",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 27,
       "style": 0,
       "alignment": 4,
@@ -7617,6 +7617,22 @@
    "path": "Sprites/dzjb.png",
    "sha256": "6219861819c22fe13a4daa8e73b49bd9f42c489c1c61fc905fce95048a9be6a9",
    "resource": "RecoveredBfStore606/Sprites/dzjb"
+  },
+  {
+   "id": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
+   "name": "CLASH FONT_CN_REGULAR FINAL",
+   "type": "Font",
+   "path": "Fonts/CAB-62586c4f7f88efe0e5bcce4ee70be241_8205276534984544055.ttf",
+   "sha256": "0cd1b13e35f124676d9e1de885249abebe6cbb2222a6bbf7f531d5bd37209829",
+   "resource": "RecoveredHome606/Fonts/CAB-62586c4f7f88efe0e5bcce4ee70be241_8205276534984544055"
+  },
+  {
+   "id": "CAB-62586c4f7f88efe0e5bcce4ee70be241:-1728366689007755146",
+   "name": "FORTE",
+   "type": "Font",
+   "path": "Fonts/CAB-62586c4f7f88efe0e5bcce4ee70be241_-1728366689007755146.ttf",
+   "sha256": "7407f0814d04a4cc45127933df1d6ffab5c90e5e888d33a7279cd82c36426b30",
+   "resource": "RecoveredHome606/Fonts/CAB-62586c4f7f88efe0e5bcce4ee70be241_-1728366689007755146"
   }
  ]
 }

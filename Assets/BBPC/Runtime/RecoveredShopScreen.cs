@@ -159,6 +159,17 @@ namespace BBPC.UnityRuntime
             return RecoveredLocalization.Text("ends_in", "Ends in") + " " + RecoveredTimeText.RemainingString((long)span.TotalMilliseconds);
         }
 
+        // ShopBannerCell.UpdateRemainTimeText (Ghidra 0x2677570): ends_in + "  <size=26><color=#FFCC00>" + TimeHelper.GetRemainingTimeString + "</color></size>";
+        // ya vencido: ends_in + "  " + minute_singular("0"). El texto del prefab (BannerCell/RemainTime) es rich text.
+        private static string BannerRemaining(long expirationMs)
+        {
+            string ends = RecoveredLocalization.Text("ends_in", "Ends in");
+            long left = expirationMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            string time = left > 0 ? RecoveredTimeText.RemainingString(left) : "";
+            if (left <= 0 || time.Length == 0) return ends + "  " + RecoveredLocalization.Text("minute_singular", "_$$_").Replace("_$$_", "0");
+            return ends + "  <size=26><color=#FFCC00>" + time + "</color></size>";
+        }
+
         // BFStoreDiscountBar.UpdateRemainTime (Ghidra 0x2774C..): ends_in + " <color=#FFCC00>" + time + "</color>"; time = days (day_singular/plural when >=1 day), else hours, else minutes.
         private static string DiscountRemaining(long expirationMs)
         {
@@ -177,6 +188,7 @@ namespace BBPC.UnityRuntime
             node.gameObject.SetActive(true); // RawImage inactivo en el prefab: con el binding inactivo la descarga se descarta (isActiveAndEnabled)
             var binding = node.GetComponent<RecoveredCoverBinding>() ?? node.gameObject.AddComponent<RecoveredCoverBinding>();
             binding.useAuthoredBox = authoredBox;
+            if (lazyCovers) { RecoveredVisibleBind.Defer(node.gameObject, covers, image, raw); return; } // dialogo BF: solo se descargan las celdas visibles (EnhancedScroller)
             binding.Bind(covers, image, raw, null, false, true);
         }
 
@@ -317,7 +329,7 @@ namespace BBPC.UnityRuntime
             SetText(t, "Content/DiscountPrice/Price/PriceText", price.ToString());
             Show(t, "Content/OriginalPrice", good.discount_price.HasValue && good.discount_price.Value != good.original_price);
             Show(t, "Content", !owned); Show(t, "Owned", owned);
-            SetText(t, "RemainTime", Remaining(banner.expiration));
+            SetText(t, "RemainTime", BannerRemaining(banner.expiration));
             var button = t.Root.GetComponent<Button>();
             if (button != null)
             {
@@ -406,7 +418,7 @@ namespace BBPC.UnityRuntime
         }
 
         // ---- BFStoreDialog ("Comprobar todo"; original prefab from heavydialog10) -----------------------------------------------
-        private GameObject bfDialog;
+        private GameObject bfDialog; private bool lazyCovers;
         private RecoveredUiData bfStoreData;
 
         private void OpenBfDialog()
@@ -421,6 +433,8 @@ namespace BBPC.UnityRuntime
             var tree = RecoveredUiBuilder.Build(bfStoreData, scene, frontend.Navigation.Pages[MainPage.Shop].Root.transform, frontend.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, "BFStoreDialog", frontend.Navigation.Pages[MainPage.Shop].Root.transform);
             bfDialog = tree.Root;
+            // BFStoreDialog es un dialogo a pantalla completa: el original no deja ver la barra de navegacion inferior (foto 25時_2026-11-30-00-05-43).
+            if (frontend.Navigation.Bar?.Root != null) frontend.Navigation.Bar.Root.SetActive(false);
             // The authored root has no RectTransform (plain Transform, rect = []); its Canvas child carries the layout.
             var rect = bfDialog.transform as RectTransform; if (rect == null) rect = bfDialog.AddComponent<RectTransform>(); /* sin RectTransform el Canvas hijo estirado mide 0 */ if (rect != null) { rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero; }
             // The authored Canvas child is a nested canvas with scale 0 / rect 0 (the original root canvas gets its scale from the scaler): stretch it to the page.
@@ -435,7 +449,7 @@ namespace BBPC.UnityRuntime
                 + " rect=" + (rt != null ? rt.rect.ToString() : "sin RectTransform") + " canvas=" + (cv == null ? "null" : cv.renderMode + "/sort=" + cv.sortingOrder + "/override=" + cv.overrideSorting + "/cam=" + (cv.worldCamera != null ? cv.worldCamera.name : "null") + "/active=" + cv.gameObject.activeInHierarchy + "/scale=" + cv.transform.localScale));
         }
 
-        private void CloseBfDialog() { if (bfDialog != null) { bfDialog.SetActive(false); Destroy(bfDialog); bfDialog = null; } }
+        private void CloseBfDialog() { lazyCovers = false; if (bfDialog != null) { bfDialog.SetActive(false); Destroy(bfDialog); bfDialog = null; } if (frontend.Navigation.Bar?.Root != null) frontend.Navigation.Bar.Root.SetActive(true); }
 
         private void FillBfDialog()
         {
@@ -455,11 +469,12 @@ namespace BBPC.UnityRuntime
             g.cellSize = new Vector2(cell, size[7]); g.spacing = new Vector2(4, 8); g.padding = new RectOffset(18, 18, 0, 20);
             g.constraint = GridLayoutGroup.Constraint.FixedColumnCount; g.constraintCount = 3; g.childAlignment = TextAnchor.UpperCenter;
             var fit = grid.GetComponent<ContentSizeFitter>() ?? grid.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var cellsInGrid = new List<GameObject>();
+            lazyCovers = true;
             if (store.bf_store.role_goods_list != null)
                 foreach (var good in store.bf_store.role_goods_list)
                     if (good?.role != null && !string.IsNullOrWhiteSpace(good.role.rid)) AddBfCell(grid, good, discounted ? d : null);
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)grid);
+            lazyCovers = false; // las celdas ya estan registradas; las siguientes (tienda principal) enlazan al instante
         }
 
         private void AddBfCell(Transform parent, RecoveredRoleGoods good, RecoveredShopDiscount discount)
@@ -631,6 +646,8 @@ namespace BBPC.UnityRuntime
                 SetText(t, name + "/Text", "HAZ UN DRAW " + guess + " VECES");
                 SetText(t, name + "/parent/Text", paid.quantity.ToString());
                 Show(t, name + "/parent/Diamond", !ticket); Show(t, name + "/parent/Ticket", ticket);
+                // RafflePanelButton.RefreshUseType: costText.color = colorTicket (0x50) | colorDiamond (0x40); valores del prefab RafflePanel (sharedassets3, typetree).
+                { var cost = P(t, name + "/parent/Text")?.GetComponent<Text>(); if (cost != null) cost.color = ticket ? new Color(1f, 0.8196079f, 0.07843138f, 1f) : new Color(0.2039216f, 0.8509804f, 1f, 1f); }
                 var button = P(t, name)?.GetComponent<Button>(); if (button == null) continue;
                 var label = P(t, name + "/Text")?.GetComponent<Text>(); var pay = paid;
                 Wire(button, label, () => StartCoroutine(Spin(z, pay)));

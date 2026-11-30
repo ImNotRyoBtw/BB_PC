@@ -421,7 +421,7 @@
      "text": {
       "value": "Explain",
       "key": "percentage_notify",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:4969962359865170450",
       "size": 40,
       "style": 0,
       "alignment": 4,
@@ -1454,7 +1454,7 @@
      "text": {
       "value": "MAX",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 14,
       "style": 0,
       "alignment": 5,
@@ -2125,7 +2125,7 @@
      "text": {
       "value": "guild name",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 20,
       "style": 0,
       "alignment": 4,
@@ -2213,7 +2213,7 @@
      "text": {
       "value": "",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 40,
       "style": 0,
       "alignment": 4,
@@ -2314,7 +2314,7 @@
      "text": {
       "value": "",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 40,
       "style": 0,
       "alignment": 3,
@@ -3596,7 +3596,7 @@
      "text": {
       "value": "guild name",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 30,
       "style": 0,
       "alignment": 4,
@@ -3734,7 +3734,7 @@
      "text": {
       "value": "Keep Star Card",
       "key": "star_keeper",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 60,
       "style": 1,
       "alignment": 4,
@@ -3887,7 +3887,7 @@
      "text": {
       "value": "keep your star when losing in vs battle",
       "key": "star_keeper_explain",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 45,
       "style": 0,
       "alignment": 4,
@@ -3974,7 +3974,7 @@
      "text": {
       "value": "",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 45,
       "style": 1,
       "alignment": 4,
@@ -4112,7 +4112,7 @@
      "text": {
       "value": "Star Booster Card",
       "key": "star_booster",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 60,
       "style": 1,
       "alignment": 4,
@@ -4265,7 +4265,7 @@
      "text": {
       "value": "boost your star bonus bar",
       "key": "star_booster_explain",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 45,
       "style": 0,
       "alignment": 4,
@@ -4352,7 +4352,7 @@
      "text": {
       "value": "",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
       "size": 45,
       "style": 1,
       "alignment": 4,
@@ -4439,7 +4439,7 @@
      "text": {
       "value": "0",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:-2267543893878553763",
       "size": 33,
       "style": 0,
       "alignment": 3,
@@ -4526,7 +4526,7 @@
      "text": {
       "value": "1%",
       "key": "",
-      "font": "unity default resources:10102",
+      "font": "CAB-62586c4f7f88efe0e5bcce4ee70be241:4969962359865170450",
       "size": 40,
       "style": 0,
       "alignment": 4,
@@ -4796,6 +4796,30 @@
     0.5,
     0.5
    ]
+  },
+  {
+   "id": "CAB-62586c4f7f88efe0e5bcce4ee70be241:4969962359865170450",
+   "name": "chatlong-zrro3",
+   "type": "Font",
+   "path": "Fonts/CAB-62586c4f7f88efe0e5bcce4ee70be241_4969962359865170450.ttf",
+   "sha256": "59b2e2c933cc269876bf935f08565faf386c21adebde60954079713d475df459",
+   "resource": "RecoveredHome606/Fonts/CAB-62586c4f7f88efe0e5bcce4ee70be241_4969962359865170450"
+  },
+  {
+   "id": "CAB-62586c4f7f88efe0e5bcce4ee70be241:8205276534984544055",
+   "name": "CLASH FONT_CN_REGULAR FINAL",
+   "type": "Font",
+   "path": "Fonts/CAB-62586c4f7f88efe0e5bcce4ee70be241_8205276534984544055.ttf",
+   "sha256": "0cd1b13e35f124676d9e1de885249abebe6cbb2222a6bbf7f531d5bd37209829",
+   "resource": "RecoveredHome606/Fonts/CAB-62586c4f7f88efe0e5bcce4ee70be241_8205276534984544055"
+  },
+  {
+   "id": "CAB-62586c4f7f88efe0e5bcce4ee70be241:-2267543893878553763",
+   "name": "ARLRDBD",
+   "type": "Font",
+   "path": "Fonts/CAB-62586c4f7f88efe0e5bcce4ee70be241_-2267543893878553763.ttf",
+   "sha256": "d9352e7d73711f006a27f44e71808a74fec109e2342e680e054c4458569f0a94",
+   "resource": "RecoveredHome606/Fonts/CAB-62586c4f7f88efe0e5bcce4ee70be241_-2267543893878553763"
   }
  ]
 }

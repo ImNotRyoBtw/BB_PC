@@ -62,7 +62,7 @@ namespace BBPC.UnityRuntime
             var s = frontend.Services; if (s == null) return;
             if (s.Season != null && rankBar != null)
             {
-                var se = s.Season; string sig = se.season_id + ":" + se.private_room + ":" + se.has_rank_info + ":" + se.player_rank + ":" + se.rank_level + ":" + se.rank_star + ":" + se.rank_bonus + ":" + se.rank_stars.Count;
+                var se = s.Season; string sig = se.season_id + ":" + se.private_room + ":" + se.has_rank_info + ":" + se.player_rank + ":" + se.rank_level + ":" + se.rank_star + ":" + se.rank_bonus + ":" + se.rank_stars.Count + ":" + se.star_boost_count + ":" + se.star_shield;
                 if (sig != rankSig) { rankSig = sig; ApplyRank(se); ApplyBottomButtons(se); StartClaim(se); }
             }
             var profile = frontend.Account.ServerProfile;

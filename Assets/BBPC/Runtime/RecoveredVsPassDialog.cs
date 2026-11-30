@@ -168,6 +168,7 @@ namespace BBPC.UnityRuntime
             if (task == null || task.reward == null) { container.gameObject.SetActive(false); return; } // IsValid() falso -> contenedor oculto
             var item = new RecoveredTaskPeriodItem { tid = task.receive_id, status = task.status, need_ad = 0, rewards = new[] { task.reward } };
             bool can = pass.CanReceivePremium; int type = task.reward.type;
+            if (type == 3) Debug.Log("[BBPC.VsPass] cell nameframe receive_id=" + task.receive_id + " box=" + (task.reward.name_box == null ? "null" : task.reward.name_box.box_id + " fore=" + (task.reward.name_box.fore_box == null ? "null" : "ok")));
             if (type == 4 || type == 8) BindStar(container, item, task.reward, vipRow, can);
             else RecoveredBattlePassCells.BindContainer(cellsData, container, item, vipRow, can);
             bool claimable = task.status == 1 && (!vipRow || can);
@@ -262,6 +263,8 @@ namespace BBPC.UnityRuntime
             RecoveredTaskRewardResultData result = null;
             if (resp != null) { try { result = RecoveredReadContracts.ReadTaskRewardResult(resp); } catch (Exception e) { Debug.LogWarning("[BBPC.VsPass] respuesta reward: " + e.Message); } }
             if (result == null || result.rewards == null || result.rewards.Length == 0) { busy = false; if (tree != null) Alert(RecoveredLocalization.Text("vs_internet_error", "An Internet error occured"), null, false); yield break; }
+            // RewardHelper.DealReward: case 4 = RankHelper.ShieldCount += qty, case 8 = VSStarBoosterModel.count += qty (suma local, sin refetch de /season).
+            foreach (var rw in result.rewards) { if (rw == null) continue; if (rw.type == 4) se.star_shield += rw.quantity; else if (rw.type == 8) se.star_boost_count += rw.quantity; if (rw.type == 4 || rw.type == 8) Debug.Log("[BBPC.VsPass] DealReward type=" + rw.type + " +" + rw.quantity + " -> shield=" + se.star_shield + " booster=" + se.star_boost_count); }
             task.status = 2; RecoveredVsPassState.Touch(); // VSPassManager: model.Status = Received + SendUpdateEvent
             if (tree != null) { version = RecoveredVsPassState.Version; float y = content.anchoredPosition.y; Refresh(false); content.anchoredPosition = new Vector2(content.anchoredPosition.x, y); ShowReward(result.rewards, 0); }
             busy = false;

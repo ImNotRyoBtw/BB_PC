@@ -130,7 +130,7 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < 3; i++)
             {
                 var go = tree.Find(names[i]); if (go == null || !go.TryGetComponent<Button>(out var b)) continue;
-                int k = i; b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { active = k; previewRid = SlotRole(k); Populate(); }); tabs[i] = b;
+                int k = i; b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { if (active == k) return; /* TeamMemberButtonClicked 0x28AB5F4: memberType == actual -> return */ active = k; previewRid = SlotRole(k); Populate(); }); tabs[i] = b;
             }
             var closeGo = tree.Find("CloseButton");
             if (closeGo != null && closeGo.TryGetComponent<Button>(out var cb)) { cb.interactable = true; cb.transition = Selectable.Transition.None; cb.onClick.RemoveAllListeners(); cb.onClick.AddListener(Close); }

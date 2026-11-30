@@ -26,9 +26,10 @@ namespace BBPC.UnityRuntime
             return null;
         }
 
-        public static void Apply(RecoveredUiData data, Image background, Image icon, RecoveredServerRole role)
+        // strict=true: RoleModel.get_RarityV2 (0x28B363C) sin rarity_v2 devuelve null (sin caer a "rarity"): UpdateQualityIcon usa qualityBgDict[0], sin icono.
+        public static void Apply(RecoveredUiData data, Image background, Image icon, RecoveredServerRole role, bool strict = false)
         {
-            int v2 = V2(role);
+            int v2 = strict ? (role == null ? 0 : role.rarity_v2 ?? 0) : V2(role);
             string bg = v2 == 10 ? "1k" : v2 == 20 ? "2k" : v2 == 30 ? "3k" : v2 >= 101 && v2 <= 106 ? "3k" : "bk";
             string ic = v2 == 10 ? "r" : v2 == 20 ? "s" : v2 == 30 ? "u" : v2 >= 101 && v2 <= 106 ? "ex" + (v2 - 100) : null;
             if (background != null) { var s = Find(data, bg); if (s != null) background.sprite = s; }

@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace BBPC.UnityRuntime
 {
     // Dialogos originales del pase convertidos con UiPackWorker (StreamingAssets/Recovered606/UiPacks/<md5>):
-    //  * Tips/"Consejos" (lightdialog10 ConfirmPurchaseDialog, md5 cdf50493...): TipsText + CancelButton/ConfirmButton. Mismo prefab que usa la tienda;
-    //    el pase lo usa con use_diamonds_levelup (BattlePassManager.TryExchangeDiamondForNextLevel -> CreateAlertDialog).
+    //  * Tips/"Consejos": BaseDialog (basedialog, md5 1c0e8ef7...) via DialogTool.CreateAlertDialog; el pase lo usa con use_diamonds_levelup
+    //    (BattlePassManager.TryExchangeDiamondForNextLevel).
     //  * SubscribeDialog (heavydialog4, md5 f0678900...): pantalla VIP PASS. DoneButton cierra; Subscribe/Restore/Terms/Privacy no estan portados
     //    (compra de suscripcion de tienda): solo log. TryVipText se vacia (el precio lo da la tienda: product localizedPrice).
     public static class RecoveredBattlePassVipDialog
@@ -25,22 +25,9 @@ namespace BBPC.UnityRuntime
             foreach (var c in root.GetComponentsInChildren<Canvas>(true)) { c.overrideSorting = true; c.sortingOrder += 960; }
         }
 
+        // BaseDialog "Consejos" original (CreateAlertDialog): ver RecoveredTipsDialog.
         public static GameObject OpenTips(RecoveredFrontend frontend, Transform parent, string message, Action ok, Action cancelled)
-        {
-            var data = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredShopDialogs.ConfirmMd5 });
-            if (data == null) { Debug.LogWarning("[BBPC.Pass] Consejos: " + RecoveredUiPacks.LastError); return null; }
-            var tree = RecoveredUiBuilder.Build(data, data.scenes[0], parent, frontend.PortraitCamera);
-            var root = tree.Root; Stretch(root);
-            var canvas = RecoveredShopDialogs.Find(tree, "Canvas"); if (canvas != null) Stretch(canvas.gameObject);
-            root.transform.SetAsLastSibling(); Raise(root);
-            var tips = RecoveredShopDialogs.Find(tree, "TipsText")?.GetComponent<Text>();
-            if (tips != null) tips.text = message;
-            Action close = () => { if (root != null) { root.SetActive(false); UnityEngine.Object.Destroy(root); } };
-            RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "CancelButton"), () => { close(); if (cancelled != null) cancelled(); });
-            RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "ConfirmButton"), () => { close(); try { if (ok != null) ok(); } catch (Exception e) { Debug.LogException(e); } });
-            Debug.Log("[BBPC.Pass] Consejos abierto: " + message);
-            return root;
-        }
+        { return RecoveredTipsDialog.Show(frontend, parent, message, ok, cancelled); }
 
         public static GameObject Open(RecoveredFrontend frontend, Transform parent)
         {
@@ -56,7 +43,9 @@ namespace BBPC.UnityRuntime
             var tryVip = RecoveredShopDialogs.Find(tree, "TryVipText")?.GetComponent<Text>(); if (tryVip != null) tryVip.text = "";
             Action close = () => { if (root != null) { root.SetActive(false); UnityEngine.Object.Destroy(root); } };
             RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "DoneButton"), close);
-            string[] pending = { "SubscribeButton", "RestoreButton", "TermsButton", "ProvacyButton" };
+            // SubscribeDialog.Start: MonoExtension.SetVisible(restoreButton, false) incondicional (Restore solo existe en el listener iOS): oculto.
+            var restore = RecoveredShopDialogs.Find(tree, "RestoreButton"); if (restore != null) restore.gameObject.SetActive(false);
+            string[] pending = { "SubscribeButton", "TermsButton", "ProvacyButton" };
             foreach (var name in pending)
             {
                 string captured = name;

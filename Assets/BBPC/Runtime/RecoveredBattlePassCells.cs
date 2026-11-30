@@ -155,7 +155,7 @@ namespace BBPC.UnityRuntime
             {
                 // type 2 = skin (Role): rarity frame/icon from the original sprite set (RecoveredRarity has the sharedassets3 fallback).
                 var ri=rolePath.Find("RarityIcon");
-                RecoveredRarity.Apply(data,rolePath.GetComponent<Image>(),ri!=null?ri.GetComponent<Image>():null,reward.role);
+                RecoveredRarity.Apply(data,rolePath.GetComponent<Image>(),ri!=null?ri.GetComponent<Image>():null,reward.role,true);
             }
             else foreach(var node in view.GetComponentsInChildren<Transform>(true))if(node.name=="RarityIcon")node.gameObject.SetActive(false);
             if(variant=="Decor")

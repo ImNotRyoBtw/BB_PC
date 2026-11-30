@@ -422,7 +422,7 @@ namespace BBPC.UnityRuntime
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, "BFStoreDialog", frontend.Navigation.Pages[MainPage.Shop].Root.transform);
             bfDialog = tree.Root;
             // The authored root has no RectTransform (plain Transform, rect = []); its Canvas child carries the layout.
-            var rect = bfDialog.transform as RectTransform; if (rect != null) { rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero; }
+            var rect = bfDialog.transform as RectTransform; if (rect == null) rect = bfDialog.AddComponent<RectTransform>(); /* sin RectTransform el Canvas hijo estirado mide 0 */ if (rect != null) { rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero; }
             // The authored Canvas child is a nested canvas with scale 0 / rect 0 (the original root canvas gets its scale from the scaler): stretch it to the page.
             if (bfDialog.transform.Find("Canvas") is RectTransform cr) { cr.localScale = Vector3.one; cr.anchorMin = Vector2.zero; cr.anchorMax = Vector2.one; cr.offsetMin = cr.offsetMax = Vector2.zero; cr.anchoredPosition = Vector2.zero; }
             bfDialog.transform.SetAsLastSibling();

@@ -20,6 +20,14 @@ namespace BBPC.UnityRuntime
             data = JsonUtility.FromJson<RecoveredUiData>(a.text);
         }
 
+        // Root authored sin RectTransform y Canvas hijo con escala 0 / rect 0: sin esto el dialogo no se ve (visto en BFStoreDialog).
+        public static void FitRoot(GameObject root)
+        {
+            var rect = root.transform as RectTransform ?? root.AddComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
+            if (root.transform.Find("Canvas") is RectTransform cr && cr.localScale == new Vector3(0, 0, 1)) { cr.localScale = Vector3.one; cr.anchorMin = Vector2.zero; cr.anchorMax = Vector2.one; cr.offsetMin = cr.offsetMax = Vector2.zero; cr.anchoredPosition = Vector2.zero; }
+        }
+
         public void Open(RecoveredRaffleZone zone)
         {
             Close();
@@ -27,7 +35,7 @@ namespace BBPC.UnityRuntime
             if (scene == null || rowScene == null) throw new InvalidOperationException("Missing ExplainDialog/GlPanel");
             tree = RecoveredUiBuilder.Build(data, scene, parent, frontend.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, scene.name, parent);
-            var rect = tree.Root.transform as RectTransform; if (rect != null) { rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero; }
+            RecoveredExplainDialog.FitRoot(tree.Root);
             tree.Root.transform.SetAsLastSibling();
             Transform content = null, close = null, explain = null;
             foreach (var c in tree.Root.GetComponentsInChildren<Transform>(true)) { if (c.name == "Content" && content == null) content = c; if (c.name == "Close") close = c; if (c.name == "Explain") explain = c; }

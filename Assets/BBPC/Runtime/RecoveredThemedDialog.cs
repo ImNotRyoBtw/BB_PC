@@ -30,7 +30,7 @@ namespace BBPC.UnityRuntime
             if (scene == null) throw new InvalidOperationException("MainDialog missing in pack");
             tree = RecoveredUiBuilder.Build(pack, scene, parent, frontend.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, scene.name, parent);
-            var rect = tree.Root.transform as RectTransform; if (rect != null) { rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero; }
+            RecoveredExplainDialog.FitRoot(tree.Root);
             tree.Root.transform.SetAsLastSibling();
             foreach (var pair in tree.Objects)
             {

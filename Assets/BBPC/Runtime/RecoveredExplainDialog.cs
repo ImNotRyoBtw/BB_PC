@@ -72,6 +72,18 @@ namespace BBPC.UnityRuntime
                     if (rarity != null) rarity.gameObject.SetActive(false);
                     continue;
                 }
+                // GlPanel.Refresh(ProbabilitiesModel): title (model+0x28) y cover (model+0x20) propios de la fila ("Rare BF"); tipo 5 = decor.
+                SongImage own = null; string ownName = null;
+                if (!string.IsNullOrEmpty(pr.title) && pr.cover != null) { own = pr.cover; ownName = pr.title; }
+                else if (first.type == 5 && first.decor != null) { own = first.decor.icon; ownName = first.decor.title; }
+                if (own != null)
+                {
+                    SetDirect(rr, "NameText", ownName);
+                    cover.gameObject.SetActive(true);
+                    if (icon != null && icon.TryGetComponent<RawImage>(out var oraw)) { icon.gameObject.SetActive(true); var ob = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); ob.useAuthoredBox = true; ob.Bind(covers, own, oraw, null, false, true); }
+                    if (rarity != null) rarity.gameObject.SetActive(false);
+                    continue;
+                }
                 if (role == null) continue;
                 SetDirect(rr, "NameText", role.title ?? role.rid);
                 // BFCover y BFIcon vienen inactivos en el prefab: con el RawImage inactivo la descarga se descarta (isActiveAndEnabled).

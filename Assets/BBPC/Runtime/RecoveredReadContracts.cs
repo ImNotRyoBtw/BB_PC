@@ -62,7 +62,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredRewardResultData { public int? gain_diamond; }
     // OBSERVED (user purchase log): POST /beatmusic/shop/goods/purchase envelope.
     public sealed class RecoveredPurchaseResultData { public int? cost; public string[] rids; public RecoveredRewardModel[] rewards; }
-    public sealed class RecoveredRewardModel { public int type, quantity; public RecoveredServerRole role; }
+    public sealed class RecoveredRewardModel { public int type, quantity; public RecoveredServerRole role; public RecoveredServerDecor decor; }
     // OBSERVED (user own shop response 6.0.6): GET /beatmusic/shop/goods envelope.
     public sealed class RecoveredShopPayload
     {
@@ -79,7 +79,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredRoleGoods { public RecoveredServerRole role; public int original_price; public int? discount_price; public bool owned; }
     public sealed class RecoveredRaffleZone { public string id; public int type, pop_type; public long expiration; public RemoteSongFile cover_res_pack, resource_pack; public RecoveredZoneColors config; public bool can_use_bf_ticket; public RecoveredProbability[] probabilities; public string display_probability_up; public int probability_up_style; public RecoveredPayment[] payments; public RecoveredRotateInfo rotate; public RecoveredProgressInfo[] progresses; public RecoveredPidInfo[] pid_infos; }
     public sealed class RecoveredZoneColors { public string bg_color, edge_color, title_color; }
-    public sealed class RecoveredProbability { public string pid, display_probability; public int pos; public double probability; public RecoveredRewardModel[] rewards; }
+    public sealed class RecoveredProbability { public string pid, display_probability, title; public SongImage cover; public int pos; public double probability; public RecoveredRewardModel[] rewards; }
     public sealed class RecoveredPayment { public int guess, ptype, quantity; public long? last_ts, interval; }
     public sealed class RecoveredRotateInfo { public string rotate_id; public long? expiration; public RecoveredLotteryReward[] all_rewards; public string[] wins; public string[] display_rewards; }
     public sealed class RecoveredLotteryReward { public string reward_id; public int category, tag; public RecoveredRewardModel reward; }

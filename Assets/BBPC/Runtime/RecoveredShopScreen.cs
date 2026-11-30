@@ -51,6 +51,8 @@ namespace BBPC.UnityRuntime
             foreach (var pair in page.Objects)
                 if (pair.Value.name == "Content" && pair.Value.GetComponent<VerticalLayoutGroup>() != null) { content = (RectTransform)pair.Value.transform; break; }
             if (content == null) throw new InvalidOperationException("Shop Content missing");
+            foreach (var pair in page.Objects) if (pair.Value.name == "LoadingIndicator") { pageSpinner = pair.Value; if (pageSpinner.GetComponent<RecoveredLoadingIndicator>() == null) pageSpinner.AddComponent<RecoveredLoadingIndicator>(); pageSpinner.SetActive(false); break; }
+            Debug.Log("[BBPC.Shop] page LoadingIndicator=" + (pageSpinner != null));
             covers = frontend.GetComponent<RecoveredCoverCache>() ?? frontend.gameObject.AddComponent<RecoveredCoverCache>();
             // Visible diagnostic line: the shop must never fail silently.
             var labelGo = new GameObject("ShopStatus", typeof(RectTransform), typeof(Text));
@@ -78,14 +80,29 @@ namespace BBPC.UnityRuntime
         public void SetOpen(bool value)
         {
             open = value;
-            if (value && !busy && (!loadedOnce || Time.unscaledTime - loadedAt > 60f)) StartCoroutine(Load());
+            if (value) RefreshWealthTexts();
+            // ShopManager original: carga una vez al inicio y no recarga al volver de otra pestana.
+            if (value && !busy && !loadedOnce) StartCoroutine(Load());
         }
 
+        private GameObject pageSpinner;
+        // La pagina de la tienda trae su propio BFTicketCount/Diamonds (prefab con "-"): RefreshUI de la barra solo tocaba DiamondsText.
+        private void RefreshWealthTexts()
+        {
+            var w = frontend.Account?.Wealth; var page = frontend.Navigation.Pages[MainPage.Shop];
+            if (w == null || !(Services.WealthVerified || frontend.Account.HasPersistedServerWealth)) return;
+            foreach (var pair in page.Objects)
+            {
+                if (!pair.Value.TryGetComponent<Text>(out var tx) || pair.Value.transform.IsChildOf(content)) continue;
+                if (pair.Value.name == "CountText") tx.text = w.bf_draw_ticket.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
         public void Reload() { if (!busy) StartCoroutine(Load()); }
 
         private IEnumerator Load()
         {
             busy = true; Say("Tienda: consultando…");
+            if (pageSpinner != null && !loadedOnce) pageSpinner.SetActive(true);
             try
             {
                 RecoveredShopPayload value = null;
@@ -108,7 +125,7 @@ namespace BBPC.UnityRuntime
                 }
                 else Say("Tienda sin datos. " + (string.IsNullOrEmpty(Services.Status) ? "(sin estado del servicio)" : Services.Status));
             }
-            finally { busy = false; }
+            finally { busy = false; if (pageSpinner != null) pageSpinner.SetActive(false); }
         }
 
         // ---- helpers -----------------------------------------------------------------------------------------------
@@ -213,6 +230,7 @@ namespace BBPC.UnityRuntime
             AddZones("RafflePanel", "RafflePanel", store.lottery_zone_v2);
             AddBfStore();
             AddDiamonds();
+            RefreshWealthTexts();
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
             if (bfDialog != null) FillBfDialog();
             StartCoroutine(RelayoutNextFrames());
@@ -466,7 +484,7 @@ namespace BBPC.UnityRuntime
             var scene = Array.Find(cells.scenes, x => x.name == "BFStoreCell"); var size = scene.objects[0].rect;
             float width = Mathf.Max(300f, ((RectTransform)grid.parent).rect.width > 10f ? ((RectTransform)grid.parent).rect.width : 1080f);
             float cell = Mathf.Floor((width - 36f - 2 * 4f) / 3f);
-            g.cellSize = new Vector2(cell, size[7]); g.spacing = new Vector2(4, 8); g.padding = new RectOffset(18, 18, 0, 20);
+            g.cellSize = new Vector2(cell, size[7]); g.spacing = new Vector2(4, 0); g.padding = new RectOffset(18, 18, 0, 0); // BFStoreRowCell: HLG padding 18, spacing 4; filas contiguas de 407
             g.constraint = GridLayoutGroup.Constraint.FixedColumnCount; g.constraintCount = 3; g.childAlignment = TextAnchor.UpperCenter;
             var fit = grid.GetComponent<ContentSizeFitter>() ?? grid.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             lazyCovers = true; deferredCovers.Clear();
@@ -600,9 +618,10 @@ namespace BBPC.UnityRuntime
                 {
                     var icon = back.Find("BFIcon"); var rarity = back.Find("RarityIcon");
                     if (icon != null) { icon.gameObject.SetActive(true); if (icon.TryGetComponent<RawImage>(out var raw) && role.icon != null) { var b = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); b.useAuthoredBox = true; b.Bind(covers, role.icon, raw, null, false, true); } }
-                    RecoveredRarity.Apply(cells, back.GetComponent<Image>(), rarity != null ? rarity.GetComponent<Image>() : null, role);
-                    if (rarity != null) rarity.gameObject.SetActive(true);
+                    RecoveredRarity.Apply(cells, back.GetComponent<Image>(), null, role, true);
                 }
+                // El prefab trae dos RarityIcon por slot (uno inactivo bajo BFCoverBack y otro activo): se aplica solo el estricto a ambos, conservando su activo authored.
+                foreach (var ri in slot.GetComponentsInChildren<Image>(true)) if (ri.name == "RarityIcon") RecoveredRarity.Apply(cells, null, ri, role, true);
                 var obtained = slot.Find("Parent/Obtained"); if (obtained != null) obtained.gameObject.SetActive(Services.OwnsRole(new RecoveredBfOperation(RecoveredProfileFlag.BF, role.rid)));
             }
         }

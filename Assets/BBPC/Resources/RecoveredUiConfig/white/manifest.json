@@ -1,0 +1,47 @@
+{
+ "bf": [
+  "Ai_Short_W",
+  "Ayy_Short_W",
+  "Bep_Short_W",
+  "Boa_Short_W",
+  "Dah_Short_W",
+  "Duh_Short_W",
+  "Eah_Short_W",
+  "Uhh_Short_W"
+ ],
+ "gf": [
+  "Down_W",
+  "Left_W",
+  "Right_W",
+  "Up_W"
+ ],
+ "match": "SE_Match",
+ "seKeys": [
+  "SE_Ahyeah",
+  "SE_Up_Level",
+  "SE_Up_Star",
+  "SE_Down_Level",
+  "SE_Down_Star",
+  "SE_Confirm",
+  "SE_Loss_Sfx",
+  "SE_Select",
+  "SE_Intro3",
+  "SE_Intro2",
+  "SE_Intro1",
+  "SE_IntroGo"
+ ],
+ "seValues": [
+  "SE_Ahyeah_W",
+  "SE_Up_Level_W",
+  "SE_Up_Star_W",
+  "SE_Down_Level_W",
+  "SE_Down_Star_W",
+  "SE_Confirm_W",
+  "SE_Loss_Sfx_W",
+  "SE_Select_W",
+  "SE_Intro3_W",
+  "SE_Intro2_W",
+  "SE_Intro1_W",
+  "SE_IntroGo_W"
+ ]
+}

@@ -607,7 +607,7 @@ namespace BBPC.UnityRuntime
             yield return host.Services.PostFreeUnlock(song.sid,v=>ok=v);
             freeUnlocking=false;
             if(!ok){host.ShowUnavailable(RecoveredLocalization.Text("loading_fail_retry_later","Error de carga, reintenta más tarde"));yield break;}
-            SongMetadata fresh=null;yield return host.Services.FetchFreeStage(v=>fresh=v);
+            SongMetadata fresh=null;yield return host.Services.FetchFreeStage(v=>fresh=v,true);
             SelectFreeStage(fresh??song);
         }
         internal void BindFreeStage(SongMetadata song)

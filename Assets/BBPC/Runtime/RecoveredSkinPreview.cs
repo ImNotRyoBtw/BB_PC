@@ -14,11 +14,11 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredSkinPreview : MonoBehaviour
     {
         public const string DefaultBfBundle = "62dffd442afaf1dcf4e9e36bd08ad057"; // Dunk bundle, BF_Default prefab
-        private const float Pad = 1.3f, IdlePeriod = .5f, Fill = 1.15f;
+        private const float Pad = 1.3f, IdlePeriod = .5f, ActionPeriod = 4.78f, Fill = 1.15f;
         private static readonly string[] Poses = { "left_success", "down_success", "up_success", "right_success" };
         private RawImage image; private GameObject world, actor; private Camera cam; private RenderTexture rt; private Animator animator;
         private AudioSource source; private AudioClip[] clips = new AudioClip[0];
-        private float timer; private bool startIdle; private int idleHash, leftHash, rightHash; private string shown;
+        private float timer, actionTimer; private bool startIdle; private int idleHash, leftHash, rightHash; private string shown;
         private bool girl, isLeft, hasIdle, hasLeft, hasRight;
         private static bool warnedClips;
 
@@ -96,10 +96,9 @@ namespace BBPC.UnityRuntime
             float scale = Fill * Mathf.Min(target.y / Mathf.Max(.01f, refB.size.y), target.x / Mathf.Max(.01f, refB.size.x));
             image.texture = rt; image.rectTransform.sizeDelta = new Vector2(2 * cam.orthographicSize * aspect, 2 * cam.orthographicSize) * scale;
             image.enabled = true;
-            string folder = girl ? "GfClick" : "BfClick";
-            clips = Resources.LoadAll<AudioClip>("RecoveredSkins606/" + folder);
-            if (clips.Length == 0 && !warnedClips) { warnedClips = true; Debug.LogWarning("[BBPC.Skins] Faltan los AudioClip de GameUIConfig (" + folder + "); el toque no suena. Exportar a Resources/RecoveredSkins606/" + folder + "."); }
-            shown = key; timer = 0; startIdle = false; LastPose = null;
+            clips = girl ? RecoveredUiConfig.GfClickSound : RecoveredUiConfig.BfClickSound; // GameUIConfig de la variante white/black (user_skin)
+            if (clips.Length == 0 && !warnedClips) { warnedClips = true; Debug.LogWarning("[BBPC.Skins] Sin AudioClip de ui_config (" + RecoveredUiConfig.Variant + "); el toque no suena."); }
+            shown = key; timer = 0; actionTimer = 0; startIdle = false; LastPose = null;
             cam.Render();
             return true;
         }
@@ -165,9 +164,12 @@ namespace BBPC.UnityRuntime
         }
 
         // CustomBfPanel.<Start>b__4, BF branch.
-        public void Tap()
+        public void Tap() { PlayRandom(true); }
+
+        // CustomBfPanel.Update (0x28BA52C, rama boy): cada 4.78 s PlayAniByIndex(Random.Range(0,4)) SIN sonido.
+        private void PlayRandom(bool sound)
         {
-            if (dynamicRole) { var rp = actor != null ? actor.GetComponent<RecoveredRolePlayer>() : null; if (rp != null && !girl) { LastPose = Poses[UnityEngine.Random.Range(0, 4)]; if (!rp.Play(LastPose)) LastPose = null; else { var rr = actor.GetComponent<RecoveredIdleReplay>(); if (rr != null) rr.Restart(); } } if (clips.Length > 0) source.PlayOneShot(clips[UnityEngine.Random.Range(0, clips.Length)]); return; }
+            if (dynamicRole) { var rp = actor != null ? actor.GetComponent<RecoveredRolePlayer>() : null; if (rp != null && !girl) { LastPose = Poses[UnityEngine.Random.Range(0, 4)]; if (!rp.Play(LastPose)) LastPose = null; else { var rr = actor.GetComponent<RecoveredIdleReplay>(); if (rr != null) rr.Restart(); } } if (sound) PlayClick(); return; }
             if (animator == null) return;
             if (girl)
             {
@@ -180,7 +182,15 @@ namespace BBPC.UnityRuntime
                 int hash = Animator.StringToHash("Base Layer." + Poses[index]);
                 if (animator.HasState(0, hash)) animator.Play(hash, 0, 0);
             }
-            if (clips.Length > 0) source.PlayOneShot(clips[UnityEngine.Random.Range(0, clips.Length)]);
+            if (sound) PlayClick();
+        }
+
+        private void PlayClick()
+        {
+            clips = girl ? RecoveredUiConfig.GfClickSound : RecoveredUiConfig.BfClickSound;
+            if (clips.Length == 0) return;
+            var c = clips[UnityEngine.Random.Range(0, clips.Length)]; source.PlayOneShot(c);
+            Debug.Log("[BBPC.Sound] click " + (girl ? "gf" : "bf") + " " + c.name + " variante=" + RecoveredUiConfig.Variant);
         }
 
         // GirlAnimator.PlayIdleIfNeed 0x2855D64 (useMove = false): with an Idle state it waits for the clip to end, otherwise it always plays.
@@ -198,6 +208,7 @@ namespace BBPC.UnityRuntime
         private void Update()
         {
             if (actor == null) return;
+            if (!girl) { actionTimer += Time.deltaTime; if (actionTimer >= ActionPeriod) { PlayRandom(false); actionTimer = 0; Debug.Log("[BBPC.Skins] auto anim " + LastPose); } }
             if (animator == null) { cam.Render(); return; }
             timer += Time.deltaTime;
             if (timer >= IdlePeriod)

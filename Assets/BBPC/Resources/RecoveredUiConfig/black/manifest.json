@@ -1,0 +1,47 @@
+{
+ "bf": [
+  "Ai_Short",
+  "Ayy_Short",
+  "Bep_Short",
+  "Boa_Short",
+  "Dah_Short",
+  "Duh_Short",
+  "Eah_Short",
+  "Uhh_Short"
+ ],
+ "gf": [
+  "Down",
+  "Left",
+  "Right",
+  "Up"
+ ],
+ "match": "SE_Match_N",
+ "seKeys": [
+  "SE_Ahyeah",
+  "SE_Up_Level",
+  "SE_Up_Star",
+  "SE_Down_Level",
+  "SE_Down_Star",
+  "SE_Confirm",
+  "SE_Loss_Sfx",
+  "SE_Select",
+  "SE_Intro3",
+  "SE_Intro2",
+  "SE_Intro1",
+  "SE_IntroGo"
+ ],
+ "seValues": [
+  "SE_Ahyeah",
+  "SE_Up_Level",
+  "SE_Up_Star",
+  "SE_Down_Level",
+  "SE_Down_Star",
+  "SE_Confirm",
+  "SE_Loss_Sfx",
+  "SE_Select",
+  "intro3",
+  "intro2",
+  "intro1",
+  "introGo"
+ ]
+}

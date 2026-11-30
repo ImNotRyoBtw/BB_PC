@@ -76,10 +76,13 @@ namespace BBPC.UnityRuntime
             if (m.lastSeFrame == Time.frameCount && m.lastSe == name) return;
             m.lastSe = name; m.lastSeFrame = Time.frameCount;
             AudioClip clip;
-            if (!m.clips.TryGetValue(name, out clip)) { clip = Resources.Load<AudioClip>("RecoveredSE/" + name); m.clips[name] = clip; }
+            // GameUIConfig.seReplacements de la variante (white/black) sustituye al SE por nombre.
+            clip = RecoveredUiConfig.SeReplacement(name);
+            bool replaced = clip != null;
+            if (!replaced && !m.clips.TryGetValue(name, out clip)) { clip = Resources.Load<AudioClip>("RecoveredSE/" + name); m.clips[name] = clip; }
             if (clip == null) { Debug.LogWarning("[BBPC.Sound] SE sin clip: " + name); return; }
             m.se.PlayOneShot(clip);
-            Debug.Log("[BBPC.Sound] SE " + name);
+            Debug.Log("[BBPC.Sound] SE " + name + (replaced ? " -> " + clip.name : ""));
         }
 
         // ---- Lobby BGM: SaveLatestSongFilePath (0x2C72CB0), PlayBGM (0x2C72EBC), TryPlayBGM (0x2C7315C), StopBGM (0x2C73230).

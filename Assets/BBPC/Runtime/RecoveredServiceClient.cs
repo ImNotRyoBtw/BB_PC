@@ -574,23 +574,40 @@ namespace BBPC.UnityRuntime
         public bool FreeUnlockStatus{get;private set;}
         public bool FreeHasProgress{get;private set;}
         public int FreeProgressCurrent{get;private set;}
-        public IEnumerator FetchFreeStage(Action<SongMetadata> receive)
+        // FreeSongHelper.LoadFreeModel(retryTime=3) (0x2D9CEF4): gate NextNeedShowTimestamp (no pide si ya hay modelo y ahora < expiration),
+        // si falla espera UniTask.Delay(8 s) y reintenta; el modelo queda en memoria (FreePlayModel / IsFreePlayModelReady).
+        private SongMetadata freeSong; private bool freeLoading;
+        private IEnumerator PreloadFreeModel() { yield return FetchFreeStage(v => Debug.Log("[BBPC.FreeSong] precarga " + (v != null ? "ok " + v.sid : "fallida"))); }
+        public IEnumerator FetchFreeStage(Action<SongMetadata> receive, bool force = false)
         {
-            string body = null;
-            yield return FetchObserved(RecoveredReadContracts.StageFree, value => body = value);
-            if (body == null) yield break;
+            while (freeLoading) yield return null;
+            var clock = CurrentServerTimestamp;
+            if (!force && freeSong != null && FreeModelReady && clock.HasValue && clock.Value < FreeExpiration) { receive(freeSong); yield break; }
+            freeLoading = true;
+            SongMetadata result = null;
             try
             {
-                var song = RecoveredReadContracts.ReadStageFree(body);
-                var extras = JsonUtility.FromJson<FreeModelEnvelope>(body)?.data;
-                FreeExpiration = extras != null ? extras.expiration : 0;
-                FreeUnlockType = extras?.restriction != null ? extras.restriction.unlock_type : -1;
-                FreeUnlockStatus = extras?.restriction != null && extras.restriction.unlock_status;
-                FreeHasProgress = extras?.progress != null; FreeProgressCurrent = extras?.progress != null ? extras.progress.current : 0;
-                FreeModelReady = true;
-                receive(song);
+                for (int attempt = 0; attempt < 3 && result == null; attempt++)
+                {
+                    if (attempt > 0) yield return new WaitForSeconds(8f);
+                    string body = null;
+                    yield return FetchObserved(RecoveredReadContracts.StageFree, value => body = value);
+                    if (body == null) continue;
+                    try
+                    {
+                        var song = RecoveredReadContracts.ReadStageFree(body);
+                        var extras = JsonUtility.FromJson<FreeModelEnvelope>(body)?.data;
+                        FreeExpiration = extras != null ? extras.expiration : 0;
+                        FreeUnlockType = extras?.restriction != null ? extras.restriction.unlock_type : -1;
+                        FreeUnlockStatus = extras?.restriction != null && extras.restriction.unlock_status;
+                        FreeHasProgress = extras?.progress != null; FreeProgressCurrent = extras?.progress != null ? extras.progress.current : 0;
+                        FreeModelReady = true; freeSong = result = song;
+                    }
+                    catch (FormatException e) { Status = "Etapa gratuita rechazada: " + e.Message; }
+                }
             }
-            catch (FormatException e) { Status = "Etapa gratuita rechazada: " + e.Message; }
+            finally { freeLoading = false; }
+            if (result != null) receive(result);
         }
         // RecommendDialog.ReportADRewarded (0x2DA261C): POST /beatmusic/stage/unlocking {"reason":"daily_free","sid":sid} (Dictionary -> NetworkHelper.POSTRequest, sin client_id).
         // OK = HTTP 200 sin error; el original llama action(texto) y luego SongsManager.StageModelUnlocked. SOLO por clic del usuario; BBPC_DRYRUN_TEAM=1 lo omite.
@@ -946,6 +963,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator RunOnce()
         {
             try { yield return BootstrapOwnIdentity(); } finally { Finished=true;Completed?.Invoke(); }
+            StartCoroutine(PreloadFreeModel()); // SplashPresenter._TryShowMainListAsync -> FreeSongHelper.LoadFreeModel(3)
         }
         private IEnumerator BootstrapOwnIdentity()
         {

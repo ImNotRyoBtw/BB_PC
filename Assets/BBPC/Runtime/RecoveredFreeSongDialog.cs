@@ -47,7 +47,9 @@ namespace BBPC.UnityRuntime
         // RefreshUI con el modelo ya cargado. unlocked = restriction.unlock_status && unlock_type==2 (estado "vuelve pronto").
         public static void Bind(RecoveredFrontend f, RecoveredUiTree tree, SongMetadata song, bool unlocked, long expiration, Action<SongMetadata> play, Action close)
         {
-            Wire(tree.Find("Close"), close); Wire(tree.Find("Later"), close);
+            // DismissWithCancelSE: X y "Ahora no" suenan SE_Tap. Obtener&Jugar: SE_Confirm (SoundManager.Play(1), DealCellSelected b__0) lo emite PrepareRemoteStageFlow.
+            Action cancel = () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); close(); };
+            Wire(tree.Find("Close"), cancel); Wire(tree.Find("Later"), cancel);
             tree.Find("SongText").GetComponent<Text>().text = song.title ?? "";
             tree.Find("ArtistText").GetComponent<Text>().text = song.artist ?? "";
             var diffText = tree.Find("DifficultyText").GetComponent<Text>();

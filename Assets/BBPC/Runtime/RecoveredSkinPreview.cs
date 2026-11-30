@@ -20,7 +20,7 @@ namespace BBPC.UnityRuntime
         private AudioSource source; private AudioClip[] clips = new AudioClip[0];
         private float timer, actionTimer; private bool startIdle; private int idleHash, leftHash, rightHash; private string shown;
         private bool girl, isLeft, hasIdle, hasLeft, hasRight;
-        private static bool warnedClips;
+        private static bool warnedClips; private static int worldSeq;
 
         public bool Active => actor != null;
         public bool IsLoading(string key) { return loadingKey == key; }
@@ -48,7 +48,7 @@ namespace BBPC.UnityRuntime
             HideActorOnly();
             GameObject prefab = null;
             if (make == null) { prefab = Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(bundle, prefabName)); if (prefab == null) return false; }
-            world = new GameObject("BBPC skin preview world"); world.transform.position = new Vector3(50000, 50000, 0);
+            world = new GameObject("BBPC skin preview world"); world.transform.position = new Vector3(50000 + 200 * (worldSeq++ % 50), 50000, 0); // offset unico por instancia: otra camara (layer 30) no ve este mundo
             actor = make != null ? make(world.transform) : Instantiate(prefab, world.transform, false);
             if (actor == null) { Destroy(world); world = null; return false; }
             SetLayer(actor, 30); dynamicRole = make != null;
@@ -68,12 +68,9 @@ namespace BBPC.UnityRuntime
                     bool dAny = false; Bounds db = default;
                     foreach (var r in tmp.GetComponentsInChildren<SpriteRenderer>(true)) if (r.enabled && r.sprite != null) { if (!dAny) { db = r.bounds; dAny = true; } else db.Encapsulate(r.bounds); }
                     DestroyImmediate(tmp);
-                    if (dAny && b.size.y > .0001f)
-                    {
-                        float k = db.size.y / b.size.y; actor.transform.localScale *= k;
-                        any = false; foreach (var r in renderers) if (r.enabled && r.sprite != null) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
-                        refB = db;
-                    }
+                    // Ghidra: CustomBfPanel/CharacterPresenter no escalan el rol (RoleQueue.NormalizeHeight es solo del VS): se respeta la escala del bundle;
+                    // solo se usan los limites del Default como referencia de escala del lienzo.
+                    if (dAny) refB = db;
                 }
             }
             idleHash = Animator.StringToHash("Base Layer.idle");
@@ -224,6 +221,7 @@ namespace BBPC.UnityRuntime
             cam.Render();
         }
 
+        private void OnDisable() { Hide(); } // al cerrar Skins/Edit Team no queda el mundo vivo
         private void OnDestroy() { Hide(); }
         private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }
     }

@@ -172,7 +172,7 @@ namespace BBPC.UnityRuntime
             raw.gameObject.SetActive(true); // BFIcon/DecorIcon/Image vienen inactivos en el prefab: con el binding inactivo la descarga asincrona se descartaba (isActiveAndEnabled)
             var binding=raw.gameObject.GetComponent<RecoveredCoverBinding>()??raw.gameObject.AddComponent<RecoveredCoverBinding>();
             // fitParent: keep the icon inside its authored cover (skins/accessories came out at native size).
-            binding.useAuthoredBox=variant!="NameBox"; // caja = rect authored de BFIcon/DecorIcon (270x260), centrada en su centro authored
+            binding.fillAuthored=variant=="Role"; binding.useAuthoredBox=variant!="NameBox"; // caja = rect authored de BFIcon/DecorIcon (270x260), centrada en su centro authored
             Debug.Log("[BBPC.Pass] cell "+variant+" type="+reward.type+" title="+title+" roleType="+(reward.role!=null?reward.role.type.ToString():"-")+" rarity="+(reward.role!=null?reward.role.rarity+"/"+reward.role.rarity_v2:"-")+" img="+RecoveredCoverCache.PublicUrl(image));
             binding.Bind(cache,image,raw,null,true,variant!="NameBox");
         }

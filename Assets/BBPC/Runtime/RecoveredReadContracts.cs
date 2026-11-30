@@ -330,6 +330,7 @@ public sealed class RecoveredDiscountResult { public RecoveredShopDiscount disco
         }
         public static RecoveredTaskRewardResultData ReadBattlePassRewardResult(string body)
         {
+            try{var many=Data<RecoveredTaskRewardResultData>(body);if(many!=null&&many.rewards!=null&&many.rewards.Length>0)return many;}catch(FormatException){} // variante {rewards:[...]} como /task/reward
             var reward=Data<RecoveredTaskReward>(body);
             if(reward.type<=0||reward.quantity<0)throw new FormatException("Invalid battle pass reward");
             return new RecoveredTaskRewardResultData{rewards=new[]{reward}};

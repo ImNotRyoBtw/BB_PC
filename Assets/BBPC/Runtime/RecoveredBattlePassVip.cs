@@ -49,6 +49,8 @@ namespace BBPC.UnityRuntime
                 { rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; Debug.Log("[BBPC.Pass] SubscribeDialog: Viewport del texto legal estirado"); }
             // SubscribeDialog.Start: MonoExtension.SetVisible(restoreButton, false) incondicional (Restore solo existe en el listener iOS): oculto.
             var restore = RecoveredShopDialogs.Find(tree, "RestoreButton"); if (restore != null) restore.gameObject.SetActive(false);
+            // SubscribeDialog.Start (0x2779..): DOTween.Sequence loop -1: subscribeButton.DOScale(0.9, 0.52) -> DOScale(1, 0.52), SetUpdate(true) (tiempo sin escala).
+            var sub = RecoveredShopDialogs.Find(tree, "SubscribeButton"); if (sub != null) sub.gameObject.AddComponent<RecoveredSubscribePulse>();
             string[] pending = { "SubscribeButton", "TermsButton", "ProvacyButton" };
             foreach (var name in pending)
             {
@@ -57,6 +59,18 @@ namespace BBPC.UnityRuntime
             }
             Debug.Log("[BBPC.Pass] SubscribeDialog abierto");
             return root;
+        }
+    }
+
+    public sealed class RecoveredSubscribePulse : MonoBehaviour
+    {
+        private float t;
+        private void OnEnable() { t = 0f; transform.localScale = Vector3.one; }
+        private void Update()
+        {
+            t = (t + Time.unscaledDeltaTime) % 1.04f;
+            float k = t < 0.52f ? Mathf.Lerp(1f, 0.9f, t / 0.52f) : Mathf.Lerp(0.9f, 1f, (t - 0.52f) / 0.52f);
+            transform.localScale = new Vector3(k, k, 1f);
         }
     }
 }

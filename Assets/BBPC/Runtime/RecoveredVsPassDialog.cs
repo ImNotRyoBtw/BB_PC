@@ -53,7 +53,7 @@ namespace BBPC.UnityRuntime
             viewport = (RectTransform)tree.Root.transform.Find("VSPassDialog/Rewards/RewardScroll/Viewport");
             if (content == null || viewport == null) throw new InvalidOperationException("VSPassDialog: sin Content/Viewport");
             Wire(Path("BottomPanel/CloseBtn"), CloseDialog);
-            Wire(Path("TopPanel/FreePanel/PremiumPassBtn"), OpenVipTip);
+            Wire(Path("TopPanel/FreePanel/PremiumPassBtn"), OpenVipDialog);
             Refresh(true); version = RecoveredVsPassState.Version;
             Debug.Log("[BBPC.VsPass] dialogo abierto filas=" + rows.Count + " nivel=" + RecoveredVsPassState.CurrentLevel(pass) + " exp=" + pass.exp + " premium=" + pass.CanReceivePremium + " objetos=" + tree.Objects.Count);
         }
@@ -213,25 +213,25 @@ namespace BBPC.UnityRuntime
         {
             lastKeyEnd = endIdx;
             var kr = Path("Rewards/BattlePassKeyRewrad"); if (kr == null) return;
-            RecoveredTaskReward found = null; bool can = pass.CanReceivePremium;
+            RecoveredTaskReward found = null; int foundLevel = 0; bool can = pass.CanReceivePremium;
             for (int i = Math.Max(0, endIdx + 1); i < rowData.Count && found == null; i++)
             {
                 var r = rowData[i];
-                if (can && r.prem != null && r.prem.reward != null && r.prem.reward.type == 2) found = r.prem.reward;
-                else if (r.free != null && r.free.reward != null && r.free.reward.type == 2) found = r.free.reward;
+                if (can && r.prem != null && r.prem.reward != null && r.prem.reward.type == 2) { found = r.prem.reward; foundLevel = r.level; }
+                else if (r.free != null && r.free.reward != null && r.free.reward.type == 2) { found = r.free.reward; foundLevel = r.level; }
             }
             kr.gameObject.SetActive(found != null && found.role != null); if (found == null || found.role == null) return;
-            var nm = kr.Find("KeyRewardName"); if (nm != null && nm.TryGetComponent<Text>(out var tx)) tx.text = found.role.title ?? "";
+            var nm = kr.Find("KeyRewardName"); if (nm != null && nm.TryGetComponent<Text>(out var tx)) tx.text = string.Format("LV{0}:{1}", foundLevel, found.role.title ?? ""); // VSPassDialog "LV{0}:{1}" (0x273..)
             var cover = kr.Find("KeyRewardCover/BFCover");
             if (cover != null)
             {
                 foreach (var n in kr.GetComponentsInChildren<Transform>(true)) if (n.name == "Cover Override" || n.name == "LoadingIndicator" || n.name == "UpgradeIcon") n.gameObject.SetActive(false);
-                var ri = cover.Find("RarityIcon"); RecoveredRarity.Apply(cellsData, cover.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, found.role);
+                var ri = cover.Find("RarityIcon"); RecoveredRarity.Apply(cellsData, cover.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, found.role, true);
                 var host = cover.GetComponentInParent<RecoveredFrontend>(); var raw = cover.Find("BFIcon") != null ? cover.Find("BFIcon").GetComponent<RawImage>() : null;
                 if (host != null && raw != null && found.role.icon != null)
                 {
                     var cache = host.GetComponent<RecoveredCoverCache>() ?? host.gameObject.AddComponent<RecoveredCoverCache>();
-                    var binding = raw.gameObject.GetComponent<RecoveredCoverBinding>() ?? raw.gameObject.AddComponent<RecoveredCoverBinding>(); binding.Bind(cache, found.role.icon, raw, null, true, true);
+                    var binding = raw.gameObject.GetComponent<RecoveredCoverBinding>() ?? raw.gameObject.AddComponent<RecoveredCoverBinding>(); binding.fillAuthored = true; binding.useAuthoredBox = true; binding.Bind(cache, found.role.icon, raw, null, true, true);
                 }
             }
         }
@@ -364,6 +364,9 @@ namespace BBPC.UnityRuntime
         }
 
         // ---- VIP tip (VSPassVipTipDialog): ConfirmButton = comprar VIP (no portado), CancelButton = cerrar ----------------------
+        // VSPassDialog.ShowVipDialog(refer) 0x273F3D4 -> BattlePassProductHelper.ShowBuyPassDialog("vip_pass") -> CreateVIPDialog = SubscribeDialog.
+        private void OpenVipDialog() { RecoveredBattlePassVipDialog.Open(frontend, frontend.transform); }
+
         private void OpenVipTip()
         {
             if (tip != null) return;
@@ -381,7 +384,7 @@ namespace BBPC.UnityRuntime
                     var r = (RectTransform)cgo.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one; r.localPosition = new Vector3(r.localPosition.x, r.localPosition.y, 0);
                 }
                 var ok = tip.Find("ConfirmButton"); var no = tip.Find("CancelButton");
-                if (ok != null) Wire(ok.transform, () => { Debug.Log("[BBPC.VsPass] VIP: compra de suscripcion no portada (VSPassDialog.ShowVipDialog refer=vs_pass)"); CloseTip(); });
+                if (ok != null) Wire(ok.transform, () => { CloseTip(); OpenVipDialog(); });
                 if (no != null) Wire(no.transform, CloseTip);
                 Debug.Log("[BBPC.VsPass] VipTip abierto objetos=" + tip.Objects.Count);
             }

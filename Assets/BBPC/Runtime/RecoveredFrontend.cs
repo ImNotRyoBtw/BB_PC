@@ -547,6 +547,8 @@ namespace BBPC.UnityRuntime
         public void ShowVipStatus()
         {
             if(Services==null)return;
+            // HomePageTopView.Start lambda (0x..): click vip button -> DialogTool.CreateVIPDialog("vip_pass","enter_refer","game_end_jump") = SubscribeDialog.
+            if(RecoveredBattlePassVipDialog.Open(this,transform)!=null)return;
             if(!Services.WealthVerified){ShowUnavailable("VIP: requiere identidad propia verificada y riqueza del servidor.");return;}
             string until=Account.Wealth.expiration>0?DateTimeOffset.FromUnixTimeMilliseconds(Account.Wealth.expiration).ToLocalTime().ToString("yyyy-MM-dd"):"sin vencimiento registrado";
             ShowUnavailable("VIP (servidor): "+Account.Wealth.vip+"; "+until);

@@ -763,7 +763,8 @@ namespace BBPC.UnityRuntime
             string body=null;
             Debug.Log("[BBPC.Pass] POST "+RecoveredReadContracts.BattlePassReward+" body="+payload);
             yield return PostJson(RecoveredReadContracts.BattlePassReward,payload,value=>body=value);
-            if(body==null){receive(null);yield break;}
+            if(body==null){Debug.Log("[BBPC.Pass] reward POST sin cuerpo aceptado: "+Status);receive(null);yield break;}
+            Debug.Log("[BBPC.Pass] reward response="+(body.Length>600?body.Substring(0,600):body));
             try{receive(RecoveredReadContracts.ReadBattlePassRewardResult(body));}
             catch(FormatException e){Status="Recompensa de pase rechazada: "+e.Message;receive(null);}
         }

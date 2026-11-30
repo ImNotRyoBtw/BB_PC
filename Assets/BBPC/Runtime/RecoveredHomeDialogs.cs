@@ -597,8 +597,19 @@ namespace BBPC.UnityRuntime
             }
             BindFreeStage(song);
         }
-        // RecommendDialog.DealADRewarded (0x2D9FDCC): exige anuncio recompensado; sin anuncios en Windows: sin accion salvo desbloqueado.
-        private void SelectFreeStageOrAd(SongMetadata song){if(host.Services.FreeUnlockStatus)SelectFreeStage(song);else Debug.Log("[BBPC.FreeSong] Obtener&Jugar requiere anuncio recompensado (DealADRewarded 0x2D9FDCC); sin accion en Windows. sid="+song.sid);}
+        // RecommendDialog GetAndPlay: bloqueada -> DealADRewarded (0x2D9FDCC) -> ReportADRewarded POST stage/unlocking daily_free (sin anuncio en este binario) -> StageModelUnlocked -> ShowPlayRoom.
+        // Fallo: toast loading_fail_retry_later (finish(false)).
+        private bool freeUnlocking;
+        private void SelectFreeStageOrAd(SongMetadata song){if(host.Services.FreeUnlockStatus){SelectFreeStage(song);return;}if(!freeUnlocking)StartCoroutine(UnlockFreeStage(song));}
+        private IEnumerator UnlockFreeStage(SongMetadata song)
+        {
+            freeUnlocking=true;bool ok=false;
+            yield return host.Services.PostFreeUnlock(song.sid,v=>ok=v);
+            freeUnlocking=false;
+            if(!ok){host.ShowUnavailable(RecoveredLocalization.Text("loading_fail_retry_later","Error de carga, reintenta más tarde"));yield break;}
+            SongMetadata fresh=null;yield return host.Services.FetchFreeStage(v=>fresh=v);
+            SelectFreeStage(fresh??song);
+        }
         internal void BindFreeStage(SongMetadata song)
         {
             if(song==null)throw new ArgumentNullException(nameof(song));
@@ -643,7 +654,7 @@ namespace BBPC.UnityRuntime
             label.alignment=TextAnchor.MiddleCenter;
             play.interactable=true;play.onClick.RemoveAllListeners();
             // RecommendDialog.DealADRewarded (0x2D9FDCC): el original exige un anuncio recompensado para desbloquear. Sin anuncios en Windows: sin accion.
-            play.onClick.AddListener(()=>{if(host.Services.FreeUnlockStatus)SelectFreeStage(song);else Debug.Log("[BBPC.FreeSong] Obtener&Jugar requiere anuncio recompensado (DealADRewarded 0x2D9FDCC); sin accion en Windows. sid="+song.sid);});
+            play.onClick.AddListener(()=>SelectFreeStageOrAd(song));
         }
         private void SelectFreeStage(SongMetadata song)
         {

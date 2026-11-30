@@ -592,6 +592,19 @@ namespace BBPC.UnityRuntime
             }
             catch (FormatException e) { Status = "Etapa gratuita rechazada: " + e.Message; }
         }
+        // RecommendDialog.ReportADRewarded (0x2DA261C): POST /beatmusic/stage/unlocking {"reason":"daily_free","sid":sid} (Dictionary -> NetworkHelper.POSTRequest, sin client_id).
+        // OK = HTTP 200 sin error; el original llama action(texto) y luego SongsManager.StageModelUnlocked. SOLO por clic del usuario; BBPC_DRYRUN_TEAM=1 lo omite.
+        public IEnumerator PostFreeUnlock(string sid, Action<bool> receive)
+        {
+            EnsureIdentity();
+            string json = "{\"reason\":\"daily_free\",\"sid\":\"" + sid + "\"}";
+            if (Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.FreeSong] DRYRUN POST " + RecoveredReadContracts.StageUnlocking + " body=" + json + " (sin POST)"); receive(true); yield break; }
+            if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { Status = "Desbloquear requiere identidad propia y hora verificadas"; receive(false); yield break; }
+            Debug.Log("[BBPC.FreeSong] POST " + RecoveredReadContracts.StageUnlocking + " body=" + json);
+            string body = null;
+            yield return PostJson(RecoveredReadContracts.StageUnlocking, json, v => body = v);
+            receive(body != null);
+        }
         // OBSERVED (user LogF.txt): POST /beatmusic/favorite/{add,delete} body
         // {"client_id":"<GuidN>","sids":["<sid>"]}; the server answers {"status":1,"data":{"sids":[...]}}.
         // The local mirror is only updated after the SID is confirmed present in the remote answer.

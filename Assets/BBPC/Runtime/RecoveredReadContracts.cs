@@ -134,7 +134,7 @@ namespace BBPC.UnityRuntime
         public const string FavoriteList="/beatmusic/favorite/list";
         public const string LeaderboardRegion="/beatmusic/leaderboard/region",LeaderboardWorld="/beatmusic/leaderboard/world",LeaderboardRules="/beatmusic/leaderboard/rules",LeaderboardChallenge="/beatmusic/leaderboard/challenge";
         public const string TaskPeriodList="/beatmusic/task/period/list",TaskBattle="/beatmusic/task/battle",SignIn="/beatmusic/task/signin";
-        public const string ShopGoods="/beatmusic/shop/goods",StageFree="/beatmusic/stage/free",UserBoxList="/beatmusic/user/box/list";
+        public const string ShopGoods="/beatmusic/shop/goods",StageFree="/beatmusic/stage/free",StageUnlocking="/beatmusic/stage/unlocking",UserBoxList="/beatmusic/user/box/list";
         public const string RoleCollection="/beatmusic/role/collection",RoleConfig="/beatmusic/role/config";
         public const string EmoticonList="/beatmusic/emoticon/list",GamepadList="/beatmusic/gamepad/list",AdventureInfo="/beatmusic/adventure/info";
         public const string StoryList="/beatmusic/story/list",StoryInfo="/beatmusic/story/info";
@@ -162,7 +162,7 @@ namespace BBPC.UnityRuntime
         public static bool IsAllowed(string route)=>route!=null&&ReadRoutes.Contains(route);
         // Player-initiated writes only. Every route here has a captured body; none is ever called
         // automatically and no reward/ownership is granted locally.
-        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile; // Profile: POST (rename/nameframe) solo por clic del usuario
+        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile||route==StageUnlocking; // Profile: POST (rename/nameframe) solo por clic del usuario
         // RankPanel.IntroduceButtonOnClick passes the selected leaderboard ID to rules.
         public static bool AllowsParameter(string route,string key)=>(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&key=="season_id");
 

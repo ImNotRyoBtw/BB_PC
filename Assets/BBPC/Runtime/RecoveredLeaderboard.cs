@@ -90,10 +90,7 @@ namespace BBPC.UnityRuntime
             RequirePath(root.transform,"RegionList").gameObject.SetActive(false);
             RequirePath(root.transform,"SettlementPanel").gameObject.SetActive(false);
             RequirePath(root.transform,"ChallengeList").gameObject.SetActive(true);
-            string region=leaderboardChallenge.region_name;
-            if(string.IsNullOrEmpty(region))region=RecoveredLocalization.Text("global","Global");
-            foreach(var path in new[]{"ChallengeList/ChallengeBar/RegionButton/Text","RegionList/RegionBar/RegionButton/Text"})
-                RequirePath(root.transform,path).GetComponent<Text>().text=region;
+            SetLeaderboardRegionName();
             var resource=Resources.Load<TextAsset>("RecoveredLeaderboardCells606/dialogs");
             if(resource==null)throw new InvalidOperationException("Missing original leaderboard cells");
             var data=JsonUtility.FromJson<RecoveredUiData>(resource.text);
@@ -128,14 +125,7 @@ namespace BBPC.UnityRuntime
                 else
                 {
                     if(item!=null)BindLeaderboardRow(row,item,data,false,item.rank>0&&item.rank==leaderboardChallenge.me?.rank);
-                    else
-                    {
-                        int rank=itemIndex+1;
-                        var trophy=RequirePath(row,"OrderImage").GetComponent<Image>();
-                        trophy.gameObject.SetActive(rank<=3);
-                        if(rank<=3)trophy.sprite=RecoveredUiBuilder.Asset<Sprite>(data,Array.Find(data.assets,a=>a.name=="jb"+rank).id);
-                        var order=RequirePath(row,"OrderText").GetComponent<Text>();order.gameObject.SetActive(rank>3);order.text=rank.ToString();
-                    }
+                    else BindLeaderboardNobody(row,itemIndex+1,data);
                     itemIndex++;
                 }
             }
@@ -147,6 +137,23 @@ namespace BBPC.UnityRuntime
             int ownRank=leaderboardChallenge.me?.rank??0;
             scroller.verticalNormalizedPosition=ownRank<=5?1:leaderboardChallenge.seats-ownRank<6?0:1-(float)(ownRank-1)/(leaderboardChallenge.seats+1);
             Canvas.ForceUpdateCanvases();
+        }
+        private void SetLeaderboardRegionName()
+        {
+            string region=leaderboardChallenge?.region_name;
+            if(string.IsNullOrEmpty(region))region=leaderboardArea?.region_name;
+            if(string.IsNullOrEmpty(region))region=RecoveredLocalization.Text("global","Global");
+            foreach(var path in new[]{"ChallengeList/ChallengeBar/RegionButton/Text","RegionList/RegionBar/RegionButton/Text"})
+                RequirePath(root.transform,path).GetComponent<Text>().text=region;
+        }
+        // NobodyCellView.RefreshOrder(rank): trophy for 1-3, number otherwise; prefab keeps ------ score.
+        private static void BindLeaderboardNobody(Transform row,int rank,RecoveredUiData data)
+        {
+            var trophy=RequirePath(row,"OrderImage").GetComponent<Image>();
+            trophy.gameObject.SetActive(rank<=3);
+            if(rank<=3)trophy.sprite=RecoveredUiBuilder.Asset<Sprite>(data,Array.Find(data.assets,a=>a.name=="jb"+rank).id);
+            var order=RequirePath(row,"OrderText").GetComponent<Text>();order.gameObject.SetActive(rank>3);order.text=rank.ToString();
+            RequirePath(row,"NameText").GetComponent<Text>().text=RecoveredLocalization.Text("ranking_noplayer","Leave a seat vacant");
         }
         internal bool BindLeaderboardPrize(RecoveredLeaderboardPrize prize)
         {
@@ -225,7 +232,10 @@ namespace BBPC.UnityRuntime
             RequirePath(root.transform,"ChallengeList").gameObject.SetActive(false);
             RequirePath(root.transform,"SettlementPanel").gameObject.SetActive(false);
             RequirePath(root.transform,"OpenByGame").gameObject.SetActive(false);
-            RequirePath(root.transform,"RegionList").gameObject.SetActive(true);
+            // Original shows only the grey bubble title + spinner while loading (photo 11-03-43): no tabs/bars/cells/help.
+            RequirePath(root.transform,"RegionList").gameObject.SetActive(false);
+            RequirePath(root.transform,"IntroduceButton").gameObject.SetActive(false);
+            RequirePath(root.transform,"SayImage/RestText").GetComponent<Text>().text="";
             foreach(var bar in new[]{"AreaChildBar","GlobalChildBar"})
             {
                 var parent=RequirePath(root.transform,"RegionList/"+bar);
@@ -248,7 +258,9 @@ namespace BBPC.UnityRuntime
 
         internal void BindLeaderboardData(RecoveredLeaderboardPayload area,RecoveredLeaderboardPayload world)
         {
-            leaderboardArea=area;leaderboardWorld=world;RenderLeaderboard(false);
+            leaderboardArea=area;leaderboardWorld=world;
+            RequirePath(root.transform,"IntroduceButton").gameObject.SetActive(true);
+            RenderLeaderboard(false);
         }
 
         internal void RenderLeaderboard(bool global)
@@ -276,22 +288,42 @@ namespace BBPC.UnityRuntime
             var resource=Resources.Load<TextAsset>("RecoveredLeaderboardCells606/dialogs");
             if(resource==null)throw new InvalidOperationException("Missing original leaderboard cells");
             var data=JsonUtility.FromJson<RecoveredUiData>(resource.text);
-            var scene=Array.Find(data.scenes,s=>s.name=="NormalCellView");
-            if(scene==null)throw new InvalidOperationException("Missing original NormalCellView");
-            int index=0;
-            foreach(var item in board?.items??Array.Empty<RecoveredLeaderboardItem>())
+            SetLeaderboardRegionName();
+            // RegionList.GetNumberOfCells = seats+1: items, then nobodyCellView up to seats, footCellView (80 high) last.
+            var items=board?.items??Array.Empty<RecoveredLeaderboardItem>();
+            int seats=board!=null&&board.seats>0?board.seats:items.Length;
+            float height=0;int itemIndex=0;
+            for(int index=0;index<=seats;index++)
             {
-                if(item==null)continue;
+                bool foot=index==seats;
+                var item=!foot&&itemIndex<items.Length?items[itemIndex]:null;
+                while(item==null&&!foot&&itemIndex<items.Length-1&&items[itemIndex]==null)item=items[++itemIndex];
+                string name=foot?"FootCellView":item!=null?"NormalCellView":"NobodyCellView";
+                var scene=Array.Find(data.scenes,s=>s.name==name);
+                if(scene==null)throw new InvalidOperationException("Missing original "+name);
                 var tree=RecoveredUiBuilder.Build(data,scene,parent,host.PortraitCamera);
-                RecoveredUiBuilder.UseAuthoredLayoutRoot(tree,scene.name,parent);
+                RecoveredUiBuilder.UseAuthoredLayoutRoot(tree,name,parent);
                 var row=(RectTransform)tree.Root.transform;
                 row.localScale=Vector3.one;row.anchorMin=new Vector2(0,1);row.anchorMax=Vector2.one;row.pivot=new Vector2(.5f,1);
-                row.sizeDelta=new Vector2(0,row.sizeDelta.y);
-                row.anchoredPosition=new Vector2(0,-index*143);index++;
-                BindLeaderboardRow(row,item,data,false,item.rank>0&&item.rank==board.me?.rank);
+                float cell=foot?80:143;
+                row.sizeDelta=new Vector2(0,cell);
+                row.anchoredPosition=new Vector2(0,-height);height+=cell;
+                if(foot)
+                {
+                    // RegionList.GetCellView: time_lastreset(update_time+timezone h, timezone) or empty when update_time==0.
+                    string stamp="";
+                    if(board!=null&&board.update_time!=0)
+                    {
+                        string when=DateTimeOffset.FromUnixTimeMilliseconds(board.update_time).AddHours(board.timezone).ToString("yyyy/MM/dd HH:mm",System.Globalization.CultureInfo.InvariantCulture);
+                        stamp=RecoveredLocalization.Text("time_lastreset","Last Updated: _$$0$$_ UTC+_$$1$$_").Replace("_$$0$$_",when).Replace("_$$1$$_",board.timezone.ToString());
+                    }
+                    RequirePath(row,"DiamText").GetComponent<Text>().text=stamp;
+                }
+                else if(item!=null){BindLeaderboardRow(row,item,data,false,item.rank>0&&item.rank==board.me?.rank);itemIndex++;}
+                else BindLeaderboardNobody(row,index+1,data);
             }
             parent.anchorMin=new Vector2(0,1);parent.anchorMax=Vector2.one;parent.pivot=new Vector2(.5f,1);
-            parent.sizeDelta=new Vector2(0,index*143);parent.anchoredPosition=Vector2.zero;
+            parent.sizeDelta=new Vector2(0,height);parent.anchoredPosition=Vector2.zero;
             var own=RequirePath(root.transform,"RegionList/DownImage");own.gameObject.SetActive(board?.me!=null);
             if(board?.me!=null)BindLeaderboardRow(RequirePath(own,"SelfCellView"),board.me,data,true);
             var scroller=RequirePath(root.transform,"RegionList/RScrollView").GetComponent<ScrollRect>();

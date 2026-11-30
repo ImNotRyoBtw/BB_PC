@@ -12,7 +12,8 @@ namespace BBPC.UnityRuntime
     public static class RecoveredUiConfig
     {
         private const string WhiteMd5 = "05ad65c9de4b37b5aa7361662e3b5abb", BlackMd5 = "6915dc5c0f35dd773b478cce1f78c83f";
-        [Serializable] private sealed class SkinProbe { public RemoteSongFile user_skin; }
+        [Serializable] private sealed class SkinFile { public string url, md5; }
+        [Serializable] private sealed class SkinProbe { public SkinFile user_skin; }
         [Serializable] private sealed class Manifest { public string[] bf = new string[0]; public string[] gf = new string[0]; public string match; public string[] seKeys = new string[0], seValues = new string[0]; }
         private static string variant, lastProfile; private static readonly Dictionary<string, AudioClip[]> lists = new Dictionary<string, AudioClip[]>();
         private static readonly Dictionary<string, AudioClip> se = new Dictionary<string, AudioClip>();

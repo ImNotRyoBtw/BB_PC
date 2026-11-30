@@ -85,7 +85,7 @@ namespace BBPC.UnityRuntime
             if (name != null) name.text = role.title ?? role.rid;
             if (bg != null)
             {
-                string frame = role.type == 1 ? null : RecoveredRarity.V2(role) == 20 ? "frame_sbfk" : "frame_xxk";
+                string frame = role.type == 2 ? null : RecoveredRarity.V2(role) == 20 ? "frame_sbfk" : "frame_xxk";
                 var s = frame != null ? Load(frame) : Array.Find(data.assets, a => a.type == "Sprite" && a.name == "siwk") != null ? RecoveredRarity.Find(data, "siwk") : null;
                 if (s != null) bg.sprite = s;
             }

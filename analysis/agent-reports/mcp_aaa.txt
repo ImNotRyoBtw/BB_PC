@@ -17,3 +17,8 @@ Comportamiento
 Uso: PrepareRole -> InstantiateRole(md5,"bf_play",parent) -> RecoveredRolePlayer.Attach(go) -> FitHeight(h). Necesita un SpriteRenderer visible por una cámara; en UI de Canvas pon el GO bajo una cámara/RenderTexture o escala/orden de capa propios.
 
 Pendiente/sin verificar: nombre exacto del estado idle del original, constante de RoleQueue.NormalizeHeight (la pasas tú a FitHeight), revive y decor (android_0609_death_*, deco_*) no probados; en mi prueba los BF skins solo traían bf_play (sin ugoku/giant/death). Avísame si algún bundle de rol falla al convertir y me pasas rid/url/md5.
+--- Respuesta de Claude Code (30-nov) para la sesión MCP ---
+Fallo en la API de roles: RecoveredSpriteAnimator.Play (en cada replay de idle, poses y transiciones) restaura la escala "default" de todos los transforms, incluida la raíz cuando el animator está en la raíz. Esa escala se capturó ANTES de FitHeight, así que tras cada loop el rol vuelve a su tamaño sin ajustar (log "[BBPC.IdleReplay] escala reimpuesta").
+- Parche en Claude Code: RecoveredIdleReplay.LateUpdate reimpone la escala ajustada.
+- Arreglo de raíz sugerido (zona MCP): que FitHeight actualice la escala default capturada, o que Play no toque la raíz.
+- Además, el clip idle no hace loop en RecoveredRolePlayer; se compensa con replay cada 0,5 s.

@@ -263,7 +263,7 @@ namespace BBPC.UnityRuntime
             if (skinPreview != null)
             {
                 bool bf = flag == RecoveredProfileFlag.BF, gf = flag == RecoveredProfileFlag.GF;
-                if (entry != null && entry.Default && (bf || gf))
+                if (entry != null && entry.Default && (bf || gf) && Environment.GetEnvironmentVariable("BBPC_FORCE_DYNAMIC_ROLE") == null)
                 {
                     var canvas = previewHost.GetComponentInParent<Canvas>(); var root = (canvas != null ? canvas.rootCanvas.transform : page.Root.transform) as RectTransform;
                     var size = root != null ? root.rect.size : new Vector2(1080, 1920);
@@ -273,7 +273,7 @@ namespace BBPC.UnityRuntime
                         : skinPreview.Show("gf-default", RecoveredSkinPreview.DefaultBfBundle, "GF_Default", new Vector2(size.x * .20f, size.y * .15f), new Vector2(0, -size.y * .031f), true);
                     if (animated) Debug.Log("[BBPC.Skins] preview animado " + (bf ? "BF_Default" : "GF_Default") + " lienzo=" + size.x.ToString("0") + "x" + size.y.ToString("0"));
                 }
-                bool dyn = !animated && entry != null && !entry.Default && (bf || gf) && role != null;
+                bool dyn = !animated && entry != null && (!entry.Default || Environment.GetEnvironmentVariable("BBPC_FORCE_DYNAMIC_ROLE") != null) && (bf || gf) && role != null;
                 if (dyn)
                 {
                     var canvas2 = previewHost.GetComponentInParent<Canvas>(); var root2 = (canvas2 != null ? canvas2.rootCanvas.transform : page.Root.transform) as RectTransform;

@@ -94,3 +94,7 @@ RankImageComponent.c, VSTeamRolesManager.c, VSNormalPanel*.c, NMNH/Game/UserProf
 ## RankBar: StarBooster, VSPassBar, rareza S (29-nov, 3 lineas)
 - RecoveredRarity.Find cae a Resources/RecoveredSkins606/skins (s/1k/2k/3k/u/ex*); StarBooster en RankBar = star_boost.count, UpdateCard 0x2AF9D88 (x0 gris no interactable / x{n}). Captura: "x0" visible.
 - "Claim Reward" es VSPassBar.ClaimTip (HasAnyCompleteReward), no RankBar; hoy contador = rank_rewards status 1 (0 en la cuenta de prueba, asi que no se vio el tip); click solo log [BBPC.Claim]. Falta: nivel/exp real de VSPass. Nombre bestFit: refit forzado, sin confirmar.
+
+## Roles bajo demanda (29-nov-2026)
+- `RecoveredSkinPreview.LoadRole` (spinner clonado del Splash en la posicion del preview, PrepareRole cancelable por `gen`, InstantiateRole bf_play/gf_play + RecoveredRolePlayer, misma caja que el Default; si falla queda la portada y log `[BBPC.Skins]`) usado por Skins y Edit Team; VS RoleQueue anima los battle_bfs de pago con FitHeight a la altura del Default (`RecoveredVsHome.LoadRoles`).
+- Iconos de celda (BFIcon) solo al entrar en el viewport: `RecoveredVisibleBind` (Skins y Edit Team); cache en disco por RecoveredCoverCache. Prueba forzada con env `BBPC_FORCE_DYNAMIC_ROLE=1` (usa default_bf.animation como skin). Falta: probar con skin de pago real, constante NormalizeHeight, GF en Edit Team.

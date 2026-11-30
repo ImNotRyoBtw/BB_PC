@@ -156,11 +156,11 @@ namespace BBPC.UnityRuntime
             }
             else
             {
-                int index = Random.Range(0, 4); LastPose = Poses[index];
+                int index = UnityEngine.Random.Range(0, 4); LastPose = Poses[index];
                 int hash = Animator.StringToHash("Base Layer." + Poses[index]);
                 if (animator.HasState(0, hash)) animator.Play(hash, 0, 0);
             }
-            if (clips.Length > 0) source.PlayOneShot(clips[Random.Range(0, clips.Length)]);
+            if (clips.Length > 0) source.PlayOneShot(clips[UnityEngine.Random.Range(0, clips.Length)]);
         }
 
         // GirlAnimator.PlayIdleIfNeed 0x2855D64 (useMove = false): with an Idle state it waits for the clip to end, otherwise it always plays.

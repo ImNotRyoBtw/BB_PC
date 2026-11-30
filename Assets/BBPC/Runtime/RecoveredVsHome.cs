@@ -208,7 +208,7 @@ namespace BBPC.UnityRuntime
                 {
                     // BF de pago: PrepareRole(rid, animation.url, md5) bajo demanda (cache LRU en disco) + InstantiateRole(bf_play) + RecoveredRolePlayer idle, a la altura del Default.
                     var own = frontend.Account.ServerRoles; RecoveredServerRole role = null;
-                    if (own != null && own.bfs != null) foreach (var r in own.bfs) if (r != null && r.rid == rids[i]) { role = r; break; }
+                    if (own != null && own.bfs != null) foreach (var r in own.bfs) if (r != null && r.role != null && r.role.rid == rids[i]) { role = r.role; break; }
                     if (role == null || role.animation == null || string.IsNullOrEmpty(role.animation.md5)) { Debug.LogWarning("[BBPC.VsHome] rol '" + rids[i] + "' sin animation en role/own"); continue; }
                     string err = null; yield return RecoveredDynamicRoles.PrepareRole(role.rid, role.animation.url, role.animation.md5, null, e => err = e, () => this == null, "BF");
                     if (err != null) { Debug.LogWarning("[BBPC.VsHome] rol '" + rids[i] + "' no cargado: " + err); continue; }

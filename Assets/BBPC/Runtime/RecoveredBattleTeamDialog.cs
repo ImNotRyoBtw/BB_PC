@@ -207,13 +207,13 @@ namespace BBPC.UnityRuntime
             bool animated = false;
             if (skinPreview != null)
             {
-                if (role != null && defaultRole != null && role.rid == defaultRole.rid)
+                if (role != null && defaultRole != null && role.rid == defaultRole.rid && Environment.GetEnvironmentVariable("BBPC_FORCE_DYNAMIC_ROLE") == null)
                 {
                     var canvas = previewHost.GetComponentInParent<Canvas>(); var root = (canvas != null ? canvas.rootCanvas.transform : null) as RectTransform;
                     var size = root != null ? root.rect.size : new Vector2(1080, 1920);
                     animated = skinPreview.Show("bf-default", RecoveredSkinPreview.DefaultBfBundle, "BF_Default", new Vector2(size.x * .20f, size.y * .12f), new Vector2(0, 5));
                 }
-                if (!animated && role != null && role.rid != "__DEFAULT_BF__" && !(defaultRole != null && role.rid == defaultRole.rid))
+                if (!animated && role != null && (Environment.GetEnvironmentVariable("BBPC_FORCE_DYNAMIC_ROLE") != null || (role.rid != "__DEFAULT_BF__" && !(defaultRole != null && role.rid == defaultRole.rid))))
                 {
                     var canvas = previewHost.GetComponentInParent<Canvas>(); var root = (canvas != null ? canvas.rootCanvas.transform : null) as RectTransform;
                     var size = root != null ? root.rect.size : new Vector2(1080, 1920);

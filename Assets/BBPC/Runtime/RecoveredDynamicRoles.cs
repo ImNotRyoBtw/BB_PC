@@ -236,7 +236,10 @@ namespace BBPC.UnityRuntime
         {
             if(string.IsNullOrEmpty(md5))return null;md5=md5.ToLowerInvariant();
             if(!roles.TryGetValue(md5,out var pack))return null;
-            var prefab=pack.source.prefabs.FirstOrDefault(p=>p.name==prefabName);if(prefab==null)return null;
+            var prefab=pack.source.prefabs.FirstOrDefault(p=>p.name==prefabName);
+            // OwnRolesManager._LoadPrefabAsync_d__85 (Ghidra): bf_play / bf_play_giant absent in the bundle -> bf_play_ugoku / bf_play_giant_ugoku.
+            if(prefab==null&&(prefabName=="bf_play"||prefabName=="bf_play_giant"))prefab=pack.source.prefabs.FirstOrDefault(p=>p.name==prefabName+"_ugoku");
+            if(prefab==null)return null;
             roleOrder.Remove(md5);roleOrder.Add(md5);
             return Node(prefab.root,pack,parent);
         }
@@ -278,7 +281,16 @@ namespace BBPC.UnityRuntime
         public bool Loop=>clip!=null&&clip.loop;public float Length=>state==null||clip==null?0:clip.duration/Mathf.Abs(state.speed);
         public Sprite CurrentSprite=>GetComponentsInChildren<SpriteRenderer>(true).Select(r=>r.sprite).FirstOrDefault(s=>s!=null);public int missingStates;
         public void Initialize(RecoveredRoleSource data,string id,Dictionary<string,Sprite> images)
-        {source=data;controller=data.controllers.Single(c=>c.id==id);sprites=images;foreach(var t in GetComponentsInChildren<Transform>(true))defaults[t]=new[]{t.localPosition,t.localScale,t.localEulerAngles};}
+        {
+            source=data;controller=data.controllers.Single(c=>c.id==id);sprites=images;
+            // Only transforms whose curves this controller animates are reset on Play: restoring the whole subtree clobbered the external scale/position of the role (FitHeight, placement).
+            var clipIds=new HashSet<string>(controller.states.Where(s=>!string.IsNullOrEmpty(s.clip)).Select(s=>s.clip));
+            foreach(var c in data.clips)if(clipIds.Contains(c.id))foreach(var f in c.floats??new RecoveredRoleFloat[0])
+            {
+                if(f.target!="Transform")continue;var t=string.IsNullOrEmpty(f.path)?transform:transform.Find(f.path);
+                if(t!=null&&!defaults.ContainsKey(t))defaults[t]=new[]{t.localPosition,t.localScale,t.localEulerAngles};
+            }
+        }
         public bool Play(string name)
         {
             var next=controller.states.SingleOrDefault(s=>s.name==name);
@@ -308,7 +320,7 @@ namespace BBPC.UnityRuntime
                 if(curve.target=="Transform")
                 {
                     int axis="xyzw".IndexOf(property[property.Length-1]);
-                    if(property.StartsWith("m_LocalRotation",StringComparison.Ordinal)){var rotation=target.localRotation;rotation[axis]=value;target.localRotation=rotation;continue;}
+                    if(property.StartsWith("m_LocalRotation",StringComparison.Ordinal)){var rotation=target.localRotation;rotation[axis]=value;if(axis==3){float n=Mathf.Sqrt(rotation.x*rotation.x+rotation.y*rotation.y+rotation.z*rotation.z+rotation.w*rotation.w);if(n>1e-6f)rotation=new Quaternion(rotation.x/n,rotation.y/n,rotation.z/n,rotation.w/n);}target.localRotation=rotation;continue;}
                     Vector3 vector=property.StartsWith("m_LocalPosition",StringComparison.Ordinal)?target.localPosition:property.StartsWith("m_LocalScale",StringComparison.Ordinal)?target.localScale:target.localEulerAngles;vector[axis]=value;
                     if(property.StartsWith("m_LocalPosition",StringComparison.Ordinal))target.localPosition=vector;else if(property.StartsWith("m_LocalScale",StringComparison.Ordinal))target.localScale=vector;else target.localEulerAngles=vector;
                 }

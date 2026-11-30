@@ -220,7 +220,7 @@ namespace BBPC.UnityRuntime
                     var sp = frontend.Splash != null ? frontend.Splash.Find("LoadingIndicator") : null; var cover = coverPreview; string myRid = role.rid;
                     // Misma caja y posicion que el Default; portada estatica hasta que el rol (bundle bajo demanda) este listo.
                     skinPreview.LoadRole("bf-" + role.rid, role.rid, role.animation, false, new Vector2(size.x * .20f, size.y * .12f), new Vector2(0, 5), sp != null ? sp.transform : null,
-                        ok => { if (ok && cover != null && previewRid == myRid) cover.enabled = false; });
+                        ok => { if (cover == null || previewRid != myRid) return; if (ok) cover.enabled = false; else { var bd = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); bd.Bind(covers, role.icon, cover, null, true, true); } });
                 }
                 else if (!animated) skinPreview.Hide();
             }
@@ -228,8 +228,9 @@ namespace BBPC.UnityRuntime
             if (coverPreview != null)
             {
                 coverPreview.enabled = false;
-                if (!animated && role != null && role.icon != null && !(skinPreview != null && skinPreview.Active && skinPreview.Key == "bf-" + role.rid))
+                if (!animated && role != null && role.icon != null && !(skinPreview != null && ((skinPreview.Active && skinPreview.Key == "bf-" + role.rid) || skinPreview.IsLoading("bf-" + role.rid))))
                 { var binding = coverPreview.GetComponent<RecoveredCoverBinding>() ?? coverPreview.gameObject.AddComponent<RecoveredCoverBinding>(); binding.Bind(covers, role.icon, coverPreview, null, true, true); }
+                else if (!animated && coverPreview.TryGetComponent<RecoveredCoverBinding>(out var cb0)) cb0.Bind(covers, null, coverPreview, null, true, true);
             }
         }
 

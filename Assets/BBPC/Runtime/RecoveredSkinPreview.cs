@@ -23,6 +23,7 @@ namespace BBPC.UnityRuntime
         private static bool warnedClips;
 
         public bool Active => actor != null;
+        public bool IsLoading(string key) { return loadingKey == key; }
         public string Key => shown;
         public string LastPose { get; private set; }
 
@@ -56,6 +57,25 @@ namespace BBPC.UnityRuntime
             bool any = false; Bounds b = default;
             foreach (var r in renderers) if (r.enabled && r.sprite != null) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
             if ((animator == null && !dynamicRole) || !any) { HideActorOnly(); return false; }
+            Bounds refB = b;
+            if (dynamicRole)
+            {
+                // Misma escala y ancla que el Default animado de esta vista: se ajusta el rol a la altura del Default (RoleQueue.NormalizeHeight) y se usan los limites del Default para la escala del lienzo.
+                var defPrefab = Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(DefaultBfBundle, girlRole ? "GF_Default" : "BF_Default"));
+                if (defPrefab != null)
+                {
+                    var tmp = Instantiate(defPrefab, world.transform, false); tmp.GetComponentInChildren<Animator>()?.Update(0);
+                    bool dAny = false; Bounds db = default;
+                    foreach (var r in tmp.GetComponentsInChildren<SpriteRenderer>(true)) if (r.enabled && r.sprite != null) { if (!dAny) { db = r.bounds; dAny = true; } else db.Encapsulate(r.bounds); }
+                    DestroyImmediate(tmp);
+                    if (dAny && b.size.y > .0001f)
+                    {
+                        float k = db.size.y / b.size.y; actor.transform.localScale *= k;
+                        any = false; foreach (var r in renderers) if (r.enabled && r.sprite != null) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); }
+                        refB = db;
+                    }
+                }
+            }
             idleHash = Animator.StringToHash("Base Layer.idle");
             if (animator == null || !animator.HasState(0, idleHash)) idleHash = 0;
             // GirlAnimator.Start 0x2855B24: hasIdle / hasLeft / hasRight come from the controller (here: its states).
@@ -73,7 +93,7 @@ namespace BBPC.UnityRuntime
             cam.targetTexture = rt;
             // Canvas units per world unit so the sprite bounds fit the target box; the texture shows 'cam.orthographicSize' around them.
             // Sprite bounds include transparent margins; Fill compensates so the visible character measures ~20% x 12% like the original.
-            float scale = Fill * Mathf.Min(target.y / Mathf.Max(.01f, b.size.y), target.x / Mathf.Max(.01f, b.size.x));
+            float scale = Fill * Mathf.Min(target.y / Mathf.Max(.01f, refB.size.y), target.x / Mathf.Max(.01f, refB.size.x));
             image.texture = rt; image.rectTransform.sizeDelta = new Vector2(2 * cam.orthographicSize * aspect, 2 * cam.orthographicSize) * scale;
             image.enabled = true;
             string folder = girl ? "GfClick" : "BfClick";

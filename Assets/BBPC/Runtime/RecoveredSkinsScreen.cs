@@ -284,7 +284,7 @@ namespace BBPC.UnityRuntime
                     skinPreview.LoadRole((bf ? "bf-" : "gf-") + role.rid, role.rid, role.animation, gf,
                         bf ? new Vector2(size2.x * .20f, size2.y * .12f) : new Vector2(size2.x * .20f, size2.y * .15f),
                         bf ? new Vector2(0, -size2.y * .055f) : new Vector2(0, -size2.y * .031f), sp != null ? sp.transform : null,
-                        ok => { if (ok && cover != null && previewRid == myRid) cover.enabled = false; });
+                        ok => { if (cover == null || previewRid != myRid) return; if (ok) cover.enabled = false; else { var bd = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); bd.Bind(covers, role.icon, cover, null, true, true); } /* fallo: portada estatica */ });
                 }
                 else if (!animated) skinPreview.Hide();
             }
@@ -297,11 +297,12 @@ namespace BBPC.UnityRuntime
             if (preview != null)
             {
                 preview.enabled = false;
-                if (!animated && !(skinPreview != null && skinPreview.Active && role != null && skinPreview.Key == (flag == RecoveredProfileFlag.BF ? "bf-" : "gf-") + role.rid) && role?.icon != null)
+                if (!animated && !(skinPreview != null && role != null && ((skinPreview.Active && skinPreview.Key == (flag == RecoveredProfileFlag.BF ? "bf-" : "gf-") + role.rid) || skinPreview.IsLoading((flag == RecoveredProfileFlag.BF ? "bf-" : "gf-") + role.rid))) && role?.icon != null)
                 {
                     var binding = preview.GetComponent<RecoveredCoverBinding>() ?? preview.gameObject.AddComponent<RecoveredCoverBinding>();
                     binding.Bind(covers, role.icon, preview, null, true, true);
                 }
+                else if (!animated && preview.TryGetComponent<RecoveredCoverBinding>(out var cb0)) cb0.Bind(covers, null, preview, null, true, true); // portada fuera mientras carga el rol (RoleDecorBasePart.Load solo muestra el LoadingIndicator)
             }
             bool owned = role != null && Services.OwnsRole(new RecoveredBfOperation(flag, role.rid));
             bool using_ = role != null && role.rid == equipped;

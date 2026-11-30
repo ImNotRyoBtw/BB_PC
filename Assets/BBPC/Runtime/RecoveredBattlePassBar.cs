@@ -50,7 +50,7 @@ namespace BBPC.UnityRuntime
             // observables repeatedly; absent those observables we do not simulate duplicate delivery.
             if (button != null) button.onClick.AddListener(HandleClick);
             nextRefresh = Time.unscaledTime;
-            this.frontend = frontend;
+            this.frontend = frontend;barRoot = root;
             // BattlePassManager es un singleton: la barra se alimenta de sus datos (precarga en el arranque, SetPoint tras el report).
             // Never hide/reparent the root, replace art/layout, or add Slider to a non-Slider object.
         }
@@ -67,6 +67,13 @@ namespace BBPC.UnityRuntime
         {
             var pass = frontend.Services.BattlePass;
             if (pass == null || slider == null) return;
+            // HomePageTopView (0x2AD2F68): el valor mostrado vive en BattlePassAnimBar.prevTotalPoint (estatico) y solo se anima al entrar al main room;
+            // el report actualiza el punto real (SetPoint) sin animar. Con el main room oculto se aplaza hasta que se muestre.
+            if (barRoot != null && barRoot.activeInHierarchy) ApplyManager(pass); else pending = pass;
+        }
+        private void ApplyManager(RecoveredBattlePassData pass)
+        {
+            pending = null;
             try { Apply(pass, RecoveredBattlePassHelpers.HaveCompleteTask(pass)); }
             catch (Exception e) { Debug.LogWarning("[BBPC.Pass] barra: " + e.Message); }
         }
@@ -93,7 +100,7 @@ namespace BBPC.UnityRuntime
             nextRefresh = Time.unscaledTime;
             if (slider != null) UpdateRemainingText();
         }
-        private bool hooked;
+        private bool hooked,wasVisible;private GameObject barRoot;private RecoveredBattlePassData pending;
         private void Update()
         {
             // Services se crea despues que la barra (RecoveredFrontend.InitializeSteps): enganchar en cuanto exista.
@@ -103,6 +110,9 @@ namespace BBPC.UnityRuntime
                 frontend.Services.BattlePassChanged += OnManagerChanged;
                 if (frontend.Services.BattlePass != null) OnManagerChanged(); else StartCoroutine(Preload());
             }
+            bool visible = barRoot != null && barRoot.activeInHierarchy;
+            if (visible && !wasVisible && pending != null) ApplyManager(pending);
+            wasVisible = visible;
             if (slider == null || Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + 1f;
             // Native timer updates presentation only. No polling HTTP request belongs here.

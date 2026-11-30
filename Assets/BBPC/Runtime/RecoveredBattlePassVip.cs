@@ -19,6 +19,12 @@ namespace BBPC.UnityRuntime
             r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
         }
 
+        // El pack trae su Canvas con sortingOrder original (bajo); el dialogo del pase esta en 950: subir los canvases con override por encima.
+        private static void Raise(GameObject root)
+        {
+            foreach (var c in root.GetComponentsInChildren<Canvas>(true)) { c.overrideSorting = true; c.sortingOrder += 960; }
+        }
+
         public static GameObject OpenTips(RecoveredFrontend frontend, Transform parent, string message, Action ok, Action cancelled)
         {
             var data = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredShopDialogs.ConfirmMd5 });
@@ -26,7 +32,7 @@ namespace BBPC.UnityRuntime
             var tree = RecoveredUiBuilder.Build(data, data.scenes[0], parent, frontend.PortraitCamera);
             var root = tree.Root; Stretch(root);
             var canvas = RecoveredShopDialogs.Find(tree, "Canvas"); if (canvas != null) Stretch(canvas.gameObject);
-            root.transform.SetAsLastSibling();
+            root.transform.SetAsLastSibling(); Raise(root);
             var tips = RecoveredShopDialogs.Find(tree, "TipsText")?.GetComponent<Text>();
             if (tips != null) tips.text = message;
             Action close = () => { if (root != null) { root.SetActive(false); UnityEngine.Object.Destroy(root); } };
@@ -43,7 +49,7 @@ namespace BBPC.UnityRuntime
             var tree = RecoveredUiBuilder.Build(data, data.scenes[0], parent, frontend.PortraitCamera);
             var root = tree.Root; Stretch(root);
             var canvas = RecoveredShopDialogs.Find(tree, "Canvas"); if (canvas != null) Stretch(canvas.gameObject);
-            root.transform.SetAsLastSibling();
+            root.transform.SetAsLastSibling(); Raise(root);
             var anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(SubscribeMd5));
             if (anim != null && anim.animators != null)
                 foreach (var a in anim.animators) { GameObject go; if (tree.Objects.TryGetValue(a.owner, out go)) RecoveredUiClipPlayer.Attach(go, anim, a, data); }

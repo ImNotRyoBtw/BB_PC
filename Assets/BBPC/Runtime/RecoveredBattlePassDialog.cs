@@ -60,7 +60,7 @@ namespace BBPC.UnityRuntime
         internal void ShowBattlePassVip()
         {
             if(!IsOpen)return;
-            RecoveredBattlePassVipDialog.Open(host,root.transform);
+            RecoveredBattlePassVipDialog.Open(host,host.transform);
         }
 
         private void OnBuyNextBattlePassLevel(RecoveredBattlePassData pass,int cost,int request)
@@ -68,7 +68,7 @@ namespace BBPC.UnityRuntime
             if(!Current(request)||!pendingClaims.Add("exchange"))return;
             cost=RecoveredBattlePassHelpers.NextLevelCost(pass); // como el original: DiamondForNextRank vivo al pulsar
             string message=RecoveredLocalization.Text("use_diamonds_levelup","Use _$$_ gems to unlock the next level reward of Battle Pass?").Replace("_$$_",cost.ToString());
-            if(RecoveredBattlePassVipDialog.OpenTips(host,root.transform,message,()=>StartCoroutine(ExchangeBattlePass(pass,cost,request)),()=>pendingClaims.Remove("exchange"))==null)
+            if(RecoveredBattlePassVipDialog.OpenTips(host,host.transform,message,()=>StartCoroutine(ExchangeBattlePass(pass,cost,request)),()=>pendingClaims.Remove("exchange"))==null)
                 pendingClaims.Remove("exchange");
         }
 
@@ -79,7 +79,7 @@ namespace BBPC.UnityRuntime
             {
                 Debug.Log("[BBPC.Pass] gemas insuficientes ("+wealth.diamond+"<"+cost+"): el original ofrece ir a la tienda");
                 pendingClaims.Remove("exchange");
-                if(Current(request))RecoveredBattlePassVipDialog.OpenTips(host,root.transform,RecoveredLocalization.Text("gem_not_enough","Not enough gems. Go to purchase?"),()=>Debug.Log("[BBPC.Pass] gemas insuficientes: ir a la tienda no portado desde el pase"),null);
+                if(Current(request))RecoveredBattlePassVipDialog.OpenTips(host,host.transform,RecoveredLocalization.Text("gem_not_enough","Not enough gems. Go to purchase?"),()=>Debug.Log("[BBPC.Pass] gemas insuficientes: ir a la tienda no portado desde el pase"),null);
                 yield break;
             }
             RecoveredBattlePassExchangeData result=null;
@@ -107,7 +107,7 @@ namespace BBPC.UnityRuntime
             if(content==null||viewport==null||rect==null)return;
             var parent=rect.parent as RectTransform;if(parent==null)return;
             // Boundary in content space is -level*cellHeight below the content top (cells anchored top-left, as in Apply).
-            Vector3 world=content.TransformPoint(new Vector3(0,-level*height,0));
+            Vector3 world=content.TransformPoint(new Vector3(0,-(RecoveredBattlePassCells.TopPadding+level*height),0));
             Vector3 local=parent.InverseTransformPoint(world);
             float top=local.y+rect.rect.height*.5f-parent.rect.yMax;
             rect.anchoredPosition=new Vector2(rect.anchoredPosition.x,top);

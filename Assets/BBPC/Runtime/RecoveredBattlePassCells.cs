@@ -10,6 +10,8 @@ namespace BBPC.UnityRuntime
     {
         private static RecoveredUiData cellsData;
         internal static float CellHeight=372f;
+        // EnhancedScroller de RewardScroll (typetree heavydialog3): spacing 0, padding top 87. GetCellViewSize (0x29D5260): 372 normal, 602 la ultima (Extra).
+        internal const float TopPadding=87f,ExtraHeight=602f;
         internal static RecoveredUiData CellsData()
         {
             if(cellsData!=null)return cellsData;
@@ -42,7 +44,7 @@ namespace BBPC.UnityRuntime
                 var tree=RecoveredUiBuilder.Build(data,scene,parent,camera);
                 RecoveredUiBuilder.UseAuthoredLayoutRoot(tree,scene.name,parent);
                 var cell=tree.Root.transform as RectTransform;
-                cell.anchoredPosition=new Vector2(0,-count*cell.sizeDelta.y);
+                cell.anchoredPosition=new Vector2(0,-TopPadding-count*cell.sizeDelta.y);
                 var label=cell.Find("Rank/Text").GetComponent<Text>();label.text=(level.level+1).ToString();
                 // Number sprites require their native digit binding; retain the authored Text fallback.
                 cell.Find("Rank/Numbers").gameObject.SetActive(false);
@@ -62,7 +64,7 @@ namespace BBPC.UnityRuntime
                 var extra=RecoveredUiBuilder.Build(data,extraScene,parent,camera);
                 RecoveredUiBuilder.UseAuthoredLayoutRoot(extra,extraScene.name,parent);
                 var rect=(RectTransform)extra.Root.transform;
-                rect.anchoredPosition=new Vector2(0,-count*height);
+                rect.sizeDelta=new Vector2(rect.sizeDelta.x,ExtraHeight);rect.anchoredPosition=new Vector2(0,-TopPadding-count*height);
                 var bonus=pass.bonus??Array.Empty<RecoveredTaskPeriodItem>();
                 int received=0;RecoveredTaskPeriodItem available=null;
                 foreach(var task in bonus)if(task!=null){if(task.status==2)received++;else if(task.status==1&&available==null)available=task;}
@@ -83,9 +85,9 @@ namespace BBPC.UnityRuntime
                 button.onClick.RemoveAllListeners();
                 var selected=available;
                 button.onClick.AddListener(()=>{if(button.interactable)claim(selected,0,button);});
-                parent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,count*height+rect.sizeDelta.y);
+                parent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,TopPadding+count*height+ExtraHeight);
             }
-            else parent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,count*height);
+            else parent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,TopPadding+count*height);
             // Resolve new content/viewport bounds before restoring the existing list's offset.
             LayoutRebuilder.ForceRebuildLayoutImmediate(parent);
             Canvas.ForceUpdateCanvases();
@@ -167,6 +169,7 @@ namespace BBPC.UnityRuntime
             var host=container.GetComponentInParent<RecoveredFrontend>();
             var cache=host.GetComponent<RecoveredCoverCache>()??host.gameObject.AddComponent<RecoveredCoverCache>();
             var raw=view.Find(path).GetComponent<RawImage>();
+            raw.gameObject.SetActive(true); // BFIcon/DecorIcon/Image vienen inactivos en el prefab: con el binding inactivo la descarga asincrona se descartaba (isActiveAndEnabled)
             var binding=raw.gameObject.GetComponent<RecoveredCoverBinding>()??raw.gameObject.AddComponent<RecoveredCoverBinding>();
             // fitParent: keep the icon inside its authored cover (skins/accessories came out at native size).
             binding.useAuthoredBox=variant!="NameBox"; // caja = rect authored de BFIcon/DecorIcon (270x260), centrada en su centro authored

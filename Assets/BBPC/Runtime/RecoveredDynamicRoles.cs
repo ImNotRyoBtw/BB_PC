@@ -272,7 +272,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredSpriteAnimator : MonoBehaviour
     {
         private RecoveredRoleSource source;private RecoveredRoleController controller;private Dictionary<string,Sprite> sprites;
-        private RecoveredRoleState state;private RecoveredRoleClip clip;private float transitionOffset;private readonly Dictionary<Transform,Vector3[]> defaults=new Dictionary<Transform,Vector3[]>();
+        private RecoveredRoleState state;private RecoveredRoleClip clip;private float transitionOffset;private readonly Dictionary<Transform,Vector3[]> defaults=new Dictionary<Transform,Vector3[]>();private readonly Dictionary<Transform,int> animatedMask=new Dictionary<Transform,int>();
         // A controller with no states or an out-of-range default (e.g. 4mvr/lnMO, 8Lkr/r1DD role prefabs) is inert in Unity: Animator.Play on an absent state is a silent no-op.
         public string DefaultState=>controller.states.Any(s=>s.name=="idle")?"idle":NativeDefaultState;
         public string NativeDefaultState=>controller.defaultState>=0&&controller.defaultState<controller.states.Length?controller.states[controller.defaultState].name:null;
@@ -288,7 +288,8 @@ namespace BBPC.UnityRuntime
             foreach(var c in data.clips)if(clipIds.Contains(c.id))foreach(var f in c.floats??new RecoveredRoleFloat[0])
             {
                 if(f.target!="Transform")continue;var t=string.IsNullOrEmpty(f.path)?transform:transform.Find(f.path);
-                if(t!=null&&!defaults.ContainsKey(t))defaults[t]=new[]{t.localPosition,t.localScale,t.localEulerAngles};
+                if(t==null)continue;if(!defaults.ContainsKey(t)){defaults[t]=new[]{t.localPosition,t.localScale,t.localEulerAngles};animatedMask[t]=0;}
+                animatedMask[t]|=f.property.StartsWith("m_LocalPosition",StringComparison.Ordinal)?1:f.property.StartsWith("m_LocalScale",StringComparison.Ordinal)?2:4;
             }
         }
         public bool Play(string name)
@@ -298,7 +299,7 @@ namespace BBPC.UnityRuntime
             if(next==null){missingStates++;return false;}
             state=next;transitionOffset=0;
             if(state.mirror||state.speed<=0)throw new NotSupportedException("Mirrored/reversed animation state requires adapter");clip=string.IsNullOrEmpty(state.clip)?null:source.clips.Single(c=>c.id==state.clip);
-            foreach(var pair in defaults){pair.Key.localPosition=pair.Value[0];pair.Key.localScale=pair.Value[1];pair.Key.localEulerAngles=pair.Value[2];}Sample(0);return true;
+            foreach(var pair in defaults){int m=animatedMask[pair.Key];if((m&1)!=0)pair.Key.localPosition=pair.Value[0];if((m&2)!=0)pair.Key.localScale=pair.Value[1];if((m&4)!=0)pair.Key.localEulerAngles=pair.Value[2];}Sample(0);return true;
         }
         private Transform Target(string path)=>string.IsNullOrEmpty(path)?transform:transform.Find(path)??throw new InvalidDataException("Original animation path missing: "+path);
         private void SpriteTrack(string path,RecoveredRoleKey[] keys,float time)

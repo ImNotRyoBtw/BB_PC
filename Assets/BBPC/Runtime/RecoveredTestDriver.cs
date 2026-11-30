@@ -129,6 +129,7 @@ namespace BBPC.UnityRuntime
             }
             watch.Restart(); bool again = false; yield return RecoveredDynamicRoles.PrepareRole(rid, url, md5, null, e => again = true, () => false, type);
             Log("role segunda llamada " + (again ? "FALLÓ" : "ok") + " en " + watch.Elapsed.TotalMilliseconds.ToString("0") + " ms");
+            { string hold = Environment.GetEnvironmentVariable("BBPC_ROLE_HOLD"); float hs; if (!string.IsNullOrEmpty(hold) && float.TryParse(hold, out hs)) yield return new WaitForSecondsRealtime(hs); } // test: mantener el rol vivo para los logs BBPC_ROLE_TRACE
             Destroy(root);
         }
 

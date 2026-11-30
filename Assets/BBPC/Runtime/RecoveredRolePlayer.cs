@@ -25,7 +25,14 @@ namespace BBPC.UnityRuntime
         {
             for(int i=0;i<animators.Length;i++){string state=animators[i].DefaultState;if(state!=null&&animators[i].Play(state)){starts[i]=Time.unscaledTime;animators[i].Sample(0);}}
         }
-        private void Update(){for(int i=0;i<animators.Length;i++)animators[i].Sample(Time.unscaledTime-starts[i]);}
+        private float traceT0=-1;private int traceStep;private static readonly bool trace=System.Environment.GetEnvironmentVariable("BBPC_ROLE_TRACE")=="1";
+        private void Update()
+        {
+            for(int i=0;i<animators.Length;i++)animators[i].Sample(Time.unscaledTime-starts[i]);
+            if(!trace)return;if(traceT0<0)traceT0=Time.unscaledTime;float e=Time.unscaledTime-traceT0;
+            if(traceStep<7&&e>=traceStep*1f){traceStep++;Bounds b=default;bool has=false;foreach(var r in GetComponentsInChildren<SpriteRenderer>(false)){if(r.sprite==null||!r.enabled)continue;if(!has){b=r.bounds;has=true;}else b.Encapsulate(r.bounds);}
+                Debug.Log("[BBPC.RoleTrace] "+name+" t="+e.ToString("0.0")+" pos="+transform.localPosition.ToString("0.000")+" scale="+transform.localScale.ToString("0.000")+" bounds="+(has?b.center.ToString("0.000")+" size="+b.size.ToString("0.000"):"none")+" anims="+animators.Length);}
+        }
         // World height of the visible sprites (0 when nothing is drawn yet).
         public float SpriteHeight()
         {

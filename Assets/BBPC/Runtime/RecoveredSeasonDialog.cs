@@ -125,6 +125,27 @@ namespace BBPC.UnityRuntime
             return level >= 1 && level <= 9 ? name + " - " + roman[level - 1] : name;
         }
 
+        // RankImageComponent.SetSprite(sprite, rank>=800): GodImage (sprite "9-x") con HandsImage "q-s" y BallImage "9-q" (UI base, sharedassets29), padded a 500x500 (m_Rect).
+        public static void ApplyGodSprites(Transform god)
+        {
+            if (god == null) return;
+            SetSpr(god, null, "GodImage_9x"); SetSpr(god, "HandsImage", "GodImage_qs"); SetSpr(god, "BallImage", "GodImage_9q");
+        }
+        private static void SetSpr(Transform root, string path, string res)
+        {
+            var t = path == null ? root : root.Find(path); if (t == null) return;
+            var im = t.GetComponent<Image>(); var sp = Resources.Load<Sprite>("Recovered606/Sprites/" + res);
+            if (im != null && sp != null) { im.sprite = sp; im.enabled = true; }
+        }
+
+        private System.Collections.IEnumerator LogBestFit(Text t)
+        {
+            yield return null; yield return null;
+            if (t == null) yield break;
+            var g = t.cachedTextGenerator;
+            Debug.Log("[BBPC.SeasonDlg] BestFit '" + t.text + "' used=" + g.fontSizeUsedForBestFit + " lines=" + g.lineCount + " fontLineH@40=" + (t.font != null ? t.font.lineHeight.ToString() : "-") + " fs=" + (t.font != null ? t.font.fontSize.ToString() : "-"));
+        }
+
         // RewardBar.Refresh (0x272F020).
         private void RefreshBar(Transform bar, RewardJ m)
         {
@@ -140,7 +161,7 @@ namespace BBPC.UnityRuntime
                 if (sprite != null)
                 {
                     var img = ric.GetComponent<Image>(); if (img != null) { img.sprite = sprite; img.enabled = rank < 800; }
-                    var god = ric.Find("GodImage"); if (god != null) god.gameObject.SetActive(rank >= 800);
+                    var god = ric.Find("GodImage"); if (god != null) { god.gameObject.SetActive(rank >= 800); if (rank >= 800) ApplyGodSprites(god); }
                     var nt = ric.Find("GodImage/NumText"); int num = m.rank_info != null && m.rank_info.rank_num > 0 ? m.rank_info.rank_num : 500;
                     if (nt != null) { nt.gameObject.SetActive(rank >= 800); if (nt.TryGetComponent<Text>(out var ntx)) ntx.text = num.ToString(); }
                 }
@@ -150,6 +171,7 @@ namespace BBPC.UnityRuntime
             if (rec != null) { foreach (Transform c in rec) c.gameObject.SetActive(false); string on = rank == 400 ? "1" : rank == 500 || rank == 550 ? "2" : rank == 600 || rank == 800 ? "3" : rank == 700 ? "4" : null; var t = on != null ? rec.Find(on) : null; if (t != null) t.gameObject.SetActive(true); }
             var nameT = bar.Find("RankNameBorder/RankNameText"); Text nameText = nameT != null ? nameT.GetComponent<Text>() : null;
             if (nameText != null) nameText.text = RankName(rank, level);
+            if (nameText != null) StartCoroutine(LogBestFit(nameText));
             if (nameText != null) Debug.Log("[BBPC.SeasonDlg] RankNameText '" + nameText.text + "' rect=" + ((RectTransform)nameText.transform).rect.size + " border=" + (border != null ? ((RectTransform)border).rect.size.ToString() : "-") + " font=" + (nameText.font != null ? nameText.font.name : "-") + " size=" + nameText.fontSize + " best=" + nameText.resizeTextForBestFit + "/" + nameText.resizeTextMinSize + "-" + nameText.resizeTextMaxSize + " hov=" + nameText.horizontalOverflow + " vov=" + nameText.verticalOverflow + " pref=" + nameText.preferredWidth);
             var cells = new List<Transform>(); var rwt = bar.Find("RewardTranaform"); if (rwt != null) foreach (Transform c in rwt) if (c.name == "RewardDisplayCell") cells.Add(c);
             int count = m.rewards != null ? m.rewards.Length : 0;

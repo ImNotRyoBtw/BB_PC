@@ -129,7 +129,7 @@ namespace BBPC.UnityRuntime
             var sprite = rank > 0 ? Resources.Load<Sprite>("Recovered606/Sprites/RankIcon_" + RecoveredVsHome.RankIconName(rank, level)) : null;
             go.SetActive(sprite != null); if (sprite == null) return;
             var img = go.GetComponent<Image>(); if (img != null) { img.sprite = sprite; img.enabled = rank < 800; }
-            var god = go.transform.Find("GodImage"); if (god != null) god.gameObject.SetActive(rank >= 800);
+            var god = go.transform.Find("GodImage"); if (god != null) { god.gameObject.SetActive(rank >= 800); if (rank >= 800) RecoveredSeasonDialog.ApplyGodSprites(god); }
             // RankEffectController: oculta los 4 efectos y activa uno (400 -> 1, 500/550 -> 2, 600/800 -> 3, 700 -> 4). Son ParticleSystem (sin runtime): solo se refleja el estado activo.
             var rec = tree.Find("RankEffectController");
             if (rec != null)

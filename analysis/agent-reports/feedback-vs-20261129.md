@@ -29,3 +29,7 @@ Encima de la barra hay un botón "1 | Claim Reward" con punto rojo (recompensas 
 15. Rect blanco en la tarjeta No BF (sigue tras 6511034).
 16. Nombres de rango en SeasonDialog partidos en 2 líneas ("Micrófono de Bronce - II"). El refit no sirvió; revisar el rect/fuente del NameText.
 17. Private Room no aparece en el VS (solo Clan centrado con punto rojo); el original muestra Clan y Private Room lado a lado.
+
+## Deuda técnica
+- Pack Edit Team 8cc8a349…: tiene 5 sprites inyectados a mano (bfd, xuanzhongdi, bukexuandi, biqoqian1-xz, biaoqian2-xz) que salen de refs de MonoBehaviour. UiPackWorker no exporta refs de sprites de MonoBehaviour, así que reconvertir el pack (p. ej. con un nuevo marcador pad.vN) los perdería. Pendiente: que el worker las exporte.
+- jiasuanniuhui.png está en Resources/Recovered606/Sprites, ignorado por git.

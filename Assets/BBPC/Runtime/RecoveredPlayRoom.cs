@@ -103,6 +103,7 @@ namespace BBPC.UnityRuntime
         public void Open(PreparedTutorial content)
         {
             if(content==null||View==null)throw new InvalidOperationException("PlayRoom not prepared");
+            RecoveredSoundManager.StopBGM(); // LoadingPresenter.StopBGM (0x2C73230)
             BeforeSessionUpdate=null;Content=content;Result=null;RoundId=Guid.NewGuid().ToString("D");UsedLocalRevive=false;
             StageDifficulty=content.Definition.variant=="elastic"?SongCatalog.Read<SongMetadata>(Resources.Load<TextAsset>("LocalStages606/stage").text).CurrentDifficulty:Math.Max(1,Math.Min(8,content.Definition.difficulty));ResultView.Root.SetActive(false);View.Root.SetActive(true);
             float duration=content.Definition.declaredDurationMs>0?content.Definition.declaredDurationMs:content.Chart.total_time>0?content.Chart.total_time:(long)(content.Audio.length*1000f);

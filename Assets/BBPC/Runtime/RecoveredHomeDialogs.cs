@@ -16,13 +16,10 @@ namespace BBPC.UnityRuntime
         private ScrollRect scroll;
         private Font font;
         private int generation;
-        private bool se, bgm;
         private long battlePassExpiration;
         private bool battlePassRewardsBound;
-        private AudioSource[] audioSources;
         private readonly System.Collections.Generic.HashSet<string> pendingClaims = new System.Collections.Generic.HashSet<string>();
         private readonly System.Collections.Generic.HashSet<string> confirmedClaims = new System.Collections.Generic.HashSet<string>();
-        private const string PreferencePrefix = "BBPC.Windows.Settings.";
         public bool IsOpen => root != null && root.activeSelf;
         public Action<string> CurrentOriginalTabChanged;
 
@@ -32,11 +29,9 @@ namespace BBPC.UnityRuntime
             foreach (var asset in host.Data.assets)
                 if (asset.type == "Font") { font = Resources.Load<Font>(asset.resource); if (font != null) break; }
             if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            se = Preference("SE"); bgm = Preference("BGM"); ApplyAudio();
+            RecoveredSoundManager.Instance.GetType(); // migra las claves antiguas del port a key_setting_*_off
         }
 
-        private static bool Preference(string key) => RecoveredPreferences.GetInt(PreferencePrefix + key, 1) != 0;
-        private void LateUpdate() { ApplyAudio(); }
         private void Update()
         {
             if(IsOpen&&Input.GetKeyDown(KeyCode.Escape)){if(leaderboardRulesRoot!=null)CloseLeaderboardRules();else if(rewardRoot!=null)CloseClaimReward();else Close();}
@@ -55,17 +50,6 @@ namespace BBPC.UnityRuntime
             string time=serverTimestamp.HasValue&&expiration>0?RecoveredTimeText.RemainingString(expiration-serverTimestamp.Value):"";
             remain.text=time.Length>0?RecoveredLocalization.Text("ends_in","Ends in")+"<color=#FCE840> "+time+"</color>":"";
         }
-        private void ApplyAudio()
-        {
-            // RecoveredPlayRoom.Initialize creates one playback source and one overlay effect source.
-            // Muting preserves the DSP clock, scheduled playback and scoring timing.
-            var room = host?.PlayRoom;
-            if (room == null || room.Audio == null) return;
-            if (audioSources == null) audioSources = room.GetComponents<AudioSource>();
-            foreach (var source in audioSources)
-                if (source != null) source.mute = source == room.Audio.Source ? !bgm : !se;
-        }
-
         public void Close()
         {
             CloseLeaderboardRules();
@@ -154,40 +138,40 @@ namespace BBPC.UnityRuntime
             }
             scroll.StopMovement(); content.anchoredPosition = Vector2.zero;
         }
-        private void Setting(string key, string label, string support, Action<bool> apply)
-        {
-            bool enabled = Preference(key);
-            Button button = null;
-            button = ActionRow(label + ": " + (enabled ? "Sí" : "No"), () =>
-            {
-                enabled = !enabled; RecoveredPreferences.SetInt(PreferencePrefix + key, enabled ? 1 : 0); RecoveredPreferences.Save();
-                apply?.Invoke(enabled); button.GetComponentInChildren<Text>().text = label + ": " + (enabled ? "Sí" : "No");
-            });
-            Paragraph(support);
-        }
         private static Transform RequirePath(Transform parent, string path)
         {
             var target = parent.Find(path);
             if (target == null) throw new InvalidOperationException("Missing original Settings path: " + path);
             return target;
         }
-        private void BindAudioSetting(Transform dialog, string key, Action<bool> apply)
+        // SetPanelDialog.OnOffChangedHandler (0x2903018): PlayerPrefsSaveManager.SetInt(SettingKeyStr(item), isOff) + Save; 1 = OFF.
+        private void BindSetting(Transform dialog, string row, string offKey, Action<bool> apply)
         {
-            var row = RequirePath(dialog, "BgImage/MiniBg/List/" + key);
-            var target = RequirePath(row, "Parent/CheckBG");
+            var target = RequirePath(dialog, "BgImage/MiniBg/List/" + row + "/Parent/CheckBG");
             var button = target.GetComponent<Button>();
-            if (button == null) throw new InvalidOperationException("Missing original Settings button: " + key);
+            if (button == null) throw new InvalidOperationException("Missing original Settings button: " + row);
             var checkmark = RequirePath(target, "Checkmark").GetComponent<Image>();
-            if (checkmark == null) throw new InvalidOperationException("Missing original Settings checkmark: " + key);
+            if (checkmark == null) throw new InvalidOperationException("Missing original Settings checkmark: " + row);
             // 6.0.6 OnOff.Start/Click updates Image.enabled synchronously (RVA 0x29023AC/0x29023D0).
-            checkmark.enabled = Preference(key);
+            checkmark.enabled = RecoveredSoundManager.IsOn(offKey);
             button.interactable = true;
             button.onClick.AddListener(() =>
             {
-                bool value = !Preference(key);
-                RecoveredPreferences.SetInt(PreferencePrefix + key, value ? 1 : 0);
-                RecoveredPreferences.Save(); checkmark.enabled = value; apply(value);
+                bool on = !RecoveredSoundManager.IsOn(offKey);
+                RecoveredSoundManager.SetOn(offKey, on); checkmark.enabled = on;
+                Debug.Log("[BBPC.Sound] setting " + row + " " + offKey + "=" + (on ? 0 : 1));
+                apply?.Invoke(on);
             });
+        }
+        // Botones del SettingsDialog sin servicio equivalente en el port: sin accion, solo log.
+        private void BindUnavailable(Transform dialog, string name)
+        {
+            Transform t = null;
+            foreach (var c in dialog.GetComponentsInChildren<Transform>(true)) if (c.name == name) { t = c; break; }
+            var b = t != null ? (t.GetComponent<Button>() ?? t.GetComponentInChildren<Button>(true)) : null;
+            if (b == null) return;
+            b.interactable = true;
+            b.onClick.AddListener(() => { if (name == "Feedback" || name == "PrivacyPolicy" || name == "TermOfUse") RecoveredSoundManager.Play(7); /* OnFeedBack/OnPolicy/OnTermsClicked: Play(Next) */ Debug.Log("[BBPC.Settings] " + name + ": sin accion en el port"); });
         }
         private void OpenOriginal(string name, string closePath, string resourcePath = "RecoveredHome606/dialogs")
         {
@@ -213,7 +197,8 @@ namespace BBPC.UnityRuntime
                 canvas.overrideSorting = true; canvas.sortingOrder = 950;
                 var close = RequirePath(root.transform, closePath).GetComponent<Button>();
                 if (close == null) throw new InvalidOperationException("Missing original close button: " + closePath);
-                close.interactable = true; close.onClick.AddListener(Close);
+                close.interactable = true; close.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Close(); }); // DismissWithCancelSE (0x2CE9980)
+                RecoveredSoundManager.PlayOneShot("SE_Tap"); // ShowWithOKSE (0x2CE9864)
                 root.SetActive(true); Canvas.ForceUpdateCanvases();
             }
             catch
@@ -270,11 +255,12 @@ namespace BBPC.UnityRuntime
         public void ShowSettings()
         {
             OpenOriginal("SettingsDialog", "BgImage/MiniBg/CloseButton");
-            BindAudioSetting(root.transform, "SE", value => { se = value; ApplyAudio(); });
-            BindAudioSetting(root.transform, "BGM", value => { bgm = value; ApplyAudio(); });
-            // Unsupported Windows services retain original visuals and disabled controls.
-            foreach (var key in new[] { "Vibrate", "Notification" })
-                RequirePath(root.transform, "BgImage/MiniBg/List/" + key + "/Parent/CheckBG/Checkmark").GetComponent<Image>().enabled = false;
+            // Effect -> sound_off, Voice (BGM) -> bgm_off (SoundManager.PlayBGM/StopBGM), Shake -> vibrate_off, Notification: solo preferencia en PC.
+            BindSetting(root.transform, "SE", RecoveredSoundManager.SoundOffKey, null);
+            BindSetting(root.transform, "BGM", RecoveredSoundManager.BgmOffKey, on => RecoveredSoundManager.ApplyBgmSetting());
+            BindSetting(root.transform, "Vibrate", RecoveredSoundManager.VibrateOffKey, null);
+            BindSetting(root.transform, "Notification", RecoveredSoundManager.NotificationOffKey, null);
+            foreach (var name in new[] { "Feedback", "ClearCache", "PrivacyPolicy", "TermOfUse", "Version", "SignIn", "SignOut", "Delete" }) BindUnavailable(root.transform, name);
         }
         public void ShowConnectionSettings()
         {
@@ -291,11 +277,6 @@ namespace BBPC.UnityRuntime
                 if (online) host.StartOwnOnlineTest();
             }, !RecoveredStorage.Isolated);
             Paragraph("Activar conecta con los servicios del juego y carga el catálogo. Las canciones se descargan y convierten al seleccionarlas. Desactivar requiere reiniciar para terminar la sesión actual. Si la conexión falla, reinicia antes de reintentar.");
-            Setting("SE", "Efectos de sonido", "Aplica a la fuente de efectos de PlayRoom.", value => { se = value; ApplyAudio(); });
-            Setting("BGM", "Música", "Silencia la canción sin detener el reloj de audio ni cambiar la sincronización.", value => { bgm = value; ApplyAudio(); });
-            Setting("Vibrate", "Vibración", "Preferencia local guardada. No hay backend de vibración para Windows.", null);
-            Setting("Notification", "Notificaciones", "Preferencia local guardada. No hay servicio de notificaciones para Windows.", null);
-            Paragraph("Ajustes guardados en este equipo. Login y feedback originales pendientes de reconstrucción.");
         }
         public void ShowExtraHp()
         {

@@ -506,7 +506,7 @@ namespace BBPC.UnityRuntime
         }
         public void ShowMainRoom()
         {
-            Initialize(); ClosePlayback(); Splash.Root.SetActive(false); if (Loading != null) Loading.Root.SetActive(false); MainRoom.Root.SetActive(true); mainShown = true; Phase = FrontendPhase.MainRoom; IsInspection = false;
+            Initialize(); ClosePlayback(); Splash.Root.SetActive(false); if (Loading != null) Loading.Root.SetActive(false); MainRoom.Root.SetActive(true); mainShown = true; Phase = FrontendPhase.MainRoom; IsInspection = false; RecoveredSoundManager.PlayBGM();
             Report("MainRoom recuperado. Datos de cuenta, modos y animaciones aún pendientes. Catálogo: dependencia remota.");
         }
         public void ShowSplash() { Initialize(); ClosePlayback(); Phase = FrontendPhase.Splash; IsInspection = false; if (Loading != null) Loading.Root.SetActive(false); MainRoom.Root.SetActive(false); Splash.Root.SetActive(true); mainShown = false; }
@@ -630,6 +630,7 @@ namespace BBPC.UnityRuntime
         public System.Collections.IEnumerator PrepareRemoteStageFlow(SongItem details,bool allowNetwork=true,RecoveredPreparationTrace trace=null)
         {
             if(preparingTutorial)throw new InvalidOperationException("Content preparation already running");
+            RecoveredSoundManager.Play(1); // SoundType.Play -> SE_Confirm (inicio de cancion)
             trace=trace??new RecoveredPreparationTrace(details.stage.sid,details.stage.aid);CurrentPreparation=trace;
             SelectedStageInfo=details;var selectedKey=Selection.Song?.Key;trace.Mark("StageInfoAccessConfirmed");
             ShowLoading();Phase=FrontendPhase.SongPreparation;preparingTutorial=true;TutorialPreparationError=null;SetLoadingProgress(0);

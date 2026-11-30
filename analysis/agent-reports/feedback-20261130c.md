@@ -102,3 +102,6 @@ No probado en el Player: el lock de build lo tuvo vsvip/shop4 ~45 min. El BB_PC.
 ## Nuevas fotos (usuario, 30-nov tarde)
 - uploads\Skin_Name_change_and_Season\: apartado de skins, su "?", diálogos de cambiar nombre y /season de una cuenta Beat God, que muestra más botones según el rango; el original lee rank 100-800 de /season. Ojo: el usuario tiene fondos retocados.
 - uploads\Free Song\: diálogo con contador y el botón gris "Vuelve pronto". Al tocarlo se oscurece (¿transición ColorTint del Button?).
+
+## iconfit (obrero)
+fillAuthored quitado; fitBox=(wi,hi) del caller original en pase, VS Pass key, tienda BFStoreCell, Skins/Team, Season, GetReward. Captura openpass: Fallen Guy Blue llena la celda (roza bordes). Sin capturar: VS Pass, tienda, Skins (el clic a tienda fallo). Tabla en role-icon-layout.md sec. 5.

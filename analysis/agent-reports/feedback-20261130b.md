@@ -36,3 +36,12 @@
 - Hecho (7): SubscribeDialog original (heavydialog4, pack f06789…). Faltan: ocultar Restore, texto legal vacío, precio.
 - MAL (6): abre ConfirmPurchaseDialog (banda azul NO/YES); el original es "Consejos" (morado, CANCELAR/ACEPTAR), aún sin localizar.
 - Pendiente (3): la revive con rarity 4 sale con R (el original es blanco sin R); el accesorio Dead BF no aparece. (5): fuente del Explain de Extra.
+
+## Estado tienda tras shop2 ("WIP tienda 2")
+- 13: confirmación de compra solo en banners y BF Store (Ghidra); quitada en lotería, Legacy y Themed. Sin verificar.
+- 14: Legacy y Themed ahora llaman a ShowDrawResult (animación + rejilla). Sin verificar (tirar = POST).
+- 15: NRE arreglada (guard en RecoveredCoverBinding). El clic llega a "Comprobar todo", pero BFStoreDialog no se ve.
+- 16: "Ends in" blanco + tiempo en #FFCC00 (BFStoreDiscountBar). Los rects de colores de la lotería no están tocados.
+- 17: HECHO: sprites de gemas por cantidad (gem_1500…gem_60000).
+- 18: CLASH en el contador del NormalSlider (sin captura). 19: ExplainDialog con el texto fijo del prefab (sin captura).
+- Iconos del BF Store: cuadros naranja/azul sin imagen.

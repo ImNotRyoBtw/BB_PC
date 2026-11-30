@@ -181,9 +181,11 @@ namespace BBPC.UnityRuntime
             var nameT = cell.Find("BfNameText"); if (nameT != null) { nameT.gameObject.SetActive(!empty); if (!empty && nameT.TryGetComponent<Text>(out var nt)) nt.text = isDefault ? RecoveredLocalization.Text("bf_initial_role", nt.text) : (role.title ?? role.rid); }
             var def = cell.Find("DefaultText"); if (def != null) def.gameObject.SetActive(empty);
             var cover = cell.Find("BFCover"); var icon = cell.Find("BFCover/BFIcon"); var ri = cell.Find("BFCover/RarityIcon");
+            if (cover != null) cover.gameObject.SetActive(!empty); /* No BF: el original no pinta BFCover (rect blanco) */
             if (empty) { if (cover != null && cover.TryGetComponent<Image>(out var coverBg)) coverBg.enabled = false; /* No BF: sin rect blanco de rareza */ if (icon != null) icon.gameObject.SetActive(false); if (ri != null) ri.gameObject.SetActive(false); }
             else
             {
+                if (cover != null && cover.TryGetComponent<Image>(out var coverOn)) coverOn.enabled = true;
                 RecoveredRarity.Apply(rarityData, cover != null ? cover.GetComponent<Image>() : null, ri != null ? ri.GetComponent<Image>() : null, role);
                 if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && role.icon != null)
                 { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, role.icon, raw); }
@@ -256,9 +258,8 @@ namespace BBPC.UnityRuntime
                 foreach (var cg in help.GetComponentsInChildren<CanvasGroup>(true)) Debug.Log("[BBPC.TeamEdit] ayuda CG " + cg.name + " a=" + cg.alpha + " act=" + cg.gameObject.activeInHierarchy);
                 Debug.Log("[BBPC.TeamEdit] ayuda dlg=" + dlg.name + " act=" + dlg.activeInHierarchy + " rect=" + rt.rect + " scale=" + rt.lossyScale + " canvasMode=" + cv.renderMode + " cam=" + (cv.worldCamera != null) + " rootAct=" + help.activeInHierarchy);
                 var title = t.Find("TitleText"); if (title != null && title.TryGetComponent<Text>(out var tt)) tt.text = RecoveredLocalization.Text("battle_team_explain", tt.text);
-                var desc = t.Find("DescriptionText"); if (desc != null && desc.TryGetComponent<Text>(out var dt)) dt.text = RecoveredLocalization.Text("battle_team_explain_a", "").TrimEnd() + "
-" + RecoveredLocalization.Text("battle_team_explain_b", "").TrimStart(); /* el original (4 lineas) rompe tras "Online Battle"; el i18n extraido no trae el salto */
-                Debug.Log("[BBPC.TeamEdit] ayuda desc rect=" + ((RectTransform)desc.transform).rect.size + " font=" + (dt.font != null ? dt.font.name : "-") + " size=" + dt.fontSize + " best=" + dt.resizeTextForBestFit + " hov=" + dt.horizontalOverflow);
+                var desc = t.Find("DescriptionText"); if (desc != null && desc.TryGetComponent<Text>(out var dt)) dt.text = RecoveredLocalization.Text("battle_team_explain_a", "").TrimEnd() + "\n" + RecoveredLocalization.Text("battle_team_explain_b", "").TrimStart(); /* el original (4 lineas) rompe tras "Online Battle"; el i18n extraido no trae el salto */
+                if (desc != null && desc.TryGetComponent<Text>(out var dt2)) Debug.Log("[BBPC.TeamEdit] ayuda desc rect=" + ((RectTransform)desc.transform).rect.size + " font=" + (dt2.font != null ? dt2.font.name : "-") + " size=" + dt2.fontSize + " best=" + dt2.resizeTextForBestFit + " hov=" + dt2.horizontalOverflow);
                 foreach (var pair in t.Objects) if (pair.Value.name == "BFIcon" && pair.Value.TryGetComponent<RawImage>(out var raw) && defaultRole != null && defaultRole.icon != null)
                 { var binding = raw.GetComponent<RecoveredCoverBinding>() ?? raw.gameObject.AddComponent<RecoveredCoverBinding>(); binding.Bind(covers, defaultRole.icon, raw, null, false, true); }
                 var close = t.Find("CloseButton");

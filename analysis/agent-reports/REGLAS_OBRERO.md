@@ -1,0 +1,34 @@
+# Reglas comunes de los obreros (léelas enteras)
+
+## Zona y git
+- Repo: C:\Users\elpri\Downloads\BB_PC\unity\BB_PC. Responde en español y breve. Nunca digas PASS.
+- Zona MCP prohibida: StagePackWorker.cs, RecoveredBgVideo.cs, RecoveredRoleAssets.cs, RecoveredDynamicRoles.cs, RecoveredRolePlayer.cs, RecoveredStageContent.cs, Packages/manifest.json.
+- Toca solo tus archivos. Haz `git add <tus archivos>`, NUNCA `git add -A`.
+- Pie de commit: "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>".
+
+## Build y pruebas
+- Lock de build OBLIGATORIO: `%TEMP%\bbpc_build.lock`.
+  - Si existe, NO compiles ni lances el juego: haz una espera larga y vuelve a mirar.
+  - Si no existe: `echo <nombre> > "$TEMP/bbpc_build.lock"`, luego compila, prueba y copia, y bórralo al final.
+  - Nunca dos BB_PC.exe a la vez.
+- Usa pocos shells y nada de bucles de polling. Una prueba = un comando foreground con timeout ≥ 900000 ms. Comprueba `df -h /c` antes.
+- Comando de prueba (capturas VERTICALES, proporción real):
+  `BBPC_SHOT_ASPECT=1 python C:\Users\elpri\Downloads\BB_PC\tools\handoff\bbpc_cli.py test "wait 60; wait 60; wait 60; wait 60; wait 60; wait 60; click X Y; wait 10; shot; ..." --rebuild --max 900`
+  - Las capturas salen ~444x960. Los clics van en coordenadas de 1280x720: x_click = x_captura/444*1280 e y_click = y_captura/960*720.
+  - Ejemplos: VS ≈ (390,697), tienda ≈ (900,697).
+  - Pasos del driver (RecoveredTestDriver.cs): wait, shot, click, drag, scroll, openpass, passscroll, role…
+- POST reales (reclamar, comprar, tirar, equipar): NUNCA en pruebas. Pon el log `[BBPC.X] POST ... body=` antes de cada uno.
+
+## Fidelidad (el usuario rechaza lo inventado)
+- Nada de placeholders creados por código. Si no puedes portar algo con sus assets originales, deja el botón sin acción (como mucho un log) y documéntalo.
+- Fuentes de verdad:
+  - Ghidra (solo grep/offset): C:\Users\elpri\Downloads\TODO_ordenado\TODO\1_GHIDRA_legible_Assembly-CSharp
+  - Bundles originales: C:\Users\elpri\Downloads\BB_PC\analysis\aa_android\ (lightdialogN, heavydialogN, vspass*, summondialog…) y UI base data.unity3d/sharedassets* (typetree en C:\Users\elpri\Downloads\BB_PC\analysis\typetree_api).
+  - UiPackWorker (W\tools\uipack; compílalo desde ahí; dependencias con BBPC_UI_DEPS) convierte prefabs a pack.
+  - Textos: tabla de localización spanish(es) del port.
+- ANTES de terminar, compara cada captura tuya con la foto original equivalente (mismas proporciones) y lista en el informe las diferencias que sigan.
+
+## Cierre
+- Entrega el informe (SubagentHandback) antes del turno 100, con un commit WIP previo.
+- Copia la build: `cp -rf "$TEMP/bbpc_mcp/build/." C:/Users/elpri/Downloads/BB_PC/Builds/claude-latest/`
+- Informe de ≤25 líneas, punto por punto: qué cambió, qué se vio en la captura y qué difiere aún.

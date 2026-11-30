@@ -108,6 +108,16 @@ namespace BBPC.UnityRuntime
 
         private sealed class TeamEntry { public RecoveredServerRole Role; public int State, Index; public long Ts, Unlock; }
 
+        // Original: RoleDecorContainer escala 120 en BFClickButton; pies del actor ~15 px sobre "En uso" (captura 04-05-35): centro ~105 px canvas bajo el de NoBF.
+        private static readonly Vector2 PreviewOffset = new Vector2(-5, -105);
+        private readonly Dictionary<string, Sprite> packSprites = new Dictionary<string, Sprite>();
+        private Sprite PackSprite(string name)
+        {
+            if (packSprites.TryGetValue(name, out var sp)) return sp;
+            foreach (var a in pack.assets) if (a.type == "Sprite" && a.name == name) { sp = RecoveredUiBuilder.Asset<Sprite>(pack, a.id); break; }
+            packSprites[name] = sp; return sp;
+        }
+
         private string SlotRole(int slot) => slots[slot] ?? (slot == 0 && defaultRole != null ? defaultRole.rid : null);
 
         private RecoveredServerRole Entry(int i) => i == 0 && active != 0 ? null : list[i];
@@ -144,7 +154,8 @@ namespace BBPC.UnityRuntime
         {
             foreach (var r in rows) if (r != null) { r.SetActive(false); Destroy(r); }
             rows.Clear();
-            for (int i = 0; i < 3; i++) if (tabs[i] != null && tabs[i].targetGraphic != null) tabs[i].targetGraphic.color = i == active ? Color.white : new Color(.65f, .65f, .65f, 1f);
+            // BattleBFTeamEditDialog.TeamMemberButtonClicked: pestana activa = lightSprite (amarillo), resto darkSprite (cyan); No1/No3 usan A, No2 usa B.
+            for (int i = 0; i < 3; i++) if (tabs[i] != null && tabs[i].targetGraphic is Image ti) { var ts = PackSprite(i == 1 ? (i == active ? "biaoqian2-xz" : "biaoqian2-wxz") : (i == active ? "biqoqian1-xz" : "biaoqian1-wxz")); if (ts != null) ti.sprite = ts; ti.color = Color.white; }
             var cellScene = Array.Find(pack.scenes, s => s.name == "TeamTripleCell");
             if (listContainer != null && cellScene != null)
                 for (int start = 0; start < list.Count; start += 3)
@@ -196,7 +207,7 @@ namespace BBPC.UnityRuntime
             // TeamIconButton.RefreshIconButton: SelectImage = rol en el slot activo (indice en previewRoleKeys == miembro activo); el marco de preseleccion (sprites[1]) = rol previsualizado.
             var select = cell.Find("SelectImage"); if (select != null) select.gameObject.SetActive(pos == active);
             bool previewed = empty ? previewRid == null : previewRid == rid;
-            if (cell.TryGetComponent<Image>(out var frame)) { var fs = RecoveredRarity.Find(rarityData, previewed ? "xuanzhongdi" : "fuhuod"); if (fs != null) frame.sprite = fs; }
+            if (cell.TryGetComponent<Image>(out var frame)) { var fs = PackSprite(previewed ? "xuanzhongdi" : "bfd"); if (fs != null) frame.sprite = fs; /* TeamIconButton.sprites = [bfd, xuanzhongdi, bukexuandi] del propio bundle (sin hueco blanco) */ }
             if (cell.TryGetComponent<Button>(out var button))
             {
                 button.interactable = true; button.transition = Selectable.Transition.None; button.onClick.RemoveAllListeners();
@@ -214,7 +225,7 @@ namespace BBPC.UnityRuntime
                 {
                     var canvas = previewHost.GetComponentInParent<Canvas>(); var root = (canvas != null ? canvas.rootCanvas.transform : null) as RectTransform;
                     var size = root != null ? root.rect.size : new Vector2(1080, 1920);
-                    animated = skinPreview.Show("bf-default", RecoveredSkinPreview.DefaultBfBundle, "BF_Default", new Vector2(size.x * .20f, size.y * .12f), new Vector2(0, 5));
+                    animated = skinPreview.Show("bf-default", RecoveredSkinPreview.DefaultBfBundle, "BF_Default", new Vector2(size.x * .20f, size.y * .12f), PreviewOffset);
                 }
                 if (!animated && role != null && (Environment.GetEnvironmentVariable("BBPC_FORCE_DYNAMIC_ROLE") != null || (role.rid != "__DEFAULT_BF__" && !(defaultRole != null && role.rid == defaultRole.rid))))
                 {
@@ -222,7 +233,7 @@ namespace BBPC.UnityRuntime
                     var size = root != null ? root.rect.size : new Vector2(1080, 1920);
                     var sp = frontend.Splash != null ? frontend.Splash.Find("LoadingIndicator") : null; var cover = coverPreview; string myRid = role.rid;
                     // Misma caja y posicion que el Default; portada estatica hasta que el rol (bundle bajo demanda) este listo.
-                    skinPreview.LoadRole("bf-" + role.rid, role.rid, role.animation, false, new Vector2(size.x * .20f, size.y * .12f), new Vector2(0, 5), sp != null ? sp.transform : null,
+                    skinPreview.LoadRole("bf-" + role.rid, role.rid, role.animation, false, new Vector2(size.x * .20f, size.y * .12f), PreviewOffset, sp != null ? sp.transform : null,
                         ok => { if (cover == null || previewRid != myRid) return; if (ok) cover.enabled = false; else { var bd = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); bd.Bind(covers, role.icon, cover, null, true, true); } });
                 }
                 else if (!animated) skinPreview.Hide();

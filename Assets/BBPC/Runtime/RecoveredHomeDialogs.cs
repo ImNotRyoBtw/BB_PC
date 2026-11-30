@@ -29,6 +29,7 @@ namespace BBPC.UnityRuntime
             foreach (var asset in host.Data.assets)
                 if (asset.type == "Font") { font = Resources.Load<Font>(asset.resource); if (font != null) break; }
             if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            StartCoroutine(AutoFreeSong());
             RecoveredSoundManager.Instance.GetType(); // migra las claves antiguas del port a key_setting_*_off
         }
 
@@ -528,6 +529,32 @@ namespace BBPC.UnityRuntime
                 default: return "Desconocido (" + status + ")";
             }
         }
+        // FreeSongHelper.CanShowFreeDialog (0x2D9D320) + FreeSongRegistry.ShouldShow (0x2913130). SHMS() (anti-tamper static flag) = false; BeginnerGuider.Showed = true (el port no tiene tutorial).
+        private const string FreeShownKey="FREE_SONGS_LAST_SHOWN_TIMESTAMP";
+        private bool freeShownThisSession;
+        private bool CanShowFreeDialog()
+        {
+            var services=host.Services;if(services==null||!services.FreeModelReady)return false;
+            object flag;
+            if(services.Configuration!=null&&services.Configuration.Values.TryGetValue("launch_daily_song_window",out flag)){bool parsed;if(bool.TryParse(Convert.ToString(flag,System.Globalization.CultureInfo.InvariantCulture),out parsed)&&!parsed)return false;}
+            if(services.FreeUnlockStatus||services.FreeUnlockType!=2)return false; // Restriction.UnlockStatus true -> false; UnlockType debe ser 2
+            object policy;bool progressive=services.Configuration!=null&&services.Configuration.Values.TryGetValue("free_song_policy",out policy)&&Convert.ToString(policy,System.Globalization.CultureInfo.InvariantCulture)=="1"; // ABManager.GetFreeSongPolicy()==1
+            if(progressive&&services.FreeHasProgress&&services.FreeProgressCurrent==0)return false;
+            long now;if(!services.CurrentServerTimestamp.HasValue)return false;now=services.CurrentServerTimestamp.Value;
+            long next;if(!long.TryParse(RecoveredPreferences.GetString(FreeShownKey,"-1"),out next))next=-1;
+            return next<now; // NextNeedShowTimestamp < CurrentServerTimestamp
+        }
+        private IEnumerator AutoFreeSong()
+        {
+            while(host.Services==null||!host.Services.Finished)yield return null;
+            if(host.GetComponent<RecoveredTestDriver>()!=null)yield break; // las pruebas automatizadas no deben recibir el popup
+            SongMetadata first=null;yield return host.Services.FetchFreeStage(v=>first=v); // FreeSongHelper.StartAsync -> LoadFreeModel
+            while(first!=null&&!freeShownThisSession)
+            {
+                if(host.Phase==FrontendPhase.MainRoom&&!IsOpen&&CanShowFreeDialog()){ShowFreeStage();yield break;}
+                yield return new WaitForSeconds(3f);
+            }
+        }
         public void ShowFreeStage()
         {
             OpenOriginal("ProgressiveFreeSongDialog","Canvas/RecommendPanel/ShowPanel/Close","RecoveredNavigationDialogs606/dialogs");
@@ -548,6 +575,8 @@ namespace BBPC.UnityRuntime
             yield return host.Services.FetchFreeStage(value => song = value);
             if (!Current(request)) yield break;
             if(song==null)yield break;
+            // RefreshUI: model.expiration>0 -> NextNeedShowTimestamp.Value = expiration; FreeSongHelper.hasShownThisSession.
+            freeShownThisSession=true;if(host.Services.FreeExpiration>0){RecoveredPreferences.SetString(FreeShownKey,host.Services.FreeExpiration.ToString(System.Globalization.CultureInfo.InvariantCulture));RecoveredPreferences.Save();}
             BindFreeStage(song);
         }
         internal void BindFreeStage(SongMetadata song)
@@ -592,7 +621,9 @@ namespace BBPC.UnityRuntime
             label.rectTransform.anchorMin=Vector2.zero;label.rectTransform.anchorMax=Vector2.one;
             label.rectTransform.anchoredPosition=Vector2.zero;label.rectTransform.sizeDelta=Vector2.zero;
             label.alignment=TextAnchor.MiddleCenter;
-            play.interactable=true;play.onClick.RemoveAllListeners();play.onClick.AddListener(()=>SelectFreeStage(song));
+            play.interactable=true;play.onClick.RemoveAllListeners();
+            // RecommendDialog.DealADRewarded (0x2D9FDCC): el original exige un anuncio recompensado para desbloquear. Sin anuncios en Windows: sin accion.
+            play.onClick.AddListener(()=>{if(host.Services.FreeUnlockStatus)SelectFreeStage(song);else Debug.Log("[BBPC.FreeSong] Obtener&Jugar requiere anuncio recompensado (DealADRewarded 0x2D9FDCC); sin accion en Windows. sid="+song.sid);});
         }
         private void SelectFreeStage(SongMetadata song)
         {

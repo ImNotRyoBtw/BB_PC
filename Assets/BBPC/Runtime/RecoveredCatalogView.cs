@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -215,6 +216,40 @@ namespace BBPC.UnityRuntime
             }
             var dialog=GetComponent<RecoveredChoiceLevelDialog>();if(dialog!=null&&dialog.IsOpen)dialog.ShowBlocker("Favorito local de Windows; sin sincronizacion remota.");else frontend.ShowUnavailable("Favorito local de Windows; sin sincronizacion remota.");
         }
+        private Coroutine searchAnim;
+        private static float InQuad(float t){return t*t;}
+        private static float InOutQuad(float t){return t<.5f?2f*t*t:1f-2f*(1f-t)*(1f-t);}
+        private static IEnumerator Tween(float seconds,Func<float,float> ease,Action<float> apply)
+        {
+            for(float t=0;t<seconds;t+=Time.unscaledDeltaTime){apply(ease(t/seconds));yield return null;}
+            apply(1f);
+        }
+        private static void SetScale(Transform t,float v){t.localScale=new Vector3(v,v,v);}
+        private IEnumerator SearchOpen(Transform lens,GameObject close,GameObject inputGo,RectTransform inputRt,GameObject filters,InputField input)
+        {
+            lens.gameObject.SetActive(true);SetScale(lens,1f);close.SetActive(false);
+            inputGo.SetActive(true);inputRt.anchoredPosition=new Vector2(500f,-4f);inputRt.sizeDelta=new Vector2(-500f,76f);
+            StartCoroutine(SearchInputSlide(inputRt,500f,0f,-500f,-60f,76f,()=>{filters.SetActive(false);input.ActivateInputField();}));
+            yield return Tween(.113f,InQuad,k=>SetScale(lens,Mathf.Lerp(1f,.1f,k)));
+            lens.gameObject.SetActive(false);close.transform.localScale=new Vector3(.1f,.1f,.1f);close.SetActive(true);
+            yield return Tween(.113f,InQuad,k=>SetScale(close.transform,Mathf.Lerp(.1f,1f,k)));
+            searchAnim=null;
+        }
+        private IEnumerator SearchClose(GameObject lens,Transform close,GameObject inputGo,RectTransform inputRt,GameObject filters)
+        {
+            SetScale(close,1f);lens.SetActive(false);filters.SetActive(true);
+            inputGo.SetActive(true);inputRt.anchoredPosition=new Vector2(0f,-5f);inputRt.sizeDelta=new Vector2(-60f,80f);
+            StartCoroutine(SearchInputSlide(inputRt,0f,500f,-60f,-500f,80f,()=>inputGo.SetActive(false)));
+            yield return Tween(.113f,InQuad,k=>SetScale(close,Mathf.Lerp(1f,.1f,k)));
+            close.gameObject.SetActive(false);SetScale(lens.transform,.1f);lens.SetActive(true);
+            yield return Tween(.113f,InQuad,k=>SetScale(lens.transform,Mathf.Lerp(.1f,1f,k)));
+            searchAnim=null;
+        }
+        private IEnumerator SearchInputSlide(RectTransform rt,float x0,float x1,float w0,float w1,float h,Action done)
+        {
+            yield return Tween(.24f,InOutQuad,k=>{var p=rt.anchoredPosition;p.x=Mathf.Lerp(x0,x1,k);rt.anchoredPosition=p;rt.sizeDelta=new Vector2(Mathf.Lerp(w0,w1,k),h);});
+            done();
+        }
         private void BindSearch()
         {
             var tree=frontend.MainRoom;var go=tree.Find("InputField");if(go==null)return;
@@ -223,8 +258,11 @@ namespace BBPC.UnityRuntime
             input.SetTextWithoutNotify("");go.SetActive(false);tree.Objects["level3:56"].SetActive(false);
             input.onValueChanged.RemoveAllListeners();input.onValueChanged.AddListener(value=>Filter(value,genre,difficulty,favoritesOnly));
             Action<string,Action> bind=(id,action)=>{var b=tree.Objects[id].GetComponent<Button>();b.onClick.RemoveAllListeners();b.interactable=true;b.onClick.AddListener(()=>action());};
-            bind("level3:51",()=>{tree.Find("FiltersContainer").SetActive(false);go.SetActive(true);tree.Objects["level3:56"].SetActive(true);input.ActivateInputField();});
-            bind("level3:56",()=>{input.text="";go.SetActive(false);tree.Find("FiltersContainer").SetActive(true);tree.Objects["level3:56"].SetActive(false);});
+            // HomePageTopView._Start_b__29_1 (0x2D907D8) / SearchCloseButtonClicked (0x2D8FA70): SE_Tap, lupa 1->0.1 (0.113 s, InQuad), X 0.1->1 (InQuad), input DOLocalMoveX 500->0 + DOSizeDelta (-500,76)->(-60,76) 0.24 s InOutQuad.
+            var searchBtn=tree.Objects["level3:51"];var closeBtn=tree.Objects["level3:56"];var filters=tree.Find("FiltersContainer");var inputRt=go.GetComponent<RectTransform>();
+            searchAnim=null;
+            bind("level3:51",()=>{RecoveredSoundManager.PlayOneShot("SE_Tap");if(searchAnim!=null)StopCoroutine(searchAnim);searchAnim=StartCoroutine(SearchOpen(searchBtn.transform,closeBtn,go,inputRt,filters,input));});
+            bind("level3:56",()=>{RecoveredSoundManager.PlayOneShot("SE_Tap");input.text="";if(searchAnim!=null)StopCoroutine(searchAnim);searchAnim=StartCoroutine(SearchClose(searchBtn,closeBtn.transform,go,inputRt,filters));});
             bind("level3:84",()=>input.text="");tree.Objects["level3:84"].SetActive(true);
         }
         private void BindFilters()
@@ -236,10 +274,12 @@ namespace BBPC.UnityRuntime
             Action<string,Action> add=(label,action)=>
             {
                 int id=position++;var cell=RecoveredUiBuilder.Build(data,data.scenes[0],content);var root=cell.Find("FilterButton").GetComponent<RectTransform>();var text=cell.Find("Text").GetComponent<Text>();text.text=label;
-                float width=Mathf.Max(176,text.preferredWidth+44);root.anchorMin=root.anchorMax=new Vector2(0,.5f);root.pivot=new Vector2(0,.5f);root.sizeDelta=new Vector2(width,80);root.anchoredPosition=new Vector2(left,0);left+=width;
-                var image=cell.Find("Image").GetComponent<Image>();image.rectTransform.sizeDelta=new Vector2(width,80);
-                var button=cell.Find("FilterButton").GetComponent<Button>();button.interactable=true;button.onClick.AddListener(()=>{selectedFilter=id;action();foreach(var highlight in filterHighlights)highlight();});
-                filterHighlights.Add(()=>image.sprite=RecoveredUiBuilder.Asset<Sprite>(data,selectedFilter==id?data.filterStyle.upChoiceSprite:data.filterStyle.upNormalSprite));
+                // FilterCellView original: celda 150x80 (rect del prefab, spacing 0, padding 13); Image 176x80 con offsets {(0,8),(0,0)}[index%2]; Text con bestFit 27-42 del prefab.
+                const float cellWidth=150f;float x=13f+cellWidth*id;
+                root.anchorMin=root.anchorMax=new Vector2(0,.5f);root.pivot=new Vector2(0,.5f);root.sizeDelta=new Vector2(cellWidth,80);root.anchoredPosition=new Vector2(x,0);
+                var image=cell.Find("Image").GetComponent<Image>();image.rectTransform.anchoredPosition=new Vector2(0,(id&1)==0?8f:0f);left=x+cellWidth;
+                var button=cell.Find("FilterButton").GetComponent<Button>();button.interactable=true;button.onClick.AddListener(()=>{if(selectedFilter!=id)RecoveredSoundManager.Play(0);selectedFilter=id;action();foreach(var highlight in filterHighlights)highlight();});
+                filterHighlights.Add(()=>{bool chosen=selectedFilter==id;bool even=(id&1)==0;var fs=data.filterStyle;image.sprite=RecoveredUiBuilder.Asset<Sprite>(data,chosen?(even?fs.upChoiceSprite:fs.downChoiceSprite):(even?fs.upNormalSprite:fs.downNormalSprite));});
             };
             add(RecoveredLocalization.Text("ALL_filter","All"),()=>{newOnly=false;Filter(query,0,difficulty);});
             var newFilter=Array.Find(index.Catalog.filters??new SongFilter[0],f=>f.type==2&&f.tag==1);
@@ -252,7 +292,7 @@ namespace BBPC.UnityRuntime
                 else if(f.type==2&&f.tag==1)continue;
                 else add(f.title,()=>frontend.ShowUnavailable("El snapshot no contiene la pertenencia completa al filtro "+f.title+"."));
             }
-            content.anchorMin=content.anchorMax=new Vector2(0,.5f);content.pivot=new Vector2(0,.5f);content.sizeDelta=new Vector2(left,84);content.anchoredPosition=Vector2.zero;
+            content.anchorMin=content.anchorMax=new Vector2(0,.5f);content.pivot=new Vector2(0,.5f);content.sizeDelta=new Vector2(left+13f,84);content.anchoredPosition=Vector2.zero;
             foreach(var highlight in filterHighlights)highlight();tree.Find("FiltersContainer").SetActive(true);
             var difficultyButton=tree.Objects["level3:74"].GetComponent<Button>();difficultyButton.interactable=true;difficultyButton.onClick.RemoveAllListeners();difficultyButton.onClick.AddListener(ShowDifficultyMenu);
             var up=tree.Find("PageUpButton").GetComponent<Button>();up.interactable=true;up.onClick.RemoveAllListeners();up.onClick.AddListener(()=>{scroll.StopMovement();scroll.verticalNormalizedPosition=1;Refresh();});up.gameObject.SetActive(true);

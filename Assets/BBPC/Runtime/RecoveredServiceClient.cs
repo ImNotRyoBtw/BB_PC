@@ -563,12 +563,33 @@ namespace BBPC.UnityRuntime
             try { receive(RecoveredReadContracts.ReadLegacySignInTasks(body)); }
             catch(FormatException e) { Status="Asistencia clásica rechazada: "+e.Message; }
         }
+        // FreeSongHelper.LoadFreeModel (0x2D9CEF4): GET /beatmusic/stage/free -> data {stage, restriction{unlock_type,unlock_status}, expiration(ms), progress?, unlock?}.
+        [Serializable] private sealed class FreeModelExtras { public FreeRestriction restriction; public long expiration; public FreeProgress progress; }
+        [Serializable] private sealed class FreeRestriction { public int unlock_type; public bool unlock_status; }
+        [Serializable] private sealed class FreeProgress { public int current, max; }
+        [Serializable] private sealed class FreeModelEnvelope { public FreeModelExtras data; }
+        public bool FreeModelReady{get;private set;}
+        public long FreeExpiration{get;private set;}
+        public int FreeUnlockType{get;private set;}=-1;
+        public bool FreeUnlockStatus{get;private set;}
+        public bool FreeHasProgress{get;private set;}
+        public int FreeProgressCurrent{get;private set;}
         public IEnumerator FetchFreeStage(Action<SongMetadata> receive)
         {
             string body = null;
             yield return FetchObserved(RecoveredReadContracts.StageFree, value => body = value);
             if (body == null) yield break;
-            try { receive(RecoveredReadContracts.ReadStageFree(body)); }
+            try
+            {
+                var song = RecoveredReadContracts.ReadStageFree(body);
+                var extras = JsonUtility.FromJson<FreeModelEnvelope>(body)?.data;
+                FreeExpiration = extras != null ? extras.expiration : 0;
+                FreeUnlockType = extras?.restriction != null ? extras.restriction.unlock_type : -1;
+                FreeUnlockStatus = extras?.restriction != null && extras.restriction.unlock_status;
+                FreeHasProgress = extras?.progress != null; FreeProgressCurrent = extras?.progress != null ? extras.progress.current : 0;
+                FreeModelReady = true;
+                receive(song);
+            }
             catch (FormatException e) { Status = "Etapa gratuita rechazada: " + e.Message; }
         }
         // OBSERVED (user LogF.txt): POST /beatmusic/favorite/{add,delete} body
@@ -858,6 +879,35 @@ namespace BBPC.UnityRuntime
             if (body == null) { receive(false); yield break; }
             yield return RefreshOwnRoles(value => { });
             receive(true);
+        }
+        // UserNameManager.GetBoxModelList: GET /beatmusic/user/box/list -> {"items":[BoxModel]}; receive(body) o null.
+        public IEnumerator GetUserBoxes(Action<string> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { receive(null); yield break; }
+            string body = null;
+            yield return Get(RecoveredReadContracts.UserBoxList, v => body = v);
+            receive(body);
+        }
+        // UserProfileManager.PostUserProfileAsync (Ghidra _d__19): POST /beatmusic/user/profile/v2 con {client_id,type,...}. SOLO por clic del usuario (nombre type 0, marco type 1).
+        // receive(result) = PostProfileResponseModel.result (UpdateProfileResult; 0 = Success) o null si falla el transporte/el sobre. Al aceptar refresca perfil y riqueza.
+        public IEnumerator PostProfileChange(string json, Action<int?> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || !ProfileVerified || RecoveredStorage.Isolated) { Status = "Cambiar perfil requiere identidad y perfil verificados"; receive(null); yield break; }
+            Debug.Log("[BBPC.Profile] POST " + RecoveredReadContracts.Profile + " body=" + json);
+            string body = null;
+            yield return PostJson(RecoveredReadContracts.Profile, json, v => body = v);
+            if (body == null) { receive(null); yield break; }
+            int? result = null;
+            try { result = RecoveredReadContracts.Data<RecoveredBfOperation.ResultData>(body).result; } catch (Exception e) { Debug.LogWarning("[BBPC.Profile] respuesta: " + e.Message); }
+            Debug.Log("[BBPC.Profile] POST result=" + (result.HasValue ? result.Value.ToString() : "null"));
+            if (result == 0)
+            {
+                yield return Get(RecoveredReadContracts.Profile, b => { Account.ApplyServerProfile(b, Identity.Auid); ProfileVerified = true; AccountChanged?.Invoke(); });
+                yield return RefreshWealth(WealthRefreshTrigger.Manual, w => { });
+            }
+            receive(result);
         }
         public IEnumerator RefreshWealth(WealthRefreshTrigger trigger, Action<RecoveredWealthData> receive)
         {

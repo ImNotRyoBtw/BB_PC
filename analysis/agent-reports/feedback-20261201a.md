@@ -31,3 +31,7 @@ Pendiente:
 8. Después: más cosas del VS panel / Season panel. Antes, arreglar todos los bugs. Usar subagentes sin contexto como cazadores de bugs.
 
 9. Pin: funciona en el port, pero falta confirmar que sincroniza con el servidor (prueba: entrar con la cuenta del port en el juego original; quedará para dentro de semanas). Login con Google/cuentas existentes: aplazado hasta arreglar los bugs.
+
+10. Keepsake: se reclama AUTOMATICO como las recompensas de rango.
+11. Revive original: boton ver anuncio para revivir. Tras revivir: invulnerabilidad temporal y juego PAUSADO hasta que el jugador despausa (falta portar). Con pase VIP el boton sale rojo "free revive" en vez del boton que lleva a VIP. Los revives comprados (SKU -10006, "/10") el usuario nunca los vio. Report tras revive sigue bloqueado hasta flujo fiel.
+12. Usuario: no dejarle 1000 cosas para testear; pruebas con capturas propias.

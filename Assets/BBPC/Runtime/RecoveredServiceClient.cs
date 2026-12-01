@@ -569,6 +569,7 @@ namespace BBPC.UnityRuntime
         [Serializable] private sealed class FreeProgress { public int current, max; }
         [Serializable] private sealed class FreeModelEnvelope { public FreeModelExtras data; }
         public bool FreeModelReady{get;private set;}
+        public event Action FreeModelChanged; // HomePageTopView: openCommendButton.SetActive(IsFreePlayModelReady) + suscripcion (0x2D8ED3C)
         public long FreeExpiration{get;private set;}
         public int FreeUnlockType{get;private set;}=-1;
         public bool FreeUnlockStatus{get;private set;}
@@ -607,6 +608,7 @@ namespace BBPC.UnityRuntime
                 }
             }
             finally { freeLoading = false; }
+            FreeModelChanged?.Invoke();
             if (result != null) receive(result);
         }
         // RecommendDialog.ReportADRewarded (0x2DA261C): POST /beatmusic/stage/unlocking {"reason":"daily_free","sid":sid} (Dictionary -> NetworkHelper.POSTRequest, sin client_id).

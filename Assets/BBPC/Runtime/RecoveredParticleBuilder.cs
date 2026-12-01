@@ -420,10 +420,10 @@ namespace BBPC.UnityRuntime
             {
                 var mn = matName[paths[i]]; Material mat;
                 if (!matCache.TryGetValue(mn, out mat)) { mat = RecoveredParticleBuilder.MakeMaterial(mn); matCache[mn] = mat; ownedMats.Add(mat); }
-                var go = new GameObject(paths[i].Replace('/', '_'), typeof(RectTransform), typeof(RecoveredRankFxLayer));
+                var go = new GameObject(paths[i].Replace('/', '_'), typeof(RectTransform), typeof(CanvasRenderer), typeof(RecoveredRankFxLayer));
                 go.layer = gameObject.layer; go.transform.SetParent(transform, false);
                 ((RectTransform)go.transform).sizeDelta = new Vector2(1000f, 1000f); go.GetComponent<RecoveredRankFxLayer>().Init(mat);
-                var l = new Layer { ps = systems[i].Key, psr = systems[i].Value, mesh = new Mesh { name = "bake_" + paths[i] }, cr = go.GetComponent<CanvasRenderer>() };
+                var l = new Layer { ps = systems[i].Key, psr = systems[i].Value, mesh = new Mesh { name = "bake_" + paths[i] }, cr = go.GetComponent<RecoveredRankFxLayer>().canvasRenderer };
                 l.mesh.MarkDynamic(); 
                 layers.Add(l);
             }

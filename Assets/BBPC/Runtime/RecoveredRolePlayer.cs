@@ -21,9 +21,11 @@ namespace BBPC.UnityRuntime
             for(int i=0;i<animators.Length;i++)if(animators[i].HasState(state)&&animators[i].Play(state)){starts[i]=Time.unscaledTime;animators[i].Sample(0);any=true;}
             return any;
         }
-        public void PlayIdle()
+        // replay=true (RecoveredIdleReplay, BoyAnimator.PlayIdleIfNeed): only animators with an "idle" state are relaunched; a looping animator without idle (e.g. sonic_fly on the root of "_ugoku" prefabs)
+        // keeps running, otherwise it restarted every 0.5 s and the role bobbed at 2 Hz instead of its 3 s cycle.
+        public void PlayIdle(bool replay=false)
         {
-            for(int i=0;i<animators.Length;i++){string state=animators[i].DefaultState;if(state!=null&&animators[i].Play(state)){starts[i]=Time.unscaledTime;animators[i].Sample(0);}}
+            for(int i=0;i<animators.Length;i++){if(replay&&animators[i].Loop&&!animators[i].HasState("idle"))continue;string state=animators[i].DefaultState;if(state!=null&&animators[i].Play(state)){starts[i]=Time.unscaledTime;animators[i].Sample(0);}}
         }
         private float traceT0=-1;private int traceStep;private static readonly bool trace=System.Environment.GetEnvironmentVariable("BBPC_ROLE_TRACE")=="1";
         private void Update()

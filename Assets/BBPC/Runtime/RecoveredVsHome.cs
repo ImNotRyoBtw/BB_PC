@@ -253,7 +253,7 @@ namespace BBPC.UnityRuntime
                     if (dyn == null) { Debug.LogWarning("[BBPC.VsHome] rol '" + rids[i] + "' sin prefab bf_play"); continue; }
                     SetLayer(dyn, slots[i].gameObject.layer); actors.Add(dyn);
                     var rp = RecoveredRolePlayer.Attach(dyn); RecoveredIdleReplay.Attach(dyn, rp); yield return null;
-                    if (prefab != null) { float h = DefaultHeight(prefab, slots[i]); if (h > 0) rp.FitHeight(h); }
+                    // Sin FitHeight: NormalizeHeight (0x2AF9020) solo lo llama PlayerResultCell (world boss); el lobby respeta la escala del prefab del bundle (el pajaro, mas bajo que un BF, salia agrandado).
                     Debug.Log("[BBPC.VsHome] rol animado " + rids[i] + " slot=" + slots[i].name);
                     continue;
                 }

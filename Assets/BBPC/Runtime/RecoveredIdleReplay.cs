@@ -21,7 +21,7 @@ namespace BBPC.UnityRuntime
             bool anyIdle = false; foreach (var a in animators) if (a != null && a.HasState("idle")) anyIdle = true; // sonic_fly (raiz del pajaro, loop) no debe impedir el replay del idle del hijo
             foreach (var a in animators) { if (a == null || (anyIdle && !a.HasState("idle"))) continue; if (a.Loop) loop = true; if (a.Length > len) len = a.Length; }
             if (loop || len <= 0 || Time.unscaledTime - t0 < len) return;
-            player.PlayIdle(); t0 = Time.unscaledTime;
+            player.PlayIdle(true); t0 = Time.unscaledTime;
         }
     }
 }

@@ -161,7 +161,7 @@ namespace BBPC.UnityRuntime
         }
 
         // CustomBfPanel.<Start>b__4, BF branch.
-        public void Tap() { PlayRandom(true); }
+        public void Tap() { if (actor != null) actionTimer = 0; /* CustomBfPanel.<Start>b__4 (0x28BB7E4): actionTimer = 0 antes de PlayAniByIndex */ PlayRandom(true); }
 
         // CustomBfPanel.Update (0x28BA52C, rama boy): cada 4.78 s PlayAniByIndex(Random.Range(0,4)) SIN sonido.
         private void PlayRandom(bool sound)

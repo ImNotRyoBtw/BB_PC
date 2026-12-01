@@ -204,6 +204,7 @@ namespace BBPC.UnityRuntime
             foreach (var t in bar.GetComponentsInChildren<Text>(true)) t.text = cost.ToString();
             var track = bar.GetComponent<RecoveredBattlePassBuyBar>() ?? bar.gameObject.AddComponent<RecoveredBattlePassBuyBar>();
             track.Setup(content, viewport, unlockedRows, rows.Count > 0 ? ((RectTransform)rows[0].transform).sizeDelta.y : 459f, 0f); // filas del VS Pass sin TopPadding (celdas en -i*h)
+            Debug.Log("[BBPC.VsPass] buybar cost=" + cost + " unlockedRows=" + unlockedRows + " sib=" + bar.GetSiblingIndex() + "/" + bar.parent.childCount + " kids=" + bar.childCount + " pos=" + ((RectTransform)bar).anchoredPosition + " size=" + ((RectTransform)bar).rect.size);
             var buy = bar.GetComponentInChildren<Button>(true);
             if (buy != null) { buy.interactable = true; buy.transition = Selectable.Transition.None; buy.onClick.RemoveAllListeners(); buy.onClick.AddListener(OnBuy); }
         }
@@ -300,29 +301,11 @@ namespace BBPC.UnityRuntime
         }
 
         // ---- Popups -------------------------------------------------------------------------------------------------------------
+        // DialogTool.CreateAlertDialog original (BaseDialog "Consejos"): RecoveredTipsDialog.
         private void Alert(string message, Action ok, bool cancel)
         {
             if (alert != null) Destroy(alert);
-            var shade = new GameObject("VsPassAlert", typeof(RectTransform), typeof(Image)); alert = shade; shade.transform.SetParent(tree.Root.transform, false);
-            var c = shade.AddComponent<Canvas>(); c.overrideSorting = true; c.sortingOrder = 70; shade.AddComponent<GraphicRaycaster>();
-            var sr = (RectTransform)shade.transform; sr.anchorMin = Vector2.zero; sr.anchorMax = Vector2.one; sr.offsetMin = sr.offsetMax = Vector2.zero; shade.GetComponent<Image>().color = new Color(0, 0, 0, .65f);
-            var box = new GameObject("Box", typeof(RectTransform), typeof(Image)); box.transform.SetParent(shade.transform, false);
-            var br = (RectTransform)box.transform; br.anchorMin = new Vector2(.08f, .36f); br.anchorMax = new Vector2(.92f, .64f); br.offsetMin = br.offsetMax = Vector2.zero; box.GetComponent<Image>().color = new Color(.1f, .1f, .2f, 1f);
-            var t = new GameObject("Text", typeof(RectTransform), typeof(Text)); t.transform.SetParent(box.transform, false);
-            var tr = (RectTransform)t.transform; tr.anchorMin = new Vector2(.05f, .38f); tr.anchorMax = new Vector2(.95f, .95f); tr.offsetMin = tr.offsetMax = Vector2.zero;
-            var tx = t.GetComponent<Text>(); tx.font = font; tx.text = message; tx.alignment = TextAnchor.MiddleCenter; tx.color = Color.white; tx.resizeTextForBestFit = true; tx.resizeTextMinSize = 20; tx.resizeTextMaxSize = 60;
-            Action<string, float, float, Color, Action> make = (cap, x0, x1, col, act) =>
-            {
-                var b = new GameObject(cap, typeof(RectTransform), typeof(Image), typeof(Button)); b.transform.SetParent(box.transform, false);
-                var r = (RectTransform)b.transform; r.anchorMin = new Vector2(x0, .06f); r.anchorMax = new Vector2(x1, .32f); r.offsetMin = r.offsetMax = Vector2.zero; b.GetComponent<Image>().color = col;
-                var l = new GameObject("T", typeof(RectTransform), typeof(Text)); l.transform.SetParent(b.transform, false);
-                var lr = (RectTransform)l.transform; lr.anchorMin = Vector2.zero; lr.anchorMax = Vector2.one; lr.offsetMin = lr.offsetMax = Vector2.zero;
-                var lt = l.GetComponent<Text>(); lt.font = font; lt.text = cap; lt.alignment = TextAnchor.MiddleCenter; lt.color = Color.white; lt.resizeTextForBestFit = true; lt.resizeTextMinSize = 16; lt.resizeTextMaxSize = 50;
-                b.GetComponent<Button>().onClick.AddListener(() => { Destroy(shade); if (act != null) act(); });
-            };
-            string okText = RecoveredLocalization.Text("ok", "OK"), cancelText = RecoveredLocalization.Text("cancel", "Cancel");
-            if (cancel) { make(cancelText, .08f, .46f, new Color(.45f, .2f, .2f), null); make(okText, .54f, .92f, new Color(.9f, .5f, .05f), ok); }
-            else make(okText, .3f, .7f, new Color(.9f, .5f, .05f), ok);
+            alert = RecoveredTipsDialog.Show(frontend, tree.Root.transform, message, ok, null, cancel);
         }
 
         private void ClosePopup() { if (popup != null) { popup.SetActive(false); Destroy(popup); popup = null; } }

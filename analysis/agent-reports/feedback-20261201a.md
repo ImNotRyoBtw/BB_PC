@@ -1,0 +1,33 @@
+# Feedback usuario 1-dic (madrugada), build claude-latest 4ee9f81
+Confirmado por el usuario en el Player:
+- Rename: sincroniza con el servidor (aparece en el juego original).
+- Cambio de skin: correcto.
+- Pin: funciona.
+- Leaderboard: se ve bien.
+- Beat God: animación correcta.
+
+Pendiente:
+1. VS Pass "comprar niveles": hay un PLACEHOLDER. Portar el diálogo original.
+2. Tienda vacía al abrir: el usuario deja de pelearlo. Su teoría:
+   - En el arranque se pide shop.
+   - Se cargan los huecos (super bundles, legacy…).
+   - Al abrir la tienda se descargan las imágenes, o se usa la caché si ya están.
+   - Opcional: quitar el texto debug "Tienda: consultando…" que sale encima.
+3. "Comprobar todo" (catálogo de skins con gemas) sigue con rects AZULES y AMARILLOS vacíos.
+4. bf click automático (cada 4.78 s): en el original el temporizador se REINICIA al hacer click manual; en el port no.
+5. Leaderboard: muchos nameframes no cargan.
+6. Partículas de rango (RecoveredParticleBuilder, rank-effects.md):
+   - Crown mic y Diamond mic NO usan las partículas correctas. En el original ambos tienen brillo/partículas por detrás parecidos; en el port no se parecen.
+   - Plata/bronce/oro: sin partículas en ninguno de los dos, OK.
+   - Platino: partículas correctas, pero el brillo es MÁS GRANDE que en el original.
+   - Master y Legendary: partícula correcta, pero demasiado grande/ancha.
+   - Beat God: los relámpagos casi no se notan (en el original sí). El brillo de detrás es demasiado grande/largo.
+   - En la lista de rank rewards, al hacer scroll (o antes de llegar a Beat God) las partículas se salen del viewport (falta clipping/máscara).
+   - Conclusión: escala UIParticle sospechosa (x150 usado) y mapeo de efectos por rango incorrecto.
+7. Arrastrado de antes:
+   - Lottery sin animación de regalo (RewardAnimationDialog existe pero no se lanza).
+   - Rename: el botón "CONFIRM" sin localizar.
+   - Probar el report tras revivir (RECORDAR AL USUARIO).
+8. Después: más cosas del VS panel / Season panel. Antes, arreglar todos los bugs. Usar subagentes sin contexto como cazadores de bugs.
+
+9. Pin: funciona en el port, pero falta confirmar que sincroniza con el servidor (prueba: entrar con la cuenta del port en el juego original; quedará para dentro de semanas). Login con Google/cuentas existentes: aplazado hasta arreglar los bugs.

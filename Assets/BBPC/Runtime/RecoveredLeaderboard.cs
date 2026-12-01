@@ -369,7 +369,6 @@ namespace BBPC.UnityRuntime
             bool percent=self&&item.rank==0;
             var order=RequirePath(row,"OrderText").GetComponent<Text>();order.gameObject.SetActive(percent||item.rank>3||item.rank<=0);
             order.text=percent?RecoveredLocalization.Text("top_display","Top _$$_ %").Replace("_$$_",Math.Min((int)(item.percent+1),99).ToString()):item.rank.ToString();
-            {var nameT=RequirePath(row,"NameBoxComponent/NameParent/NameText").GetComponent<Text>();nameT.text=item.screen_name??"";nameT.color=item.name_box!=null?item.name_box.NameColor():Color.white;} // BoxModel.GetColorByText
             RequirePath(row,"ScoreText").GetComponent<Text>().text=item.score.ToString(System.Globalization.CultureInfo.InvariantCulture);
             // Observed RefreshListUI 0x2859590 selects bgSprites[~isSelf & 1].
             // Serialized NormalCellView 8248234444858691274 in leaderboard-cells-0000d312...:
@@ -384,13 +383,9 @@ namespace BBPC.UnityRuntime
             avatarBinding.BindLocalTexture(cache,item.avatar,photo,new Vector2(119,114),
                 RecoveredUiBuilder.Asset<Texture2D>(data,"CAB-cd0c7d14ff2899f26393089537f88d0b:-9116772427873344128"),new Vector2(38,60));
             var box=RequirePath(row,"NameBoxComponent");
-            var borderBinding=box.GetComponent<RecoveredCoverBinding>()??box.gameObject.AddComponent<RecoveredCoverBinding>();
-            borderBinding.BindSprite(cache,item.name_box?.fore_box,box.GetComponent<Image>());
-            // Serialized NameBox -5203467528445161738: guildDisplayType=Inside (1).
-            var inside=RequirePath(box,"NameParent/GuildParent");inside.gameObject.SetActive(true);
-            var horizontal=RequirePath(inside,"Horizontal");
-            horizontal.gameObject.SetActive(!string.IsNullOrEmpty(item.guild?.guild_name));
-            RequirePath(horizontal,"GuildTextInside").GetComponent<Text>().text=item.guild?.guild_name??"";
+            // NameBoxComponent compartido (RecoveredNameBox): nombre + color GetColorByText, marco draw_info, clan Inside (guildDisplayType=1 del NameBox serializado -5203467528445161738).
+            RequirePath(box,"NameParent/GuildParent").gameObject.SetActive(true);
+            RecoveredNameBox.Bind(box,cache,item.name_box,item.screen_name,item.guild?.guild_name,true);
             // 2026 reference: rival photo frames are hidden; the pinned own row retains one.
             RequirePath(row,"PhotoBgImage").gameObject.SetActive(self);
             if(!self)

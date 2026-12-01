@@ -473,7 +473,7 @@ namespace BBPC.UnityRuntime
             if (driverFolder != null && GetComponent<RecoveredTestDriver>() == null) gameObject.AddComponent<RecoveredTestDriver>().Begin(driverFolder);
             RecoveredBoot.End("EventSystem/Capture/Driver",bt);bt=RecoveredBoot.Begin();
             Services = GetComponent<RecoveredServiceClient>() ?? gameObject.AddComponent<RecoveredServiceClient>();
-            if (Environment.GetEnvironmentVariable("BBPC_WS") == "1") RecoveredWebSocket.Attach(Services); // AppWSManager.ConnectServer; desactivado por defecto: el servidor cierra tras el 930 y reconectaba cada 3 s (no martillear el servidor hasta resolverlo)
+            if (Environment.GetEnvironmentVariable("BBPC_WS") != "0") RecoveredWebSocket.Attach(Services); // AppWSManager.ConnectServer (con query CommonParams: 6 min abierto, 930 IN/OUT OK); BBPC_WS=0 lo desactiva
             // Original: el boton de cancion gratis solo se ve si stage/free trajo etapa (IsFreePlayModelReady).
             MainRoom.Find("RecommendButton")?.SetActive(Services.FreeModelReady);
             Services.FreeModelChanged += () => MainRoom.Find("RecommendButton")?.SetActive(Services.FreeModelReady);

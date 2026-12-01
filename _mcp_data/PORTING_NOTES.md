@@ -210,3 +210,9 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 - ApplyProfileName(page,name,box,covers,guild,inside) ahora usa RecoveredNameBox.Bind (VS panel inside=false, Skins UserNameZone inside=true, Mi record inside=false; guildDisplayType leido del typetree).
 - RecoveredNameBox.ApplyRank = RankImageComponent.SetSprite/SetText (NumText = rank_num, fontSize 200/150, color por <10); usado en celdas de amigos.
 - Falta: probar con cuenta con marco/clan; SeasonDialog/VsHome tienen su propio codigo de rango; Edit Team/resultado no llevan NameBoxComponent en los packs.
+
+## 2026-12-01 UiPackWorker: mbSprites + transicion de Button (obrero-uipack)
+- Worker (tools/uipack/UiPackWorker.cs) exporta por objeto `mbSprites[{component,field,sprites,ids}]` (campos Sprite/arrays/dicts de MonoBehaviour) y `buttonTransition{mode,colors,sprites}`; marcador pad.v4. `reconvert_all.py` reconvierte todos los packs con result.json.
+- Runtime: `RecoveredUiPacks.FieldSprites(data,objName,component,field)`; `RecoveredButtonTransition` (ColorTint/SpriteSwap, independiente de Button.transition=None de las pantallas; Log=false por defecto, ponerlo true para ver `[BBPC.ButtonTint]`).
+- Ya sobran inyecciones manuales: tiaomu-huang/lv (BuddyListCellDisplay.bgSprites), shoucangl (FavoritesButton.lightSprite), bfd/xuanzhongdi/bukexuandi (TeamIconButton.sprites), biqoqian1-xz/biaoqian2-xz (BattleBFTeamEditDialog.lightSpriteA/B). Falta migrar a FieldSprites los usos con nombre en Friends/EditTeam/Recommend (zona de otros).
+- No reconvertidos (sin result.json, Tools/ui_pack viejo): 17e5d1f6, a3f146f7 (bf_s16_*_a inyectados), e505c3e7. Mask ahora True en scrollers de 8cc8/7ecb (antes False por worker viejo): sin verificar en Player el Edit Team/Record.

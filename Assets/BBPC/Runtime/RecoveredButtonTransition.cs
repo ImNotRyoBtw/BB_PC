@@ -10,7 +10,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredButtonTransition : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler, ISelectHandler, IDeselectHandler
     {
         private Button button; private UiButtonTransition cfg; private Sprite sHigh, sPress, sSel; private bool inside, down, selected; private int state = -1;
-        public static bool Log;
+        public static bool Log = false; // solo cambios de estado (enter/down/up/exit)
 
         public void Configure(Button b, RecoveredUiData data, UiButtonTransition t)
         {

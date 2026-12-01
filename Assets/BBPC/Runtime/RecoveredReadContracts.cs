@@ -14,11 +14,18 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredServerUser
     {
         public string auid,screen_name,player_id;public long account_expiration;
-        public SongImage avatar;public RecoveredServerBox name_box;
+        public SongImage avatar;public RecoveredServerBox name_box;public string guild_id;public RecoveredFriendGuild guild;
         public RecoveredServerRole bf,gf,revive;public RecoveredServerRole[] battle_bfs;
         public RecoveredServerEntryEffect[] entry_effects;
         public RecoveredServerArrow arrow;public RecoveredServerClickEffect click_effect;
     }
+    // FriendListRespModel / PlayerInfoModel / FriendRequestModel (Ghidra + muestra real analysis/agent-reports/friend-list-sample.json).
+    public sealed class RecoveredFriendGuild { public string guild_id,guild_name;public int guild_duty; }
+    public sealed class RecoveredFriendRank { public int rank,min_star,level,star,bonus_point; }
+    public sealed class RecoveredFriendInfo { public RecoveredServerUser user;public RecoveredFriendRank rank_info;public int game_state,relation;public long interact_ts,active_ts;public RecoveredFriendGuild guild; }
+    public sealed class RecoveredFriendExtra { public int app_location,game_location,battle_id;public string room_id; }
+    public sealed class RecoveredFriendRequest { public RecoveredFriendInfo player;public int refer,state;public RecoveredFriendExtra extra; }
+    public sealed class RecoveredFriendListData { public int pending_count,type;public string vtag;public RecoveredFriendInfo[] friends;public RecoveredFriendRequest[] recent_players; }
     public sealed class RecoveredServerRole
     {public string rid,title;public int type,rarity;public int? rarity_v2,ex_level;public SongImage icon,head_icon,head_icon_dark;public RemoteSongFile animation;public Dictionary<string,RecoveredRoleDecorLocation> decor_info;}
     public sealed class RecoveredRoleDecorLocation {public long mflag;public float[] anchor;public RecoveredRoleDecorEquip decor;}
@@ -157,14 +164,14 @@ namespace BBPC.UnityRuntime
         {
             Identity,Time,Catalog,Profile,Wealth,StageInfo,Config,DynamicConfig,Advertise,OwnRoles,InitConfig,
             FavoriteList,LeaderboardRegion,LeaderboardWorld,LeaderboardRules,LeaderboardChallenge,TaskPeriodList,TaskBattle,SignIn,
-            ShopGoods,StageFree,UserBoxList,RoleCollection,RoleConfig,EmoticonList,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks
+            ShopGoods,StageFree,UserBoxList,RoleCollection,RoleConfig,EmoticonList,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks,FriendList,FriendSearch,FriendPending
         };
         public static bool IsAllowed(string route)=>route!=null&&ReadRoutes.Contains(route);
         // Player-initiated writes only. Every route here has a captured body; none is ever called
         // automatically and no reward/ownership is granted locally.
-        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile||route==StageUnlocking||route==LeaderboardPrize; // Profile: POST (rename/nameframe) solo por clic del usuario
+        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile||route==StageUnlocking||route==LeaderboardPrize||route==FriendApply||route==FriendProcess||route==FriendRemove; // Profile: POST (rename/nameframe) solo por clic del usuario
         // RankPanel.IntroduceButtonOnClick passes the selected leaderboard ID to rules.
-        public static bool AllowsParameter(string route,string key)=>(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&key=="season_id")||(route==KeepsakeTasks&&key=="id");
+        public static bool AllowsParameter(string route,string key)=>(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&key=="season_id")||(route==KeepsakeTasks&&key=="id")||(route==FriendList&&key=="vtag")||(route==FriendSearch&&key=="query");
 
         // OBSERVED (user LogReport.txt 2026-10-30, two captures): POST /beatmusic/result/report body.
         // Field order, names and the decors/extra_blood constants below are byte-for-byte the captured body.
@@ -314,6 +321,15 @@ public sealed class RecoveredDiscountResult { public RecoveredShopDiscount disco
         // Native GetRankRewarded MoveNext (RVA 0x28D0A1C): POST JSON client_id/id.
         // Serialization only: no write-route authorization or live competition claim.
         public const string LeaderboardPrize="/beatmusic/leaderboard/challenge/prize";
+        // FriendManager (Ghidra): list/search/pending = SimpleGetRequestAsync (query vtag / query); apply/process/remove = SimplePostRequestAsync (solo por clic del usuario).
+        public const string FriendList="/beatmusic/friend/list",FriendSearch="/beatmusic/friend/search",FriendPending="/beatmusic/friend/pending",FriendApply="/beatmusic/friend/apply",FriendProcess="/beatmusic/friend/process",FriendRemove="/beatmusic/friend/remove";
+        public static RecoveredFriendListData ReadFriendList(string body){var e=TryRead<RecoveredReadEnvelope<RecoveredFriendListData>>(body);if(e==null||e.data==null)throw new FormatException("friend/list sin data");return e.data;}
+        public static RecoveredFriendRequest[] ReadFriendRequests(string body){var e=TryRead<RecoveredReadEnvelope<RecoveredFriendRequest[]>>(body);if(e==null)throw new FormatException("friend sin data");return e.data??new RecoveredFriendRequest[0];}
+        // FriendManager.RequestFriendApply: {client_id,player_id,refer,extra{...},immediate}; process: {client_id,player_ids,reply(1 aceptar,2 rechazar)}; remove: {client_id,player_id}.
+        public static string FriendApplyBody(string clientId,string playerId,int refer,RecoveredFriendExtra extra){return "{\"client_id\":\""+clientId+"\",\"player_id\":\""+Esc(playerId)+"\",\"refer\":"+refer+",\"extra\":{\"app_location\":"+(extra!=null?extra.app_location:0)+",\"game_location\":"+(extra!=null?extra.game_location:0)+",\"room_id\":\""+Esc(extra!=null?extra.room_id:"")+"\",\"battle_id\":"+(extra!=null?extra.battle_id:0)+"},\"immediate\":false}";}
+        public static string FriendProcessBody(string clientId,string[] playerIds,int reply){var ids=new System.Text.StringBuilder();for(int i=0;i<playerIds.Length;i++){if(i>0)ids.Append(',');ids.Append('"').Append(Esc(playerIds[i])).Append('"');}return "{\"client_id\":\""+clientId+"\",\"player_ids\":["+ids+"],\"reply\":"+reply+"}";}
+        public static string FriendRemoveBody(string clientId,string playerId){return "{\"client_id\":\""+clientId+"\",\"player_id\":\""+Esc(playerId)+"\"}";}
+        private static string Esc(string v){return (v??"").Replace("\\","\\\\").Replace("\"","\\\"");}
         public static string LeaderboardPrizeBody(string clientId,string id)
         {
             if(!Guid.TryParseExact(clientId,"N",out _))throw new FormatException("Leaderboard client_id must be GuidN");

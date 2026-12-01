@@ -1,0 +1,442 @@
+{
+ "status": 1,
+ "data": {
+  "pending_count": 0,
+  "vtag": "1795044284190",
+  "type": 1,
+  "friends": [
+   {
+    "user": {
+     "auid": "GXAAKMXN",
+     "screen_name": "C",
+     "player_id": "GXAAKMXN",
+     "region": "hk",
+     "entry_effects": [
+      {
+       "efid": "__RANK_ENTRY__",
+       "type": 0
+      },
+      null
+     ],
+     "bf": {
+      "rid": "bf_sbf_tarovip",
+      "type": 0,
+      "rarity": 5,
+      "rarity_v2": 20,
+      "title": "Taro VIP BF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_sbf_tarovip.png"
+       ],
+       "uri": "/mtools/beatmusic/role/cover_sbf_tarovip.png"
+      },
+      "head_icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-tarovip_iconO.png"
+       ],
+       "uri": "mtools/beatmusic/resource/icon-tarovip_iconO.png"
+      },
+      "head_icon_dark": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-tarovip_iconG.png"
+       ],
+       "uri": "mtools/beatmusic/resource/icon-tarovip_iconG.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_sbf_tarovip",
+       "md5": "d92be0405f5b8845194c6ceac4661278"
+      },
+      "decor_info": {
+       "2": {
+        "mflag": 18,
+        "anchor": [
+         0.148,
+         1.149
+        ]
+       },
+       "7": {
+        "mflag": 16,
+        "anchor": [
+         -0.76,
+         -0.273
+        ]
+       },
+       "9": {
+        "mflag": 16,
+        "anchor": [
+         0.497,
+         -1.087
+        ]
+       }
+      }
+     },
+     "avatar": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_sbf_tarovip.png"
+      ],
+      "uri": "/mtools/beatmusic/role/cover_sbf_tarovip.png"
+     },
+     "active_ts": 1793980832674,
+     "arrow": {
+      "arr_id": "__DEFAULT__",
+      "animation": {
+       "md5": "9fb29b4d5d17aff5fbcf899e50debe54",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_bai_0528"
+      }
+     },
+     "click_effect": {
+      "ceff_id": "__DEFAULT__",
+      "animation": {
+       "md5": "cab502cd5aba6665dbdeaa5088887e0a",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_bai_0528"
+      }
+     }
+    },
+    "rank_info": {
+     "rank": 300,
+     "min_star": 0,
+     "level": 4,
+     "star": 2,
+     "bonus_point": 20
+    },
+    "game_state": 0,
+    "relation": 1,
+    "interact_ts": 0,
+    "active_ts": 1793980832674
+   },
+   {
+    "user": {
+     "auid": "CUTUE996",
+     "screen_name": "Basement PC",
+     "player_id": "CUTUE996",
+     "region": "pe",
+     "entry_effects": [
+      {
+       "efid": "entry_sonic",
+       "type": 0,
+       "title": "Sonic Rush",
+       "rarity": 20,
+       "cover": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/boom_cover2.png"
+        ],
+        "uri": "mtools/beatmusic/image/boom_cover2.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/android_entry_effect_sonic_fix1128",
+        "md5": "015ae431cb05e78e8a51f90f512c0513"
+       }
+      },
+      null
+     ],
+     "bf": {
+      "rid": "bf_ski",
+      "type": 0,
+      "rarity": 5,
+      "rarity_v2": 20,
+      "title": "Ski as BF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_ski.png"
+       ],
+       "uri": "/mtools/beatmusic/role/cover_ski.png"
+      },
+      "head_icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-ski_iconO.png"
+       ],
+       "uri": "mtools/beatmusic/resource/icon-ski_iconO.png"
+      },
+      "head_icon_dark": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-ski_iconG.png"
+       ],
+       "uri": "mtools/beatmusic/resource/icon-ski_iconG.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_ski",
+       "md5": "4b56258cb29714c2764351d2f8dfb5c3"
+      },
+      "decor_info": {
+       "2": {
+        "mflag": 18,
+        "anchor": [
+         0.074,
+         1.088
+        ]
+       },
+       "7": {
+        "mflag": 16,
+        "anchor": [
+         -0.83,
+         -0.25
+        ]
+       },
+       "9": {
+        "mflag": 16,
+        "anchor": [
+         0.371,
+         -0.946
+        ]
+       }
+      }
+     },
+     "avatar": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_ski.png"
+      ],
+      "uri": "/mtools/beatmusic/role/cover_ski.png"
+     },
+     "name_box": {
+      "box_id": "s28_blackfriday",
+      "box_title": "<color=\"#00F6FAFF\">Funkin'</color> Black Friday",
+      "unlock_status": true,
+      "draw_info": {
+       "type": 0
+      },
+      "fore_box": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/blackfriday2026_l.png"
+       ],
+       "uri": "/mtools/beatmusic/image/blackfriday2026_l.png"
+      },
+      "color": "#FFD700"
+     },
+     "guild_id": "xcbsze",
+     "guild": {
+      "guild_id": "xcbsze",
+      "guild_name": "༄Official༄",
+      "guild_duty": 8
+     },
+     "active_ts": 1796105106276,
+     "arrow": {
+      "arr_id": "__DEFAULT__",
+      "animation": {
+       "md5": "9fb29b4d5d17aff5fbcf899e50debe54",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_bai_0528"
+      }
+     },
+     "click_effect": {
+      "ceff_id": "__DEFAULT__",
+      "animation": {
+       "md5": "cab502cd5aba6665dbdeaa5088887e0a",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_bai_0528"
+      }
+     }
+    },
+    "rank_info": {
+     "rank": 800,
+     "min_star": 25,
+     "star": 173,
+     "bonus_point": 63,
+     "rank_num": 174,
+     "update_ts": 1796104803090
+    },
+    "game_state": 0,
+    "relation": 1,
+    "interact_ts": 1796034756589,
+    "guild": {
+     "guild_id": "xcbsze",
+     "guild_name": "༄Official༄",
+     "guild_duty": 8
+    },
+    "active_ts": 1796105106276
+   },
+   {
+    "user": {
+     "auid": "6PV6AR9N",
+     "screen_name": "ⓟⓡⓞⓕⓘⓛⓨ",
+     "player_id": "6PV6AR9N",
+     "region": "mx",
+     "entry_effects": [
+      null,
+      null
+     ],
+     "bf": {
+      "rid": "bf_s15_pibby",
+      "type": 0,
+      "rarity": 5,
+      "rarity_v2": 20,
+      "title": "Pibby as BF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/9proc_bf_s14_pibby.png"
+       ],
+       "uri": "/mtools/beatmusic/role/9proc_bf_s14_pibby.png"
+      },
+      "head_icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/s15pibby_iconO.png"
+       ],
+       "uri": "mtools/beatmusic/resource/s15pibby_iconO.png"
+      },
+      "head_icon_dark": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/s15pibby_iconG.png"
+       ],
+       "uri": "mtools/beatmusic/resource/s15pibby_iconG.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_s14_pibby1",
+       "md5": "37dd14353afc2995de4a17433ee1323c"
+      },
+      "decor_info": {
+       "2": {
+        "mflag": 18,
+        "anchor": [
+         -0.277,
+         0.631
+        ]
+       },
+       "7": {
+        "mflag": 16,
+        "anchor": [
+         -0.872,
+         0.011
+        ]
+       },
+       "9": {
+        "mflag": 16,
+        "anchor": [
+         0.172,
+         -0.586
+        ]
+       }
+      }
+     },
+     "avatar": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/9proc_bf_s14_pibby.png"
+      ],
+      "uri": "/mtools/beatmusic/role/9proc_bf_s14_pibby.png"
+     },
+     "name_box": {
+      "box_id": "s23_valentine",
+      "box_title": "2026 Valentine",
+      "unlock_status": true,
+      "draw_info": {
+       "type": 0
+      },
+      "fore_box": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/2026_valentine.png"
+       ],
+       "uri": "/mtools/beatmusic/image/2026_valentine.png"
+      },
+      "color": "#FFD700"
+     },
+     "active_ts": 1795309537174,
+     "arrow": {
+      "arr_id": "arrow_clear_six_s19",
+      "animation": {
+       "md5": "d86dbdf62f8f867bedc82acaa845fe6b",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_clear_six"
+      }
+     },
+     "click_effect": {
+      "ceff_id": "arrow_effect_clear_six_s19",
+      "animation": {
+       "md5": "0a2484d2897f7618cdd1a1bceffe09fe",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_common"
+      }
+     }
+    },
+    "rank_info": {
+     "rank": 300,
+     "min_star": 0,
+     "level": 3,
+     "star": 2,
+     "bonus_point": 15
+    },
+    "game_state": 0,
+    "relation": 1,
+    "interact_ts": 0,
+    "active_ts": 1795309537174
+   }
+  ],
+  "recent_players": [
+   {
+    "player": {
+     "user": {
+      "auid": "TYKYRQ7L",
+      "screen_name": "MOXIE",
+      "player_id": "TYKYRQ7L",
+      "region": "us",
+      "entry_effects": [
+       {
+        "efid": "__RANK_ENTRY__",
+        "type": 0
+       },
+       null
+      ],
+      "bf": {
+       "rid": "__DEFAULT_BF__",
+       "type": 0,
+       "rarity": 1,
+       "rarity_v2": 10,
+       "title": "A BF",
+       "icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/BF_N_aside__0.png"
+        ],
+        "uri": "/mtools/beatmusic/role/BF_N_aside__0.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_n_aside",
+        "md5": "233a5f2249541dd65ad22ef412f8a437"
+       }
+      },
+      "avatar": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/BF_N_aside__0.png"
+       ],
+       "uri": "/mtools/beatmusic/role/BF_N_aside__0.png"
+      },
+      "name_box": {
+       "box_id": "s24_beatspring",
+       "box_title": "2026 Beat Spring",
+       "unlock_status": true,
+       "draw_info": {
+        "type": 0
+       },
+       "fore_box": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/beatspring.png"
+        ],
+        "uri": "/mtools/beatmusic/image/beatspring.png"
+       },
+       "color": "#FFD700"
+      },
+      "active_ts": 1796012085151,
+      "arrow": {
+       "arr_id": "__DEFAULT__",
+       "animation": {
+        "md5": "9fb29b4d5d17aff5fbcf899e50debe54",
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_bai_0528"
+       }
+      },
+      "click_effect": {
+       "ceff_id": "__DEFAULT__",
+       "animation": {
+        "md5": "cab502cd5aba6665dbdeaa5088887e0a",
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_bai_0528"
+       }
+      }
+     },
+     "rank_info": {
+      "rank": 200,
+      "level": 3,
+      "star": 3,
+      "bonus_point": 35
+     },
+     "game_state": 0,
+     "relation": 0,
+     "interact_ts": 1796012033622,
+     "active_ts": 1796012085151
+    },
+    "refer": 6,
+    "state": 0
+   }
+  ]
+ }
+}

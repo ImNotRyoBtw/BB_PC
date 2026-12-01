@@ -19,7 +19,7 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend frontend; private RecoveredUiTree page;
         private Transform rankBar, roleQueue;
         private bool open; private float nextTick; private string rankSig, roleSig; private bool rolesLoading;
-        private RecoveredBattleTeamDialog teamDialog; private RecoveredRecordDialog recordDialog; private RecoveredSeasonDialog seasonDialog; private bool claiming; private int claimedSeason = -1; private IDisposable wheel; private readonly List<GameObject> actors = new List<GameObject>();
+        private RecoveredFriendsDialog friendsDialog; private RecoveredBattleTeamDialog teamDialog; private RecoveredRecordDialog recordDialog; private RecoveredSeasonDialog seasonDialog; private bool claiming; private int claimedSeason = -1; private IDisposable wheel; private readonly List<GameObject> actors = new List<GameObject>();
 
         public void Initialize(RecoveredFrontend host)
         {
@@ -29,6 +29,11 @@ namespace BBPC.UnityRuntime
             teamDialog = gameObject.AddComponent<RecoveredBattleTeamDialog>(); teamDialog.Initialize(host);
             var tb = page.Find("TeamButton");
             if (tb != null && tb.TryGetComponent<Button>(out var teamButton)) { teamButton.interactable = true; teamButton.transition = Selectable.Transition.None; teamButton.onClick.RemoveAllListeners(); teamButton.onClick.AddListener(teamDialog.Open); }
+            // VSNormalPanel FriendsButton (<Start>b__3): DialogTool.CreateFriendsDialog(0).ShowWithInviteData("tab_battle",0,"",0).
+            friendsDialog = gameObject.AddComponent<RecoveredFriendsDialog>(); friendsDialog.Initialize(host);
+            var fbn = page.Find("FriendsButton");
+            if (fbn != null && fbn.TryGetComponent<Button>(out var friendsButton)) { friendsButton.interactable = true; friendsButton.transition = Selectable.Transition.None; friendsButton.onClick.RemoveAllListeners(); friendsButton.onClick.AddListener(friendsDialog.Open); }
+            else Debug.LogWarning("[BBPC.Friends] FriendsButton ausente en la pagina VS");
             // VSNormalPanel.recordButton (<Start>b__14_0): DialogTool.TryShowRecordDialog -> RecordDialog.RefreshData.
             recordDialog = gameObject.AddComponent<RecoveredRecordDialog>(); recordDialog.Initialize(host);
             var rb2 = page.Find("RecordButton");

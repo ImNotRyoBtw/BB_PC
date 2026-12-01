@@ -497,6 +497,34 @@ namespace BBPC.UnityRuntime
             try { receive(RecoveredReadContracts.ReadLeaderboard(body)); }
             catch (FormatException e) { Status = "Clasificacion rechazada: " + e.Message; }
         }
+        // FriendManager.RequestFriendList/Pending/Search (GET). receive(null) si falla.
+        public IEnumerator FetchFriendList(string vtag, Action<RecoveredFriendListData> receive)
+        {
+            string body = null;
+            yield return FetchObserved(RecoveredReadContracts.FriendList, v => body = v, new Dictionary<string, string> { { "vtag", vtag ?? "" } });
+            RecoveredFriendListData r = null;
+            if (body != null) { try { r = RecoveredReadContracts.ReadFriendList(body); } catch (FormatException e) { Status = "Amigos rechazado: " + e.Message; } }
+            receive(r);
+        }
+        public IEnumerator FetchFriendRequests(string route, string query, Action<RecoveredFriendRequest[]> receive)
+        {
+            string body = null;
+            yield return FetchObserved(route, v => body = v, query != null ? new Dictionary<string, string> { { "query", query } } : null);
+            RecoveredFriendRequest[] r = null;
+            if (body != null) { try { r = RecoveredReadContracts.ReadFriendRequests(body); } catch (FormatException e) { Status = "Solicitudes rechazadas: " + e.Message; } }
+            receive(r);
+        }
+        // apply/process/remove: SOLO por clic del usuario. Log del body antes del POST.
+        public IEnumerator PostFriendAction(string route, string payload, Action<string> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { Status = "Amigos requiere identidad propia y hora verificadas"; receive(null); yield break; }
+            Debug.Log("[BBPC.Friends] POST " + route + " body=" + payload);
+            string body = null;
+            yield return PostJson(route, payload, v => body = v);
+            Debug.Log("[BBPC.Friends] respuesta " + route + " = " + (body == null ? "null" : body.Length > 300 ? body.Substring(0, 300) : body));
+            receive(body);
+        }
         public IEnumerator FetchLeaderboardRules(string id,Action<string> receive)
         {
             if(string.IsNullOrEmpty(id))yield break;

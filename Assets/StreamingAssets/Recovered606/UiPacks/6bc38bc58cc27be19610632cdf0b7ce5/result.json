@@ -1,0 +1,54 @@
+{
+  "md5": "6bc38bc58cc27be19610632cdf0b7ce5",
+  "scenes": [
+    "FriendsDialog",
+    "HandleFriendsDialog",
+    "SearchFriendsDialog",
+    "BuddyListCell",
+    "AddFriendCell",
+    "DealFriendCell",
+    "FriendsTitleCell",
+    "FriendsExpandCell",
+    "ConfirmDeleteFriendDialog",
+    "FriendRelationApplyDialog"
+  ],
+  "sprites": 47,
+  "animators": [
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    }
+  ],
+  "warnings": []
+}

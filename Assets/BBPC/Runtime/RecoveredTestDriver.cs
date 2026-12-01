@@ -89,6 +89,8 @@ namespace BBPC.UnityRuntime
                         case "settext": { foreach (var inf in FindObjectsOfType<UnityEngine.UI.InputField>()) if (inf.name == "InputField") inf.text = s[1]; Log(n + " settext " + s[1]); step = Wait(1f); break; }
                         case "starbooster": { var vh = FindObjectOfType<RecoveredVsHome>(); if (vh != null) vh.OpenStarBoosterDialog(); Log(n + " starbooster " + (vh != null)); step = Wait(2f); break; }
                         case "clickbtn": { UnityEngine.UI.Button cb = null; foreach (var b in FindObjectsOfType<UnityEngine.UI.Button>()) if (b.name == s[1] && b.gameObject.activeInHierarchy && b.interactable) { cb = b; break; } if (cb != null) cb.onClick.Invoke(); Log(n + " clickbtn " + s[1] + " " + (cb != null)); step = Wait(2f); break; }
+                        case "openfriends": { var fd = FindObjectOfType<RecoveredFriendsDialog>(); if (fd != null) fd.Open(); Log(n + " openfriends " + (fd != null)); step = Wait(3f); break; }
+                        case "friendaccept1": { var fd2 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd2 != null) fd2.StartCoroutine(fd2.TestAcceptSingle()); Log(n + " friendaccept1 " + (fd2 != null)); step = Wait(8f); break; }
                         case "openteam": { var td = FindObjectOfType<RecoveredBattleTeamDialog>(); if (td != null) td.Open(); Log(n + " openteam " + (td != null)); step = Wait(3f); break; }
                         case "freesong": { var ffe = FindObjectOfType<RecoveredFrontend>(); if (ffe != null && ffe.HomeDialogs != null) ffe.HomeDialogs.ShowFreeStage(); Log(n + " freesong"); break; }
                         case "window": step = Resize((int)F(s[1]), (int)F(s[2])); break;

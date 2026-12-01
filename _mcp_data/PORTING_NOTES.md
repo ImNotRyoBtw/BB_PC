@@ -1,0 +1,191 @@
+[2026-11-21 18:09]
+# Notas BB_PC (2026-11-21)
+Estado: parches 2–14 aplicados (fix14 aplicado a mano por el usuario). Nada validado en Player por mí; solo veo compilación/log vía este conector.
+Cambios recientes: fix12 (Slider JSON, casts), fix13 (BFStoreDialog cast, RecoveredDebugCapture F9), fix14 (NRE en RecoveredUiTree.Find/ApplyProfileName; log [BBPC.Net] al rechazar envelope).
+Pendientes: skins 1 personaje (¿cuenta de prueba?), skins "gigantes" (ambiguo), animación de sorteo/Saltar, diálogos EX/auto-desbloqueo/desafío, Legacy Current, preview animado.
+Reglas: sin compras/giros salvo petición explícita; cambios pequeños; no declarar PASS sin que el usuario pruebe en el Player.
+Docs: BB_PC_BOOTSTRAP/HANDOFF/OPEN_QUESTIONS en raíz del workspace; CAMBIOS_TIENDA.md en el proyecto.
+
+[2026-11-21 18:14]
+## 2026-11-21 build temporal
+- Build 1 falló: RecoveredDebugCapture.cs(39) CS0103 'ScreenCapture' (módulo screencapture no está en Packages/manifest.json). Corregido con edit_file: captura por corutina (WaitForEndOfFrame + ReadPixels + EncodeToPNG, módulo imageconversion sí presente).
+- Build 2 (job a0d7ee6d): "Build Finished, Result: Success", exit 0. Editor.log solo avisos de licencia/red (sin ULF, curl error 6) que no afectan.
+- El Player temporal arrancó pero la captura solo muestra el aviso del Firewall de Windows (bb_pc.exe) sobre el splash de Unity; Player.log vacío → NO se validó nada en ejecución. Pendiente: que el usuario pulse Permitir/Cancelar y pruebe en el Player.
+- Pendiente de comprobar por el usuario: giro → buscar línea [BBPC.Net] ... rechazado en Player.log.
+
+[2026-11-21 22:00]
+## 2026-11-21 prueba de tienda (unity_run_test, rebuild=false)
+Guion que funcionó para abrir la tienda: `wait 6; key enter; wait 10; move 880 685; wait 1; click 880 685; wait 8; shot tienda1; scroll -10; wait 2; shot tienda2`. El clic en (880,685) (coords 1280x720) abre la tienda desde la barra inferior. (Un primer intento con click 900 690 sin move previo no cambió de página.)
+Resultado: el HUD muestra 1842 diamantes (la identidad cargó en el menú), pero la tienda mostró "Tienda sin datos. Tienda requiere identidad propia y hora verificadas" con banners/sorteos vacíos y 3 celdas BF vacías; scroll -10 no movió nada. Sin giros ni compras. Pendiente: ver si es carrera de arranque (hora/identidad aún no verificadas al abrir) y reintentar con más espera.
+
+[2026-11-22 00:23]
+## 2026-11-22 prueba tienda (1 corrida, rebuild=false)
+Guion: wait 6; key enter; wait 25; shot inicio; click 880 685; wait 10; shot tienda1; scroll -10; wait 2; shot tienda2.
+- inicio: menú Freeplay con HUD "ÚLTIMO SALDO CONOCIDO" (sin números en diamantes/tickets) → sigue en modo offline.
+- tienda1: abre la tienda; muestra 1842 diamantes pero "Tienda sin datos. Tienda requiere identidad propia y hora verificadas", banners/sorteos vacíos, 3 celdas BF vacías.
+- tienda2: NO es el juego: capturó el escritorio (chat de Claude); el juego perdió foco/cerró antes del scroll.
+- Player.log: sin [BBPC.Net], sin "rechazado", sin Exception. Cierre: Application.Shutdown y "Input System ... Shutdown" presentes → cierre limpio. Sin acceso a lista de procesos, no puedo confirmar que no quede ninguno.
+- Causa probable (sin confirmar): BBPC.Windows.OnlineEnabled=0 en este build → no arranca la identidad/hora (RecoveredFrontend.cs:324). Siguiente: activar modo online en ajustes del build (o PlayerPrefs) y repetir. Sin giros ni compras.
+
+[2026-11-22 03:56]
+## 2026-11-22 tienda online (start_test job 988909c0, rebuild=true, game_args=-bbpc-online)
+- Compilación: 1er intento falló por RecoveredTestDriver.cs(100) CS0103 'ScreenCapture' (módulo no está en manifest). Fix mínimo: Texture2D + ReadPixels en Shot(). 2º build OK (exit 0).
+- Guion: wait 6; shot inicio; click 880 685; wait 25; shot tienda1; scroll -10; wait 2; shot tienda2. driver.log: el clic cayó en NavigationBar/ShopButton (correcto).
+- Player.log: [BBPC.Online] arranque online (OnlineEnabled=1, flag -bbpc-online=True, identidad guardada=True); luego terminó con identity/time/config/profile/wealth/roles/catalog = True; requests 200 Success (advertise, app_config, init/config, time/sync, dynamic, wealth, profile/v2, role/own, stage/list…). Sin "rechazado", sin excepciones.
+- Resultado visual: la tienda YA muestra datos reales (banners "Súper paquete", sorteo EX Void Matt, VS Legacy). La captura inicial seguía con "ÚLTIMO SALDO CONOCIDO" a los 6 s (aún cargando). Scroll -10 desplazó los banners del carrusel, no la lista (la lista no se movió; sin verificar si debía).
+- Sin giros ni compras. Pendiente: revisar el resto de la tienda (scroll no bajó), línea [BBPC.Online] completa (el conector recorta a 300 caracteres).
+
+[2026-11-22 04:08]
+## 2026-11-22 skins (1 corrida online, job c4ec7dd3)
+- Skins con -bbpc-online: role/own = 200 Success y OwnRolesVerified=True, pero la lista muestra 1 personaje (A BF, __DEFAULT_BF__, EN USO). Con la cuenta Oswald999461 (parece de prueba) lo más probable es que de verdad solo tenga el por defecto; no descartado un fallo de lectura de bfs.
+- Añadido log diagnóstico (RecoveredSkinsScreen): "[BBPC.Skins] role/own recibido: bfs=N gfs=N revives=N verificado=...". Build temporal OK (job 433bc267, exit 0). Aún NO ejecutado: pendiente de una próxima corrida online (o prueba del usuario) para ver los conteos crudos.
+- La captura de la prueba salió con una ventana de chat superpuesta al final (el escritorio del usuario), no del juego; la de "skins" sí es del juego.
+- No se hicieron giros ni compras ni clics dentro de pantallas.
+
+[2026-11-22 19:50]
+2026-11-22 skins: "skins con 1 personaje" CERRADO (el original también muestra solo A BF en cuenta nueva). Preview animado: RecoveredSkinPreview.cs (BF_Default del bundle 62dffd44…, idle cada 0,5 s, toque = pose aleatoria left/down/up/right_success + clip aleatorio). Tamaño 20% ancho x 12% alto del lienzo. Sonidos: GameUIConfig.bfClickSound = 8 clips (Ai/Ayy/Bep/Boa/Dah/Duh/Eah/Uhh_Short) y gfClickSound = 4 (Down/Left/Right/Up), extraídos de android_ui_config_black_2026052919 (prueba.7z del usuario); falta copiarlos a Assets/BBPC/Resources/RecoveredSkins606/BfClick/. Pendiente: GF/Revive animados, skins CDN (otros bundles), tap GF (gfClickSound). Commit fe942ff. Build temporal OK. No declarado PASS.
+
+[2026-11-22 19:59]
+2026-11-22 capturas: el MCP reduce TODA captura a 854x480 (grab_client resize), por eso la ventana vertical real (414x896, la fija WindowsWindow) salía deformada. Solución: comando de driver `window 1280 720` (RecoveredTestDriver) -> el juego hace letterbox y la captura sale sin deformar (click por ref 1280x720; Skins en ~ (773,684) con ventana 1280x720). Arreglo ideal en unity_mcp.py: no usar resize((854,480)) sino conservar proporción. Skins: GetMoreButton (<2 roles, no en GF), PIN/HIDE solo en roles gestionables, sin línea de estado, escala del personaje x1.15. Commit 48be29f. Pendiente: copiar BfClick/*.wav a Assets/BBPC/Resources/RecoveredSkins606/BfClick/ (zip entregado), GF/Revive animados, tap GF, skins CDN. No PASS sin prueba del usuario.
+
+[2026-11-22 20:31]
+2026-11-22 skins GF: RecoveredSkinPreview ahora anima GF_Default (bundle 62dffd44…): GirlAnimator.PlayIdleIfNeed/PlayIdle cada 0,5 s alterna IdleRight (primero) / IdleLeft; toque GF = PlayIdle + clip aleatorio de GfClick (4 wav). Tamaño GF ~20%x15%, centro ~26% de la altura. Commit b533194. Captura gf_tab OK (ventana 1280x720 con `window`). Pendiente: Revive (usa otro objeto, deathAnimator/Revive(Clone)/curAudio, no adivinar), celda silueta "Obtener Más" en la lista de GF (MoreGfButton que hoy se desactiva; ver CustomBfPanel.moreGfObject), skins CDN. Sin PASS: el usuario debe probar movimiento y sonido en el Player.
+
+[2026-11-22 20:39]
+2026-11-22 skins GF celda silueta: evidencia Ghidra — TripletCellView.Refresh 0x28BAB60: por cada slot g=index*3+i, si type==1 (GF) y g>=count y !get_shms => getMoreIcon (IconButton, MoreGfButton del prefab TripleCell: BfIcon sprite default_gf teñido negro + texto key get_more_to_shop) activo; el último slot decide. CustomBfPanel.GetNumberOfCells 0x28BA908: ceil(count/3), +1 fila en GF si count%3==0. IconButton.GetMoreGf 0x28C2888: log tracker click_get_more_gf + getMoreGfAction (destino real no visible en Ghidra; por la key 'get_more_to_shop' lo enlacé a la pestaña Tienda). Implementado, commit 685bafa, captura gf_more coincide con tu hoja. Asumido get_shms=false (SHHelper no investigado). Pendiente: Revive, skins CDN.
+
+[2026-11-23 07:22]
+2026-11-23 skins Revive: BLOQUEADO por asset. Ghidra: OwnRolesManager.LoadDefaultRevive carga Resources "RolePrefabs/Bf_Death" (prefab UI con Animator; CustomBfPanel.SetShowDeath 0x28B9B84 lo instancia bajo bfDeath con SSImagePivotFixer; toque en pestaña Revive: SetActive false/true del objeto para reiniciar la animación, StopPlay, y si el nombre es "Revive(Clone)" espera 0.7 s (DOTween, SetUpdate unscaled) y reproduce curAudio con PlayOneShot; si no, SEPlayer.PlaySpecifiedClip(curAudio)). Ese prefab, su AnimatorController/clips/sprites y el audio NO están extraídos en mis archivos (solo hay bundles CDN android_death_*). Hoy el port muestra la portada estática, más grande que el original (captura revive_tab). Necesito: exportar RolePrefabs/Bf_Death (+ clips, sprites, audio) de data.unity3d/resources.assets del APK 6.0.6. No adivinar la animación.
+
+[2026-11-23 07:37]
+2026-11-23 Revive — evidencia nueva (APK 6.0.6 del usuario extraído en sandbox: /home/claude/work/apk/x). 1) RolePrefabs/Bf_Death (resources.assets, pathID 2565) = RectTransform+Image(sprite 'icon' = corazón roto)+Animator SIN controller: es solo el fallback local, NO lo que muestra el juego (typetree generado con TypeTreeGeneratorAPI + libil2cpp + global-metadata, confirmado m_Sprite=1546 'icon'). 2) El Revive por defecto real viene del servidor: default_revive = rid __DEFAULT_REVIVES__, title 'Default Revive', icon death_eliteoctoling__9.png, animation.url http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_0609_death_eliteoctoling md5 971dd34e1ba1c9f8e9add2e8e60b05fb. 3) Los bundles death_* de la CDN tienen un GameObject 'bf_death' (Image + Animator), clips Death1 (16 fps, 2 s, sin bucle) y Death2 (6 fps, 1 s, bucle), controller, ~26 sprites y 1 AudioClip 'bf_death_sound'; las claves de sprite están en el clip optimizado (pptrCurveMapping + stream), no en m_PPtrCurves. 4) El video del usuario (480x1040) muestra la secuencia: mancha morada del octoling -> elipse blanca/línea -> fantasma azul pequeño que se mueve -> globo RETRY? en bucle (= Death1 luego Death2). 5) sharedassets24 'default_death' (calavera con RETRY) NO es esto: es la pantalla de muerte normal. 6) La sandbox NO resuelve cdn.makeawesomeapps.com. Falta: que el usuario descargue ese bundle (URL arriba, comprobar md5) y lo adjunte; luego convertir (decodificar stream de clips) + reproductor Image sprite-swap en la pestaña Revive + toque: reinicia animación, 0,7 s y suena bf_death_sound (si el objeto se llama 'Revive(Clone)') o suena directo.
+
+[2026-11-24 00:14]
+2026-11-24 Revive por defecto: bundle android_0609_death_eliteoctoling recibido (md5 OK). Convertido con UnityPy: 29 sprites, Death1 (21 claves, 9 fps, 2.444 s, sin bucle) -> Death2 (8 claves, 6 fps, bucle) con exitTime 0.939 (DeathAni->DeathLoop); Image 471x417 en (47,-20) dentro de BfDeath (512x512, escala .7); audio bf_death_sound.wav. Código: RecoveredRevivePreview.cs (nuevo) + RecoveredSkinsScreen (revivePreview, toque -> reinicia + sonido a 0,7 s). Assets en BBPC_revive_default_assets.zip -> Assets/BBPC/Resources/RecoveredSkins606/Revive/eliteoctoling/ (revive.json, *.bytes PNG, wav); el conector no escribe binarios, los extrae el usuario. Sin compilar/verificar aún. Pendiente: tiempo del sonido (0,7 s según Ghidra de resumen) y si el audio suena al mostrarse; sin PASS.
+
+[2026-11-24 02:21]
+2026-11-24 Revive por defecto implementado y compilado (rebuild OK). Bundle bajado con fetch_url (https, md5 OK) y exportado con unity_export_bundle a Resources/RecoveredSkins606/Revive/eliteoctoling/{Sprite,AudioClip}; ReviveSpriteImporter (Editor) los importa como Sprite sin escalar NPOT; revive.json (tiempos de Death1/Death2) escrito por write_file. Driver (window 1280 720, Skins > REVIVIR BF): captura a 0,4 s = mancha + flash; 1,3 s = fantasma azul; 2,4 s y 3,1 s = fragmentos (final de Death1 / ciclo de Death2). Sin errores en log. NO verificado: sonido (0,7 s tras el toque) ni el toque en Player; posición/tamaño frente al video aproximados (rect 471x417 dentro de BfDeath .7). Sin PASS.
+
+[2026-11-24 02:57]
+2026-11-24 (tanda tareas 1-5). Compila OK con RecoveredTestDriver nuevo (re-añadido comando `window` que faltaba) + RecoveredSongLog. Revive por defecto confirmado con inspect+clip (14 cuadros: mancha->flash->fantasma->fade->chispas). Tarea 4 hecha: RecoveredStageContent.Prepare ahora es wrapper (Begin/Phase/End incl. cancelado/excepción) sobre PrepareCore; compila; sin probar en una carga real. Tarea 1: bundle Android_run (md5 764de8de...) solo trae el boss Bob_song3_hell (más Material con shader builtin); bg_WhittyStreet NO está en el bundle: es prefab de resources.assets del APK (RolePrefabs/BG/). StagePackWorker.exe solo conoce 'fallbacks' de defaults.json (BF_Default/GF_Default) y si falta un nombre lanza 'Original root unavailable'. El APK trae 17 prefabs de rol/fondo: bg_Hex, bg_zavodila_casanova, bg_WhittyStreet, bg_city, bg_normal, bg_impostorgreen, bg_car-D, bg_stage, bg_Tricky, bg_tankman, bg_selfmade, GF_week7_song1-3, GF_selfmade, GF_Default, BF_selfmade, BF_Default, BOSS_selfmade. Afecta ~61 etapas (WhittyStreet 13, Tricky 12, Hex 10, zavodila 16, impostorgreen 9, stage 1). Plan: exportar los 15 no-default con role_pack_export adaptado (closure por PPtr desde resources.assets; probado en sandbox: 195 sprites, 38 texturas, 13 controllers, 31 clips, 18 MB PNG) a Resources/RoleStages606/Apk606/{source.json,textures} (stage sid '__apk606__', bundleMd5 'apk606') -> RecoveredRoleImporter genera prefabs; añadir a defaults.json los fallbacks y actualizar sha256 de defaults.json en files.json (cache key cambia). Falta el .apk en _mcp_data/downloads para correr el exportador en la PC (sin gastar tokens en base64). Auditor (tarea 2): stage/info solo da URLs beatmap/audio tras unlock; usuario autoriza el flujo de unlock (como al pulsar JUGAR) para verificar. Pendiente: 2, 3, 5.
+
+[2026-11-24 05:57]
+2026-11-24 Tarea 1 (Run de Bob) — fallbacks APK implementados, SIN verificar carga end-to-end. Del .xapk del usuario (_mcp_data/downloads) se extrajo data.unity3d a _mcp_data/apk606/ y el script apk_roles.py (UnityPy en la PC, closure por PPtr desde resources.assets) generó Assets/BBPC/Resources/RoleStages606/Apk606/{source.json,Sprites/*.png} (194 sprites, 14 prefabs, 13 controllers, 31 clips; aviso: clip 'halo' ConstantClip no exportado). RecoveredRoleImporter (ahora tolera estados sin clip y keys/renderers sin sprite) generó Generated/apk606/*.prefab; nuevo Editor/RoleImportOnBuild (IPreprocessBuildWithReport) ejecuta EnsureImported antes de cada build. defaults.json ahora tiene 17 fallbacks (BF_Default, GF_Default + bg_Hex->Generated/62dffd.../bg_Hex + 14 de apk606) y files.json con el nuevo sha256 (la clave de caché de conversión cambia -> reconvierte). Pendiente: probar de verdad la carga de Run (SID XpN/AID Dxp 65 s o nXqa/mo29 127 s; asset Android_run md5 764de8de...) con stage/unlock online (usuario autoriza unlock). Pendiente: tareas 2 (auditor), 3 (bolas moradas), 5 (carga). Notas: 'Original root unavailable' viene del worker cuando falta el nombre en bundle y en fallbacks. El worker usa 'fallbacks' solo si Resources.LoadAsync<GameObject>(path) lo encuentra al preparar el job. Los .meta de PNG/prefabs ya están en git.
+
+[2026-11-24 06:15]
+2026-11-24 Observado flujo manual con Headache (2Nq/YZL, Freeplay=Home, JUGAR de la 4ª fila; driver: window 1280 720; click 640 684; click 781 558): fases BundleTransport->ConverterAndActorAssets (4 s, bucle de sprites en hilo principal con yield por asset)->ChartTransport->AudioTransport->DecodeAndValidate->UnityAudio, total ~4,8 s con pack en caché (12,6 s la primera vez), y entra al PlayRoom en pausa con botón de play. BUG ENCONTRADO Y CORREGIDO (general, afectaba a TODAS las canciones convertidas): RecoveredDynamicRoles pasaba a Sprite.OverrideGeometry los vértices del worker tal cual (unidades de mundo relativas al pivote) -> Unity los rechazaba ('Invalid vertex array... outside of the Sprite rectangle', 39 errores en Headache) y los sprites se dibujaban con el rect completo. Ahora v*ppu + pivote*sprite.rect (rect real tras el recorte de Sprite.Create), clamp al borde y aviso [BBPC.Geometry] si pasa de 1 px. Tras el fix: logs=0 warnings=0 errors=0. Botplay existe: PlayRoom.BotplayEnabled (toggle en panel diagnóstico P2; ServerReportsRequested=false por defecto, LocalReportsEnabled=true). Pendiente: comando de driver 'botplay on' + 'play' (comprobar unlock_status antes; un unlock es permanente por cuenta) y probar Run de Bob; tareas 2, 3 y 5.
+
+[2026-11-24 19:19]
+2026-11-24 19:20 Driver: comandos `botplay on|off`, `play SID AID [timeout=N] [start]`, `waitstate ESTADO [timeout=N]` implementados y compilados (commit 0328b17). Probados: Headache (2Nq/YZL) y Run de Bob (XpN/Dxp, ya desbloqueada, 0 unlocks hechos) cargan, entran a PlayRoom y el bot juega (Run: ConverterAndActorAssets 91 ms desde caché, ChartTransport 6.3 s, total 10.5 s, 0 warnings/0 errors). Vidas 1/1 en Run = vidas de la canción (confirmado por el usuario). NO es PASS; falta que el usuario pruebe. Siguiente: tarea 2 (auditor), 3, 5.
+
+[2026-11-24 19:30]
+2026-11-24 19:35 Tarea 2 v1: driver `audit START COUNT [pause=S] [timeout=S] [unlock]` (carga como JUGAR sin iniciar partida; compara bpm chart vs catálogo, duración catálogo vs audio real, orden/tipos de acciones, holds, warnings/errors del songload; vuelve a Home entre canciones; salida BBPC.Audit/audit-*.jsonl + líneas AUDIT en driver.log). Catálogo propio: 3296 entradas. Bloqueadas se SALTAN salvo `unlock`. Probado índices 0-1 (Headache, Dunk): PASS (solo comprobaciones de consistencia, no equivale a fidelidad). total_time del chart suele ser 0 (ausente) -> solo se compara si >0. Pendiente: lotes de 10, índices de ambients vs slots del game_config, geometría vs Ghidra, tarea 3 y 5.
+
+[2026-11-24 23:04]
+2026-11-24 23:10 Versiones Play (PlayType Normal=0,Bf=1,Boss=2; HitType ALL=0,BOSS=1,BF=2; NoteActionFlag Normal=0,SwitchBF=1,Fire=2,Shield=4). Ghidra: PlayRoomCenter+0x7C = PlayType directo; GenCellType 0x2D06BAC y BaseBeatmapCell.CellType coinciden con el port (CPU si playType==hit_type en 1/2). GetHitType (BeatmapActionModel 0x2CC7D20) devuelve 0 si el valor no está definido -> aplicado. actionFlag SwitchBF=1 solo lo leen presentadores VS (CoinFrenzy/OnlineVS/VSRoleAnimation); GameStageController no lo lee -> el port ya no lanza excepción por flag 1 (Fire/Shield siguen no soportados, exigen WorldBossRPG/RoleChallenge). Esa excepción era la causa de que TODAS las versiones Play (Porcelain/Playtime) no cargaran. Notas CPU: KeyNoteUIManager.GetUISprite(light=isPlayerCell) usa KeyNoteInfo.normal (jugador) o .transparency (CPU); componente resources.assets:5873 = boss_left/down/up/right_arrow; boss_trail y boss_trail_end (supuesto por nombre, sin ver el ScriptableObject) exportados a Resources/Recovered606/Rival (script export_rival_notes). Probado Porcelain (Play BF): carga y las notas CPU salen grises. Audit 3..7: 5 cargan; Playtime Play BF/Huggy: 'holds sin duración: 1' (dato del chart, sin investigar). Duda: en la captura salió PERFECT con COMBO 0 durante Play BF (sin verificar). Sin PASS.
+
+[2026-11-24 23:17]
+2026-11-24 23:40 Play BF: sprites rival ligados en RecoveredPlayRoom.Spawn (rival=!n.Human; Human=kind<2, CPU=kinds 2/3 = IsCPUCell (CellType&0xFFFFFFFE)==2). Ghidra DealRecord 0x2CF76D0 casos 2/3: el record CPU solo marca resultado 5 + id, sin score/combo/vida -> el port ya no muestra popup PERFECT para CPU (Judged solo Feedback si Human). Holds CPU: antes lanzaban NotSupportedException ('CPU hold checkpoint controller not integrated') al pasar su ts; ahora se cierran en ts+duration sin puntuar (supuesto: no he visto en Ghidra el flujo solo de holds CPU; lo de SingleHoldBeatmapCell mira IsCPUCell solo en VS/TeamVS/Trial/BossFight). Captura Porcelain Play BF: notas CPU grises, score 0 mientras solo CPU; luego notas del jugador a color, combo 20, score 60. Sin PASS.
+
+[2026-11-25 04:00]
+2026-11-25 04:00 Auditoría nocturna lanzada: overnight_start.py (copia el último build a %TEMP%\bbpc_overnight y lanza overnight_loop.py desacoplado; relanza el juego si se cae o se atasca 15 min; audit reanuda por índices ya presentes en BBPC.Audit\overnight.jsonl; escribe overnight.done al terminar). Parar: crear el archivo BBPC.Audit\STOP. Resumen: run_script audit_summary. Con unlock autorizado por el usuario (solo si stage/info en vivo dice bloqueada). Tolerancia audio vs duración catálogo 4500 ms. audit ahora acepta out=NAME. Hallazgos del lote 8-47: 27 ok, 13 dif.: 11 audio 2.4-3.4 s más largo que duración catálogo; holds sin duración (dato); índice 8 (JGq/jVl) agotó 120 s sin log de carga (pendiente mirar).
+
+[2026-11-26 23:01]
+2026-11-26 — Video de fondo (Twiddle Finger y similares, familia CanvasRenderer ~27 canciones): el prefab bg trae objeto 'Video' = RectTransform+CanvasRenderer+RawImage(m_Texture=RenderTexture) y un VideoPlayer (m_DataSource=1 URL, m_RenderMode=2 RenderTexture, m_VideoClip vacío). Original: Pages.PlayRoom.Bg{prefab,urlPath}; GameRoleAnimationPresenter instancia el prefab, AddComponent BgVideoPlayer, AddVideo(urlPath) (0x28767E8: source=URL,url,playOnAwake,prepareCompleted→ShowFrame frame=1+Play). urlPath = SimpleAssetBundleManager.GetVideoPath (0x26436F0/0x26438F8): el mp4 viaja DENTRO del bundle como TextAsset '<name>_video'; se escribe a '<videoDir>/<name>_video.mp4' y esa ruta es la URL. CleanBgVideo limpia. Falta: conversor (extraer TextAsset+RawImage/Canvas/VideoPlayer) y runtime (VideoPlayer→RenderTexture→RawImage). ParticleSystem (30 canciones) objeto 'LiZi' con ParticleSystem+ParticleSystemRenderer: sin adaptador.
+2026-11-26 — T5 aplicado (commit 5b36328): End(bgm_time_line_type==1) no aplica visuales; sin rechazo audio<chart; key uint>2→3; ts negativo aceptado (Pow YzZ/ERL y Long Sky oME/lXj cargan y juegan en botplay, no verificado visualmente). Pendiente T5: tap con duration>0 (84 canciones) usa duration en reciclado, el original no; ambient 1 por llamada.
+
+## SeasonPanel (Claude Code, 28-nov)
+RecoveredSeasonPanel.cs engancha botones de la pagina Versus (3V3/BossFight/WorldBoss/Holiday) y recalcula cada 1 s con RecoveredSeasonData.GetPeriodState (fiel a season-panel-periods.md; rango = record.rank_info.rank). FetchSeason ya corre en el arranque real; body no se persiste. Visto en captura: 'Close in 34 Hour(s)'. Falta: navegacion de destinos, SE_Tap, imagen/titulo Holiday, closedTint/unknownFight, S25 vs override del hotfix bundle.
+
+## Arranque sin congelar (claude-boot, 28-nov)
+- Medicion: `[BBPC.Boot] paso ms` y `[BBPC.Hitch]` (frame >0.5 s) via `RecoveredBoot` en `RecoveredLoadingIndicator.cs`. Antes: Start 6.7 s de bloqueo (Initialize 3.3 s + parse catalogo 2.6 s), parse online 3 s x varias veces, ApplyCatalogArrival 1.4 s. Ahora max ~1.7 s al arrancar y <1 s despues.
+- Splash primero (`InitializeSplash`), rueda `RecoveredLoadingIndicator` (-360 grados/s), splash espera pasos online reales (`Services.Finished`, tope 30 s) y minimo 0.75 s; catalogo parseado en Task.Run (offline y cache/online con memo en `CatalogEnvelope.Parse`); favoritos del catalogo por trozos de 8 ms; calentamiento de DataContractJsonSerializer en hilo (Account ctor 1.77 s -> 0.11 s).
+- Falta: sin panel de reintento si falla el online (sigue offline); Initialize aun ~1.5 s sincronos (PlayRoom/Navigation/ShopScreen); hitches de ~0.9 s al mostrar MainRoom.
+
+## 2026-11-28 UiPackWorker + hotfix de temporada (Claude Code)
+- Nuevo `W\tools\uipack\UiPackWorker.cs` (+ build_ui_worker.ps1; exe en `Assets/StreamingAssets/Recovered606/UiConverter`, reutiliza DLL de `StageConverter`): convierte bundles UI Android a pack ui-v1 (pack.json + Sprites). S28_config: ~4 s fuera de Unity, 9.4 s en el juego.
+- `RecoveredSeasonHotfixLoader.cs` (descarga async + worker en Task + rueda + Build del override bajo SeasonPanel, S25 oculto); `RecoveredSeasonPanel.UseOverride` re-engancha botones. Informe: `analysis/agent-reports/uipack-worker.md`.
+- Falta: animaciones de botones (clips en result.json.animators), vsPanelBgOverride (s28_vsbg), bossFightPrepareOverride, attract/teamvs.
+
+## 2026-11-28 anti-hitch (Claude Code)
+- Diagnostico: `[BBPC.Hitch]` ahora (umbral 0.3 s) añade gc0/gc2, heap y marcas por fase (E/F/U/L, motor, motor(prev)) via RecoveredProbeEarly/End (RecoveredLoadingIndicator.cs). Hallazgo: los saltos de ~5 s (tras hotfix S28 y tras ShowMainRoom) no son scripts ni GC (gc+0, scripts~0).
+- Cambios: `RecoveredFrontend.Initialize` ahora es `InitializeSteps` (IEnumerator; yield entre pasos pesados, Initialize() sincrono lo drena); decodificacion de portadas con presupuesto 8 ms/frame (RecoveredCoverCache.CanDecode); LoadingIndicator de HolidayEntryButton gira (RecoveredSeasonPanel).
+- Pendiente: build Splash/PlayRoom init (carga de motor/JIT) y parse del catalogo 4.6 MB (hilo, 3-18 s segun carga).
+
+## 2026-11-29 Edit Team VS (Claude Code)
+- `RecoveredBattleTeamDialog.cs` (nuevo): BattleBFTeamEditDialog desde pack UiPackWorker `Assets/StreamingAssets/Recovered606/UiPacks/8cc8a349...` (bundle lightdialog11 del APK). TeamButton en `RecoveredVsHome` lo abre. Celda = preview, SelectButton = SetSelectingRole del slot activo, Close = POST si cambio.
+- POST `/beatmusic/role/config` mflag 8 `battle_bfs[3]` (`RecoveredBattleTeamOperation` + `RecoveredServiceClient.ChangeBattleTeam`); inferido del decompilado, sin captura real. Detalle en analysis/agent-reports/vs-rank-team.md.
+- Falta: skins no default en RoleQueue/dialogo (necesita API de RecoveredDynamicRoles para instanciar un rol por rid), decor, EX level, orden/pin-hide.
+
+## 2026-11-29 Record/Edit Team pulido (Claude Code)
+- UiPackWorker (W\tools\uipack): `.LocalizedText` no casaba (clase real Universal.Modules.Base.LocalizedText) -> keys i18n ahora exportadas; packs 7ecbb6f4/8cc8a349/1c0e8ef7 reconvertidos; marcador `pad.v3` (loader del hotfix de temporada reconvierte packs viejos). Faltan 33fcd04f (SeasonDialog, BBPC_UI_DEPS) y 17e5d1f6/a3f146f7 (conversor viejo).
+- RecoveredRecordDialog: foto del rol en caja 400x275 (`RecoveredCoverBinding.fitBox`), marco de NameBox. Clan (GuildParent) sin datos en el port.
+- RecoveredBattleTeamDialog: boton "En uso"/"Elegir" (Inuse_bf/Choose_bf, choiceImage), rareza desde skins.json, etiqueta de celda default = bf_initial_role. Ver analysis/agent-reports/record-dialog-diff.md.
+- SeasonDialog: UiPackWorker ahora exporta UI.Mask (viewports del scroll antes sin mascara); name_box async via RecoveredCoverBinding.BindSprite; pack 33fcd04f reconvertido (i18n). Falta: Master sin name_box visible, caja blanca Beat God.
+## 2026-11-29 Edit Team filtro/ayuda (Claude Code)
+- RecoveredBattleTeamDialog: SortButton cicla RarityOrder (static en RecoveredSkinsScreen, compartido); "?" abre QueueDescriptionDialog (pack bc812186..., lightdialog12); celda default sin solape; "En uso" para No BF. RecoveredVsHome: RoleScale 1.1. Detalle en analysis/agent-reports/vs-rank-team.md. Falta: auto-popup primera vez, NormalizeHeight.
+
+## Pin/Hide Skins + ayuda Edit Team (29-nov)
+- RecoveredSkinsScreen: Hide oculto si skin en uso/en battle_bfs; i18n order_*. Ver analysis/agent-reports/vs-rank-team.md.
+- RecoveredBattleTeamDialog.OpenHelp: reparenta QueueDescriptionDialog y lo estira; No BF sin rect de rareza. Test: ref de click del driver es 1280x720 (= captura 854x480 x1.5).
+
+[2026-11-29 19:54]
+## 2026-11-29 — API de skins BF/GF bajo demanda (pedido de Claude Code)
+- RecoveredDynamicRoles.PrepareRole(rid,url,md5,progress,error,cancelled,type=null,allowNetwork=true) [IEnumerator]; IsRoleReady(md5); HasRolePrefab(md5,name); RolePrefabNames(md5); InstantiateRole(md5,prefab,parent) (null si falta). RecoveredRolePlayer.Attach(go)/Play(state)/PlayIdle()/SpriteHeight()/FitHeight(h).
+- Progreso: 0–50 % descarga (md5, escritura atómica en BBPC.Content606/transport/<md5>), 50–100 % conversión (StagePackWorker) + sprites. Idempotente por md5; llamadas concurrentes comparten la conversión; LRU de 24 packs de rol aparte del pack del stage.
+- Worker: job.optionalRoots=true → raíces ausentes (bf_play_ugoku/giant/death…) se omiten en una sola pasada. Prefabs que existen en un BF skin real: solo bf_play (yarararateto, neo_normal); gf: gf_play. Controller trae estado "idle".
+- Prueba driver: `role RID URL MD5 [BF|GF]`. neo_normal en frío 11 s (conversión), gf_staff 4.5 s, en caché 0 ms. Altura sin ajustar: bf 1.86, gf 2.14 u.
+- RecoveredStageContent.Fetch/Write ahora internal; Fetch con progress opcional.
+- Sin verificar: nombre exacto del estado idle original; constante de NormalizeHeight; revive/decor (android_0609_death_*, deco_*) no probados; cancelación probada solo por diseño.
+
+
+## 30-nov (Claude Code): VS / pases / tienda
+- VS Pass portado: RecoveredVsPass*.cs, packs vspassdialog/ticket/viptip (de analysis/aa_android). Barra del lobby real y star_shield. Pase freeplay arreglado (RecoveredBattlePass*.cs, exchange auditado).
+- Edit Team: No BF = null (solo el slot 0 se rellena con el default), idle replay (RecoveredIdleReplay), sprites de pestañas y tarjetas del bundle (inyectados a mano en el pack 8cc8…).
+- Tienda: RecoveredShopDialogs (ConfirmPurchase, RewardAnimation), RecoveredCoverCache.useAuthoredBox. GodImage (Beat God) en Season/Record/RankBar.
+- Usa la API de roles de MCP (PrepareRole/InstantiateRole/RecoveredRolePlayer) en RecoveredSkinPreview y RecoveredVsHome. El clip idle no hace loop en RolePlayer; se compensa con RecoveredIdleReplay.
+
+## vsfix (30-nov) puntos 9-12
+- 9: RecoveredVsPassState.DealRewards (RewardHelper.DealReward case 4=ShieldCount, 8=booster count) suma local tras /battle/reward; VsHome sig incluye boost/shield. Hook de prueba BBPC_SIM_DEAL=tipo:cant.
+- 10: celda nameframe: el RawImage NameBox/RateBg/Image viene inactivo y el bind asincrono se descartaba; se activa antes de BindContainer. Hook BBPC_VSPASS_SCROLL_LEVEL=N. Falta: BattlePassCells (otra zona) puede tener el mismo fallo.
+- 11: RecoveredSpriteAnimator.Play resetea la escala de la raiz (default previo a FitHeight); RecoveredIdleReplay.LateUpdate la reimpone.
+- 12: TeamMemberButtonClicked/SelectRole ignoran el clic si es el mismo elemento; portado.
+
+## freepass3 (30-nov) pase freeplay: Consejos/VIP/rarity (SIN COMPILAR: lock "shop" ocupado)
+- "Consejos" de comprar nivel = BaseDialog original (DialogTool.CreateAlertDialog, Ghidra BattlePassManager.TryExchangeDiamondForNextLevel; no usa ShowConfirmPurchaseDialog). Nuevo `RecoveredTipsDialog.Show` (pack 1c0e8ef7, reutilizable); `RecoveredBattlePassVipDialog.OpenTips` delega en el.
+- SubscribeDialog: RestoreButton oculto (Start: SetVisible(false) incondicional); TryVipText vacio = original sin IAP; subscribe_description existe en es.json (revisar captura).
+- Rarity: `RecoveredRarity.Apply(..., strict:true)` en celdas del pase (RoleModel.get_RarityV2 no cae a "rarity": sin rarity_v2 -> bg[0], sin icono R). Pendiente: Dead BF accesorio, fuente Explain de Extra, animacion al reclamar tras exchange (original no refetch: pone status=1 local y ShowRewardModel), animacion de barra: sin probar.
+- freepass3 verificado en Player: Consejos (RecoveredTipsDialog) OK con Cancelar/Aceptar; VIP sin Restore; texto legal sigue vacio tras estirar Viewport (falta causa); driver bloquea reportes al servidor (no se pudo ver la animacion de barra tras jugar).
+
+## Reward dialog (obrero reward, 30-nov) - NO compilado (lock shop3)
+- RecoveredRewardType.cs (enum fiel dump.cs:78796), RecoveredDealReward.cs (Apply local 1/2/4/5/8/12 + Reconcile wealth+own roles), RecoveredGetRewardView.cs (vista compartida GetRewardDialog: 1,2,7,10 BFCover; 3 NameBox; 4 KeepStar; 5 Decor; 8 StarBooster; 12 BFTicket). Usada por RecoveredClaimReward y RecoveredVsPassDialog.ShowReward.
+- GetRewardDialog.cancelButton = null: solo 1 boton (no hay 2o). Driver: `rewardpreview TYPE [id]`.
+- Falta: compilar/capturar; multi-reward (AwardDisplayCell x3); nameframe propio solo via refresh; glow tras canje con gemas sin causa hallada (log [BBPC.Pass] claim ...).
+
+## Audio/ajustes (obrero audio, 30-nov, commit df51736, SIN compilar: lock shop3)
+- RecoveredSoundManager.cs: SE (Resources/RecoveredSE/*.wav del bundle se_assets), BGM lobby = "latest" (ruta mp3 en BBPC.Content606), claves key_setting_*_off (1=OFF) + migracion de BBPC.Windows.Settings.*.
+- Hooks: PrepareAudio->SaveLatest; PlayRoom.Open->StopBGM; ShowMainRoom->PlayBGM; PrepareRemoteStageFlow->SE_Confirm; HomeDialogs OpenOriginal abrir/cerrar->SE_Tap. ApplyAudio (mute de cancion) eliminado.
+- Falta: compilar/probar; SE de loteria (SE_Ahyeah sin llamador en Ghidra), countdown SE, SE de nav/botones por pantalla.
+
+## 2026-11-30 Main room (obrero mainroom)
+- RecoveredCatalogView.cs: buscador con animacion (coroutines, InQuad 0.113 s lupa/X, InOutQuad 0.24 s input) + SE_Tap; pestanas FilterCellView (celda 150x80, padding 13, spacing 0, Image 176x80 con offsets {(0,8),(0,0)}, sprites up/down por paridad, bestFit del prefab) + SoundManager.Play(0) solo si cambia el filtro.
+- Free song: RecoveredHomeDialogs (CanShowFreeDialog/AutoFreeSong, pref FREE_SONGS_LAST_SHOWN_TIMESTAMP) + RecoveredServiceClient.FetchFreeStage (expiration/restriction). Con free_song_policy=0 el original usa RecommendDialog.prefab (dialog bundle), NO ProgressiveFreeSongDialog: pendiente convertirlo con UiPackWorker. Obtener&Jugar = anuncio recompensado (DealADRewarded): sin accion.
+- Barra superior: el desplazamiento extra del original viene de Screen.safeArea (MainViewController.Awake: outSideTop-30 si >30); en PC es 0, no se replica.
+
+## roleconv 30-nov (obrero Claude Code)
+Cambios en conversor/roles (zona MCP) documentados en analysis/agent-reports/mcp_aaa.txt: fallback bf_play->bf_play_ugoku, Play solo repone transforms/grupos animados, rotacion (attr 2) en StagePackWorker, discardedCurves en result.json. Env de test: BBPC_ROLE_TRACE=1, BBPC_ROLE_HOLD=s. Falta: SkinPreview world compartido (Edit Team), normalizacion de altura.
+
+## 30-nov obrero LB/nav
+Reclamar premio ranking: RecoveredLeaderboard.ClaimLeaderboardPrize + ServiceClient.ClaimLeaderboardPrize (POST challenge/prize, ahora en IsAllowedWrite). SE_Tap en RecoveredNavigation (Home/VS/Shop). BallImage Beat God flota (RecoveredSeasonDialog). Particulas en analysis/agent-reports/rank-effects.md. Falta: runtime ParticleSystem.
+
+## 30-nov noche: free song / rename / Edit Team (obrero-free-rename)
+- Rename: el GameObject del prefab es "YesButton " (con espacio) -> Confirmar no tenia listener (causa de "no funciona"). Corregido en RecoveredRenameDialog.cs; mascara LoadingDialog durante el POST; SE_Tap: No (DismissWithOKSE) y dialogo de resultado (ShowWithOKSE + OK). Ghidra: vslots BaseDialog 0x178 ShowWithOKSE, 0x188 ShowWithSE, 0x198 Show, 0x1b8 DismissWithOKSE, 0x1c8 DismissWithSE, 0x1d8 Dismiss. Falta: OnValidateInput de _Start_b__4_2 (quita espacios/limita) no portado.
+- Free song: Countdown dividia ms como s (arreglado) y al llegar a 0 hace GET stage/free (needRefresh; no re-bindea el dialogo abierto). stage/free devolvio data {} a la cuenta de prueba (servidor); en logs reales solo hay el caso unlock_status=false; estado gastado no capturado. Ningun POST stage/unlocking en Player.log/Player-prev.log.
+- Edit Team: BFClickButton cableado a RecoveredSkinPreview.Tap (RecoveredBattleTeamDialog.cs). CustomBfPanel.c L1346 era GfSelected (SE_Tap de tab), no el bf click.
+- Lottery: "bf_1_draw/animation_list/draw_over" son claves de Tracker/I18N, no clips. El regalo es RewardAnimationDialog (heavydialog 5cd5109f), ya en RecoveredShopDialogs.cs (zona tienda).
+- Driver: pasos openrename, openteam, settext <txt>.
+
+## 30-nov RankFx (obrero-rankfx): particulas del icono de rango
+- `RecoveredParticleBuilder.cs` (+`RecoveredRankFx`): construye ParticleSystem reales desde `StreamingAssets/Recovered606/RankEffects/{god,effects}.json` (dump UnityPy completo de VersusPanel; texturas PNG, materials.json = UI/Default, mesh ETFX_AuraVerticalCentered). Equivalente a UIParticle: BakeMesh por sistema -> CanvasRenderer (x150 = m_Scale3D), orden = m_Particles. Scripts de volcado en `analysis/typetree_api/scripts/{pdump,mats,export_fx,mesh}.py`.
+- Hooks: `ApplyGodSprites` (BallImage/BBPC_RankFx, rank>=800) y `ApplyRankEffect` (VsHome/SeasonDialog/RecordDialog; 400->1, 500/550->2, 600/800->3, 700->4). Env `BBPC_FORCE_RANK=<n>` (solo Development Build) fuerza el rango visual (800 = Beat God + efecto 3).
+- Falta: simulationSpace Local no sigue la flotacion de BallImage igual que UIParticle (no verificado); efectos 1/2/4 sin ver en captura; comparar brillo en VS panel con foto original.

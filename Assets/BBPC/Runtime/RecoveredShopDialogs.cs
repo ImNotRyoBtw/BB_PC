@@ -22,6 +22,17 @@ namespace BBPC.UnityRuntime
             r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
         }
 
+        // Los dialogos de pack cuelgan de la raiz del frontend (como Rename/Error: visibles) con canvas propio sobre toda la UI; colgados de la pagina de tienda no se pintaban.
+        internal static void Layer(GameObject root, int sort)
+        {
+            Stretch(root);
+            foreach (var cv in root.GetComponentsInChildren<Canvas>(true))
+            {
+                cv.overrideSorting = true; cv.sortingOrder = sort; if (cv.GetComponent<GraphicRaycaster>() == null) cv.gameObject.AddComponent<GraphicRaycaster>();
+                Stretch(cv.gameObject);
+            }
+        }
+
         internal static Transform Find(RecoveredUiTree tree, string name)
         {
             foreach (var pair in tree.Objects) if (pair.Value != null && pair.Value.name == name) return pair.Value.transform;
@@ -33,10 +44,8 @@ namespace BBPC.UnityRuntime
         {
             var data = RecoveredUiPacks.Load(new RemoteSongFile { md5 = ConfirmMd5 });
             if (data == null) { Debug.LogWarning("[BBPC.Shop] ConfirmPurchaseDialog: " + RecoveredUiPacks.LastError); return null; }
-            var tree = RecoveredUiBuilder.Build(data, data.scenes[0], parent, frontend.PortraitCamera);
-            var root = tree.Root; Stretch(root);
-            var canvas = Find(tree, "Canvas"); if (canvas != null) Stretch(canvas.gameObject);
-            root.transform.SetAsLastSibling();
+            var tree = RecoveredUiBuilder.Build(data, data.scenes[0], frontend.transform, frontend.PortraitCamera);
+            var root = tree.Root; root.transform.SetAsLastSibling(); Layer(root, 900);
             string fmt = RecoveredLocalization.Text("purchase_confirm", "¿Usando _$$0$$_ Diamantes para comprar _$$1$$_?");
             var tips = Find(tree, "TipsText")?.GetComponent<Text>();
             if (tips != null) tips.text = fmt.Replace("_$$0$$_", diamonds.ToString()).Replace("_$$1$$_", itemName ?? "");
@@ -83,8 +92,8 @@ namespace BBPC.UnityRuntime
                 if (data == null) Debug.LogWarning("[BBPC.Shop] RewardAnimationDialog: " + RecoveredUiPacks.LastError);
                 if (done != null) done(false); yield break;
             }
-            var tree = RecoveredUiBuilder.Build(data, data.scenes[0], parent, frontend.PortraitCamera);
-            var root = tree.Root; Stretch(root); root.transform.SetAsLastSibling();
+            var tree = RecoveredUiBuilder.Build(data, data.scenes[0], frontend.transform, frontend.PortraitCamera);
+            var root = tree.Root; root.transform.SetAsLastSibling(); Layer(root, 900);
             var anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(RewardMd5));
             if (anim != null && anim.animators != null)
                 foreach (var a in anim.animators) { GameObject go; if (tree.Objects.TryGetValue(a.owner, out go)) RecoveredUiClipPlayer.Attach(go, anim, a, data); }

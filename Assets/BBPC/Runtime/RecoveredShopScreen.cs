@@ -84,16 +84,30 @@ namespace BBPC.UnityRuntime
         public void SetOpen(bool value)
         {
             open = value;
-            if (value) RefreshWealthTexts();
+            if (value) { RefreshWealthTexts(); Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate(content); } // la pagina estaba inactiva al poblar: sin esto el primer frame sale con Content H=0
             // ShopManager original: carga una vez al inicio y no recarga al volver de otra pestana.
             // ShopPanel.RefreshDialog (Ghidra 0x28EFD10): recarga si NeedRefresh, >12 h (43200000 ms) desde LastRefreshTime o se llego a EarliestRefreshTime; LoadData pone LoadingMaskDialog.
             if (value && !busy && ShouldReload()) StartCoroutine(Load());
-            if (value && !firstOpenDone) { firstOpenDone = true; if (!busy) StartCoroutine(FirstOpenMask()); }
+            if (value && !firstOpenDone) { firstOpenDone = true; StartCoroutine(DiagFrames()); if (!busy) StartCoroutine(FirstOpenMask()); }
             if (value && busy) ShowMask(); else if (!value) HideMask();
         }
 
         // Primera entrada: el original muestra LoadingMaskDialog mientras LoadShop construye la pagina (unos frames).
         private bool firstOpenDone;
+        private IEnumerator DiagFrames()
+        {
+            for (int i = 0; i < 14; i++)
+            {
+                int vis = 0; foreach (var g in content.GetComponentsInChildren<Graphic>(false)) if (g.canvasRenderer != null && !g.canvasRenderer.cull && g.color.a > 0.01f) vis++;
+                Debug.Log("[BBPC.Shop] frame " + Time.frameCount + " t=" + Time.unscaledTime.ToString("F2") + " store=" + (store != null) + " populated=" + loadedPopulated + " busy=" + busy + " H=" + content.rect.height.ToString("F0") + " kids=" + content.childCount + " graphics=" + vis + " mask=" + (loadingMask != null && loadingMask.activeInHierarchy));
+                yield return null;
+            }
+        }
+        private static void DiagDialog(string tag, GameObject root)
+        {
+            if (root == null) { Debug.Log("[BBPC.Shop] diag " + tag + " null"); return; }
+            foreach (var c in root.GetComponentsInChildren<Canvas>(true)) Debug.Log("[BBPC.Shop] diag " + tag + " canvas " + c.name + " mode=" + c.renderMode + " order=" + c.sortingOrder + " override=" + c.overrideSorting + " cam=" + (c.worldCamera != null ? c.worldCamera.name : "-") + " active=" + c.gameObject.activeInHierarchy + " scale=" + c.transform.lossyScale.x.ToString("F4"));
+        }
         private IEnumerator FirstOpenMask()
         {
             ShowMask(); Debug.Log("[BBPC.Shop] mask primera entrada t=" + Time.unscaledTime.ToString("F2"));
@@ -131,12 +145,10 @@ namespace BBPC.UnityRuntime
                 var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = LoadingPackMd5 });
                 var scene = pack == null ? null : Array.Find(pack.scenes, sc => sc.name == "LoadingDialog");
                 if (scene == null) { Debug.LogWarning("[BBPC.Shop] LoadingDialog: " + RecoveredUiPacks.LastError); return; }
-                var tree = RecoveredUiBuilder.Build(pack, scene, frontend.Navigation.Pages[MainPage.Shop].Root.transform, frontend.PortraitCamera);
+                var tree = RecoveredUiBuilder.Build(pack, scene, frontend.transform, frontend.PortraitCamera);
                 var root = tree.Root; root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one;
-                var rt = root.transform as RectTransform;
-                if (rt != null) { rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; }
-                root.transform.localPosition = new Vector3(root.transform.localPosition.x, root.transform.localPosition.y, 0);
-                var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = 1000; }
+                RecoveredShopDialogs.Layer(root, 1000);
+                DiagDialog("mask", root);
                 var spin = tree.Find("Loading"); if (spin != null && spin.GetComponent<RecoveredLoadingIndicator>() == null) spin.AddComponent<RecoveredLoadingIndicator>();
                 loadingMask = root; Debug.Log("[BBPC.Shop] LoadingMaskDialog mostrado");
             }
@@ -434,13 +446,9 @@ namespace BBPC.UnityRuntime
                 var dlgScene = pack == null ? null : Array.Find(pack.scenes, sc => sc.name == "JumpToBfDialog");
                 var cellScene = pack == null ? null : Array.Find(pack.scenes, sc => sc.name == "OwnBfCell");
                 if (dlgScene == null || cellScene == null) { Debug.LogWarning("[BBPC.Shop] JumpToBfDialog: " + RecoveredUiPacks.LastError); return; }
-                var parent = frontend.Navigation.Pages[MainPage.Shop].Root.transform;
-                var tree = RecoveredUiBuilder.Build(pack, dlgScene, parent, frontend.PortraitCamera);
+                var tree = RecoveredUiBuilder.Build(pack, dlgScene, frontend.transform, frontend.PortraitCamera);
                 var root = tree.Root; root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one;
-                var rr = root.transform as RectTransform;
-                if (rr != null) { rr.anchorMin = Vector2.zero; rr.anchorMax = Vector2.one; rr.offsetMin = rr.offsetMax = Vector2.zero; }
-                var canvasT = RecoveredShopDialogs.Find(tree, "Canvas"); if (canvasT != null) { var cr = canvasT as RectTransform; if (cr != null) { cr.anchorMin = Vector2.zero; cr.anchorMax = Vector2.one; cr.offsetMin = cr.offsetMax = Vector2.zero; } }
-                var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = 900; }
+                RecoveredShopDialogs.Layer(root, 900);
                 var title = RecoveredShopDialogs.Find(tree, "TitleText")?.GetComponent<Text>();
                 if (title != null) title.text = RecoveredLocalization.Text("jump_to_own_bf", "Bundle purchased. Go to check character?");
                 var contentT = RecoveredShopDialogs.Find(tree, "Content") as RectTransform;
@@ -836,6 +844,7 @@ namespace BBPC.UnityRuntime
             {
                 if (busy || confirmDialog != null) return;
                 confirmDialog = RecoveredShopDialogs.OpenConfirmPurchase(frontend, frontend.Navigation.Pages[MainPage.Shop].Root.transform, price, itemName, action);
+                DiagDialog("confirm", confirmDialog);
                 if (confirmDialog == null) { Say("Sin dialogo de confirmacion: compra no enviada."); }
             });
         }

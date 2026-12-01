@@ -510,6 +510,7 @@ namespace BBPC.UnityRuntime
         {
             string body = null;
             yield return FetchObserved(route, v => body = v, query != null ? new Dictionary<string, string> { { "query", query } } : null);
+            if (body != null) Debug.Log("[BBPC.Friends] GET " + route + " -> " + (body.Length > 700 ? body.Substring(0, 700) : body));
             RecoveredFriendRequest[] r = null;
             if (body != null) { try { r = RecoveredReadContracts.ReadFriendRequests(body); } catch (FormatException e) { Status = "Solicitudes rechazadas: " + e.Message; } }
             receive(r);

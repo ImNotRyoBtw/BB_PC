@@ -669,7 +669,7 @@ namespace BBPC.UnityRuntime
             {
                 foreach(var page in Navigation.Pages.Values)
                 {
-                    ApplyProfileName(page,Account.Profile.screen_name);
+                    ApplyProfileName(page,Account.Profile.screen_name,ServerBoxOf(Account));
                 }
             }
             bool known=Services.WealthVerified||Account.HasPersistedServerWealth;
@@ -687,12 +687,13 @@ namespace BBPC.UnityRuntime
             Skins?.Refresh();Store?.Refresh();SkinsScreen?.Refresh();
         }
         // Only bind verified fields. Guild/rank/emoji and a downloadable nameframe need their own models.
-        public static void ApplyProfileName(RecoveredUiTree page,string screenName)
+        private static RecoveredServerBox ServerBoxOf(RecoveredLocalAccountState a){return a!=null&&a.ServerProfile!=null&&a.ServerProfile.user!=null?a.ServerProfile.user.name_box:null;}
+        public static void ApplyProfileName(RecoveredUiTree page,string screenName,RecoveredServerBox nameBox=null)
         {
             var box=page.Find("NameBoxComponent");if(box!=null)
             {
                 box.SetActive(true);
-                foreach(var text in box.GetComponentsInChildren<Text>(true))if(text.name=="NameText"){text.supportRichText=false;text.text=screenName??"";}
+                foreach(var text in box.GetComponentsInChildren<Text>(true))if(text.name=="NameText"){text.supportRichText=false;text.text=screenName??"";text.color=nameBox!=null?nameBox.NameColor():text.color;} // NameBoxComponent.RefreshBorder: nameText.color = BoxModel.GetColorByText()
                 foreach(var child in box.GetComponentsInChildren<Transform>(true))if(child.name=="GuildParent"||child.name=="FriendOrEmoji"||child.name=="rankingText")child.gameObject.SetActive(false);
             }
             foreach(var go in page.Objects.Values)if(go!=null&&go.name=="UserNameText"&&go.TryGetComponent<Text>(out var text)){text.supportRichText=false;text.text=screenName??"";}

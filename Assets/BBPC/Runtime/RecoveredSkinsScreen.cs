@@ -103,8 +103,8 @@ namespace BBPC.UnityRuntime
         {
             if (nameZone == null) return;
             var box = nameZone.Find("NameBoxComponent"); if (box == null) return;
-            RecoveredFrontend.ApplyProfileName(page, frontend.Account.Profile != null ? frontend.Account.Profile.screen_name : "");
             var user = frontend.Account.ServerProfile != null ? frontend.Account.ServerProfile.user : null;
+            RecoveredFrontend.ApplyProfileName(page, frontend.Account.Profile != null ? frontend.Account.Profile.screen_name : "", user != null ? user.name_box : null);
             if (box.TryGetComponent<Image>(out var img))
             {
                 var bind = box.GetComponent<RecoveredCoverBinding>() ?? box.gameObject.AddComponent<RecoveredCoverBinding>();

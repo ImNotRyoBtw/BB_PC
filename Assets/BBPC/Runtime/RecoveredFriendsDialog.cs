@@ -55,6 +55,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Friends] friend/list amigos=" + friends.Count + " pendientes=" + data.pending_count + " vtag=" + data.vtag);
             var dot = tree.Find("RedIconImage"); if (dot != null) { dot.SetActive(data.pending_count > 0); var nt = dot.GetComponentInChildren<Text>(true); if (nt != null) nt.text = data.pending_count > 99 ? "99+" : data.pending_count.ToString(); }
             ShowNoFriends(friends.Count == 0);
+            BuildRecents();
             AppendFriends();
         }
 
@@ -150,7 +151,7 @@ namespace BBPC.UnityRuntime
                 var b = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); b.useAuthoredBox = true; b.Bind(covers, u.avatar ?? (u.bf != null ? u.bf.icon : null), raw, null, true, true);
             }
             var nameText = cell.Find("Name&Rank/NameBoxComponent/NameParent/NameText");
-            if (nameText != null && nameText.TryGetComponent<Text>(out var nt)) nt.text = u.screen_name ?? "";
+            if (nameText != null && nameText.TryGetComponent<Text>(out var nt)) { nt.text = u.screen_name ?? ""; nt.color = u.name_box != null ? u.name_box.NameColor() : Color.white; } // NameBoxComponent.RefreshBorder: nameText.color = BoxModel.GetColorByText()
             var box = cell.Find("Name&Rank/NameBoxComponent");
             if (box != null && box.TryGetComponent<Image>(out var bi)) { var bb = box.GetComponent<RecoveredCoverBinding>() ?? box.gameObject.AddComponent<RecoveredCoverBinding>(); bb.BindSprite(covers, u.name_box != null ? u.name_box.fore_box : null, bi); }
             // Clan: GuildParent exterior (NameBox por defecto en celdas de amigos).
@@ -167,7 +168,7 @@ namespace BBPC.UnityRuntime
                 int rank = info.rank_info != null ? info.rank_info.rank : 0, level = info.rank_info != null ? info.rank_info.level : 0;
                 var sprite = rank > 0 ? Resources.Load<Sprite>("Recovered606/Sprites/RankIcon_" + RecoveredVsHome.RankIconName(rank, level)) : null;
                 rg.gameObject.SetActive(sprite != null);
-                if (sprite != null) { var img = rg.GetComponent<Image>(); if (img != null) { img.sprite = sprite; img.enabled = rank < 800; } var god = rg.Find("GodImage"); if (god != null) { god.gameObject.SetActive(rank >= 800); if (rank >= 800) RecoveredSeasonDialog.ApplyGodSprites(god, 0f); } var num = rg.Find("NumText"); if (num != null) num.gameObject.SetActive(false); }
+                if (sprite != null) { var img = rg.GetComponent<Image>(); if (img != null) { img.sprite = sprite; img.enabled = rank < 800; } var god = rg.Find("GodImage"); if (god != null) { god.gameObject.SetActive(rank >= 800); if (rank >= 800) RecoveredSeasonDialog.ApplyGodSprites(god, 0f); } foreach (var nx in rg.GetComponentsInChildren<Text>(true)) if (nx.name == "NumText") nx.gameObject.SetActive(false); }
             }
         }
 
@@ -297,16 +298,40 @@ namespace BBPC.UnityRuntime
                 if (req.player == null || req.player.user == null) continue;
                 var cell = NewCell("AddFriendCell", sr.content); if (cell == null) continue;
                 BindPlayer(cell, req.player);
-                var r = req; var id = req.player.user.player_id;
-                var se = cell.Find("StatusButtonElement"); if (se != null) se.gameObject.SetActive(false);
-                // AddFriendCellDisplay: ya amigos -> "already_friends"; solicitud enviada -> "have_applied_friend"; si no boton "apply_friend".
-                bool friend = req.player.relation == 1, applied = req.state == 1;
-                var apply = cell.Find("StatusCell/ApplyButton"); var at = cell.Find("StatusCell/ApplyText");
-                if (apply != null) apply.gameObject.SetActive(!friend && !applied);
-                if (at != null) { at.gameObject.SetActive(friend || applied); if (at.TryGetComponent<Text>(out var t)) t.text = friend ? RecoveredLocalization.Text("already_friends", "Already friends") : RecoveredLocalization.Text("have_applied_friend", "Applied"); }
-                WireButton(cell, "StatusCell/ApplyButton", () => StartCoroutine(Apply(r, cell)));
+                BindAddCell(cell, req);
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content);
+        }
+
+        // AddFriendCellDisplay: ya amigos -> "already_friends"; solicitud enviada -> "have_applied_friend"; si no boton "apply_friend" (-> friend/apply por clic).
+        private void BindAddCell(Transform cell, RecoveredFriendRequest r)
+        {
+            var se = cell.Find("StatusButtonElement"); if (se != null) se.gameObject.SetActive(false);
+            bool friend = r.player.relation == 1, applied = r.state == 1;
+            var apply = cell.Find("StatusCell/ApplyButton"); var at = cell.Find("StatusCell/ApplyText");
+            if (apply != null) apply.gameObject.SetActive(!friend && !applied);
+            if (at != null) { at.gameObject.SetActive(friend || applied); if (at.TryGetComponent<Text>(out var t)) t.text = friend ? RecoveredLocalization.Text("already_friends", "Already friends") : RecoveredLocalization.Text("have_applied_friend", "Applied"); }
+            WireButton(cell, "StatusCell/ApplyButton", () => StartCoroutine(Apply(r, cell)));
+        }
+
+        // Seccion "recently_player" (FriendsTitleCell + AddFriendCell por cada FriendListRespModel.recent_players que no sea ya amigo), encima de la lista de amigos.
+        // No confirmado (la logica generica de BaseFriendsScrollView no esta en el Ghidra legible): limite de filas/plegado con MoreButton/FriendsExpandCell y orden: aqui todas, sin plegar.
+        private void BuildRecents()
+        {
+            var sr = ConfigureScroll(tree); if (sr == null || list == null || list.recent_players == null) return;
+            var ids = new HashSet<string>(); foreach (var f in friends) if (f.user != null) ids.Add(f.user.player_id ?? f.user.auid);
+            var rows = new List<RecoveredFriendRequest>(); foreach (var r in list.recent_players) if (r != null && r.player != null && r.player.user != null && r.player.relation != 1 && !ids.Contains(r.player.user.player_id ?? r.player.user.auid)) rows.Add(r);
+            if (rows.Count == 0) return;
+            var title = NewCell("FriendsTitleCell", sr.content);
+            if (title != null)
+            {
+                var tt = title.Find("BgImage/TitleText"); if (tt != null && tt.TryGetComponent<Text>(out var t)) t.text = RecoveredLocalization.Text("recently_player", "Recent Games");
+                var bc = title.Find("ButtonCell"); if (bc != null) bc.gameObject.SetActive(false);
+                title.SetSiblingIndex(0);
+            }
+            int idx = 1;
+            foreach (var r in rows) { var cell = NewCell("AddFriendCell", sr.content); if (cell == null) continue; BindPlayer(cell, r.player); BindAddCell(cell, r); cell.SetSiblingIndex(idx++); }
+            Debug.Log("[BBPC.Friends] recientes=" + rows.Count);
         }
 
         // FriendManager.RequestFriendApply(playerID, refer, immediate=false): solo por clic.

@@ -369,7 +369,7 @@ namespace BBPC.UnityRuntime
             bool percent=self&&item.rank==0;
             var order=RequirePath(row,"OrderText").GetComponent<Text>();order.gameObject.SetActive(percent||item.rank>3||item.rank<=0);
             order.text=percent?RecoveredLocalization.Text("top_display","Top _$$_ %").Replace("_$$_",Math.Min((int)(item.percent+1),99).ToString()):item.rank.ToString();
-            RequirePath(row,"NameBoxComponent/NameParent/NameText").GetComponent<Text>().text=item.screen_name??"";
+            {var nameT=RequirePath(row,"NameBoxComponent/NameParent/NameText").GetComponent<Text>();nameT.text=item.screen_name??"";nameT.color=item.name_box!=null?item.name_box.NameColor():Color.white;} // BoxModel.GetColorByText
             RequirePath(row,"ScoreText").GetComponent<Text>().text=item.score.ToString(System.Globalization.CultureInfo.InvariantCulture);
             // Observed RefreshListUI 0x2859590 selects bgSprites[~isSelf & 1].
             // Serialized NormalCellView 8248234444858691274 in leaderboard-cells-0000d312...:

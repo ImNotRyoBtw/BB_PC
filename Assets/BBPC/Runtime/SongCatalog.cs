@@ -72,7 +72,9 @@ namespace BBPC.UnityRuntime
         // StageMetaModel.CurrentDifficulty 6.0.6: clamp v2 to 1..8. Never fall back to legacy difficulty.
         public int CurrentDifficulty => Math.Max(1,Math.Min(8,difficulty_v2));
     }
-    public sealed class SongImage {public string[] urls;public string uri;public int width,height;}
+    public sealed class SongImage {public string[] urls;public string uri;public int width,height;
+        // BoxModel.draw_info (nameframe): GetImageType()/GetBorderWithDefault(). Los rellena RecoveredServerBox; no se serializan.
+        [NonSerialized,System.Runtime.Serialization.IgnoreDataMember] public int drawType;[NonSerialized,System.Runtime.Serialization.IgnoreDataMember] public UnityEngine.Vector4 drawBorder;}
     public sealed class SongProgressIcons {public SongImage light,dark;}
     public sealed class SongSubMark {public int tag,style;public string text;}
     public sealed class SongGameConfig {public string[] bfs,gfs,bosses,bgs,others;public int[] groups;public string bf,gf,boss,bg;public RemoteSongFile asset;}

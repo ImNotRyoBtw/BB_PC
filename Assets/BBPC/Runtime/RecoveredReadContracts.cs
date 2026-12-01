@@ -25,6 +25,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredFriendInfo { public RecoveredServerUser user;public RecoveredFriendRank rank_info;public int game_state,relation;public long interact_ts,active_ts;public RecoveredFriendGuild guild; }
     public sealed class RecoveredFriendExtra { public int app_location,game_location,battle_id;public string room_id; }
     public sealed class RecoveredFriendRequest { public RecoveredFriendInfo player;public int refer,state;public RecoveredFriendExtra extra; }
+    public sealed class RecoveredFriendItems { public RecoveredFriendRequest[] items; }
     public sealed class RecoveredFriendListData { public int pending_count,type;public string vtag;public RecoveredFriendInfo[] friends;public RecoveredFriendRequest[] recent_players; }
     public sealed class RecoveredServerRole
     {public string rid,title;public int type,rarity;public int? rarity_v2,ex_level;public SongImage icon,head_icon,head_icon_dark;public RemoteSongFile animation;public Dictionary<string,RecoveredRoleDecorLocation> decor_info;}
@@ -36,8 +37,19 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredServerEntryEffect {public string efid,title;public int type,rarity;public SongImage cover;public RemoteSongFile animation;}
     public sealed class RecoveredServerArrow {public string arr_id;public RemoteSongFile animation;}
     public sealed class RecoveredServerClickEffect {public string ceff_id;public RemoteSongFile animation;}
+    public sealed class RecoveredDrawInfo { public int type;public RecoveredVec4 border; }
+    public sealed class RecoveredVec4 { public float x,y,z,w; }
     public sealed class RecoveredServerBox
-    {public string box_id,box_title,color,unlock_text;public SongImage fore_box;public bool unlock_status;public long unlock_ts;}
+    {
+        public string box_id,box_title,color,unlock_text;public bool unlock_status;public long unlock_ts;
+        // BoxModel: Image.type = draw_info.type (0 Simple, 1 Sliced, 2 Tiled) y borde del sprite = draw_info.border; el JSON trae draw_info antes que fore_box, por eso ambos setters sincronizan.
+        private SongImage fore;private RecoveredDrawInfo draw;
+        public SongImage fore_box{get{return fore;}set{fore=value;Sync();}}
+        public RecoveredDrawInfo draw_info{get{return draw;}set{draw=value;Sync();}}
+        private void Sync(){if(fore==null||draw==null)return;fore.drawType=draw.type;if(draw.border!=null)fore.drawBorder=new UnityEngine.Vector4(draw.border.x,draw.border.y,draw.border.z,draw.border.w);}
+        // NameBoxComponent.RefreshBorder: nameText.color = BoxModel.GetColorByText() (ColorUtility.TryParseHtmlString(color), blanco si falla).
+        public UnityEngine.Color NameColor(){UnityEngine.Color c;return !string.IsNullOrEmpty(color)&&UnityEngine.ColorUtility.TryParseHtmlString(color,out c)?c:UnityEngine.Color.white;}
+    }
     public sealed class RecoveredWealthPayload
     {
         public int? diamond;
@@ -324,7 +336,7 @@ public sealed class RecoveredDiscountResult { public RecoveredShopDiscount disco
         // FriendManager (Ghidra): list/search/pending = SimpleGetRequestAsync (query vtag / query); apply/process/remove = SimplePostRequestAsync (solo por clic del usuario).
         public const string FriendList="/beatmusic/friend/list",FriendSearch="/beatmusic/friend/search",FriendPending="/beatmusic/friend/pending",FriendApply="/beatmusic/friend/apply",FriendProcess="/beatmusic/friend/process",FriendRemove="/beatmusic/friend/remove";
         public static RecoveredFriendListData ReadFriendList(string body){var e=TryRead<RecoveredReadEnvelope<RecoveredFriendListData>>(body);if(e==null||e.data==null)throw new FormatException("friend/list sin data");return e.data;}
-        public static RecoveredFriendRequest[] ReadFriendRequests(string body){var e=TryRead<RecoveredReadEnvelope<RecoveredFriendRequest[]>>(body);if(e==null)throw new FormatException("friend sin data");return e.data??new RecoveredFriendRequest[0];}
+        public static RecoveredFriendRequest[] ReadFriendRequests(string body){var e=TryRead<RecoveredReadEnvelope<RecoveredFriendItems>>(body);if(e==null)throw new FormatException("friend sin data");return e.data!=null&&e.data.items!=null?e.data.items:new RecoveredFriendRequest[0];} // observado: data={items:[FriendRequestModel]}
         // FriendManager.RequestFriendApply: {client_id,player_id,refer,extra{...},immediate}; process: {client_id,player_ids,reply(1 aceptar,2 rechazar)}; remove: {client_id,player_id}.
         public static string FriendApplyBody(string clientId,string playerId,int refer,RecoveredFriendExtra extra){return "{\"client_id\":\""+clientId+"\",\"player_id\":\""+Esc(playerId)+"\",\"refer\":"+refer+",\"extra\":{\"app_location\":"+(extra!=null?extra.app_location:0)+",\"game_location\":"+(extra!=null?extra.game_location:0)+",\"room_id\":\""+Esc(extra!=null?extra.room_id:"")+"\",\"battle_id\":"+(extra!=null?extra.battle_id:0)+"},\"immediate\":false}";}
         public static string FriendProcessBody(string clientId,string[] playerIds,int reply){var ids=new System.Text.StringBuilder();for(int i=0;i<playerIds.Length;i++){if(i>0)ids.Append(',');ids.Append('"').Append(Esc(playerIds[i])).Append('"');}return "{\"client_id\":\""+clientId+"\",\"player_ids\":["+ids+"],\"reply\":"+reply+"}";}

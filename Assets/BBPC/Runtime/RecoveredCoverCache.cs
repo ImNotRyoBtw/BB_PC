@@ -138,6 +138,8 @@ namespace BBPC.UnityRuntime
                 cache.StartCoroutine(cache.Fetch(url,result=>{if(this!=null&&version==generation&&isActiveAndEnabled)Display(result);else source.Release(boundKey);},()=>this==null||version!=generation));
             }
         }
+        // BoxModel.GetImageType: draw_info.type 2 = Tiled, 1 = Sliced, otro = Simple.
+        private static Image.Type BoxImageType(SongImage cover){return cover==null?Image.Type.Simple:cover.drawType==2?Image.Type.Tiled:cover.drawType==1?Image.Type.Sliced:Image.Type.Simple;}
         public bool BindLocalSprite(RecoveredCoverCache source,SongImage cover,Image target)
         {
             needsRefresh=false;localSprite=true;localTexture=false;descriptor=cover;ResetBinding();cache=source;image=null;fallback=null;spriteImage=target;
@@ -148,8 +150,8 @@ namespace BBPC.UnityRuntime
             var texture=cache.Acquire(key);if(texture==null)return false;
             owns=true;
             // TODO: recover BoxModel draw_info border conversion before supporting sliced borders.
-            ownedSprite=Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f));
-            target.type=Image.Type.Simple;target.sprite=ownedSprite;target.enabled=true;
+            ownedSprite=Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect,cover!=null&&cover.drawType==1?cover.drawBorder:Vector4.zero);
+            target.type=BoxImageType(cover);target.sprite=ownedSprite;target.enabled=true;
             return true;
         }
         // Como BindLocalSprite, pero si no esta en disco/memoria lo descarga (cache de portadas) y lo aplica al llegar.
@@ -158,7 +160,7 @@ namespace BBPC.UnityRuntime
             if(BindLocalSprite(source,cover,target))return true;
             string url=RecoveredCoverCache.PublicUrl(cover);if(url==null||target==null||!source.AllowRemote||!Application.isPlaying)return false;
             int version=generation;string boundKey=key;
-            source.StartCoroutine(source.Fetch(url,tex=>{if(version==generation&&this!=null&&isActiveAndEnabled){owns=true;ownedSprite=Sprite.Create(tex,new Rect(0,0,tex.width,tex.height),new Vector2(.5f,.5f));target.type=Image.Type.Simple;target.sprite=ownedSprite;target.enabled=true;}else source.Release(boundKey);},()=>version!=generation||this==null));
+            source.StartCoroutine(source.Fetch(url,tex=>{if(version==generation&&this!=null&&isActiveAndEnabled){owns=true;ownedSprite=Sprite.Create(tex,new Rect(0,0,tex.width,tex.height),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect,cover!=null&&cover.drawType==1?cover.drawBorder:Vector4.zero);target.type=BoxImageType(cover);target.sprite=ownedSprite;target.enabled=true;}else source.Release(boundKey);},()=>version!=generation||this==null));
             return false;
         }
         public bool BindLocalTexture(RecoveredCoverCache source,SongImage cover,RawImage target,Vector2 bounds,Texture placeholder=null,Vector2 placeholderSize=default)

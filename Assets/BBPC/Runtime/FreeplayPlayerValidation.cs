@@ -53,7 +53,7 @@ namespace BBPC.UnityRuntime
    if(!Step(r,()=>{Require(room.State==RecoveredPlayState.Dead&&frontend.Phase==FrontendPhase.Defeat&&!room.Audio.Playing&&!room.InputSource.Reading,"Production death failed to stop music/input");Require(room.Result==null&&!room.ResultView.Root.activeInHierarchy,"Death falsely entered ResultRoom");r.blood=room.Session.Score.Blood;r.maximum=room.Session.Score.CurrentMaxBlood;r.miss=room.Session.Summary().miss;Require(r.blood==0&&r.maximum==10&&r.miss==10,"Production HP/miss mismatch");Require(room.Overlays.DeathView.Root.activeInHierarchy,"Original death options hidden");foreach(var shape in new[]{new[]{900,1600},new[]{1600,900}}){frontend.CaptureCurrentView(Path.Combine(output,"death-"+(shape[0]==900?"9x16":"16x9")+".png"),shape[0],shape[1]);r.captures++;}r.death=true;}))yield break;
    if(!Step(r,()=>
    {
-    var session=room.Session;bool revived=false;Action onRevived=()=>revived=true;
+    var session=room.Session;bool revived=false;Action<int> onRevived=m=>revived=true;
     room.Overlays.Revived+=onRevived;room.Overlays.RequestRevive=ok=>ok(true);
     try
     {

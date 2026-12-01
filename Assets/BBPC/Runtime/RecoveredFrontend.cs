@@ -419,7 +419,7 @@ namespace BBPC.UnityRuntime
             RecoveredBoot.End("loading.json build",bt);bt=RecoveredBoot.Begin();
             var playHost = new GameObject("Recovered PlayRoom host"); playHost.transform.SetParent(transform,false);
             RecoveredStageContent.EnsureLocalBindings();
-            PlayRoom = playHost.AddComponent<RecoveredPlayRoom>(); PlayRoom.Initialize(PortraitCamera);PlayRoom.ReturnToMenu=ShowMainRoom;PlayRoom.Replay=variant=>{if(variant.StartsWith("remote:",StringComparison.Ordinal)&&SelectedStageInfo!=null)StartCoroutine(PrepareRemoteStageFlow(SelectedStageInfo));else PrepareLocalTutorial(variant);};PlayRoom.StateChanged=state=>{if(state==RecoveredPlayState.Countdown)Phase=FrontendPhase.StageCountdown;else if(state==RecoveredPlayState.Dead)Phase=FrontendPhase.Defeat;else if(state==RecoveredPlayState.Playing||state==RecoveredPlayState.Paused)Phase=FrontendPhase.PlayRoom;};PlayRoom.ResultsShown=OnResultsShown;
+            PlayRoom = playHost.AddComponent<RecoveredPlayRoom>(); PlayRoom.Initialize(PortraitCamera);PlayRoom.ReturnToMenu=ShowMainRoom;PlayRoom.IsVip=()=>Services!=null&&Services.WealthVerified&&Account.Wealth.vip>0;PlayRoom.Replay=variant=>{if(variant.StartsWith("remote:",StringComparison.Ordinal)&&SelectedStageInfo!=null)StartCoroutine(PrepareRemoteStageFlow(SelectedStageInfo));else PrepareLocalTutorial(variant);};PlayRoom.StateChanged=state=>{if(state==RecoveredPlayState.Countdown)Phase=FrontendPhase.StageCountdown;else if(state==RecoveredPlayState.Dead)Phase=FrontendPhase.Defeat;else if(state==RecoveredPlayState.Playing||state==RecoveredPlayState.Paused)Phase=FrontendPhase.PlayRoom;};PlayRoom.ResultsShown=OnResultsShown;
             RecoveredBoot.End("PlayRoom init",bt);bt=RecoveredBoot.Begin();yield return null;bt=RecoveredBoot.Begin();
             Navigation = new RecoveredNavigation(MainRoom, PortraitCamera, OnMainPageChanged);
             RecoveredBoot.End("Navigation",bt);bt=RecoveredBoot.Begin();
@@ -802,7 +802,7 @@ namespace BBPC.UnityRuntime
                 string directory=Path.Combine(Application.persistentDataPath,"LocalReports");Directory.CreateDirectory(directory);
                 File.WriteAllText(Path.Combine(directory,played.roundId+".json"),JsonUtility.ToJson(played,true));
             }
-            if(PlayRoom.UsedBotplay||PlayRoom.IsLocalSandbox||PlayRoom.UsedLocalRevive||RecoveredStorage.Isolated) // el original reporta tras revivir (0x2D18520), pero alli el revive cuesta anuncio/VIP/usos gratis; el revive del port es gratis e ilimitado (RequestRevive=>true): bloqueado hasta portar el flujo real
+            if(PlayRoom.UsedBotplay||PlayRoom.IsLocalSandbox||PlayRoom.UsedLocalRevive||RecoveredStorage.Isolated) // el original reporta tras revivir (0x2D18520), pero alli el revive cuesta anuncio/VIP/usos gratis; UsedLocalRevive solo se activa en el revive gratis de validacion; VIP y usos gratis locales del original si reportan
             {Results.SetReportStatus(played,PlayRoom.UsedBotplay?"Botplay local: reporte servidor bloqueado":"Prueba offline: sin reporte ni cambio de saldo real");return;}
             TryReportOwnResult();
         }

@@ -92,6 +92,8 @@ namespace BBPC.UnityRuntime
                         case "openteam": { var td = FindObjectOfType<RecoveredBattleTeamDialog>(); if (td != null) td.Open(); Log(n + " openteam " + (td != null)); step = Wait(3f); break; }
                         case "freesong": { var ffe = FindObjectOfType<RecoveredFrontend>(); if (ffe != null && ffe.HomeDialogs != null) ffe.HomeDialogs.ShowFreeStage(); Log(n + " freesong"); break; }
                         case "window": step = Resize((int)F(s[1]), (int)F(s[2])); break;
+                        case "starter": PlayerPrefs.SetInt("STARTER_PACK_REVIVE_TIMES", (int)F(s[1])); Log(n + " STARTER_PACK_REVIVE_TIMES=" + s[1]); break;
+                        case "revive": { var rfe = FindObjectOfType<RecoveredFrontend>(); if (rfe != null && rfe.PlayRoom != null) foreach (var rn in new[] { "CountinueVipButton", "CountinueTimesButton", "CountinuePlayButton" }) { var rb = rfe.PlayRoom.Overlays.DeathView.Find(rn); if (rb != null && rb.activeInHierarchy) { rb.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); Log(n + " revive via " + rn); break; } } break; }
                         case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;
                         case "play": step = PlaySong(s); break;
                         case "waitstate": step = WaitState(s); break;

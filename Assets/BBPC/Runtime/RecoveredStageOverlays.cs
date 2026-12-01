@@ -22,7 +22,11 @@ namespace BBPC.UnityRuntime
         public bool RevivePending {get;private set;}
         // The ad adapter must call back true only after verified completion.
         public Action<Action<bool>> RequestRevive;
-        public Action Revived,Abort;
+        public Action<int> Revived; // 0 anuncio (solo validaciones), 1 usos gratis locales (CountinueTimesButton), 2 VIP (CountinueVipButton)
+        public Action Abort;
+        // ReviveButtonControl.RefreshButton (0x27D5838): VIP y reviveTimes<3 -> boton VIP; si no, StarterPackReviveTimes>0 -> boton "N/10"; si no, boton de anuncio.
+        public Func<bool> VipAvailable;public Func<int> FreeTimes;
+        private Button reviveTimes,reviveVip;private Text reviveTimesNum;
         private readonly GameObject pauseRoot;private readonly Text pauseLabel;
         public readonly Button PauseButton;
         public readonly Button StartButton;
@@ -46,13 +50,16 @@ namespace BBPC.UnityRuntime
             foreach(var pair in DeathView.Objects)if(pair.Value.TryGetComponent<Button>(out var b))b.interactable=false;
             foreach(var n in new[]{"CountinueTimesButton","CountinueVipButton","FreeForVIPButton","MoreHealthButton"})DeathView.Find(n)?.SetActive(false);
             DeathView.Find("MoreButtonLayout")?.SetActive(true);
+            reviveTimes=DeathView.Find("CountinueTimesButton").GetComponent<Button>();reviveVip=DeathView.Find("CountinueVipButton").GetComponent<Button>();reviveTimesNum=DeathView.Objects["level2:34"].GetComponent<Text>();
+            reviveTimes.onClick=new Button.ButtonClickedEvent();reviveTimes.onClick.AddListener(()=>TryRevive(1));
+            reviveVip.onClick=new Button.ButtonClickedEvent();reviveVip.onClick.AddListener(()=>TryRevive(2));
             DeathView.Find("CountdownAndClose")?.SetActive(true);
             revive=DeathView.Find("CountinuePlayButton").GetComponent<Button>();
             abort=DeathView.Find("Close").GetComponent<Button>();
             deathNumber=DeathView.Objects["level2:78"].GetComponent<Image>();
             deathSprites=Array.ConvertAll(new[]{"Count1","Count2","Count3"},n=>Resources.Load<Sprite>("Result606/"+n));
             foreach(var sprite in deathSprites)if(sprite==null)throw new InvalidOperationException("Missing original death countdown sprite");
-            revive.onClick=new Button.ButtonClickedEvent();revive.onClick.AddListener(TryRevive);
+            revive.onClick=new Button.ButtonClickedEvent();revive.onClick.AddListener(()=>TryRevive(0));
             abort.onClick=new Button.ButtonClickedEvent();abort.onClick.AddListener(()=>{if(!showingDeath||RevivePending)return;Hide();Abort?.Invoke();});
             // Explicit Windows control until the native pause prefab/icon is recovered. Kept out of the inspection overlay.
             pauseRoot=UnityEngine.Object.Instantiate(result.Find("HomeButton"),parent,false);pauseRoot.name="WindowsPauseControls";
@@ -76,7 +83,10 @@ namespace BBPC.UnityRuntime
         {
             StartRoot.SetActive(false);showingDeath=true;RevivePending=false;deathStarted=Time.unscaledTime;
             CountdownView.Root.SetActive(false);DeathView.Root.SetActive(true);DeathView.Find("ReviveCountdownContainer").SetActive(true);pauseRoot.SetActive(false);
-            revive.gameObject.SetActive(true);revive.interactable=RequestRevive!=null;abort.interactable=true;AdvanceDeath();
+            int mode=ReviveMode();
+            revive.gameObject.SetActive(mode==0);revive.interactable=true;reviveTimes.gameObject.SetActive(mode==1);reviveTimes.interactable=true;reviveVip.gameObject.SetActive(mode==2);reviveVip.interactable=true;
+            if(mode==1)reviveTimesNum.text=FreeTimes()+"/10";
+            abort.interactable=true;AdvanceDeath();
             var clip=Resources.Load<AudioClip>("Freeplay606/Sounds/SE_Loss_Sfx");if(clip!=null)sound.PlayOneShot(clip);
         }
         public void AdvanceDeath()
@@ -89,16 +99,19 @@ namespace BBPC.UnityRuntime
             float phase=Mathf.PingPong((Time.unscaledTime-deathStarted)/.375f,1);
             revive.transform.localScale=Vector3.one*Mathf.Lerp(1,1.1f,Mathf.SmoothStep(0,1,phase));
         }
-        private void TryRevive()
+        private int ReviveMode(){if(VipAvailable!=null&&VipAvailable())return 2;if(FreeTimes!=null&&FreeTimes()>0)return 1;return 0;}
+        private void TryRevive(int mode)
         {
-            if(!showingDeath||RevivePending||RequestRevive==null)return;
+            if(!showingDeath||RevivePending)return;
+            if(mode==0&&RequestRevive==null){Debug.Log("[BBPC.Revive] boton de anuncio sin accion: no hay anuncios en PC");return;} // ADHelper no existe en Windows
+            if(mode!=0){Hide();Revived?.Invoke(mode);return;}
             RevivePending=true;revive.interactable=false;abort.interactable=false;
             var began=deathStarted;float suspended=Time.unscaledTime;bool answered=false;
             RequestRevive(ok=>{
                 if(answered)return;answered=true;
                 if(!showingDeath||deathStarted!=began)return;
                 RevivePending=false;
-                if(ok){Hide();Revived?.Invoke();}
+                if(ok){Hide();Revived?.Invoke(0);}
                 else{deathStarted+=Time.unscaledTime-suspended;revive.interactable=true;abort.interactable=true;AdvanceDeath();}
             });
         }

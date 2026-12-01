@@ -19,6 +19,7 @@ namespace BBPC.UnityRuntime
         public RecoveredStageResult Result {get;private set;}
         public string RoundId {get;private set;}
         public bool UsedLocalRevive {get;private set;}
+        public Func<bool> IsVip;private int vipRevives;
         public bool BotplayEnabled {get;set;}
         public bool UsedBotplay {get;private set;}
         private RecoveredStageReplay botplay;
@@ -78,8 +79,18 @@ namespace BBPC.UnityRuntime
             Audio=gameObject.AddComponent<RecoveredAudioPlayback>();Audio.Initialize();
             var effectSource=gameObject.AddComponent<AudioSource>();effectSource.playOnAwake=false;
             Overlays=new RecoveredStageOverlays(View,ResultView,camera,effectSource);Overlays.Pause=Pause;Overlays.Resume=()=>{if(State==RecoveredPlayState.Prepared)StartPreparedPlayback();else Resume();};Overlays.Retry=()=>{if(Content!=null)Replay?.Invoke(Content.Definition.variant);};Overlays.Exit=()=>ReturnToMenu?.Invoke();Overlays.Abort=()=>{if(State==RecoveredPlayState.Dead)ShowResult(Session.Summary());};
-            Overlays.RequestRevive=completed=>completed(true);
-            Overlays.Revived=()=>{if(State!=RecoveredPlayState.Dead)return;UsedLocalRevive=true;Session.ReviveLocally();Text(View,"HPCountLabel",Session.Score.Blood+"/"+Session.Score.CurrentMaxBlood);BeginCountdown(true);};
+            // Revive del original (GameStageController): VIP (<=3/partida, ReviveTimesCount), usos gratis locales (STARTER_PACK_REVIVE_TIMES) o anuncio (no existe en PC: boton sin accion).
+            Overlays.VipAvailable=()=>IsVip!=null&&IsVip()&&vipRevives<3;
+            Overlays.FreeTimes=()=>PlayerPrefs.GetInt("STARTER_PACK_REVIVE_TIMES",0);
+            Overlays.Revived=mode=>{
+                if(State!=RecoveredPlayState.Dead)return;
+                if(mode==0)UsedLocalRevive=true; // revive gratis de validacion: nunca reporta
+                else if(mode==2)vipRevives++;
+                else PlayerPrefs.SetInt("STARTER_PACK_REVIVE_TIMES",Math.Max(0,PlayerPrefs.GetInt("STARTER_PACK_REVIVE_TIMES",0)-1)); // FreeReviveTimesContinueButtonClicked 0x2D1CFB0: descuento local
+                Session.ReviveLocally();Text(View,"HPCountLabel",Session.Score.Blood+"/"+Session.Score.CurrentMaxBlood);
+                // Original: Increase + SetStage(1) + ShowPauseNode; sigue en pausa hasta que el jugador pulsa continuar (luego 3-2-1).
+                Overlays.ShowPaused(true);SetState(RecoveredPlayState.Paused);
+            };
             InputSource=gameObject.AddComponent<WindowsLaneInput>();InputSource.ViewportCamera=camera;InputSource.ReadPlayingTime=()=>Audio.Clock.PlayingTime();
             InputSource.Sample=contact=>
             {
@@ -104,7 +115,7 @@ namespace BBPC.UnityRuntime
         {
             if(content==null||View==null)throw new InvalidOperationException("PlayRoom not prepared");
             RecoveredSoundManager.StopBGM(); // LoadingPresenter.StopBGM (0x2C73230)
-            BeforeSessionUpdate=null;Content=content;Result=null;RoundId=Guid.NewGuid().ToString("D");UsedLocalRevive=false;
+            BeforeSessionUpdate=null;Content=content;Result=null;RoundId=Guid.NewGuid().ToString("D");UsedLocalRevive=false;vipRevives=0;
             StageDifficulty=content.Definition.variant=="elastic"?SongCatalog.Read<SongMetadata>(Resources.Load<TextAsset>("LocalStages606/stage").text).CurrentDifficulty:Math.Max(1,Math.Min(8,content.Definition.difficulty));ResultView.Root.SetActive(false);View.Root.SetActive(true);
             float duration=content.Definition.declaredDurationMs>0?content.Definition.declaredDurationMs:content.Chart.total_time>0?content.Chart.total_time:(long)(content.Audio.length*1000f);
             var health=NextSandboxExtra.HasValue?RecoveredHealth.LocalSandbox(content.Definition.hp,NextSandboxExtra.Value):RecoveredHealth.Stage(content.Definition.hp);NextSandboxExtra=null;

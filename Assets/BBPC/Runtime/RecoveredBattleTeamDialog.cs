@@ -148,6 +148,10 @@ namespace BBPC.UnityRuntime
             var r = (RectTransform)go.transform; r.anchorMin = r.anchorMax = new Vector2(.5f, .5f); r.sizeDelta = new Vector2(420, 420); r.anchoredPosition = new Vector2(0, 5);
             coverPreview = go.GetComponent<RawImage>(); coverPreview.raycastTarget = false; coverPreview.enabled = false;
             skinPreview = RecoveredSkinPreview.Create(previewHost);
+            // BFClickButton (mismo prefab que CustomBfPanel): tap en el BF = animacion aleatoria + clip bfClickSound de ui_config (RecoveredSkinPreview.Tap, igual que Skins).
+            var clickGo = tree.Find("BFClickButton");
+            if (clickGo != null && clickGo.TryGetComponent<Button>(out var clickBf)) { clickBf.interactable = true; clickBf.transition = Selectable.Transition.None; clickBf.onClick.RemoveAllListeners(); clickBf.onClick.AddListener(() => { if (skinPreview != null && skinPreview.Active) { Debug.Log("[BBPC.TeamEdit] bf click"); skinPreview.Tap(); } }); }
+            else Debug.LogWarning("[BBPC.TeamEdit] BFClickButton no encontrado/sin Button");
             var content = tree.Find("IconScroll"); var cont = content != null ? content.transform.Find("Viewport/Container") : null; listContainer = cont;
             if (cont != null) { var fit = cont.GetComponent<ContentSizeFitter>() ?? cont.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize; }
         }

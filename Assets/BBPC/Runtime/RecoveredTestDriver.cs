@@ -83,6 +83,9 @@ namespace BBPC.UnityRuntime
                         case "inspect": step = Inspect(s[1], s.Length > 2 ? (int)F(s[2]) : 12); break;
                         case "clip": step = Clip(s); break;
                         case "ref": refW = F(s[1]); refH = F(s[2]); break;
+                        case "openrename": { var rfe2 = FindObjectOfType<RecoveredFrontend>(); if (rfe2 != null) RecoveredRenameDialog.OpenRename(rfe2, null); Log(n + " openrename"); step = Wait(2f); break; }
+                        case "settext": { foreach (var inf in FindObjectsOfType<UnityEngine.UI.InputField>()) if (inf.name == "InputField") inf.text = s[1]; Log(n + " settext " + s[1]); step = Wait(1f); break; }
+                        case "openteam": { var td = FindObjectOfType<RecoveredBattleTeamDialog>(); if (td != null) td.Open(); Log(n + " openteam " + (td != null)); step = Wait(3f); break; }
                         case "freesong": { var ffe = FindObjectOfType<RecoveredFrontend>(); if (ffe != null && ffe.HomeDialogs != null) ffe.HomeDialogs.ShowFreeStage(); Log(n + " freesong"); break; }
                         case "window": step = Resize((int)F(s[1]), (int)F(s[2])); break;
                         case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;

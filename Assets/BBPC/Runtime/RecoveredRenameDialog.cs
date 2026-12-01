@@ -116,6 +116,26 @@ namespace BBPC.UnityRuntime
             }
         }
 
+        // DialogTool.CreateLoadingMaskDialog -> LoadingDialog.prefab (lightdialog 1431501a..., igual que la tienda): se muestra durante UpdateScreenNameAsync.
+        private static GameObject ShowMask(RecoveredFrontend f)
+        {
+            try
+            {
+                var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = "1431501a796586d0795ad2757fea789c" });
+                var scene = pack == null ? null : Array.Find(pack.scenes, sc => sc.name == "LoadingDialog");
+                if (scene == null) { Debug.LogWarning("[BBPC.NameChange] LoadingDialog: " + RecoveredUiPacks.LastError); return null; }
+                var tree = RecoveredUiBuilder.Build(pack, scene, f.transform, f.PortraitCamera);
+                var root = tree.Root; root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one;
+                var rt = root.transform as RectTransform;
+                if (rt != null) { rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; }
+                root.transform.localPosition = new Vector3(root.transform.localPosition.x, root.transform.localPosition.y, 0);
+                var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = 1100; }
+                var spin = tree.Find("Loading"); if (spin != null && spin.GetComponent<RecoveredLoadingIndicator>() == null) spin.AddComponent<RecoveredLoadingIndicator>();
+                return root;
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.NameChange] LoadingMask: " + e.Message); return null; }
+        }
+
         public static string Quote(string v) { return "\"" + (v ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""; }
 
         public static void OpenRename(RecoveredFrontend f, Action changed)
@@ -161,16 +181,19 @@ namespace BBPC.UnityRuntime
         private static IEnumerator Change(RecoveredFrontend f, RecoveredUiTree tree, string name, int price, Action changed, Action<bool> setBusy)
         {
             var wealth = f.Account.Wealth; int gems = wealth != null ? wealth.diamond : 0;
+            Debug.Log("[BBPC.NameChange] Confirmar nombre=" + name + " precio=" + price + " gemas=" + gems);
             if (gems < price)
             {
                 RecoveredTipsDialog.Show(f, f.transform, RecoveredLocalization.Text("gem_not_enough", "Not enough gems. Go to purchase?"), () => { Close(tree); f.Navigation.Select(MainPage.Shop); });
                 yield break;
             }
             setBusy(true);
+            var mask = ShowMask(f);
             string json = "{\"screen_name\":" + Quote(name) + ",\"diamond\":" + price.ToString(CultureInfo.InvariantCulture) + ",\"client_id\":\"" + Guid.NewGuid().ToString("N") + "\",\"type\":0}";
             int? result = null;
             if (Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.Profile] DRYRUN POST profile/v2 body=" + json + " (sin POST)"); result = 6; }
             else yield return f.Services.PostProfileChange(json, r => result = r);
+            if (mask != null) { mask.SetActive(false); UnityEngine.Object.Destroy(mask); }
             setBusy(false);
             Info(f, RecoveredLocalization.Text("nickname_change", "Change"), ResultText(result), false);
             if (result == 0 || result == 3) { Close(tree); if (changed != null) changed(); }

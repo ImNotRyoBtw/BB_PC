@@ -29,8 +29,9 @@ namespace BBPC.UnityRuntime
                 SetText(tree, "CancelText", RecoveredLocalization.Text("cancel", "Cancel"));
                 var cancel = tree.Find("CancelButton"); if (cancel != null) cancel.SetActive(showCancel);
                 Action close = () => { if (root != null) { root.SetActive(false); UnityEngine.Object.Destroy(root); } };
-                Wire(tree.Find("DoneButton"), () => { close(); try { if (ok != null) ok(); } catch (Exception e) { Debug.LogException(e); } });
-                Wire(cancel, () => { close(); if (cancelled != null) cancelled(); });
+                Wire(tree.Find("DoneButton"), () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); /* DismissWithOKSE */ close(); try { if (ok != null) ok(); } catch (Exception e) { Debug.LogException(e); } });
+                Wire(cancel, () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); /* DismissWithCancelSE */ close(); if (cancelled != null) cancelled(); });
+                RecoveredSoundManager.PlayOneShot("SE_Tap"); // DialogTool.CreateDialog -> ShowWithOKSE (BaseDialog 0x2CE9864)
                 Debug.Log("[BBPC.Tips] abierto: " + message);
                 return root;
             }

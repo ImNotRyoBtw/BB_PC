@@ -149,8 +149,8 @@ namespace BBPC.UnityRuntime
             key=RecoveredCoverCache.Key(url);
             var texture=cache.Acquire(key);if(texture==null)return false;
             owns=true;
-            // TODO: recover BoxModel draw_info border conversion before supporting sliced borders.
-            ownedSprite=Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect,cover!=null&&cover.drawType==1?cover.drawBorder:Vector4.zero);
+            // NameBoxHelper.LoadBorderTexture: Sprite.Create(tex,rect,pivot .5,ppu 100,..., border=BoxModel.GetBorderWithDefault) SIEMPRE con borde (cualquier type; Tiled tambien).
+            ownedSprite=Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect,cover!=null?cover.drawBorder:Vector4.zero);
             target.type=BoxImageType(cover);target.sprite=ownedSprite;target.enabled=true;
             return true;
         }
@@ -160,7 +160,7 @@ namespace BBPC.UnityRuntime
             if(BindLocalSprite(source,cover,target))return true;
             string url=RecoveredCoverCache.PublicUrl(cover);if(url==null||target==null||!source.AllowRemote||!Application.isPlaying)return false;
             int version=generation;string boundKey=key;
-            source.StartCoroutine(source.Fetch(url,tex=>{if(version==generation&&this!=null&&isActiveAndEnabled){owns=true;ownedSprite=Sprite.Create(tex,new Rect(0,0,tex.width,tex.height),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect,cover!=null&&cover.drawType==1?cover.drawBorder:Vector4.zero);target.type=BoxImageType(cover);target.sprite=ownedSprite;target.enabled=true;}else source.Release(boundKey);},()=>version!=generation||this==null));
+            source.StartCoroutine(source.Fetch(url,tex=>{if(version==generation&&this!=null&&isActiveAndEnabled){owns=true;ownedSprite=Sprite.Create(tex,new Rect(0,0,tex.width,tex.height),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect,cover!=null?cover.drawBorder:Vector4.zero);target.type=BoxImageType(cover);target.sprite=ownedSprite;target.enabled=true;}else source.Release(boundKey);},()=>version!=generation||this==null));
             return false;
         }
         public bool BindLocalTexture(RecoveredCoverCache source,SongImage cover,RawImage target,Vector2 bounds,Texture placeholder=null,Vector2 placeholderSize=default)

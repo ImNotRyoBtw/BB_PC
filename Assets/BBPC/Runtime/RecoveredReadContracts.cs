@@ -37,7 +37,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredServerEntryEffect {public string efid,title;public int type,rarity;public SongImage cover;public RemoteSongFile animation;}
     public sealed class RecoveredServerArrow {public string arr_id;public RemoteSongFile animation;}
     public sealed class RecoveredServerClickEffect {public string ceff_id;public RemoteSongFile animation;}
-    public sealed class RecoveredDrawInfo { public int type;public RecoveredVec4 border; }
+    public sealed class RecoveredDrawInfo { public int type;public float[] border; } // draw_info.border llega como array [l,b,r,t] (observado: [30,30,30,30], [27,42,62,47]); como clase RecoveredVec4 nunca se leia y el sliced quedaba sin borde (marcos deformes)
     public sealed class RecoveredVec4 { public float x,y,z,w; }
     public sealed class RecoveredServerBox
     {
@@ -46,7 +46,7 @@ namespace BBPC.UnityRuntime
         private SongImage fore;private RecoveredDrawInfo draw;
         public SongImage fore_box{get{return fore;}set{fore=value;Sync();}}
         public RecoveredDrawInfo draw_info{get{return draw;}set{draw=value;Sync();}}
-        private void Sync(){if(fore==null||draw==null)return;fore.drawType=draw.type;if(draw.border!=null)fore.drawBorder=new UnityEngine.Vector4(draw.border.x,draw.border.y,draw.border.z,draw.border.w);}
+        private void Sync(){if(fore==null)return;if(draw==null){fore.drawBorder=new UnityEngine.Vector4(30f,30f,30f,30f);return;} /* GetBorderWithDefault: sin draw_info -> 30 */ fore.drawType=draw.type;if(draw.border!=null&&draw.border.Length>=4)fore.drawBorder=new UnityEngine.Vector4(draw.border[0],draw.border[1],draw.border[2],draw.border[3]);}
         // NameBoxComponent.RefreshBorder: nameText.color = BoxModel.GetColorByText() (ColorUtility.TryParseHtmlString(color), blanco si falla).
         public UnityEngine.Color NameColor(){UnityEngine.Color c;return !string.IsNullOrEmpty(color)&&UnityEngine.ColorUtility.TryParseHtmlString(color,out c)?c:UnityEngine.Color.white;}
     }

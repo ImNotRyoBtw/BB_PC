@@ -177,8 +177,7 @@ namespace BBPC.UnityRuntime
             if (!on || parent == null) return;
             var tx = parent.GetComponentInChildren<Text>(true); if (tx == null) return;
             string rem = RecoveredBattlePassHelpers.RemainingTime(se.star_boost_end_ts - frontend.Services.CurrentServerTimestamp.Value) ?? "";
-            tx.text = RecoveredLocalization.Text("star_booster_activating", "Star Booster activated
-_$$_ remaining").Replace("_$$_", "<color=#FCE840>" + rem + "</color>");
+            tx.text = RecoveredLocalization.Text("star_booster_activating", "Star Booster activated\n_$$_ remaining").Replace("_$$_", "<color=#FCE840>" + rem + "</color>");
         }
 
         // StarBoosterPresenter.UseStarBooster (0x2AFA048): activo -> toast star_booster_cantuse_repeat; si no, StarBoosterActivateDialog y, al confirmar, TryUseStarBoosterAsync

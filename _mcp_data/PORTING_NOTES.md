@@ -191,3 +191,7 @@ Reclamar premio ranking: RecoveredLeaderboard.ClaimLeaderboardPrize + ServiceCli
 - Falta: simulationSpace Local no sigue la flotacion de BallImage igual que UIParticle (no verificado); efectos 1/2/4 sin ver en captura; comparar brillo en VS panel con foto original.
 
 - 20261201 verif obrero: Keepsake (icono izq s28 + caja reward=RewardDisplay.referencedSize 125), regalo RewardAnimationDialog con SSImagePivotFixer (RecoveredSsPivotFixer en RecoveredShopDialogs.cs), UiPack 0cda37e7 commiteado. Falta: nameframes leaderboard sin evidencia visual.
+
+## Revive fiel (1-dic, obrero)
+- RecoveredStageOverlays/PlayRoom: botones VIP (Wealth.vip>0, max 3/partida), usos gratis (PlayerPref STARTER_PACK_REVIVE_TIMES, "N/10", descuenta local) o anuncio (sin accion en PC). Tras revivir: pausa hasta pulsar continuar, luego 3-2-1. UsedLocalRevive solo con el revive de validacion -> report permitido en VIP/usos gratis.
+- Pendiente: duracion de inmortalidad (RoleGodMode es de VS, no revive), moreHp de IncreaseMaxBlood VIP, QuerySkuTimes(-10006) (sin SKU en el port: solo se mira el PlayerPref). Driver: pasos starter N / revive.

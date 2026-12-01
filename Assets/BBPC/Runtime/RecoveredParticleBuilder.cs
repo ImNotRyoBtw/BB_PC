@@ -72,7 +72,7 @@ namespace BBPC.UnityRuntime
             try
             {
                 var go = new GameObject(name, typeof(RectTransform));
-                var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
+                go.layer = parent.gameObject.layer; var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f); rt.sizeDelta = Vector2.zero; rt.localScale = Vector3.one; rt.anchoredPosition = Vector2.zero;
                 if (anchorFrom != null)
                 {
@@ -142,7 +142,8 @@ namespace BBPC.UnityRuntime
             return bakeCamera;
         }
 
-        internal static Vector3 NextSimOffset() { simSlot++; return new Vector3(simSlot * 200f, -5000f, 0f); }
+        // Sin offset: los renderers estan desactivados (solo se hornea), asi que no se ve nada en la camara principal.
+        internal static Vector3 NextSimOffset() { return Vector3.zero; }
 
         internal static Material MakeMaterial(string materialName)
         {
@@ -251,7 +252,7 @@ namespace BBPC.UnityRuntime
                 var sr = D(uv, "speedRange"); uvm.speedRange = new Vector2(F(sr, "x"), F(sr, "y"));
                 uvm.numTilesX = I(uv, "tilesX"); uvm.numTilesY = I(uv, "tilesY"); uvm.animation = (ParticleSystemAnimationType)I(uv, "animationType");
                 uvm.rowIndex = I(uv, "rowIndex"); uvm.cycleCount = Mathf.Max(1, Mathf.RoundToInt(F(uv, "cycles")));
-                uvm.uvChannelMask = (UVChannelFlags)I(uv, "uvChannelMask"); uvm.rowMode = (ParticleSystemAnimationRowMode)I(uv, "rowMode");
+                uvm.uvChannelMask = (UnityEngine.Rendering.UVChannelFlags)I(uv, "uvChannelMask"); uvm.rowMode = (ParticleSystemAnimationRowMode)I(uv, "rowMode");
                 uvm.flipU = F(uv, "flipU"); uvm.flipV = F(uv, "flipV");
             }
 
@@ -405,7 +406,7 @@ namespace BBPC.UnityRuntime
                 var mn = matName[paths[i]]; Material mat;
                 if (!matCache.TryGetValue(mn, out mat)) { mat = RecoveredParticleBuilder.MakeMaterial(mn); matCache[mn] = mat; }
                 var go = new GameObject(paths[i].Replace('/', '_'), typeof(RectTransform), typeof(CanvasRenderer));
-                go.transform.SetParent(transform, false);
+                go.layer = gameObject.layer; go.transform.SetParent(transform, false);
                 var l = new Layer { ps = systems[i].Key, psr = systems[i].Value, mesh = new Mesh { name = "bake_" + paths[i] }, cr = go.GetComponent<CanvasRenderer>() };
                 l.mesh.MarkDynamic(); l.cr.SetMaterial(mat, mat.mainTexture); l.cr.cull = false;
                 layers.Add(l);
@@ -429,6 +430,7 @@ namespace BBPC.UnityRuntime
             {
                 l.psr.BakeMesh(l.mesh, cam, true);
                 l.mesh.GetVertices(l.v);
+                if (logFrames < 3 && Time.frameCount % 60 == 0 && l.v.Count > 0) Debug.Log("[BBPC.RankFx] " + tag + " " + l.mesh.name + " n=" + l.v.Count + " b=" + l.mesh.bounds + " v0=" + l.v[0] + " uv=" + (l.mesh.uv.Length > 0) + " col=" + (l.mesh.colors32.Length > 0 ? l.mesh.colors32[0].ToString() : "-"));
                 for (int i = 0; i < l.v.Count; i++) { var p = l.v[i] - offset; l.v[i] = new Vector3(p.x * scale, p.y * scale, 0f); }
                 l.mesh.SetVertices(l.v);
                 l.cr.SetMesh(l.mesh); total += l.v.Count;

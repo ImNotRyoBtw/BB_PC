@@ -473,6 +473,7 @@ namespace BBPC.UnityRuntime
             if (driverFolder != null && GetComponent<RecoveredTestDriver>() == null) gameObject.AddComponent<RecoveredTestDriver>().Begin(driverFolder);
             RecoveredBoot.End("EventSystem/Capture/Driver",bt);bt=RecoveredBoot.Begin();
             Services = GetComponent<RecoveredServiceClient>() ?? gameObject.AddComponent<RecoveredServiceClient>();
+            RecoveredWebSocket.Attach(Services); // AppWSManager.ConnectServer
             // Original: el boton de cancion gratis solo se ve si stage/free trajo etapa (IsFreePlayModelReady).
             MainRoom.Find("RecommendButton")?.SetActive(Services.FreeModelReady);
             Services.FreeModelChanged += () => MainRoom.Find("RecommendButton")?.SetActive(Services.FreeModelReady);

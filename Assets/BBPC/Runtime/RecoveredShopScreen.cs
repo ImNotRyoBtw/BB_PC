@@ -88,9 +88,19 @@ namespace BBPC.UnityRuntime
             // ShopManager original: carga una vez al inicio y no recarga al volver de otra pestana.
             // ShopPanel.RefreshDialog (Ghidra 0x28EFD10): recarga si NeedRefresh, >12 h (43200000 ms) desde LastRefreshTime o se llego a EarliestRefreshTime; LoadData pone LoadingMaskDialog.
             if (value && !busy && ShouldReload()) StartCoroutine(Load());
+            if (value && !firstOpenDone) { firstOpenDone = true; if (!busy) StartCoroutine(FirstOpenMask()); }
             if (value && busy) ShowMask(); else if (!value) HideMask();
         }
 
+        // Primera entrada: el original muestra LoadingMaskDialog mientras LoadShop construye la pagina (unos frames).
+        private bool firstOpenDone;
+        private IEnumerator FirstOpenMask()
+        {
+            ShowMask(); Debug.Log("[BBPC.Shop] mask primera entrada t=" + Time.unscaledTime.ToString("F2"));
+            for (int i = 0; i < 4; i++) yield return null;
+            while (busy) yield return null;
+            HideMask(); Debug.Log("[BBPC.Shop] mask oculta t=" + Time.unscaledTime.ToString("F2"));
+        }
         private static long NowMs() { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
         private long EarliestRefreshMs()
         {
@@ -406,7 +416,7 @@ namespace BBPC.UnityRuntime
                 var label = P(t, "Content/DiscountPrice/Price/PriceText")?.GetComponent<Text>();
                 var b = banner; var g = good; int p = price;
                 WireBuy(button, label, g.role.title ?? g.role.rid, p, owned || p < 0 ? null : (Action)(() => StartCoroutine(Buy(b.type, b.id, g.role.rid, p))));
-                if (owned || p < 0) button.onClick.AddListener(() => Debug.Log("[BBPC.Shop] banner '" + (b.title ?? b.id) + "' (type=" + b.type + ", rid=" + g.role.rid + ") sin accion: poseido/sin precio; el click original (ShopBannerCell.SetOnCellClickListener) no esta verificado"));
+                if (owned || p < 0) { button.interactable = true; button.transition = Selectable.Transition.None; button.onClick.AddListener(() => Debug.Log("[BBPC.Shop] banner '" + (b.title ?? b.id) + "' (type=" + b.type + ", rid=" + g.role.rid + ") sin accion: poseido/sin precio; el click original (ShopBannerCell.SetOnCellClickListener) no esta verificado (ShopBannerCell._Awake_b__13_0 0x2677E90 solo SE_Tap + listener; PurchaseBanner 0x28F3190 sin guarda de poseido vista)")); }
             }
             return t.Root;
         }

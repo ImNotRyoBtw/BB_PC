@@ -61,6 +61,9 @@ namespace BBPC.UnityRuntime
         {
             var root = RecoveredTipsDialog.Show(f, f.transform, message, ok, null, false);
             if (root == null) return null;
+            // ShowResultDialog: ShowWithOKSE (vslot 0x178) = SE_Tap al abrir; boton OK = DismissWithOKSE (0x1c0/0x1b8) = SE_Tap.
+            RecoveredSoundManager.PlayOneShot("SE_Tap");
+            foreach (var b in root.GetComponentsInChildren<Button>(true)) if (b.name == "DoneButton") b.onClick.AddListener(() => RecoveredSoundManager.PlayOneShot("SE_Tap"));
             foreach (var t in root.GetComponentsInChildren<Text>(true))
             {
                 if (t.name == "TitleText") t.text = title;
@@ -164,8 +167,8 @@ namespace BBPC.UnityRuntime
                 Wire(clean, () => { field.text = ""; });
             }
             bool busy = false;
-            Wire(tree.Find("NoButton"), () => { if (!busy) Close(tree); });
-            Wire(tree.Find("YesButton"), () =>
+            Wire(tree.Find("NoButton"), () => { if (busy) return; RecoveredSoundManager.PlayOneShot("SE_Tap"); /* _Start_b__4_4 = DismissWithOKSE */ Close(tree); });
+            Wire(tree.Find("YesButton ") ?? tree.Find("YesButton"), () => /* el GameObject del prefab se llama "YesButton " (con espacio) */
             {
                 if (busy || field == null) return;
                 string name = field.text ?? "";

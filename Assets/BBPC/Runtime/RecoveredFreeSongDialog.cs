@@ -90,7 +90,7 @@ namespace BBPC.UnityRuntime
                 var now = Services?.CurrentServerTimestamp; if (Label == null || now == null) return;
                 // Update 0x2D9F330: tiempo negativo -> needRefresh (+0x100): se vuelve a pedir stage/free (GET, sin POST).
                 if (now.Value > Expiration && !needRefresh) { needRefresh = true; Debug.Log("[BBPC.FreeSong] cuenta atras a 0: needRefresh, GET stage/free"); StartCoroutine(Services.FetchFreeStage(v => { }, true)); }
-                long s = Math.Max(0, Expiration - now.Value); // Update 0x2D9F330: segundos restantes -> HH:MM:SS
+                long s = Math.Max(0, (Expiration - now.Value) / 1000); /* expiration y reloj del servidor en ms */ // Update 0x2D9F330: segundos restantes -> HH:MM:SS
                 Label.text = (s / 3600).ToString("00") + ":" + (s % 3600 / 60).ToString("00") + ":" + (s % 60).ToString("00");
             }
         }

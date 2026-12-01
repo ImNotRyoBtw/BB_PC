@@ -413,7 +413,7 @@ namespace BBPC.UnityRuntime
         {
             EnsureIdentity();
             if(receive==null)throw new ArgumentNullException("receive");
-            if(route!="/beatmusic/battle/reward"&&route!="/beatmusic/battle/exchange")throw new ArgumentException("Route not allowed");
+            if(route!="/beatmusic/battle/reward"&&route!="/beatmusic/battle/exchange"&&route!=RecoveredReadContracts.ItemOperation)throw new ArgumentException("Route not allowed");
             if(!Identity.HasPair||!TimeSynced){Status="VS Pass requiere identidad propia y hora verificadas";receive(null);yield break;}
             if(RecoveredStorage.Isolated){receive(null);yield break;}
             Debug.Log("[BBPC.VsPass] POST "+route+" body="+json);

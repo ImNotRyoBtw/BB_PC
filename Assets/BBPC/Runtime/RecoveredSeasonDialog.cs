@@ -90,10 +90,30 @@ namespace BBPC.UnityRuntime
             // SeasonDialogWithKeepSake.Start: SetTabActive(tab, tab == tabInfos[index = 0]) -> Rank activa (contenido + backImage, boton no interactivo); Keepsake off.
             // LocalizedText de los botones de pestana (typetree heavydialog7): vs_rank_rewards / collection_tab_title.
             Label("RankButton", "vs_rank_rewards", "Rank Reward"); Label("KeepsakeButton", "collection_tab_title", "Keepsake");
-            Tab("RankButton", "Rank", true); Tab("KeepsakeButton", "Keepsake", false);
+            SetTab(false);
             string title = Fmt("vs_season_num", "Season _$$_", se.season_id); if (!string.IsNullOrEmpty(se.title)) title += "-" + se.title;
             foreach (var go in tree.Objects.Values) if (go != null && go.name == "TitleText" && go.TryGetComponent<Text>(out var tt)) { tt.supportRichText = false; tt.text = title; }
             return rr ?? new RewardJ[0];
+        }
+
+        // SeasonDialogWithKeepSake.SetTabActive: contenido + backImage de la pestana activa, su boton no interactuable. Keepsake: carga perezosa al activarse (SeasonDialogKeepsakeTab.OnEnable).
+        private bool keepsakeLoading, keepsakeLoaded;
+        private void SetTab(bool keepsake)
+        {
+            Tab("RankButton", "Rank", !keepsake); Tab("KeepsakeButton", "Keepsake", keepsake);
+            var rb = tree.Find("RankButton"); if (rb != null && rb.TryGetComponent<Button>(out var rbt)) rbt.onClick.AddListener(() => SetTab(false));
+            var kb = tree.Find("KeepsakeButton"); if (kb != null && kb.TryGetComponent<Button>(out var kbt)) kbt.onClick.AddListener(() => SetTab(true));
+            if (!keepsake || keepsakeLoading || keepsakeLoaded) return;
+            var se = frontend.Services.Season; string id = se != null ? se.keepsake_tasks_id : null;
+            if (string.IsNullOrEmpty(id)) { Debug.Log("[BBPC.Keepsake] season sin keepsake_tasks_id"); return; }
+            keepsakeLoading = true; StartCoroutine(LoadKeepsake(id));
+        }
+
+        private IEnumerator LoadKeepsake(string id)
+        {
+            var t = tree;
+            yield return RecoveredKeepsakeTab.Load(frontend, tree, pack, covers, id, () => tree == t && t != null);
+            keepsakeLoading = false; keepsakeLoaded = tree == t;
         }
 
         private void Label(string button, string key, string fallback)
@@ -249,7 +269,7 @@ namespace BBPC.UnityRuntime
         private void Destroy_()
         {
             if (tree != null && tree.Root != null) { tree.Root.SetActive(false); Destroy(tree.Root); }
-            tree = null; template = null;
+            tree = null; template = null; keepsakeLoading = keepsakeLoaded = false;
         }
 
         private void OnDestroy() { if (wheel != null) wheel.Dispose(); }

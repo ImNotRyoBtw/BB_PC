@@ -64,9 +64,10 @@ namespace BBPC.UnityRuntime
             if (s.Season != null && rankBar != null)
             {
                 var sim = Environment.GetEnvironmentVariable("BBPC_SIM_DEAL"); if (!string.IsNullOrEmpty(sim) && !simDone) { simDone = true; var pp = sim.Split(':'); int st, q; if (pp.Length == 2 && int.TryParse(pp[0], out st) && int.TryParse(pp[1], out q)) RecoveredVsPassState.DealRewards(s.Season, new[] { new RecoveredTaskReward { type = st, quantity = q } }); } // solo pruebas: simula la respuesta de /battle/reward sin POST
-                var se = s.Season; string sig = se.season_id + ":" + se.private_room + ":" + se.has_rank_info + ":" + se.player_rank + ":" + se.rank_level + ":" + se.rank_star + ":" + se.rank_bonus + ":" + se.rank_stars.Count + ":" + se.star_boost_count + ":" + se.star_shield;
+                var se = s.Season; string sig = se.season_id + ":" + se.private_room + ":" + se.has_rank_info + ":" + se.player_rank + ":" + se.rank_level + ":" + se.rank_star + ":" + se.rank_bonus + ":" + se.rank_stars.Count + ":" + se.star_boost_count + ":" + se.star_boost_end_ts + ":" + se.star_shield;
                 if (sig != rankSig) { rankSig = sig; ApplyRank(se); ApplyBottomButtons(se); StartClaim(se); }
             }
+            if (s.Season != null && rankBar != null) UpdateBoosterTime(s.Season);
             var profile = frontend.Account.ServerProfile;
             if (profile != null && profile.user != null && !rolesLoading)
             {
@@ -91,9 +92,9 @@ namespace BBPC.UnityRuntime
             // RefreshRankBar: sin rank_info -> newRanks 100, newLevels 3, newStars 0, newPoint 0 (valores por defecto del original).
             int rank = RecoveredParticleBuilder.ForcedRank(se.has_rank_info ? se.player_rank : 100), level = se.rank_level, star = se.rank_star, bonus = se.rank_bonus;
             rankBar.gameObject.SetActive(true);
-            foreach (var n in new[] { "DefendCardPresenter", "Rank/StarBoosterRemainingTimeParent", "Rank/MasterSlider", "Rank/DeadLineImage", "Rank/BonusSlider/Fill Area/BoosterEffect" })
+            foreach (var n in new[] { "DefendCardPresenter", "Rank/MasterSlider", "Rank/DeadLineImage", "Rank/BonusSlider/Fill Area/BoosterEffect" })
             { var t = rankBar.Find(n); if (t != null) t.gameObject.SetActive(false); }
-            ApplyStarBooster(se.star_boost_count);
+            ApplyStarBooster(se.star_boost_count); UpdateBoosterTime(se);
             ApplyDefendCard(se.star_shield);
             ApplyPassBar(se);
             // RefreshMaxRankImage -> RankImageComponent.SetSprite(sprite, rank): sprite nulo = oculta; Image solo si rank < 800, GodImage si rank >= 800.
@@ -124,7 +125,7 @@ namespace BBPC.UnityRuntime
                 if (byRank != null) byRank.gameObject.SetActive(false);
                 if (byNumber != null) { byNumber.gameObject.SetActive(true); var nt = byNumber.Find("NumberText"); if (nt != null) nt.GetComponent<Text>().text = star.ToString(); }
             }
-            var bonusSlider = rankBar.Find("Rank/BonusSlider"); if (bonusSlider != null) { bonusSlider.gameObject.SetActive(true); bonusSlider.GetComponent<Slider>().value = bonus; }
+            var bonusSlider = rankBar.Find("Rank/BonusSlider"); if (bonusSlider != null) { bonusSlider.gameObject.SetActive(true); var bsl = bonusSlider.GetComponent<Slider>(); bsl.value = bonus; var bfx = bonusSlider.Find("Fill Area/BoosterEffect"); if (bfx != null && bfx.TryGetComponent<Image>(out var bfi)) bfi.fillAmount = Mathf.Max(0f, (bsl.value - bsl.minValue) / (bsl.maxValue - bsl.minValue)); /* BarLengthSetter.SetBar (0x271299C) */ }
             Debug.Log("[BBPC.VsHome] RankBar rank=" + rank + " level=" + level + " star=" + star + "/" + max + " bonus=" + bonus + " icon=RankIcon/" + RankIconName(rank, level) + " info=" + se.has_rank_info);
         }
 
@@ -159,9 +160,71 @@ namespace BBPC.UnityRuntime
             var sp = rankBar.Find("StarBoosterPresenter"); if (sp == null) return;
             sp.gameObject.SetActive(true);
             var sb = sp.Find("StarBooster"); if (sb == null) return;
-            if (sb.TryGetComponent<Button>(out var b)) { SetBoosterSprites(b); b.interactable = count > 0; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => Debug.Log("[BBPC.StarBooster] pendiente: UseStarBooster (POST no portado) count=" + count)); }
+            if (sb.TryGetComponent<Button>(out var b)) { SetBoosterSprites(b); b.interactable = count > 0; b.onClick.RemoveAllListeners(); b.onClick.AddListener(OpenStarBoosterDialog); }
             var t = sb.Find("Text"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = count > 0 ? "<color=\"white\">x</color>" + count : "<color=\"white\">x0</color>";
             Debug.Log("[BBPC.VsHome] StarBooster count=" + count + " interactable=" + (count > 0));
+        }
+
+        // StarBoosterPresenter.get_HasActivated (0x2AF9970): CurrentServerTimestamp < star_boost.end_ts. UpdateTime: RemainingTimeParent + activationImage solo si activo;
+        // texto = I18N.TextWithArgs("star_booster_activating", "<color=#FCE840>" + GetRemainingTimeString(remaining) + "</color>").
+        private bool BoosterActive(RecoveredSeasonData se) { long? now = frontend.Services.CurrentServerTimestamp; return now != null && se.star_boost_end_ts > 0 && now.Value < se.star_boost_end_ts; }
+
+        private void UpdateBoosterTime(RecoveredSeasonData se)
+        {
+            bool on = BoosterActive(se);
+            var parent = rankBar.Find("Rank/StarBoosterRemainingTimeParent"); if (parent != null) parent.gameObject.SetActive(on);
+            var fx = rankBar.Find("Rank/BonusSlider/Fill Area/BoosterEffect"); if (fx != null) { fx.gameObject.SetActive(on); if (on && fx.GetComponent<BoosterFlipbook>() == null) fx.gameObject.AddComponent<BoosterFlipbook>(); }
+            if (!on || parent == null) return;
+            var tx = parent.GetComponentInChildren<Text>(true); if (tx == null) return;
+            string rem = RecoveredBattlePassHelpers.RemainingTime(se.star_boost_end_ts - frontend.Services.CurrentServerTimestamp.Value) ?? "";
+            tx.text = RecoveredLocalization.Text("star_booster_activating", "Star Booster activated
+_$$_ remaining").Replace("_$$_", "<color=#FCE840>" + rem + "</color>");
+        }
+
+        // StarBoosterPresenter.UseStarBooster (0x2AFA048): activo -> toast star_booster_cantuse_repeat; si no, StarBoosterActivateDialog y, al confirmar, TryUseStarBoosterAsync
+        // (POST /battle/item/operation {client_id,season_id,action:1,item_type:8,match_id:null}) -> season.StarBoost = respuesta.star_boost (rank_diff no se usa en "use") + UpdateDisplay.
+        // BoosterEffect (sharedassets3 1258): Animator con el clip "shandian" (PPtr curve del Image.sprite: shandian_5x1_0,1,2,3,4,0; bucle, 31/60 s, 6 claves) -> relampagos amarillos sobre la barra de bonus.
+        private sealed class BoosterFlipbook : MonoBehaviour
+        {
+            private Sprite[] frames; private Image img;
+            private void Awake()
+            {
+                img = GetComponent<Image>(); frames = new Sprite[5];
+                frames[0] = Resources.Load<Sprite>("Recovered606/Sprites/sharedassets3.assets_409");
+                for (int i = 1; i < 5; i++) frames[i] = Resources.Load<Sprite>("Recovered606/Sprites/shandian_5x1_" + i);
+            }
+            private void Update()
+            {
+                if (img == null) return;
+                int k = Mathf.Min(5, (int)(Time.unscaledTime % (31f / 60f) / (31f / 60f / 6f))); var f = frames[k % 5]; if (f != null) img.sprite = f;
+            }
+        }
+
+        public void OpenStarBoosterDialog()
+        {
+            var se = frontend.Services.Season; if (se == null || starBusy) return;
+            if (BoosterActive(se)) { RecoveredToast.Show(frontend, RecoveredLocalization.Text("star_booster_cantuse_repeat", "There is already an activated Star Booster")); return; }
+            RecoveredStarBoosterDialog.Show(frontend, frontend.transform, () => StartCoroutine(UseStarBooster()));
+        }
+
+        private bool starBusy;
+        public sealed class StarBoostJ { public int count; public long end_ts; }
+        public sealed class StarBoostRespJ { public StarBoostJ star_boost; }
+
+        private IEnumerator UseStarBooster()
+        {
+            starBusy = true; var se = frontend.Services.Season; string resp = null; IDisposable w = null;
+            string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + se.season_id + ",\"action\":1,\"item_type\":8,\"match_id\":null}";
+            try { w = RecoveredClaimLoading.Begin(frontend.transform, frontend.PortraitCamera); } catch (Exception) { }
+            Debug.Log("[BBPC.VS] POST " + RecoveredReadContracts.ItemOperation + " body=" + body);
+            yield return frontend.Services.PostVsPass(RecoveredReadContracts.ItemOperation, body, r => resp = r);
+            if (w != null) w.Dispose();
+            StarBoostRespJ res = null;
+            if (resp != null) { try { res = RecoveredReadContracts.Data<StarBoostRespJ>(resp); } catch (Exception e) { Debug.LogWarning("[BBPC.VS] item/operation: " + e.Message); } }
+            if (res == null || res.star_boost == null) { starBusy = false; RecoveredTipsDialog.Show(frontend, frontend.transform, RecoveredLocalization.Text("vs_internet_error", "An Internet error occured"), null, null, false); yield break; }
+            Debug.Log("[BBPC.VS] star_boost count=" + res.star_boost.count + " end_ts=" + res.star_boost.end_ts);
+            se.star_boost_count = res.star_boost.count; se.star_boost_end_ts = res.star_boost.end_ts;
+            starBusy = false; nextTick = 0; // Update refresca contador (ApplyStarBooster) e indicador de activo
         }
 
         // VSPassBar (RecoveredVsPassBar): nivel/progreso/tiempo reales de /season vs_pass; ClaimTip si HasAnyCompleteReward; clic abre VSPassDialog.

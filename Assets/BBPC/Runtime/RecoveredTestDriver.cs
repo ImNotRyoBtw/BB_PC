@@ -87,6 +87,8 @@ namespace BBPC.UnityRuntime
                         case "ref": refW = F(s[1]); refH = F(s[2]); break;
                         case "openrename": { var rfe2 = FindObjectOfType<RecoveredFrontend>(); if (rfe2 != null) RecoveredRenameDialog.OpenRename(rfe2, null); Log(n + " openrename"); step = Wait(2f); break; }
                         case "settext": { foreach (var inf in FindObjectsOfType<UnityEngine.UI.InputField>()) if (inf.name == "InputField") inf.text = s[1]; Log(n + " settext " + s[1]); step = Wait(1f); break; }
+                        case "starbooster": { var vh = FindObjectOfType<RecoveredVsHome>(); if (vh != null) vh.OpenStarBoosterDialog(); Log(n + " starbooster " + (vh != null)); step = Wait(2f); break; }
+                        case "clickbtn": { UnityEngine.UI.Button cb = null; foreach (var b in FindObjectsOfType<UnityEngine.UI.Button>()) if (b.name == s[1] && b.gameObject.activeInHierarchy && b.interactable) { cb = b; break; } if (cb != null) cb.onClick.Invoke(); Log(n + " clickbtn " + s[1] + " " + (cb != null)); step = Wait(2f); break; }
                         case "openteam": { var td = FindObjectOfType<RecoveredBattleTeamDialog>(); if (td != null) td.Open(); Log(n + " openteam " + (td != null)); step = Wait(3f); break; }
                         case "freesong": { var ffe = FindObjectOfType<RecoveredFrontend>(); if (ffe != null && ffe.HomeDialogs != null) ffe.HomeDialogs.ShowFreeStage(); Log(n + " freesong"); break; }
                         case "window": step = Resize((int)F(s[1]), (int)F(s[2])); break;

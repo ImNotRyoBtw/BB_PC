@@ -31,7 +31,7 @@ namespace BBPC.UnityRuntime
         private Text statusLabel;
         private RecoveredLegacyDialog legacyDialog;
         private bool busy, open, loadedOnce;
-        private float loadedAt;
+        private float loadedAt; private long loadedAtMs; public bool NeedRefresh; private GameObject loadingMask;
         private readonly List<GameObject> spawned = new List<GameObject>();
         private Button armed; private Text armedLabel; private string armedText; private float armedAt;
         private RecoveredServiceClient Services => frontend.Services;
@@ -69,7 +69,7 @@ namespace BBPC.UnityRuntime
             catch (Exception e) { Debug.LogException(e); explainDialog = null; }
             try { themedDialog = frontend.gameObject.AddComponent<RecoveredThemedDialog>(); themedDialog.Initialize(frontend, page.Root.transform, legacyDialog != null ? legacyDialog.Rewards : null, covers, cells); themedDialog.Explain = explainDialog; themedDialog.Sliders = sliderData; }
             catch (Exception e) { Debug.LogException(e); themedDialog = null; }
-            // ShopManager original: carga al inicio; la pagina se construye una vez y se reutiliza (no se destruye al cambiar de pestana).
+            // ShopManager.TryInitShopConfig (Splash): precarga de goods al inicio; la pagina se construye una vez y se reutiliza (no se destruye al cambiar de pestana).
             if (!busy && !loadedOnce) StartCoroutine(Load());
         }
         private bool prefetch;
@@ -86,8 +86,53 @@ namespace BBPC.UnityRuntime
             open = value;
             if (value) RefreshWealthTexts();
             // ShopManager original: carga una vez al inicio y no recarga al volver de otra pestana.
-            if (value && !busy && !loadedOnce) StartCoroutine(Load());
+            // ShopPanel.RefreshDialog (Ghidra 0x28EFD10): recarga si NeedRefresh, >12 h (43200000 ms) desde LastRefreshTime o se llego a EarliestRefreshTime; LoadData pone LoadingMaskDialog.
+            if (value && !busy && ShouldReload()) StartCoroutine(Load());
+            if (value && busy) ShowMask(); else if (!value) HideMask();
         }
+
+        private static long NowMs() { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
+        private long EarliestRefreshMs()
+        {
+            long best = long.MaxValue, now = loadedAtMs;
+            Action<long> consider = e => { if (e > now && e < best) best = e; };
+            if (store == null) return best;
+            if (store.banners != null) foreach (var b in store.banners) if (b != null) consider(b.expiration);
+            foreach (var zs in new[] { store.themed_lottery_zone, store.vs_legacy_zone, store.vs_legacy_premium_zone, store.lottery_zone_v2 })
+                if (zs != null) foreach (var z in zs) if (z != null) consider(z.expiration);
+            var d = store.bf_store != null ? store.bf_store.discount : null; if (d != null) { consider(d.expiration); consider(d.refresh_ts); }
+            return best;
+        }
+        private bool ShouldReload()
+        {
+            if (!loadedOnce || NeedRefresh) return true;
+            long now = NowMs();
+            if (now - loadedAtMs > 43200000L) return true;
+            return now >= EarliestRefreshMs();
+        }
+
+        // DialogTool.CreateLoadingMaskDialog -> LoadingDialog.prefab original (lightdialog 1431501a..., convertido con UiPackWorker): Mask 25% negro + Loading girando.
+        private const string LoadingPackMd5 = "1431501a796586d0795ad2757fea789c";
+        private void ShowMask()
+        {
+            if (loadingMask != null) return;
+            try
+            {
+                var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = LoadingPackMd5 });
+                var scene = pack == null ? null : Array.Find(pack.scenes, sc => sc.name == "LoadingDialog");
+                if (scene == null) { Debug.LogWarning("[BBPC.Shop] LoadingDialog: " + RecoveredUiPacks.LastError); return; }
+                var tree = RecoveredUiBuilder.Build(pack, scene, frontend.Navigation.Pages[MainPage.Shop].Root.transform, frontend.PortraitCamera);
+                var root = tree.Root; root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one;
+                var rt = root.transform as RectTransform;
+                if (rt != null) { rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; }
+                root.transform.localPosition = new Vector3(root.transform.localPosition.x, root.transform.localPosition.y, 0);
+                var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = 1000; }
+                var spin = tree.Find("Loading"); if (spin != null && spin.GetComponent<RecoveredLoadingIndicator>() == null) spin.AddComponent<RecoveredLoadingIndicator>();
+                loadingMask = root; Debug.Log("[BBPC.Shop] LoadingMaskDialog mostrado");
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.Shop] LoadingMaskDialog: " + e.Message); }
+        }
+        private void HideMask() { if (loadingMask != null) { loadingMask.SetActive(false); Destroy(loadingMask); loadingMask = null; } }
 
         private GameObject pageSpinner;
         // La pagina de la tienda trae su propio BFTicketCount/Diamonds (prefab con "-"): RefreshUI de la barra solo tocaba DiamondsText.
@@ -106,7 +151,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator Load()
         {
             busy = true; Say("Tienda: consultando…");
-            if (pageSpinner != null && !loadedOnce) pageSpinner.SetActive(true);
+            if (open) ShowMask();
             try
             {
                 RecoveredShopPayload value = null;
@@ -119,7 +164,7 @@ namespace BBPC.UnityRuntime
                 yield return Services.FetchShopGoods(v => value = v);
                 if (value != null)
                 {
-                    store = value; loadedOnce = true; loadedAt = Time.unscaledTime;
+                    store = value; loadedOnce = true; loadedAt = Time.unscaledTime; loadedAtMs = NowMs(); NeedRefresh = false;
                     try
                     {
                         Populate();
@@ -129,7 +174,7 @@ namespace BBPC.UnityRuntime
                 }
                 else Say("Tienda sin datos. " + (string.IsNullOrEmpty(Services.Status) ? "(sin estado del servicio)" : Services.Status));
             }
-            finally { busy = false; if (pageSpinner != null) pageSpinner.SetActive(false); }
+            finally { busy = false; HideMask(); }
         }
 
         // ---- helpers -----------------------------------------------------------------------------------------------
@@ -361,6 +406,7 @@ namespace BBPC.UnityRuntime
                 var label = P(t, "Content/DiscountPrice/Price/PriceText")?.GetComponent<Text>();
                 var b = banner; var g = good; int p = price;
                 WireBuy(button, label, g.role.title ?? g.role.rid, p, owned || p < 0 ? null : (Action)(() => StartCoroutine(Buy(b.type, b.id, g.role.rid, p))));
+                if (owned || p < 0) button.onClick.AddListener(() => Debug.Log("[BBPC.Shop] banner '" + (b.title ?? b.id) + "' (type=" + b.type + ", rid=" + g.role.rid + ") sin accion: poseido/sin precio; el click original (ShopBannerCell.SetOnCellClickListener) no esta verificado"));
             }
             return t.Root;
         }
@@ -571,14 +617,14 @@ namespace BBPC.UnityRuntime
                         // "Get" opens the original lottery dialog (VSLegacyLotteryDialog); the draw itself happens there with its own confirmation.
                         bool premium = prefab == "VSLegacyPremiumPanel";
                         button.interactable = legacyDialog != null; button.transition = Selectable.Transition.None; button.onClick.RemoveAllListeners();
-                        button.onClick.AddListener(() => { try { legacyDialog.Open(z, premium, () => { loadedAt = 0; Reload(); }); } catch (Exception e) { Debug.LogException(e); Say("Diálogo Legacy: " + e.Message); } });
+                        button.onClick.AddListener(() => { try { legacyDialog.Open(z, premium, () => { NeedRefresh = true; Reload(); }); } catch (Exception e) { Debug.LogException(e); Say("Diálogo Legacy: " + e.Message); } });
                         continue;
                     }
                     if (prefab == "ThemedLotteryPanel") { try { BindThemedPanel(t, zone); } catch (Exception e) { Debug.LogException(e); } }
                     if (prefab == "ThemedLotteryPanel" && themedDialog != null)
                     {
                         button.interactable = true; button.transition = Selectable.Transition.None; button.onClick.RemoveAllListeners();
-                        button.onClick.AddListener(() => { try { themedDialog.Open(z, () => { loadedAt = 0; Reload(); }); } catch (Exception e) { Debug.LogException(e); Say("Lotería temática: " + e.Message); } });
+                        button.onClick.AddListener(() => { try { themedDialog.Open(z, () => { NeedRefresh = true; Reload(); }); } catch (Exception e) { Debug.LogException(e); Say("Lotería temática: " + e.Message); } });
                         continue;
                     }
                     var payment = zone.payments.Length > 0 ? zone.payments[0] : null; if (payment == null) continue;
@@ -788,7 +834,7 @@ namespace BBPC.UnityRuntime
             yield return Services.RefreshOwnRoles(v => { });
             RecoveredShopPayload fresh = null;
             yield return Services.FetchShopGoods(v => fresh = v);
-            if (fresh != null) { store = fresh; loadedAt = Time.unscaledTime; Populate(); }
+            if (fresh != null) { store = fresh; loadedAt = Time.unscaledTime; loadedAtMs = NowMs(); NeedRefresh = false; Populate(); }
         }
     }
 }

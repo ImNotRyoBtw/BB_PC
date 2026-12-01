@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading;
 using UnityEngine;
 
-namespace BBPC
+namespace BBPC.UnityRuntime
 {
     // AppWSManager (Ghidra Manager/AppWSManager.c): conexion WS persistente de la app.
     // URL: AppConfigManager.GetWebSocketConfig().url = general_ws_url o ABManager.WebSocketHost()+"/ws/home"

@@ -27,7 +27,7 @@ namespace BBPC.UnityRuntime
 
         private RecoveredServiceClient services;
         private readonly ConcurrentQueue<Action> main = new ConcurrentQueue<Action>();
-        private Thread thread; private volatile bool stop; private volatile bool closedByServer;
+        private Thread thread; private volatile bool stop; private volatile bool closedByServer; private int serverCloses; private volatile bool capped; private volatile string wsQuery; private float nextQuery;
         private ClientWebSocket socket; private readonly object sendLock = new object();
         private string url, auid; private int reconnectMin = 3000, reconnectMax = 0; private long serverId, tsOffset; private int keepAliveMs;
 
@@ -42,9 +42,16 @@ namespace BBPC.UnityRuntime
         {
             while (services == null || services.Identity == null || !services.Identity.HasPair || !services.TimeSynced || services.Configuration == null)
                 yield return new WaitForSecondsRealtime(1f);
-            auid = services.Identity.Auid; ResolveConfig();
+            auid = services.Identity.Auid; ResolveConfig(); try { wsQuery = services.WebSocketQuery(); } catch { }
             Debug.Log("[BBPC.WS] config url=" + url + " reconnectMin=" + reconnectMin + "ms max=" + reconnectMax + " keepAliveMs=" + keepAliveMs);
-            thread = new Thread(Run) { IsBackground = true, Name = "BBPC.WS" }; thread.Start();
+            StartThread();
+            UnityEngine.SceneManagement.SceneManager.activeSceneChanged += OnSceneChanged;
+        }
+        private void StartThread() { thread = new Thread(Run) { IsBackground = true, Name = "BBPC.WS" }; thread.Start(); }
+        // Tope: tras 3 cierres "close by server" seguidos se deja de reconectar hasta el siguiente cambio de escena.
+        private void OnSceneChanged(UnityEngine.SceneManagement.Scene a, UnityEngine.SceneManagement.Scene b)
+        {
+            if (capped && !stop && (thread == null || !thread.IsAlive)) { capped = false; serverCloses = 0; Debug.Log("[BBPC.WS] cambio de escena: reintento tras tope"); StartThread(); }
         }
         private void ResolveConfig()
         {
@@ -70,10 +77,12 @@ namespace BBPC.UnityRuntime
         }
         private void Update()
         {
+            // CommonQuery usa SystemInfo/Screen: solo hilo principal; el hilo de red lee la ultima copia.
+            if (services != null && Time.unscaledTime >= nextQuery) { nextQuery = Time.unscaledTime + 5f; try { wsQuery = services.WebSocketQuery(); } catch (Exception e) { Debug.LogWarning("[BBPC.WS] query: " + e.Message); } }
             if (services != null && services.CurrentServerTimestamp.HasValue) Interlocked.Exchange(ref tsOffset, services.CurrentServerTimestamp.Value - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             Action a; int guard = 0; while (guard++ < 50 && main.TryDequeue(out a)) { try { a(); } catch (Exception e) { Debug.LogWarning("[BBPC.WS] main: " + e.Message); } }
         }
-        private void OnDestroy() { stop = true; try { if (socket != null) socket.Abort(); } catch { } if (Instance == this) Instance = null; }
+        private void OnDestroy() { UnityEngine.SceneManagement.SceneManager.activeSceneChanged -= OnSceneChanged; stop = true; try { if (socket != null) socket.Abort(); } catch { } if (Instance == this) Instance = null; }
         private void OnApplicationQuit() { stop = true; try { if (socket != null) socket.Abort(); } catch { } }
 
         // ---- hilo de red ----
@@ -87,7 +96,7 @@ namespace BBPC.UnityRuntime
                 {
                     socket = new ClientWebSocket(); if (keepAliveMs > 0) socket.Options.KeepAliveInterval = TimeSpan.FromMilliseconds(keepAliveMs);
                     Debug.Log("[BBPC.WS] conectando " + url);
-                    using (var cts = new CancellationTokenSource(15000)) socket.ConnectAsync(new Uri(url), cts.Token).Wait();
+                    using (var cts = new CancellationTokenSource(15000)) socket.ConnectAsync(new Uri(BuildUrl()), cts.Token).Wait();
                     opened = true; attempts = 0; wait = reconnectMin; Connected = true; Debug.Log("[BBPC.WS] abierto state=" + socket.State);
                     SendStatus(); // WSOnOpen: 930
                     ReceiveLoop();
@@ -101,6 +110,8 @@ namespace BBPC.UnityRuntime
                 Connected = false; try { socket.Dispose(); } catch { }
                 Debug.Log("[BBPC.WS] cerrado tras " + sw.ElapsedMilliseconds + "ms: " + reason + (opened ? "" : " [handshake fallido]"));
                 if (stop || closedByServer) break;
+                if (opened && reason.StartsWith("close status=NormalClosure") && sw.ElapsedMilliseconds < 10000) serverCloses++; else serverCloses = 0;
+                if (serverCloses >= 3) { capped = true; Debug.Log("[BBPC.WS] 3 cierres 'close by server' seguidos: sin reconectar hasta cambiar de escena"); break; }
                 attempts++;
                 if (reconnectMax > 0 && attempts > reconnectMax) { Debug.Log("[BBPC.WS] reconexion agotada tras " + reconnectMax); break; }
                 Debug.Log("[BBPC.WS] reconectando en " + wait + "ms (intento " + attempts + ")");
@@ -108,6 +119,12 @@ namespace BBPC.UnityRuntime
                 wait = Math.Min(wait * 2, 60000);
             }
             Debug.Log("[BBPC.WS] hilo terminado");
+        }
+        // AssembleWebSocketURLStr (Ghidra URLHelper.c:109): la URL lleva CommonParams como query, igual que HTTP.
+        private string BuildUrl()
+        {
+            try { string q = wsQuery; return string.IsNullOrEmpty(q) ? url : url + (url.Contains("?") ? "&" : "?") + q; }
+            catch (Exception e) { Debug.LogWarning("[BBPC.WS] sin query comun: " + e.Message); return url; }
         }
         private void ReceiveLoop()
         {
@@ -147,6 +164,7 @@ namespace BBPC.UnityRuntime
         private static string Esc(string s) { return (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\""); }
         private void HandleIn(string json)
         {
+            serverCloses = 0;
             int type = (int)LongField(json, "type");
             Debug.Log("[BBPC.WS] IN type=" + type + " len=" + json.Length); // sin token
             long sid = LongField(json, "server_id"); if (sid != 0) Interlocked.Exchange(ref serverId, sid);

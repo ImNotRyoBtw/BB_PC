@@ -112,6 +112,7 @@ namespace BBPC.UnityRuntime
             // Windows storage is scoped to our issued pair; no Android cookie/import path exists.
             RecoveredPreferences.SetString(CookieKey(),value);RecoveredPreferences.Save();return true;
         }
+        public string WebSocketQuery(){EnsureIdentity();return Identity.HasPair?CommonQuery():null;}
         private string CommonQuery()
         {
             EnsureIdentity(); long local = Now(), corrected = unchecked(local + serverDelta);

@@ -29,7 +29,7 @@ namespace BBPC.UnityRuntime
         private readonly ConcurrentQueue<Action> main = new ConcurrentQueue<Action>();
         private Thread thread; private volatile bool stop; private volatile bool closedByServer;
         private ClientWebSocket socket; private readonly object sendLock = new object();
-        private string url, auid; private int reconnectMin = 3000, reconnectMax = 0; private long serverId, tsOffset;
+        private string url, auid; private int reconnectMin = 3000, reconnectMax = 0; private long serverId, tsOffset; private int keepAliveMs;
 
         public static RecoveredWebSocket Attach(RecoveredServiceClient services)
         {
@@ -43,7 +43,7 @@ namespace BBPC.UnityRuntime
             while (services == null || services.Identity == null || !services.Identity.HasPair || !services.TimeSynced || services.Configuration == null)
                 yield return new WaitForSecondsRealtime(1f);
             auid = services.Identity.Auid; ResolveConfig();
-            Debug.Log("[BBPC.WS] config url=" + url + " reconnectMin=" + reconnectMin + "ms max=" + reconnectMax);
+            Debug.Log("[BBPC.WS] config url=" + url + " reconnectMin=" + reconnectMin + "ms max=" + reconnectMax + " keepAliveMs=" + keepAliveMs);
             thread = new Thread(Run) { IsBackground = true, Name = "BBPC.WS" }; thread.Start();
         }
         private void ResolveConfig()
@@ -54,6 +54,7 @@ namespace BBPC.UnityRuntime
             {
                 var map = v as Dictionary<string, object>; object u;
                 if (map != null && map.TryGetValue("general_ws_url", out u)) general = u as string;
+                if (map != null && map.TryGetValue("general_interval", out u) && u is long) keepAliveMs = (int)(long)u < 1000 ? (int)(long)u * 1000 : (int)(long)u; // AppWebSocket.ctor: KeepAliveIntervalMs = config+0x10
                 else if (v is string) { var m = System.Text.RegularExpressions.Regex.Match((string)v, "\"general_ws_url\"\\s*:\\s*\"([^\"]*)\""); if (m.Success) general = m.Groups[1].Value; }
             }
             if (string.IsNullOrEmpty(general))
@@ -81,10 +82,10 @@ namespace BBPC.UnityRuntime
             int attempts = 0, wait = reconnectMin;
             while (!stop)
             {
-                bool opened = false; string reason = "";
+                bool opened = false; string reason = ""; var sw = System.Diagnostics.Stopwatch.StartNew();
                 try
                 {
-                    socket = new ClientWebSocket();
+                    socket = new ClientWebSocket(); if (keepAliveMs > 0) socket.Options.KeepAliveInterval = TimeSpan.FromMilliseconds(keepAliveMs);
                     Debug.Log("[BBPC.WS] conectando " + url);
                     using (var cts = new CancellationTokenSource(15000)) socket.ConnectAsync(new Uri(url), cts.Token).Wait();
                     opened = true; attempts = 0; wait = reconnectMin; Connected = true; Debug.Log("[BBPC.WS] abierto state=" + socket.State);
@@ -98,7 +99,7 @@ namespace BBPC.UnityRuntime
                     reason = "error " + inner.GetType().Name + ": " + inner.Message + (inner is WebSocketException ? " (ws=" + ((WebSocketException)inner).WebSocketErrorCode + ")" : "");
                 }
                 Connected = false; try { socket.Dispose(); } catch { }
-                Debug.Log("[BBPC.WS] cerrado: " + reason + (opened ? "" : " [handshake fallido]"));
+                Debug.Log("[BBPC.WS] cerrado tras " + sw.ElapsedMilliseconds + "ms: " + reason + (opened ? "" : " [handshake fallido]"));
                 if (stop || closedByServer) break;
                 attempts++;
                 if (reconnectMax > 0 && attempts > reconnectMax) { Debug.Log("[BBPC.WS] reconexion agotada tras " + reconnectMax); break; }

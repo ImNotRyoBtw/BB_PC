@@ -152,8 +152,10 @@ namespace BBPC.UnityRuntime
         {
             if (materials == null) materials = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText(Path.Combine(Dir, "materials.json"), Encoding.UTF8));
             var m = (Dictionary<string, object>)materials[materialName];
-            // Todos los materiales usan builtin_extra 10770 = UI/Default (alpha blend, color de vertice x _Color x _MainTex).
-            var mat = new Material(Shader.Find("UI/Default")) { name = "BBPC_RankFx_" + materialName };
+            // Todos los materiales usan builtin_extra 10770 (always-included en GraphicsSettings) = Legacy Shaders/Particles/Additive:
+            // Blend SrcAlpha One, color = 2 * vertexColor * _TintColor * tex (los _TintColor 0.5 son neutros). UI/Default (alpha blend) no replicaba el brillo aditivo.
+            var sh = Shader.Find("Legacy Shaders/Particles/Additive"); if (sh == null) { Debug.LogWarning("[BBPC.RankFx] Particles/Additive no encontrado; fallback UI/Default"); sh = Shader.Find("UI/Default"); }
+            var mat = new Material(sh) { name = "BBPC_RankFx_" + materialName };
             var texList = (List<object>)m["tex"];
             foreach (var o in texList)
             {
@@ -162,7 +164,7 @@ namespace BBPC.UnityRuntime
                 var sc = (Dictionary<string, object>)t["scale"]; var of = (Dictionary<string, object>)t["offset"];
                 mat.mainTextureScale = new Vector2(F(sc, "x"), F(sc, "y")); mat.mainTextureOffset = new Vector2(F(of, "x"), F(of, "y"));
             }
-            foreach (var o in (List<object>)m["colors"]) { var kv = (List<object>)o; if ((string)kv[0] == "_Color") mat.color = Col((Dictionary<string, object>)kv[1]); }
+            foreach (var o in (List<object>)m["colors"]) { var kv = (List<object>)o; string cn = (string)kv[0]; if (mat.HasProperty("_TintColor") ? cn == "_TintColor" : cn == "_Color") mat.SetColor(mat.HasProperty("_TintColor") ? "_TintColor" : "_Color", Col((Dictionary<string, object>)kv[1])); }
             return mat;
         }
 

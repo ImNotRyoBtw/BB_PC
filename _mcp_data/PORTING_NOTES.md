@@ -216,3 +216,6 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 - Runtime: `RecoveredUiPacks.FieldSprites(data,objName,component,field)`; `RecoveredButtonTransition` (ColorTint/SpriteSwap, independiente de Button.transition=None de las pantallas; Log=false por defecto, ponerlo true para ver `[BBPC.ButtonTint]`).
 - Ya sobran inyecciones manuales: tiaomu-huang/lv (BuddyListCellDisplay.bgSprites), shoucangl (FavoritesButton.lightSprite), bfd/xuanzhongdi/bukexuandi (TeamIconButton.sprites), biqoqian1-xz/biaoqian2-xz (BattleBFTeamEditDialog.lightSpriteA/B). Falta migrar a FieldSprites los usos con nombre en Friends/EditTeam/Recommend (zona de otros).
 - No reconvertidos (sin result.json, Tools/ui_pack viejo): 17e5d1f6, a3f146f7 (bf_s16_*_a inyectados), e505c3e7. Mask ahora True en scrollers de 8cc8/7ecb (antes False por worker viejo): sin verificar en Player el Edit Team/Record.
+
+## WS persistente (1-dic, obrero)
+- Assets/BBPC/Runtime/RecoveredWebSocket.cs (+Attach en RecoveredFrontend): ClientWebSocket en hilo, 930 al abrir/responder, 99 cierra, reconexion; token="" (GetTokenFromAppLocation solo en salas). URL = websocket.general_ws_url o WEBSOCKET_HOST+"/ws/home". Con Psiphon: handshake OK, pero el servidor cierra (NormalClosure "close by server") tras nuestro 930 sin enviar nada. Falta: causa del cierre, 950/951/952, 3020, salas.

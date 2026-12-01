@@ -97,7 +97,7 @@ namespace BBPC.UnityRuntime
             if (w == null || !(Services.WealthVerified || frontend.Account.HasPersistedServerWealth)) return;
             foreach (var pair in page.Objects)
             {
-                if (!pair.Value.TryGetComponent<Text>(out var tx) || pair.Value.transform.IsChildOf(content)) continue;
+                if (pair.Value == null || !pair.Value.TryGetComponent<Text>(out var tx) || pair.Value.transform.IsChildOf(content)) continue;
                 if (pair.Value.name == "CountText") tx.text = w.bf_draw_ticket.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
         }

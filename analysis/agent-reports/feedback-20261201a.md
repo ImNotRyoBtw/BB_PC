@@ -35,3 +35,5 @@ Pendiente:
 10. Keepsake: se reclama AUTOMATICO como las recompensas de rango.
 11. Revive original: boton ver anuncio para revivir. Tras revivir: invulnerabilidad temporal y juego PAUSADO hasta que el jugador despausa (falta portar). Con pase VIP el boton sale rojo "free revive" en vez del boton que lleva a VIP. Los revives comprados (SKU -10006, "/10") el usuario nunca los vio. Report tras revive sigue bloqueado hasta flujo fiel.
 12. Usuario: no dejarle 1000 cosas para testear; pruebas con capturas propias.
+
+13. Halo de rango: teoria del usuario: en el original el halo esta en una jerarquia (sibling order) inferior, por eso no se pinta encima de otras cosas (p.ej. no invade filas vecinas). Revisar orden de hermanos/sortingOrder del nodo Partical/efectos vs filas en el prefab.

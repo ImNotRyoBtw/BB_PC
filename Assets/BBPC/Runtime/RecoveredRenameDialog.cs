@@ -194,7 +194,7 @@ namespace BBPC.UnityRuntime
             var mask = ShowMask(f);
             string json = "{\"screen_name\":" + Quote(name) + ",\"diamond\":" + price.ToString(CultureInfo.InvariantCulture) + ",\"client_id\":\"" + Guid.NewGuid().ToString("N") + "\",\"type\":0}";
             int? result = null;
-            if (Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.Profile] DRYRUN POST profile/v2 body=" + json + " (sin POST)"); result = 6; }
+            if ((Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1")) { Debug.Log("[BBPC.Profile] DRYRUN POST profile/v2 body=" + json + " (sin POST)"); result = 6; }
             else yield return f.Services.PostProfileChange(json, r => result = r);
             if (mask != null) { mask.SetActive(false); UnityEngine.Object.Destroy(mask); }
             setBusy(false);

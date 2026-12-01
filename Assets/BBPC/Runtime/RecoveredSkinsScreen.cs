@@ -406,7 +406,7 @@ namespace BBPC.UnityRuntime
             {
                 Say(state == 1 ? "Fijando…" : state == 2 ? "Ocultando…" : "Restaurando…");
                 bool ok = false;
-                if (Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.Skins] DRYRUN ArrangeRole rid=" + rid + " state=" + state + " (sin POST)"); ok = true; }
+                if ((Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1")) { Debug.Log("[BBPC.Skins] DRYRUN ArrangeRole rid=" + rid + " state=" + state + " (sin POST)"); ok = true; }
                 else yield return Services.ArrangeRole(rid, state, v => ok = v);
                 if (!ok) Say(Services.Status ?? "No se pudo cambiar.");
                 // CustomBfPanel <Start>b__11: tras ocultar (no al restaurar) FavoriteTipsDialog con I18N "order_hidden_tip".

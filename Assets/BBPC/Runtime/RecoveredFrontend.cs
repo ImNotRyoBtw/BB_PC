@@ -802,7 +802,7 @@ namespace BBPC.UnityRuntime
                 string directory=Path.Combine(Application.persistentDataPath,"LocalReports");Directory.CreateDirectory(directory);
                 File.WriteAllText(Path.Combine(directory,played.roundId+".json"),JsonUtility.ToJson(played,true));
             }
-            if(PlayRoom.UsedBotplay||PlayRoom.IsLocalSandbox||RecoveredStorage.Isolated) // original: el report se envia aunque se reviva (GameStageController.ReportResultWithStory 0x2D18520, sin bloqueo por revive)
+            if(PlayRoom.UsedBotplay||PlayRoom.IsLocalSandbox||PlayRoom.UsedLocalRevive||RecoveredStorage.Isolated) // el original reporta tras revivir (0x2D18520), pero alli el revive cuesta anuncio/VIP/usos gratis; el revive del port es gratis e ilimitado (RequestRevive=>true): bloqueado hasta portar el flujo real
             {Results.SetReportStatus(played,PlayRoom.UsedBotplay?"Botplay local: reporte servidor bloqueado":"Prueba offline: sin reporte ni cambio de saldo real");return;}
             TryReportOwnResult();
         }

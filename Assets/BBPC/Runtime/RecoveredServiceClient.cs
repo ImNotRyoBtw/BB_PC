@@ -608,7 +608,7 @@ namespace BBPC.UnityRuntime
                 }
             }
             finally { freeLoading = false; }
-            FreeModelChanged?.Invoke();
+            try { FreeModelChanged?.Invoke(); } catch (Exception e) { Debug.LogException(e); }
             if (result != null) receive(result);
         }
         // RecommendDialog.ReportADRewarded (0x2DA261C): POST /beatmusic/stage/unlocking {"reason":"daily_free","sid":sid} (Dictionary -> NetworkHelper.POSTRequest, sin client_id).
@@ -617,7 +617,7 @@ namespace BBPC.UnityRuntime
         {
             EnsureIdentity();
             string json = "{\"reason\":\"daily_free\",\"sid\":\"" + sid + "\"}";
-            if (Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.FreeSong] DRYRUN POST " + RecoveredReadContracts.StageUnlocking + " body=" + json + " (sin POST)"); receive(true); yield break; }
+            if ((Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1")) { Debug.Log("[BBPC.FreeSong] DRYRUN POST " + RecoveredReadContracts.StageUnlocking + " body=" + json + " (sin POST)"); receive(true); yield break; }
             if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { Status = "Desbloquear requiere identidad propia y hora verificadas"; receive(false); yield break; }
             Debug.Log("[BBPC.FreeSong] POST " + RecoveredReadContracts.StageUnlocking + " body=" + json);
             string body = null;

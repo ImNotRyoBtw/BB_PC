@@ -319,7 +319,7 @@ namespace BBPC.UnityRuntime
             if (op != null)
             {
                 Debug.Log("[BBPC.TeamEdit] POST /beatmusic/role/config body=" + op.Json);
-                if (Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.TeamEdit] DRYRUN no se envia; body=" + op.Json); { var nb = new RecoveredServerRole[3]; for (int i = 0; i < 3; i++) nb[i] = slots[i] != null ? list.Find(x => Rid(x) == slots[i]) : null; frontend.Account.ServerProfile.user.battle_bfs = nb; } if (wheel != null) { wheel.Dispose(); wheel = null; } saving = false; Destroy_(); yield break; }
+                if ((Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1")) { Debug.Log("[BBPC.TeamEdit] DRYRUN no se envia; body=" + op.Json); { var nb = new RecoveredServerRole[3]; for (int i = 0; i < 3; i++) nb[i] = slots[i] != null ? list.Find(x => Rid(x) == slots[i]) : null; frontend.Account.ServerProfile.user.battle_bfs = nb; } if (wheel != null) { wheel.Dispose(); wheel = null; } saving = false; Destroy_(); yield break; }
                 IEnumerator run = null; try { run = frontend.Services.ChangeBattleTeam(op, v => ok = v); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamEdit] " + e.Message); }
                 if (run != null) yield return StartCoroutine(Guard(run));
             }

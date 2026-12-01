@@ -68,7 +68,7 @@ namespace BBPC.UnityRuntime
         {
             string json = "{\"box_id\":" + RecoveredRenameDialog.Quote(boxId) + ",\"client_id\":\"" + Guid.NewGuid().ToString("N") + "\",\"type\":1}";
             int? result = null;
-            if (Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.Profile] DRYRUN POST profile/v2 body=" + json + " (sin POST)"); result = 6; }
+            if ((Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1")) { Debug.Log("[BBPC.Profile] DRYRUN POST profile/v2 body=" + json + " (sin POST)"); result = 6; }
             else yield return f.Services.PostProfileChange(json, r => result = r);
             RecoveredRenameDialog.Info(f, RecoveredLocalization.Text("nickname_change", "Change"), RecoveredRenameDialog.ResultText(result), false);
             if (result == 0 && changed != null) changed();

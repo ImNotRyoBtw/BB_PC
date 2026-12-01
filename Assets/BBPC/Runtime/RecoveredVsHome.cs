@@ -89,9 +89,9 @@ namespace BBPC.UnityRuntime
         private void ApplyRank(RecoveredSeasonData se)
         {
             // RefreshRankBar: sin rank_info -> newRanks 100, newLevels 3, newStars 0, newPoint 0 (valores por defecto del original).
-            int rank = se.has_rank_info ? se.player_rank : 100, level = se.rank_level, star = se.rank_star, bonus = se.rank_bonus;
+            int rank = RecoveredParticleBuilder.ForcedRank(se.has_rank_info ? se.player_rank : 100), level = se.rank_level, star = se.rank_star, bonus = se.rank_bonus;
             rankBar.gameObject.SetActive(true);
-            foreach (var n in new[] { "DefendCardPresenter", "Rank/StarBoosterRemainingTimeParent", "Rank/MasterSlider", "Rank/DeadLineImage", "Rank/RankEffectController", "Rank/BonusSlider/Fill Area/BoosterEffect" })
+            foreach (var n in new[] { "DefendCardPresenter", "Rank/StarBoosterRemainingTimeParent", "Rank/MasterSlider", "Rank/DeadLineImage", "Rank/BonusSlider/Fill Area/BoosterEffect" })
             { var t = rankBar.Find(n); if (t != null) t.gameObject.SetActive(false); }
             ApplyStarBooster(se.star_boost_count);
             ApplyDefendCard(se.star_shield);
@@ -105,6 +105,7 @@ namespace BBPC.UnityRuntime
                 var img = icon.GetComponent<Image>(); if (img != null) { if (sprite != null) img.sprite = sprite; img.enabled = rank < 800; }
                 var god = icon.Find("GodImage"); if (god != null) { god.gameObject.SetActive(rank >= 800); if (rank >= 800) RecoveredSeasonDialog.ApplyGodSprites(god); }
             }
+            var rankFx = rankBar.Find("Rank/RankEffectController"); if (rankFx != null) { rankFx.gameObject.SetActive(true); RecoveredParticleBuilder.ApplyRankEffect(rankFx, rank); }
             // RefreshCurrentStars(rank, stars, GetMaxStars): <600 -> StarBg_i activo si i < max, StarLight_i activo si i < stars; >=600 -> NumberText = stars.
             int max = se.GetMaxStars(rank, level);
             var byRank = rankBar.Find("Rank/StarsByRank"); var byNumber = rankBar.Find("Rank/StarsByNumber");

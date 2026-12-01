@@ -125,19 +125,13 @@ namespace BBPC.UnityRuntime
         private void RefreshMaxRankImage(RecoveredSeasonData se)
         {
             var go = tree.Find("RankImageComponent"); if (go == null) return;
-            int rank = se.max_rank, level = se.max_level;
+            int rank = RecoveredParticleBuilder.ForcedRank(se.max_rank), level = se.max_level;
             var sprite = rank > 0 ? Resources.Load<Sprite>("Recovered606/Sprites/RankIcon_" + RecoveredVsHome.RankIconName(rank, level)) : null;
             go.SetActive(sprite != null); if (sprite == null) return;
             var img = go.GetComponent<Image>(); if (img != null) { img.sprite = sprite; img.enabled = rank < 800; }
             var god = go.transform.Find("GodImage"); if (god != null) { god.gameObject.SetActive(rank >= 800); if (rank >= 800) RecoveredSeasonDialog.ApplyGodSprites(god); }
             // RankEffectController: oculta los 4 efectos y activa uno (400 -> 1, 500/550 -> 2, 600/800 -> 3, 700 -> 4). Son ParticleSystem (sin runtime): solo se refleja el estado activo.
-            var rec = tree.Find("RankEffectController");
-            if (rec != null)
-            {
-                foreach (Transform c in rec.transform) c.gameObject.SetActive(false);
-                string on = rank == 400 ? "1" : rank == 500 || rank == 550 ? "2" : rank == 600 || rank == 800 ? "3" : rank == 700 ? "4" : null;
-                var t = on != null ? rec.transform.Find(on) : null; if (t != null) t.gameObject.SetActive(true);
-            }
+            RecoveredParticleBuilder.ApplyRankEffect(tree.Find("RankEffectController"), rank);
         }
 
         private void Destroy_()

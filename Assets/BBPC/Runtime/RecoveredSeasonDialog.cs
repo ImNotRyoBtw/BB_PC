@@ -132,6 +132,7 @@ namespace BBPC.UnityRuntime
             SetSpr(god, null, "GodImage_9x"); SetSpr(god, "HandsImage", "GodImage_qs"); SetSpr(god, "BallImage", "GodImage_9q");
             // Animator BallImage (resources.assets 804), clip "ball": loop 2 s, m_AnchoredPosition.y 0->40->0 (smoothstep x40 por mitad).
             var ball = god.Find("BallImage"); if (ball != null && ball.GetComponent<RecoveredBallFloat>() == null) ball.gameObject.AddComponent<RecoveredBallFloat>();
+            RecoveredParticleBuilder.ApplyGodParticles(god); // BallImage/Partical (UIParticle TeXiao...ShanDian)
         }
         private sealed class RecoveredBallFloat : MonoBehaviour
         {
@@ -159,7 +160,7 @@ namespace BBPC.UnityRuntime
         // RewardBar.Refresh (0x272F020).
         private void RefreshBar(Transform bar, RewardJ m)
         {
-            int rank = m.rank_info != null ? m.rank_info.rank : 0, level = m.rank_info != null ? m.rank_info.level : 0;
+            int rank = RecoveredParticleBuilder.ForcedRank(m.rank_info != null ? m.rank_info.rank : 0), level = m.rank_info != null ? m.rank_info.level : 0;
             var border = bar.Find("RankNameBorder"); if (border != null && border.TryGetComponent<Image>(out var bi)) bi.enabled = false;
             On(bar, "RankNameBorder/GetImageObj", false); On(bar, "RankNameBorder/MoreButton", false); On(bar, "RankNameBorder/ObtainingGuideText", false);
             // RankImageComponent: sprite RankIcon (Image solo < 800, GodImage >= 800) + SetText(rank_num, 500 si ausente); sin sprite -> oculta el componente.
@@ -176,9 +177,9 @@ namespace BBPC.UnityRuntime
                     if (nt != null) { nt.gameObject.SetActive(rank >= 800); if (nt.TryGetComponent<Text>(out var ntx)) ntx.text = num.ToString(); }
                 }
             }
-            // RankEffectController.TryActivityEffect: solo el estado activo (sin runtime ParticleSystem).
+            // RankEffectController.TryActivityEffect (0x272A450): nodo activo + ParticleSystems (RecoveredParticleBuilder, equivalente a UIParticle).
             var rec = bar.Find("RankEffectController");
-            if (rec != null) { foreach (Transform c in rec) c.gameObject.SetActive(false); string on = rank == 400 ? "1" : rank == 500 || rank == 550 ? "2" : rank == 600 || rank == 800 ? "3" : rank == 700 ? "4" : null; var t = on != null ? rec.Find(on) : null; if (t != null) t.gameObject.SetActive(true); }
+            RecoveredParticleBuilder.ApplyRankEffect(rec, rank);
             var nameT = bar.Find("RankNameBorder/RankNameText"); Text nameText = nameT != null ? nameT.GetComponent<Text>() : null;
             if (nameText != null) nameText.text = RankName(rank, level);
             if (nameText != null) StartCoroutine(LogBestFit(nameText));

@@ -37,3 +37,5 @@ Pendiente:
 12. Usuario: no dejarle 1000 cosas para testear; pruebas con capturas propias.
 
 13. Halo de rango: teoria del usuario: en el original el halo esta en una jerarquia (sibling order) inferior, por eso no se pinta encima de otras cosas (p.ej. no invade filas vecinas). Revisar orden de hermanos/sortingOrder del nodo Partical/efectos vs filas en el prefab. Alternativa: el viewport/mask del scroll recorta el halo para que no se vea tanto (comprobar Mask/RectMask2D y padding del viewport en el prefab).
+
+14. ORDEN acordado (1-dic): primero terminar Friends (lista, botones, rivales, search) + interpretador de skins + nombre + clan (texto aunque el boton no sirva) + namebox IDENTICO al original en todas partes. DESPUES: WS (emojis a amigos), private room (room create), WS persistente/keepalive, y probar invitar amigos (el usuario se invita a si mismo).

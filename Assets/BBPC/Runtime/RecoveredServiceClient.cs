@@ -603,7 +603,7 @@ namespace BBPC.UnityRuntime
                         FreeHasProgress = extras?.progress != null; FreeProgressCurrent = extras?.progress != null ? extras.progress.current : 0;
                         FreeModelReady = true; freeSong = result = song;
                     }
-                    catch (FormatException e) { Status = "Etapa gratuita rechazada: " + e.Message; Debug.LogWarning("[BBPC.FreeSong] stage/free no valido: " + e.Message + " body=" + (body.Length > 700 ? body.Substring(0, 700) : body)); }
+                    catch (FormatException e) { Status = "Etapa gratuita rechazada: " + e.Message; Debug.Log("[BBPC.FreeSong] stage/free sin etapa hoy (respuesta valida sin stage, sin reintento): " + e.Message + " body=" + (body.Length > 200 ? body.Substring(0, 200) : body)); FreeModelReady = false; freeSong = null; break; } // el servidor contesto 200 sin stage: no es fallo de red, el original solo reintenta si la peticion falla
                 }
             }
             finally { freeLoading = false; }

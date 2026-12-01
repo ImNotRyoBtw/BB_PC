@@ -586,7 +586,7 @@ namespace BBPC.UnityRuntime
             SongMetadata song = null;
             yield return host.Services.FetchFreeStage(value => song = value);
             if (!Current(request)) yield break;
-            if(song==null)yield break;
+            if(song==null){if(root!=null&&root.name=="RecommendDialog")Close();yield break;} // sin etapa gratis hoy: no se muestra el dialogo vacio
             // RefreshUI: model.expiration>0 -> NextNeedShowTimestamp.Value = expiration; FreeSongHelper.hasShownThisSession.
             freeShownThisSession=true;if(host.Services.FreeExpiration>0){RecoveredPreferences.SetString(FreeShownKey,host.Services.FreeExpiration.ToString(System.Globalization.CultureInfo.InvariantCulture));RecoveredPreferences.Save();}
             if(root!=null&&root.name=="RecommendDialog")

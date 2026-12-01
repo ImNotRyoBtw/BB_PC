@@ -13,6 +13,25 @@ namespace BBPC.UnityRuntime
     {
         public static bool IsDefault(RecoveredServerBox nb) { return nb == null || string.IsNullOrEmpty(nb.box_id) || nb.box_id == "__DEFAULT_BOX__"; }
 
+
+        // RankImageComponent.SetSprite(sprite, rank) + SetText(rank_num) (Ghidra 0x2C33CF4 / 0x2C33E18): Image solo si rank<800, GodImage si >=800 (sprites en ApplyGodSprites);
+        // NumText (GodImage/NumText): oculto si rank_num<1; si no texto=num, fontSize 200 (num<100) / 150, color (1,1,.7) si num<10 o (1,.85,0).
+        public static void ApplyRank(Transform rg, int rank, int level, int rankNum)
+        {
+            if (rg == null) return;
+            var sprite = rank > 0 ? Resources.Load<Sprite>("Recovered606/Sprites/RankIcon_" + RecoveredVsHome.RankIconName(rank, level)) : null;
+            rg.gameObject.SetActive(sprite != null);
+            if (sprite == null) return;
+            var img = rg.GetComponent<Image>(); if (img != null) { img.sprite = sprite; img.enabled = rank < 800; }
+            var god = rg.Find("GodImage"); if (god != null) { god.gameObject.SetActive(rank >= 800); if (rank >= 800) RecoveredSeasonDialog.ApplyGodSprites(god, 0f); }
+            var nt = rg.Find("GodImage/NumText");
+            if (nt != null && nt.TryGetComponent<Text>(out var tx))
+            {
+                if (rankNum < 1) nt.gameObject.SetActive(false);
+                else { nt.gameObject.SetActive(true); tx.text = rankNum.ToString(); tx.fontSize = rankNum < 100 ? 200 : 150; tx.color = rankNum < 10 ? new Color(1f, 1f, 0.7f, 1f) : new Color(1f, 0.85f, 0f, 1f); }
+            }
+        }
+
         // inside=true: clan dentro del marco (guildDisplayType 1, el de las celdas de amigos/leaderboard en las fotos); false: GuildParent exterior.
         public static void Bind(Transform box, RecoveredCoverCache covers, RecoveredServerBox nb, string screenName, string guild, bool inside)
         {

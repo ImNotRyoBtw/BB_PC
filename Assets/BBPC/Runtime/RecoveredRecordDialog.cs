@@ -84,10 +84,9 @@ namespace BBPC.UnityRuntime
             var p = T("TimesText", "PlayText"); if (p != null) p.text = (se.wins + se.fails).ToString();
             var w = T("TimesText", "WinText"); if (w != null) w.text = se.wins.ToString();
             var f = T("TimesText", "LoseText"); if (f != null) f.text = se.fails.ToString();
-            RecoveredFrontend.ApplyProfileName(tree, frontend.Account.Profile != null ? frontend.Account.Profile.screen_name : "", frontend.Account.ServerProfile != null && frontend.Account.ServerProfile.user != null ? frontend.Account.ServerProfile.user.name_box : null);
-            // NameBoxComponent.RefreshBorder(UserNameManager box): marco equipado (name_box.fore_box) sobre el Image del NameBox.
-            var box = tree.Find("NameBoxComponent");
-            if (box != null && box.TryGetComponent<Image>(out var boxImg)) { var bb = box.GetComponent<RecoveredCoverBinding>() ?? box.AddComponent<RecoveredCoverBinding>(); var pu = frontend.Account.ServerProfile != null ? frontend.Account.ServerProfile.user : null; bb.BindLocalSprite(covers, pu != null && pu.name_box != null ? pu.name_box.fore_box : null, boxImg); }
+            // NameBoxComponent (guildDisplayType=0, Outside): RecoveredNameBox.Bind = nombre + color + marco equipado + clan.
+            var pu0 = frontend.Account.ServerProfile != null ? frontend.Account.ServerProfile.user : null;
+            RecoveredFrontend.ApplyProfileName(tree, frontend.Account.Profile != null ? frontend.Account.Profile.screen_name : "", pu0 != null ? pu0.name_box : null, covers, pu0 != null && pu0.guild != null ? pu0.guild.guild_name : null, false);
             LoadCover();
             RefreshMaxRankImage(se);
         }

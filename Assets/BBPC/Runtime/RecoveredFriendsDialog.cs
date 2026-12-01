@@ -226,13 +226,7 @@ namespace BBPC.UnityRuntime
             var fe = cell.Find("Name&Rank/NameBoxComponent/FriendOrEmoji"); if (fe != null) fe.gameObject.SetActive(false);
             // RankImageComponent.SetSprite(rank): Image si rank < 800, GodImage si >= 800; sin rank_info se oculta.
             var rg = cell.Find("Name&Rank/RankImageComponent");
-            if (rg != null)
-            {
-                int rank = info.rank_info != null ? info.rank_info.rank : 0, level = info.rank_info != null ? info.rank_info.level : 0;
-                var sprite = rank > 0 ? Resources.Load<Sprite>("Recovered606/Sprites/RankIcon_" + RecoveredVsHome.RankIconName(rank, level)) : null;
-                rg.gameObject.SetActive(sprite != null);
-                if (sprite != null) { var img = rg.GetComponent<Image>(); if (img != null) { img.sprite = sprite; img.enabled = rank < 800; } var god = rg.Find("GodImage"); if (god != null) { god.gameObject.SetActive(rank >= 800); if (rank >= 800) RecoveredSeasonDialog.ApplyGodSprites(god, 0f); } foreach (var nx in rg.GetComponentsInChildren<Text>(true)) if (nx.name == "NumText") nx.gameObject.SetActive(false); }
-            }
+            if (rg != null) RecoveredNameBox.ApplyRank(rg, info.rank_info != null ? info.rank_info.rank : 0, info.rank_info != null ? info.rank_info.level : 0, info.rank_info != null ? info.rank_info.rank_num : 0);
         }
 
         // ---- ConfirmDeleteFriendDialog + friend/remove ----

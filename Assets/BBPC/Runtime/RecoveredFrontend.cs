@@ -669,7 +669,7 @@ namespace BBPC.UnityRuntime
             {
                 foreach(var page in Navigation.Pages.Values)
                 {
-                    ApplyProfileName(page,Account.Profile.screen_name,ServerBoxOf(Account));
+                    ApplyProfileName(page,Account.Profile.screen_name,ServerBoxOf(Account),GetComponent<RecoveredCoverCache>()??gameObject.AddComponent<RecoveredCoverCache>(),GuildOf(Account),page.Find("UserNameZone")!=null);
                 }
             }
             bool known=Services.WealthVerified||Account.HasPersistedServerWealth;
@@ -687,14 +687,18 @@ namespace BBPC.UnityRuntime
             Skins?.Refresh();Store?.Refresh();SkinsScreen?.Refresh();
         }
         // Only bind verified fields. Guild/rank/emoji and a downloadable nameframe need their own models.
+        private static string GuildOf(RecoveredLocalAccountState a){return a!=null&&a.ServerProfile!=null&&a.ServerProfile.user!=null&&a.ServerProfile.user.guild!=null?a.ServerProfile.user.guild.guild_name:null;}
         private static RecoveredServerBox ServerBoxOf(RecoveredLocalAccountState a){return a!=null&&a.ServerProfile!=null&&a.ServerProfile.user!=null?a.ServerProfile.user.name_box:null;}
-        public static void ApplyProfileName(RecoveredUiTree page,string screenName,RecoveredServerBox nameBox=null)
+        // NameBoxComponent propio: RecoveredNameBox.Bind (nombre+color GetColorByText, marco fore_box/draw_info, clan). inside = guildDisplayType del prefab (VS panel/Record 0=Outside, Skins 1=Inside).
+        public static void ApplyProfileName(RecoveredUiTree page,string screenName,RecoveredServerBox nameBox=null,RecoveredCoverCache covers=null,string guild=null,bool inside=false)
         {
             var box=page.Find("NameBoxComponent");if(box!=null)
             {
                 box.SetActive(true);
-                foreach(var text in box.GetComponentsInChildren<Text>(true))if(text.name=="NameText"){text.supportRichText=false;text.text=screenName??"";text.color=nameBox!=null?nameBox.NameColor():text.color;} // NameBoxComponent.RefreshBorder: nameText.color = BoxModel.GetColorByText()
-                foreach(var child in box.GetComponentsInChildren<Transform>(true))if(child.name=="GuildParent"||child.name=="FriendOrEmoji"||child.name=="rankingText")child.gameObject.SetActive(false);
+                if(covers!=null)RecoveredNameBox.Bind(box.transform,covers,nameBox,screenName,guild,inside);
+                else foreach(var text in box.GetComponentsInChildren<Text>(true))if(text.name=="NameText"){text.supportRichText=false;text.text=screenName??"";text.color=nameBox!=null?nameBox.NameColor():text.color;}
+                foreach(var child in box.GetComponentsInChildren<Transform>(true))if(child.name=="FriendOrEmoji"||child.name=="rankingText")child.gameObject.SetActive(false);
+                if(covers==null)foreach(var child in box.GetComponentsInChildren<Transform>(true))if(child.name=="GuildParent")child.gameObject.SetActive(false);
             }
             foreach(var go in page.Objects.Values)if(go!=null&&go.name=="UserNameText"&&go.TryGetComponent<Text>(out var text)){text.supportRichText=false;text.text=screenName??"";}
         }

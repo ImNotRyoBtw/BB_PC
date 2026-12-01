@@ -104,12 +104,8 @@ namespace BBPC.UnityRuntime
             if (nameZone == null) return;
             var box = nameZone.Find("NameBoxComponent"); if (box == null) return;
             var user = frontend.Account.ServerProfile != null ? frontend.Account.ServerProfile.user : null;
-            RecoveredFrontend.ApplyProfileName(page, frontend.Account.Profile != null ? frontend.Account.Profile.screen_name : "", user != null ? user.name_box : null);
-            if (box.TryGetComponent<Image>(out var img))
-            {
-                var bind = box.GetComponent<RecoveredCoverBinding>() ?? box.gameObject.AddComponent<RecoveredCoverBinding>();
-                if (user != null && user.name_box != null && user.name_box.fore_box != null) bind.BindSprite(covers, user.name_box.fore_box, img); else img.enabled = false;
-            }
+            // guildDisplayType=1 (Inside) en UserNameZone/NameBoxComponent (data.unity3d sharedassets3).
+            RecoveredFrontend.ApplyProfileName(page, frontend.Account.Profile != null ? frontend.Account.Profile.screen_name : "", user != null ? user.name_box : null, covers, user != null && user.guild != null ? user.guild.guild_name : null, true);
         }
 
         private void BindTab(Transform t, RecoveredProfileFlag target)

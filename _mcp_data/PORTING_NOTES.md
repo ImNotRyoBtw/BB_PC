@@ -195,3 +195,13 @@ Reclamar premio ranking: RecoveredLeaderboard.ClaimLeaderboardPrize + ServiceCli
 ## Revive fiel (1-dic, obrero)
 - RecoveredStageOverlays/PlayRoom: botones VIP (Wealth.vip>0, max 3/partida), usos gratis (PlayerPref STARTER_PACK_REVIVE_TIMES, "N/10", descuenta local) o anuncio (sin accion en PC). Tras revivir: pausa hasta pulsar continuar, luego 3-2-1. UsedLocalRevive solo con el revive de validacion -> report permitido en VIP/usos gratis.
 - Pendiente: duracion de inmortalidad (RoleGodMode es de VS, no revive), moreHp de IncreaseMaxBlood VIP, QuerySkuTimes(-10006) (sin SKU en el port: solo se mira el PlayerPref). Driver: pasos starter N / revive.
+
+## 2026-12-01 RankFx brillo (obrero)
+RecoveredParticleBuilder.MakeMaterial: builtin 10770 = Legacy Particles/Additive (Blend SrcAlpha One, 2*vertex*_TintColor*tex), no UI/Default alpha-blend; se aplica _TintColor del material. Antes casi sin brillo; ahora halos/destellos visibles en Platino/Diamante/Crown/Master/Legend/God. Recortes en analysis/agent-reports/rankfx. Sin verificar: relampagos ShanDian (lightning_spritesheet_3x3) apenas distinguibles.
+Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker ahora resuelve CAB externos con BBPC_UI_DEPS=toastmessage). Falta: busqueda sin probar, recientes (limite 2 + chevron), estados/colores de fila, invitar WS.
+
+## Friends/NameBox (obrero, 1-dic)
+- RecoveredNameBox.cs (nuevo): binding compartido de NameBoxComponent (nombre+color GetColorByText, marco draw_info, clan Inside/Outside, layout NameParent). Usado por Friends y Leaderboard. RefreshBorder original NO hace SetNativeSize: el Image ocupa el rect authored (300x80).
+- Cells de Friends: EnhancedScroller estira la celda al ancho del scroller (canvas 828x1792 match=1 => 9:16 = 1008 unidades; en capturas BBPC_SHOT_ASPECT=1 el canvas sale de 829 y parece distinto).
+- pack lightdialog23 (6bc38bc5): se anadieron a mano tiaomu-huang y tiaomu-lv (bgSprites de BuddyListCellDisplay, lista de MonoBehaviour); regenerar con UiPackWorker los perderia.
+- Pendiente/no confirmado: limite 2 recientes + chevron y orden idle/playing/offline salen de la foto (BaseFriendsScrollView y la tabla FriendGameStateComparer no recuperables); Invite/emoji sin WS.

@@ -107,6 +107,7 @@ namespace BBPC.UnityRuntime
             sr.horizontal = false; sr.vertical = true; sr.movementType = ScrollRect.MovementType.Clamped;
             if (sr.viewport != null && sr.viewport.GetComponent<Mask>() == null && sr.viewport.GetComponent<RectMask2D>() == null) sr.viewport.gameObject.AddComponent<RectMask2D>();
             var c = sr.content; if (c != null && c.GetComponent<ContentSizeFitter>() == null) { var f = c.gameObject.AddComponent<ContentSizeFitter>(); f.verticalFit = ContentSizeFitter.FitMode.PreferredSize; }
+            if (c != null && c.TryGetComponent<VerticalLayoutGroup>(out var vlg)) { vlg.childControlWidth = true; vlg.childForceExpandWidth = true; vlg.childControlHeight = false; vlg.childForceExpandHeight = false; }
             if (c != null) { c.anchorMin = new Vector2(0, 1); c.anchorMax = Vector2.one; c.pivot = new Vector2(.5f, 1); c.anchoredPosition = Vector2.zero; c.sizeDelta = new Vector2(0, c.sizeDelta.y); }
             return sr;
         }
@@ -119,8 +120,7 @@ namespace BBPC.UnityRuntime
             var ct = RecoveredUiBuilder.Build(pack, scene, content, frontend.PortraitCamera);
             var cell = ct.Find(sceneName); if (cell == null) return null;
             cell.transform.SetParent(content, false);
-            // EnhancedScroller (vertical): la celda se estira al ancho del scroller (anchors (0,1)-(1,1), pivote (.5,1)) y conserva su alto; los hijos anclados a la izquierda mantienen su posicion fija (por eso el original, con canvas 9:16 de ~1008 unidades, ve el NameBox mas estrecho que la celda).
-            var crt = (RectTransform)cell.transform; float ch = crt.sizeDelta.y; crt.anchorMin = new Vector2(0, 1); crt.anchorMax = Vector2.one; crt.pivot = new Vector2(.5f, 1); crt.sizeDelta = new Vector2(0, ch); crt.anchoredPosition = Vector2.zero;
+            // EnhancedScroller (vertical): la celda ocupa el ancho del scroller (aqui childControlWidth del VerticalLayoutGroup del Content) y conserva su alto; los hijos anclados a la izquierda mantienen su posicion fija (canvas 828x1792 match=1: 9:16 = ~1008 unidades de ancho).
             UnityEngine.Object.Destroy(ct.Root);
             foreach (var go in ct.Objects.Values) if (go != null && (go.name == "Partical" || go.name == "EmoticonComponent" || go.name == "FriendButton")) go.SetActive(false);
             return cell.transform;
@@ -141,7 +141,7 @@ namespace BBPC.UnityRuntime
                 BindPlayer(cell, info); BindBuddyState(cell, info);
                 var captured = info;
                 WireButton(cell, "MoreButton", () => AskDelete(captured));
-                WireButton(cell, "StatusCell/InviteButton", () => Debug.Log("[BBPC.Friends] invitar a batalla (WS) no portado: " + captured.user.player_id));
+                WireButton(cell, "StatusButtonElement/StatusCell/InviteButton", () => Debug.Log("[BBPC.Friends] invitar a batalla (WS) no portado: " + captured.user.player_id));
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content);
         }
@@ -385,10 +385,11 @@ namespace BBPC.UnityRuntime
         {
             var st = cell.Find("StatusButtonElement/StatusText"); if (st != null) { st.gameObject.SetActive(needStatus); if (st.TryGetComponent<Text>(out var stt)) stt.text = ReferText(r.refer); }
             bool friend = r.player.relation == 1, applied = r.state == 1;
-            var apply = cell.Find("StatusCell/ApplyButton"); var at = cell.Find("StatusCell/ApplyText");
+            var abt = cell.Find("StatusButtonElement/StatusCell/ApplyButton/Text"); if (abt != null && abt.TryGetComponent<Text>(out var abx)) abx.text = RecoveredLocalization.Text("apply_friend", "Add"); // AddFriendCellDisplay: applyButtonText = apply_friend (invite_friend si hay invitacion)
+            var apply = cell.Find("StatusButtonElement/StatusCell/ApplyButton"); var at = cell.Find("StatusButtonElement/StatusCell/ApplyText");
             if (apply != null) apply.gameObject.SetActive(!friend && !applied);
             if (at != null) { at.gameObject.SetActive(friend || applied); if (at.TryGetComponent<Text>(out var t)) t.text = friend ? RecoveredLocalization.Text("already_friends", "Already friends") : RecoveredLocalization.Text("have_applied_friend", "Applied"); }
-            WireButton(cell, "StatusCell/ApplyButton", () => StartCoroutine(Apply(r, cell)));
+            WireButton(cell, "StatusButtonElement/StatusCell/ApplyButton", () => StartCoroutine(Apply(r, cell)));
         }
 
         // Seccion superior: FriendsTitleCell "recently_player" + AddFriendCell (azul) por cada recent_players que no sea ya amigo, y FriendsTitleCell "online_friends" con el numero de amigos con game_state != 0.
@@ -439,9 +440,8 @@ namespace BBPC.UnityRuntime
             string body = RecoveredReadContracts.FriendApplyBody(RecoveredReadContracts.NewClientId(), id, refer, req.extra);
             yield return frontend.Services.PostFriendAction(RecoveredReadContracts.FriendApply, body, r => resp = r);
             if (resp == null || cell == null) yield break;
-            var apply = cell.Find("StatusCell/ApplyButton"); if (apply != null) apply.gameObject.SetActive(false);
-            var abt = cell.Find("StatusCell/ApplyButton/Text"); if (abt != null && abt.TryGetComponent<Text>(out var abx)) abx.text = RecoveredLocalization.Text("apply_friend", "Add"); // AddFriendCellDisplay: applyButtonText = apply_friend (invite_friend si hay invitacion)
-            var at = cell.Find("StatusCell/ApplyText"); if (at != null) { at.gameObject.SetActive(true); if (at.TryGetComponent<Text>(out var t)) t.text = RecoveredLocalization.Text("have_applied_friend", "Applied"); }
+            var apply = cell.Find("StatusButtonElement/StatusCell/ApplyButton"); if (apply != null) apply.gameObject.SetActive(false);
+            var at = cell.Find("StatusButtonElement/StatusCell/ApplyText"); if (at != null) { at.gameObject.SetActive(true); if (at.TryGetComponent<Text>(out var t)) t.text = RecoveredLocalization.Text("have_applied_friend", "Applied"); }
         }
 
         // Prueba autorizada por el usuario (una sola vez): lee friend/pending; si hay EXACTAMENTE 1 y el perfil del port se llama RyoBtw, la acepta (process reply=1) y guarda request/respuesta.

@@ -175,6 +175,25 @@ namespace BBPC.UnityRuntime
             t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear; texCache[name] = t; return t;
         }
 
+        // Mesh por referencia del typetree: ext file 2 = resources.assets (532 = ETFX_AuraVerticalCentered, nodos 'god/Cutters');
+        // ext file 3 = 'Library/unity default resources' (10210 = Quad integrado, nodo '2' de RankEffectController: grab2).
+        static Mesh quadMesh;
+        static Mesh BuiltinQuad()
+        {
+            if (quadMesh != null) return quadMesh;
+            quadMesh = new Mesh { name = "Quad" }; // identico al Quad de Unity: +-0.5 en XY, normal -Z
+            quadMesh.vertices = new[] { new Vector3(-0.5f, -0.5f, 0), new Vector3(0.5f, -0.5f, 0), new Vector3(-0.5f, 0.5f, 0), new Vector3(0.5f, 0.5f, 0) };
+            quadMesh.normals = new[] { new Vector3(0, 0, -1), new Vector3(0, 0, -1), new Vector3(0, 0, -1), new Vector3(0, 0, -1) };
+            quadMesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+            quadMesh.triangles = new[] { 0, 2, 1, 2, 3, 1 }; quadMesh.RecalculateBounds(); return quadMesh;
+        }
+
+        static Mesh MeshFor(Dictionary<string, object> meshRef)
+        {
+            if (meshRef != null && meshRef.ContainsKey("pid") && I(meshRef, "pid") == 10210) return BuiltinQuad();
+            return AuraMesh();
+        }
+
         static Mesh AuraMesh()
         {
             if (auraMesh != null) return auraMesh;
@@ -284,7 +303,7 @@ namespace BBPC.UnityRuntime
             r.sortMode = (ParticleSystemSortMode)I(d, "m_SortMode"); r.minParticleSize = F(d, "m_MinParticleSize"); r.maxParticleSize = F(d, "m_MaxParticleSize");
             r.pivot = V3(d, "m_Pivot"); r.flip = V3(d, "m_Flip"); r.normalDirection = F(d, "m_NormalDirection");
             r.velocityScale = F(d, "m_VelocityScale"); r.lengthScale = F(d, "m_LengthScale"); r.allowRoll = B(d, "m_AllowRoll");
-            if (r.renderMode == ParticleSystemRenderMode.Mesh) r.mesh = AuraMesh(); // ETFX_AuraVerticalCentered (resources.assets 532)
+            if (r.renderMode == ParticleSystemRenderMode.Mesh) r.mesh = MeshFor(D(d, "m_Mesh"));
             r.enabled = false; // solo se hornea; se dibuja via CanvasRenderer
         }
 

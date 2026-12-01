@@ -385,7 +385,7 @@ namespace BBPC.UnityRuntime
                 RecoveredUiBuilder.Asset<Texture2D>(data,"CAB-cd0c7d14ff2899f26393089537f88d0b:-9116772427873344128"),new Vector2(38,60));
             var box=RequirePath(row,"NameBoxComponent");
             var borderBinding=box.GetComponent<RecoveredCoverBinding>()??box.gameObject.AddComponent<RecoveredCoverBinding>();
-            borderBinding.BindLocalSprite(cache,item.name_box?.fore_box,box.GetComponent<Image>());
+            borderBinding.BindSprite(cache,item.name_box?.fore_box,box.GetComponent<Image>());
             // Serialized NameBox -5203467528445161738: guildDisplayType=Inside (1).
             var inside=RequirePath(box,"NameParent/GuildParent");inside.gameObject.SetActive(true);
             var horizontal=RequirePath(inside,"Horizontal");

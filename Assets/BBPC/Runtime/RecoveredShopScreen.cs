@@ -88,7 +88,7 @@ namespace BBPC.UnityRuntime
             // ShopManager original: carga una vez al inicio y no recarga al volver de otra pestana.
             // ShopPanel.RefreshDialog (Ghidra 0x28EFD10): recarga si NeedRefresh, >12 h (43200000 ms) desde LastRefreshTime o se llego a EarliestRefreshTime; LoadData pone LoadingMaskDialog.
             if (value && !busy && ShouldReload()) StartCoroutine(Load());
-            if (value && !firstOpenDone) { firstOpenDone = true; if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_TEST_SHOPDLG") == "1") StartCoroutine(TestDialogs()); if (!busy) StartCoroutine(FirstOpenMask()); }
+            if (value && !firstOpenDone) { firstOpenDone = true; if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_TEST_SHOPDLG") == "1") StartCoroutine(TestDialogs()); if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_TEST_LOTTERY") == "1") StartCoroutine(TestLottery()); if (!busy) StartCoroutine(FirstOpenMask()); }
             if (value && busy) ShowMask(); else if (!value) HideMask();
         }
 
@@ -103,6 +103,18 @@ namespace BBPC.UnityRuntime
             yield return new WaitForSecondsRealtime(4f);
             if (d != null) Destroy(d);
             if (store != null && store.banners != null && store.banners.Length > 0) OpenJumpToBf(store.banners[0]);
+        }
+        // SOLO Development Build + BBPC_TEST_LOTTERY=1: respuesta simulada (sin POST) con 1 diamante x300 + 2 roles de la tienda + 1 decor falso; lanza la misma ruta que Spin.
+        private IEnumerator TestLottery()
+        {
+            float give = Time.unscaledTime + 150f; while ((store == null || !loadedPopulated || busy) && Time.unscaledTime < give) yield return null;
+            yield return new WaitForSecondsRealtime(3f);
+            var list = new List<RecoveredRewardModel> { new RecoveredRewardModel { type = 1, quantity = 300 } };
+            var goods = store?.bf_store?.role_goods_list;
+            if (goods != null) foreach (var g in goods) if (g?.role != null && list.Count < 3) list.Add(new RecoveredRewardModel { type = 2, quantity = 1, role = g.role });
+            Debug.Log("[BBPC.Shop] TEST lottery simulada (sin POST) rewards=" + list.Count);
+            yield return ShowSpinRewards(new RecoveredLotteryResultData { rewards = list.ToArray() }, new List<string>());
+            Debug.Log("[BBPC.Shop] TEST lottery: animacion terminada");
         }
         private IEnumerator FirstOpenMask()
         {
@@ -167,7 +179,7 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator Load()
         {
-            busy = true; Say("Tienda: consultando…");
+            busy = true;
             if (open) ShowMask();
             try
             {
@@ -432,9 +444,12 @@ namespace BBPC.UnityRuntime
         // JumpToBfDialog (lessuseddialog 0cda37e7..., UiPackWorker) + OwnBfCell: RefreshList 0x28D6E60 (Content.sizeDelta.x = max(760, n*190), una celda por rol);
         // OwnBfCell.Refresh: NameText = role.title + BFCoverComponent.UpdateRole; OnClick 0x28D718C: cierra y manda JumpToRoleEventArgs(rid) (BusEvent 0x69) -> pagina de personajes.
         private const string OwnBfMd5 = "0cda37e76f47a0dbc15dddada2c4efc9";
+        private GameObject jumpDialogRoot;
+        private void OnDisable() { HideMask(); }
+        private void OnDestroy() { HideMask(); }
         private void OpenJumpToBf(RecoveredBanner banner)
         {
-            if (banner == null || banner.role_goods_list == null || banner.role_goods_list.Length == 0 || confirmDialog != null) return;
+            if (banner == null || banner.role_goods_list == null || banner.role_goods_list.Length == 0 || confirmDialog != null || jumpDialogRoot != null) return;
             try
             {
                 var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = OwnBfMd5 });
@@ -442,7 +457,7 @@ namespace BBPC.UnityRuntime
                 var cellScene = pack == null ? null : Array.Find(pack.scenes, sc => sc.name == "OwnBfCell");
                 if (dlgScene == null || cellScene == null) { Debug.LogWarning("[BBPC.Shop] JumpToBfDialog: " + RecoveredUiPacks.LastError); return; }
                 var tree = RecoveredUiBuilder.Build(pack, dlgScene, frontend.transform, frontend.PortraitCamera);
-                var root = tree.Root; root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one;
+                var root = tree.Root; jumpDialogRoot = root; root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one;
                 RecoveredShopDialogs.Layer(root, 900);
                 var title = RecoveredShopDialogs.Find(tree, "TitleText")?.GetComponent<Text>();
                 if (title != null) title.text = RecoveredLocalization.Text("jump_to_own_bf", "Bundle purchased. Go to check character?");
@@ -627,7 +642,7 @@ namespace BBPC.UnityRuntime
         }
 
         // VisibleBind no reintenta: una descarga caida (timeout 15 s + retryAfter 30 s del cache) dejaba el rect vacio para siempre.
-        // Pasados 35 s sin imagen se vuelve a pedir; Defer solo enlaza si la celda esta (casi) visible.
+        // Pasados 12 s sin imagen se vuelve a pedir; Defer solo enlaza si la celda esta (casi) visible.
         private IEnumerator RetryBfCovers(GameObject dialog, List<KeyValuePair<RawImage, SongImage>> pending)
         {
             var since = new Dictionary<RawImage, float>();
@@ -638,7 +653,7 @@ namespace BBPC.UnityRuntime
                 {
                     var raw = pc.Key; if (raw == null || raw.enabled && raw.texture != null) { continue; }
                     float t; if (!since.TryGetValue(raw, out t)) { since[raw] = Time.unscaledTime; continue; }
-                    if (Time.unscaledTime - t < 35f) continue;
+                    if (Time.unscaledTime - t < 12f) continue;
                     since[raw] = Time.unscaledTime;
                     if (!raw.gameObject.activeInHierarchy) continue;
                     Debug.Log("[BBPC.Shop] portada BF sin cargar, reintento: " + raw.transform.parent?.parent?.name);
@@ -887,6 +902,16 @@ namespace BBPC.UnityRuntime
                     var names = new List<string>();
                     if (result.rewards != null) foreach (var r in result.rewards) if (r?.role != null) names.Add(r.role.title ?? r.role.rid);
                     yield return Reconcile();
+                    yield return ShowSpinRewards(result, names);
+                }
+                else Say((Services.Status ?? "") + " No se reintenta: revisa inventario antes de otro giro.");
+            }
+            finally { busy = false; }
+        }
+
+        // Tras la respuesta del servidor: animacion de regalo (RewardAnimationDialog) y rejilla. Compartido con el hook de prueba.
+        private IEnumerator ShowSpinRewards(RecoveredLotteryResultData result, List<string> names)
+        {
                     if (result.rewards != null && result.rewards.Length > 0)
                     {
                         // RewardAnimationDialog (regalo); Saltar solo con varias; la rejilla Get10RewardDialog tras la x10 (foto del original).
@@ -896,10 +921,6 @@ namespace BBPC.UnityRuntime
                     }
                     else if (legacyDialog != null && legacyDialog.Rewards != null) { int skipped = legacyDialog.Rewards.Show(result.rewards, null); Say(skipped > 0 ? skipped + " premio(s) no soportado(s) sin mostrar." : ""); }
                     else Say(names.Count > 0 ? "Premios: " + string.Join(", ", names) : "Ruleta respondida; revisa inventario.");
-                }
-                else Say((Services.Status ?? "") + " No se reintenta: revisa inventario antes de otro giro.");
-            }
-            finally { busy = false; }
         }
 
         private IEnumerator Reconcile()

@@ -27,6 +27,8 @@ namespace BBPC.UnityRuntime
         private readonly Dictionary<string,Job> pending=new Dictionary<string,Job>();
         private readonly Dictionary<string,float> retryAfter=new Dictionary<string,float>();
         private long tick;
+        // Antes 32 entradas / 2 descargas: con >32 portadas en uso (clasificacion: avatar + marco por fila) Decode devolvia null ("Cover image rejected") y el marco quedaba sin cargar.
+        private const int MaxEntries=256,MaxConcurrent=6;
         // Presupuesto de decodificacion de portadas por frame (Texture2D.LoadImage corre en el hilo principal).
         private static int budgetFrame=-1;private static long budgetTicks;
         public bool CanDecode(){if(budgetFrame!=Time.frameCount){budgetFrame=Time.frameCount;budgetTicks=0;}return budgetTicks<8*System.Diagnostics.Stopwatch.Frequency/1000;}
@@ -54,7 +56,7 @@ namespace BBPC.UnityRuntime
             var texture=new Texture2D(2,2,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,name="Cover-"+key};
             CanDecode();long t0=System.Diagnostics.Stopwatch.GetTimestamp();bool decoded=ImageConversion.LoadImage(texture,bytes,true);budgetTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-t0;
             if(!decoded||texture.width>4096||texture.height>4096){DestroyTexture(texture);return null;}
-            while(entries.Count>=32)
+            while(entries.Count>=MaxEntries)
             {
                 string oldest=null;long stamp=long.MaxValue;foreach(var pair in entries)if(pair.Value.users==0&&pair.Value.used<stamp){oldest=pair.Key;stamp=pair.Value.used;}
                 if(oldest==null){DestroyTexture(texture);return null;}DestroyTexture(entries[oldest].texture);entries.Remove(oldest);
@@ -84,7 +86,7 @@ namespace BBPC.UnityRuntime
             bool active=false;
             try
             {
-                while(ActiveRequests>=2){if(!job.Interested)yield break;yield return null;}
+                while(ActiveRequests>=MaxConcurrent){if(!job.Interested)yield break;yield return null;}
                 if(!AllowRemote||!job.Interested)yield break;
                 ActiveRequests++;active=true;NetworkAttempts++;
                 using(var request=UnityWebRequest.Get(url))
@@ -93,9 +95,9 @@ namespace BBPC.UnityRuntime
                     try{operation=request.SendWebRequest();}catch(InvalidOperationException e){LastError=e.Message;retryAfter[key]=Time.realtimeSinceStartup+30;}
                     if(operation==null)yield break;
                     while(!operation.isDone){if(!job.Interested){request.Abort();yield break;}if(request.downloadedBytes>4*1024*1024){request.Abort();break;}yield return null;}
-                    if(request.result!=UnityWebRequest.Result.Success||request.responseCode!=200||request.downloadedBytes>4*1024*1024){LastError="Cover HTTP "+request.responseCode;retryAfter[key]=Time.realtimeSinceStartup+30;yield break;}
+                    if(request.result!=UnityWebRequest.Result.Success||request.responseCode!=200||request.downloadedBytes>4*1024*1024){LastError="Cover HTTP "+request.responseCode;Debug.LogWarning("[BBPC.Covers] fallo descarga "+request.result+" http="+request.responseCode+" "+url);retryAfter[key]=Time.realtimeSinceStartup+10;yield break;}
                     var bytes=request.downloadHandler.data;var texture=Decode(key,bytes);
-                    if(texture==null){LastError="Cover image rejected";retryAfter[key]=Time.realtimeSinceStartup+30;yield break;}
+                    if(texture==null){LastError="Cover image rejected";Debug.LogWarning("[BBPC.Covers] imagen rechazada (cache llena o formato) "+url);retryAfter[key]=Time.realtimeSinceStartup+10;yield break;}
                     Release(key);
                     try
                     {

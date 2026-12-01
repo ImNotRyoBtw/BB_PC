@@ -29,7 +29,7 @@ namespace BBPC.UnityRuntime
         }
         private void ShowClaimRewards(RecoveredTaskReward[] rewards,int request,int index=0,bool periodPoints=false)
         {
-            if(!rewardPreview&&!Current(request))return;
+            if(!rewardPreview&&index!=0&&!Current(request))return; // index 0 = premio ya cobrado: se aplica y muestra aunque cambie la lista
             CloseClaimReward();
             if(index==0&&rewards!=null&&!rewardPreview){RecoveredDealReward.Apply(host.Services,rewards);StartCoroutine(RecoveredDealReward.Reconcile(host.Services));} // RewardHelper.DealReward
             while(index<(rewards?.Length??0)&&(rewards[index]==null||rewards[index].type==(int)RecoveredRewardType.ActivePoint||rewards[index].type==(int)RecoveredRewardType.EventActivePoint||(periodPoints&&(rewards[index].type==(int)RecoveredRewardType.DailyActivePoint||rewards[index].type==(int)RecoveredRewardType.WeeklyActivePoint))))index++;

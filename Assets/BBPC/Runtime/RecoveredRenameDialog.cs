@@ -148,6 +148,7 @@ namespace BBPC.UnityRuntime
             SetText(tree.Find("TitleText")?.transform, RecoveredLocalization.Text("nickname_change_desc", "Change Your Name"));
             SetText(tree.Find("IntroduceText")?.transform, RecoveredLocalization.Text("change_name_price", "Change your nickname for _$$_ gem(s)?").Replace("_$$_", "<color=#FF0010>" + price.ToString(CultureInfo.InvariantCulture) + "</color>"));
             SetText(tree.Find("YText")?.transform, RecoveredLocalization.Text("name_change_confirm", "Confirm"));
+            SetText(tree.Find("NText")?.transform, RecoveredLocalization.Text("cancel", "Cancel")); // LocalizedText key "cancel" (typetree lessuseddialog)
             var fieldGo = tree.Find("InputField"); InputField field = null;
             if (fieldGo != null)
             {

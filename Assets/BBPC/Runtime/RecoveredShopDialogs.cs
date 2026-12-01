@@ -73,7 +73,7 @@ namespace BBPC.UnityRuntime
             bool animated = false;
             if (result != null && result.Length > 0)
             {
-                int playable = 0; foreach (var r in result) if (r != null && (r.type == 1 || r.type == 2 && r.role != null)) playable++;
+                int playable = 0; foreach (var r in result) if (r != null && (r.type == 1 || r.type == 2 && r.role != null || r.type == 5 && r.decor != null)) playable++;
                 animated = playable > 0 && RecoveredUiPacks.Load(new RemoteSongFile { md5 = RewardMd5 }) != null;
                 if (animated) yield return PlayRewards(frontend, parent, covers, cells, result, sk => { });
             }
@@ -85,7 +85,7 @@ namespace BBPC.UnityRuntime
             RecoveredRewardModel[] rewards, Action<bool> done)
         {
             var list = new List<RecoveredRewardModel>();
-            if (rewards != null) foreach (var r in rewards) if (r != null && (r.type == 1 || r.type == 2 && r.role != null)) list.Add(r);
+            if (rewards != null) foreach (var r in rewards) if (r != null && (r.type == 1 || r.type == 2 && r.role != null || r.type == 5 && r.decor != null)) list.Add(r);
             var data = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RewardMd5 });
             if (data == null || list.Count == 0)
             {
@@ -128,11 +128,12 @@ namespace BBPC.UnityRuntime
                     else
                     {
                         var b = raw.GetComponent<RecoveredCoverBinding>() ?? raw.gameObject.AddComponent<RecoveredCoverBinding>();
-                        b.useAuthoredBox = true; if (reward.role.icon != null) b.Bind(covers, reward.role.icon, raw, null, false, true);
-                        if (rarity != null) RecoveredRarity.Apply(shopCells ?? data, null, rarity, reward.role);
+                        var icon = reward.type == 5 ? reward.decor.icon : reward.role.icon; // RewardAnimationDialog.RefreshData: Decor (5) usa DecorModel
+                        b.useAuthoredBox = true; if (icon != null) b.Bind(covers, icon, raw, null, false, true);
+                        if (rarity != null && reward.role != null) RecoveredRarity.Apply(shopCells ?? data, null, rarity, reward.role);
                     }
                 }
-                if (label != null) label.text = reward.type == 1 ? reward.quantity.ToString() : (reward.role.title ?? reward.role.rid);
+                if (label != null) label.text = reward.type == 1 ? reward.quantity.ToString() : reward.type == 5 ? (reward.decor.title ?? reward.decor.did) : (reward.role.title ?? reward.role.rid);
                 // Primera recompensa: ControlAni tras 2 s (Invoke 2.0f); las siguientes de inmediato.
                 float wait = i == 0 ? 2f : 0f, t0 = Time.unscaledTime;
                 while (Time.unscaledTime - t0 < wait && !skipped) yield return null;

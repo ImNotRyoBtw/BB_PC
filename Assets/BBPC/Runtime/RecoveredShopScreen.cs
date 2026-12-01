@@ -88,7 +88,7 @@ namespace BBPC.UnityRuntime
             // ShopManager original: carga una vez al inicio y no recarga al volver de otra pestana.
             // ShopPanel.RefreshDialog (Ghidra 0x28EFD10): recarga si NeedRefresh, >12 h (43200000 ms) desde LastRefreshTime o se llego a EarliestRefreshTime; LoadData pone LoadingMaskDialog.
             if (value && !busy && ShouldReload()) StartCoroutine(Load());
-            if (value && !firstOpenDone) { firstOpenDone = true; StartCoroutine(DiagFrames()); if (!busy) StartCoroutine(FirstOpenMask()); }
+            if (value && !firstOpenDone) { firstOpenDone = true; StartCoroutine(DiagFrames()); if (Environment.GetEnvironmentVariable("BBPC_TEST_SHOPDLG") == "1") StartCoroutine(TestDialogs()); if (!busy) StartCoroutine(FirstOpenMask()); }
             if (value && busy) ShowMask(); else if (!value) HideMask();
         }
 
@@ -102,6 +102,23 @@ namespace BBPC.UnityRuntime
                 Debug.Log("[BBPC.Shop] frame " + Time.frameCount + " t=" + Time.unscaledTime.ToString("F2") + " store=" + (store != null) + " populated=" + loadedPopulated + " busy=" + busy + " H=" + content.rect.height.ToString("F0") + " kids=" + content.childCount + " graphics=" + vis + " mask=" + (loadingMask != null && loadingMask.activeInHierarchy));
                 yield return null;
             }
+        }
+        // TEMPORAL (prueba): BBPC_TEST_SHOPDLG=1 abre ConfirmPurchase (yes solo loguea) y luego JumpToBfDialog.
+        private IEnumerator TestDialogs()
+        {
+            float give = Time.unscaledTime + 150f; while ((store == null || !loadedPopulated || busy) && Time.unscaledTime < give) yield return null;
+            yield return new WaitForSecondsRealtime(3f);
+            var d = RecoveredShopDialogs.OpenConfirmPurchase(frontend, null, 7800, "TEST", () => Debug.Log("[BBPC.Shop] TEST yes (no POST)"));
+            yield return new WaitForSecondsRealtime(4f);
+            if (d != null) Destroy(d);
+            if (store != null && store.banners != null && store.banners.Length > 0) OpenJumpToBf(store.banners[0]);
+        }
+        private IEnumerator DiagCell(RecoveredUiTree ct, string rid)
+        {
+            yield return new WaitForSecondsRealtime(3f);
+            if (ct == null || ct.Root == null) yield break;
+            var ri = P(ct, "BFCover/RarityIcon")?.GetComponent<Image>(); var bi = P(ct, "BFCover/BFIcon")?.GetComponent<RawImage>(); var bg = P(ct, "BFCover")?.GetComponent<Image>();
+            Debug.Log("[BBPC.Shop] diag cell " + rid + " rarity=" + (ri != null ? ri.sprite != null ? ri.sprite.name : "null" : "noimg") + " en=" + (ri != null && ri.enabled) + " bg=" + (bg != null && bg.sprite != null ? bg.sprite.name : "null") + " icon tex=" + (bi != null && bi.texture != null ? bi.texture.name + bi.texture.width : "null") + " en=" + (bi != null && bi.enabled) + " act=" + (bi != null && bi.gameObject.activeInHierarchy));
         }
         private static void DiagDialog(string tag, GameObject root)
         {
@@ -453,7 +470,15 @@ namespace BBPC.UnityRuntime
                 if (title != null) title.text = RecoveredLocalization.Text("jump_to_own_bf", "Bundle purchased. Go to check character?");
                 var contentT = RecoveredShopDialogs.Find(tree, "Content") as RectTransform;
                 var list = new List<RecoveredServerRole>();
-                foreach (var g in banner.role_goods_list) if (g != null && g.role != null) list.Add(g.role);
+                // OwnBfCell.Refresh recibe solo el rid: el rol se resuelve contra los personajes propios (rarity_v2/icon completos); el del banner es el respaldo.
+                var own = frontend.Account.ServerRoles;
+                foreach (var g in banner.role_goods_list) if (g != null && g.role != null)
+                {
+                    RecoveredServerRole full = null;
+                    if (own != null && own.bfs != null) foreach (var o in own.bfs) if (o != null && o.role != null && o.role.rid == g.role.rid) { full = o.role; break; }
+                    list.Add(full ?? g.role);
+                    Debug.Log("[BBPC.Shop] JumpToBf rol " + g.role.rid + " propio=" + (full != null) + " icon=" + (RecoveredCoverCache.PublicUrl((full ?? g.role).icon) ?? "null") + " rarity_v2=" + (full ?? g.role).rarity_v2 + " rarity=" + (full ?? g.role).rarity);
+                }
                 if (contentT != null) contentT.sizeDelta = new Vector2(Math.Max(760, list.Count * 190), contentT.sizeDelta.y);
                 Action close = () => { if (root != null) { root.SetActive(false); Destroy(root); } };
                 foreach (var role in list)
@@ -462,10 +487,10 @@ namespace BBPC.UnityRuntime
                     RecoveredUiBuilder.UseAuthoredLayoutRoot(ct, "OwnBfCell", contentT);
                     ct.Root.transform.localScale = Vector3.one;
                     var nm = ct.Root.transform.Find("NameText"); if (nm != null && nm.TryGetComponent<Text>(out var nt)) nt.text = role.title ?? role.rid;
-                    Show(ct, "UpgradeIcon", false); Show(ct, "Upgrade", false); Show(ct, "MAX", false);
-                    var cover = P(ct, "BFCover"); var rarity = P(ct, "RarityIcon");
+                    Show(ct, "BFCover/UpgradeIcon", false);
+                    var cover = P(ct, "BFCover"); var rarity = P(ct, "BFCover/RarityIcon");
                     RecoveredRarity.Apply(cells, cover != null ? cover.GetComponent<Image>() : null, rarity != null ? rarity.GetComponent<Image>() : null, role);
-                    var icon = P(ct, "BFIcon");
+                    var icon = P(ct, "BFCover/BFIcon");
                     if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && role.icon != null)
                     {
                         icon.gameObject.SetActive(true);
@@ -473,6 +498,7 @@ namespace BBPC.UnityRuntime
                         binding.useAuthoredBox = true; binding.fitBox = ((RectTransform)icon).sizeDelta;
                         binding.Bind(covers, role.icon, raw, null, false, true);
                     }
+                    StartCoroutine(DiagCell(ct, role.rid));
                     var click = P(ct, "ClickButton");
                     if (click != null) { var r = role.rid; RecoveredShopDialogs.Wire(click, () => { Debug.Log("[BBPC.Shop] JumpToBf click rid=" + r); close(); frontend.SkinsScreen?.JumpToRole(r); frontend.Navigation.Select(MainPage.Character); }); }
                 }

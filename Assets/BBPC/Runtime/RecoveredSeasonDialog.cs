@@ -130,6 +130,16 @@ namespace BBPC.UnityRuntime
         {
             if (god == null) return;
             SetSpr(god, null, "GodImage_9x"); SetSpr(god, "HandsImage", "GodImage_qs"); SetSpr(god, "BallImage", "GodImage_9q");
+            // Animator BallImage (resources.assets 804), clip "ball": loop 2 s, m_AnchoredPosition.y 0->40->0 (smoothstep x40 por mitad).
+            var ball = god.Find("BallImage"); if (ball != null && ball.GetComponent<RecoveredBallFloat>() == null) ball.gameObject.AddComponent<RecoveredBallFloat>();
+        }
+        private sealed class RecoveredBallFloat : MonoBehaviour
+        {
+            private void Update()
+            {
+                float t = Time.unscaledTime % 2f; float u = t < 1f ? t : 2f - t; // segunda mitad: coeficientes (80,-120,0,40) = espejo
+                var rt = (RectTransform)transform; var p = rt.anchoredPosition; p.y = 40f * u * u * (3f - 2f * u); rt.anchoredPosition = p;
+            }
         }
         private static void SetSpr(Transform root, string path, string res)
         {

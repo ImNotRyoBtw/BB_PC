@@ -137,7 +137,7 @@ namespace BBPC.UnityRuntime
                 var contract=RecoveredReadContracts.ReadLeaderboard("{\"status\":1,\"data\":{\"timezone\":-6,\"items\":[]}}");
                 Require(contract.timezone==-6,"Leaderboard timezone must remain numeric");
                 Require(RecoveredReadContracts.LeaderboardPrizeBody("00000000000000000000000000000001","fixture-prize")=="{\"client_id\":\"00000000000000000000000000000001\",\"id\":\"fixture-prize\"}","Challenge prize body differs from native contract");
-                Require(!RecoveredReadContracts.IsAllowedWrite("/beatmusic/leaderboard/challenge/prize"),"Competition prize write must stay unauthorized");
+                Require(RecoveredReadContracts.IsAllowedWrite("/beatmusic/leaderboard/challenge/prize"),"Competition prize write is user-click only");
                 Capture(f,output,"leaderboard-global-original",r);
                 world.me.rank=0;f.HomeDialogs.RenderLeaderboard(true);
                 Require(canvas.transform.Find("RegionList/DownImage/SelfCellView/OrderText").GetComponent<Text>().text==RecoveredLocalization.Text("top_display","Top _$$_ %").Replace("_$$_","13"),"Rank zero percent must truncate plus one");

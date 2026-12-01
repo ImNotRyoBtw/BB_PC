@@ -177,11 +177,25 @@ namespace BBPC.UnityRuntime
             RequirePath(background,"SubTitleText/RankText").GetComponent<Text>().text=RecoveredLocalization.Text("rank_number","No._$$_").Replace("_$$_",prize.rank.ToString());
             RequirePath(background,"DiaImage/RewardText").GetComponent<Text>().text="X"+reward.quantity;
             RequirePath(background,"DiaImage").GetComponent<Image>().sprite=RecoveredRewardSprites.Diamond(reward.quantity);
-            // Competition writes remain unauthorized. Never turn a local display into a successful claim.
+            // GetRewardButtonOnClick: LoadingMask -> POST challenge/prize -> lista vacia = loading_fail_retry_later; si no ShowRewardModel(list[0]). Sin confirmacion previa.
             var receive=RequirePath(background,"DoneButton").GetComponent<Button>();
-            receive.interactable=false;receive.onClick.RemoveAllListeners();
+            receive.interactable=!string.IsNullOrEmpty(prize.id);receive.onClick.RemoveAllListeners();
+            string prizeId=prize.id;int claimRequest=generation;
+            receive.onClick.AddListener(()=>{if(prizeClaiming)return;StartCoroutine(ClaimLeaderboardPrize(prizeId,claimRequest));});
+            Debug.Log("[BBPC.LB] DoneButton cableado prize="+prizeId+" rank="+prize.rank);
             rewardRoot.SetActive(true);Canvas.ForceUpdateCanvases();
             return true;
+        }
+        private bool prizeClaiming;
+        private System.Collections.IEnumerator ClaimLeaderboardPrize(string prizeId,int request)
+        {
+            prizeClaiming=true;RecoveredTaskRewardResultData result=null;
+            using(RecoveredClaimLoading.Begin(host.transform,host.PortraitCamera))
+                yield return host.Services.ClaimLeaderboardPrize(prizeId,v=>result=v);
+            prizeClaiming=false;
+            if(result==null||result.rewards==null||result.rewards.Length==0){host.ShowUnavailable(RecoveredLocalization.Text("loading_fail_retry_later","Error de carga, reintenta más tarde"));yield break;}
+            ShowClaimRewards(new[]{result.rewards[0]},request,0,false); // RewardHelper.ShowRewardModel(list[0]); cierra el dialogo de premio
+            yield return host.Services.RefreshWealth(WealthRefreshTrigger.Reward,value=>{});
         }
         private GameObject leaderboardRulesRoot;
 

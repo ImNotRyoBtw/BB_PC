@@ -603,7 +603,7 @@ namespace BBPC.UnityRuntime
                         FreeHasProgress = extras?.progress != null; FreeProgressCurrent = extras?.progress != null ? extras.progress.current : 0;
                         FreeModelReady = true; freeSong = result = song;
                     }
-                    catch (FormatException e) { Status = "Etapa gratuita rechazada: " + e.Message; }
+                    catch (FormatException e) { Status = "Etapa gratuita rechazada: " + e.Message; Debug.LogWarning("[BBPC.FreeSong] stage/free no valido: " + e.Message + " body=" + (body.Length > 700 ? body.Substring(0, 700) : body)); }
                 }
             }
             finally { freeLoading = false; }
@@ -818,6 +818,19 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Pass] reward response="+(body.Length>600?body.Substring(0,600):body));
             try{receive(RecoveredReadContracts.ReadBattlePassRewardResult(body));}
             catch(FormatException e){Status="Recompensa de pase rechazada: "+e.Message;receive(null);}
+        }
+        // ChallengeRewardDialog.GetRankRewarded (0x28D0A1C): POST challenge/prize {client_id,id}; lista vacia/fallo = null. SOLO por clic del usuario.
+        public IEnumerator ClaimLeaderboardPrize(string prizeId,Action<RecoveredTaskRewardResultData> receive)
+        {
+            if(receive==null)throw new ArgumentNullException(nameof(receive));
+            EnsureIdentity();
+            if(!Identity.HasPair||!TimeSynced||RecoveredStorage.Isolated){Status="Premio de ranking requiere identidad propia y hora verificadas";receive(null);yield break;}
+            string payload=RecoveredReadContracts.LeaderboardPrizeBody(RecoveredReadContracts.NewClientId(),prizeId),body=null;
+            Debug.Log("[BBPC.LB] POST "+RecoveredReadContracts.LeaderboardPrize+" body="+payload);
+            yield return PostJson(RecoveredReadContracts.LeaderboardPrize,payload,value=>body=value);
+            if(body==null){receive(null);yield break;}
+            try{receive(RecoveredReadContracts.ReadTaskRewardResult(body));}
+            catch(FormatException e){Status="Premio de ranking rechazado: "+e.Message;receive(null);}
         }
         public IEnumerator ExchangeBattlePassLevel(string bid,int cost,int point,Action<RecoveredBattlePassExchangeData> receive)
         {

@@ -53,7 +53,11 @@ namespace BBPC.UnityRuntime
             {
                 string name = page == MainPage.Character ? "CustomButton" : page + "Button";
                 var button = Bar.Find(name).GetComponent<Button>(); buttons.Add(page, button);
-                button.interactable = true; button.onClick.AddListener(() => Select(page));
+                button.interactable = true; button.onClick.AddListener(() => {
+                    // NewNavigationBarController.JumpTo{Home,Versus,Shop}Page: ya activa -> return; si no SEPlayer.PlayOneShot("SE_Tap") y cambia.
+                    if ((page == MainPage.Home || page == MainPage.Versus || page == MainPage.Shop) && page != Current) RecoveredSoundManager.PlayOneShot("SE_Tap");
+                    Select(page);
+                });
             }
             Select(MainPage.Home);
         }

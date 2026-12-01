@@ -158,7 +158,7 @@ namespace BBPC.UnityRuntime
                 !frontend.PlayRoom.IsLocalSandbox&&!string.IsNullOrEmpty(reportClientId)&&
                 reportClientId==service.LastReportClientId&&CurrentResult.sid==service.LastReportSid&&
                 CurrentResult.aid==service.LastReportAid&&
-                ((RecoveredStorage.Isolated&&service.OfflinePost!=null)||(!frontend.PlayRoom.UsedLocalRevive&&service.Identity.HasPair&&service.TimeSynced&&service.ProfileVerified));
+                ((RecoveredStorage.Isolated&&service.OfflinePost!=null)||(service.Identity.HasPair&&service.TimeSynced&&service.ProfileVerified));
         }
         private void Update()
         {

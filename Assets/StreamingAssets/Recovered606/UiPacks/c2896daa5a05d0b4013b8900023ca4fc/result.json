@@ -4,7 +4,7 @@
     "RecommendDialog",
     "ProgressiveFreeSongDialog"
   ],
-  "sprites": 15,
+  "sprites": 16,
   "animators": [
     {
       "object": "BorderImage",

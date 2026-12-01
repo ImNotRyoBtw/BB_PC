@@ -5,60 +5,15 @@
     "RewardBar",
     "KeepsakeRewardBar"
   ],
-  "sprites": 23,
+  "sprites": 48,
   "animators": [
     {
       "object": "BallImage",
-      "controller": "",
-      "clips": []
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
     }
   ],
-  "warnings": [
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour 8675208760329391105",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 3688248082020309635",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -8977908439217686553",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -2076286879882856348",
-    "external reference file=1 id=7946492027700445843 from MonoBehaviour 789494589146452224",
-    "external reference file=1 id=8530243263752754441 from MonoBehaviour 5646086779106733663",
-    "external reference file=1 id=-5344466367943010276 from MonoBehaviour -5913397664445102409",
-    "external reference file=1 id=1919616387225298413 from MonoBehaviour 1435536269792537211",
-    "external reference file=1 id=-171915723444315333 from Animator 6007585666687882490",
-    "animator sin AnimatorController: BallImage",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour -8880236940911377280",
-    "external reference file=1 id=-8758801304134894840 from MonoBehaviour -8689023049357234809",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -1256846392860621972",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 3981342994677099948",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour -8854628266690324075",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour 6772446151158831612",
-    "external reference file=1 id=2192232178573932904 from MonoBehaviour 2556240064165317054",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -4787652226953384743",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -6359618697147484585",
-    "external reference file=1 id=5190587098678609905 from MonoBehaviour 4857531762430804919",
-    "external reference file=1 id=-1066879722078336997 from MonoBehaviour -6363159020843249029",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour 583271939233337918",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour 3005896170836873638",
-    "external reference file=1 id=-8758801304134894840 from MonoBehaviour 2433653047771291911",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour 4019611124686274821",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -6179405066000114167",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour -1855474977902341969",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour 1256228192957294585",
-    "external reference file=1 id=2192232178573932904 from MonoBehaviour 7928754866755240346",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -2563734266738523982",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 7298971695122083217",
-    "external reference file=1 id=5190587098678609905 from MonoBehaviour -2361096567902872896",
-    "external reference file=1 id=-1066879722078336997 from MonoBehaviour -882811268811827659",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour 864928932496339904",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour 8506860854860929656",
-    "external reference file=1 id=-8758801304134894840 from MonoBehaviour 9006159172420377343",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour 8779873631907079499",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -4691158877914619708",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour 5790359579250619415",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour 1320548668811514180",
-    "external reference file=1 id=2192232178573932904 from MonoBehaviour -8225429502832427937",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -5896049044280550979",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -7508107662691552743",
-    "external reference file=1 id=5190587098678609905 from MonoBehaviour 8838176445682066371",
-    "external reference file=1 id=-1066879722078336997 from MonoBehaviour -3399545647688495923",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour -8294046186276416773"
-  ]
+  "warnings": []
 }

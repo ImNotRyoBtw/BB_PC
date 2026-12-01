@@ -3,28 +3,15 @@
   "scenes": [
     "RecordDialog"
   ],
-  "sprites": 5,
+  "sprites": 17,
   "animators": [
     {
       "object": "BallImage",
-      "controller": "",
-      "clips": []
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
     }
   ],
-  "warnings": [
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour -2336926257107641984",
-    "external reference file=1 id=-8758801304134894840 from MonoBehaviour 8587437686471269131",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour -6240306451700245371",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour -8530894810659907640",
-    "external reference file=1 id=2192232178573932904 from MonoBehaviour -1016848308729075774",
-    "external reference file=1 id=5190587098678609905 from MonoBehaviour -5459306928834479031",
-    "external reference file=1 id=-1066879722078336997 from MonoBehaviour 4330704237308731424",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour -8092343919755530075",
-    "external reference file=1 id=7946492027700445843 from MonoBehaviour -3507998321954684816",
-    "external reference file=1 id=8530243263752754441 from MonoBehaviour -5957055438467599608",
-    "external reference file=1 id=-5344466367943010276 from MonoBehaviour 9163404990249407787",
-    "external reference file=1 id=1919616387225298413 from MonoBehaviour 2039627839738404897",
-    "external reference file=1 id=-171915723444315333 from Animator -7741831088209103877",
-    "animator sin AnimatorController: BallImage"
-  ]
+  "warnings": []
 }

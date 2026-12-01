@@ -5,23 +5,7 @@
     "ChangeBorderDialog",
     "BorderButton"
   ],
-  "sprites": 4,
+  "sprites": 15,
   "animators": [],
-  "warnings": [
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour 3999879569289857777",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -4277850131991461714",
-    "external reference file=1 id=9030708675497812626 from MonoBehaviour -7192533128489272573",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour -7658246012472194569",
-    "external reference file=1 id=-8758801304134894840 from MonoBehaviour -3674561529624488344",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -8120823125487291175",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 8349145825017938674",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour 8993206485447319805",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour -6342128028467020394",
-    "external reference file=1 id=2192232178573932904 from MonoBehaviour -4883933111014130715",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour 5797902881950779465",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -8636085003407880040",
-    "external reference file=1 id=5190587098678609905 from MonoBehaviour -8201174476078687732",
-    "external reference file=1 id=-1066879722078336997 from MonoBehaviour -4801163959927135074",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour 537348752065342741"
-  ]
+  "warnings": []
 }

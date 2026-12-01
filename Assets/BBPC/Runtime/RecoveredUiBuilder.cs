@@ -89,7 +89,7 @@ namespace BBPC.UnityRuntime
                 if (item.shadows != null) foreach(var original in item.shadows) { var shadow = go.AddComponent<RecoveredUiShadow>(); shadow.style = original.style; shadow.effectColor = ColorOf(original.color); shadow.effectDistance = V2(original.distance); shadow.useGraphicAlpha = original.useGraphicAlpha; shadow.enabled = original.enabled; }
                 if (HasScript(item, "UnityEngine.UI.AspectRatioFitter")) { var a = go.AddComponent<AspectRatioFitter>(); a.aspectMode = (AspectRatioFitter.AspectMode)item.aspect.mode; a.aspectRatio = item.aspect.ratio; a.enabled = item.aspect.enabled; }
                 if (item.mask) go.AddComponent<Mask>().showMaskGraphic = item.maskGraphic;
-                if (item.button) { var b = go.AddComponent<Button>(); b.targetGraphic = go.GetComponent<Graphic>(); b.interactable = false; b.transition = Selectable.Transition.None; }
+                if (item.button) { var b = go.AddComponent<Button>(); b.targetGraphic = go.GetComponent<Graphic>(); b.interactable = false; b.transition = Selectable.Transition.None; if (item.buttonTransition != null && (item.buttonTransition.mode == 1 || item.buttonTransition.mode == 2)) go.AddComponent<RecoveredButtonTransition>().Configure(b, data, item.buttonTransition); }
                 if (HasScript(item, "UnityEngine.UI.ContentSizeFitter") && item.fit != null && item.fit.Length >= 2) { var f = go.AddComponent<ContentSizeFitter>(); f.horizontalFit = (ContentSizeFitter.FitMode)item.fit[0]; f.verticalFit = (ContentSizeFitter.FitMode)item.fit[1]; }
             }
             foreach (var item in source.objects)

@@ -8,10 +8,16 @@ namespace BBPC.UnityRuntime
     [Serializable] public sealed class UiAsset { public string id, name, type, resource, sha256; public float ppu; public float[] border, pivot; }
     [Serializable] public sealed class UiObject
     {
-        public string id, name, transformId, parent, sourceHash, buttonTarget; public string[] children, scripts;
+        public string id, name, transformId, parent, sourceHash, buttonTarget;public UiButtonTransition buttonTransition;public UiMbSprites[] mbSprites; public string[] children, scripts;
         public bool active, canvas, button, mask, maskGraphic; public float[] position, rotation, scale, rect; public int[] fit;
         public UiMarquee marquee;public UiRawImage rawImage; public UiShadow[] shadows; public UiLayout layout; public UiLayoutElement layoutElement; public UiSlider slider; public UiAspect aspect; public UiCanvas canvasSettings; public UiImage image; public UiText text; public UiScaler scaler; public UiScroll scroll;
     }
+    // Button.m_Transition/m_Colors/m_SpriteState del original (mode 0 None, 1 ColorTint, 2 SpriteSwap, 3 Animation).
+    [Serializable] public sealed class UiButtonTransition {public int mode;public UiButtonColors colors;public UiButtonSprites sprites;}
+    [Serializable] public sealed class UiButtonColors {public float[] normal,highlighted,pressed,selected,disabled;public float multiplier,fade;}
+    [Serializable] public sealed class UiButtonSprites {public string highlighted,pressed,selected,disabled;}
+    // Campos Sprite / Sprite[] de MonoBehaviours del prefab (p.ej. BuddyListCellDisplay.bgSprites): sprites = nombres, ids = ids de assets ("" = null).
+    [Serializable] public sealed class UiMbSprites {public string component,field;public string[] sprites,ids;}
     [Serializable] public sealed class UiMarquee {public bool recovered,autoStart;public float delay,speed;}
     [Serializable] public sealed class UiRawImage { public string texture,pending; public bool enabled,raycast; public float[] color,uv; }
     [Serializable] public sealed class UiShadow { public bool enabled, useGraphicAlpha; public int style; public float[] color, distance; public float blur; }

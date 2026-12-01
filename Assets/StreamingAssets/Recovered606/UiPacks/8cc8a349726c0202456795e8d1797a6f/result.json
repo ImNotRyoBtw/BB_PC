@@ -4,7 +4,7 @@
     "BattleBFTeamEditDialog",
     "TeamTripleCell"
   ],
-  "sprites": 74,
+  "sprites": 103,
   "animators": [
     {
       "object": "Content",

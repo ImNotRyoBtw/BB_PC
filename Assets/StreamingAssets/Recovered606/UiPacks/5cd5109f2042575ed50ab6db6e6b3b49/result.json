@@ -3,7 +3,7 @@
   "scenes": [
     "RewardAnimationDialog"
   ],
-  "sprites": 52,
+  "sprites": 67,
   "animators": [
     {
       "object": "StartImage",

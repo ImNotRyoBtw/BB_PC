@@ -12,7 +12,7 @@
     "ConfirmDeleteFriendDialog",
     "FriendRelationApplyDialog"
   ],
-  "sprites": 47,
+  "sprites": 62,
   "animators": [
     {
       "object": "BallImage",

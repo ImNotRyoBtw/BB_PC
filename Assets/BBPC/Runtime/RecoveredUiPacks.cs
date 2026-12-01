@@ -77,6 +77,24 @@ namespace BBPC.UnityRuntime
             return sprite;
         }
 
+        // Sprites de un campo de MonoBehaviour del prefab original (sin nombres a mano): objectName = nombre del GameObject (null = cualquiera), component = clase ("Pages...BuddyListCellDisplay" o ".X" sin namespace), field = campo ("bgSprites", dicts como "x.m_values.y"). Entradas null del original salen como null.
+        public static Sprite[] FieldSprites(RecoveredUiData data, string objectName, string component, string field)
+        {
+            if (data == null || data.scenes == null) return null;
+            foreach (var scene in data.scenes) foreach (var o in scene.objects)
+            {
+                if (o.mbSprites == null || (objectName != null && o.name != objectName)) continue;
+                foreach (var m in o.mbSprites)
+                {
+                    if (m.field != field || !(m.component == component || m.component.EndsWith("." + component))) continue;
+                    var r = new Sprite[m.ids.Length];
+                    for (int i = 0; i < r.Length; i++) r[i] = string.IsNullOrEmpty(m.ids[i]) ? null : RecoveredUiBuilder.Asset<Sprite>(data, m.ids[i]);
+                    return r;
+                }
+            }
+            return null;
+        }
+
         public static Sprite Find(RecoveredUiData data, string name)
         {
             foreach (var a in data.assets) if (a.type == "Sprite" && a.name == name) return RecoveredUiBuilder.Asset<Sprite>(data, a.id);

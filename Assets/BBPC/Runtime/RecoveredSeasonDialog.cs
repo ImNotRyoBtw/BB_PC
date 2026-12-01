@@ -126,13 +126,13 @@ namespace BBPC.UnityRuntime
         }
 
         // RankImageComponent.SetSprite(sprite, rank>=800): GodImage (sprite "9-x") con HandsImage "q-s" y BallImage "9-q" (UI base, sharedassets29), padded a 500x500 (m_Rect).
-        public static void ApplyGodSprites(Transform god)
+        public static void ApplyGodSprites(Transform god, float particleScale3D = 0f)
         {
             if (god == null) return;
             SetSpr(god, null, "GodImage_9x"); SetSpr(god, "HandsImage", "GodImage_qs"); SetSpr(god, "BallImage", "GodImage_9q");
             // Animator BallImage (resources.assets 804), clip "ball": loop 2 s, m_AnchoredPosition.y 0->40->0 (smoothstep x40 por mitad).
             var ball = god.Find("BallImage"); if (ball != null && ball.GetComponent<RecoveredBallFloat>() == null) ball.gameObject.AddComponent<RecoveredBallFloat>();
-            RecoveredParticleBuilder.ApplyGodParticles(god); // BallImage/Partical (UIParticle TeXiao...ShanDian)
+            RecoveredParticleBuilder.ApplyGodParticles(god, particleScale3D); // BallImage/Partical (UIParticle TeXiao...ShanDian)
         }
         private sealed class RecoveredBallFloat : MonoBehaviour
         {
@@ -172,14 +172,14 @@ namespace BBPC.UnityRuntime
                 if (sprite != null)
                 {
                     var img = ric.GetComponent<Image>(); if (img != null) { img.sprite = sprite; img.enabled = rank < 800; }
-                    var god = ric.Find("GodImage"); if (god != null) { god.gameObject.SetActive(rank >= 800); if (rank >= 800) ApplyGodSprites(god); }
+                    var god = ric.Find("GodImage"); if (god != null) { god.gameObject.SetActive(rank >= 800); if (rank >= 800) ApplyGodSprites(god, 100f); } // UIParticle m_Scale3D de RewardBar: god 100, efectos 120
                     var nt = ric.Find("GodImage/NumText"); int num = m.rank_info != null && m.rank_info.rank_num > 0 ? m.rank_info.rank_num : 500;
                     if (nt != null) { nt.gameObject.SetActive(rank >= 800); if (nt.TryGetComponent<Text>(out var ntx)) ntx.text = num.ToString(); }
                 }
             }
             // RankEffectController.TryActivityEffect (0x272A450): nodo activo + ParticleSystems (RecoveredParticleBuilder, equivalente a UIParticle).
             var rec = bar.Find("RankEffectController");
-            RecoveredParticleBuilder.ApplyRankEffect(rec, rank);
+            RecoveredParticleBuilder.ApplyRankEffect(rec, rank, 120f);
             var nameT = bar.Find("RankNameBorder/RankNameText"); Text nameText = nameT != null ? nameT.GetComponent<Text>() : null;
             if (nameText != null) nameText.text = RankName(rank, level);
             if (nameText != null) StartCoroutine(LogBestFit(nameText));

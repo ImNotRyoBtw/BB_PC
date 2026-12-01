@@ -26,10 +26,12 @@ namespace BBPC.UnityRuntime
         static string Dir { get { return Path.Combine(Application.streamingAssetsPath, "Recovered606/RankEffects"); } }
 
         // ---- Hooks -------------------------------------------------------------------------------------------------------
+        static readonly int[] CycleSeq = { 800, 400, 500, 550, 600, 700 }; static int cycle; // BBPC_FORCE_RANK=cycle: cada llamada devuelve el siguiente rango (lista de recompensas con todos los efectos)
         public static int ForcedRank(int rank)
         {
             if (!Debug.isDebugBuild) return rank;
             var e = Environment.GetEnvironmentVariable("BBPC_FORCE_RANK");
+            if (e == "cycle") { int cv = CycleSeq[cycle++ % CycleSeq.Length]; Debug.Log("[BBPC.RankFx] BBPC_FORCE_RANK=cycle -> " + cv); return cv; }
             int v; if (!string.IsNullOrEmpty(e) && int.TryParse(e, out v) && v > 0) { Debug.Log("[BBPC.RankFx] BBPC_FORCE_RANK=" + v + " (real " + rank + ")"); return v; }
             return rank;
         }
@@ -38,7 +40,7 @@ namespace BBPC.UnityRuntime
         public static string EffectNodeForRank(int rank) { return rank == 400 ? "1" : rank == 500 || rank == 550 ? "2" : rank == 600 || rank == 800 ? "3" : rank == 700 ? "4" : null; }
 
         // Efecto del rango sobre el icono (hermano ANTERIOR de RankImageComponent => detras del icono).
-        public static void ApplyRankEffect(Transform rec, int rank)
+        public static void ApplyRankEffect(Transform rec, int rank, float scale3D = 0f)
         {
             if (rec == null) return;
             string on = EffectNodeForRank(rank);
@@ -50,7 +52,7 @@ namespace BBPC.UnityRuntime
                 var h = parent.Find("BBPC_RankFx_" + n);
                 if (n == on)
                 {
-                    if (h == null) h = BuildHolder(parent, "BBPC_RankFx_" + n, "effects", n, rec).transform;
+                    if (h == null) { var hg = BuildHolder(parent, "BBPC_RankFx_" + n, "effects", n, rec, scale3D); h = hg != null ? hg.transform : null; }
                     if (h != null) h.gameObject.SetActive(true);
                 }
                 else if (h != null) h.gameObject.SetActive(false);
@@ -58,20 +60,21 @@ namespace BBPC.UnityRuntime
         }
 
         // GodImage/BallImage/Partical (rank >= 800): hijo de BallImage, por encima de GodImage/Hands/Ball y por debajo de NumText (jerarquia original).
-        public static void ApplyGodParticles(Transform god)
+        public static void ApplyGodParticles(Transform god, float scale3D = 0f)
         {
             if (god == null) return;
             var ball = god.Find("BallImage"); if (ball == null) return;
             if (ball.Find("BBPC_RankFx") != null) return;
-            BuildHolder(ball, "BBPC_RankFx", "god", null, null);
+            BuildHolder(ball, "BBPC_RankFx", "god", null, null, scale3D);
         }
 
         // ---- Holder + Fx --------------------------------------------------------------------------------------------------
-        static GameObject BuildHolder(Transform parent, string name, string set, string sub, Transform anchorFrom)
+        static GameObject BuildHolder(Transform parent, string name, string set, string sub, Transform anchorFrom, float scale3D)
         {
+            GameObject go = null;
             try
             {
-                var go = new GameObject(name, typeof(RectTransform));
+                go = new GameObject(name, typeof(RectTransform));
                 go.layer = parent.gameObject.layer; var rt = (RectTransform)go.transform; rt.SetParent(parent, false);
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f); rt.sizeDelta = Vector2.zero; rt.localScale = Vector3.one; rt.anchoredPosition = Vector2.zero;
                 if (anchorFrom != null)
@@ -81,10 +84,10 @@ namespace BBPC.UnityRuntime
                     rt.SetSiblingIndex(anchorFrom.GetSiblingIndex() + 1);
                 }
                 var fx = go.AddComponent<RecoveredRankFx>();
-                fx.Build(set, sub);
+                fx.Build(set, sub, scale3D);
                 return go;
             }
-            catch (Exception ex) { Debug.LogWarning("[BBPC.RankFx] holder " + set + "/" + sub + " fallo: " + ex); return null; }
+            catch (Exception ex) { Debug.LogWarning("[BBPC.RankFx] holder " + set + "/" + sub + " fallo: " + ex); if (go != null) { go.SetActive(false); UnityEngine.Object.Destroy(go); } return null; }
         }
 
         internal static Dictionary<string, object> Doc(string set)
@@ -375,21 +378,33 @@ namespace BBPC.UnityRuntime
         }
     }
 
+    // Capa maskable (como UIParticle, que es MaskableGraphic): respeta Mask/RectMask2D del ScrollRect; la malla la pone RecoveredRankFx via CanvasRenderer.SetMesh.
+    public sealed class RecoveredRankFxLayer : MaskableGraphic
+    {
+        Texture tex;
+        public void Init(Material m) { material = m; tex = m.mainTexture; raycastTarget = false; }
+        public override Texture mainTexture { get { return tex; } }
+        protected override void OnPopulateMesh(VertexHelper vh) { vh.Clear(); }
+        protected override void UpdateGeometry() { }
+    }
+
     // Equivalente a UIParticle: simula los ParticleSystem, hornea cada frame y envia la malla a un CanvasRenderer por sistema (orden = m_Particles).
     public sealed class RecoveredRankFx : MonoBehaviour
     {
         sealed class Layer { public ParticleSystem ps; public ParticleSystemRenderer psr; public Mesh mesh; public CanvasRenderer cr; public readonly List<Vector3> v = new List<Vector3>(); }
         readonly List<Layer> layers = new List<Layer>();
+        readonly List<Material> ownedMats = new List<Material>();
         GameObject simRoot; Vector3 offset; float scale = 150f; int logFrames;
         string tag;
 
-        public void Build(string set, string sub)
+        public void Build(string set, string sub, float scaleOverride)
         {
             tag = set + "/" + (sub ?? "-");
             offset = RecoveredParticleBuilder.NextSimOffset();
             simRoot = new GameObject("BBPC_RankFxSim_" + tag) { hideFlags = HideFlags.HideAndDontSave };
             simRoot.transform.position = offset;
             var systems = RecoveredParticleBuilder.BuildSystems(set, sub, simRoot.transform, out scale);
+            if (scaleOverride > 0f) scale = scaleOverride; // m_Scale3D del UIParticle de cada prefab (VS 150/150, RewardBar 120/100, RecordDialog 168/200)
             var doc = RecoveredParticleBuilder.Doc(set);
             var nodes = (List<object>)doc["nodes"]; var order = (List<object>)doc["drawOrder"];
             var matName = new Dictionary<string, string>();
@@ -404,11 +419,12 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < systems.Count; i++)
             {
                 var mn = matName[paths[i]]; Material mat;
-                if (!matCache.TryGetValue(mn, out mat)) { mat = RecoveredParticleBuilder.MakeMaterial(mn); matCache[mn] = mat; }
-                var go = new GameObject(paths[i].Replace('/', '_'), typeof(RectTransform), typeof(CanvasRenderer));
+                if (!matCache.TryGetValue(mn, out mat)) { mat = RecoveredParticleBuilder.MakeMaterial(mn); matCache[mn] = mat; ownedMats.Add(mat); }
+                var go = new GameObject(paths[i].Replace('/', '_'), typeof(RectTransform), typeof(RecoveredRankFxLayer));
                 go.layer = gameObject.layer; go.transform.SetParent(transform, false);
+                ((RectTransform)go.transform).sizeDelta = new Vector2(1000f, 1000f); go.GetComponent<RecoveredRankFxLayer>().Init(mat);
                 var l = new Layer { ps = systems[i].Key, psr = systems[i].Value, mesh = new Mesh { name = "bake_" + paths[i] }, cr = go.GetComponent<CanvasRenderer>() };
-                l.mesh.MarkDynamic(); l.cr.SetMaterial(mat, mat.mainTexture); l.cr.cull = false;
+                l.mesh.MarkDynamic(); 
                 layers.Add(l);
             }
             Debug.Log("[BBPC.RankFx] build " + tag + " sistemas=" + layers.Count + " escala=" + scale);
@@ -419,7 +435,7 @@ namespace BBPC.UnityRuntime
 
         void OnEnable() { if (layers.Count > 0) PlayAll(); }
         void OnDisable() { foreach (var l in layers) { if (l.ps != null) l.ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear); if (l.cr != null) l.cr.Clear(); } }
-        void OnDestroy() { if (simRoot != null) Destroy(simRoot); foreach (var l in layers) if (l.mesh != null) Destroy(l.mesh); }
+        void OnDestroy() { if (simRoot != null) Destroy(simRoot); foreach (var l in layers) if (l.mesh != null) Destroy(l.mesh); foreach (var m in ownedMats) if (m != null) Destroy(m); ownedMats.Clear(); }
 
         void LateUpdate()
         {

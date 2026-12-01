@@ -26,7 +26,18 @@ class UiConv
  {
   if(ptr==null||ptr.Type==JTokenType.Null)return null;
   int fi=(int)ptr["m_FileID"];long id=(long)ptr["m_PathID"];if(id==0)return null;
-  if(fi!=0){Warn("external reference file="+fi+" id="+id+" from "+owner.type+" "+owner.m_PathID);return null;}
+  if(fi!=0)
+  {
+   // Referencias a otro CAB (p.ej. CAB-0f1722 de toastmessage con Background/UIMask): se resuelven si el bundle esta cargado via BBPC_UI_DEPS.
+   var exl=owner.assetsFile.m_Externals;
+   if(exl!=null&&fi-1<exl.Count)
+   {
+    string en=System.IO.Path.GetFileName(exl[fi-1].pathName);if(string.IsNullOrEmpty(en))en=exl[fi-1].fileName;
+    foreach(var xf in manager.assetsFileList)if(string.Equals(xf.fileName,en,StringComparison.OrdinalIgnoreCase)||string.Equals(xf.fileName,exl[fi-1].fileName,StringComparison.OrdinalIgnoreCase))
+    {AssetStudio.Object xv;if(xf.ObjectsDic.TryGetValue(id,out xv))return xv;}
+   }
+   Warn("external reference file="+fi+" id="+id+" from "+owner.type+" "+owner.m_PathID);return null;
+  }
   AssetStudio.Object v;return owner.assetsFile.ObjectsDic.TryGetValue(id,out v)?v:null;
  }
  static string ClassOf(AssetStudio.Object o)
@@ -82,6 +93,49 @@ class UiConv
  }
  static string TRef(AssetStudio.Object owner,JToken ptr){var t=Resolve(owner,ptr);return t==null?"":"t"+t.m_PathID;}
  static bool Flag(JToken t){return t!=null&&(int)t!=0;}
+
+ // ---- Refs a Sprite desde campos de MonoBehaviour (bgSprites, sprites de estado...) y transicion del Button ----
+ static bool IsPtr(JToken t){var o=t as JObject;return o!=null&&o["m_PathID"]!=null&&o["m_FileID"]!=null;}
+ static AssetStudio.Object ResolveQ(AssetStudio.Object owner,JToken ptr)
+ {
+  if(ptr==null||ptr.Type==JTokenType.Null||(long)ptr["m_PathID"]==0)return null;
+  if((int)ptr["m_FileID"]==0)return Resolve(owner,ptr);
+  var exl=owner.assetsFile.m_Externals;int fi=(int)ptr["m_FileID"];long id=(long)ptr["m_PathID"];
+  if(exl==null||fi-1>=exl.Count)return null;
+  string en=System.IO.Path.GetFileName(exl[fi-1].pathName);if(string.IsNullOrEmpty(en))en=exl[fi-1].fileName;
+  foreach(var xf in manager.assetsFileList)if(string.Equals(xf.fileName,en,StringComparison.OrdinalIgnoreCase)||string.Equals(xf.fileName,exl[fi-1].fileName,StringComparison.OrdinalIgnoreCase)){AssetStudio.Object xv;if(xf.ObjectsDic.TryGetValue(id,out xv))return xv;}
+  return null;
+ }
+ static void CollectSprites(AssetStudio.Object owner,JToken t,string path,Dictionary<string,List<string>> res,List<string> order,int depth)
+ {
+  if(depth>6||t==null)return;
+  if(IsPtr(t)){var sp=ResolveQ(owner,t) as Sprite;List<string> l;if(!res.TryGetValue(path,out l)){l=new List<string>();res[path]=l;order.Add(path);}l.Add(sp==null?"":Export(sp));return;}
+  var o=t as JObject;
+  if(o!=null){foreach(var p in o.Properties()){if(p.Name=="m_Script"||p.Name=="m_GameObject"||p.Name=="m_Father")continue;CollectSprites(owner,p.Value,path==""?p.Name:path+"."+p.Name,res,order,depth+1);}return;}
+  var a=t as JArray;
+  if(a!=null&&a.Count>0&&(a[0] is JObject||a[0] is JArray))foreach(var e in a)CollectSprites(owner,e,path,res,order,depth+1);
+ }
+ static JArray MbSprites(AssetStudio.Object c,JObject md,string cls)
+ {
+  var res=new Dictionary<string,List<string>>();var order=new List<string>();var r=new JArray();
+  CollectSprites(c,md,"",res,order,0);
+  foreach(var path in order)
+  {
+   var ids=res[path];if(!ids.Any(x=>x!=""))continue;
+   var names=new JArray();foreach(var id in ids)names.Add(id==""?"":(string)assets[id]["name"]);
+   r.Add(new JObject{{"component",cls},{"field",path},{"sprites",names},{"ids",new JArray(ids)}});
+  }
+  return r;
+ }
+ static JArray Col(JToken c){return c==null?new JArray(1f,1f,1f,1f):A(c,"rgba");}
+ static JObject ButtonTransition(AssetStudio.Object c,JObject md)
+ {
+  var cb=md["m_Colors"];var ss=md["m_SpriteState"];
+  var t=new JObject{{"mode",md["m_Transition"]!=null?(int)md["m_Transition"]:0}};
+  if(cb!=null)t["colors"]=new JObject{{"normal",Col(cb["m_NormalColor"])},{"highlighted",Col(cb["m_HighlightedColor"])},{"pressed",Col(cb["m_PressedColor"])},{"selected",Col(cb["m_SelectedColor"])},{"disabled",Col(cb["m_DisabledColor"])},{"multiplier",cb["m_ColorMultiplier"]!=null?(float)cb["m_ColorMultiplier"]:1f},{"fade",cb["m_FadeDuration"]!=null?(float)cb["m_FadeDuration"]:0.1f}};
+  if(ss!=null)t["sprites"]=new JObject{{"highlighted",SpriteRef(c,ss["m_HighlightedSprite"])},{"pressed",SpriteRef(c,ss["m_PressedSprite"])},{"selected",SpriteRef(c,ss["m_SelectedSprite"])},{"disabled",SpriteRef(c,ss["m_DisabledSprite"])}};
+  return t;
+ }
 
  // ---- Animation (AnimationClip curves -> anim.json). Streamed = Hermite keys, Dense = per-frame samples (linear), Constant = single key. ----
  static readonly JArray clipList=new JArray(),animList=new JArray(),bgList=new JArray();
@@ -189,7 +243,7 @@ class UiConv
   item["children"]=kids;item["position"]=A(td["m_LocalPosition"],"xyz");item["rotation"]=A(td["m_LocalRotation"],"xyzw");item["scale"]=A(td["m_LocalScale"],"xyz");
   item["rect"]=rect?new JArray(A(td["m_AnchorMin"],"xy").Concat(A(td["m_AnchorMax"],"xy")).Concat(A(td["m_AnchoredPosition"],"xy")).Concat(A(td["m_SizeDelta"],"xy")).Concat(A(td["m_Pivot"],"xy"))):new JArray();
   item["canvas"]=false;item["button"]=false;item["mask"]=false;item["maskGraphic"]=false;item["sourceHash"]="";
-  var shadows=new JArray();string loc=null;JObject textObj=null;
+  var shadows=new JArray();var mbSprites=new JArray();string loc=null;JObject textObj=null;
   foreach(var c in comps)
   {
    string cls=ClassOf(c);
@@ -226,7 +280,7 @@ class UiConv
     }
     case ".Button":case "UnityEngine.UI.Button":
     {
-     scripts.Add("UnityEngine.UI.Button");item["button"]=true;var tg=Resolve(c,md["m_TargetGraphic"]);GameObject tgo;
+     scripts.Add("UnityEngine.UI.Button");item["button"]=true;item["buttonTransition"]=ButtonTransition(c,md);var tg=Resolve(c,md["m_TargetGraphic"]);GameObject tgo;
      if(tg is MonoBehaviour&&((MonoBehaviour)tg).m_GameObject.TryGet(out tgo)&&tgo!=go)item["buttonTarget"]="go"+tgo.m_PathID;break;
     }
     case "Coffee.UIEffects.UIShadow":case ".UIShadow":
@@ -251,11 +305,12 @@ class UiConv
     case "UnityEngine.UI.CanvasScaler":
      scripts.Add(cls);item["scaler"]=new JObject{{"mode",(int)md["m_UiScaleMode"]},{"resolution",A(md["m_ReferenceResolution"],"xy")},{"match",(float)md["m_MatchWidthOrHeight"]},{"ppu",(float)md["m_ReferencePixelsPerUnit"]}};break;
     case "UnityEngine.UI.GraphicRaycaster":case ".GraphicRaycaster":scripts.Add("UnityEngine.UI.GraphicRaycaster");break;
-    default:scripts.Add(cls);break;
+    default:{scripts.Add(cls);var mbs=MbSprites(c,md,cls);foreach(var e in mbs)mbSprites.Add(e);break;}
    }
   }
   if(textObj!=null)textObj["key"]=loc;
   if(shadows.Count>0)item["shadows"]=shadows;
+  if(mbSprites.Count>0)item["mbSprites"]=mbSprites;
   item["scripts"]=scripts;list.Add(item);
   foreach(var kg in kidGos)Convert(kg,(string)item["transformId"],list);
   return item;
@@ -308,7 +363,7 @@ class UiConv
    var list=new JArray();Convert(go,"",list);scenes.Add(new JObject{{"name",name},{"objects",list}});Console.WriteLine("Scene "+name+" objects="+list.Count);
   }
   foreach(var g in bgRoots)bgList.Add(new JObject{{"name",g.m_Name},{"root",BgNode(g)}});
-  File.WriteAllText(Path.Combine(output,"pad.v3"),"1");
+  File.WriteAllText(Path.Combine(output,"pad.v4"),"1");
   File.WriteAllText(Path.Combine(output,"anim.json"),new JObject{{"clips",clipList},{"animators",animList},{"bgs",bgList}}.ToString(Formatting.None),new UTF8Encoding(false));
   var pack=new JObject{{"sourceVersion","6.0.6"},{"scenes",scenes},{"assets",new JArray(assets.Values)}};
   File.WriteAllText(Path.Combine(output,"pack.json"),pack.ToString(Formatting.None),new UTF8Encoding(false));

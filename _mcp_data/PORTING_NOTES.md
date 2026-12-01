@@ -205,3 +205,8 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 - Cells de Friends: EnhancedScroller estira la celda al ancho del scroller (canvas 828x1792 match=1 => 9:16 = 1008 unidades; en capturas BBPC_SHOT_ASPECT=1 el canvas sale de 829 y parece distinto).
 - pack lightdialog23 (6bc38bc5): se anadieron a mano tiaomu-huang y tiaomu-lv (bgSprites de BuddyListCellDisplay, lista de MonoBehaviour); regenerar con UiPackWorker los perderia.
 - Pendiente/no confirmado: limite 2 recientes + chevron y orden idle/playing/offline salen de la foto (BaseFriendsScrollView y la tabla FriendGameStateComparer no recuperables); Invite/emoji sin WS.
+
+## NameBox unificado (1-dic, obrero)
+- ApplyProfileName(page,name,box,covers,guild,inside) ahora usa RecoveredNameBox.Bind (VS panel inside=false, Skins UserNameZone inside=true, Mi record inside=false; guildDisplayType leido del typetree).
+- RecoveredNameBox.ApplyRank = RankImageComponent.SetSprite/SetText (NumText = rank_num, fontSize 200/150, color por <10); usado en celdas de amigos.
+- Falta: probar con cuenta con marco/clan; SeasonDialog/VsHome tienen su propio codigo de rango; Edit Team/resultado no llevan NameBoxComponent en los packs.

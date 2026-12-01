@@ -78,7 +78,7 @@ namespace BBPC.UnityRuntime
             {
                 var tex = task.keepsake != null ? Resources.Load<Texture2D>("Recovered606/Keepsake/" + task.keepsake.id) : null; // KeepsakeConfig.TryGetKeepsakeSprite
                 icon.gameObject.SetActive(tex != null);
-                if (tex != null && icon.TryGetComponent<Image>(out var im)) { im.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), 100f); im.SetNativeSize(); }
+                if (tex != null && icon.TryGetComponent<Image>(out var im)) { im.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), 100f); }
             }
             var ob = bar.Find("Reward/Obtained"); if (ob != null) ob.gameObject.SetActive(task.status == 2);
             var pt = bar.Find("BarBG/Progress"); if (pt != null && pt.TryGetComponent<Text>(out var ptx)) ptx.text = task.finish + "/" + task.target;
@@ -110,7 +110,7 @@ namespace BBPC.UnityRuntime
                     cover.gameObject.SetActive(true); var ri = cover.Find("RarityIcon"); var icon = cover.Find("BFIcon");
                     RecoveredRarity.Apply(pack, cover.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, rw.role);
                     if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && rw.role.icon != null)
-                    { icon.gameObject.SetActive(true); var b = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); b.fitBox = new Vector2(210f, 210f); b.Bind(covers, rw.role.icon, raw, null, false, true); }
+                    { icon.gameObject.SetActive(true); var b = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); b.fitBox = ((RectTransform)r).sizeDelta; /* RewardDisplay.referencedSize (typetree heavydialog7: 125x125) -> BFCoverComponent.UpdateRole(wi,hi) */ b.Bind(covers, rw.role.icon, raw, null, false, true); }
                 }
                 name = rw.role.title;
             }

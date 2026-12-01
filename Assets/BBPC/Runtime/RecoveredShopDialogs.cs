@@ -94,6 +94,8 @@ namespace BBPC.UnityRuntime
             }
             var tree = RecoveredUiBuilder.Build(data, data.scenes[0], frontend.transform, frontend.PortraitCamera);
             var root = tree.Root; root.transform.SetAsLastSibling(); Layer(root, 900);
+            foreach (var uo in data.scenes[0].objects) // script original SSImagePivotFixer (0x26B9AD0): sin esto los cuadros del regalo se estiran al rect authored
+                if (RecoveredUiBuilder.HasScript(uo, ".SSImagePivotFixer") && tree.Objects.TryGetValue(uo.id, out var pf) && pf != null) pf.AddComponent<RecoveredSsPivotFixer>();
             var anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(RewardMd5));
             if (anim != null && anim.animators != null)
                 foreach (var a in anim.animators) { GameObject go; if (tree.Objects.TryGetValue(a.owner, out go)) RecoveredUiClipPlayer.Attach(go, anim, a, data); }
@@ -147,6 +149,20 @@ namespace BBPC.UnityRuntime
             }
             root.SetActive(false); UnityEngine.Object.Destroy(root);
             if (done != null) done(skipped);
+        }
+    }
+
+    // SSImagePivotFixer.LateUpdate (0x26B9AD0): image.SetNativeSize(); useSpriteMesh = true; rectTransform.pivot = sprite.pivot / tamano del sprite.
+    public sealed class RecoveredSsPivotFixer : MonoBehaviour
+    {
+        private RectTransform rt; private Image img;
+        private void Awake() { rt = transform as RectTransform; img = GetComponent<Image>(); }
+        private void LateUpdate()
+        {
+            if (rt == null || img == null || img.sprite == null) return;
+            img.SetNativeSize(); img.useSpriteMesh = true;
+            var sp = img.sprite; var sz = sp.rect.size;
+            if (sz.x > 0f && sz.y > 0f) rt.pivot = new Vector2(sp.pivot.x / sz.x, sp.pivot.y / sz.y);
         }
     }
 }

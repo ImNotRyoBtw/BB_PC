@@ -135,6 +135,10 @@ namespace BBPC.UnityRuntime
 
         public void Refresh() { if (open && !busy) Populate(); }
 
+        // JumpToRoleEventArgs (BusEvent 0x69, JumpToBfDialog.OnClick 0x28D718C): pestana BF con la skin seleccionada (preview) y la lista desplazada a su fila.
+        private string jumpRid;
+        public void JumpToRole(string rid) { if (string.IsNullOrEmpty(rid)) return; flag = RecoveredProfileFlag.BF; previewRid = rid; jumpRid = rid; }
+
         private IEnumerator Open()
         {
             if (busy) yield break;
@@ -259,6 +263,16 @@ namespace BBPC.UnityRuntime
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)container);
             RefreshPreview(roles, equipped); RefreshNameZone();
+            if (jumpRid != null)
+            {
+                int idx = roles.FindIndex(r => r.Role.rid == jumpRid); jumpRid = null;
+                var scroll = container.GetComponentInParent<ScrollRect>();
+                if (idx >= 0 && scroll != null && scroll.content != null && scroll.viewport != null)
+                {
+                    float rowH = scroll.content.rect.height / Mathf.Max(1, rows), maxY = Mathf.Max(0f, scroll.content.rect.height - scroll.viewport.rect.height);
+                    scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x, Mathf.Clamp((idx / 3) * rowH, 0f, maxY));
+                }
+            }
             if (sortButton != null) { var t = sortButton.Find("Text"); if (t != null && t.TryGetComponent<Text>(out var st)) st.text = RecoveredLocalization.Text(SortKeys[sortMode], SortFallback[sortMode]); }
             { var raw = frontend.Account.ServerRoles; int rawBf = raw?.bfs?.Length ?? -1, rawGf = raw?.gfs?.Length ?? -1, rawRv = raw?.revives?.Length ?? -1; Debug.Log("[BBPC.Skins] role/own recibido: bfs=" + rawBf + " gfs=" + rawGf + " revives=" + rawRv + " verificado=" + Services.OwnRolesVerified); }
             Say(roles.Count == 0 ? (Services.OwnRolesVerified ? "No hay personajes en esta lista." : "Skins sin datos. " + Services.Status) : roles.Count + " personajes · en uso: " + (equipped ?? "—"));

@@ -97,7 +97,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator FirstOpenMask()
         {
             ShowMask(); Debug.Log("[BBPC.Shop] mask primera entrada t=" + Time.unscaledTime.ToString("F2"));
-            for (int i = 0; i < 4; i++) yield return null;
+            for (int i = 0; i < 4; i++) { Debug.Log("[BBPC.Shop] frame " + Time.frameCount + " store=" + (store != null) + " populated=" + loadedPopulated + " busy=" + busy + " contentH=" + content.rect.height.ToString("F0") + " children=" + content.childCount + " pageActive=" + frontend.Navigation.Pages[MainPage.Shop].Root.activeInHierarchy); yield return null; }
             while (busy) yield return null;
             HideMask(); Debug.Log("[BBPC.Shop] mask oculta t=" + Time.unscaledTime.ToString("F2"));
         }
@@ -416,9 +416,63 @@ namespace BBPC.UnityRuntime
                 var label = P(t, "Content/DiscountPrice/Price/PriceText")?.GetComponent<Text>();
                 var b = banner; var g = good; int p = price;
                 WireBuy(button, label, g.role.title ?? g.role.rid, p, owned || p < 0 ? null : (Action)(() => StartCoroutine(Buy(b.type, b.id, g.role.rid, p))));
-                if (owned || p < 0) { button.interactable = true; button.transition = Selectable.Transition.None; button.onClick.AddListener(() => Debug.Log("[BBPC.Shop] banner '" + (b.title ?? b.id) + "' (type=" + b.type + ", rid=" + g.role.rid + ") sin accion: poseido/sin precio; el click original (ShopBannerCell.SetOnCellClickListener) no esta verificado (ShopBannerCell._Awake_b__13_0 0x2677E90 solo SE_Tap + listener; PurchaseBanner 0x28F3190 sin guarda de poseido vista)")); }
+                // ShopPanel._LoadGiftBagBanner_b__51_0 0x28F3A9C: IsPurchaseAvailable (algun rol sin poseer) -> PurchaseBanner; si no y hay roles -> JumpToBfDialog.RefreshList(roleGoodsList).
+                if (owned || p < 0) { button.interactable = true; button.transition = Selectable.Transition.None; button.onClick.AddListener(() => { if (!busy && confirmDialog == null) OpenJumpToBf(b); }); }
             }
             return t.Root;
+        }
+
+        // JumpToBfDialog (lessuseddialog 0cda37e7..., UiPackWorker) + OwnBfCell: RefreshList 0x28D6E60 (Content.sizeDelta.x = max(760, n*190), una celda por rol);
+        // OwnBfCell.Refresh: NameText = role.title + BFCoverComponent.UpdateRole; OnClick 0x28D718C: cierra y manda JumpToRoleEventArgs(rid) (BusEvent 0x69) -> pagina de personajes.
+        private const string OwnBfMd5 = "0cda37e76f47a0dbc15dddada2c4efc9";
+        private void OpenJumpToBf(RecoveredBanner banner)
+        {
+            if (banner == null || banner.role_goods_list == null || banner.role_goods_list.Length == 0 || confirmDialog != null) return;
+            try
+            {
+                var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = OwnBfMd5 });
+                var dlgScene = pack == null ? null : Array.Find(pack.scenes, sc => sc.name == "JumpToBfDialog");
+                var cellScene = pack == null ? null : Array.Find(pack.scenes, sc => sc.name == "OwnBfCell");
+                if (dlgScene == null || cellScene == null) { Debug.LogWarning("[BBPC.Shop] JumpToBfDialog: " + RecoveredUiPacks.LastError); return; }
+                var parent = frontend.Navigation.Pages[MainPage.Shop].Root.transform;
+                var tree = RecoveredUiBuilder.Build(pack, dlgScene, parent, frontend.PortraitCamera);
+                var root = tree.Root; root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one;
+                var rr = root.transform as RectTransform;
+                if (rr != null) { rr.anchorMin = Vector2.zero; rr.anchorMax = Vector2.one; rr.offsetMin = rr.offsetMax = Vector2.zero; }
+                var canvasT = RecoveredShopDialogs.Find(tree, "Canvas"); if (canvasT != null) { var cr = canvasT as RectTransform; if (cr != null) { cr.anchorMin = Vector2.zero; cr.anchorMax = Vector2.one; cr.offsetMin = cr.offsetMax = Vector2.zero; } }
+                var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = 900; }
+                var title = RecoveredShopDialogs.Find(tree, "TitleText")?.GetComponent<Text>();
+                if (title != null) title.text = RecoveredLocalization.Text("jump_to_own_bf", "Bundle purchased. Go to check character?");
+                var contentT = RecoveredShopDialogs.Find(tree, "Content") as RectTransform;
+                var list = new List<RecoveredServerRole>();
+                foreach (var g in banner.role_goods_list) if (g != null && g.role != null) list.Add(g.role);
+                if (contentT != null) contentT.sizeDelta = new Vector2(Math.Max(760, list.Count * 190), contentT.sizeDelta.y);
+                Action close = () => { if (root != null) { root.SetActive(false); Destroy(root); } };
+                foreach (var role in list)
+                {
+                    var ct = RecoveredUiBuilder.Build(pack, cellScene, contentT, frontend.PortraitCamera);
+                    RecoveredUiBuilder.UseAuthoredLayoutRoot(ct, "OwnBfCell", contentT);
+                    ct.Root.transform.localScale = Vector3.one;
+                    var nm = ct.Root.transform.Find("NameText"); if (nm != null && nm.TryGetComponent<Text>(out var nt)) nt.text = role.title ?? role.rid;
+                    Show(ct, "UpgradeIcon", false); Show(ct, "Upgrade", false); Show(ct, "MAX", false);
+                    var cover = P(ct, "BFCover"); var rarity = P(ct, "RarityIcon");
+                    RecoveredRarity.Apply(cells, cover != null ? cover.GetComponent<Image>() : null, rarity != null ? rarity.GetComponent<Image>() : null, role);
+                    var icon = P(ct, "BFIcon");
+                    if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && role.icon != null)
+                    {
+                        icon.gameObject.SetActive(true);
+                        var binding = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>();
+                        binding.useAuthoredBox = true; binding.fitBox = ((RectTransform)icon).sizeDelta;
+                        binding.Bind(covers, role.icon, raw, null, false, true);
+                    }
+                    var click = P(ct, "ClickButton");
+                    if (click != null) { var r = role.rid; RecoveredShopDialogs.Wire(click, () => { Debug.Log("[BBPC.Shop] JumpToBf click rid=" + r); close(); frontend.SkinsScreen?.JumpToRole(r); frontend.Navigation.Select(MainPage.Character); }); }
+                }
+                RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "Close"), close);
+                confirmDialog = null;
+                Debug.Log("[BBPC.Shop] JumpToBfDialog abierto: " + list.Count + " roles");
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.Shop] JumpToBfDialog: " + e.Message); }
         }
 
         // ---- BF store ----------------------------------------------------------------------------------------------

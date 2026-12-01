@@ -204,7 +204,6 @@ namespace BBPC.UnityRuntime
             foreach (var t in bar.GetComponentsInChildren<Text>(true)) t.text = cost.ToString();
             var track = bar.GetComponent<RecoveredBattlePassBuyBar>() ?? bar.gameObject.AddComponent<RecoveredBattlePassBuyBar>();
             track.Setup(content, viewport, unlockedRows, rows.Count > 0 ? ((RectTransform)rows[0].transform).sizeDelta.y : 459f, 0f); // filas del VS Pass sin TopPadding (celdas en -i*h)
-            Debug.Log("[BBPC.VsPass] buybar cost=" + cost + " unlockedRows=" + unlockedRows + " sib=" + bar.GetSiblingIndex() + "/" + bar.parent.childCount + " kids=" + bar.childCount + " pos=" + ((RectTransform)bar).anchoredPosition + " size=" + ((RectTransform)bar).rect.size);
             var buy = bar.GetComponentInChildren<Button>(true);
             if (buy != null) { buy.interactable = true; buy.transition = Selectable.Transition.None; buy.onClick.RemoveAllListeners(); buy.onClick.AddListener(OnBuy); }
         }
@@ -305,7 +304,7 @@ namespace BBPC.UnityRuntime
         private void Alert(string message, Action ok, bool cancel)
         {
             if (alert != null) Destroy(alert);
-            alert = RecoveredTipsDialog.Show(frontend, tree.Root.transform, message, ok, null, cancel);
+            alert = RecoveredTipsDialog.Show(frontend, frontend.transform, message, ok, null, cancel);
         }
 
         private void ClosePopup() { if (popup != null) { popup.SetActive(false); Destroy(popup); popup = null; } }

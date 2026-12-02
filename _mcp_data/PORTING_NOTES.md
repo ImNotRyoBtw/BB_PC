@@ -257,3 +257,14 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 ## 2026-12-02 Entry Effect (obrero)
 - `RecoveredEntryEffectDialog.cs` (nuevo): EntryEffectShopDialog (pack 82d7d286, ahora con escena EntryEffectDisplayCellRow regenerada con UiPackWorker). Lista [VIP, Quitar, Rango, goods de GET shop/goods/entryeffect], 2 slots, POST role/config mflag 64 solo al cerrar si cambio, compra (type 6 efids) solo con clic+Comprar. Botones: VS `EntryEffectButton` (RecoveredVsHome) y sala (RecoveredPrivateRoomUi). Rutas: ShopEntryEffect (lectura) y RoleConfig en IsAllowedWrite.
 - Falta: preview animado (RoleDecorContainer + bundle del efecto: se muestra la cover), SortButton/ExplainButton/AddButton/BuyVIP sin accion, InUse/texto de EquipButton inferidos, sin foto original para comparar. Driver: `eebtn`, `eeclick NAME [idx]`.
+
+## Batalla sala privada 1v1 (fase 1, 2-dic)
+- RecoveredRoomUdpProto.cs (protobuf manual, test offline byte-exacto: analysis/agent-reports/udp_proto_test, 6418/6460 paquetes del log reserializan igual; no cubre SyncEvent/events), RecoveredRoomUdp.cs (KEEP_ALIVE/NET_INFO/HIT_ACTIONS), RecoveredRoomBattle.cs (WS 1040/1150/1041/1042/1160/1130/1132/1131).
+- Ganchos: PrivateRoom (BattleButton host -> 1040, ReadyButton invitado -> 1036 status 2, despacho en OnWs), PlayRoom.InputObserved, Frontend.LoadingProgress y sin reporte HTTP si InBattle.
+- Falta/ no verificado: HUD de rival (solo log [BBPC.RoomUdp]), SyncEvent PK, RecentActionDelay, client_offset, battle_bfs/rank_info en 1130, pantalla VSMatchResult, volver a la sala tras la partida (el port sale de la sala).
+
+## Sala privada: Customize (2-dic, obrero)
+- RecoveredPrivateRoomDecor: WS 1102 al abrir EditRoomDialog (tras GET room/config) y 1103 al cerrar (OnlinePreparePresenter.OpenEditRoom/CloseEditRoom); clic en celda previsualiza el fondo (depth 3) como DepthDid->RoomDecorPresenter; Save no cierra el dialogo; celdas ahora interactuables (builder las deja interactable=false).
+- Fondos depth 3: bundles android_bg_room_* = prefab Decor (RectTransform+Image estatica, UnityPy); PNG+rects.json extraidos a StreamingAssets/Recovered606/RoomDecor (12 fondos). Falta: frente/efecto (depth 1/0, bundles con Animator), compra (DecorateInquiryDialog/PurchaseDecorsDialog), toast save_success, MoveButton.
+- RankMic_* (Resources/Recovered606/Sprites, ignorado por git) re-generados a 500x500 (m_Rect original; antes recortados a textureRect y se estiraban en RankImage 110x110).
+- NameBox: prefab = NameParent offset -30/-30 (15 px por lado) en todos los packs; sin cambio de rect en codigo (NameBoxComponent.RefreshBorder solo mueve friendOrEmojiRect). No se cambio nada.

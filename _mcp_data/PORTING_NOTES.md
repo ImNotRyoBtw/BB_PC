@@ -242,3 +242,8 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 
 ## Sala privada: YOU + emoji propio (2-dic, obrero)
 - RecoveredPrivateRoom.PlaceYou = RoleComponent.RefreshIsYou (0x26BFEF8): YouImage en (x del 1er rol, top del SpriteRenderer + 0.35 unid. mundo orig. * ortho/5). EmoticonComponent propio visible (RefreshMode isSelf), selector PopupWindow con emoticon/list, clic en celda = WS 3020 {emoticon,battle_id,play_mode:5,location:1}. Falta: recepcion de 3020 (burbuja ShowEmoticonComponent) y count==2 de RefreshIsYou.
+
+## 2-dic sala privada red (obrero room-net)
+- Causa del "room owner left": el WS /ws/room se cerraba a ~16,7 s (16766/16717/16786 ms) porque no tenia KeepAliveInterval. OnlineVSWebSocket.ctor (Ghidra OnlineVSWebSocket.c:70) toma KeepAliveIntervalMs de AppWebSocketConfig+0x14 = gaming_interval (home usa +0x10 general_interval). RecoveredRoomSocket lo aplica a ClientWebSocket.Options.KeepAliveInterval (2000 ms en esta cuenta). Con el cambio el WS aguanto 146 s hasta cerrar la prueba.
+- Tambien alineado con el original: 930 de sala responde server_id N+1 (antes fijo 1); 1140 se manda UNA vez (antes cada 2,5 s) con sync_time_success segun ecos 910; 5 PING UDP al udp_host:5566 al entrar (udp_info guardado en RecoveredRoomSocket.UdpInfoJson, aun sin uso: falta portar 1036); si el WS se cierra por el servidor la sala se abandona (WatchSocket); 1050/1060/1090/1107 refrescan jugadores.
+- Pendiente: home WS (RecoveredWebSocket) responde server_id = N en vez de N+1; ChoiceButton de ChooseSongsDialog no responde (clickbtn ChoiceButton=False), 1100 no se llega a enviar.

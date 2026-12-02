@@ -41,3 +41,5 @@ Pendiente:
 14. ORDEN acordado (1-dic): primero terminar Friends (lista, botones, rivales, search) + interpretador de skins + nombre + clan (texto aunque el boton no sirva) + namebox IDENTICO al original en todas partes. DESPUES: WS (emojis a amigos), private room (room create), WS persistente/keepalive, y probar invitar amigos (el usuario se invita a si mismo).
 
 15. Sala privada (f5a0c57): "Current Songs" muestra "Microfono de Bronce" (texto de rango en vez de canciones: BUG). Faltan roles/skins de jugadores en la sala (burbujas vacias), decor animado, Battle (UDP), custom room, cambiar cancion. Sin fotos de sala en uploads.
+
+16. Toast emoji recibido (62e0092): pendiente: fade de salida 0.3s INVENTADO por el obrero (verificar salida real en PrivateMessageManager), sticker animado android_sticker_* (port usa cover estatico), apilado de varios toasts como en la foto, cola, posicion final, botones responder/ignorar sin accion.

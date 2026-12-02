@@ -233,3 +233,9 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 - RecoveredPrivateRoom: roles por jugador (battle_bfs -> RoleQueue Single/Couple/Triple como VsHome, PrepareRole+bf_play), NameBox (RecoveredNameBox.Bind, clan fuera), StateText (Team Leader/Awaits/Ready), 1010/1140/1100 parseados con SongCatalog.Read<RecoveredRoomWsMsg>. "Current Songs" = rango (GetSongRankI18NText), correcto segun el usuario; boton Cambio = ChooseSongsDialog (pack lightdialog15 regenerado con raices ChooseSongsDialog+SongsLevelBar, iconos RankMic_* extraidos de resources.assets) -> WS 1100 {battle_id,rank,status:0}.
 - RecoveredWebSocket.SetLocation(app,game,token): 930 con AppLocation/GameLocation reales (pestanas -1/-3/-4, Freeplay 1/3 y 1/4 via RecoveredPlayRoom.TrackLocation, sala 5/1). Falta: Loading (1,2), VSBattle 4, sala 5/2-4 (UDP).
 - Falta: decor de la sala (bundle animado bg_room_* necesita conversor, zona MCP) y dialogo Customize (EditRoomDialog esta en lightdialog18, sin pack).
+
+## Sala privada (2-dic, obrero-sala2)
+- Rol invisible: los actores (SortingGroup 3..5 del typetree) quedaban bajo el Main Canvas puesto a orden 45; ahora escena=40, actores 40+orden, HUD=46 (original 0/3-5/99).
+- Battle: BattleStatePresenter.OnHostChange: Button.enabled = estado invitado==2, sprite anniukaishi/anniuhui (gris), WaitText GetWaitText, InviteButton solo sin invitado; StateText invitado negro salvo Ready verde (FightPlayerInfo.RefreshState); FriendButton oculto en uno mismo.
+- RankColor completo del desensamblado de libil2cpp (0x272EDA8); CD animator = anim.json del pack, solo en la fila elegida.
+- Decor: RecoveredPrivateRoomDecor.cs (pack be782b71 EditRoomDialog/RoomDecorCell, GET room/config, POST solo en Save). Falta: aplicar fondo animado bg_room_* (necesita conversor), compra, MoveButton. Location: Loading(1,2) en Retry de Freeplay.

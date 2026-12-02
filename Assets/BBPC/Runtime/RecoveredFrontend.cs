@@ -560,8 +560,10 @@ namespace BBPC.UnityRuntime
             string until=Account.Wealth.expiration>0?DateTimeOffset.FromUnixTimeMilliseconds(Account.Wealth.expiration).ToLocalTime().ToString("yyyy-MM-dd"):"sin vencimiento registrado";
             ShowUnavailable("VIP (servidor): "+Account.Wealth.vip+"; "+until);
         }
+        public float LoadingProgress { get; private set; }
         private void SetLoadingProgress(float progress)
         {
+            LoadingProgress=progress;
             var slider=Loading.Find("LoadingSlider").GetComponent<Slider>();slider.normalizedValue=progress;
             var label=Loading.Find("LoadingLabel").GetComponent<Text>();label.text=RecoveredLocalization.Text("loading","loading")+" "+Mathf.RoundToInt(progress*100)+"%";
         }
@@ -811,6 +813,7 @@ namespace BBPC.UnityRuntime
                 string directory=Path.Combine(Application.persistentDataPath,"LocalReports");Directory.CreateDirectory(directory);
                 File.WriteAllText(Path.Combine(directory,played.roundId+".json"),JsonUtility.ToJson(played,true));
             }
+            if(RecoveredPrivateRoom.Current!=null&&RecoveredPrivateRoom.Current.InBattle)return; // batalla de sala: el original no hace el reporte HTTP de partida libre, reporta por WS 1130 (RecoveredRoomBattle)
             if(PlayRoom.UsedBotplay||PlayRoom.IsLocalSandbox||PlayRoom.UsedLocalRevive||RecoveredStorage.Isolated) // el original reporta tras revivir (0x2D18520), pero alli el revive cuesta anuncio/VIP/usos gratis; UsedLocalRevive solo se activa en el revive gratis de validacion; VIP y usos gratis locales del original si reportan
             {Results.SetReportStatus(played,PlayRoom.UsedBotplay?"Botplay local: reporte servidor bloqueado":"Prueba offline: sin reporte ni cambio de saldo real");return;}
             TryReportOwnResult();

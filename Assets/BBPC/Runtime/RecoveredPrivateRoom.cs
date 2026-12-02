@@ -38,6 +38,9 @@ namespace BBPC.UnityRuntime
         [Serializable] private sealed class SocketInfo { public string ws_url = ""; public string udp_host = ""; public int udp_port = 0; }
 
         private RecoveredFrontend frontend; private RecoveredUiTree choose, join, scene, hud, confirm; private IDisposable wheel;
+        private RecoveredRoomBattle battle; public bool InBattle { get { return battle != null && battle.Active; } }
+        private void EnsureBattle() { if (battle != null || sock == null) return; battle = RecoveredRoomBattle.Create(frontend, sock, roomId, battleId); battle.Finished += () => { battle = null; if (inRoom) StartCoroutine(Leave(true)); }; } // tras la partida y volver al menu, el port sale de la sala (el original vuelve a la sala: no portado)
+        public void SetBattleVisible(bool v) { if (scene != null) scene.Root.SetActive(v); if (hud != null) hud.Root.SetActive(v); }
         private bool busy, inRoom, isHost; private string roomId = ""; private int battleId, roomRank; private RecoveredUiTree songs; private int picked; private RecoveredCoverCache covers; private RecoveredRoomSocket sock; private InputField codeField;
 
         public static RecoveredPrivateRoom Current { get; private set; }
@@ -146,7 +149,8 @@ namespace BBPC.UnityRuntime
             SetText(hud, "CodeText", roomId);
             Wire(hud, "ReturnButton", AskLeave);
             WireRoomButtons(); // Copy / Edit Team / Entry Effect (RecoveredPrivateRoomUi.cs)
-            Wire(hud, "BattleButton", () => Debug.Log("[BBPC.Room] Battle: empezar partida en sala (UDP) no portado todavia"));
+            Wire(hud, "BattleButton", () => { EnsureBattle(); if (battle != null) battle.HostStart(); }); // OnlinePrepareManager: 1040 RoomHostStart (RecoveredRoomBattle.cs)
+            Wire(hud, "ReadyButton", () => { if (sock != null) { Debug.Log("[BBPC.Room] OUT 1036 status 2 (Ready) udp_info=" + sock.UdpInfoJson); sock.Send(1036, "{\"battle_id\":" + battleId + ",\"status\":2" + (string.IsNullOrEmpty(sock.UdpInfoJson) ? "" : ",\"udp_info\":" + sock.UdpInfoJson) + "}"); } }); // invitado: LOG_NET_v2:603
             Wire(hud, "InviteButton", () => Debug.Log("[BBPC.Room] Invite: invitar amigos a la sala (WS 950) lo porta el obrero de amigos; sin accion"));
             Wire(hud, "CustomButton", OpenDecor);
             Wire(hud, "ChangeSongButton", OpenSongPicker); // SongSelectionPresenter.<Awake>b__5_0: Tracker host_click_change_songs + CreateChooseSongsDialog
@@ -407,6 +411,7 @@ namespace BBPC.UnityRuntime
             RecoveredRoomWsMsg w = null; try { w = SongCatalog.Read<RecoveredRoomWsMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.Room] WS ilegible: " + e.Message); }
             if (w == null) return;
             if (w.type == 3020 && inRoom && hud != null) { ShowRoomEmoji(w); } // IN 3020: burbuja ShowEmoticonComponent sobre quien lo envia (RoleQueue.ShowEmoji, needAutoHide=false->true en sala)
+            if (w.type == 1040 || w.type == 1042 || w.type == 1130 || w.type == 1131) { if (w.type == 1040) EnsureBattle(); if (battle != null) battle.OnWs(w.type, json); return; }
             if (w.type == 1070) { Debug.Log("[BBPC.Room] 1070 RoomDismiss"); StartCoroutine(Leave(false)); return; }
             var room = w.payload != null ? w.payload.room : null;
             if (room == null || !inRoom || hud == null) return;

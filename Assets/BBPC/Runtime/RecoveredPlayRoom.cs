@@ -32,6 +32,8 @@ namespace BBPC.UnityRuntime
         public Action ReturnToMenu,ResultsShown;
         // Offline deterministic replay only. Hardware input keeps the live audio clock.
         public Action<float> BeforeSessionUpdate;
+        // Observador de entrada (batalla de sala: la pulsacion cruda se manda al rival por UDP).
+        public Action<LaneContact,float> InputObserved;
         public Action<RecoveredPlayState> StateChanged;
         public RecoveredPlayState State {get;private set;}
         public RecoveredStageOverlays Overlays {get;private set;}
@@ -107,7 +109,7 @@ namespace BBPC.UnityRuntime
             LastInputKey=contact.Key;LastInputPhase=contact.Phase;
             if(State!=RecoveredPlayState.Playing||!Audio.Playing||Session==null)return;
             if(contact.Phase==LaneInputPhase.Began)Effects.Press(contact.Key);
-            Session.Input(contact,time);Roles.InputSampled(contact);
+            InputObserved?.Invoke(contact,time);Session.Input(contact,time);Roles.InputSampled(contact);
         }
         private static void Wire(RecoveredUiTree tree,string name,Action action){var b=tree.Find(name)?.GetComponent<Button>();if(b!=null){b.interactable=true;b.onClick.AddListener(()=>action());}}
         private static void Text(RecoveredUiTree tree,string name,string value){var text=tree.Find(name)?.GetComponent<Text>();if(text!=null)text.text=value;}

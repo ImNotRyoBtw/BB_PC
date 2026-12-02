@@ -228,3 +228,8 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 ## Sala privada VS (2-dic, obrero-sala-privada)
 - RecoveredPrivateRoom.cs (ChooseRoom/JoinRoom de lightdialog15 pack d1e55fba, pantalla OnlineVSPrepare = level12 pack 9a312c6f generado con tools\uipack\level_to_pack.py), RecoveredRoomSocket.cs (WS de sala: 910x5, 1140 cada 2.5 s, 930), POST room/create|join|quit (RecoveredServiceClient.PostRoomAction). Probado create+WS+quit real.
 - Invite (Friends) = room/create y luego 950 con token de sala; aceptar 951 = room/join (sin probar). Falta: roles/decor animado, emoji, Custom Room 1102/1103, cambiar cancion, empezar partida (UDP), guest en la sala.
+
+## Sala privada v2 (2-dic, obrero)
+- RecoveredPrivateRoom: roles por jugador (battle_bfs -> RoleQueue Single/Couple/Triple como VsHome, PrepareRole+bf_play), NameBox (RecoveredNameBox.Bind, clan fuera), StateText (Team Leader/Awaits/Ready), 1010/1140/1100 parseados con SongCatalog.Read<RecoveredRoomWsMsg>. "Current Songs" = rango (GetSongRankI18NText), correcto segun el usuario; boton Cambio = ChooseSongsDialog (pack lightdialog15 regenerado con raices ChooseSongsDialog+SongsLevelBar, iconos RankMic_* extraidos de resources.assets) -> WS 1100 {battle_id,rank,status:0}.
+- RecoveredWebSocket.SetLocation(app,game,token): 930 con AppLocation/GameLocation reales (pestanas -1/-3/-4, Freeplay 1/3 y 1/4 via RecoveredPlayRoom.TrackLocation, sala 5/1). Falta: Loading (1,2), VSBattle 4, sala 5/2-4 (UDP).
+- Falta: decor de la sala (bundle animado bg_room_* necesita conversor, zona MCP) y dialogo Customize (EditRoomDialog esta en lightdialog18, sin pack).

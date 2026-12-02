@@ -195,7 +195,7 @@ namespace BBPC.UnityRuntime
             // Boton Battle (foto original): gris + "Waiting another player" mientras no hay invitado listo; naranja con invitado Ready.
             bool ready = p2 != null && p2.status == 2;
             var bb = hud.Find("BattleButton");
-            if (bb != null && bb.TryGetComponent<Image>(out var bi)) bi.color = ready ? Color.white : new Color(.6f, .6f, .6f, 1f);
+            if (bb != null && bb.TryGetComponent<Image>(out var bi)) bi.color = Color.white; // sin tinte: el gris de la foto no esta confirmado en Ghidra
             Show(hud, "WaitText", isHost && !ready); SetText(hud, "WaitText", RecoveredLocalization.Text("vs_online_wating_another_player", "Waiting another player"));
         }
 

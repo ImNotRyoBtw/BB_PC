@@ -24,9 +24,11 @@ namespace BBPC.UnityRuntime
     // Packs: d1e55fba... = lightdialog15 (ChooseRoomDialog, JoinRoomDialog; UiPackWorker); 9a312c6f... = level12 "Main Canvas" + "UI Canvas".
     // No portado: roles 3D/animados en RoleDisplay (RoleComponent), decor animado del bundle (RoomDecorPresenter usa el BgImage authored), emoji, invitar, Custom Room (1102/1103),
     // Edit Team / Entry Effect, cambio de cancion, y empezar partida (UDP): el boton Battle solo registra.
-    public sealed class RecoveredPrivateRoom : MonoBehaviour
+    public sealed partial class RecoveredPrivateRoom : MonoBehaviour
     {
         public const string ChoosePack = "d1e55fbac22230707a71cb97c6f71451", RoomPack = "9a312c6fd41b529e6d40bc4cdb949bda", ErrorPack = RecoveredErrorDialog.PackMd5;
+        // Main Canvas original = sortingOrder 0, UI Canvas = 99 y los actores (SortingGroup 3..5) quedan entre ambos: se conserva la separacion (escena 40, actores 43..45, HUD 46).
+        private const int SceneOrder = 40, HudOrder = 46;
         private const int RoomIdLength = 6; // AppConfigManager.RoomIDLength (ids observados: 6 caracteres)
 
         [Serializable] private sealed class Envelope { public int status = 0, err_code = 0; public string message = ""; public RoomData data = null; }
@@ -136,21 +138,22 @@ namespace BBPC.UnityRuntime
         private void OpenRoom(bool host, SocketInfo si)
         {
             isHost = host; covers = frontend.GetComponent<RecoveredCoverCache>() ?? frontend.gameObject.AddComponent<RecoveredCoverCache>();
-            scene = BuildDialog(RoomPack, "Main Canvas", "Main Canvas", 45);
-            hud = BuildDialog(RoomPack, "UI Canvas", "UI Canvas", 46);
+            scene = BuildDialog(RoomPack, "Main Canvas", "Main Canvas", SceneOrder);
+            hud = BuildDialog(RoomPack, "UI Canvas", "UI Canvas", HudOrder);
             if (scene == null || hud == null) throw new InvalidOperationException("pack de sala ausente: " + RecoveredUiPacks.LastError);
+            foreach (var o in hud.Objects.Values) if (o != null && o.name == "FriendOrEmoji" && o.TryGetComponent<Canvas>(out var fc) && fc.overrideSorting) fc.sortingOrder = HudOrder + 2; // 101 original = UI Canvas 99 + 2
             SetText(hud, "CodeText", roomId);
             Wire(hud, "ReturnButton", AskLeave);
             Wire(hud, "CopyButton", () => { GUIUtility.systemCopyBuffer = roomId; Debug.Log("[BBPC.Room] copiado " + roomId + " (" + RecoveredLocalization.Text("vs_copied", "Copied") + ")"); });
             Wire(hud, "BattleButton", () => Debug.Log("[BBPC.Room] Battle: empezar partida en sala (UDP) no portado todavia"));
             Wire(hud, "InviteButton", () => Debug.Log("[BBPC.Room] Invite: invitar amigos a la sala (WS 950) lo porta el obrero de amigos; sin accion"));
-            Wire(hud, "CustomButton", () => Debug.Log("[BBPC.Room] Custom Room (1102/1103 decoracion) no portado"));
+            Wire(hud, "CustomButton", OpenDecor);
             Wire(hud, "ChangeSongButton", OpenSongPicker); // SongSelectionPresenter.<Awake>b__5_0: Tracker host_click_change_songs + CreateChooseSongsDialog
             Wire(hud, "TeamButton", () => Debug.Log("[BBPC.Room] Edit Team (sala) no portado"));
             Wire(hud, "EditEmojiButton", () => Debug.Log("[BBPC.Room] Edit emoji (sala) no portado"));
             Wire(hud, "EntryEffectButton", () => Debug.Log("[BBPC.Room] Entry effect (sala) no portado"));
             // El anfitrion ve BattleButton (Battle!); ReadyButton es del invitado. WaitText ("Wait for xxx") y los popups de emoji los activa el original por estado: sin evidencia, ocultos.
-            Show(hud, "ReadyButton", !host); Show(hud, "BattleButton", host); Show(hud, "InviteButton", host); Show(hud, "WaitText", false);
+            Show(hud, "ReadyButton", !host); Show(hud, "BattleButton", host); Show(hud, "WaitText", false);
             Show(hud, "ChangeSongButton", host); // SongSelectionPresenter.OnHostChange: changeSongButton activo solo para el anfitrion
             foreach (var n in new[] { "PopupWindow", "DialogImage" }) HideAll(hud, n);
             HideAll(scene, "ShowEmoticonComponent"); // burbuja de emoji (RoleQueue.ShowEmoji): solo aparece al recibir un emoji; hasta entonces oculta
@@ -192,11 +195,19 @@ namespace BBPC.UnityRuntime
             if (players != null) foreach (var p in players) { if (p == null || p.user == null || string.IsNullOrEmpty(p.user.auid)) continue; if (p.duty == 1 || (p1 == null && p.duty != 2)) p1 = p; else p2 = p; }
             FillSlot("HostComponent", p1, selfAuid); FillSlot("GuestComponent", p2, selfAuid);
             RefreshRoles(0, p1); RefreshRoles(1, p2);
-            // Boton Battle (foto original): gris + "Waiting another player" mientras no hay invitado listo; naranja con invitado Ready.
-            bool ready = p2 != null && p2.status == 2;
+            // BattleStatePresenter.OnHostChange (Ghidra 0x2A4C398): v = estado del invitado (0 sin invitado, 1 no listo, 2 listo, 3 editando).
+            // anfitrion: InviteButton activo si v==0; BattleButton.enabled = v==2 y sprite stateSprite[v!=2] (anniukaishi / anniuhui gris); WaitText activo si v!=2 con GetWaitText(v).
+            int v = p2 == null ? 0 : p2.status;
+            Show(hud, "InviteButton", isHost && v == 0);
             var bb = hud.Find("BattleButton");
-            if (bb != null && bb.TryGetComponent<Image>(out var bi)) bi.color = Color.white; // sin tinte: el gris de la foto no esta confirmado en Ghidra
-            Show(hud, "WaitText", isHost && !ready); SetText(hud, "WaitText", RecoveredLocalization.Text("vs_online_wating_another_player", "Waiting another player"));
+            if (bb != null)
+            {
+                if (bb.TryGetComponent<Button>(out var bbtn)) bbtn.enabled = v == 2;
+                if (bb.TryGetComponent<Image>(out var bi)) { var sp = RecoveredUiPacks.Find(RecoveredUiPacks.Load(new RemoteSongFile { md5 = RoomPack }), v == 2 ? "anniukaishi" : "anniuhui"); if (sp != null) bi.sprite = sp; }
+            }
+            Show(hud, "WaitText", isHost && v != 2);
+            string wait = v == 0 || p2 == null || p2.user == null ? RecoveredLocalization.Text("vs_online_wating_another_player", "Waiting another player") : RecoveredLocalization.Text("vs_online_waiting_ready", "Waiting for _$$_").Replace("_$$_", p2.user.screen_name ?? "");
+            SetText(hud, "WaitText", wait);
         }
 
         private void FillSlot(string slot, RecoveredRoomWsPlayer p, string selfAuid)
@@ -219,10 +230,14 @@ namespace BBPC.UnityRuntime
                 var st = go.transform.Find("StateText");
                 if (st != null && st.TryGetComponent<Text>(out var s))
                 {
-                    string t = p == null ? RecoveredLocalization.Text("vs_online_awaits", "Awaits") : hostSlot ? RecoveredLocalization.Text("bossfight_host", "Team Leader") : p.status == 2 ? RecoveredLocalization.Text("vs_online_ready", "Ready") : p.status == 3 ? RecoveredLocalization.Text("vs_player_editing", "Editing") : RecoveredLocalization.Text("vs_online_not_ready", "Not Ready");
-                    s.text = t; if (p != null && !hostSlot && p.status == 2) s.color = new Color(0.02f, 0.84f, 0.11f, 1f);
+                    // FightPlayerInfo.RefreshState (0x2C336F4): lider = bossfight_host (editing si 3), color intacto; invitado = GetStateText(estado) en verde (0.02,0.84,0.11) si Ready, si no negro.
+                    int stt = p == null ? 0 : p.status;
+                    if (hostSlot) s.text = stt == 3 ? RecoveredLocalization.Text("vs_player_editing", "Editing") : RecoveredLocalization.Text("bossfight_host", "Team Leader");
+                    else { s.text = stt == 0 ? RecoveredLocalization.Text("vs_online_awaits", "Awaits") : stt == 2 ? RecoveredLocalization.Text("vs_online_ready", "Ready") : stt == 3 ? RecoveredLocalization.Text("vs_player_editing", "Editing") : RecoveredLocalization.Text("vs_online_not_ready", "Not Ready"); s.color = stt == 2 ? new Color(0.02f, 0.84f, 0.11f, 1f) : new Color(0f, 0f, 0f, 1f); }
                 }
-                var fe = go.transform.Find("NameBoxComponent/FriendOrEmoji"); if (fe != null) fe.gameObject.SetActive(p != null);
+                // FriendOrEmojiComponent.RefreshMode (0x2D887F8): emoticono oculto; FriendButton solo si no es uno mismo (el propio no muestra "anadir amigo").
+                bool self = p != null && p.user != null && p.user.auid == selfAuid;
+                var fe = go.transform.Find("NameBoxComponent/FriendOrEmoji"); if (fe != null) { fe.gameObject.SetActive(p != null); var fb = fe.Find("FriendButton"); if (fb != null) fb.gameObject.SetActive(!self); var em = fe.Find("EmoticonComponent"); if (em != null) em.gameObject.SetActive(false); }
                 foreach (var o in scene.Objects.Values) if (o != null && o.name == "YouImage" && o.transform.parent != null && o.transform.parent.name == slot) o.SetActive(p != null && p.user.auid == selfAuid);
             }
         }
@@ -265,7 +280,7 @@ namespace BBPC.UnityRuntime
             {
                 var slot = group.Find(names[i]); if (slot == null) continue;
                 slot.localScale = Vector3.one * 145f; // escala del slot original (igual que VsHome)
-                var sg = slot.GetComponent<SortingGroup>() ?? slot.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = orders[i];
+                var sg = slot.GetComponent<SortingGroup>() ?? slot.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = SceneOrder + orders[i];
                 var role = roles[i]; GameObject actor = null;
                 if (role != null && role.animation != null && !string.IsNullOrEmpty(role.animation.md5) && role.rid != "__DEFAULT_BF__")
                 {
@@ -295,6 +310,7 @@ namespace BBPC.UnityRuntime
             if (w.type == 1070) { Debug.Log("[BBPC.Room] 1070 RoomDismiss"); StartCoroutine(Leave(false)); return; }
             var room = w.payload != null ? w.payload.room : null;
             if (room == null || !inRoom || hud == null) return;
+            if (room.decors != null) roomDecors = room.decors;
             if (w.type == 1010 || w.type == 1140 || w.type == 1100 || w.type == 1036)
             {
                 if (room.rank != 0 && room.rank != roomRank) { Debug.Log("[BBPC.Room] " + w.type + " rank " + roomRank + " -> " + room.rank); roomRank = room.rank; ApplySongRank(roomRank); }
@@ -305,10 +321,10 @@ namespace BBPC.UnityRuntime
         // ---- ChooseSongsDialog (boton Cambio, solo anfitrion): lista Bronze..Master (RankHelper), SongsLevelBar por fila; al cerrar, si cambio -> OnlinePrepareSendManager.ChangeRank = WS 1100 {battle_id, rank, status:0} (log real LOG_NET_v2:523/531) ----
         private static readonly int[] PickRanks = { 100, 200, 300, 400, 500, 550, 600 };
         private static readonly string[] PickNames = { "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Crown", "Master" };
-        // RankIconHelper.GetTextColorByRank: R del Ghidra (0.48/.58/.71/.78/.13/.90/1); G y B medidos de la foto original (Choose songs).
+        // RankIconHelper.GetTextColorByRank (0x272EDA8): RGB completos leidos del desensamblado (literales de libil2cpp), A=1.
         private static Color RankColor(int rank)
         {
-            switch (rank) { case 100: return new Color(.48f, .26f, .19f); case 200: return new Color(.58f, .60f, .64f); case 300: return new Color(.71f, .48f, .11f); case 400: return new Color(.78f, .73f, .80f); case 500: return new Color(.13f, .76f, .98f); case 550: return new Color(.90f, 0f, .70f); default: return rank >= 600 ? new Color(1f, .2f, .2f) : Color.white; }
+            switch (rank) { case 100: return new Color(.48f, .25f, .2f); case 200: return new Color(.58f, .62f, .65f); case 300: return new Color(.71f, .49f, .09f); case 400: return new Color(.78f, .73f, .82f); case 500: return new Color(.13f, .78f, 1f); case 550: return new Color(.9f, 0f, .7f); case 600: case 700: case 800: return new Color(1f, .18f, .2f); default: return Color.black; }
         }
 
         private void OpenSongPicker()
@@ -323,13 +339,14 @@ namespace BBPC.UnityRuntime
             var content = songs.Find("Content"); var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = ChoosePack });
             var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "SongsLevelBar") : null;
             if (content == null || sc == null) { Debug.LogWarning("[BBPC.Room] SongsLevelBar ausente"); return; }
-            var rows = new List<GameObject>();
+            var rows = new List<GameObject>(); var anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(ChoosePack)); // CDAnimation (anim.json del prefab)
             for (int i = 0; i < PickRanks.Length; i++)
             {
                 var rt = RecoveredUiBuilder.Build(pack, sc, content.transform, frontend.PortraitCamera); var row = rt.Find("SongsLevelBar");
                 row.transform.SetParent(content.transform, false); Destroy(rt.Root);
                 var le = row.AddComponent<LayoutElement>(); le.preferredHeight = 93f; le.preferredWidth = 556f;
                 int rank = PickRanks[i]; rows.Add(row);
+                if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject cd; if (rt.Objects.TryGetValue(a.owner, out cd) && cd != null) RecoveredUiClipPlayer.Attach(cd, anim, a, pack); }
                 var ch = row.transform.Find("ChoiceButton"); if (ch != null && ch.TryGetComponent<Button>(out var b)) { b.transition = Selectable.Transition.None; b.onClick.AddListener(() => { picked = rank; RefreshPicker(rows); }); }
             }
             var cr = (RectTransform)content.transform; cr.sizeDelta = new Vector2(cr.sizeDelta.x, 15f + PickRanks.Length * 93f + (PickRanks.Length - 1) * 26f);
@@ -346,6 +363,7 @@ namespace BBPC.UnityRuntime
                 var txt = row.transform.Find("RankNameText"); if (txt != null && txt.TryGetComponent<Text>(out var t)) { t.supportRichText = false; t.text = RankText(rank); t.color = RankColor(rank); }
                 var ic = row.transform.Find("RankImage"); if (ic != null && ic.TryGetComponent<Image>(out var im)) { var sp = Resources.Load<Sprite>("Recovered606/Sprites/RankMic_" + PickNames[i]); if (sp != null) im.sprite = sp; }
                 if (row.TryGetComponent<Image>(out var bg)) bg.sprite = sel ? onBg : offBg;
+                var cdp = row.transform.Find("CDImage"); if (cdp != null && cdp.TryGetComponent<RecoveredUiClipPlayer>(out var cp)) cp.enabled = sel; // SongsLevelBar.Refresh: cdAnimator.enabled = (thisRank == selectedRank)
                 var gi = row.transform.Find("GetImage"); if (gi != null) gi.gameObject.SetActive(sel);
                 var ch = row.transform.Find("ChoiceButton"); if (ch != null) ch.gameObject.SetActive(!sel);
             }
@@ -391,7 +409,7 @@ namespace BBPC.UnityRuntime
                 string resp = null; yield return frontend.Services.PostRoomAction(RecoveredReadContracts.RoomQuit, body, v => resp = v);
                 Spin(false);
             }
-            Kill(ref songs); for (int k = 0; k < 2; k++) { roleGen[k]++; roleSig[k] = null; foreach (var ac in actors[k]) if (ac != null) Destroy(ac); actors[k].Clear(); } Kill(ref scene); Kill(ref hud); roomId = ""; RecoveredWebSocket.SetLocation(RecoveredWebSocket.TabAppLocation, 1, ""); /* fuera de sala vuelve a la pestana (VS = -3) */
+            Kill(ref songs); Kill(ref decor); for (int k = 0; k < 2; k++) { roleGen[k]++; roleSig[k] = null; foreach (var ac in actors[k]) if (ac != null) Destroy(ac); actors[k].Clear(); } Kill(ref scene); Kill(ref hud); roomId = ""; RecoveredWebSocket.SetLocation(RecoveredWebSocket.TabAppLocation, 1, ""); /* fuera de sala vuelve a la pestana (VS = -3) */
         }
 
         private void OnDestroy() { if (Current == this) Current = null; if (wheel != null) wheel.Dispose(); if (sock != null) sock.Close(); }

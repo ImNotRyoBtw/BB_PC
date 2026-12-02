@@ -1,0 +1,12 @@
+{
+  "md5": "be782b7150c284e93c32be5de28229a0",
+  "scenes": [
+    "EditRoomDialog",
+    "DecorateInquiryDialog",
+    "PurchaseDecorsDialog",
+    "RoomDecorCell"
+  ],
+  "sprites": 41,
+  "animators": [],
+  "warnings": []
+}

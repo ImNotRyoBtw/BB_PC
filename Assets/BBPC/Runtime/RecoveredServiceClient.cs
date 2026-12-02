@@ -966,6 +966,15 @@ namespace BBPC.UnityRuntime
             yield return RefreshOwnRoles(value => { });
             receive(true);
         }
+        // DecorManager.GetRoomConfigAsync: GET /beatmusic/battle/room/config?room_id=<id> -> {"status":1,"data":{"decors":[{ptype,decor{did,type,locations,title,depth,icon,animation},original_price,owned}]}}; receive(body) o null.
+        public IEnumerator GetRoomConfig(string roomId, Action<string> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { receive(null); yield break; }
+            string body = null;
+            yield return Get(RecoveredReadContracts.RoomConfig, v => body = v, false, new Dictionary<string, string> { { "room_id", roomId } });
+            receive(body);
+        }
         // UserNameManager.GetBoxModelList: GET /beatmusic/user/box/list -> {"items":[BoxModel]}; receive(body) o null.
         public IEnumerator GetUserBoxes(Action<string> receive)
         {

@@ -176,14 +176,14 @@ namespace BBPC.UnityRuntime
         {
             Identity,Time,Catalog,Profile,Wealth,StageInfo,Config,DynamicConfig,Advertise,OwnRoles,InitConfig,
             FavoriteList,LeaderboardRegion,LeaderboardWorld,LeaderboardRules,LeaderboardChallenge,TaskPeriodList,TaskBattle,SignIn,
-            ShopGoods,StageFree,UserBoxList,RoleCollection,RoleConfig,EmoticonList,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks,FriendList,FriendSearch,FriendPending
+            ShopGoods,StageFree,UserBoxList,RoomConfig,RoleCollection,RoleConfig,EmoticonList,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks,FriendList,FriendSearch,FriendPending
         };
         public static bool IsAllowed(string route)=>route!=null&&ReadRoutes.Contains(route);
         // Player-initiated writes only. Every route here has a captured body; none is ever called
         // automatically and no reward/ownership is granted locally.
-        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile||route==StageUnlocking||route==LeaderboardPrize||route==FriendApply||route==FriendProcess||route==FriendRemove||route==RoomCreate||route==RoomJoin||route==RoomQuit; // Profile: POST (rename/nameframe) solo por clic del usuario
+        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile||route==StageUnlocking||route==LeaderboardPrize||route==FriendApply||route==FriendProcess||route==FriendRemove||route==RoomCreate||route==RoomJoin||route==RoomQuit||route==RoomConfig; // Profile: POST (rename/nameframe) solo por clic del usuario
         // RankPanel.IntroduceButtonOnClick passes the selected leaderboard ID to rules.
-        public static bool AllowsParameter(string route,string key)=>(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&key=="season_id")||(route==KeepsakeTasks&&key=="id")||(route==FriendList&&key=="vtag")||(route==FriendSearch&&key=="query");
+        public static bool AllowsParameter(string route,string key)=>(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&key=="season_id")||(route==KeepsakeTasks&&key=="id")||(route==FriendList&&key=="vtag")||(route==FriendSearch&&key=="query")||(route==RoomConfig&&key=="room_id");
 
         // OBSERVED (user LogReport.txt 2026-10-30, two captures): POST /beatmusic/result/report body.
         // Field order, names and the decors/extra_blood constants below are byte-for-byte the captured body.
@@ -335,7 +335,7 @@ public sealed class RecoveredDiscountResult { public RecoveredShopDiscount disco
         public const string LeaderboardPrize="/beatmusic/leaderboard/challenge/prize";
         // FriendManager (Ghidra): list/search/pending = SimpleGetRequestAsync (query vtag / query); apply/process/remove = SimplePostRequestAsync (solo por clic del usuario).
         // Sala privada (OnlineVSGameManager._TryPost{Create,Join,Exit}GameRoomRequest): create {client_id,season_id[,guild_id]}; join {client_id,season_id,room_id}; quit {client_id,room_id,is_invite}.
-        public const string RoomCreate="/beatmusic/battle/room/create",RoomJoin="/beatmusic/battle/room/join",RoomQuit="/beatmusic/battle/room/quit";
+        public const string RoomConfig="/beatmusic/battle/room/config",RoomCreate="/beatmusic/battle/room/create",RoomJoin="/beatmusic/battle/room/join",RoomQuit="/beatmusic/battle/room/quit";
         public const string FriendList="/beatmusic/friend/list",FriendSearch="/beatmusic/friend/search",FriendPending="/beatmusic/friend/pending",FriendApply="/beatmusic/friend/apply",FriendProcess="/beatmusic/friend/process",FriendRemove="/beatmusic/friend/remove";
         public static RecoveredFriendListData ReadFriendList(string body){var e=TryRead<RecoveredReadEnvelope<RecoveredFriendListData>>(body);if(e==null||e.data==null)throw new FormatException("friend/list sin data");return e.data;}
         public static RecoveredFriendRequest[] ReadFriendRequests(string body){var e=TryRead<RecoveredReadEnvelope<RecoveredFriendItems>>(body);if(e==null)throw new FormatException("friend sin data");return e.data!=null&&e.data.items!=null?e.data.items:new RecoveredFriendRequest[0];} // observado: data={items:[FriendRequestModel]}

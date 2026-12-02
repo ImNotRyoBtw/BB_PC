@@ -153,11 +153,12 @@ namespace BBPC.UnityRuntime
             if (fieldGo != null)
             {
                 var ph = fieldGo.transform.Find("Placeholder"); var tx = fieldGo.transform.Find("Text");
-                if (ph != null) ph.gameObject.SetActive(true); // Placeholder inactivo en el prefab: InputField solo gestiona enabled
+                // Placeholder GO inactivo en el prefab (typetree ChangeNameDialog): el original no lo muestra nunca, ni al borrar el nombre.
                 field = fieldGo.GetComponent<InputField>() ?? fieldGo.AddComponent<InputField>();
                 field.targetGraphic = fieldGo.GetComponent<Graphic>(); field.lineType = InputField.LineType.SingleLine;
                 if (tx != null) field.textComponent = tx.GetComponent<Text>();
                 if (ph != null) field.placeholder = ph.GetComponent<Graphic>();
+                if (fieldGo.GetComponent<NoSelectAllOnFocus>() == null) fieldGo.AddComponent<NoSelectAllOnFocus>().field = field;
                 field.text = current; // UserNameManager.userName.Subscribe -> nameField.text
             }
             var clean = tree.Find("ClearButton") ?? tree.Find("cleanButton");
@@ -202,5 +203,12 @@ namespace BBPC.UnityRuntime
             Info(f, RecoveredLocalization.Text("nickname_change", "Change"), ResultText(result), false);
             if (result == 0 || result == 3) { Close(tree); if (changed != null) changed(); }
         }
+    }
+
+    // InputField legacy hace SelectAll() al activarse (OnFocus) salvo en teclado tactil (Android: MoveTextEnd). El original (Android) no selecciona: caret al final.
+    public class NoSelectAllOnFocus : MonoBehaviour
+    {
+        public InputField field; bool was;
+        void LateUpdate() { if (field == null) return; bool f = field.isFocused; if (f && !was) { field.caretPosition = field.text.Length; field.selectionAnchorPosition = field.caretPosition; } was = f; }
     }
 }

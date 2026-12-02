@@ -239,3 +239,6 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 - Battle: BattleStatePresenter.OnHostChange: Button.enabled = estado invitado==2, sprite anniukaishi/anniuhui (gris), WaitText GetWaitText, InviteButton solo sin invitado; StateText invitado negro salvo Ready verde (FightPlayerInfo.RefreshState); FriendButton oculto en uno mismo.
 - RankColor completo del desensamblado de libil2cpp (0x272EDA8); CD animator = anim.json del pack, solo en la fila elegida.
 - Decor: RecoveredPrivateRoomDecor.cs (pack be782b71 EditRoomDialog/RoomDecorCell, GET room/config, POST solo en Save). Falta: aplicar fondo animado bg_room_* (necesita conversor), compra, MoveButton. Location: Loading(1,2) en Retry de Freeplay.
+
+## Sala privada: YOU + emoji propio (2-dic, obrero)
+- RecoveredPrivateRoom.PlaceYou = RoleComponent.RefreshIsYou (0x26BFEF8): YouImage en (x del 1er rol, top del SpriteRenderer + 0.35 unid. mundo orig. * ortho/5). EmoticonComponent propio visible (RefreshMode isSelf), selector PopupWindow con emoticon/list, clic en celda = WS 3020 {emoticon,battle_id,play_mode:5,location:1}. Falta: recepcion de 3020 (burbuja ShowEmoticonComponent) y count==2 de RefreshIsYou.

@@ -103,7 +103,7 @@ namespace BBPC.UnityRuntime
             var pt = FindDeep(cell.transform, "PriceText"); if (pt != null && pt.TryGetComponent<Text>(out var ptx)) ptx.text = g.original_price.ToString(System.Globalization.CultureInfo.InvariantCulture);
             SetActiveDeep(cell.transform, "BuyButton", !g.owned);
             var icon = FindDeep(cell.transform, "BFIcon"); string url = g.decor.icon != null && g.decor.icon.urls != null && g.decor.icon.urls.Length > 0 ? g.decor.icon.urls[0] : null;
-            if (icon != null && url != null && icon.TryGetComponent<RawImage>(out var ri)) StartCoroutine(LoadIcon(ri, url));
+            if (icon != null) { icon.gameObject.SetActive(true); if (icon.parent != null) icon.parent.gameObject.SetActive(true); } if (icon != null && url != null && icon.TryGetComponent<RawImage>(out var ri)) StartCoroutine(LoadIcon(ri, url));
         }
 
         private IEnumerator LoadIcon(RawImage target, string url)
@@ -114,7 +114,7 @@ namespace BBPC.UnityRuntime
                 {
                     rq.timeout = 30; yield return rq.SendWebRequest();
                     if (target == null) yield break;
-                    if (rq.result == UnityWebRequest.Result.Success) { var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false); if (tex.LoadImage(rq.downloadHandler.data)) { target.texture = tex; target.color = Color.white; target.enabled = true; yield break; } }
+                    if (rq.result == UnityWebRequest.Result.Success) { var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false); if (tex.LoadImage(rq.downloadHandler.data)) { target.texture = tex; target.color = Color.white; target.enabled = true; Debug.Log("[BBPC.Room] icono decor ok " + target.rectTransform.rect.size + " act=" + target.gameObject.activeInHierarchy); yield break; } }
                 }
             }
             Debug.LogWarning("[BBPC.Room] icono de decor no descargado: " + url);

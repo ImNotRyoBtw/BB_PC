@@ -48,3 +48,10 @@ El lock de archivo tenía carreras: dos obreros lo creaban a la vez y se pisaban
   - Antes de esperar, mira si el dueño sigue vivo: si no hay Unity.exe ni BB_PC.exe y el owner tiene más de 40 min (ls -la --time-style=+%H:%M), es un lock huérfano. Avisa al coordinador en vez de borrarlo tú.
 - Para liberarlo: `rm -rf "$TEMP/bbpc_build.lockdir"`, solo si el owner es tuyo.
 - No dejes shells esperando en background: al terminar tu encargo no debe quedar ningún proceso tuyo vivo.
+
+## Prohibido medir o adivinar lo que está en el original (2-dic)
+Colores, tamaños, tiempos, posiciones, textos, curvas o animaciones NUNCA se miden en una foto ni se adivinan. Siempre salen de alguna de estas fuentes:
+1. **Prefab o typetree:** UnityPy en `C:\Users\elpri\Downloads\BB_PC\analysis\typetree_api`, sobre los bundles de `analysis\aa_android` o la UI base `data.unity3d/sharedassets*`. Da los Color, RectTransform, Animator/clips y campos de MonoBehaviour.
+2. **Código:** Ghidra legible, más `dump.cs`, `script.json` y `stringliteral.json`.
+3. **Red:** logs reales (`LogReal606`, `HTTP_BB`, `uploads\logs_frida_v2\LOG_NET_v*.txt`) y el APK original.
+Las fotos solo sirven para COMPARAR el resultado. Si de verdad no está en ninguna fuente, dilo en el informe como "no encontrado" en vez de rellenarlo.

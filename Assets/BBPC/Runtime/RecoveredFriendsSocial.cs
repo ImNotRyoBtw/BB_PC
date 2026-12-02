@@ -18,7 +18,7 @@ namespace BBPC.UnityRuntime
         private const string ToastPackMd5 = "0a2378bc443c3786e119719266020a93"; // toastmessage: EmoticonUseCell
         [Serializable] private sealed class EmoCover { public string[] urls; public string uri; }
         [Serializable] private sealed class EmoRow { public string eid; public EmoCover cover; public int state; public long used_ts; }
-        private sealed class EmojiItem { public string eid; public int state; public long usedTs; public string raw; public SongImage cover; }
+        internal sealed class EmojiItem { public string eid; public int state; public long usedTs; public string raw; public SongImage cover; }
 
         private static List<EmojiItem> emojiItems; private bool emojiLoading;
         private RecoveredUiData toastPack; private RectTransform openPopup;
@@ -82,7 +82,7 @@ namespace BBPC.UnityRuntime
         }
 
         // emoticon/list: {"status":1,"data":{"items":[{eid,cover{urls,uri},asset,state,used_ts}...]}}. CurrentEmoticonListForUse: sin ocultos (state 2), fijados (1) primero, luego orden del servidor.
-        private static List<EmojiItem> ParseEmojis(string body)
+        internal static List<EmojiItem> ParseEmojis(string body)
         {
             var res = new List<EmojiItem>(); int i = body.IndexOf("\"items\"", StringComparison.Ordinal); if (i < 0) return res;
             i = body.IndexOf('[', i); if (i < 0) return res;

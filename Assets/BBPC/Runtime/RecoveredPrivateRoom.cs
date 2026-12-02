@@ -155,7 +155,7 @@ namespace BBPC.UnityRuntime
             // El anfitrion ve BattleButton (Battle!); ReadyButton es del invitado. WaitText ("Wait for xxx") y los popups de emoji los activa el original por estado: sin evidencia, ocultos.
             Show(hud, "ReadyButton", !host); Show(hud, "BattleButton", host); Show(hud, "WaitText", false);
             Show(hud, "ChangeSongButton", host); // SongSelectionPresenter.OnHostChange: changeSongButton activo solo para el anfitrion
-            foreach (var n in new[] { "PopupWindow", "DialogImage" }) HideAll(hud, n);
+            foreach (var n in new[] { "PopupWindow", "DialogImage" }) HideAll(hud, n); // se reactivan solo bajo el EmoticonComponent propio (BindSelfEmoji)
             HideAll(scene, "ShowEmoticonComponent"); // burbuja de emoji (RoleQueue.ShowEmoji): solo aparece al recibir un emoji; hasta entonces oculta
             foreach (var n in new[] { "LoadingIndicator", "SpriteLoadingIndicator" }) { HideAll(scene, n); HideAll(hud, n); } // spinner de rol: se oculta, los roles se cargan en RefreshRoles
             ApplySongRank(roomRank);
@@ -235,11 +235,103 @@ namespace BBPC.UnityRuntime
                     if (hostSlot) s.text = stt == 3 ? RecoveredLocalization.Text("vs_player_editing", "Editing") : RecoveredLocalization.Text("bossfight_host", "Team Leader");
                     else { s.text = stt == 0 ? RecoveredLocalization.Text("vs_online_awaits", "Awaits") : stt == 2 ? RecoveredLocalization.Text("vs_online_ready", "Ready") : stt == 3 ? RecoveredLocalization.Text("vs_player_editing", "Editing") : RecoveredLocalization.Text("vs_online_not_ready", "Not Ready"); s.color = stt == 2 ? new Color(0.02f, 0.84f, 0.11f, 1f) : new Color(0f, 0f, 0f, 1f); }
                 }
-                // FriendOrEmojiComponent.RefreshMode (0x2D887F8): emoticono oculto; FriendButton solo si no es uno mismo (el propio no muestra "anadir amigo").
+                // FriendOrEmojiComponent.RefreshMode (0x2D887F8): FriendButton solo si no es uno mismo; el propio muestra EmoticonComponent (RefreshData modo 1, selector PopupWindow, envio WS 3020).
                 bool self = p != null && p.user != null && p.user.auid == selfAuid;
-                var fe = go.transform.Find("NameBoxComponent/FriendOrEmoji"); if (fe != null) { fe.gameObject.SetActive(p != null); var fb = fe.Find("FriendButton"); if (fb != null) fb.gameObject.SetActive(!self); var em = fe.Find("EmoticonComponent"); if (em != null) em.gameObject.SetActive(false); }
+                var fe = go.transform.Find("NameBoxComponent/FriendOrEmoji"); if (fe != null) { fe.gameObject.SetActive(p != null); var fb = fe.Find("FriendButton"); if (fb != null) fb.gameObject.SetActive(!self); var em = fe.Find("EmoticonComponent"); if (em != null) { em.gameObject.SetActive(self); if (self) BindSelfEmoji(em); } }
                 foreach (var o in scene.Objects.Values) if (o != null && o.name == "YouImage" && o.transform.parent != null && o.transform.parent.name == slot) o.SetActive(p != null && p.user.auid == selfAuid);
             }
+        }
+
+        // RoleComponent.RefreshIsYou (Ghidra 0x26BFEF8): isYou en (x del 1er BoyAnimator, bounds.center.y + bounds.extents.y + 0.35, z) del primer SpriteRenderer activo del rol.
+        // 0.35 son unidades de mundo de la camara original (ortho 5, lienzo 1792); el port usa ortho PortraitCamera (1 unidad = 1 de lienzo) -> escala ortho/5.
+        private void PlaceYou(int idx)
+        {
+            if (actors[idx].Count == 0 || actors[idx][0] == null || scene == null) return;
+            string slot = idx == 0 ? "HostComponent" : "GuestComponent"; var tag = actors[idx][0];
+            var sr = tag.GetComponentInChildren<SpriteRenderer>(); if (sr == null) return;
+            foreach (var o in scene.Objects.Values)
+            {
+                if (o == null || o.name != "YouImage" || o.transform.parent == null || o.transform.parent.name != slot || !o.activeSelf) continue;
+                var b = sr.bounds; var tp = tag.transform.position; float k = frontend.PortraitCamera.orthographicSize / 5f;
+                o.transform.position = new Vector3(tp.x, b.center.y + b.extents.y + 0.35f * k, tp.z);
+                Debug.Log("[BBPC.Room] YouImage " + slot + " x=" + tp.x + " y=" + o.transform.position.y + " (top sprite=" + (b.center.y + b.extents.y) + ")");
+            }
+        }
+
+        // ---- selector de emojis del jugador propio (EmoticonComponent newType: PopupWindow + EmojiScrollView; EmojiScrollView.HandleEmojiCellClick modo 1 -> EmoticonManager.SendEmoticon = WS 3020) ----
+        private static List<RecoveredFriendsDialog.EmojiItem> emojiItems; private bool emojiLoading; private RectTransform emojiPopup; private readonly HashSet<int> emojiBound = new HashSet<int>(); private RecoveredUiData toastPack;
+        private void BindSelfEmoji(Transform ec)
+        {
+            if (!emojiBound.Add(ec.GetInstanceID())) return;
+            var old = ec.Find("DialogImage"); if (old != null) old.gameObject.SetActive(false); // emojiTransformOld: newType=true usa PopupWindow
+            var pw = ec.Find("PopupWindow") as RectTransform; if (pw != null) { pw.gameObject.SetActive(true); pw.localScale = Vector3.zero; } // RefreshDrawer(false)
+            var bt = ec.Find("EmojiButton");
+            if (bt != null && bt.TryGetComponent<Button>(out var b)) { b.interactable = true; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => ToggleEmoji(pw)); }
+        }
+        private void ToggleEmoji(RectTransform popup)
+        {
+            if (popup == null) return;
+            bool wasOpen = popup.localScale.x > 0.01f;
+            if (emojiPopup != null) emojiPopup.localScale = Vector3.zero;
+            emojiPopup = null;
+            if (!wasOpen) StartCoroutine(OpenEmoji(popup));
+        }
+        private IEnumerator OpenEmoji(RectTransform popup)
+        {
+            if (emojiItems == null)
+            {
+                if (emojiLoading) yield break;
+                emojiLoading = true; string body = null;
+                yield return frontend.Services.FetchObserved(RecoveredReadContracts.EmoticonList, v => body = v);
+                emojiLoading = false;
+                if (body == null) { Debug.LogWarning("[BBPC.Room] emoticon/list sin respuesta"); yield break; }
+                emojiItems = RecoveredFriendsDialog.ParseEmojis(body); Debug.Log("[BBPC.Room] emoticon/list items=" + emojiItems.Count);
+            }
+            if (popup == null) yield break;
+            Transform content = null; foreach (var t in popup.GetComponentsInChildren<Transform>(true)) if (t.name == "Content") { content = t; break; }
+            if (content == null) { Debug.LogWarning("[BBPC.Room] PopupWindow sin Content"); yield break; }
+            if (content.childCount == 0) yield return FillEmoji(popup, content);
+            if (popup == null) yield break;
+            popup.localScale = Vector3.one; emojiPopup = popup; // RefreshDrawer(true): DOScale(targetScaleNew)
+            Debug.Log("[BBPC.Room] selector de emojis abierto (celdas=" + content.childCount + ")");
+        }
+        private IEnumerator FillEmoji(RectTransform popup, Transform content)
+        {
+            if (toastPack == null) toastPack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = "0a2378bc443c3786e119719266020a93" }); // toastmessage: EmoticonUseCell
+            var sc = toastPack != null ? Array.Find(toastPack.scenes, x => x.name == "EmoticonUseCell") : null;
+            if (sc == null) { Debug.LogWarning("[BBPC.Room] EmoticonUseCell ausente: " + RecoveredUiPacks.LastError); yield break; }
+            if (content.TryGetComponent<HorizontalLayoutGroup>(out var hl)) { hl.childControlWidth = false; hl.childControlHeight = false; hl.childForceExpandWidth = false; }
+            if (content.GetComponent<ContentSizeFitter>() == null) { var f = content.gameObject.AddComponent<ContentSizeFitter>(); f.horizontalFit = ContentSizeFitter.FitMode.PreferredSize; }
+            var sr = popup.GetComponentInChildren<ScrollRect>(true);
+            if (sr != null) { sr.horizontal = true; sr.vertical = false; sr.movementType = ScrollRect.MovementType.Clamped; if (sr.content == null) sr.content = content as RectTransform; }
+            int n = 0;
+            foreach (var it in emojiItems)
+            {
+                if (content == null) yield break;
+                var ct = RecoveredUiBuilder.Build(toastPack, sc, content, frontend.PortraitCamera);
+                var cell = ct.Find("EmoticonUseCell"); if (cell == null) { Destroy(ct.Root); continue; }
+                cell.transform.SetParent(content, false); Destroy(ct.Root);
+                var le = cell.GetComponent<LayoutElement>() ?? cell.AddComponent<LayoutElement>(); le.preferredWidth = 132; le.preferredHeight = 132;
+                var bt = cell.transform.Find("Button");
+                if (bt != null)
+                {
+                    if (bt.TryGetComponent<RawImage>(out var raw) && it.cover != null) { var cb = bt.GetComponent<RecoveredCoverBinding>() ?? bt.gameObject.AddComponent<RecoveredCoverBinding>(); cb.Bind(covers, it.cover, raw, null, true, true); }
+                    var captured = it;
+                    if (bt.TryGetComponent<Button>(out var btn)) { btn.interactable = true; btn.onClick.RemoveAllListeners(); btn.onClick.AddListener(() => SendEmoji(captured)); }
+                }
+                var tag = cell.transform.Find("TagImage"); if (tag != null) tag.gameObject.SetActive(it.state == 1);
+                if (++n % 10 == 0) yield return null;
+            }
+            LayoutRebuilder.ForceRebuildLayoutImmediate(content as RectTransform);
+        }
+        // EmoticonManager.SendEmoticon (0x277127C): WSPayloadClientEmoticonEventModel {emoticon, battle_id, play_mode = AppLocation.VSPrivateRoom (5), location = GameLocation.Prepare (1)}, tipo 0xBCC = 3020 (log real LOG_NET_v2:515).
+        // SOLO por clic del usuario en una celda.
+        private void SendEmoji(RecoveredFriendsDialog.EmojiItem it)
+        {
+            if (emojiPopup != null) { emojiPopup.localScale = Vector3.zero; emojiPopup = null; }
+            if (sock == null || !inRoom) { Debug.LogWarning("[BBPC.Room] emoji: sin WS de sala"); return; }
+            Debug.Log("[BBPC.Room] WS 3020 SendEmoticon " + it.eid + " battle_id=" + battleId);
+            sock.Send(3020, "{\"emoticon\":" + it.raw + ",\"battle_id\":" + battleId + ",\"play_mode\":5,\"location\":1}");
         }
 
         // RoleQueue (igual que RecoveredVsHome.LoadRoles): battle_bfs no nulos (max 3) -> Single/Couple/Triple; sin lista, el BF equipado; slot 0 vacio = BF por defecto.
@@ -299,6 +391,7 @@ namespace BBPC.UnityRuntime
                 actors[idx].Add(actor);
                 yield return null;
             }
+            if (gen == roleGen[idx]) { yield return null; yield return null; PlaceYou(idx); }
             Debug.Log("[BBPC.Room] roles " + (idx == 0 ? "host" : "guest") + " " + gname + " ms=" + (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000 / System.Diagnostics.Stopwatch.Frequency);
         }
         private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }

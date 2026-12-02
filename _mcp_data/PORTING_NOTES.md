@@ -219,3 +219,8 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 
 ## WS persistente (1-dic, obrero)
 - Assets/BBPC/Runtime/RecoveredWebSocket.cs (+Attach en RecoveredFrontend): ClientWebSocket en hilo, 930 al abrir/responder, 99 cierra, reconexion; token="" (GetTokenFromAppLocation solo en salas). URL = websocket.general_ws_url o WEBSOCKET_HOST+"/ws/home". Con Psiphon: handshake OK, pero el servidor cierra (NormalClosure "close by server") tras nuestro 930 sin enviar nada. Falta: causa del cierre, 950/951/952, 3020, salas.
+
+## 2-dic amigos WS (obrero): emoji 954, invitacion 950/951/952
+- RecoveredWebSocket.cs: SendFriendGameInvite(950, need_ack), SendFriendInviteReply(952), SendPrivateEmoticon(954), eventos FriendInviteReceived (951) y PrivateMessageReceived (954/955; el servidor entrega 955), CommonAck por client_id. Punto de enganche de la sala: AppLocationValue/GameLocationValue/LocationToken (hoy 5/1/"").
+- RecoveredFriendsSocial.cs (partial de RecoveredFriendsDialog): globo verde = EmoticonComponent/PopupWindow de la celda con EmoticonUseCell (pack toastmessage 0a2378..., escenas anadidas), lista de GET emoticon/list; FriendGameInviteDialog (pack 6bc38bc5 + escena nueva) con 952 aceptar/rechazar.
+- Falta: toast del emoji recibido (PrivateMessageManager), entrar a la sala al aceptar, ShowGameInviteIfNeed (filtro de ubicacion), el Invite original abre CreateFriendGameRoomDialog (sala) y 950 va desde ahi, popup recortado por la mascara en la primera fila.

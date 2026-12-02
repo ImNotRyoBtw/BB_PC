@@ -1,0 +1,17 @@
+{
+  "md5": "4ea551499f7bf8931e7d97ce06dccc52",
+  "scenes": [
+    "PrivateMessageCell"
+  ],
+  "sprites": 20,
+  "animators": [
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    }
+  ],
+  "warnings": []
+}

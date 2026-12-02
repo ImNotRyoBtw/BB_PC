@@ -257,11 +257,68 @@ namespace BBPC.UnityRuntime
             OnFriendInvite("{\"player\":{\"user\":{\"player_id\":\"" + id + "\",\"screen_name\":\"" + (nm ?? "").Replace("\"", "") + "\"}},\"app_location\":5,\"game_location\":1,\"token\":\"TESTTOKEN\",\"refer_type\":1}");
         }
 
-        // ---- 954/955 entrantes: EmotionNotificationManager.ShowPrivateMessage -> PrivateMessageManager (toast con el emoji). Sin prefab confirmado: solo log. ----
+        // ---- 955 entrante: EmotionNotificationManager.ShowPrivateMessage -> PrivateMessageManager.ShowPrivateMessage -> PrivateMessageCell (bundle privatemessage, popupTime 5 s). ----
+        // El emoji original es un bundle animado (asset.android.url, ShowEmoticonComponent.LoadEmojiObj): aqui se muestra la imagen cover (RecoveredCoverCache); la animacion no esta portada.
+        private const string PmPackMd5 = "4ea551499f7bf8931e7d97ce06dccc52"; // privatemessage: PrivateMessageCell
+        private RecoveredUiData pmPack; private GameObject pmToast; private RectTransform pmCell;
         private void OnPrivateMessage(string type, string payload)
         {
             string rest; var src = ObjectOf(payload, "source", out rest);
-            Debug.Log("[BBPC.Friends] mensaje privado " + type + " de " + (src != null ? RecoveredWebSocket.StrField(src, "player_id") ?? "?" : "?") + " eid=" + (RecoveredWebSocket.StrField(rest, "eid") ?? "?") + " (toast no portado)");
+            if (src == null) { Debug.Log("[BBPC.Friends] mensaje privado " + type + " sin source"); return; }
+            Debug.Log("[BBPC.Friends] mensaje privado " + type + " de " + (RecoveredWebSocket.StrField(src, "player_id") ?? "?") + " eid=" + (RecoveredWebSocket.StrField(src, "eid") ?? "?"));
+            if (type == "955") StartCoroutine(ShowPrivateEmoji(src));
+        }
+
+        private IEnumerator ShowPrivateEmoji(string src)
+        {
+            string r1, r2; string user = ObjectOf(src, "user", out r1), emo = ObjectOf(r1, "emoticon", out r2);
+            if (user == null || emo == null) { Debug.LogWarning("[BBPC.Friends] 955 sin user/emoticon"); yield break; }
+            RecoveredFriendInfo who = null; EmoRow row = null;
+            try
+            {
+                var d = RecoveredReadContracts.ReadFriendList("{\"status\":1,\"data\":{\"friends\":[{\"user\":" + user + "}]}}"); if (d != null && d.friends != null && d.friends.Length > 0) who = d.friends[0];
+                row = JsonUtility.FromJson<EmoRow>(emo);
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.Friends] 955 ilegible: " + e.Message); yield break; }
+            if (who == null || row == null) yield break;
+            if (pmToast != null) Destroy(pmToast);
+            RecoveredUiTree tree;
+            try
+            {
+                if (pmPack == null) pmPack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = PmPackMd5 });
+                var scene = pmPack != null ? Array.Find(pmPack.scenes, s => s.name == "PrivateMessageCell") : null;
+                if (scene == null) { Debug.LogWarning("[BBPC.Friends] PrivateMessageCell ausente: " + RecoveredUiPacks.LastError); yield break; }
+                var holder = new GameObject("PrivateMessage", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup)); holder.transform.SetParent(frontend.transform, false);
+                var cv = holder.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceCamera; cv.worldCamera = frontend.PortraitCamera; cv.planeDistance = 100; cv.overrideSorting = true; cv.sortingOrder = 2100; pmToast = holder;
+                var sc = holder.AddComponent<RecoveredCanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(720, 1280); sc.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; sc.matchWidthOrHeight = 0f;
+                tree = RecoveredUiBuilder.Build(pmPack, scene, holder.transform, frontend.PortraitCamera);
+                pmCell = tree.Find("PrivateMessageCell") != null ? (RectTransform)tree.Find("PrivateMessageCell").transform : null;
+                if (pmCell != null) { pmCell.anchorMin = pmCell.anchorMax = new Vector2(.5f, 1f); pmCell.pivot = new Vector2(.5f, .5f); pmCell.localScale = Vector3.one; pmCell.anchoredPosition = new Vector2(0, -325); }
+                // reply (EmojiButton del EmoticonComponent) e IgnoreButton visibles como en el original (sin accion: no portadas); se ocultan solo los desplegables.
+                foreach (var go in tree.Objects.Values) if (go != null && (go.name == "Partical" || go.name == "FriendButton" || go.name == "SpriteLoadingIndicator" || go.name == "DialogImage" || go.name == "PopupWindow")) go.SetActive(false);
+                var nr = tree.Find("Name&Rank"); if (nr != null && nr.transform.parent != null) BindPlayer(nr.transform.parent, who);
+                var et = tree.Find("EmojiTransform");
+                if (et != null && row.cover != null)
+                {
+                    var rgo = new GameObject("Emoji", typeof(RectTransform), typeof(RawImage)); rgo.transform.SetParent(et.transform, false);
+                    var rr = (RectTransform)rgo.transform; rr.anchorMin = Vector2.zero; rr.anchorMax = Vector2.one; rr.offsetMin = rr.offsetMax = Vector2.zero;
+                    var raw = rgo.GetComponent<RawImage>(); var b = rgo.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, new SongImage { urls = row.cover.urls, uri = row.cover.uri }, raw, null, true, true);
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.Friends] PrivateMessageCell fallo: " + e); if (pmToast != null) Destroy(pmToast); yield break; }
+            Debug.Log("[BBPC.Friends] toast emoji " + row.eid + " de " + (who.user != null ? who.user.player_id : "?"));
+            var g = pmToast; var cg = g.GetComponent<CanvasGroup>(); var cell2 = pmCell;
+            float t = 0; // BaseToastMessage.ShowPrivateMessageWithTime: entra 112 px en .3 s
+            while (g != null && t < .3f) { t += Time.unscaledDeltaTime; cell2.anchoredPosition = new Vector2(0, -325 + 112f * (1f - t / .3f)); yield return null; }
+            t = 0; while (g != null && t < 5f) { t += Time.unscaledDeltaTime; yield return null; } // popupTime = 5
+            t = 0; while (g != null && t < .3f) { t += Time.unscaledDeltaTime; cg.alpha = 1f - t / .3f; yield return null; }
+            if (g != null) Destroy(g);
+        }
+
+        // Solo pruebas (driver, Development Build): simula un 955 con un payload real (anonimizado). No envia nada.
+        public void TestShowPrivateEmoji()
+        {
+            OnPrivateMessage("955", "{\"source\":{\"user\":{\"auid\":\"TEST0001\",\"screen_name\":\"Test Friend\",\"player_id\":\"TEST0001\",\"region\":\"pe\",\"rank_info\":{\"rank\":800,\"min_star\":25,\"star\":173,\"bonus_point\":63,\"rank_num\":178}},\"type\":1,\"emoticon\":{\"asset\":{},\"cover\":{\"uri\":\"mtools/beatmusic/image/sticker_amy_love.png\",\"urls\":[\"http://cdn.makeawesomeapps.com/mtools/beatmusic/image/sticker_amy_love.png\"]},\"eid\":\"sticker_amy_love\",\"state\":0,\"used_ts\":1796200142540}}}");
         }
     }
 }

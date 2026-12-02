@@ -110,6 +110,7 @@ namespace BBPC.UnityRuntime
                     for (int start = 0; start < vms.Count; start += 4)
                     {
                         var row = RecoveredUiBuilder.Build(pack, rowScene, content, f.PortraitCamera); row.Root.SetActive(true); rows.Add(row.Root);
+                        var rrt = (RectTransform)row.Root.transform; rrt.anchorMin = new Vector2(0f, 1f); rrt.anchorMax = new Vector2(1f, 1f); rrt.sizeDelta = new Vector2(0f, 212f); rrt.anchoredPosition = new Vector2(0f, -106f); // fila a todo el ancho del scroll (el prefab trae 1233 fijo)
                         var le = row.Root.GetComponent<LayoutElement>() ?? row.Root.AddComponent<LayoutElement>(); le.preferredHeight = 212f; le.minHeight = 212f; // rect authored del prefab de fila (alto 212)
                         for (int c = 0; c < 4; c++)
                         {
@@ -120,6 +121,7 @@ namespace BBPC.UnityRuntime
                         }
                     }
                     LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)content);
+                    f.StartCoroutine(FixLayout());
                 }
                 // Cabecera / botones
                 var dp = Deep(root, "DiamondsText"); diamondsText = dp != null ? dp.GetComponent<Text>() : null;
@@ -144,6 +146,14 @@ namespace BBPC.UnityRuntime
                 var rdc = Deep(root, "RoleDecorContainer"); if (rdc != null) rdc.gameObject.SetActive(false);
                 preview = Deep(root, "Preview");
                 RefreshAll();
+            }
+
+            // Tras el primer layout el "parent" de cada fila (HorizontalLayoutGroup de 4 celdas, ancla centro) queda 202.5 u a la derecha: el prefab de fila trae 1233 de ancho
+            // authored y el builder fija su posicion con ese ancho. Se recoloca al centro real de la fila (el original instancia la fila con el ancho del scroller).
+            private IEnumerator FixLayout()
+            {
+                yield return null; yield return null;
+                foreach (var rw in rows) if (rw != null) { var pr = Deep(rw.transform, "parent") as RectTransform; if (pr != null) pr.position = new Vector3(rw.transform.position.x, pr.position.y, pr.position.z); }
             }
 
             // VSRankModel.GetRank del season actual; sin rank_info el VS usa 100 (Bronze), igual que RecoveredVsHome.ApplyRank.
@@ -193,7 +203,6 @@ namespace BBPC.UnityRuntime
                 bool on = rarity != 0;
                 if (ri != null) ri.gameObject.SetActive(on);
                 if (on) RecoveredRarity.Apply(rarityData, cover != null ? cover.GetComponent<Image>() : null, ri != null ? ri.GetComponent<Image>() : null, new RecoveredServerRole { rarity_v2 = rarity });
-                if (cover != null && cover.TryGetComponent<Image>(out var ci)) ci.enabled = on;
             }
 
             // Init b__1 (fondo por tipo / seleccion), b__2 (Selected = elegido), b__3 (hint oculto si elegido), b__5 (precio vs hint).

@@ -410,7 +410,7 @@ namespace BBPC.UnityRuntime
             if (w.type == 1070) { Debug.Log("[BBPC.Room] 1070 RoomDismiss"); StartCoroutine(Leave(false)); return; }
             var room = w.payload != null ? w.payload.room : null;
             if (room == null || !inRoom || hud == null) return;
-            if (room.decors != null) roomDecors = room.decors;
+            if (room.decors != null) { roomDecors = room.decors; OnRoomDecors(); }
             if (w.type == 1010 || w.type == 1140 || w.type == 1100 || w.type == 1036 || w.type == 1050 || w.type == 1060 || w.type == 1090 || w.type == 1107) // 1050/1060 PlayerExit(_Timeout): payload.room trae los jugadores que quedan
             {
                 if (room.rank != 0 && room.rank != roomRank) { Debug.Log("[BBPC.Room] " + w.type + " rank " + roomRank + " -> " + room.rank); roomRank = room.rank; ApplySongRank(roomRank); }

@@ -19,12 +19,52 @@ namespace BBPC.UnityRuntime
         [Serializable] private sealed class DecorEnvelope { public int status = 0; public DecorData data = null; }
         [Serializable] private sealed class DecorData { public DecorGoods[] decors = null; public int result = 0; }
         [Serializable] private sealed class DecorGoods { public int ptype = 0, original_price = 0; public bool owned = false; public DecorInfo decor = null; }
-        [Serializable] private sealed class DecorInfo { public string did = "", title = ""; public int type = 0, depth = 0; public DecorIcon icon = null; }
+        [Serializable] private sealed class DecorInfo { public string did = "", title = ""; public int type = 0, depth = 0; public DecorIcon icon = null; public DecorAnim animation = null; }
+        [Serializable] private sealed class DecorAnim { public string url = "", md5 = ""; }
         [Serializable] private sealed class DecorIcon { public string[] urls = null; public string uri = ""; }
 
         private RecoveredUiTree decor; private DecorGoods[] decorAll; private int decorDepth = 3; private readonly Dictionary<int, string> decorChoice = new Dictionary<int, string>();
         private readonly List<GameObject> decorCells = new List<GameObject>(); private readonly List<DecorGoods> decorCellModels = new List<DecorGoods>();
         private RecoveredRoomWsDecor[] roomDecors;
+        private GameObject decorBgObj; private string decorBgShown, decorBgSaved; private bool decoratingSent; private readonly Dictionary<string, Sprite> decorBgSprites = new Dictionary<string, Sprite>();
+
+        // Fondo (depth 3) de RoomDecorPresenter.AddDecorObject: el prefab del bundle android_bg_room_* (Decor: RectTransform + Image estatica, verificado con UnityPy) se instancia como hijo de
+        // RoomDecorPresenter (detras de RoleDisplay) con su RectTransform authored. PNG + rects extraidos de los bundles originales a StreamingAssets/Recovered606/RoomDecor.
+        // Frente (depth 1) y efectos (depth 0) son bundles con Animator/AnimationClip: NO portados.
+        private static string BundleOf(string url) { if (string.IsNullOrEmpty(url)) return null; int i = url.LastIndexOf('/'); return i >= 0 ? url.Substring(i + 1) : url; }
+        private static string BgBundleOf(RecoveredRoomWsDecor[] ds) { if (ds != null) foreach (var d in ds) if (d != null && d.depth == 3 && d.animation != null) return BundleOf(d.animation.url); return null; }
+
+        private void ApplyDecorBg(string bundle)
+        {
+            if (scene == null || decorBgShown == bundle) return;
+            decorBgShown = bundle; if (decorBgObj != null) { Destroy(decorBgObj); decorBgObj = null; }
+            if (string.IsNullOrEmpty(bundle)) return;
+            var parent = scene.Find("RoomDecorPresenter"); if (parent == null) return;
+            var dir = System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606", "RoomDecor");
+            Sprite sp; if (!decorBgSprites.TryGetValue(bundle, out sp))
+            {
+                var f = System.IO.Path.Combine(dir, bundle + ".png");
+                if (!System.IO.File.Exists(f)) { Debug.LogWarning("[BBPC.Room] decor bg sin PNG extraido: " + bundle); return; }
+                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false); tex.LoadImage(System.IO.File.ReadAllBytes(f)); tex.wrapMode = TextureWrapMode.Clamp;
+                sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f); decorBgSprites[bundle] = sp;
+            }
+            float[] r = null; try { var js = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "rects.json")); var m = System.Text.RegularExpressions.Regex.Match(js, "\"" + bundle + "\"\\s*:\\s*\\[([^\\]]*)\\]"); if (m.Success) { var parts = m.Groups[1].Value.Split(','); r = new float[parts.Length]; for (int i = 0; i < parts.Length; i++) r[i] = float.Parse(parts[i].Trim(), System.Globalization.CultureInfo.InvariantCulture); } } catch (Exception) { }
+            if (r == null || r.Length < 10) { Debug.LogWarning("[BBPC.Room] decor bg sin rect: " + bundle); return; }
+            var go = new GameObject("Decor", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)); go.layer = parent.layer; go.transform.SetParent(parent.transform, false);
+            var rt = (RectTransform)go.transform; rt.anchorMin = new Vector2(r[0], r[1]); rt.anchorMax = new Vector2(r[2], r[3]); rt.pivot = new Vector2(r[8], r[9]); rt.anchoredPosition = new Vector2(r[4], r[5]); rt.sizeDelta = new Vector2(r[6], r[7]);
+            var im = go.GetComponent<Image>(); im.sprite = sp; im.raycastTarget = false; decorBgObj = go;
+            Debug.Log("[BBPC.Room] decor fondo aplicado " + bundle);
+        }
+
+        // RoomDecorPresenter.SetRoomDecor con el decor guardado en la sala (payload.room.decors).
+        private void OnRoomDecors() { decorBgSaved = BgBundleOf(roomDecors); if (decor == null) ApplyDecorBg(decorBgSaved); }
+
+        // OnlinePreparePresenter.CloseEditRoom (0x2A4E6B8): WS 1103 RoomDecorated, ResetChoiceModel + SetRoomDecor(decor guardado).
+        private void CloseDecor()
+        {
+            if (decoratingSent && sock != null) { sock.Send(1103, "{\"battle_id\":" + battleId + ",\"status\":0}"); Debug.Log("[BBPC.Room] 1103 RoomDecorated"); }
+            decoratingSent = false; Kill(ref decor); ApplyDecorBg(decorBgSaved);
+        }
 
         private void OpenDecor()
         {
@@ -32,7 +72,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Room] Customize private room: abre EditRoomDialog");
             decor = BuildDialog(DecorPack, "EditRoomDialog", "EditRoomDialog", 60);
             if (decor == null) return;
-            Wire(decor, "CloseButton", () => Kill(ref decor));
+            Wire(decor, "CloseButton", CloseDecor);
             Wire(decor, "SaveButton", () => StartCoroutine(SaveDecor()));
             Wire(decor, "AddButton", () => Debug.Log("[BBPC.Room] Decor: comprar diamantes (AddButton) no portado"));
             Wire(decor, "MoveButton", () => Debug.Log("[BBPC.Room] Decor: plegar panel (MoveButton) no portado"));
@@ -53,6 +93,8 @@ namespace BBPC.UnityRuntime
             DecorEnvelope e = null; if (resp != null) { try { e = JsonUtility.FromJson<DecorEnvelope>(resp); } catch (Exception ex) { Debug.LogWarning("[BBPC.Room] room/config ilegible: " + ex.Message); } }
             if (e == null || e.status != 1 || e.data == null || e.data.decors == null) { ShowError("vs_network_error", "Network error"); yield break; }
             decorAll = e.data.decors; Debug.Log("[BBPC.Room] room/config decors=" + decorAll.Length);
+            // OpenEditRoom (0x2A4EDA4): tras LoadRoomDecorFromServer, OnlineVSGameManager.SendRoomDecoratingStatusChanged(true) = WS 1102 {battle_id,status:0}
+            if (sock != null && !decoratingSent) { decoratingSent = true; sock.Send(1102, "{\"battle_id\":" + battleId + ",\"status\":0}"); Debug.Log("[BBPC.Room] 1102 RoomDecorating"); }
             // seleccion inicial = decor actual de la sala (payload.room.decors), si no "sin adorno"
             decorChoice[3] = null; decorChoice[1] = NoOrnaments; decorChoice[0] = NoOrnaments;
             if (roomDecors != null) foreach (var d in roomDecors) if (d != null && !string.IsNullOrEmpty(d.did)) decorChoice[d.depth] = d.did;
@@ -82,12 +124,15 @@ namespace BBPC.UnityRuntime
                 cell.transform.SetParent(content.transform, false); Destroy(rt.Root);
                 var r = (RectTransform)cell.transform; r.anchorMin = r.anchorMax = new Vector2(0, 1); r.pivot = new Vector2(0, 1); r.sizeDelta = new Vector2(220f, r.sizeDelta.y); r.anchoredPosition = new Vector2(10f + i * 230f, -15f);
                 var g = list[i]; decorCells.Add(cell); decorCellModels.Add(g); FillDecorCell(cell, g);
-                if (cell.TryGetComponent<Button>(out var cb)) { cb.transition = Selectable.Transition.None; cb.onClick.AddListener(() => { decorChoice[decorDepth] = g.decor.did; RefreshDecorCells(); }); }
+                if (cell.TryGetComponent<Button>(out var cb)) { cb.transition = Selectable.Transition.None; cb.onClick.AddListener(() => { decorChoice[decorDepth] = g.decor.did; RefreshDecorCells(); PreviewDecor(g); }); }
                 var buy = FindDeep(cell.transform, "BuyButton");
-                if (buy != null && buy.TryGetComponent<Button>(out var bb)) { bb.transition = Selectable.Transition.None; bb.onClick.AddListener(() => { decorChoice[decorDepth] = g.decor.did; RefreshDecorCells(); Debug.Log("[BBPC.Room] Decor: comprar " + g.decor.did + " (" + g.original_price + " diamantes): DecorateInquiryDialog/compra no portado"); }); }
+                if (buy != null && buy.TryGetComponent<Button>(out var bb)) { bb.transition = Selectable.Transition.None; bb.onClick.AddListener(() => { decorChoice[decorDepth] = g.decor.did; RefreshDecorCells(); PreviewDecor(g); Debug.Log("[BBPC.Room] Decor: comprar " + g.decor.did + " (" + g.original_price + " diamantes): DecorateInquiryDialog/compra no portado"); }); }
             }
             RefreshDecorCells();
         }
+
+        // EditRoomDialog.ChoiceDecor -> OnlinePrepareManager.SetChoiceDecorModel -> DepthDid -> RoomDecorPresenter: la sala previsualiza el decor elegido al instante (solo depth 3 portado).
+        private void PreviewDecor(DecorGoods g) { if (g.decor.depth == 3) ApplyDecorBg(g.decor.animation != null ? BundleOf(g.decor.animation.url) : null); else Debug.Log("[BBPC.Room] decor depth " + g.decor.depth + " (frente/efecto animado) no portado"); }
 
         private static Transform FindDeep(Transform t, string n) { foreach (Transform c in t) { if (c.name == n) return c; var r = FindDeep(c, n); if (r != null) return r; } return null; }
         private static void SetActiveDeep(Transform root, string n, bool on) { var t = FindDeep(root, n); if (t != null) t.gameObject.SetActive(on); }
@@ -145,8 +190,8 @@ namespace BBPC.UnityRuntime
             Spin(false); busy = false;
             DecorEnvelope e = null; if (resp != null) { try { e = JsonUtility.FromJson<DecorEnvelope>(resp); } catch (Exception) { } }
             if (e == null || e.status != 1) { ShowError("vs_network_error", "Network error"); yield break; }
-            Debug.Log("[BBPC.Room] room/config guardado result=" + (e.data != null ? e.data.result : -1));
-            Kill(ref decor);
+            Debug.Log("[BBPC.Room] room/config guardado result=" + (e.data != null ? e.data.result : -1) + " (original: FavoriteTipsDialog save_success, el dialogo sigue abierto; toast no portado)");
+            string cur3; decorChoice.TryGetValue(3, out cur3); if (!string.IsNullOrEmpty(cur3)) foreach (var g2 in decorAll ?? new DecorGoods[0]) if (g2 != null && g2.decor != null && g2.decor.did == cur3 && g2.decor.animation != null) decorBgSaved = BundleOf(g2.decor.animation.url);
         }
     }
 }

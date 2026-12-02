@@ -527,6 +527,17 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Friends] respuesta " + route + " = " + (body == null ? "null" : body.Length > 300 ? body.Substring(0, 300) : body));
             receive(body);
         }
+        // Sala privada: SOLO por clic del usuario. Log del body antes del POST; receive(null) si falla la red.
+        public IEnumerator PostRoomAction(string route, string payload, Action<string> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { Status = "Sala requiere identidad propia y hora verificadas"; receive(null); yield break; }
+            Debug.Log("[BBPC.Room] POST " + route + " body=" + payload);
+            string body = null;
+            yield return PostJson(route, payload, v => body = v);
+            Debug.Log("[BBPC.Room] respuesta " + route + " = " + (body == null ? "null" : body.Length > 400 ? body.Substring(0, 400) : body));
+            receive(body);
+        }
         public IEnumerator FetchLeaderboardRules(string id,Action<string> receive)
         {
             if(string.IsNullOrEmpty(id))yield break;

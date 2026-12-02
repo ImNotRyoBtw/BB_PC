@@ -1,0 +1,10 @@
+{
+  "md5": "d1e55fbac22230707a71cb97c6f71451",
+  "scenes": [
+    "ChooseRoomDialog",
+    "JoinRoomDialog"
+  ],
+  "sprites": 9,
+  "animators": [],
+  "warnings": []
+}

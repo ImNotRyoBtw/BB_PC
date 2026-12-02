@@ -19,7 +19,7 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend frontend; private RecoveredUiTree page;
         private Transform rankBar, roleQueue;
         private bool open; private float nextTick; private string rankSig, roleSig; private bool rolesLoading;
-        private RecoveredFriendsDialog friendsDialog; private RecoveredBattleTeamDialog teamDialog; private RecoveredRecordDialog recordDialog; private RecoveredSeasonDialog seasonDialog; private bool claiming; private int claimedSeason = -1; private IDisposable wheel; private readonly List<GameObject> actors = new List<GameObject>();
+        private RecoveredPrivateRoom privateRoom; private RecoveredFriendsDialog friendsDialog; private RecoveredBattleTeamDialog teamDialog; private RecoveredRecordDialog recordDialog; private RecoveredSeasonDialog seasonDialog; private bool claiming; private int claimedSeason = -1; private IDisposable wheel; private readonly List<GameObject> actors = new List<GameObject>();
 
         public void Initialize(RecoveredFrontend host)
         {
@@ -29,6 +29,7 @@ namespace BBPC.UnityRuntime
             teamDialog = gameObject.AddComponent<RecoveredBattleTeamDialog>(); teamDialog.Initialize(host);
             var tb = page.Find("TeamButton");
             if (tb != null && tb.TryGetComponent<Button>(out var teamButton)) { teamButton.interactable = true; teamButton.transition = Selectable.Transition.None; teamButton.onClick.RemoveAllListeners(); teamButton.onClick.AddListener(teamDialog.Open); }
+            privateRoom = gameObject.AddComponent<RecoveredPrivateRoom>(); privateRoom.Initialize(host);
             // VSNormalPanel FriendsButton (<Start>b__3): DialogTool.CreateFriendsDialog(0).ShowWithInviteData("tab_battle",0,"",0).
             friendsDialog = gameObject.AddComponent<RecoveredFriendsDialog>(); friendsDialog.Initialize(host);
             var fbn = page.Find("FriendsButton");
@@ -135,14 +136,14 @@ namespace BBPC.UnityRuntime
         }
 
         // VSNormalPanel.LoadData: privateRoomButton.SetActive(VSGameManager.CurrentSeasonModel.PrivateRoom (Nullable<bool> en 0x78/0x79)); guildButton.SetActive(GuildManager.<min season> <= CurrentSeasonID).
-        // La prefab trae PrivateRoomButton inactivo; el original lo activa con el flag private_room de la season. Sin POST: el clic solo registra.
+        // La prefab trae PrivateRoomButton inactivo; el original lo activa con el flag private_room de la season. El clic abre ChooseRoomDialog (RecoveredPrivateRoom).
         private void ApplyBottomButtons(RecoveredSeasonData se)
         {
             var pr = page.Find("PrivateRoomButton");
             if (pr != null)
             {
                 pr.SetActive(se.private_room);
-                if (pr.TryGetComponent<Button>(out var b)) { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => Debug.Log("[BBPC.VsHome] PrivateRoom pendiente (sin POST)")); }
+                if (pr.TryGetComponent<Button>(out var b)) { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(privateRoom.Open); }
             }
             // GuildButton.RedIconImage (RedDotComponent): sin notificaciones de clan el punto no se muestra (el original no lo pinta con valor 0).
             var dot = page.Find("RedIconImage"); if (dot != null) dot.SetActive(false);

@@ -32,6 +32,7 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend fe; private RecoveredRoomSocket sock; private string roomId; private int battleId;
         private RecoveredRoomUdp udp; private RecoveredBattleMsg start; private RecoveredBattlePlayer me;
         private int duty, totalMax = 1, ownScore, ownCombo; private float loadStarted; private bool sent1130, sent1132, gotOwn1130;
+        private RecoveredVsHud hud; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1;
         private RecoveredStageResult ended; private int lastProgressSent; private int timesSent1130; private double vsScore; private int comboTotal = 1, fullScore = 5000; private bool awaitingNext, got1131; private long sent1180Ts;
 
         public static RecoveredRoomBattle Create(RecoveredFrontend frontend, RecoveredRoomSocket socket, string room, int battle)
@@ -117,6 +118,59 @@ namespace BBPC.UnityRuntime
             var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); OnJudged(n, q); };
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             pr.InputObserved = OnInput; pr.StateChanged += OnPlayState;
+            RecoveredBattlePlayer rv = Rival(); string self = fe.Services.Identity.Auid;
+            pr.SetVsMode(true);
+            hud = RecoveredVsHud.Create(fe, pr, me.play_type, rv != null && rv.user != null ? rv.user.screen_name ?? "" : "", GuildOf(me), GuildOf(rv), me.stage_info.stage.CurrentDifficulty, s.FinishDuration);
+            if (udp != null) udp.RivalKey = hud.RivalKey;
+        }
+
+        private RecoveredBattlePlayer Rival() { string self = fe.Services.Identity.Auid; if (start != null && start.payload != null && start.payload.room != null && start.payload.room.players != null) foreach (var p in start.payload.room.players) if (p != null && p.user != null && p.user.auid != self) return p; return null; }
+        private static string GuildOf(RecoveredBattlePlayer p) { return p != null && p.user != null && p.user.guild != null ? p.user.guild.guild_name : null; }
+
+        private void Update()
+        {
+            if (hud == null || udp == null || fe.PlayRoom == null || fe.PlayRoom.Session == null || State != Stage.Playing) return;
+            hud.SetScores(Live5000(0), udp.RivalScore); hud.SetTime(fe.PlayRoom.Session.TimeMs); hud.SetNet(udp.SelfNetState, udp.RivalNetState);
+        }
+
+        private void Cleanup()
+        {
+            if (hud != null) { hud.Dispose(); hud = null; } if (vsResult != null) { vsResult.Dispose(); vsResult = null; }
+            if (fe != null && fe.PlayRoom != null) fe.PlayRoom.SetVsMode(false);
+        }
+
+        // ---- Solo Development Build (paso "vssim" del driver): simula 1040 (jugadores/stage), HitActions del rival, NET_INFO y 1131 sin red ni POST. Requiere una cancion ya en Playing. ----
+        public static RecoveredRoomBattle CreateSim(RecoveredFrontend frontend, int playType)
+        {
+            var b = frontend.gameObject.AddComponent<RecoveredRoomBattle>(); b.fe = frontend; b.sim = true; b.simPlayType = playType; return b;
+        }
+        public void StartSim()
+        {
+            var pr = fe.PlayRoom; var d = pr.Content.Definition; string self = fe.Services.Identity.Auid;
+            var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null;
+            var stage = new SongMetadata { sid = d.sid, aid = d.aid, title = d.title, artist = d.artist, difficulty = pr.StageDifficulty, difficulty_v2 = pr.StageDifficulty };
+            me = new RecoveredBattlePlayer { play_type = simPlayType, duty = 1, stage_info = new SongItem { stage = stage }, user = new RecoveredServerUser { auid = self, screen_name = su != null ? su.screen_name : "Yo", player_id = "sim-self" } };
+            var rv = new RecoveredBattlePlayer { play_type = simPlayType == 1 ? 2 : 1, user = new RecoveredServerUser { auid = "sim-rival", screen_name = "RivalSimulado", player_id = "sim-rival", guild = new RecoveredFriendGuild { guild_name = "Gremio Sim" } } };
+            start = new RecoveredBattleMsg { payload = new RecoveredBattlePayload { room = new RecoveredBattleRoom { id = "SIM", players = new[] { me, rv } } } };
+            roomId = "SIM"; State = Stage.Playing; udp = RecoveredRoomUdp.OpenSim("sim-self"); AttachSession(); StartCoroutine(SimRival());
+            Debug.Log("[BBPC.RoomBattle] vssim: partida simulada (sin red) playType=" + simPlayType);
+        }
+        private IEnumerator SimRival()
+        {
+            int score = 0, combo = 0, i = 0;
+            while (State == Stage.Playing && udp != null)
+            {
+                yield return new WaitForSecondsRealtime(0.6f); i++; int key = i % 4;
+                udp.InjectRival("sim-rival", new RoomUdpHitAction { Type = 0, Key = key, Score = score, Combo = combo });
+                if (i % 2 == 0) { score += 40; combo++; udp.InjectRival("sim-rival", new RoomUdpHitAction { Type = 1, Key = key, HitResult = 5, Score = score, Combo = combo }); }
+                if (i == 12) udp.InjectRivalNet("sim-rival", 1); if (i == 20) udp.InjectRivalNet("sim-rival", 0);
+            }
+        }
+        private string SimResultJson(RecoveredStageResult r)
+        {
+            int own = (int)Math.Round(vsScore); var inv = CultureInfo.InvariantCulture; int rs = udp != null ? udp.RivalScore : 0; string self = fe.Services.Identity.Auid;
+            return "{\"type\":1131,\"payload\":{\"room\":{\"players\":[{\"user\":{\"auid\":\"" + self + "\"},\"result\":{\"score\":" + own + ",\"perfect\":" + r.perfect + ",\"great\":" + r.great + ",\"good\":" + r.good + ",\"miss\":" + r.miss
+                + ",\"battle\":{\"result\":" + (own > rs ? 2 : own < rs ? 0 : 1) + ",\"rival_score\":" + rs + ",\"rival_perfect\":" + (udp != null ? udp.RivalPerfect : 0) + ",\"rival_great\":0,\"rival_good\":0,\"rival_miss\":" + (udp != null ? udp.RivalMiss : 0) + "}}}]}}}";
         }
 
         private IEnumerator RunMatch(long startTs)
@@ -153,6 +207,8 @@ namespace BBPC.UnityRuntime
         private void OnPlayState(RecoveredPlayState st)
         {
             if (st != RecoveredPlayState.Closed || !(State == Stage.Reporting || State == Stage.Playing || State == Stage.Done)) return;
+            Cleanup();
+            if (sim) { State = Stage.Done; if (udp != null) { udp.Close(); udp = null; } fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState; Destroy(this); return; }
             // El jugador deja los resultados: el original pide la siguiente batalla con OUT 1180 {battle_id,status:0} (GoToNextBattle, LOG_NET_v2:19257) y vuelve a la sala con el IN 1180 propio (battle_id+1).
             if (got1131 && sock != null && State != Stage.Done && !awaitingNext) { awaitingNext = true; if (udp != null) { udp.Close(); udp = null; } fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState; sock.Send(1180, "{\"battle_id\":" + battleId + ",\"status\":0}"); StartCoroutine(NextTimeout()); return; }
             EndBattle();
@@ -160,7 +216,7 @@ namespace BBPC.UnityRuntime
 
         private void OnEnded(RecoveredStageResult r)
         {
-            ended = r; State = Stage.Reporting; StartCoroutine(Report(r));
+            ended = r; State = Stage.Reporting; if (hud != null) { hud.Dispose(); hud = null; } StartCoroutine(Report(r));
         }
 
         private static string Q(string v) { return v == null ? "null" : "\"" + v.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""; }
@@ -181,6 +237,7 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator Report(RecoveredStageResult r)
         {
+            if (sim) { yield return new WaitForSecondsRealtime(1f); OnGameResult(SimResultJson(r)); yield break; }
             if (fe.PlayRoom.UsedBotplay) { Debug.Log("[BBPC.RoomBattle] botplay: no se envia 1130 (sin reporte real)"); yield break; }
             var inv = CultureInfo.InvariantCulture; var sb = new StringBuilder();
             // score/interrupt_score = suma float de VSScoreHelper (TryCachePlayResult 0x29E8834: score=RoundToInt(f), interrupt_score=f, full_score=dificultad*1000); combos = nodeCount (= total_combo_count)
@@ -239,11 +296,19 @@ namespace BBPC.UnityRuntime
                 string[] names = { "Derrota", "Empate", "Victoria" }; int r = mine.battle.result;
                 txt = "Batalla de sala: " + (r >= 0 && r <= 2 ? names[r] : "?") + "  " + mine.score + " vs " + mine.battle.rival_score;
             }
-            Debug.Log("[BBPC.RoomBattle] IN 1131 GameResult -> " + txt + " (resultado final del servidor; sin pantalla VSMatchResult en el port)");
+            Debug.Log("[BBPC.RoomBattle] IN 1131 GameResult -> " + txt + " (resultado final del servidor)");
             if (ended != null) fe.Results.SetReportStatus(ended, txt);
+            if (mine != null && mine.battle != null && me != null && me.stage_info != null && me.stage_info.stage != null)
+            {
+                RecoveredBattlePlayer rv = Rival(); var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null;
+                var own = new VsSideResult { name = su != null ? su.screen_name : "", guild = GuildOf(me), score = mine.score, perfect = mine.perfect, great = mine.great, good = mine.good, miss = mine.miss };
+                var riv = new VsSideResult { name = rv != null && rv.user != null ? rv.user.screen_name : "", guild = GuildOf(rv), score = mine.battle.rival_score, perfect = mine.battle.rival_perfect, great = mine.battle.rival_great, good = mine.battle.rival_good, miss = mine.battle.rival_miss };
+                if (vsResult != null) vsResult.Dispose();
+                vsResult = RecoveredVsResult.Show(fe, fe.PlayRoom, me.play_type, me.stage_info.stage.title, me.stage_info.stage.artist, me.stage_info.stage.CurrentDifficulty, own, riv, () => { if (fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); });
+            }
             if (!got1131) { got1131 = true; // OnlineVSPlayerResultManager.RequestNextBattleInfo (0x29E9958): OUT 930 game_location 4 (PlayRoomResult) y OUT 1170 {battle_id, extra{sync_time,sync_time_success:false}} (LOG_NET_v2:18450/18455)
-                RecoveredWebSocket.SetLocation(5, 4, roomId);
-                sock.Send(1170, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ServerNow() + ",\"sync_time_success\":false},\"status\":0}"); }
+                if (!sim) RecoveredWebSocket.SetLocation(5, 4, roomId);
+                if (!sim) sock.Send(1170, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ServerNow() + ",\"sync_time_success\":false},\"status\":0}"); }
         }
 
         private IEnumerator NextTimeout() { yield return new WaitForSecondsRealtime(10f); if (awaitingNext && State != Stage.Done) { Debug.LogWarning("[BBPC.RoomBattle] IN 1180 no llego en 10 s: salgo de la sala"); awaitingNext = false; EndBattle(); } }
@@ -258,7 +323,7 @@ namespace BBPC.UnityRuntime
         private void EndBattle()
         {
             if (State == Stage.Done || State == Stage.Idle) return;
-            State = Stage.Done;
+            State = Stage.Done; Cleanup();
             if (udp != null) { udp.Close(); udp = null; }
             if (fe.PlayRoom != null) { fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState; }
             var f = Finished; Finished = null; if (f != null) f();

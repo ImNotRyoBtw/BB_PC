@@ -103,6 +103,9 @@ namespace BBPC.UnityRuntime
             foreach(var pair in View.Objects)if(pair.Value.TryGetComponent<Button>(out var button))button.interactable=false;
             View.Root.SetActive(false);ResultView.Root.SetActive(false);
         }
+        // Partida VS de sala: el HUD de freeplay (Health/Score/Time) se sustituye por el de OnlineVSPlayRoom (RecoveredVsHud) y no se muestra la pantalla de resultados de freeplay.
+        public bool VsMode {get;private set;}
+        public void SetVsMode(bool on){VsMode=on;foreach(var n in new[]{"Health","Score","Time"}){var g=View.Find(n);if(g!=null)g.SetActive(!on);}}
         private static void Hide(RecoveredUiTree tree,string name){var go=tree.Find(name);if(go!=null)go.SetActive(false);}
         public void SampleInput(LaneContact contact,float time)
         {
@@ -239,7 +242,7 @@ namespace BBPC.UnityRuntime
             BindResultProgressIndicators(result);
             Text(resultHeader,"ComboText",result.maxCombo.ToString());
             localSummary.text="LOCAL  •  MISS "+result.miss+"  •  HP "+result.blood;
-            ResultView.Root.SetActive(true);ResultsShown?.Invoke();
+            if(!VsMode)ResultView.Root.SetActive(true);ResultsShown?.Invoke();
         }
         private void BindResultProgressIndicators(RecoveredStageResult result)
         {

@@ -18,7 +18,14 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredWebSocket : MonoBehaviour
     {
         public const int CloseAppWithAlert = 99, GetClientStatus = 930, AppHint = 941,
-            FriendReceiveGameInvite = 951, SendEmoticon = 3020;
+            FriendSendGameInvite = 950, FriendReceiveGameInvite = 951, FriendSendGameInviteReply = 952, PrivateMessage = 954, PrivateMessageResponse = 955, CommonAck = 1, SendEmoticon = 3020;
+        // AppManager.CurrentAppLocation/CurrentGameLocation/GetTokenFromAppLocation: en el log real (invitacion desde la sala) 5/1/token de sala; sin sala el token es vacio.
+        public static int AppLocationValue = 5, GameLocationValue = 1; public static string LocationToken = "";
+        // 951 recibida (ya en hilo principal): payload = AppFriendGameInviteModel {player, app_location, game_location, token, guild, refer_type...}.
+        public static event Action<string> FriendInviteReceived;
+        // 954/955 recibidas (hilo principal): payload JSON de PrivateMessageModel {source, type, reply_client_id, emoticon, token}.
+        public static event Action<string, string> PrivateMessageReceived;
+        private readonly ConcurrentDictionary<string, string> pendingAcks = new ConcurrentDictionary<string, string>();
         public static RecoveredWebSocket Instance { get; private set; }
         // 941 AppHint: pending_friend_ts (la vista de Friends puede suscribirse; el port no tiene punto rojo persistente).
         public static event Action<long> PendingFriendTs;
@@ -148,18 +155,21 @@ namespace BBPC.UnityRuntime
         {
             return "{\"background\":false,\"server_id\":" + Interlocked.Read(ref serverId).ToString(CultureInfo.InvariantCulture) + ",\"app_location\":-1,\"game_location\":0,\"is_ad_showing\":false,\"token\":\"\"}";
         }
-        private void Send(int type, string payloadJson)
+        private string Send(int type, string payloadJson, bool needAck = false)
         {
             long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset);
+            string cid = Guid.NewGuid().ToString("N");
             string msg = "{\"token\":\"\",\"type\":" + type + ",\"auid\":\"" + Esc(auid) + "\",\"ts\":" + ts.ToString(CultureInfo.InvariantCulture) +
-                ",\"client_id\":\"" + Guid.NewGuid().ToString("N") + "\",\"payload\":" + (string.IsNullOrEmpty(payloadJson) ? "{}" : payloadJson) + "}";
+                ",\"client_id\":\"" + cid + "\",\"payload\":" + (string.IsNullOrEmpty(payloadJson) ? "{}" : payloadJson) + (needAck ? ",\"need_ack\":true" : "") + "}";
             try
             {
                 var bytes = Encoding.UTF8.GetBytes(msg);
-                lock (sendLock) { if (socket == null || socket.State != WebSocketState.Open) return; socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None).Wait(5000); }
-                Debug.Log("[BBPC.WS] OUT type=" + type + " len=" + bytes.Length);
+                lock (sendLock) { if (socket == null || socket.State != WebSocketState.Open) { Debug.Log("[BBPC.WS] OUT descartado type=" + type + ": socket no abierto"); return null; } socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None).Wait(5000); }
+                if (needAck) pendingAcks[cid] = "type " + type;
+                Debug.Log("[BBPC.WS] OUT type=" + type + " len=" + bytes.Length + " client_id=" + cid + (needAck ? " need_ack" : ""));
+                return cid;
             }
-            catch (Exception e) { Debug.Log("[BBPC.WS] OUT fallo type=" + type + ": " + e.Message); }
+            catch (Exception e) { Debug.Log("[BBPC.WS] OUT fallo type=" + type + ": " + e.Message); return null; }
         }
         private static string Esc(string s) { return (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\""); }
         private void HandleIn(string json)
@@ -178,14 +188,56 @@ namespace BBPC.UnityRuntime
                 case AppHint:
                     long ts = LongField(json, "pending_friend_ts");
                     main.Enqueue(() => { LastPendingFriendTs = ts; Debug.Log("[BBPC.WS] AppHint pending_friend_ts=" + ts); if (PendingFriendTs != null) PendingFriendTs(ts); }); break;
-                case FriendReceiveGameInvite: Debug.Log("[BBPC.WS] stub 951 invitacion recibida (no portado)"); break;
+                case CommonAck:
+                    { // WSSendMessageWithWaitResp espera la respuesta con el mismo client_id (log real: ninguna tras 950/954).
+                        string rid = StrField(json, "client_id"), what; pendingAcks.TryRemove(rid ?? "", out what);
+                        Debug.Log("[BBPC.WS] CommonAck client_id=" + rid + (what != null ? " de " + what : " (sin envio pendiente)")); break;
+                    }
+                case FriendReceiveGameInvite:
+                    { string pl = PayloadObject(json); Debug.Log("[BBPC.WS] 951 invitacion recibida app_location=" + LongField(pl, "app_location") + " game_location=" + LongField(pl, "game_location")); main.Enqueue(() => { if (FriendInviteReceived != null) FriendInviteReceived(pl); }); break; }
+                case PrivateMessage: case PrivateMessageResponse:
+                    { string pl = PayloadObject(json), t = type.ToString(); Debug.Log("[BBPC.WS] " + type + " mensaje privado recibido eid=" + (StrField(pl, "eid") ?? "?") + " type=" + LongField(pl, "type")); main.Enqueue(() => { if (PrivateMessageReceived != null) PrivateMessageReceived(t, pl); }); break; }
                 case SendEmoticon: Debug.Log("[BBPC.WS] stub 3020 emoticon recibido (no portado)"); break;
             }
         }
-        // Stubs (no portado todavia): invitaciones 950/952 y emoticon 3020. Solo log, no envian.
-        public void SendFriendGameInvite(string playerId) { Debug.Log("[BBPC.WS] stub 950 invitar a " + playerId + " (no portado)"); }
-        public void SendFriendInviteReply(string inviteId, int reply) { Debug.Log("[BBPC.WS] stub 952 respuesta " + reply + " (no portado)"); }
-        public void SendEmoticonMessage(string emoticonId) { Debug.Log("[BBPC.WS] stub 3020 emoticon " + emoticonId + " (no portado)"); }
+        // 950 (FriendManager.WSSendFriendGameInvite, log real LOG_NET:1152): payload {player_id,app_location,game_location,token,refer_type}, need_ack true.
+        public string SendFriendGameInvite(string playerId, int referType = 1)
+        {
+            string pl = "{\"player_id\":\"" + Esc(playerId) + "\",\"app_location\":" + AppLocationValue + ",\"game_location\":" + GameLocationValue + ",\"token\":\"" + Esc(LocationToken) + "\",\"refer_type\":" + referType + "}";
+            Debug.Log("[BBPC.WS] 950 -> " + playerId + " app_location=" + AppLocationValue + " game_location=" + GameLocationValue + " token=<" + (LocationToken ?? "").Length + " chars> refer_type=" + referType);
+            return Send(FriendSendGameInvite, pl, true);
+        }
+        // 952 (WSSendFriendInviteReply): player_id del invitador, guild_id si es de clan, app/game_location propios, refer_type de la invitacion (1 por defecto), reply (1 aceptar, 2 rechazar, 3 ignorar), token de la invitacion.
+        public string SendFriendInviteReply(string playerId, string guildId, string token, int referType, int reply)
+        {
+            string pl = "{\"player_id\":\"" + Esc(playerId) + "\",\"app_location\":" + AppLocationValue + ",\"game_location\":" + GameLocationValue + ",\"token\":\"" + Esc(token) + "\",\"refer_type\":" + (referType <= 0 ? 1 : referType) + ",\"reply\":" + reply + (string.IsNullOrEmpty(guildId) ? "" : ",\"guild_id\":\"" + Esc(guildId) + "\"") + "}";
+            Debug.Log("[BBPC.WS] 952 reply=" + reply + " a " + playerId); return Send(FriendSendGameInviteReply, pl, true);
+        }
+        // 954 (EmotionNotificationManager.SendPrivateMessage, log real LOG_NET:1003): payload {target_id,type:1,emoticon:{...},__season_id__:0}, sin need_ack.
+        public string SendPrivateEmoticon(string targetId, string emoticonJson, int seasonId = 0)
+        {
+            string pl = "{\"target_id\":\"" + Esc(targetId) + "\",\"type\":1,\"emoticon\":" + emoticonJson + ",\"__season_id__\":" + seasonId + "}";
+            Debug.Log("[BBPC.WS] 954 payload=" + pl); return Send(PrivateMessage, pl, false);
+        }
+        public long ServerNowMs() { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset); }
+        // Objeto "payload" de un mensaje entrante (conteo de llaves respetando cadenas).
+        public static string PayloadObject(string json)
+        {
+            int i = json.IndexOf("\"payload\"", StringComparison.Ordinal); if (i < 0) return "{}";
+            i = json.IndexOf('{', i); if (i < 0) return "{}";
+            int depth = 0; bool str = false;
+            for (int k = i; k < json.Length; k++)
+            {
+                char c = json[k];
+                if (str) { if (c == '\\') k++; else if (c == '"') str = false; continue; }
+                if (c == '"') str = true; else if (c == '{') depth++; else if (c == '}' && --depth == 0) return json.Substring(i, k - i + 1);
+            }
+            return "{}";
+        }
+        public static string StrField(string json, string key)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(json, "\"" + key + "\"\\s*:\\s*\"([^\"]*)\""); return m.Success ? m.Groups[1].Value : null;
+        }
 
         private static long LongField(string json, string key)
         {

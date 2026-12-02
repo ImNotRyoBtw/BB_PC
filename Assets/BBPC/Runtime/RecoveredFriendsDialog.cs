@@ -12,9 +12,9 @@ namespace BBPC.UnityRuntime
     // convertidos con UiPackWorker a UiPacks/6bc38bc5... (BBPC_UI_DEPS=toastmessage para los sprites del CAB comun).
     // Red (FriendManager, Ghidra): GET friend/list?vtag, GET friend/pending, GET friend/search?query (lecturas); POST friend/apply {client_id,player_id,refer,extra,immediate},
     // POST friend/process {client_id,player_ids,reply 1/2}, POST friend/remove {client_id,player_id}: SOLO por clic del usuario, con log del body antes.
-    // No portado: seccion de jugadores recientes (FriendsTitleCell/ExpandCell), estado de juego/invitar a batalla por WS (el boton Invite solo hace log), emojis/FriendOrEmoji del NameBox,
+    // No portado: seccion de jugadores recientes (FriendsTitleCell/ExpandCell), emojis/FriendOrEmoji del NameBox,
     // efectos de particulas del rango, orden FriendGameStateComparer, recorte de celdas (EnhancedScroller): se crean por tandas al desplazar.
-    public sealed class RecoveredFriendsDialog : MonoBehaviour
+    public sealed partial class RecoveredFriendsDialog : MonoBehaviour
     {
         public const string PackMd5 = "6bc38bc58cc27be19610632cdf0b7ce5";
         private const int Batch = 20;
@@ -23,7 +23,7 @@ namespace BBPC.UnityRuntime
         private RecoveredFriendListData list; private List<RecoveredFriendInfo> friends = new List<RecoveredFriendInfo>(); private int shown;
         public bool IsOpen => tree != null || opening;
 
-        public void Initialize(RecoveredFrontend host) { frontend = host; covers = host.GetComponent<RecoveredCoverCache>() ?? host.gameObject.AddComponent<RecoveredCoverCache>(); }
+        public void Initialize(RecoveredFrontend host) { frontend = host; covers = host.GetComponent<RecoveredCoverCache>() ?? host.gameObject.AddComponent<RecoveredCoverCache>(); InitSocial(); }
 
         public void Open() { if (!IsOpen) StartCoroutine(OpenRoutine()); }
 
@@ -122,7 +122,7 @@ namespace BBPC.UnityRuntime
             cell.transform.SetParent(content, false);
             // EnhancedScroller (vertical): la celda ocupa el ancho del scroller (aqui childControlWidth del VerticalLayoutGroup del Content) y conserva su alto; los hijos anclados a la izquierda mantienen su posicion fija (canvas 828x1792 match=1: 9:16 = ~1008 unidades de ancho).
             UnityEngine.Object.Destroy(ct.Root);
-            foreach (var go in ct.Objects.Values) if (go != null && (go.name == "Partical" || go.name == "EmoticonComponent" || go.name == "FriendButton")) go.SetActive(false);
+            foreach (var go in ct.Objects.Values) if (go != null && (go.name == "Partical" || go.name == "EmoticonComponent" || go.name == "FriendButton") && !(go.name == "EmoticonComponent" && go.transform.parent != null && go.transform.parent.name == "StatusButtonElement")) go.SetActive(false); // EmoticonComponent de la fila de estado = boton de emoji del amigo (BindEmoji)
             return cell.transform;
         }
 
@@ -141,7 +141,7 @@ namespace BBPC.UnityRuntime
                 BindPlayer(cell, info); BindBuddyState(cell, info);
                 var captured = info;
                 WireButton(cell, "MoreButton", () => AskDelete(captured));
-                WireButton(cell, "StatusButtonElement/StatusCell/InviteButton", () => Debug.Log("[BBPC.Friends] invitar a batalla (WS) no portado: " + captured.user.player_id));
+                WireButton(cell, "StatusButtonElement/StatusCell/InviteButton", () => InviteFriend(cell, captured));
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content);
         }
@@ -161,6 +161,7 @@ namespace BBPC.UnityRuntime
             var at = cell.Find("StatusButtonElement/StatusCell/ApplyText"); if (at != null) at.gameObject.SetActive(false);
             var nr = cell.Find("Name&Rank") as RectTransform; if (nr != null) nr.anchoredPosition = new Vector2(nr.anchoredPosition.x, idle ? 25f : 0f);
             var mb = cell.Find("MoreButton"); if (mb != null) mb.gameObject.SetActive(true);
+            BindEmoji(cell, info, idle);
         }
 
         private Sprite BgSprite(string name)
@@ -461,6 +462,6 @@ namespace BBPC.UnityRuntime
         private static void Kill(ref RecoveredUiTree t) { if (t != null && t.Root != null) { t.Root.SetActive(false); Destroy(t.Root); } t = null; }
 
         public void CloseAll() { Kill(ref confirmTree); Kill(ref searchTree); Kill(ref handleTree); Kill(ref tree); }
-        private void OnDestroy() { Wheel(false); }
+        private void OnDestroy() { Wheel(false); OnDestroySocial(); }
     }
 }

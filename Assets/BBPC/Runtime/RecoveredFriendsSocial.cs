@@ -206,7 +206,7 @@ namespace BBPC.UnityRuntime
                 var more = inviteTree.Find("MoreButton"); if (more != null) more.SetActive(false); // BasePlayerMessageDialog.moreButton (perfil/ignorar): no portado
             }
             catch (Exception e) { Debug.LogWarning("[BBPC.Friends] FriendGameInviteDialog fallo: " + e); CloseInvite(); yield break; }
-            Debug.Log("[BBPC.Friends] invitacion 951 de " + inviter + " app_location=" + appLoc);
+            Debug.Log("[BBPC.Friends] invitacion 951 de " + inviter + " app_location=" + appLoc + " paginaActiva=" + frontend.Navigation.Pages[MainPage.Versus].Root.activeInHierarchy);
         }
 
         // BasePlayerMessageDialog.GetLocationStr: 5 sala privada, 7 boss fight, 8 world boss, 9 3v3, 12 guild god slaying.
@@ -240,7 +240,8 @@ namespace BBPC.UnityRuntime
         {
             if (tree == null) yield break;
             RectTransform pw = null; RecoveredFriendInfo info = friends.Count > 0 ? friends[0] : null;
-            foreach (var go in tree.Objects.Values) if (go != null && go.name == "EmoticonComponent" && go.transform.parent != null && go.transform.parent.name == "StatusButtonElement") { go.SetActive(true); pw = go.transform.Find("PopupWindow") as RectTransform; break; }
+            var fc = FriendsContent(); if (fc == null) yield break;
+            foreach (var tr in fc.GetComponentsInChildren<Transform>(true)) if (tr.name == "EmoticonComponent" && tr.parent != null && tr.parent.name == "StatusButtonElement") { tr.gameObject.SetActive(true); pw = tr.Find("PopupWindow") as RectTransform; break; }
             if (pw == null || info == null) { Debug.Log("[BBPC.Friends] test emoji: sin celda"); yield break; }
             yield return OpenEmoji(pw, info);
         }

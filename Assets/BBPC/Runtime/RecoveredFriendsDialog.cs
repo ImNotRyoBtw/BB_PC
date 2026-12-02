@@ -81,7 +81,9 @@ namespace BBPC.UnityRuntime
             if (root != null)
             {
                 if (root.TryGetComponent<Canvas>(out var cv)) { cv.overrideSorting = true; cv.sortingOrder = sorting; }
-                var r = (RectTransform)root.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one; r.localPosition = new Vector3(r.localPosition.x, r.localPosition.y, 0);
+                var r = root.transform as RectTransform;
+                if (r == null) { var cvo = t.Find("Canvas"); if (cvo != null) { if (cvo.TryGetComponent<Canvas>(out var c2)) { c2.overrideSorting = true; c2.sortingOrder = sorting; } r = cvo.transform as RectTransform; } } // FriendGameInviteDialog: la raiz no tiene RectTransform; el Canvas es un hijo
+                if (r != null) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one; r.localPosition = new Vector3(r.localPosition.x, r.localPosition.y, 0); }
             }
             foreach (var go in t.Objects.Values) if (go != null && (go.name == "Partical" || go.name == "EmoticonComponent" || go.name == "FriendButton")) go.SetActive(false);
             return t;

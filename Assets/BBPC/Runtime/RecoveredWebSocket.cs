@@ -190,7 +190,7 @@ namespace BBPC.UnityRuntime
                     main.Enqueue(() => { LastPendingFriendTs = ts; Debug.Log("[BBPC.WS] AppHint pending_friend_ts=" + ts); if (PendingFriendTs != null) PendingFriendTs(ts); }); break;
                 case CommonAck:
                     { // WSSendMessageWithWaitResp espera la respuesta con el mismo client_id (log real: ninguna tras 950/954).
-                        string rid = StrField(json, "client_id"), what; pendingAcks.TryRemove(rid ?? "", out what);
+                        string rid = StrField(PayloadObject(json), "client_id") ?? StrField(json, "client_id"), what; pendingAcks.TryRemove(rid ?? "", out what);
                         Debug.Log("[BBPC.WS] CommonAck client_id=" + rid + (what != null ? " de " + what : " (sin envio pendiente)")); break;
                     }
                 case FriendReceiveGameInvite:

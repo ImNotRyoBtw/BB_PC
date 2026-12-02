@@ -39,6 +39,15 @@ namespace BBPC.UnityRuntime
 
         private RecoveredFrontend frontend; private RecoveredUiTree choose, join, scene, hud, confirm; private IDisposable wheel;
         private RecoveredRoomBattle battle; public bool InBattle { get { return battle != null && battle.Active; } }
+        // Prueba de conexion UDP (driver `udpprobe`): abre RecoveredRoomUdp contra el servidor de la sala 8 s, manda una pulsacion cruda y cierra; solo logs [BBPC.RoomUdp].
+        private string probeHost = ""; private int probePort;
+        public void DebugUdpProbe() { if (sock == null || string.IsNullOrEmpty(probeHost) || string.IsNullOrEmpty(sock.PlayerId)) { Debug.Log("[BBPC.RoomUdp] probe: sin sala/player_id"); return; } StartCoroutine(UdpProbe()); }
+        private IEnumerator UdpProbe()
+        {
+            var u = RecoveredRoomUdp.Open(() => frontend.Services.CurrentServerTimestamp ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), probeHost, probePort, roomId + "_" + battleId, sock.PlayerId, 1000, 100);
+            yield return new WaitForSecondsRealtime(1.5f); u.AddAction(new RoomUdpHitAction { Key = 1, TsHitOffset = 1234, Score = 10, Combo = 1 });
+            yield return new WaitForSecondsRealtime(6f); Debug.Log("[BBPC.RoomUdp] probe fin ping=" + u.Ping + "ms"); u.Close();
+        }
         private void EnsureBattle() { if (battle != null || sock == null) return; battle = RecoveredRoomBattle.Create(frontend, sock, roomId, battleId); battle.Finished += () => { battle = null; if (inRoom) StartCoroutine(Leave(true)); }; } // tras la partida y volver al menu, el port sale de la sala (el original vuelve a la sala: no portado)
         public void SetBattleVisible(bool v) { if (scene != null) scene.Root.SetActive(v); if (hud != null) hud.Root.SetActive(v); }
         private bool busy, inRoom, isHost; private string roomId = ""; private int battleId, roomRank; private RecoveredUiTree songs; private int picked; private RecoveredCoverCache covers; private RecoveredRoomSocket sock; private InputField codeField;
@@ -165,6 +174,7 @@ namespace BBPC.UnityRuntime
             ShowSlots(host, null);
             if (si != null && !string.IsNullOrEmpty(si.ws_url))
             {
+                probeHost = si.udp_host; probePort = si.udp_port;
                 sock = RecoveredRoomSocket.Open(frontend.Services, si.ws_url, roomId, battleId, si.udp_host, si.udp_port);
                 if (sock != null) { sock.Received += OnWs; StartCoroutine(WatchSocket(sock)); }
             }

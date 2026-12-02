@@ -23,6 +23,7 @@ namespace BBPC.UnityRuntime
         private ClientWebSocket socket; private readonly object sendLock = new object();
         private string url, room, auid; private int battleId; private long tsOffset; private float nextQuery;
         private int received;
+        public string PlayerId { get { return playerId; } }
         public bool Connected { get; private set; }
         // True si el WS de sala se cerro (servidor o red) sin que el cliente llamara a Close(): el original lo trata como sala perdida.
         public bool ClosedByRemote { get; private set; }

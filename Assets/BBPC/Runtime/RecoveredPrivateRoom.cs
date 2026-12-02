@@ -162,8 +162,8 @@ namespace BBPC.UnityRuntime
             ShowSlots(host, null);
             if (si != null && !string.IsNullOrEmpty(si.ws_url))
             {
-                sock = RecoveredRoomSocket.Open(frontend.Services, si.ws_url, roomId, battleId);
-                if (sock != null) sock.Received += OnWs;
+                sock = RecoveredRoomSocket.Open(frontend.Services, si.ws_url, roomId, battleId, si.udp_host, si.udp_port);
+                if (sock != null) { sock.Received += OnWs; StartCoroutine(WatchSocket(sock)); }
             }
         }
 
@@ -396,6 +396,12 @@ namespace BBPC.UnityRuntime
         }
         private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }
 
+        // WS de sala caido sin que el cliente lo cierre (el servidor lo corta): ya no hay sala; el original vuelve fuera. Antes el port seguia "en la sala" sin socket (emoji 3020 y 1100 se descartaban en silencio).
+        private IEnumerator WatchSocket(RecoveredRoomSocket s)
+        {
+            while (s != null && inRoom && sock == s) { if (s.ClosedByRemote) { Debug.Log("[BBPC.Room] WS de sala cerrado por el servidor: salgo de la sala"); StartCoroutine(Leave(false)); yield break; } yield return new WaitForSecondsRealtime(0.5f); }
+        }
+
         private void OnWs(string json)
         {
             RecoveredRoomWsMsg w = null; try { w = SongCatalog.Read<RecoveredRoomWsMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.Room] WS ilegible: " + e.Message); }
@@ -404,7 +410,7 @@ namespace BBPC.UnityRuntime
             var room = w.payload != null ? w.payload.room : null;
             if (room == null || !inRoom || hud == null) return;
             if (room.decors != null) roomDecors = room.decors;
-            if (w.type == 1010 || w.type == 1140 || w.type == 1100 || w.type == 1036)
+            if (w.type == 1010 || w.type == 1140 || w.type == 1100 || w.type == 1036 || w.type == 1050 || w.type == 1060 || w.type == 1090 || w.type == 1107) // 1050/1060 PlayerExit(_Timeout): payload.room trae los jugadores que quedan
             {
                 if (room.rank != 0 && room.rank != roomRank) { Debug.Log("[BBPC.Room] " + w.type + " rank " + roomRank + " -> " + room.rank); roomRank = room.rank; ApplySongRank(roomRank); }
                 if (room.players != null) { int cnt = 0; foreach (var pl in room.players) if (pl != null && pl.user != null) cnt++; if (w.type == 1010) Debug.Log("[BBPC.Room] 1010 PlayerJoin players=" + cnt + (room.decors != null && room.decors.Length > 0 ? " decor=" + room.decors[0].did : "")); ShowSlots(isHost, room.players); }
@@ -442,7 +448,7 @@ namespace BBPC.UnityRuntime
                 if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject cd; if (rt.Objects.TryGetValue(a.owner, out cd) && cd != null) RecoveredUiClipPlayer.Attach(cd, anim, a, pack); }
                 var ch = row.transform.Find("ChoiceButton"); if (ch != null && ch.TryGetComponent<Button>(out var b)) { b.transition = Selectable.Transition.None; b.onClick.AddListener(() => { picked = rank; RefreshPicker(rows); }); }
             }
-            var cr = (RectTransform)content.transform; cr.sizeDelta = new Vector2(cr.sizeDelta.x, 15f + PickRanks.Length * 93f + (PickRanks.Length - 1) * 26f);
+            var cr = (RectTransform)content.transform; cr.sizeDelta = new Vector2(cr.sizeDelta.x, PickRanks.Length * 119f + 15f); // ChooseSongsDialog.RefreshData (0x26C0A4C): count*119 + 15 (el 119 incluye el spacing tras la ultima fila)
             RefreshPicker(rows);
         }
 

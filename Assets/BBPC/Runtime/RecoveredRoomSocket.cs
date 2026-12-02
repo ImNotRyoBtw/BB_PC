@@ -12,7 +12,7 @@ namespace BBPC.UnityRuntime
     // OnlineVSWebSocket (sala privada): segunda conexion WS, aparte de /ws/home (RecoveredWebSocket). Evidencia: Frida LOG_NET.txt:1139-1239 (analysis\agent-reports\explor-ws.md "LOG_NET (Frida 2-dic)" punto 4).
     // URL = socket_info.ws_url (create/join) + query comun + "&room_id=<id>&battle_id=<n>". Mensaje de sala: {client_id,token:<room id>,auid,ts,type,payload,need_ack:false}.
     // Secuencia observada: IN 1010 (PlayerJoin, trae room.players) -> OUT 910 SyncTime x5 {battle_id,status:0} (~100 ms) -> OUT 1140 PlayerEnterPrepare
-    // {battle_id,extra:{sync_time,sync_time_success:false},status:0} cada ~2.5 s; IN 930 -> OUT 930 {background,server_id:1,app_location:5,game_location:1,is_ad_showing,token:<room id>}.
+    // {battle_id,extra:{sync_time,sync_time_success},status:0} UNA vez; IN 930 {server_id:N} -> OUT 930 {background,server_id:N+1,app_location:5,game_location:1,is_ad_showing,token:<room id>}.
     // 1102/1103 (RoomDecorating/Decorated) son de la edicion de decoracion (boton Custom Room): no se envian aqui.
     public sealed class RecoveredRoomSocket : MonoBehaviour
     {
@@ -24,15 +24,19 @@ namespace BBPC.UnityRuntime
         private string url, room, auid; private int battleId; private long tsOffset; private float nextQuery;
         private int received;
         public bool Connected { get; private set; }
+        // True si el WS de sala se cerro (servidor o red) sin que el cliente llamara a Close(): el original lo trata como sala perdida.
+        public bool ClosedByRemote { get; private set; }
+        private string udpHost; private int udpPort; private string playerId; private int syncEchoes;
+        public string UdpInfoJson { get; private set; } // {"ip":[rtt x5]} para OUT 1036 status 2 (LOG_NET_v2:603)
         // Mensajes IN (JSON crudo) en el hilo principal.
         public event Action<string> Received;
 
-        public static RecoveredRoomSocket Open(RecoveredServiceClient services, string wsUrl, string roomId, int battleId)
+        public static RecoveredRoomSocket Open(RecoveredServiceClient services, string wsUrl, string roomId, int battleId, string udpHost = null, int udpPort = 0)
         {
             if (string.IsNullOrEmpty(wsUrl) || !wsUrl.StartsWith(AllowedPrefix, StringComparison.Ordinal)) { Debug.LogWarning("[BBPC.RoomWS] ws_url no permitida: " + wsUrl); return null; }
             var go = new GameObject("BBPC.RoomSocket"); DontDestroyOnLoad(go);
             var s = go.AddComponent<RecoveredRoomSocket>();
-            s.services = services; s.room = roomId; s.battleId = battleId; s.auid = services.Identity.Auid; s.query = services.WebSocketQuery();
+            s.udpHost = udpHost; s.udpPort = udpPort; s.services = services; s.room = roomId; s.battleId = battleId; s.auid = services.Identity.Auid; s.query = services.WebSocketQuery();
             s.url = wsUrl + (string.IsNullOrEmpty(s.query) ? "" : (wsUrl.Contains("?") ? "&" : "?") + s.query) + "&room_id=" + Uri.EscapeDataString(roomId) + "&battle_id=" + battleId;
             s.rx = new Thread(s.RunRx) { IsBackground = true, Name = "BBPC.RoomWS" }; s.rx.Start();
             return s;
@@ -86,7 +90,7 @@ namespace BBPC.UnityRuntime
                 var inner = e is AggregateException && e.InnerException != null ? e.InnerException : e;
                 reason = "error " + inner.GetType().Name + ": " + inner.Message + (inner is WebSocketException ? " (ws=" + ((WebSocketException)inner).WebSocketErrorCode + ")" : "");
             }
-            Connected = false;
+            Connected = false; if (!stop) ClosedByRemote = true;
             Debug.Log("[BBPC.RoomWS] cerrado tras " + sw.ElapsedMilliseconds + "ms: " + reason);
         }
 
@@ -95,22 +99,60 @@ namespace BBPC.UnityRuntime
             int type = (int)LongField(json, "type"); received++;
             Debug.Log("[BBPC.RoomWS] IN type=" + type + " len=" + json.Length);
             inbox.Enqueue(json);
-            if (type == 930) Send(930, "{\"background\":false,\"server_id\":1,\"app_location\":" + RecoveredWebSocket.AppLocationValue + ",\"game_location\":" + RecoveredWebSocket.GameLocationValue + ",\"is_ad_showing\":false,\"token\":\"" + Esc(room) + "\"}");
-            if (received == 1 && tx == null) { tx = new Thread(RunTx) { IsBackground = true, Name = "BBPC.RoomWS.Tx" }; tx.Start(); }
+            if (type == 910) Interlocked.Increment(ref syncEchoes);
+            // WSOnMessagePrepare 930: el servidor manda {server_id:N} cada 5 s y el cliente responde server_id N+1 (LOG_NET_v2:407/409, :506/508, :517/519...). Con un server_id fijo el servidor cierra el WS (~15 s).
+            if (type == 930) Send(930, "{\"background\":false,\"server_id\":" + (LongField(json, "server_id") + 1) + ",\"app_location\":" + RecoveredWebSocket.AppLocationValue + ",\"game_location\":" + RecoveredWebSocket.GameLocationValue + ",\"is_ad_showing\":false,\"token\":\"" + Esc(room) + "\"}");
+            if (received == 1 && tx == null)
+            {
+                // El primer IN es el 1010 propio: su player_id (raiz del mensaje) es el del jugador local, necesario para los PING UDP.
+                var pm = System.Text.RegularExpressions.Regex.Match(json, "\"player_id\"\\s*:\\s*\"([^\"]*)\""); if (pm.Success) playerId = pm.Groups[1].Value;
+                tx = new Thread(RunTx) { IsBackground = true, Name = "BBPC.RoomWS.Tx" }; tx.Start();
+                if (!string.IsNullOrEmpty(udpHost) && udpPort > 0 && !string.IsNullOrEmpty(playerId)) new Thread(RunUdp) { IsBackground = true, Name = "BBPC.RoomUDP" }.Start();
+            }
         }
 
-        // Tras el primer IN: ~1 s, 5 x 910 (SyncTime, 100 ms) y luego 1140 cada 2.5 s (LOG_NET.txt:1156-1226).
+        // OnlineVSUDPClient.Connect: al entrar a la sala el cliente abre UDP al host (udp_host:udp_port) y manda 5 PING (AbsId 1..5, ~33 ms) y el servidor los devuelve identicos
+        // (LOG_NET_v2:318-332). Wire protobuf: 08 <abs> 20 02(Type PING) 28 <ts ms varint> 52 <len> <playerId>. Los RTT forman udp_info {ip:[ms x5]} (OUT 1036 status 2, v2:603).
+        private void RunUdp()
+        {
+            try
+            {
+                using (var u = new System.Net.Sockets.UdpClient())
+                {
+                    u.Connect(udpHost, udpPort); u.Client.ReceiveTimeout = 1500;
+                    string ip = ((System.Net.IPEndPoint)u.Client.RemoteEndPoint).Address.ToString();
+                    var sent = new long[6]; var rtt = new int[5]; var pid = Encoding.UTF8.GetBytes(playerId);
+                    for (int i = 1; i <= 5 && !stop; i++)
+                    {
+                        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset); sent[i] = System.Diagnostics.Stopwatch.GetTimestamp();
+                        var ms = new MemoryStream(); ms.WriteByte(0x08); ms.WriteByte((byte)i); ms.WriteByte(0x20); ms.WriteByte(0x02); ms.WriteByte(0x28);
+                        ulong v = (ulong)now; while (v >= 0x80) { ms.WriteByte((byte)(v | 0x80)); v >>= 7; } ms.WriteByte((byte)v);
+                        ms.WriteByte(0x52); ms.WriteByte((byte)pid.Length); ms.Write(pid, 0, pid.Length);
+                        var b = ms.ToArray(); u.Send(b, b.Length);
+                        Sleep(33);
+                    }
+                    int got = 0; var ep = new System.Net.IPEndPoint(System.Net.IPAddress.Any, 0);
+                    while (got < 5 && !stop)
+                    {
+                        byte[] r; try { r = u.Receive(ref ep); } catch (System.Net.Sockets.SocketException) { break; }
+                        if (r.Length > 1 && r[0] == 0x08 && r[1] >= 1 && r[1] <= 5 && rtt[r[1] - 1] == 0) { rtt[r[1] - 1] = (int)((System.Diagnostics.Stopwatch.GetTimestamp() - sent[r[1]]) * 1000 / System.Diagnostics.Stopwatch.Frequency); got++; }
+                    }
+                    UdpInfoJson = "{\"" + ip + "\":[" + string.Join(",", Array.ConvertAll(rtt, x => x.ToString())) + "]}";
+                    Debug.Log("[BBPC.RoomUDP] " + udpHost + ":" + udpPort + " ecos=" + got + "/5 udp_info=" + UdpInfoJson);
+                }
+            }
+            catch (Exception e) { Debug.Log("[BBPC.RoomUDP] fallo: " + e.Message); }
+        }
+
+        // Tras el primer IN: ~1 s, 5 x 910 (SyncTime, 100 ms), ~1 s y UN solo 1140 (LOG_NET_v2:373-401; en toda la captura solo hay 1 OUT 1140 en ws#2). sync_time_success = el servidor devolvio los ecos 910.
         private void RunTx()
         {
             Sleep(1000);
             for (int i = 0; i < 5 && !stop; i++) { Send(910, "{\"battle_id\":" + battleId + ",\"status\":0}"); Sleep(100); }
             Sleep(1000);
-            while (!stop && socket != null && socket.State == WebSocketState.Open)
-            {
-                long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset);
-                Send(1140, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ts.ToString(CultureInfo.InvariantCulture) + ",\"sync_time_success\":false},\"status\":0}");
-                Sleep(2500);
-            }
+            if (stop || socket == null || socket.State != WebSocketState.Open) return;
+            long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset);
+            Send(1140, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ts.ToString(CultureInfo.InvariantCulture) + ",\"sync_time_success\":" + (Interlocked.CompareExchange(ref syncEchoes, 0, 0) >= 3 ? "true" : "false") + "},\"status\":0}");
         }
         private void Sleep(int ms) { for (int t = 0; t < ms && !stop; t += 50) Thread.Sleep(50); }
 

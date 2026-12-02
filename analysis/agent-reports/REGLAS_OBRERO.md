@@ -55,3 +55,7 @@ Colores, tamaños, tiempos, posiciones, textos, curvas o animaciones NUNCA se mi
 2. **Código:** Ghidra legible, más `dump.cs`, `script.json` y `stringliteral.json`.
 3. **Red:** logs reales (`LogReal606`, `HTTP_BB`, `uploads\logs_frida_v2\LOG_NET_v*.txt`) y el APK original.
 Las fotos solo sirven para COMPARAR el resultado. Si de verdad no está en ninguna fuente, dilo en el informe como "no encontrado" en vez de rellenarlo.
+4. **Si el Ghidra legible no basta** (por ejemplo, la decompilación sale como basura):
+   - **Ghidra local headless:** `C:\Users\elpri\Downloads\BB_PC\ghidra_12.1.4_PUBLIC_20260921\support\analyzeHeadless.bat`, con el pipeline de `C:\Users\elpri\Downloads\ghidra_pipeline`, para re-decompilar una función concreta.
+   - **Lado Java del APK:** JADX en `C:\Users\elpri\Downloads\BB_PC\tools\jadx` o en `C:\Users\elpri\Downloads\jadx-1-5-5`.
+   - **APK:** `C:\Users\elpri\Downloads\BB_PC\6.0.6.zip` y el `.xapk`.

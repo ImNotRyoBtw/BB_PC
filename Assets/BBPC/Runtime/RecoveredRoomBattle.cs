@@ -13,7 +13,7 @@ namespace BBPC.UnityRuntime
     [Serializable] public sealed class RecoveredBattleUdpServer { public string host, ip; public int port; }
     [Serializable] public sealed class RecoveredBattlePing { public string ip; public int interval, high_latency_threshold, other_high_latency_threshold; }
     [Serializable] public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; }
-    [Serializable] [Serializable] public sealed class RecoveredBattleRank { public int rank, min_star, level, star, bonus_point, rank_num; public long update_ts; }
+    [Serializable] public sealed class RecoveredBattleRank { public int rank, min_star, level, star, bonus_point, rank_num; public long update_ts; }
     [Serializable] public sealed class RecoveredBattleRoomResult { public int result, result_status, rival_score, rival_perfect, rival_great, rival_good, rival_miss; public string rival_auid; }
     [Serializable] public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public RecoveredBattleRoomResult battle; }
     [Serializable] public sealed class RecoveredBattlePlayer { public int location, status, duty, play_type; public SongItem stage_info; public RecoveredServerUser user; public RecoveredBattleReport result; public RecoveredBattleRank rank_info; }

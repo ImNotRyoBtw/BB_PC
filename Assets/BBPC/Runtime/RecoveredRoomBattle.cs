@@ -166,11 +166,10 @@ namespace BBPC.UnityRuntime
                 if (i == 12) udp.InjectRivalNet("sim-rival", 1); if (i == 20) udp.InjectRivalNet("sim-rival", 0);
             }
         }
-        private string SimResultJson(RecoveredStageResult r)
+        private RecoveredBattleReport SimResult(RecoveredStageResult r)
         {
-            int own = (int)Math.Round(vsScore); var inv = CultureInfo.InvariantCulture; int rs = udp != null ? udp.RivalScore : 0; string self = fe.Services.Identity.Auid;
-            return "{\"type\":1131,\"payload\":{\"room\":{\"players\":[{\"user\":{\"auid\":\"" + self + "\"},\"result\":{\"score\":" + own + ",\"perfect\":" + r.perfect + ",\"great\":" + r.great + ",\"good\":" + r.good + ",\"miss\":" + r.miss
-                + ",\"battle\":{\"result\":" + (own > rs ? 2 : own < rs ? 0 : 1) + ",\"rival_score\":" + rs + ",\"rival_perfect\":" + (udp != null ? udp.RivalPerfect : 0) + ",\"rival_great\":0,\"rival_good\":0,\"rival_miss\":" + (udp != null ? udp.RivalMiss : 0) + "}}}]}}}";
+            int own = (int)Math.Round(vsScore), rs = udp != null ? udp.RivalScore : 0;
+            return new RecoveredBattleReport { score = own, perfect = r.perfect, great = r.great, good = r.good, miss = r.miss, battle = new RecoveredBattleRoomResult { result = own > rs ? 2 : own < rs ? 0 : 1, rival_score = rs, rival_perfect = udp != null ? udp.RivalPerfect : 0, rival_miss = udp != null ? udp.RivalMiss : 0 } };
         }
 
         private IEnumerator RunMatch(long startTs)
@@ -237,7 +236,7 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator Report(RecoveredStageResult r)
         {
-            if (sim) { yield return new WaitForSecondsRealtime(1f); OnGameResult(SimResultJson(r)); yield break; }
+            if (sim) { yield return new WaitForSecondsRealtime(1f); HandleResult(SimResult(r)); yield break; }
             if (fe.PlayRoom.UsedBotplay) { Debug.Log("[BBPC.RoomBattle] botplay: no se envia 1130 (sin reporte real)"); yield break; }
             var inv = CultureInfo.InvariantCulture; var sb = new StringBuilder();
             // score/interrupt_score = suma float de VSScoreHelper (TryCachePlayResult 0x29E8834: score=RoundToInt(f), interrupt_score=f, full_score=dificultad*1000); combos = nodeCount (= total_combo_count)
@@ -289,7 +288,12 @@ namespace BBPC.UnityRuntime
         {
             var m = Parse(json); string self = fe.Services.Identity.Auid; RecoveredBattleReport mine = null;
             if (m != null && m.payload != null && m.payload.room != null) foreach (var p in m.payload.room.players) if (p != null && p.user != null && p.user.auid == self) mine = p.result;
-            string txt;
+            HandleResult(mine);
+        }
+
+        private void HandleResult(RecoveredBattleReport mine)
+        {
+            string self = fe.Services.Identity.Auid; string txt;
             if (mine == null || mine.battle == null) txt = "Batalla terminada (1131 sin resultado propio)";
             else
             {

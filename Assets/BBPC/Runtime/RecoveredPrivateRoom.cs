@@ -144,21 +144,19 @@ namespace BBPC.UnityRuntime
             foreach (var o in hud.Objects.Values) if (o != null && o.name == "FriendOrEmoji" && o.TryGetComponent<Canvas>(out var fc) && fc.overrideSorting) fc.sortingOrder = HudOrder + 2; // 101 original = UI Canvas 99 + 2
             SetText(hud, "CodeText", roomId);
             Wire(hud, "ReturnButton", AskLeave);
-            Wire(hud, "CopyButton", () => { GUIUtility.systemCopyBuffer = roomId; Debug.Log("[BBPC.Room] copiado " + roomId + " (" + RecoveredLocalization.Text("vs_copied", "Copied") + ")"); });
+            WireRoomButtons(); // Copy / Edit Team / Entry Effect (RecoveredPrivateRoomUi.cs)
             Wire(hud, "BattleButton", () => Debug.Log("[BBPC.Room] Battle: empezar partida en sala (UDP) no portado todavia"));
             Wire(hud, "InviteButton", () => Debug.Log("[BBPC.Room] Invite: invitar amigos a la sala (WS 950) lo porta el obrero de amigos; sin accion"));
             Wire(hud, "CustomButton", OpenDecor);
             Wire(hud, "ChangeSongButton", OpenSongPicker); // SongSelectionPresenter.<Awake>b__5_0: Tracker host_click_change_songs + CreateChooseSongsDialog
-            Wire(hud, "TeamButton", () => Debug.Log("[BBPC.Room] Edit Team (sala) no portado"));
             Wire(hud, "EditEmojiButton", () => Debug.Log("[BBPC.Room] Edit emoji (sala) no portado"));
-            Wire(hud, "EntryEffectButton", () => Debug.Log("[BBPC.Room] Entry effect (sala) no portado"));
             // El anfitrion ve BattleButton (Battle!); ReadyButton es del invitado. WaitText ("Wait for xxx") y los popups de emoji los activa el original por estado: sin evidencia, ocultos.
             Show(hud, "ReadyButton", !host); Show(hud, "BattleButton", host); Show(hud, "WaitText", false);
             Show(hud, "ChangeSongButton", host); // SongSelectionPresenter.OnHostChange: changeSongButton activo solo para el anfitrion
             foreach (var n in new[] { "PopupWindow", "DialogImage" }) HideAll(hud, n); // se reactivan solo bajo el EmoticonComponent propio (BindSelfEmoji)
             HideAll(scene, "ShowEmoticonComponent"); // burbuja de emoji (RoleQueue.ShowEmoji): solo aparece al recibir un emoji; hasta entonces oculta
             foreach (var n in new[] { "LoadingIndicator", "SpriteLoadingIndicator" }) { HideAll(scene, n); HideAll(hud, n); } // spinner de rol: se oculta, los roles se cargan en RefreshRoles
-            ApplySongRank(roomRank);
+            ApplySongRank(roomRank); ApplyRoomUi();
             ShowSlots(host, null);
             if (si != null && !string.IsNullOrEmpty(si.ws_url))
             {
@@ -195,6 +193,7 @@ namespace BBPC.UnityRuntime
             if (players != null) foreach (var p in players) { if (p == null || p.user == null || string.IsNullOrEmpty(p.user.auid)) continue; if (p.duty == 1 || (p1 == null && p.duty != 2)) p1 = p; else p2 = p; }
             FillSlot("HostComponent", p1, selfAuid); FillSlot("GuestComponent", p2, selfAuid);
             RefreshRoles(0, p1); RefreshRoles(1, p2);
+            BindFriendButtons(p1, p2);
             // BattleStatePresenter.OnHostChange (Ghidra 0x2A4C398): v = estado del invitado (0 sin invitado, 1 no listo, 2 listo, 3 editando).
             // anfitrion: InviteButton activo si v==0; BattleButton.enabled = v==2 y sprite stateSprite[v!=2] (anniukaishi / anniuhui gris); WaitText activo si v!=2 con GetWaitText(v).
             int v = p2 == null ? 0 : p2.status;

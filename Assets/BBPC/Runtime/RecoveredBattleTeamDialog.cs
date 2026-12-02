@@ -21,6 +21,7 @@ namespace BBPC.UnityRuntime
         private readonly Button[] tabs = new Button[3]; private readonly List<GameObject> rows = new List<GameObject>();
         private string[] slots = new string[3], original = new string[3]; private string previewRid; private int active; private List<RecoveredServerRole> list = new List<RecoveredServerRole>(); // list[0] == null -> "No BF"
         private RecoveredServerRole defaultRole; private Text sortText; private GameObject help; private bool saving; private IDisposable wheel;
+        public int OrderOffset; // 0 en el VS; la sala privada (HUD 46) lo sube para quedar encima
         public bool IsOpen => tree != null;
 
         public void Initialize(RecoveredFrontend host) { frontend = host; covers = host.GetComponent<RecoveredCoverCache>() ?? host.gameObject.AddComponent<RecoveredCoverCache>(); }
@@ -58,7 +59,7 @@ namespace BBPC.UnityRuntime
             {
                 var go = tree.Find(n); if (go == null) continue;
                 go.transform.SetParent(tree.Root.transform, false);
-                if (go.TryGetComponent<Canvas>(out var cv)) { cv.overrideSorting = true; cv.sortingOrder = n == "MainEditPanel" ? 30 : 31; }
+                if (go.TryGetComponent<Canvas>(out var cv)) { cv.overrideSorting = true; cv.sortingOrder = OrderOffset + (n == "MainEditPanel" ? 30 : 31); }
                 var r = (RectTransform)go.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one; r.localPosition = new Vector3(r.localPosition.x, r.localPosition.y, 0);
             }
             var authored = tree.Find("BattleBFTeamEditDialog"); if (authored != null) authored.SetActive(false);
@@ -269,7 +270,7 @@ namespace BBPC.UnityRuntime
                 // Igual que SeasonDialog/RecordDialog: la raiz authored (Canvas de tamano 0) se reparenta al contenedor y se estira.
                 var dlg = t.Find("QueueDescriptionDialog") ?? help; dlg.SetActive(true);
                 if (dlg != help) dlg.transform.SetParent(help.transform, false);
-                var cv = dlg.GetComponent<Canvas>() ?? dlg.AddComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 40; if (dlg.GetComponent<GraphicRaycaster>() == null) dlg.AddComponent<GraphicRaycaster>();
+                var cv = dlg.GetComponent<Canvas>() ?? dlg.AddComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = OrderOffset + 40; if (dlg.GetComponent<GraphicRaycaster>() == null) dlg.AddComponent<GraphicRaycaster>();
                 var rt = (RectTransform)dlg.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one; rt.localPosition = new Vector3(rt.localPosition.x, rt.localPosition.y, 0);
                 var hrt = (RectTransform)help.transform; hrt.anchorMin = Vector2.zero; hrt.anchorMax = Vector2.one; hrt.offsetMin = hrt.offsetMax = Vector2.zero; hrt.localScale = Vector3.one;
                 foreach (var cg in help.GetComponentsInChildren<CanvasGroup>(true)) Debug.Log("[BBPC.TeamEdit] ayuda CG " + cg.name + " a=" + cg.alpha + " act=" + cg.gameObject.activeInHierarchy);

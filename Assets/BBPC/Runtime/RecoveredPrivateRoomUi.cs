@@ -1,0 +1,91 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using Debug = UnityEngine.Debug;
+
+namespace BBPC.UnityRuntime
+{
+    // UI de la sala privada (botones, boton de amigo, disco de la cancion). Ghidra: RoomNumberPresenter (Copy), FriendOrEmojiComponent.RefreshMode/RefreshRelation/AddFriend (0x2D887F8),
+    // Relation (0 NoRelation, 1 Friend), buttonSprites = [haoyou, jiahaoyou, yishenqing]. CD: CDImage + Animator controller "CDAnimation" (sharedassets12, el mismo controller/clip que SongsLevelBar del ChooseSongsDialog).
+    public sealed partial class RecoveredPrivateRoom
+    {
+        private RecoveredBattleTeamDialog roomTeam; private RecoveredRoomWsPlayer lastP1, lastP2;
+        private HashSet<string> friendIds; private readonly HashSet<string> appliedIds = new HashSet<string>(); private bool friendsLoading;
+
+        private void WireRoomButtons()
+        {
+            // RoomNumberPresenter.CopyButton: GUIUtility.systemCopyBuffer + toast vs_copied.
+            Wire(hud, "CopyButton", () => { GUIUtility.systemCopyBuffer = roomId; Debug.Log("[BBPC.Room] copiado " + roomId); RecoveredToast.Show(frontend, RecoveredLocalization.Text("vs_copied", "Copied")); });
+            // Edit Team: el mismo BattleBFTeamEditDialog que el panel VS (solo guarda al pulsar Save dentro del dialogo).
+            Wire(hud, "TeamButton", () =>
+            {
+                if (roomTeam == null) { roomTeam = gameObject.AddComponent<RecoveredBattleTeamDialog>(); roomTeam.Initialize(frontend); roomTeam.OrderOffset = 40; }
+                Debug.Log("[BBPC.Room] Edit Team (BattleBFTeamEditDialog)"); roomTeam.Open();
+            });
+            // Entry Effect: el VS no tiene dialogo de efectos de entrada portado; solo log.
+            Wire(hud, "EntryEffectButton", () => Debug.Log("[BBPC.Room] Entry effect: dialogo no portado (sin accion)"));
+        }
+
+        // Disco de Current Songs: CDImage gira con el clip CDAnimation (anim.json del ChooseSongsDialog, mismo controller del level12).
+        private void ApplyRoomUi()
+        {
+            var cd = hud.Find("CDImage"); if (cd == null) return;
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = ChoosePack }); var anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(ChoosePack));
+            if (pack == null || anim == null || anim.animators == null) { Debug.LogWarning("[BBPC.Room] CDAnimation ausente"); return; }
+            foreach (var a in anim.animators) if (a.name == "CDImage" && a.controller == "CDAnimation") { RecoveredUiClipPlayer.Attach(cd, anim, a, pack); Debug.Log("[BBPC.Room] CDImage animado"); return; }
+            Debug.LogWarning("[BBPC.Room] animator CDAnimation no encontrado");
+        }
+
+        private static bool SamePlayer(RecoveredServerUser u, string id) { return u != null && id != null && (u.player_id == id || u.auid == id); }
+        private string PlayerKey(RecoveredServerUser u) { return u == null ? null : (!string.IsNullOrEmpty(u.player_id) ? u.player_id : u.auid); }
+
+        private void BindFriendButtons(RecoveredRoomWsPlayer p1, RecoveredRoomWsPlayer p2)
+        {
+            lastP1 = p1; lastP2 = p2;
+            if (friendIds == null && !friendsLoading) StartCoroutine(LoadFriendIds());
+            PaintFriend("HostComponent", p1); PaintFriend("GuestComponent", p2);
+        }
+
+        private IEnumerator LoadFriendIds()
+        {
+            friendsLoading = true; RecoveredFriendListData data = null;
+            yield return frontend.Services.FetchFriendList("", d => data = d);
+            friendsLoading = false; if (data == null) yield break;
+            friendIds = new HashSet<string>(); if (data.friends != null) foreach (var f in data.friends) if (f != null && f.user != null) { if (!string.IsNullOrEmpty(f.user.player_id)) friendIds.Add(f.user.player_id); if (!string.IsNullOrEmpty(f.user.auid)) friendIds.Add(f.user.auid); }
+            Debug.Log("[BBPC.Room] friend/list ids=" + friendIds.Count);
+            if (hud != null) { PaintFriend("HostComponent", lastP1); PaintFriend("GuestComponent", lastP2); }
+        }
+
+        // FriendOrEmojiComponent.RefreshRelation: Friend -> boton desactivado + sprite 0 (haoyou); sin relacion -> sprite 1 (jiahaoyou), clic -> sprite 2 (yishenqing) y boton desactivado.
+        private void PaintFriend(string slot, RecoveredRoomWsPlayer p)
+        {
+            if (hud == null || p == null || p.user == null) return;
+            foreach (var go in hud.Objects.Values)
+            {
+                if (go == null || go.name != slot || go.transform.parent == null || go.transform.parent.name != "BattleState") continue;
+                var fb = go.transform.Find("NameBoxComponent/FriendOrEmoji/FriendButton"); if (fb == null || !fb.TryGetComponent<Button>(out var btn) || !fb.TryGetComponent<Image>(out var img)) continue;
+                var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RoomPack }); string key = PlayerKey(p.user);
+                bool friend = friendIds != null && ((!string.IsNullOrEmpty(p.user.player_id) && friendIds.Contains(p.user.player_id)) || (!string.IsNullOrEmpty(p.user.auid) && friendIds.Contains(p.user.auid)));
+                bool clicked = key != null && appliedIds.Contains(key);
+                string sn = friend ? "haoyou" : clicked ? "yishenqing" : "jiahaoyou"; var sp = RecoveredUiPacks.Find(pack, sn); if (sp != null) img.sprite = sp;
+                btn.enabled = !friend && !clicked; btn.transition = Selectable.Transition.None;
+                btn.onClick.RemoveAllListeners(); var pl = p; btn.onClick.AddListener(() => StartCoroutine(ApplyFriend(pl)));
+            }
+        }
+
+        // AddFriend (clic): Tracker click_add_friend + FriendManager.RequestFriendApply (POST friend/apply, refer 7 = sala) + toast apply_friend_popup. Solo por clic del usuario.
+        private IEnumerator ApplyFriend(RecoveredRoomWsPlayer p)
+        {
+            string id = p.user.player_id; if (string.IsNullOrEmpty(id) || !inRoom) { Debug.LogWarning("[BBPC.Room] friend/apply: sin player_id del jugador"); yield break; }
+            var extra = new RecoveredFriendExtra { app_location = 5, game_location = 1, room_id = roomId, battle_id = battleId };
+            string body = RecoveredReadContracts.FriendApplyBody(RecoveredReadContracts.NewClientId(), id, 7, extra); string resp = null;
+            Debug.Log("[BBPC.Room] POST friend/apply body=" + body);
+            yield return frontend.Services.PostFriendAction(RecoveredReadContracts.FriendApply, body, r => resp = r);
+            if (resp == null) yield break;
+            appliedIds.Add(id); if (hud != null) { PaintFriend("HostComponent", lastP1); PaintFriend("GuestComponent", lastP2); }
+            RecoveredToast.Show(frontend, RecoveredLocalization.Text("apply_friend_popup", "Friend request sent"));
+        }
+    }
+}

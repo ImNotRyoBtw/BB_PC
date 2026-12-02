@@ -36,7 +36,7 @@ namespace BBPC.UnityRuntime
             if (string.IsNullOrEmpty(wsUrl) || !wsUrl.StartsWith(AllowedPrefix, StringComparison.Ordinal)) { Debug.LogWarning("[BBPC.RoomWS] ws_url no permitida: " + wsUrl); return null; }
             var go = new GameObject("BBPC.RoomSocket"); DontDestroyOnLoad(go);
             var s = go.AddComponent<RecoveredRoomSocket>();
-            s.udpHost = udpHost; s.udpPort = udpPort; s.services = services; s.room = roomId; s.battleId = battleId; s.auid = services.Identity.Auid; s.query = services.WebSocketQuery();
+            s.keepAliveMs = ReadGamingInterval(services); s.udpHost = udpHost; s.udpPort = udpPort; s.services = services; s.room = roomId; s.battleId = battleId; s.auid = services.Identity.Auid; s.query = services.WebSocketQuery();
             s.url = wsUrl + (string.IsNullOrEmpty(s.query) ? "" : (wsUrl.Contains("?") ? "&" : "?") + s.query) + "&room_id=" + Uri.EscapeDataString(roomId) + "&battle_id=" + battleId;
             s.rx = new Thread(s.RunRx) { IsBackground = true, Name = "BBPC.RoomWS" }; s.rx.Start();
             return s;
@@ -67,6 +67,10 @@ namespace BBPC.UnityRuntime
             try
             {
                 socket = new ClientWebSocket();
+                // OnlineVSWebSocket.ctor (Ghidra OnlineVSWebSocket.c:70, VA 0x270BAD0): KeepAliveIntervalMs = AppWebSocketConfig+0x14 (gaming_interval); AppWebSocket usa +0x10 (general_interval). BaseWebSocket lo aplica como ClientWebSocket.Options.KeepAliveInterval (ping WS).
+                // Sin esto el WS de sala no manda pings y el servidor lo cierra a ~16,7 s (3 pruebas: 16766/16717/16786 ms).
+                int kaMs = KeepAliveMs(); if (kaMs > 0) socket.Options.KeepAliveInterval = TimeSpan.FromMilliseconds(kaMs);
+                Debug.Log("[BBPC.RoomWS] KeepAliveInterval=" + kaMs + "ms (gaming_interval)");
                 Debug.Log("[BBPC.RoomWS] conectando " + url.Substring(0, url.IndexOf('?') > 0 ? url.IndexOf('?') : url.Length) + " (ws_id " + (url.Contains("ws_id=") ? "ok" : "?") + ")");
                 using (var cts = new CancellationTokenSource(15000)) socket.ConnectAsync(new Uri(url), cts.Token).Wait();
                 Connected = true; Debug.Log("[BBPC.RoomWS] abierto state=" + socket.State);
@@ -92,6 +96,22 @@ namespace BBPC.UnityRuntime
             }
             Connected = false; if (!stop) ClosedByRemote = true;
             Debug.Log("[BBPC.RoomWS] cerrado tras " + sw.ElapsedMilliseconds + "ms: " + reason);
+        }
+
+        private int keepAliveMs = -1;
+        private int KeepAliveMs() { return keepAliveMs; }
+        // Se lee en el hilo principal (Open) para no tocar la configuracion desde el hilo de red.
+        private static int ReadGamingInterval(RecoveredServiceClient services)
+        {
+            try
+            {
+                object v; var cfg = services.Configuration; if (cfg == null || !cfg.Values.TryGetValue("websocket", out v)) return 0;
+                var map = v as System.Collections.Generic.Dictionary<string, object>; object u;
+                if (map != null && map.TryGetValue("gaming_interval", out u) && u is long) { long n = (long)u; return (int)(n < 1000 ? n * 1000 : n); }
+                if (v is string) { var m = System.Text.RegularExpressions.Regex.Match((string)v, "\"gaming_interval\"\\s*:\\s*(\\d+)"); if (m.Success) { long n = long.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); return (int)(n < 1000 ? n * 1000 : n); } }
+            }
+            catch { }
+            return 0;
         }
 
         private void HandleIn(string json)
@@ -163,7 +183,7 @@ namespace BBPC.UnityRuntime
             try
             {
                 var bytes = Encoding.UTF8.GetBytes(msg);
-                lock (sendLock) { if (socket == null || socket.State != WebSocketState.Open) return; socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None).Wait(5000); }
+                lock (sendLock) { if (socket == null || socket.State != WebSocketState.Open) { Debug.Log("[BBPC.RoomWS] OUT descartado type=" + type + ": WS de sala no abierto"); return; } socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None).Wait(5000); }
                 Debug.Log("[BBPC.RoomWS] OUT type=" + type + " len=" + bytes.Length);
             }
             catch (Exception e) { Debug.Log("[BBPC.RoomWS] OUT fallo type=" + type + ": " + e.Message); }

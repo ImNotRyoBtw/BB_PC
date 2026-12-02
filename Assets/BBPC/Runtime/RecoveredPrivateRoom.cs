@@ -9,8 +9,9 @@ using Debug = UnityEngine.Debug;
 namespace BBPC.UnityRuntime
 {
     // Mensajes WS de la sala (SongCatalog.Read: DataContractJson, ignora campos desconocidos). Evidencia: LOG_NET_v2.txt:355 (1010), :525 (1100); explor-ws.md "Frida v2" seccion 4.
-    public sealed class RecoveredRoomWsMsg { public int type; public RecoveredRoomWsPayload payload; }
-    public sealed class RecoveredRoomWsPayload { public RecoveredRoomWsRoom room; }
+    public sealed class RecoveredRoomWsMsg { public int type; public string auid, player_id; public RecoveredRoomWsPayload payload; }
+    public sealed class RecoveredRoomWsEmoticon { public string eid; public SongImage cover; }
+    public sealed class RecoveredRoomWsPayload { public RecoveredRoomWsRoom room; public RecoveredRoomWsEmoticon emoticon; }
     public sealed class RecoveredRoomWsRoom { public string id; public int battle_id, stage_type, rank; public RecoveredRoomWsPlayer[] players; public RecoveredRoomWsDecor[] decors; }
     public sealed class RecoveredRoomWsDecor { public string did, title; public int type, depth; public RemoteSongFile animation; }
     public sealed class RecoveredRoomWsPlayer { public int location, status, duty; public RecoveredServerUser user; public RecoveredFriendGuild guild; public RecoveredFriendRank rank_info; }
@@ -405,6 +406,7 @@ namespace BBPC.UnityRuntime
         {
             RecoveredRoomWsMsg w = null; try { w = SongCatalog.Read<RecoveredRoomWsMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.Room] WS ilegible: " + e.Message); }
             if (w == null) return;
+            if (w.type == 3020 && inRoom && hud != null) { ShowRoomEmoji(w); } // IN 3020: burbuja ShowEmoticonComponent sobre quien lo envia (RoleQueue.ShowEmoji, needAutoHide=false->true en sala)
             if (w.type == 1070) { Debug.Log("[BBPC.Room] 1070 RoomDismiss"); StartCoroutine(Leave(false)); return; }
             var room = w.payload != null ? w.payload.room : null;
             if (room == null || !inRoom || hud == null) return;
@@ -445,7 +447,7 @@ namespace BBPC.UnityRuntime
                 var le = row.AddComponent<LayoutElement>(); le.preferredHeight = 93f; le.preferredWidth = 556f;
                 int rank = PickRanks[i]; rows.Add(row);
                 if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject cd; if (rt.Objects.TryGetValue(a.owner, out cd) && cd != null) RecoveredUiClipPlayer.Attach(cd, anim, a, pack); }
-                var ch = row.transform.Find("ChoiceButton"); if (ch != null && ch.TryGetComponent<Button>(out var b)) { b.transition = Selectable.Transition.None; b.onClick.AddListener(() => { picked = rank; RefreshPicker(rows); }); }
+                var ch = row.transform.Find("ChoiceButton"); if (ch != null && ch.TryGetComponent<Button>(out var b)) { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { picked = rank; Debug.Log("[BBPC.Room] picker fila " + rank); RefreshPicker(rows); }); } // el builder crea los Button con interactable=false (Wire lo activa; aqui faltaba)
             }
             var cr = (RectTransform)content.transform; cr.sizeDelta = new Vector2(cr.sizeDelta.x, PickRanks.Length * 119f + 15f); // ChooseSongsDialog.RefreshData (0x26C0A4C): count*119 + 15 (el 119 incluye el spacing tras la ultima fila)
             RefreshPicker(rows);

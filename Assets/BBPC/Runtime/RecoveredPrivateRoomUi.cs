@@ -28,6 +28,44 @@ namespace BBPC.UnityRuntime
             Wire(hud, "EntryEffectButton", () => Debug.Log("[BBPC.Room] Entry effect: dialogo no portado (sin accion)"));
         }
 
+        // ---- emoji recibido (IN 3020): RoleQueue.ShowEmoji -> RoleDecorContainer.ShowEmoji -> ShowEmoticonComponent (bajo HostRoleQueue / GuestRoleQueue del prefab, con BgImage + EmojiTransform + SpriteLoadingIndicator).
+        // ShowLoadedEmoji: emoShowTime = 2.0 s (0x40000000), autoHide -> Update resta deltaTime y al llegar a 0 desactiva emojiObj; loadingObject se oculta. El original instancia el prefab animado del bundle asset.android (no portado: aqui se muestra la cover real del emoticono).
+        private const float EmojiShowTime = 2f; private readonly Dictionary<string, Coroutine> emojiHide = new Dictionary<string, Coroutine>();
+        private void ShowRoomEmoji(RecoveredRoomWsMsg w)
+        {
+            var em = w.payload != null ? w.payload.emoticon : null; if (em == null || scene == null) return;
+            string id = !string.IsNullOrEmpty(w.player_id) ? w.player_id : w.auid;
+            string queue = SamePlayer(lastP1 != null ? lastP1.user : null, id) || SamePlayer(lastP1 != null ? lastP1.user : null, w.auid) ? "HostRoleQueue" : (SamePlayer(lastP2 != null ? lastP2.user : null, id) || SamePlayer(lastP2 != null ? lastP2.user : null, w.auid) ? "GuestRoleQueue" : null);
+            if (queue == null) { Debug.LogWarning("[BBPC.Room] 3020 de un jugador desconocido: " + id); return; }
+            GameObject comp = null;
+            foreach (var go in scene.Objects.Values) if (go != null && go.name == "ShowEmoticonComponent" && go.transform.parent != null && go.transform.parent.name == queue) { comp = go; break; }
+            if (comp == null) { Debug.LogWarning("[BBPC.Room] ShowEmoticonComponent ausente bajo " + queue); return; }
+            var et = comp.transform.Find("BgImage/EmojiTransform"); var li = comp.transform.Find("BgImage/SpriteLoadingIndicator");
+            if (et == null) return;
+            if (li != null) li.gameObject.SetActive(false);
+            for (int i = et.childCount - 1; i >= 0; i--) Destroy(et.GetChild(i).gameObject); // ShowLoadedEmoji: Destroy(emo) anterior
+            var o = new GameObject("emo", typeof(RectTransform), typeof(RawImage)); o.transform.SetParent(et, false); o.layer = et.gameObject.layer;
+            var rt = (RectTransform)o.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            var raw = o.GetComponent<RawImage>(); raw.raycastTarget = false;
+            if (em.cover != null) { var cb = o.AddComponent<RecoveredCoverBinding>(); cb.Bind(covers, em.cover, raw, null, true, true); }
+            comp.SetActive(true);
+            Debug.Log("[BBPC.Room] 3020 emoji " + em.eid + " sobre " + queue + " (" + EmojiShowTime + " s)");
+            Coroutine old; if (emojiHide.TryGetValue(queue, out old) && old != null) StopCoroutine(old);
+            emojiHide[queue] = StartCoroutine(HideEmojiAfter(comp, queue));
+        }
+        private IEnumerator HideEmojiAfter(GameObject comp, string queue)
+        {
+            float t = EmojiShowTime; while (t > 0f) { t -= Time.deltaTime; yield return null; }
+            if (comp != null) comp.SetActive(false); emojiHide.Remove(queue);
+        }
+        // Hook de pruebas (Development Build): simula un IN 3020 del jugador propio con un emoticono real del log (sticker_amy_love). Driver: paso "roomemoji".
+        public void DebugSimulateEmoji()
+        {
+            if (!Debug.isDebugBuild || !inRoom) return;
+            string me = frontend.Services.Identity.Auid;
+            OnWs("{\"type\":3020,\"auid\":\"" + me + "\",\"payload\":{\"emoticon\":{\"eid\":\"sticker_amy_love\",\"cover\":{\"uri\":\"mtools/beatmusic/image/sticker_amy_love.png\",\"urls\":[\"http://cdn.makeawesomeapps.com/mtools/beatmusic/image/sticker_amy_love.png\"]},\"state\":0}}}");
+        }
+
         // Disco de Current Songs: CDImage gira con el clip CDAnimation (anim.json del ChooseSongsDialog, mismo controller del level12).
         private void ApplyRoomUi()
         {

@@ -191,7 +191,7 @@ namespace BBPC.UnityRuntime
             long sid = LongField(json, "server_id"); if (sid != 0) Interlocked.Exchange(ref serverId, sid);
             switch (type)
             {
-                case GetClientStatus: SendStatus(); break; // WSOnMessagePrepare: responde CreateClientStatusDict
+                case GetClientStatus: Interlocked.Exchange(ref serverId, LongField(json, "server_id") + 1); SendStatus(); break; // WSOnMessagePrepare: responde CreateClientStatusDict con server_id = N+1 (LOG_NET_v4:98/101 IN 0 -> OUT 1, :102/105 IN 1 -> OUT 2 ...; los cambios de ubicacion posteriores reutilizan ese valor)
                 case CloseAppWithAlert:
                     closedByServer = true; Debug.Log("[BBPC.WS] 99 CloseAPPWithAlert: cerrando");
                     try { socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", CancellationToken.None).Wait(2000); } catch { }

@@ -131,12 +131,16 @@ namespace BBPC.UnityRuntime
             Text(View,"HPCountLabel",Session.Score.Blood+"/"+Session.Score.CurrentMaxBlood);View.Find("HPCountLabel")?.SetActive(true);
             Feedback.Reset();Hide(View,"DebugSpeedSlider");Hide(View,"TouchTracks");Hide(View,"FPS");Audio.Prepare(content.Audio);started=false;InputSource.Reading=false;Overlays.ShowStart();ResetProgress();SetState(RecoveredPlayState.Prepared);
         }
+        // Partida online (OnlineVSPlayRoomPresenter.UpdateCurrentReadyCountdown/CheckGameSyncStart): cuenta atras = (reloj servidor - CurrentCountDownStartTs)/periodo (CountdownMax 4, TotalDuration = periodo<<2, PlayRoomCenter 0x2CDxxxx),
+        // audio en CurrentMatchStartTs = start_ts + TotalDuration + 16 (OnlineVSGameManager.CalculateTs sin entry effect) + PLAYER_PREHEAT_TIME 1 s (AudioPlayer.SetOnlineVSStartTime).
+        private Func<long> vsNow; private long vsStartTs; private const float PlayRoomConstantsPreheatSeconds=1f;
+        public void StartPreparedPlaybackVs(Func<long> serverNow,long startTs){vsNow=serverNow;vsStartTs=startTs;StartPreparedPlayback();}
         public void StartPreparedPlayback(){if(Content==null||Session==null)throw new InvalidOperationException("No prepared stage");if(State==RecoveredPlayState.Prepared)BeginCountdown(false);}
         private void BeginCountdown(bool resume)
         {
             resuming=resume;started=true;InputSource.Reading=false;Countdown=new RecoveredCountdown(Content.Chart.bpm);
             Countdown.Changed=remaining=>{if(remaining>0)Overlays.ShowCountdown(remaining);};
-            Countdown.Finished=()=>{Overlays.HideCountdown();if(resuming)Audio.Resume();else Audio.Play();InputSource.Reading=true;Overlays.Playing();SetState(RecoveredPlayState.Playing);};
+            Countdown.Finished=()=>{Overlays.HideCountdown();if(resuming)Audio.Resume();else if(vsNow!=null)Audio.PlayVs(vsStartTs+4L*Countdown.IntervalMs+16+(long)(PlayRoomConstantsPreheatSeconds*1000f),vsNow());else Audio.Play();InputSource.Reading=true;Overlays.Playing();SetState(RecoveredPlayState.Playing);};
             lastCountdownTime=Time.realtimeSinceStartupAsDouble;Overlays.ShowCountdown(4);SetState(RecoveredPlayState.Countdown);
         }
         public void Pause()
@@ -278,7 +282,7 @@ namespace BBPC.UnityRuntime
         public void Close()
         {
             foreach(var pulse in resultStarPulses)if(pulse!=null)StopCoroutine(pulse);resultStarPulses.Clear();
-            Roles.Clear();BeforeSessionUpdate=null;InputSource.Reading=false;Audio.StopPlayback();InputSource.CancelContacts();Overlays.Hide();Effects.Clear();Feedback.Reset();Countdown=null;SetState(RecoveredPlayState.Closed);View.Root.SetActive(false);ResultView.Root.SetActive(false);
+            Roles.Clear();BeforeSessionUpdate=null;InputSource.Reading=false;Audio.StopPlayback();InputSource.CancelContacts();Overlays.Hide();Effects.Clear();Feedback.Reset();Countdown=null;vsNow=null;SetState(RecoveredPlayState.Closed);View.Root.SetActive(false);ResultView.Root.SetActive(false);
             foreach(var pair in live)Destroy(pair.Value.Root);live.Clear();while(taps.Count>0)Destroy(taps.Dequeue().Root);while(holds.Count>0)Destroy(holds.Dequeue().Root);
             if(Content!=null)Destroy(Content.Audio);Content=null;Session=null;started=false;
         }
@@ -287,7 +291,7 @@ namespace BBPC.UnityRuntime
             if(Content==null||!View.Root.activeInHierarchy)return;
             if(!started){if(InputSource.ReadHardware&&UnityEngine.Input.GetKeyDown(KeyCode.Escape))ReturnToMenu?.Invoke();return;}
             if(State==RecoveredPlayState.Dead)Overlays.AdvanceDeath();
-            if(State==RecoveredPlayState.Countdown){double now=Time.realtimeSinceStartupAsDouble;Countdown.Advance((now-lastCountdownTime)*1000);lastCountdownTime=now;}
+            if(State==RecoveredPlayState.Countdown){double now=Time.realtimeSinceStartupAsDouble;if(vsNow!=null&&!resuming)Countdown.Advance(Math.Max(0,(vsNow()-vsStartTs)-Countdown.Elapsed));else Countdown.Advance((now-lastCountdownTime)*1000);lastCountdownTime=now;}
             if(State==RecoveredPlayState.Playing&&Audio.Playing){Effects.Advance(Time.deltaTime);Feedback.Advance(Time.deltaTime);float now=Audio.Clock.PlayingTime();botplay?.AdvanceTo(now);BeforeSessionUpdate?.Invoke(now);Session.ComponentsUpdate(now);RefreshProgress();}
             if(InputSource.ReadHardware&&UnityEngine.Input.GetKeyDown(KeyCode.Space)){if(State==RecoveredPlayState.Paused)Resume();else Pause();}
             if(InputSource.ReadHardware&&UnityEngine.Input.GetKeyDown(KeyCode.Escape)){if(State==RecoveredPlayState.Playing||State==RecoveredPlayState.Countdown)Pause();else{Close();ReturnToMenu?.Invoke();}}

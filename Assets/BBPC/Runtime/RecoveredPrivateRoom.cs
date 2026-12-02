@@ -48,7 +48,18 @@ namespace BBPC.UnityRuntime
             yield return new WaitForSecondsRealtime(1.5f); u.AddAction(new RoomUdpHitAction { Key = 1, TsHitOffset = 1234, Score = 10, Combo = 1 });
             yield return new WaitForSecondsRealtime(6f); Debug.Log("[BBPC.RoomUdp] probe fin ping=" + u.Ping + "ms"); u.Close();
         }
-        private void EnsureBattle() { if (battle != null || sock == null) return; battle = RecoveredRoomBattle.Create(frontend, sock, roomId, battleId); battle.Finished += () => { battle = null; if (inRoom) StartCoroutine(Leave(true)); }; } // tras la partida y volver al menu, el port sale de la sala (el original vuelve a la sala: no portado)
+        private void EnsureBattle() { if (battle != null || sock == null) return; battle = RecoveredRoomBattle.Create(frontend, sock, roomId, battleId); battle.Finished += () => { battle = null; if (inRoom) StartCoroutine(Leave(true)); }; battle.ReturnedToRoom += OnNextBattle; } // Finished = partida abortada / 1180 no llego: sale de la sala
+        // IN 1180 propio tras la partida (OnlineVSPlayerResultManager.GoToNextBattle): la sala sigue con battle_id+1 y utoken nuevo; se vuelve a mostrar la sala y su estado (players de la room).
+        private void OnNextBattle(string json)
+        {
+            battle = null; if (!inRoom) return; RecoveredRoomWsMsg w = null; try { w = SongCatalog.Read<RecoveredRoomWsMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.Room] 1180 ilegible: " + e.Message); }
+            var room = w != null && w.payload != null ? w.payload.room : null; if (room != null && room.battle_id > 0) battleId = room.battle_id;
+            RecoveredWebSocket.SetLocation(5, 1, roomId); SetBattleVisible(true);
+            if (room != null) { if (room.decors != null) { roomDecors = room.decors; OnRoomDecors(); } if (room.rank != 0) { roomRank = room.rank; ApplySongRank(roomRank); } if (room.players != null && hud != null) ShowSlots(isHost, room.players); }
+            Debug.Log("[BBPC.Room] de vuelta en la sala " + roomId + " battle_id=" + battleId);
+        }
+        // battle.room.decors del OUT 1130: {"<depth>":"<did>"} (OnlineVSRoomModel.GetRoomDecors; LOG_NET_v2:18339 {"3":"bg_bonedoggle"}).
+        public string RoomDecorsJson() { var sb = new System.Text.StringBuilder("{"); bool first = true; if (roomDecors != null) foreach (var d in roomDecors) { if (d == null || string.IsNullOrEmpty(d.did)) continue; if (!first) sb.Append(','); first = false; sb.Append('"').Append(d.depth).Append("\":\"").Append(d.did).Append('"'); } return sb.Append('}').ToString(); }
         public void SetBattleVisible(bool v) { if (scene != null) scene.Root.SetActive(v); if (hud != null) hud.Root.SetActive(v); }
         private bool busy, inRoom, isHost; private string roomId = ""; private int battleId, roomRank; private RecoveredUiTree songs; private int picked; private RecoveredCoverCache covers; private RecoveredRoomSocket sock; private InputField codeField;
 
@@ -421,7 +432,7 @@ namespace BBPC.UnityRuntime
             RecoveredRoomWsMsg w = null; try { w = SongCatalog.Read<RecoveredRoomWsMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.Room] WS ilegible: " + e.Message); }
             if (w == null) return;
             if (w.type == 3020 && inRoom && hud != null) { ShowRoomEmoji(w); } // IN 3020: burbuja ShowEmoticonComponent sobre quien lo envia (RoleQueue.ShowEmoji, needAutoHide=false->true en sala)
-            if (w.type == 1040 || w.type == 1042 || w.type == 1130 || w.type == 1131) { if (w.type == 1040) EnsureBattle(); if (battle != null) battle.OnWs(w.type, json); return; }
+            if (w.type == 1040 || w.type == 1042 || w.type == 1130 || w.type == 1131 || w.type == 1170 || w.type == 1180) { if (w.type == 1040) EnsureBattle(); if (battle != null) battle.OnWs(w.type, json); return; }
             if (w.type == 1070) { Debug.Log("[BBPC.Room] 1070 RoomDismiss"); StartCoroutine(Leave(false)); return; }
             var room = w.payload != null ? w.payload.room : null;
             if (room == null || !inRoom || hud == null) return;

@@ -31,6 +31,15 @@ namespace BBPC.UnityRuntime
             }
             else { State.DspStartTime=AudioSettings.dspTime;State.TimeStartTime=(double)Clock.GetTime();Source.Play(); }
         }
+        // AudioPlayer.VSPlay 0x2CE85C0 (partida online): audio en VSMatchStartTime (= CurrentMatchStartTs + PLAYER_PREHEAT_TIME*1000) segun el reloj de servidor.
+        // Si aun no llega: PlayScheduled(dsp + (start-now)/1000); si ya paso: seek (now-start)/1000 acotado a la duracion y Play.
+        public void PlayVs(long vsMatchStartMs, long serverNowMs)
+        {
+            if(Source.clip==null) throw new InvalidOperationException("Audio not prepared");if(Playing)return;
+            Playing=true;
+            if(serverNowMs<vsMatchStartMs){State.TimeStartTime=(double)Clock.GetTime();State.DspStartTime=AudioSettings.dspTime+(vsMatchStartMs-serverNowMs)/1000.0;Source.PlayScheduled(State.DspStartTime);preheated=true;}
+            else{float t=Mathf.Clamp((serverNowMs-vsMatchStartMs)/1000f,0f,Source.clip.length);Source.time=t;State.PlayedDuration=(double)t;State.DspStartTime=AudioSettings.dspTime;State.TimeStartTime=(double)Clock.GetTime();Source.Play();preheated=true;}
+        }
         public void Pause()
         {
             if(!Playing)return;

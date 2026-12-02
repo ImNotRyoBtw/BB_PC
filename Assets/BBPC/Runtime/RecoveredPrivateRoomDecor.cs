@@ -124,9 +124,9 @@ namespace BBPC.UnityRuntime
                 cell.transform.SetParent(content.transform, false); Destroy(rt.Root);
                 var r = (RectTransform)cell.transform; r.anchorMin = r.anchorMax = new Vector2(0, 1); r.pivot = new Vector2(0, 1); r.sizeDelta = new Vector2(220f, r.sizeDelta.y); r.anchoredPosition = new Vector2(10f + i * 230f, -15f);
                 var g = list[i]; decorCells.Add(cell); decorCellModels.Add(g); FillDecorCell(cell, g);
-                if (cell.TryGetComponent<Button>(out var cb)) { cb.transition = Selectable.Transition.None; cb.onClick.AddListener(() => { decorChoice[decorDepth] = g.decor.did; RefreshDecorCells(); PreviewDecor(g); }); }
+                if (cell.TryGetComponent<Button>(out var cb)) { cb.interactable = true; cb.transition = Selectable.Transition.None; cb.onClick.AddListener(() => { decorChoice[decorDepth] = g.decor.did; RefreshDecorCells(); PreviewDecor(g); }); }
                 var buy = FindDeep(cell.transform, "BuyButton");
-                if (buy != null && buy.TryGetComponent<Button>(out var bb)) { bb.transition = Selectable.Transition.None; bb.onClick.AddListener(() => { decorChoice[decorDepth] = g.decor.did; RefreshDecorCells(); PreviewDecor(g); Debug.Log("[BBPC.Room] Decor: comprar " + g.decor.did + " (" + g.original_price + " diamantes): DecorateInquiryDialog/compra no portado"); }); }
+                if (buy != null && buy.TryGetComponent<Button>(out var bb)) { bb.interactable = true; bb.transition = Selectable.Transition.None; bb.onClick.AddListener(() => { decorChoice[decorDepth] = g.decor.did; RefreshDecorCells(); PreviewDecor(g); Debug.Log("[BBPC.Room] Decor: comprar " + g.decor.did + " (" + g.original_price + " diamantes): DecorateInquiryDialog/compra no portado"); }); }
             }
             RefreshDecorCells();
         }

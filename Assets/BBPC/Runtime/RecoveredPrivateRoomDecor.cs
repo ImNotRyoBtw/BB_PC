@@ -110,11 +110,11 @@ namespace BBPC.UnityRuntime
         {
             foreach (var u in new[] { url.Replace("http://", "https://"), url })
             {
-                using (var rq = UnityWebRequestTexture.GetTexture(u))
+                using (var rq = UnityWebRequest.Get(u))
                 {
                     rq.timeout = 30; yield return rq.SendWebRequest();
                     if (target == null) yield break;
-                    if (rq.result == UnityWebRequest.Result.Success) { target.texture = DownloadHandlerTexture.GetContent(rq); yield break; }
+                    if (rq.result == UnityWebRequest.Result.Success) { var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false); if (tex.LoadImage(rq.downloadHandler.data)) { target.texture = tex; target.color = Color.white; target.enabled = true; yield break; } }
                 }
             }
             Debug.LogWarning("[BBPC.Room] icono de decor no descargado: " + url);

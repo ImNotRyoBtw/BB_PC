@@ -33,6 +33,14 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend frontend; private RecoveredUiTree choose, join, scene, hud, confirm; private IDisposable wheel;
         private bool busy, inRoom; private string roomId = ""; private int battleId, roomRank; private RecoveredRoomSocket sock; private InputField codeField;
 
+        public static RecoveredPrivateRoom Current { get; private set; }
+        public bool InRoom { get { return inRoom; } }
+        private Action onEntered;
+        private void Awake() { Current = this; }
+        // Invite de amigo (BuddyListCellEventHandler inviteGameButton -> CreateFriendGameRoomDialog = room/create): crea la sala, entra y luego llama onEntered (envio del 950 con el token de la sala).
+        public void CreateThen(Action entered) { if (busy || inRoom) { if (inRoom && entered != null) entered(); return; } onEntered = entered; StartCoroutine(Create()); }
+        // 951 aceptada: unirse a la sala por su token (room/join).
+        public void JoinByToken(string token) { if (!busy && !inRoom) StartCoroutine(Join(token)); }
         public bool IsOpen { get { return choose != null || join != null || scene != null || busy; } }
         public void Initialize(RecoveredFrontend host) { frontend = host; }
         private Transform Parent { get { return frontend.Navigation.Pages[MainPage.Versus].Root.transform; } }
@@ -77,6 +85,7 @@ namespace BBPC.UnityRuntime
             Spin(false); busy = false;
             if (!Accept(resp, true)) yield break;
             Kill(ref choose);
+            if (onEntered != null) { var a = onEntered; onEntered = null; a(); }
         }
 
         private IEnumerator Join(string code)
@@ -112,7 +121,7 @@ namespace BBPC.UnityRuntime
                 Debug.Log("[BBPC.Room] error err_code=" + e.err_code + " status=" + e.status + " -> " + key);
                 ShowError(key, fb); return false;
             }
-            roomId = e.data.room.id; battleId = e.data.room.battle_id; roomRank = e.data.room.rank; inRoom = true;
+            roomId = e.data.room.id; RecoveredWebSocket.LocationToken = roomId; RecoveredWebSocket.AppLocationValue = 5; RecoveredWebSocket.GameLocationValue = 1; /* CreateClientStatusDict: token de sala; app/game_location observados en sala (LOG_NET:1148) */ battleId = e.data.room.battle_id; roomRank = e.data.room.rank; inRoom = true;
             Debug.Log("[BBPC.Room] sala " + roomId + " battle_id=" + battleId + " rank=" + roomRank + " udp=" + (e.data.socket_info != null ? e.data.socket_info.udp_host + ":" + e.data.socket_info.udp_port : "?") + " host=" + host);
             try { OpenRoom(host, e.data.socket_info); }
             catch (Exception ex) { Debug.LogWarning("[BBPC.Room] pantalla de sala fallo: " + ex); StartCoroutine(Leave()); }
@@ -139,6 +148,7 @@ namespace BBPC.UnityRuntime
             Show(hud, "ReadyButton", !host); Show(hud, "BattleButton", host); Show(hud, "InviteButton", host); Show(hud, "WaitText", false);
             Show(hud, "ChangeSongButton", host); // SongSelectionPresenter.OnHostChange: changeSongButton activo solo para el anfitrion
             foreach (var n in new[] { "PopupWindow", "DialogImage", "FriendButton" }) HideAll(hud, n);
+            foreach (var n in new[] { "LoadingIndicator", "SpriteLoadingIndicator" }) { HideAll(scene, n); HideAll(hud, n); } // roles 3D no portados: sin spinner eterno
             ApplySongRank(roomRank);
             ShowSlots(host, null);
             if (si != null && !string.IsNullOrEmpty(si.ws_url))
@@ -220,10 +230,10 @@ namespace BBPC.UnityRuntime
                 string resp = null; yield return frontend.Services.PostRoomAction(RecoveredReadContracts.RoomQuit, body, v => resp = v);
                 Spin(false);
             }
-            Kill(ref scene); Kill(ref hud); roomId = "";
+            Kill(ref scene); Kill(ref hud); roomId = ""; RecoveredWebSocket.LocationToken = ""; RecoveredWebSocket.AppLocationValue = -1; /* LOG_NET:1236: fuera de sala app_location -1 */
         }
 
-        private void OnDestroy() { if (wheel != null) wheel.Dispose(); if (sock != null) sock.Close(); }
+        private void OnDestroy() { if (Current == this) Current = null; if (wheel != null) wheel.Dispose(); if (sock != null) sock.Close(); }
 
         // ---- utilidades de UI ----
         private RecoveredUiTree BuildDialog(string md5, string sceneName, string canvasName, int order)

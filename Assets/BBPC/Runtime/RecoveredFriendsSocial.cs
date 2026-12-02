@@ -156,9 +156,15 @@ namespace BBPC.UnityRuntime
         {
             var ws = RecoveredWebSocket.Instance; string id = info.user != null ? info.user.player_id : null;
             if (ws == null || string.IsNullOrEmpty(id)) { Debug.LogWarning("[BBPC.Friends] invitar: sin WS o sin player_id"); return; }
-            string cid = ws.SendFriendGameInvite(id, 1);
-            Debug.Log("[BBPC.Friends] invitacion enviada a " + id + " client_id=" + cid);
-            if (cid != null) { var ib = cell.Find("StatusButtonElement/StatusCell/InviteButton"); if (ib != null) ib.gameObject.SetActive(false); } // SendInvite: SetActive(false) del boton + FriendsHelper.AddInvitedPlayer
+            // inviteGameButton -> CreateFriendGameRoomDialog: crea la sala (room/create), entra y SOLO entonces sale el 950 con el token de la sala.
+            var room = RecoveredPrivateRoom.Current;
+            if (room == null) { Debug.LogWarning("[BBPC.Friends] invitar: sin RecoveredPrivateRoom"); return; }
+            room.CreateThen(() =>
+            {
+                string cid = ws.SendFriendGameInvite(id, 1);
+                Debug.Log("[BBPC.Friends] invitacion enviada a " + id + " client_id=" + cid);
+                if (cid != null && cell != null) { var ib = cell.Find("StatusButtonElement/StatusCell/InviteButton"); if (ib != null) ib.gameObject.SetActive(false); }
+            });
         }
 
         // ---- 951: FriendGameInviteDialog ----
@@ -231,7 +237,7 @@ namespace BBPC.UnityRuntime
         {
             var ws = RecoveredWebSocket.Instance; CloseInvite();
             if (ws != null) ws.SendFriendInviteReply(inviter, guildId, token, refer, reply);
-            if (reply == 1) Debug.Log("[BBPC.Friends] invitacion aceptada: entrar a la sala (token de " + (token ?? "").Length + " chars) aun no esta portado");
+            if (reply == 1 && RecoveredPrivateRoom.Current != null) RecoveredPrivateRoom.Current.JoinByToken(token); // aceptar -> room/join
         }
         private void CloseInvite() { Kill(ref inviteTree); inviteShowing = false; }
 

@@ -37,6 +37,29 @@ namespace BBPC.UnityRuntime
         public string RivalPlayerId { get; private set; }
         public int RivalScore, RivalCombo, RivalPerfect, RivalGreat, RivalGood, RivalMiss, RivalActions;
         public int Ping { get { return ping; } }
+        // NetState (LatencyWatcher): 0 normal, 1 latencia alta (NET_INFO State propio / del rival), -1 desconectado (no portado: sin deteccion de rival caido).
+        public int SelfNetState { get; private set; }
+        public int RivalNetState { get; private set; }
+        // Pulsacion del rival: OnlineVSPlayRoomPresenter.DealRemoteHitActions (type 0 = toque vacio -> VSPlayRivalKeyClickEffect(key,true)) y DealHitNoteAction (nota con hit_result 3/4/5 -> (key,false)). Se invoca en el hilo principal.
+        public Action<int, bool> RivalKey;
+
+        // Solo Development Build (paso "vssim" del driver): sin socket; los paquetes del rival se inyectan en el mismo buzon que usa el hilo de recepcion.
+        public bool Sim { get; private set; }
+        private int simMsgId;
+        public static RecoveredRoomUdp OpenSim(string playerId)
+        {
+            var go = new GameObject("BBPC.RoomUdp.Sim"); DontDestroyOnLoad(go);
+            var u = go.AddComponent<RecoveredRoomUdp>(); u.Sim = true; u.Connected = true; u.playerId = playerId; u.serverNow = () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); return u;
+        }
+        public void InjectRival(string rivalPlayerId, RoomUdpHitAction a)
+        {
+            var p = new RoomUdpPacket { AbsId = ++absId, Type = RoomUdpPacket.HitActions, PlayerId = rivalPlayerId };
+            var m = new RoomUdpBattleMessage { Id = ++simMsgId }; m.Actions.Add(a); p.BattleMessages.Add(m); inbox.Enqueue(new Rx { P = p, Ticks = Stopwatch.GetTimestamp() });
+        }
+        public void InjectRivalNet(string rivalPlayerId, int state)
+        {
+            inbox.Enqueue(new Rx { P = new RoomUdpPacket { AbsId = ++absId, Type = RoomUdpPacket.NetInfo, PlayerId = rivalPlayerId, NetMessage = new RoomUdpNetMessage { State = state, Ping = 0 } }, Ticks = Stopwatch.GetTimestamp() });
+        }
 
         public static RecoveredRoomUdp Open(Func<long> serverNow, string host, int port, string token, string playerId, int netInfoIntervalMs, int highLatencyThreshold)
         {
@@ -88,6 +111,7 @@ namespace BBPC.UnityRuntime
             if (!Connected) return;
             Rx r; int guard = 0;
             while (guard++ < 200 && inbox.TryDequeue(out r)) OnPacket(r.P, r.Ticks);
+            if (Sim) return;
             float t = Time.unscaledTime;
             if (t >= nextKa) { SendKeepAlive(); nextKa = t + Mathf.Max(0.05f, param.Heartbeat / 1000f); }
             if (t >= nextNet) { SendNetInfo(); nextNet = t + netInfoMs / 1000f; }
@@ -108,7 +132,7 @@ namespace BBPC.UnityRuntime
         private void SendNetInfo()
         {
             highCount = ping >= highLatency ? highCount + 1 : 0;
-            var n = new RoomUdpNetMessage { State = highCount >= 3 ? 1 : 0, Ping = ping };
+            var n = new RoomUdpNetMessage { State = highCount >= 3 ? 1 : 0, Ping = ping }; SelfNetState = n.State;
             for (int i = 0; i < 2; i++) { var p = NewPacket(RoomUdpPacket.NetInfo); p.NetMessage = n; if (i == 1) p.Ts = lastNetTs; lastNetTs = p.Ts; Send(p); }
         }
         private long lastNetTs;
@@ -147,12 +171,13 @@ namespace BBPC.UnityRuntime
                     foreach (var a in m.Actions)
                     {
                         RivalActions++; RivalScore = a.Score; RivalCombo = a.Combo;
+                        if (RivalKey != null) { if (a.Type == 0) RivalKey(a.Key, true); else if (a.HitResult >= 3 && a.HitResult <= 5) RivalKey(a.Key, false); }
                         if (a.Type == 1) { if (a.HitResult == 5) RivalPerfect++; else if (a.HitResult == 4) RivalGreat++; else if (a.HitResult == 3) RivalGood++; else if (a.HitResult == 2) RivalMiss++; }
                     }
                 }
                 lastMsgByPlayer[p.PlayerId ?? ""] = last;
             }
-            else if (p.Type == RoomUdpPacket.NetInfo && p.NetMessage != null) { if (rivalPackets == 0 || p.NetMessage.State != 0) Debug.Log("[BBPC.RoomUdp] NET_INFO rival state=" + p.NetMessage.State + " ping=" + p.NetMessage.Ping); }
+            else if (p.Type == RoomUdpPacket.NetInfo && p.NetMessage != null) { RivalNetState = p.NetMessage.State; if (rivalPackets == 0 || p.NetMessage.State != 0) Debug.Log("[BBPC.RoomUdp] NET_INFO rival state=" + p.NetMessage.State + " ping=" + p.NetMessage.Ping); }
             else if (p.Type == RoomUdpPacket.GlobalMessageSync)
             {
                 foreach (var g in p.GlobalMessages) { var s = "GLOBAL_MESSAGE id=" + g.Id + " type=" + g.Type; foreach (var k in g.PkResults) s += " " + k.PlayerId + "=" + k.Score; Debug.Log("[BBPC.RoomUdp] " + s + " (sin HUD de fases PK en el port)"); }

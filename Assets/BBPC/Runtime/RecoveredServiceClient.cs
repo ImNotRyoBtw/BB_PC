@@ -984,6 +984,41 @@ namespace BBPC.UnityRuntime
             yield return Get(RecoveredReadContracts.UserBoxList, v => body = v);
             receive(body);
         }
+        // EntryEffectManager.RequestEntryEffectList: GET /beatmusic/shop/goods/entryeffect -> {effects:[{entry_effect,owned,original_price,discount_price}],description}; receive(body) o null.
+        public IEnumerator GetEntryEffects(Action<string> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { receive(null); yield break; }
+            string body = null;
+            yield return Get(RecoveredReadContracts.ShopEntryEffect, v => body = v);
+            receive(body);
+        }
+        // UserProfileManager.UpdateEntryEffectAsync (Ghidra _d__25): POST role/config {client_id,mflag:64,entry_effects:[efid0,efid1],token?}. SOLO al cerrar el dialogo si cambio la seleccion; receive(true) si result==0.
+        public IEnumerator PostEntryEffects(string json, Action<bool> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || !ProfileVerified || RecoveredStorage.Isolated) { receive(false); yield break; }
+            Debug.Log("[BBPC.EntryEffect] POST " + RecoveredReadContracts.RoleConfig + " body=" + json);
+            string body = null;
+            yield return PostJson(RecoveredReadContracts.RoleConfig, json, v => body = v);
+            bool ok = false;
+            if (body != null) { try { ok = RecoveredBfOperation.Succeeded(body); } catch (FormatException) { } }
+            if (ok) yield return Get(RecoveredReadContracts.Profile, b => { Account.ApplyServerProfile(b, Identity.Auid); ProfileVerified = true; AccountChanged?.Invoke(); });
+            receive(ok);
+        }
+        // EntryEffectManager.RequestPurchaseEntryEffect -> ShopManager.CreatePurchaseParam(type 6 = EntryEffect, ptype 1 = diamantes): {client_id,type:6,efids:[efid],diamond}. SOLO por clic y confirmacion del usuario.
+        public IEnumerator PurchaseEntryEffect(string efid, int diamond, Action<bool> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || !ProfileVerified || RecoveredStorage.Isolated) { receive(false); yield break; }
+            string json = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"type\":6,\"efids\":[\"" + efid.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"],\"diamond\":" + diamond + "}";
+            Debug.Log("[BBPC.EntryEffect] POST " + RecoveredReadContracts.ShopGoodsPurchase + " body=" + json);
+            string body = null;
+            yield return PostJson(RecoveredReadContracts.ShopGoodsPurchase, json, v => body = v);
+            bool ok = false;
+            if (body != null) { try { RecoveredReadContracts.ReadPurchaseResult(body); ok = true; } catch (FormatException) { } }
+            receive(ok);
+        }
         // UserProfileManager.PostUserProfileAsync (Ghidra _d__19): POST /beatmusic/user/profile/v2 con {client_id,type,...}. SOLO por clic del usuario (nombre type 0, marco type 1).
         // receive(result) = PostProfileResponseModel.result (UpdateProfileResult; 0 = Success) o null si falla el transporte/el sobre. Al aceptar refresca perfil y riqueza.
         public IEnumerator PostProfileChange(string json, Action<int?> receive)

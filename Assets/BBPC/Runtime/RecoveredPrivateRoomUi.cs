@@ -24,8 +24,8 @@ namespace BBPC.UnityRuntime
                 if (roomTeam == null) { roomTeam = gameObject.AddComponent<RecoveredBattleTeamDialog>(); roomTeam.Initialize(frontend); roomTeam.OrderOffset = 40; }
                 Debug.Log("[BBPC.Room] Edit Team (BattleBFTeamEditDialog)"); roomTeam.Open();
             });
-            // Entry Effect: el VS no tiene dialogo de efectos de entrada portado; solo log.
-            Wire(hud, "EntryEffectButton", () => Debug.Log("[BBPC.Room] Entry effect: dialogo no portado (sin accion)"));
+            // Entry Effect: EntryEffectShopDialog (mismo dialogo que el panel VS).
+            Wire(hud, "EntryEffectButton", () => { Debug.Log("[BBPC.Room] Entry Effect (EntryEffectShopDialog)"); RecoveredEntryEffectDialog.Open(frontend); });
         }
 
         // ---- emoji recibido (IN 3020): RoleQueue.ShowEmoji -> RoleDecorContainer.ShowEmoji -> ShowEmoticonComponent (bajo HostRoleQueue / GuestRoleQueue del prefab, con BgImage + EmojiTransform + SpriteLoadingIndicator).

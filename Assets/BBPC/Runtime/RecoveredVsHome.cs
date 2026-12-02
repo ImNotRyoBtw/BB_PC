@@ -29,6 +29,10 @@ namespace BBPC.UnityRuntime
             teamDialog = gameObject.AddComponent<RecoveredBattleTeamDialog>(); teamDialog.Initialize(host);
             var tb = page.Find("TeamButton");
             if (tb != null && tb.TryGetComponent<Button>(out var teamButton)) { teamButton.interactable = true; teamButton.transition = Selectable.Transition.None; teamButton.onClick.RemoveAllListeners(); teamButton.onClick.AddListener(teamDialog.Open); }
+            // PersonalEditorButtons.showEntryEffectDialog -> EntryEffectShopDialog.
+            var eeb = page.Find("EntryEffectButton");
+            if (eeb != null && eeb.TryGetComponent<Button>(out var eeButton)) { eeButton.interactable = true; eeButton.transition = Selectable.Transition.None; eeButton.onClick.RemoveAllListeners(); eeButton.onClick.AddListener(() => RecoveredEntryEffectDialog.Open(frontend)); }
+            else Debug.LogWarning("[BBPC.EntryEffect] EntryEffectButton ausente en la pagina VS");
             privateRoom = gameObject.AddComponent<RecoveredPrivateRoom>(); privateRoom.Initialize(host);
             // VSNormalPanel FriendsButton (<Start>b__3): DialogTool.CreateFriendsDialog(0).ShowWithInviteData("tab_battle",0,"",0).
             friendsDialog = gameObject.AddComponent<RecoveredFriendsDialog>(); friendsDialog.Initialize(host);

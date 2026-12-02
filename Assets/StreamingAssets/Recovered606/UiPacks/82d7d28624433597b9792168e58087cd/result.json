@@ -2,9 +2,10 @@
   "md5": "82d7d28624433597b9792168e58087cd",
   "scenes": [
     "EntryEffectShopDialog",
-    "BuyEntryEffectInquiryDialog"
+    "BuyEntryEffectInquiryDialog",
+    "EntryEffectDisplayCellRow"
   ],
-  "sprites": 67,
+  "sprites": 89,
   "animators": [
     {
       "object": "Content",

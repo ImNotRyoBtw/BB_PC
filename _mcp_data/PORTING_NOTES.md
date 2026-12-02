@@ -274,3 +274,9 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 - 1130: full_score=dificultad*1000 (VSScoreHelper), score float = full/combos*(P+.75G+.5g-M), season/rank_info/max_rank_info (season.raw record), rival_auid/rival_rank_info (1040), battle_bfs/entry_effects/arrow/click_effect. Falta pk_results (PK de fases).
 - Tras 1131: OUT 930(5/4)+1170; al cerrar resultados OUT 1180; IN 1180 propio -> vuelve a la sala (RecoveredPrivateRoom.OnNextBattle). Si no llega en 10 s, sale de la sala.
 - HUD rival/VSMatchResult: NO portado. Escena OnlineVSPlayRoom = level11 de data.unity3d (MainCanvas/UI/Stage: VSNetGroup, VSScoreGroup, LifeBar, TimeBar, Player/RivalBattlerInfo, VSRivalClickKeyEffect x4); convertir con tools\uipack\level_to_pack.py level11 <out> <md5> MainCanvas. Resultado = VersusPlayRoomEnd (level9, VSPlayRoomEndPresenter) sin localizar aun.
+
+## Batalla sala fase 3 (2-dic, Claude Code): HUD VS + resultado VS
+- RecoveredVsHud.cs (pack 3b5a1d0e... = level11 MainCanvas): ScoreGroup, LifeBar (UpdateLifeTypeA), TimeBar, Player/RivalBattlerInfo (nombre/gremio/iconos red), efecto de tecla del rival (anim.json, RecoveredUiClipPlayer). RecoveredRoomUdp: RivalKey/SelfNetState/RivalNetState/OpenSim/InjectRival. PlayRoom.SetVsMode oculta Health/Score/Time de freeplay.
+- RecoveredVsResult.cs (pack 5f0c2a7e... = level9 Canvas + vsrev.json): Win/Lose/Draw, % P/G/g/M, Revers/ExtraRevers. Falta: texto "BF Name" del prefab (ocultar RoleRankInfo/NameText), iconos de rango, roles, emoji/like, diamantes, ShowByNumber, narrow_win_score_gap (defecto 100), seguimiento de posicion de BattlerInfo, VSTouchEffect (UIGradient), cabezas de LifeBar.
+- Driver: "vssim [playType]" (Development Build + botplay on): simula rival, NET_INFO y 1131 sin red.
+- tools\uipack (fuera de git): level_to_pack.py (cname crudo, UICLS, Slider/RawImage, fuentes BAUHS93/28 DAYS LATER/ARLRDBD); nuevos level_anim.py y level_vsrev.py.

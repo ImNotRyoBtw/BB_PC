@@ -346,7 +346,7 @@ namespace BBPC.UnityRuntime
         private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }
 
         // BoyAnimator.PlayIdleIfNeed cada 0.5 s (RoleQueue.Update): relanza idle si el estado no es loop y termino.
-        private sealed class IdleKeeper : MonoBehaviour
+        internal sealed class IdleKeeper : MonoBehaviour
         {
             private Animator animator; private int idle; private float timer; private bool started;
             private void Awake() { animator = GetComponentInChildren<Animator>(); idle = Animator.StringToHash("Base Layer.idle"); if (animator != null && !animator.HasState(0, idle)) idle = 0; }

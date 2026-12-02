@@ -524,6 +524,9 @@ namespace BBPC.UnityRuntime
         private void OnMainPageChanged(MainPage page)
         {
             HomeDialogs?.Close();
+            // AppLocation de pestana (log real 930: -1 TabMain, -3 TabBattle, -4 TabShop; -2 TabAdventure, -5 TabCustom por enum) con GameLocation Prepare(1).
+            RecoveredWebSocket.TabAppLocation = page==MainPage.Versus?-3:page==MainPage.Shop?-4:page==MainPage.Adventure?-2:page==MainPage.Character?-5:-1;
+            if(RecoveredPrivateRoom.Current==null||!RecoveredPrivateRoom.Current.InRoom)RecoveredWebSocket.SetLocation(RecoveredWebSocket.TabAppLocation,1,"");
             Skins?.SetOpen(page==MainPage.Character); Store?.SetOpen(page==MainPage.Shop); ShopScreen?.SetOpen(page==MainPage.Shop); SkinsScreen?.SetOpen(page==MainPage.Character); SeasonPanel?.SetOpen(page==MainPage.Versus);
             Report(page==MainPage.Home?"Catálogo local; acceso de cada canción sujeto a verificación.":page.ToString());
         }

@@ -95,7 +95,7 @@ namespace BBPC.UnityRuntime
             int type = (int)LongField(json, "type"); received++;
             Debug.Log("[BBPC.RoomWS] IN type=" + type + " len=" + json.Length);
             inbox.Enqueue(json);
-            if (type == 930) Send(930, "{\"background\":false,\"server_id\":1,\"app_location\":5,\"game_location\":1,\"is_ad_showing\":false,\"token\":\"" + Esc(room) + "\"}");
+            if (type == 930) Send(930, "{\"background\":false,\"server_id\":1,\"app_location\":" + RecoveredWebSocket.AppLocationValue + ",\"game_location\":" + RecoveredWebSocket.GameLocationValue + ",\"is_ad_showing\":false,\"token\":\"" + Esc(room) + "\"}");
             if (received == 1 && tx == null) { tx = new Thread(RunTx) { IsBackground = true, Name = "BBPC.RoomWS.Tx" }; tx.Start(); }
         }
 
@@ -114,7 +114,7 @@ namespace BBPC.UnityRuntime
         }
         private void Sleep(int ms) { for (int t = 0; t < ms && !stop; t += 50) Thread.Sleep(50); }
 
-        private void Send(int type, string payload)
+        public void Send(int type, string payload)
         {
             long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset);
             string msg = "{\"client_id\":\"" + Guid.NewGuid().ToString("N") + "\",\"token\":\"" + Esc(room) + "\",\"auid\":\"" + Esc(auid) + "\",\"ts\":" + ts.ToString(CultureInfo.InvariantCulture) + ",\"type\":" + type + ",\"payload\":" + payload + ",\"need_ack\":false}";

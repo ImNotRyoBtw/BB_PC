@@ -292,7 +292,10 @@ namespace BBPC.UnityRuntime
         }
         private void OnApplicationFocus(bool focus){if(!focus&&Audio!=null&&Audio.PauseOnFocusLoss)Pause();}
         private void OnApplicationPause(bool paused){if(paused&&Audio!=null&&Audio.PauseOnFocusLoss)Pause();}
-        private void LateUpdate(){if(Session!=null&&State==RecoveredPlayState.Playing&&Audio.Playing){float now=Audio.Clock.PlayingTime();Session.LateUpdate(now);Roles.Sample(now);}}
+        // AppManager.ChangeLocation: Freeplay = MainFree(1) con GameLocation PlayRoom(3) al jugar y PlayRoomResult(4) en resultados (GameStageController/SceneHelper); al cerrar vuelve a la pestana (game 1).
+        private RecoveredPlayState lastLoc;
+        private void TrackLocation(){if(State==lastLoc)return;lastLoc=State;if(State==RecoveredPlayState.Closed)RecoveredWebSocket.SetLocation(RecoveredWebSocket.TabAppLocation,1,"");else RecoveredWebSocket.SetLocation(1,State==RecoveredPlayState.Results?4:3,"");}
+        private void LateUpdate(){TrackLocation();if(Session!=null&&State==RecoveredPlayState.Playing&&Audio.Playing){float now=Audio.Clock.PlayingTime();Session.LateUpdate(now);Roles.Sample(now);}}
         private void OnDestroy(){Roles?.Dispose();}
     }
 }

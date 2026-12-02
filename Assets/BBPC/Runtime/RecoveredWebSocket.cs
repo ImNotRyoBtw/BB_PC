@@ -20,7 +20,18 @@ namespace BBPC.UnityRuntime
         public const int CloseAppWithAlert = 99, GetClientStatus = 930, AppHint = 941,
             FriendSendGameInvite = 950, FriendReceiveGameInvite = 951, FriendSendGameInviteReply = 952, PrivateMessage = 954, PrivateMessageResponse = 955, CommonAck = 1, SendEmoticon = 3020;
         // AppManager.CurrentAppLocation/CurrentGameLocation/GetTokenFromAppLocation: en el log real (invitacion desde la sala) 5/1/token de sala; sin sala el token es vacio.
-        public static int AppLocationValue = 5, GameLocationValue = 1; public static string LocationToken = "";
+        public static int AppLocationValue = -1, GameLocationValue = 1; public static string LocationToken = ""; public static bool IsAdShowing;
+        // AppManager.ChangeLocation(app, game) -> WSSendClientStatus (930) solo si cambia (AppManager.ChangeAppLocation/ChangeGameLocation: "if same return"). Valores y pantallas: Ghidra AppManager / LoadingPresenter / SceneHelper / GameStageController
+        // (menu y pestanas = app Tab* (-1 Main, -2 Adventure, -3 Battle/VS, -4 Shop, -5 Custom) con game 1 Prepare; Freeplay MainFree=1: game 2 Loading, 3 PlayRoom, 4 PlayRoomResult; sala privada app 5 VSPrivateRoom, game 1..4). Log real: 930 -1/1, -3/1, -4/1, 1/3, 5/1..4.
+        public static int TabAppLocation = -1;
+        public static void SetLocation(int app, int game, string token = null)
+        {
+            string t = token ?? LocationToken ?? "";
+            if (AppLocationValue == app && GameLocationValue == game && (LocationToken ?? "") == t) return;
+            AppLocationValue = app; GameLocationValue = game; LocationToken = t;
+            Debug.Log("[BBPC.WS] ChangeLocation app=" + app + " game=" + game + (t.Length > 0 ? " token=<" + t.Length + ">" : ""));
+            var ws = Instance; if (ws != null && ws.Connected) ws.SendStatus();
+        }
         // 951 recibida (ya en hilo principal): payload = AppFriendGameInviteModel {player, app_location, game_location, token, guild, refer_type...}.
         public static event Action<string> FriendInviteReceived;
         // 954/955 recibidas (hilo principal): payload JSON de PrivateMessageModel {source, type, reply_client_id, emoticon, token}.
@@ -150,10 +161,10 @@ namespace BBPC.UnityRuntime
         }
         private void SendStatus() { Send(GetClientStatus, StatusPayload()); }
         // CreateClientStatusDict: background, server_id, app_location, game_location, is_ad_showing, token.
-        // app_location=-1 (TabMain) / game_location=0: valor de la pantalla principal; no hay log real del payload.
+        // Log real (LOG_NET_v2-4): {"background":false,"server_id":-1,"app_location":-1,"game_location":1,"is_ad_showing":false} (token solo en sala).
         private string StatusPayload()
         {
-            return "{\"background\":false,\"server_id\":" + Interlocked.Read(ref serverId).ToString(CultureInfo.InvariantCulture) + ",\"app_location\":-1,\"game_location\":0,\"is_ad_showing\":false,\"token\":\"\"}";
+            return "{\"background\":false,\"server_id\":" + Interlocked.Read(ref serverId).ToString(CultureInfo.InvariantCulture) + ",\"app_location\":" + AppLocationValue + ",\"game_location\":" + GameLocationValue + ",\"is_ad_showing\":" + (IsAdShowing ? "true" : "false") + ((LocationToken ?? "").Length > 0 ? ",\"token\":\"" + Esc(LocationToken) + "\"" : "") + "}";
         }
         private string Send(int type, string payloadJson, bool needAck = false)
         {

@@ -224,3 +224,7 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 - RecoveredWebSocket.cs: SendFriendGameInvite(950, need_ack), SendFriendInviteReply(952), SendPrivateEmoticon(954), eventos FriendInviteReceived (951) y PrivateMessageReceived (954/955; el servidor entrega 955), CommonAck por client_id. Punto de enganche de la sala: AppLocationValue/GameLocationValue/LocationToken (hoy 5/1/"").
 - RecoveredFriendsSocial.cs (partial de RecoveredFriendsDialog): globo verde = EmoticonComponent/PopupWindow de la celda con EmoticonUseCell (pack toastmessage 0a2378..., escenas anadidas), lista de GET emoticon/list; FriendGameInviteDialog (pack 6bc38bc5 + escena nueva) con 952 aceptar/rechazar.
 - Falta: toast del emoji recibido (PrivateMessageManager), entrar a la sala al aceptar, ShowGameInviteIfNeed (filtro de ubicacion), el Invite original abre CreateFriendGameRoomDialog (sala) y 950 va desde ahi, popup recortado por la mascara en la primera fila.
+
+## Sala privada VS (2-dic, obrero-sala-privada)
+- RecoveredPrivateRoom.cs (ChooseRoom/JoinRoom de lightdialog15 pack d1e55fba, pantalla OnlineVSPrepare = level12 pack 9a312c6f generado con tools\uipack\level_to_pack.py), RecoveredRoomSocket.cs (WS de sala: 910x5, 1140 cada 2.5 s, 930), POST room/create|join|quit (RecoveredServiceClient.PostRoomAction). Probado create+WS+quit real.
+- Invite (Friends) = room/create y luego 950 con token de sala; aceptar 951 = room/join (sin probar). Falta: roles/decor animado, emoji, Custom Room 1102/1103, cambiar cancion, empezar partida (UDP), guest en la sala.

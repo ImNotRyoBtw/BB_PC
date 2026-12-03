@@ -257,8 +257,17 @@ namespace BBPC.UnityRuntime
         private IEnumerator RemoveFriend(string id)
         {
             string body = RecoveredReadContracts.FriendRemoveBody(RecoveredReadContracts.NewClientId(), id); string resp = null;
+            if (DryRun("friend/remove " + body)) yield break;
             yield return frontend.Services.PostFriendAction(RecoveredReadContracts.FriendRemove, body, r => resp = r);
             if (resp != null) { friends.RemoveAll(f => f.user != null && (f.user.player_id ?? f.user.auid) == id); ReloadFriends(); }
+        }
+
+        // Pruebas automaticas: BBPC_FRIENDS_DRYRUN=1 evita los POST que cambian estado (remove/apply/process); log del body.
+        private static bool DryRun(string what)
+        {
+            bool on = Environment.GetEnvironmentVariable("BBPC_FRIENDS_DRYRUN") == "1";
+            Debug.Log("[BBPC.Friends] POST " + what + (on ? " [DRYRUN: no se envia]" : ""));
+            return on;
         }
 
         private void ReloadFriends()
@@ -320,6 +329,7 @@ namespace BBPC.UnityRuntime
         {
             if (ids == null || ids.Count == 0) yield break;
             string body = RecoveredReadContracts.FriendProcessBody(RecoveredReadContracts.NewClientId(), ids.ToArray(), reply); string resp = null;
+            if (DryRun("friend/process " + body)) yield break;
             yield return frontend.Services.PostFriendAction(RecoveredReadContracts.FriendProcess, body, r => resp = r);
             if (resp == null) yield break;
             pending.RemoveAll(p => p.player != null && p.player.user != null && ids.Contains(p.player.user.player_id)); RefreshPending();
@@ -439,6 +449,7 @@ namespace BBPC.UnityRuntime
         {
             string id = req.player.user.player_id; int refer = req.refer > 0 ? req.refer : 4; string resp = null; // 4 = SearchID, 5 = SearchName
             string body = RecoveredReadContracts.FriendApplyBody(RecoveredReadContracts.NewClientId(), id, refer, req.extra);
+            if (DryRun("friend/apply " + body)) yield break;
             yield return frontend.Services.PostFriendAction(RecoveredReadContracts.FriendApply, body, r => resp = r);
             if (resp == null || cell == null) yield break;
             var apply = cell.Find("StatusButtonElement/StatusCell/ApplyButton"); if (apply != null) apply.gameObject.SetActive(false);

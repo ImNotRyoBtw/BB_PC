@@ -155,7 +155,7 @@ namespace BBPC.UnityRuntime
         public const string TaskPeriodList="/beatmusic/task/period/list",TaskBattle="/beatmusic/task/battle",SignIn="/beatmusic/task/signin";
         public const string ShopGoods="/beatmusic/shop/goods",StageFree="/beatmusic/stage/free",StageUnlocking="/beatmusic/stage/unlocking",UserBoxList="/beatmusic/user/box/list",ShopEntryEffect="/beatmusic/shop/goods/entryeffect";
         public const string RoleCollection="/beatmusic/role/collection",RoleConfig="/beatmusic/role/config";
-        public const string EmoticonList="/beatmusic/emoticon/list",GamepadList="/beatmusic/gamepad/list",AdventureInfo="/beatmusic/adventure/info";
+        public const string EmoticonList="/beatmusic/emoticon/list",EmoticonSync="/beatmusic/emoticon/sync",ShopGoodsEmoticon="/beatmusic/shop/goods/emoticon",GamepadList="/beatmusic/gamepad/list",AdventureInfo="/beatmusic/adventure/info";
         public const string StoryList="/beatmusic/story/list",StoryInfo="/beatmusic/story/info";
         // OBSERVED (user LogReport.txt / purchase log 2026-10-30): write routes. Each is user-initiated only.
         public const string ResultReport="/beatmusic/result/report",ResultReward="/beatmusic/result/reward";
@@ -176,12 +176,12 @@ namespace BBPC.UnityRuntime
         {
             Identity,Time,Catalog,Profile,Wealth,StageInfo,Config,DynamicConfig,Advertise,OwnRoles,InitConfig,
             FavoriteList,LeaderboardRegion,LeaderboardWorld,LeaderboardRules,LeaderboardChallenge,TaskPeriodList,TaskBattle,SignIn,
-            ShopGoods,ShopEntryEffect,StageFree,UserBoxList,RoomConfig,RoleCollection,RoleConfig,EmoticonList,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks,FriendList,FriendSearch,FriendPending
+            ShopGoods,ShopEntryEffect,StageFree,UserBoxList,RoomConfig,RoleCollection,RoleConfig,EmoticonList,ShopGoodsEmoticon,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks,FriendList,FriendSearch,FriendPending
         };
         public static bool IsAllowed(string route)=>route!=null&&ReadRoutes.Contains(route);
         // Player-initiated writes only. Every route here has a captured body; none is ever called
         // automatically and no reward/ownership is granted locally.
-        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile||route==StageUnlocking||route==LeaderboardPrize||route==FriendApply||route==FriendProcess||route==FriendRemove||route==RoomCreate||route==RoomJoin||route==RoomQuit||route==RoomConfig||route==RoleConfig; // Profile: POST (rename/nameframe) solo por clic del usuario
+        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile||route==StageUnlocking||route==LeaderboardPrize||route==FriendApply||route==FriendProcess||route==FriendRemove||route==RoomCreate||route==RoomJoin||route==RoomQuit||route==RoomConfig||route==RoleConfig||route==EmoticonSync; // Profile: POST (rename/nameframe) solo por clic del usuario
         // RankPanel.IntroduceButtonOnClick passes the selected leaderboard ID to rules.
         public static bool AllowsParameter(string route,string key)=>(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&key=="season_id")||(route==KeepsakeTasks&&key=="id")||(route==FriendList&&key=="vtag")||(route==FriendSearch&&key=="query")||(route==RoomConfig&&key=="room_id");
 

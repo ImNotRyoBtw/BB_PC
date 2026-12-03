@@ -175,7 +175,7 @@ namespace BBPC.UnityRuntime
             Wire(hud, "InviteButton", () => { var fdi = FindObjectOfType<RecoveredFriendsDialog>(); if (fdi != null) fdi.OpenGameInvitation(); else Debug.LogWarning("[BBPC.Room] Invite: sin RecoveredFriendsDialog"); }); // GameInvitationDialog (RecoveredFriendsInvite.cs)
             Wire(hud, "CustomButton", OpenDecor);
             Wire(hud, "ChangeSongButton", OpenSongPicker); // SongSelectionPresenter.<Awake>b__5_0: Tracker host_click_change_songs + CreateChooseSongsDialog
-            Wire(hud, "EditEmojiButton", () => Debug.Log("[BBPC.Room] Edit emoji (sala) no portado"));
+            Wire(hud, "EditEmojiButton", OpenEmojiEditor); // EditEmoticonDialog/EmoticonShopDialog (RecoveredPrivateRoomEmoji.cs)
             // El anfitrion ve BattleButton (Battle!); ReadyButton es del invitado. WaitText ("Wait for xxx") y los popups de emoji los activa el original por estado: sin evidencia, ocultos.
             Show(hud, "ReadyButton", !host); Show(hud, "BattleButton", host); Show(hud, "WaitText", false);
             Show(hud, "ChangeSongButton", host); // SongSelectionPresenter.OnHostChange: changeSongButton activo solo para el anfitrion

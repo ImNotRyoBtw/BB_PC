@@ -181,7 +181,7 @@ namespace BBPC.UnityRuntime
                     var prefab = req.asset as GameObject; if (prefab == null) { Debug.LogWarning("[BBPC.VsLoading] sin prefab BF_Default"); continue; }
                     actor = Instantiate(prefab, slot, false); SetLayer(actor, slot.gameObject.layer); actor.AddComponent<RecoveredVsHome.IdleKeeper>();
                 }
-                actors.Add(actor); if (first == null) first = actor;
+                actors.Add(actor); if (first == null) first = actor; Debug.Log("[BBPC.VsLoading] rol " + (role != null ? role.rid : "def") + " en " + queue.parent.name + "/" + queue.name + "/" + slot.name + " t=" + Time.realtimeSinceStartup);
                 yield return null;
             }
             if (youInfo != null && first != null && alive) { yield return null; yield return null; PlaceYou(youInfo, first); }

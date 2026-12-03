@@ -1,0 +1,26 @@
+# Extracto Player-prev.log (host port, 1040 en 12183-12258) y Player.log (guest port 2734-2762, 4189-4217). Sin tokens.
+## Player-prev.log
+[BBPC.RoomBattle] POST-WS 1040 RoomHostStart udp_info={"107.150.101.51":[252,202,151,100,57]}
+[BBPC.RoomWS] IN type=1040 len=15700
+[BBPC.RoomBattle] json ilegible: Invalid catalog JSON
+[BBPC.RoomBattle] 1040 sin room/event_detail
+[BBPC.RoomWS] IN type=1150 len=11860
+## Player.log
+[BBPC.Room] sala QLG4WD battle_id=1 rank=800 udp=la1.udp.makeawesomeapps.com:5566 host=False
+[BBPC.Room] 1010 PlayerJoin players=2
+[BBPC.Room] OUT 1036 status 2 (Ready) udp_info={"165.154.135.58":[255,203,152,102,93]}
+[BBPC.RoomWS] IN type=1040 len=14830
+[BBPC.RoomBattle] json ilegible: Invalid catalog JSON
+[BBPC.RoomBattle] 1040 sin room/event_detail
+[BBPC.RoomWS] IN type=1120 len=11702
+[BBPC.RoomWS] IN type=1150 len=11702
+[BBPC.RoomWS] IN type=1041 len=11723
+[BBPC.RoomWS] cerrado por el cliente
+[BBPC.Room] POST /beatmusic/battle/room/quit body={"client_id":"a8f0b5056c2c48cca6c4ddb78dc640ec","room_id":"QLG4WD","is_invite":false}
+[BBPC.RoomWS] IN type=1040 len=15953
+[BBPC.RoomBattle] json ilegible: Invalid catalog JSON
+[BBPC.RoomBattle] 1040 sin room/event_detail
+[BBPC.RoomWS] IN type=1140 len=12142
+[BBPC.RoomWS] IN type=1041 len=12163
+[BBPC.RoomWS] cerrado por el cliente
+## Causa: RecoveredBattleRank etc. con [Serializable] => DataContractJsonSerializer exige TODOS los campos (Required member level ... not found). 1040 IN nunca se parsea: ni host ni guest arrancan. Reproducido offline con LOG_NET_v2 linea 745.

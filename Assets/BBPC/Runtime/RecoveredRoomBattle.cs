@@ -10,16 +10,16 @@ namespace BBPC.UnityRuntime
     // Batalla 1v1 de sala privada (fase 1). Evidencia: Frida LOG_NET_v2 (sala JKNTDC, analysis\agent-reports\explor-battle-udp.md).
     // Secuencia: host OUT 1040 {battle_id,status:0,udp_info} -> IN 1040 (ambos: players[].stage_info, event_detail.udp_server/ping_config) -> abrir UDP, OUT 1150, carga con OUT 1041 loading_progress
     // (5..100; el 100 lleva client_offset) -> IN 1042 {event_detail.start_ts} -> OUT 1160 -> partida solo por UDP -> OUT 1130 GameResultReport -> IN 1130 -> OUT 1132 -> IN 1131 GameResult.
-    [Serializable] public sealed class RecoveredBattleUdpServer { public string host, ip; public int port; }
-    [Serializable] public sealed class RecoveredBattlePing { public string ip; public int interval, high_latency_threshold, other_high_latency_threshold; }
-    [Serializable] public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; }
-    [Serializable] public sealed class RecoveredBattleRank { public int rank, min_star, level, star, bonus_point, rank_num; public long update_ts; }
-    [Serializable] public sealed class RecoveredBattleRoomResult { public int result, result_status, rival_score, rival_perfect, rival_great, rival_good, rival_miss; public string rival_auid; }
-    [Serializable] public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public RecoveredBattleRoomResult battle; }
-    [Serializable] public sealed class RecoveredBattlePlayer { public int location, status, duty, play_type; public SongItem stage_info; public RecoveredServerUser user; public RecoveredBattleReport result; public RecoveredBattleRank rank_info; }
-    [Serializable] public sealed class RecoveredBattleRoom { public string id, utoken; public int battle_id; public RecoveredBattlePlayer[] players; }
-    [Serializable] public sealed class RecoveredBattlePayload { public RecoveredBattleRoom room; public RecoveredBattleEvent event_detail; }
-    [Serializable] public sealed class RecoveredBattleMsg { public int type; public string auid, player_id; public RecoveredBattlePayload payload; }
+    public sealed class RecoveredBattleUdpServer { public string host, ip; public int port; }
+    public sealed class RecoveredBattlePing { public string ip; public int interval, high_latency_threshold, other_high_latency_threshold; }
+    public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; }
+    public sealed class RecoveredBattleRank { public int rank, min_star, level, star, bonus_point, rank_num; public long update_ts; }
+    public sealed class RecoveredBattleRoomResult { public int result, result_status, rival_score, rival_perfect, rival_great, rival_good, rival_miss; public string rival_auid; }
+    public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public RecoveredBattleRoomResult battle; }
+    public sealed class RecoveredBattlePlayer { public int location, status, duty, play_type; public SongItem stage_info; public RecoveredServerUser user; public RecoveredBattleReport result; public RecoveredBattleRank rank_info; }
+    public sealed class RecoveredBattleRoom { public string id, utoken; public int battle_id; public RecoveredBattlePlayer[] players; }
+    public sealed class RecoveredBattlePayload { public RecoveredBattleRoom room; public RecoveredBattleEvent event_detail; }
+    public sealed class RecoveredBattleMsg { public int type; public string auid, player_id; public RecoveredBattlePayload payload; }
 
     public sealed class RecoveredRoomBattle : MonoBehaviour
     {

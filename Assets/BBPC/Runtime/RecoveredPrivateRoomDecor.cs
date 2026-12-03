@@ -23,7 +23,7 @@ namespace BBPC.UnityRuntime
         [Serializable] private sealed class DecorAnim { public string url = "", md5 = ""; }
         [Serializable] private sealed class DecorIcon { public string[] urls = null; public string uri = ""; }
 
-        private RecoveredUiTree decor; private DecorGoods[] decorAll; private int decorDepth = 3; private readonly Dictionary<int, string> decorChoice = new Dictionary<int, string>();
+        private bool decorSaveOk; private RecoveredUiTree decor; private DecorGoods[] decorAll; private int decorDepth = 3; private readonly Dictionary<int, string> decorChoice = new Dictionary<int, string>();
         private readonly List<GameObject> decorCells = new List<GameObject>(); private readonly List<DecorGoods> decorCellModels = new List<DecorGoods>();
         private RecoveredRoomWsDecor[] roomDecors;
         private GameObject decorBgObj; private string decorBgShown, decorBgSaved; private bool decoratingSent; private readonly Dictionary<string, Sprite> decorBgSprites = new Dictionary<string, Sprite>();
@@ -72,7 +72,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Room] Customize private room: abre EditRoomDialog");
             decor = BuildDialog(DecorPack, "EditRoomDialog", "EditRoomDialog", 60);
             if (decor == null) return;
-            Wire(decor, "CloseButton", CloseDecor);
+            Wire(decor, "CloseButton", TryCloseDecor);
             Wire(decor, "SaveButton", () => StartCoroutine(SaveDecor()));
             Wire(decor, "AddButton", () => Debug.Log("[BBPC.Room] Decor: comprar diamantes (AddButton) no portado"));
             Wire(decor, "MoveButton", () => Debug.Log("[BBPC.Room] Decor: plegar panel (MoveButton) no portado"));
@@ -98,7 +98,7 @@ namespace BBPC.UnityRuntime
             // seleccion inicial = decor actual de la sala (payload.room.decors), si no "sin adorno"
             decorChoice[3] = null; decorChoice[1] = NoOrnaments; decorChoice[0] = NoOrnaments;
             if (roomDecors != null) foreach (var d in roomDecors) if (d != null && !string.IsNullOrEmpty(d.did)) decorChoice[d.depth] = d.did;
-            SetDecorDepth(3);
+            SnapshotDecorSaved(); SetDecorDepth(3);
         }
 
         private void SetDecorDepth(int depth)
@@ -126,7 +126,7 @@ namespace BBPC.UnityRuntime
                 var g = list[i]; decorCells.Add(cell); decorCellModels.Add(g); FillDecorCell(cell, g);
                 if (cell.TryGetComponent<Button>(out var cb)) { cb.interactable = true; cb.transition = Selectable.Transition.None; cb.onClick.AddListener(() => { decorChoice[decorDepth] = g.decor.did; RefreshDecorCells(); PreviewDecor(g); }); }
                 var buy = FindDeep(cell.transform, "BuyButton");
-                if (buy != null && buy.TryGetComponent<Button>(out var bb)) { bb.interactable = true; bb.transition = Selectable.Transition.None; bb.onClick.AddListener(() => { decorChoice[decorDepth] = g.decor.did; RefreshDecorCells(); PreviewDecor(g); Debug.Log("[BBPC.Room] Decor: comprar " + g.decor.did + " (" + g.original_price + " diamantes): DecorateInquiryDialog/compra no portado"); }); }
+                if (buy != null && buy.TryGetComponent<Button>(out var bb)) { bb.interactable = true; bb.transition = Selectable.Transition.None; bb.onClick.AddListener(() => BuyDecor(g)); }
             }
             RefreshDecorCells();
         }
@@ -180,16 +180,19 @@ namespace BBPC.UnityRuntime
         // PostRoomConfigAsync: SOLO por clic en Save. type 0 y los dids elegidos (no vacios).
         private IEnumerator SaveDecor()
         {
-            if (busy || !inRoom) yield break;
+            decorSaveOk = false; if (busy || !inRoom) yield break;
             var dids = new List<string>();
             foreach (int d in new[] { 3, 1, 0 }) { string v; if (decorChoice.TryGetValue(d, out v) && !string.IsNullOrEmpty(v) && v != NoOrnaments) dids.Add("\"" + v + "\""); }
             foreach (var g in decorAll ?? new DecorGoods[0]) if (g != null && g.decor != null && !g.owned && dids.Contains("\"" + g.decor.did + "\"")) { Debug.Log("[BBPC.Room] Decor: " + g.decor.did + " no es tuyo; compra no portada, no se guarda"); yield break; }
             busy = true; Spin(true);
             string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"type\":0,\"dids\":[" + string.Join(",", dids.ToArray()) + "],\"room_id\":\"" + roomId + "\"}";
-            string resp = null; yield return frontend.Services.PostRoomAction(RecoveredReadContracts.RoomConfig, body, v => resp = v);
+            string resp = null;
+            if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.Room] DRYRUN POST " + RecoveredReadContracts.RoomConfig + " body=" + body + " (sin POST)"); resp = "{\"status\":1,\"data\":{\"result\":0}}"; }
+            else yield return frontend.Services.PostRoomAction(RecoveredReadContracts.RoomConfig, body, v => resp = v);
             Spin(false); busy = false;
             DecorEnvelope e = null; if (resp != null) { try { e = JsonUtility.FromJson<DecorEnvelope>(resp); } catch (Exception) { } }
-            if (e == null || e.status != 1) { ShowError("vs_network_error", "Network error"); yield break; }
+            if (e == null || e.status != 1) { ShowError("vs_network_error", "Network error"); RecoveredToast.ShowFavoriteTips(frontend, RecoveredLocalization.Text("save_fail", "Save failed")); yield break; }
+            if (e.data != null && e.data.result != 0) RecoveredToast.ShowFavoriteTips(frontend, RecoveredLocalization.Text("save_fail", "Save failed")); else { decorSaveOk = true; SnapshotDecorSaved(); RecoveredToast.ShowFavoriteTips(frontend, RecoveredLocalization.Text("save_success", "Saved successfully")); }
             Debug.Log("[BBPC.Room] room/config guardado result=" + (e.data != null ? e.data.result : -1) + " (original: FavoriteTipsDialog save_success, el dialogo sigue abierto; toast no portado)");
             string cur3; decorChoice.TryGetValue(3, out cur3); if (!string.IsNullOrEmpty(cur3)) foreach (var g2 in decorAll ?? new DecorGoods[0]) if (g2 != null && g2.decor != null && g2.decor.did == cur3 && g2.decor.animation != null) decorBgSaved = BundleOf(g2.decor.animation.url);
         }

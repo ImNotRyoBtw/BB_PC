@@ -128,7 +128,7 @@ namespace BBPC.UnityRuntime
                 if (diamondsText != null) diamondsText.text = f.Account.Wealth != null ? f.Account.Wealth.diamond.ToString() : "0";
                 RecoveredRenameDialog.Wire(Deep(root, "CloseButton") != null ? Deep(root, "CloseButton").gameObject : null, Dismiss);
                 RecoveredRenameDialog.Wire(Deep(root, "AddButton") != null ? Deep(root, "AddButton").gameObject : null, () => Debug.Log("[BBPC.EntryEffect] AddButton: DiamondPurchase no portado (sin accion)"));
-                RecoveredRenameDialog.Wire(Deep(root, "ExplainButton") != null ? Deep(root, "ExplainButton").gameObject : null, () => Debug.Log("[BBPC.EntryEffect] ExplainButton: dialogo de detalle no portado; description=" + description.Length + " chars"));
+                RecoveredRenameDialog.Wire(Deep(root, "ExplainButton") != null ? Deep(root, "ExplainButton").gameObject : null, () => { Debug.Log("[BBPC.EntryEffect] ExplainButton: SeasonDisplayDetailDialog (description=" + description.Length + " chars)"); RecoveredDetailDialog.Show(f, description, 950); }); // EntryEffectShopDialog.<Start>b__29_1: Tracker show_introduction + CreateDisplayDetailDialog(description)
                 RecoveredRenameDialog.Wire(Deep(root, "SortButton") != null ? Deep(root, "SortButton").gameObject : null, () => Debug.Log("[BBPC.EntryEffect] SortButton: orden por rareza no portado (sin accion)"));
                 var sortText = Deep(root, "SortButton") != null ? Deep(Deep(root, "SortButton"), "Text") : null;
                 if (sortText != null) RecoveredRenameDialog.SetText(sortText, RecoveredLocalization.Text("order_by_default", "Default"));

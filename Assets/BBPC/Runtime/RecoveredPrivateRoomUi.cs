@@ -17,7 +17,7 @@ namespace BBPC.UnityRuntime
         private void WireRoomButtons()
         {
             // RoomNumberPresenter.CopyButton: GUIUtility.systemCopyBuffer + toast vs_copied.
-            Wire(hud, "CopyButton", () => { GUIUtility.systemCopyBuffer = roomId; Debug.Log("[BBPC.Room] copiado " + roomId); RecoveredToast.Show(frontend, RecoveredLocalization.Text("vs_copied", "Copied")); });
+            Wire(hud, "CopyButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); GUIUtility.systemCopyBuffer = roomId; Debug.Log("[BBPC.Room] copiado " + roomId + " (systemCopyBuffer=" + GUIUtility.systemCopyBuffer + ")"); RecoveredToast.ShowFavoriteTips(frontend, RecoveredLocalization.Text("vs_copied", "Copied")); }); // RoomNumberPresenter._Awake_b__3_1: SE_Tap, copia, CreateFavoriteTipsDialog(vs_copied)
             // Edit Team: el mismo BattleBFTeamEditDialog que el panel VS (solo guarda al pulsar Save dentro del dialogo).
             Wire(hud, "TeamButton", () =>
             {
@@ -57,6 +57,19 @@ namespace BBPC.UnityRuntime
         {
             float t = EmojiShowTime; while (t > 0f) { t -= Time.deltaTime; yield return null; }
             if (comp != null) comp.SetActive(false); emojiHide.Remove(queue);
+        }
+        // EmoticonComponent.RefreshDrawer/CloseDrawer: DOScale 0.15 s (ease por defecto de DOTween = OutQuad); abierto (T,T,1), cerrado (T,0,1), T = targetScaleNew.
+        private Vector3 emojiOpenScale = new Vector3(1.66f, 1.66f, 1f); private readonly Dictionary<RectTransform, Coroutine> emojiTween = new Dictionary<RectTransform, Coroutine>();
+        private void TweenEmoji(RectTransform rt, bool open)
+        {
+            if (rt == null) return; Coroutine c; if (emojiTween.TryGetValue(rt, out c) && c != null) StopCoroutine(c);
+            emojiTween[rt] = StartCoroutine(TweenScale(rt, open ? emojiOpenScale : new Vector3(emojiOpenScale.x, 0f, 1f), 0.15f));
+        }
+        private IEnumerator TweenScale(RectTransform rt, Vector3 to, float dur)
+        {
+            var from = rt.localScale; float t = 0f;
+            while (t < dur && rt != null) { t += Time.unscaledDeltaTime; float u = Mathf.Clamp01(t / dur); u = 1f - (1f - u) * (1f - u); rt.localScale = Vector3.LerpUnclamped(from, to, u); yield return null; }
+            if (rt != null) { rt.localScale = to; emojiTween.Remove(rt); }
         }
         // Hook de pruebas (Development Build): simula un IN 3020 del jugador propio con un emoticono real del log (sticker_amy_love). Driver: paso "roomemoji".
         public void DebugSimulateEmoji()

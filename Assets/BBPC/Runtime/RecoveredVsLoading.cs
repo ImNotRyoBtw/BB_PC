@@ -1,0 +1,204 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UI;
+
+namespace BBPC.UnityRuntime
+{
+    // Pantalla de carga VS online (escena OnlineVSLoading = level10 de data.unity3d; OnlineLoadingPresenter + OnlineVSLoadEffect). Pack 7c1d3e5a... (level_to_pack.py level10 Canvas20 Canvas30 + level_anim.py).
+    // Ghidra OnlineVSLoadEffect: Init (Start): apaga MatchLine/RoleInfo/VsObject/VSSongCell, reparte los roles en las RoleQueue de LeftCell/RightCell (izquierda = el propio si play_type==2, si no el rival),
+    // espera 1 s; StartMove: Animator.SetInteger("action", 1) en ambas celdas (1 = LeftToLeft/RightToRight; el controller entra por condicion action==1/2) y espera a que ambos clips lleguen a normalizedTime>=1;
+    // ChangeWhiteLight: VsObject on, 0,5 s; Show: apaga LeftCell/RightCell y enciende MatchLine, RoleInfo y VSSongCell (y dispara EffectFinish = LoadAssets).
+    // OnlineLoadingPresenter.InitData: playType 2 -> isBf=false: leftInfo = propio, rightInfo = rival; playType 1 -> isBf=true: leftInfo = rival, rightInfo = propio (RefreshRankInfo, RefreshBoxData,
+    // LoadSelfPrefabs(roles, 0x15), SetMirror solo en leftInfo, RefreshIsYou(propio), SetAsBoyFriendText: left = BossName, right = BFName con "vs_as_sb"); VSSongCell.RefreshData (titulo, artista, dificultad, portada).
+    // LoadAssets: progreso propio -> slider del info propio; IN 1041 del rival -> slider del rival. Tras cargar espera 32 s y, si no empezo la partida, activa ReturnButton.
+    // NO portado: MatchAudio (SE_Match_N en bucle), StopBGM, GodLoad1V1Panel (duelos), estilo de borde por dificultad del VSSongCell (queda el controller Omega del prefab), ArenaWins, rival offline (GetRivalOnline==3).
+    public sealed class RecoveredVsLoading : MonoBehaviour
+    {
+        public const string Pack = "7c1d3e5a9b2f4d68a0e1c3b5d7f90a24";
+        private const int Order20 = 150, Order30 = 160; // Canvas20 / Canvas30 del original (20/30) por encima del resto de la UI del port; los roles quedan entre ambos (RoleQueue rise 0x15)
+        private RecoveredFrontend fe; private RecoveredUiData pack; private UcData anim; private RecoveredUiTree t20, t30; private RecoveredCoverCache covers;
+        private RecoveredBattlePlayer me, rival; private SongMetadata stage; private bool selfLeft; private Action onReturn;
+        private Transform infoL, infoR; private Slider selfSlider, rivalSlider; private GameObject returnButton;
+        private readonly List<GameObject> actors = new List<GameObject>(); private int gen; private bool alive = true;
+        public bool Shown { get; private set; } // Show() ya paso (RoleInfo visible)
+
+        public static RecoveredVsLoading Show(RecoveredFrontend fe, RecoveredBattlePlayer me, RecoveredBattlePlayer rival, SongMetadata stage, Action onReturn)
+        {
+            var r = new GameObject("VsLoading").AddComponent<RecoveredVsLoading>(); r.transform.SetParent(fe.transform, false);
+            try { r.Build(fe, me, rival, stage, onReturn); }
+            catch (Exception e) { Debug.LogWarning("[BBPC.VsLoading] " + e); }
+            return r;
+        }
+
+        private static GameObject Child(Transform p, string name) { var t = p != null ? p.Find(name) : null; return t != null ? t.gameObject : null; }
+        private static void Active(GameObject g, bool on) { if (g != null) g.SetActive(on); }
+
+        private RecoveredUiTree BuildCanvas(string scene, int order)
+        {
+            var sc = Array.Find(pack.scenes, s => s.name == scene); if (sc == null) throw new InvalidOperationException("escena " + scene + " ausente");
+            var tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); tree.Root.transform.SetParent(transform, false);
+            var cgo = tree.Find(scene); cgo.transform.SetParent(tree.Root.transform, false);
+            var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = order;
+            var r = (RectTransform)cgo.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one; r.localPosition = new Vector3(r.localPosition.x, r.localPosition.y, 0f);
+            return tree;
+        }
+
+        private void Build(RecoveredFrontend frontend, RecoveredBattlePlayer self, RecoveredBattlePlayer rv, SongMetadata st, Action back)
+        {
+            fe = frontend; me = self; rival = rv; stage = st; onReturn = back;
+            pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack }); if (pack == null) throw new InvalidOperationException(RecoveredUiPacks.LastError);
+            anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(Pack));
+            covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
+            selfLeft = me != null && me.play_type == 2; // InitData: playType 2 -> isBf=false (propio a la izquierda)
+            t20 = BuildCanvas("Canvas20", Order20); t30 = BuildCanvas("Canvas30", Order30);
+            foreach (var t in new[] { t20, t30 }) if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject go; if (t.Objects.TryGetValue(a.owner, out go)) RecoveredUiClipPlayer.Attach(go, anim, a, pack); }
+            // RoleInfo: dos RoleRankInfo (x = -250 izquierda, 250 derecha)
+            var infos = new List<Transform>(); foreach (var go in t30.Objects.Values) if (go != null && go.name == "RoleRankInfo") infos.Add(go.transform);
+            infos.Sort((a, b) => ((RectTransform)a).anchoredPosition.x.CompareTo(((RectTransform)b).anchoredPosition.x)); infoL = infos[0]; infoR = infos[1];
+            var selfInfo = selfLeft ? infoL : infoR; var rivalInfo = selfLeft ? infoR : infoL;
+            selfSlider = SliderOf(selfInfo); rivalSlider = SliderOf(rivalInfo);
+            FillInfo(infoL, selfLeft ? me : rival, selfLeft, true); FillInfo(infoR, selfLeft ? rival : me, !selfLeft, false);
+            FillSong();
+            // Init (OnlineVSLoadEffect): todo apagado salvo las celdas; roles en las celdas y en el RoleInfo
+            Active(t20.Find("MatchLine"), false); Active(t30.Find("RoleInfo"), false); Active(t30.Find("VsObject"), false); Active(t20.Find("VSSongCell"), false); Active(returnButton = t30.Find("ReturnButton"), false);
+            var lc = t20.Find("LeftCell"); var rc = t20.Find("RightCell");
+            StartCoroutine(LoadRoles(lc != null ? lc.transform.Find("RoleQueue") : null, RolesOf((selfLeft ? me : rival)), null));
+            StartCoroutine(LoadRoles(rc != null ? rc.transform.Find("RoleQueue") : null, RolesOf((selfLeft ? rival : me)), null));
+            StartCoroutine(LoadRoles(infoL.Find("RoleQueue"), RolesOf(selfLeft ? me : rival), selfLeft ? infoL : null));
+            StartCoroutine(LoadRoles(infoR.Find("RoleQueue"), RolesOf(selfLeft ? rival : me), selfLeft ? null : infoR));
+            SetMirror(infoL); // RoleRankInfo.SetMirror solo en leftInfo (escala x = -1 de Single/Couple/Triple)
+            StartCoroutine(Effect(lc, rc));
+            Debug.Log("[BBPC.VsLoading] pantalla montada: propio a la " + (selfLeft ? "izquierda" : "derecha") + " (play_type=" + (me != null ? me.play_type : 0) + ") rival=" + (rival != null && rival.user != null ? rival.user.screen_name : "?"));
+        }
+
+        private static Slider SliderOf(Transform info) { var s = info.Find("LoadingSlider"); return s != null ? s.GetComponent<Slider>() : null; }
+
+        private static void SetMirror(Transform info)
+        {
+            var q = info.Find("RoleQueue"); if (q == null) return;
+            foreach (var n in new[] { "Single", "Couple", "Triple" }) { var t = q.Find(n); if (t != null) t.localScale = new Vector3(-1f, 1f, 1f); }
+        }
+
+        // RoleRankInfo.RefreshRankInfo + RefreshBoxData + SetAsBoyFriendText + RefreshIsYou
+        private void FillInfo(Transform info, RecoveredBattlePlayer p, bool isYou, bool left)
+        {
+            var u = p != null ? p.user : null; var rk = p != null ? p.rank_info : null;
+            foreach (var side in new[] { "Right", "Left" })
+            {
+                var bg = info.Find(side + "TextBgImage"); if (bg == null) continue;
+                var rg = bg.Find("RankImageComponent" + side[0]); int rank = rk != null ? rk.rank : 0;
+                RecoveredNameBox.ApplyRank(rg, rank, rk != null ? rk.level : 0, rk != null ? rk.rank_num : 0);
+                var rec = bg.Find("RankEffectController"); if (rec != null && rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rec, rank); } catch (Exception e) { Debug.LogWarning("[BBPC.VsLoading] RankEffect: " + e.Message); } }
+                string guild = u != null && u.guild != null ? u.guild.guild_name : null;
+                RecoveredNameBox.Bind(bg.Find("NameBoxComponent" + side[0]), covers, u != null ? u.name_box : null, u != null ? u.screen_name : "", guild, false);
+            }
+            var nt = info.Find("NameText"); string bf = stage != null ? (left ? stage.boss_name : stage.bf_name) : null; // left = BossName (+0xA8), right = BFName (+0xA0)
+            if (nt != null && nt.TryGetComponent<Text>(out var tx)) tx.text = RecoveredLocalization.Text("vs_as_sb", "as _$$_").Replace("_$$_", bf ?? "");
+            var you = info.Find("YouImage"); if (you != null) you.gameObject.SetActive(isYou);
+        }
+
+        private void FillSong()
+        {
+            var sc = t20.Find("VSSongCell"); if (sc == null || stage == null) return; var t = sc.transform;
+            Action<string, string> txt = (n, v) => { var c = t.Find(n); if (c != null && c.TryGetComponent<Text>(out var x)) x.text = v ?? ""; };
+            txt("SongText", stage.title); txt("ArtistText", stage.artist);
+            var d = t.Find("DifficultyText"); if (d != null && d.TryGetComponent<Text>(out var dt)) { d.gameObject.SetActive(true); RecoveredDifficultyStyles.ApplyLabel(dt, stage.CurrentDifficulty); }
+            var cover = t.Find("CoverIcon"); if (cover != null && cover.TryGetComponent<Image>(out var ci) && stage.cover != null)
+            { var b = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); cover.gameObject.SetActive(true); b.BindSprite(covers, stage.cover, ci); }
+        }
+
+        // OnlineVSLoadEffect.Init -> StartMove -> ChangeWhiteLight -> Show
+        private IEnumerator Effect(GameObject lc, GameObject rc)
+        {
+            yield return new WaitForSecondsRealtime(1f); // Init: UniTask.Delay(1 s)
+            string ls = "LeftToLeft", rs = "RightToRight"; // action = 1 (propio a su lado coherente con play_type); action 2 = LeftToRight/RightToLeft
+            float len = 1.5f; // duracion de los clips (anim.json: LeftToLeft/RightToRight 1.5 s); el original espera normalizedTime>=1 en ambos
+            if (anim != null) foreach (var c in anim.clips) if (c.name == ls || c.name == rs) len = Mathf.Max(len, c.duration - c.start);
+            PlayCell(lc, ls); PlayCell(rc, rs);
+            yield return new WaitForSecondsRealtime(len);
+            Active(t30.Find("VsObject"), true); // ChangeWhiteLight: VS/Boom/RedBg animan al activarse
+            yield return new WaitForSecondsRealtime(0.5f);
+            Active(lc, false); Active(rc, false); Active(t20.Find("MatchLine"), true); Active(t30.Find("RoleInfo"), true); Active(t20.Find("VSSongCell"), true); // Show
+            Shown = true; Debug.Log("[BBPC.VsLoading] Show: RoleInfo visible");
+        }
+        private static void PlayCell(GameObject cell, string state) { if (cell == null) return; var p = cell.GetComponent<RecoveredUiClipPlayer>(); if (p != null) p.PlayState(state); }
+
+        // SetSliderValue: activa el slider y fija el valor (0..100)
+        public void SetOwnProgress(int pct) { SetSlider(selfSlider, pct); }
+        public void SetRivalProgress(int pct) { SetSlider(rivalSlider, pct); }
+        private static void SetSlider(Slider s, int pct) { if (s == null) return; if (!s.gameObject.activeSelf) s.gameObject.SetActive(true); s.value = Mathf.Clamp(pct, 0, 100); }
+
+        // LoadAssets terminado: tras Delay(32 s) sin empezar la partida, ReturnButton (OnlineLoadingPresenter._LoadAssets_d__21)
+        public void OwnLoaded() { StartCoroutine(ReturnAfter()); }
+        private IEnumerator ReturnAfter()
+        {
+            yield return new WaitForSecondsRealtime(32f); if (!alive || returnButton == null) yield break;
+            returnButton.SetActive(true); var b = returnButton.GetComponent<Button>(); if (b != null) { b.interactable = true; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { if (onReturn != null) onReturn(); }); }
+            Debug.Log("[BBPC.VsLoading] ReturnButton activo");
+        }
+
+        private static List<RecoveredServerRole> RolesOf(RecoveredBattlePlayer p)
+        {
+            var rids = new List<RecoveredServerRole>(); var u = p != null ? p.user : null; if (u == null) { rids.Add(null); return rids; }
+            if (u.battle_bfs != null) for (int bi = 0; bi < u.battle_bfs.Length && rids.Count < 3; bi++) { var r = u.battle_bfs[bi]; if (r != null && !string.IsNullOrEmpty(r.rid)) rids.Add(r); else if (bi == 0) rids.Add(null); }
+            if (rids.Count == 0) rids.Add(u.bf != null && !string.IsNullOrEmpty(u.bf.rid) ? u.bf : null);
+            return rids;
+        }
+
+        // RoleQueue (igual que RecoveredPrivateRoom.LoadRoles): Single/Couple/Triple segun cuantos roles; slot 0 vacio = BF por defecto.
+        private IEnumerator LoadRoles(Transform queue, List<RecoveredServerRole> roles, Transform youInfo)
+        {
+            if (queue == null) yield break; int g = gen;
+            foreach (Transform t in queue) if (t.name == "ShowEmoticonComponent") t.gameObject.SetActive(false);
+            int n = Math.Min(roles.Count, 3); string gname = n == 1 ? "Single" : n == 2 ? "Couple" : "Triple"; Transform group = null;
+            foreach (Transform t in queue) if (t.name == "Single" || t.name == "Couple" || t.name == "Triple") { bool on = t.name == gname; t.gameObject.SetActive(on); if (on) group = t; }
+            if (group == null) yield break;
+            string[] names = n == 1 ? new[] { "SingleMiddle" } : n == 2 ? new[] { "CoupleLeft", "CoupleRight" } : new[] { "TripleMiddle", "TripleLeft", "TripleRight" };
+            int[] orders = n == 1 ? new[] { 5 } : n == 2 ? new[] { 5, 4 } : new[] { 5, 4, 3 };
+            var req = Resources.LoadAsync<GameObject>(RecoveredRoleAssets.PrefabResource(RecoveredSkinPreview.DefaultBfBundle, "BF_Default")); yield return req;
+            GameObject first = null;
+            for (int i = 0; i < n && alive && g == gen; i++)
+            {
+                var slot = group.Find(names[i]); if (slot == null) continue; // escala del slot = la del prefab original (150/135/130)
+                var sg = slot.GetComponent<SortingGroup>() ?? slot.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = Order20 + 1 + orders[i];
+                var role = roles[i]; GameObject actor = null;
+                if (role != null && role.animation != null && !string.IsNullOrEmpty(role.animation.md5) && role.rid != "__DEFAULT_BF__")
+                {
+                    string err = null; yield return RecoveredDynamicRoles.PrepareRole(role.rid, role.animation.url, role.animation.md5, null, e => err = e, () => this == null || !alive || g != gen, "BF");
+                    if (!alive || g != gen) yield break;
+                    if (err != null) { Debug.LogWarning("[BBPC.VsLoading] rol " + role.rid + " no cargado: " + err); continue; }
+                    actor = RecoveredDynamicRoles.InstantiateRole(role.animation.md5, "bf_play", slot);
+                    if (actor == null) { Debug.LogWarning("[BBPC.VsLoading] rol " + role.rid + " sin prefab bf_play"); continue; }
+                    SetLayer(actor, slot.gameObject.layer); var rp = RecoveredRolePlayer.Attach(actor); RecoveredIdleReplay.Attach(actor, rp);
+                }
+                else
+                {
+                    var prefab = req.asset as GameObject; if (prefab == null) { Debug.LogWarning("[BBPC.VsLoading] sin prefab BF_Default"); continue; }
+                    actor = Instantiate(prefab, slot, false); SetLayer(actor, slot.gameObject.layer); actor.AddComponent<RecoveredVsHome.IdleKeeper>();
+                }
+                actors.Add(actor); if (first == null) first = actor;
+                yield return null;
+            }
+            if (youInfo != null && first != null && alive) { yield return null; yield return null; PlaceYou(youInfo, first); }
+        }
+
+        // RoleRankInfo.RefreshIsYou: YouImage en (x del primer rol, techo del primer SpriteRenderer + 0,35 u del original escalado a la ortho del port)
+        private void PlaceYou(Transform info, GameObject tag)
+        {
+            var you = info.Find("YouImage"); var sr = tag != null ? tag.GetComponentInChildren<SpriteRenderer>() : null; if (you == null || sr == null) return;
+            var b = sr.bounds; var tp = tag.transform.position; float k = fe.PortraitCamera.orthographicSize / 5f;
+            you.position = new Vector3(tp.x, b.center.y + b.extents.y + 0.35f * k, tp.z);
+        }
+        private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }
+
+        public void Dispose()
+        {
+            alive = false; gen++; StopAllCoroutines();
+            if (t20 != null && t20.Root != null) Destroy(t20.Root); if (t30 != null && t30.Root != null) Destroy(t30.Root);
+            Destroy(gameObject);
+        }
+    }
+}

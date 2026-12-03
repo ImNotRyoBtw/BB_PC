@@ -291,16 +291,17 @@ namespace BBPC.UnityRuntime
         {
             if (!emojiBound.Add(ec.GetInstanceID())) return;
             var old = ec.Find("DialogImage"); if (old != null) old.gameObject.SetActive(false); // emojiTransformOld: newType=true usa PopupWindow
-            var pw = ec.Find("PopupWindow") as RectTransform; if (pw != null) { pw.gameObject.SetActive(true); pw.localScale = Vector3.zero; } // RefreshDrawer(false)
+            var pw = ec.Find("PopupWindow") as RectTransform; if (pw != null) { pw.gameObject.SetActive(true); emojiOpenScale = pw.localScale; pw.localScale = new Vector3(emojiOpenScale.x, 0f, 1f); } // RefreshDrawer(false): escala (targetScaleNew,0,1); targetScaleNew = escala authored del prefab (1.66)
             var bt = ec.Find("EmojiButton");
-            if (bt != null && bt.TryGetComponent<Button>(out var b)) { b.interactable = true; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => ToggleEmoji(pw)); }
+            if (bt != null && bt.TryGetComponent<Button>(out var b)) { b.interactable = true; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); ToggleEmoji(pw); }); } // EmoticonComponent <Start>b__14_0: SE_Tap + RefreshDrawer
         }
         private void ToggleEmoji(RectTransform popup)
         {
             if (popup == null) return;
-            bool wasOpen = popup.localScale.x > 0.01f;
-            if (emojiPopup != null) emojiPopup.localScale = Vector3.zero;
+            bool wasOpen = popup.localScale.y > 0.01f;
+            if (emojiPopup != null) TweenEmoji(emojiPopup, false);
             emojiPopup = null;
+            if (wasOpen) TweenEmoji(popup, false);
             if (!wasOpen) StartCoroutine(OpenEmoji(popup));
         }
         private IEnumerator OpenEmoji(RectTransform popup)
@@ -319,7 +320,7 @@ namespace BBPC.UnityRuntime
             if (content == null) { Debug.LogWarning("[BBPC.Room] PopupWindow sin Content"); yield break; }
             if (content.childCount == 0) yield return FillEmoji(popup, content);
             if (popup == null) yield break;
-            popup.localScale = Vector3.one; emojiPopup = popup; // RefreshDrawer(true): DOScale(targetScaleNew)
+            TweenEmoji(popup, true); emojiPopup = popup; // RefreshDrawer(true): DOScale(targetScaleNew,targetScaleNew,1) 0.15 s
             Debug.Log("[BBPC.Room] selector de emojis abierto (celdas=" + content.childCount + ")");
         }
         private IEnumerator FillEmoji(RectTransform popup, Transform content)
@@ -355,7 +356,7 @@ namespace BBPC.UnityRuntime
         // SOLO por clic del usuario en una celda.
         private void SendEmoji(RecoveredFriendsDialog.EmojiItem it)
         {
-            if (emojiPopup != null) { emojiPopup.localScale = Vector3.zero; emojiPopup = null; }
+            if (emojiPopup != null) { TweenEmoji(emojiPopup, false); emojiPopup = null; }
             if (sock == null || !inRoom) { Debug.LogWarning("[BBPC.Room] emoji: sin WS de sala"); return; }
             Debug.Log("[BBPC.Room] WS 3020 SendEmoticon " + it.eid + " battle_id=" + battleId);
             sock.Send(3020, "{\"emoticon\":" + it.raw + ",\"battle_id\":" + battleId + ",\"play_mode\":5,\"location\":1}");
@@ -434,7 +435,7 @@ namespace BBPC.UnityRuntime
             RecoveredRoomWsMsg w = null; try { w = SongCatalog.Read<RecoveredRoomWsMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.Room] WS ilegible: " + e.Message); }
             if (w == null) return;
             if (w.type == 3020 && inRoom && hud != null) { ShowRoomEmoji(w); } // IN 3020: burbuja ShowEmoticonComponent sobre quien lo envia (RoleQueue.ShowEmoji, needAutoHide=false->true en sala)
-            if (w.type == 1040 || w.type == 1042 || w.type == 1130 || w.type == 1131 || w.type == 1170 || w.type == 1180) { if (w.type == 1040) EnsureBattle(); if (battle != null) battle.OnWs(w.type, json); return; }
+            if (w.type == 1040 || w.type == 1041 || w.type == 1110 || w.type == 1042 || w.type == 1130 || w.type == 1131 || w.type == 1170 || w.type == 1180) { if (w.type == 1040) EnsureBattle(); if (battle != null) battle.OnWs(w.type, json); return; }
             if (w.type == 1070) { Debug.Log("[BBPC.Room] 1070 RoomDismiss"); ShowRoomDismissed(); return; }
             var room = w.payload != null ? w.payload.room : null;
             if (room == null || !inRoom || hud == null) return;

@@ -16,7 +16,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredBattleRank { public int rank, min_star, level, star, bonus_point, rank_num; public long update_ts; }
     public sealed class RecoveredBattleRoomResult { public int result, result_status, rival_score, rival_perfect, rival_great, rival_good, rival_miss; public string rival_auid; }
     public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public RecoveredBattleRoomResult battle; }
-    public sealed class RecoveredBattlePlayer { public int location, status, duty, play_type; public SongItem stage_info; public RecoveredServerUser user; public RecoveredBattleReport result; public RecoveredBattleRank rank_info; }
+    public sealed class RecoveredBattlePlayer { public int location, status, duty, play_type, loading_progress; public SongItem stage_info; public RecoveredServerUser user; public RecoveredBattleReport result; public RecoveredBattleRank rank_info; }
     public sealed class RecoveredBattleRoom { public string id, utoken; public int battle_id; public RecoveredBattlePlayer[] players; }
     public sealed class RecoveredBattlePayload { public RecoveredBattleRoom room; public RecoveredBattleEvent event_detail; }
     public sealed class RecoveredBattleMsg { public int type; public string auid, player_id; public RecoveredBattlePayload payload; }
@@ -32,7 +32,7 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend fe; private RecoveredRoomSocket sock; private string roomId; private int battleId;
         private RecoveredRoomUdp udp; private RecoveredBattleMsg start; private RecoveredBattlePlayer me;
         private int duty, totalMax = 1, ownScore, ownCombo; private float loadStarted; private bool sent1130, sent1132, gotOwn1130;
-        private RecoveredVsHud hud; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1;
+        private RecoveredVsHud hud; private RecoveredVsLoading vsLoad; private bool returning; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1;
         private RecoveredStageResult ended; private int lastProgressSent; private int timesSent1130; private double vsScore; private int comboTotal = 1, fullScore = 5000; private bool awaitingNext, got1131; private long sent1180Ts;
 
         public static RecoveredRoomBattle Create(RecoveredFrontend frontend, RecoveredRoomSocket socket, string room, int battle)
@@ -56,6 +56,8 @@ namespace BBPC.UnityRuntime
         public void OnWs(int type, string json)
         {
             if (type == 1040 && State == Stage.Idle) { StartLoading(json); return; }
+            if (type == 1041 && vsLoad != null && (State == Stage.Loading || State == Stage.Ready)) { OnRivalProgress(json); return; }
+            if (type == 1110 && (State == Stage.Loading || State == Stage.Ready) && !sim) { OnRoomRestart(json); return; }
             if (type == 1042 && State == Stage.Ready) { RecoveredBattleMsg m = Parse(json); if (m != null && m.payload != null && m.payload.event_detail != null) StartCoroutine(RunMatch(m.payload.event_detail.start_ts)); return; }
             if (type == 1130 && State == Stage.Reporting) { OnOtherReport(json); return; }
             if (type == 1131 && (State == Stage.Reporting || State == Stage.Playing)) { OnGameResult(json); return; }
@@ -80,6 +82,7 @@ namespace BBPC.UnityRuntime
                 udp = RecoveredRoomUdp.Open(ServerNow, host, us.port, start.payload.room.utoken, pid, ev.ping_config != null ? ev.ping_config.interval : 1000, ev.ping_config != null ? ev.ping_config.high_latency_threshold : 100);
             else Debug.LogWarning("[BBPC.RoomBattle] sin udp_server o player_id: no hay UDP");
             var priv = RecoveredPrivateRoom.Current; if (priv != null) priv.SetBattleVisible(false);
+            vsLoad = RecoveredVsLoading.Show(fe, me, Rival(), me.stage_info.stage, OnReturnClick); // OnlineVSLoading (escena VS: celdas, VS, RoleInfo, sliders)
             StartCoroutine(LoadFlow());
         }
 
@@ -96,12 +99,51 @@ namespace BBPC.UnityRuntime
                 if (Time.realtimeSinceStartup - t0 > 3f && (fe.Phase == FrontendPhase.MainRoom || fe.Phase == FrontendPhase.Splash)) { Debug.LogWarning("[BBPC.RoomBattle] la carga de la cancion fallo: " + fe.TutorialPreparationError); Abort(); yield break; }
                 if (Time.realtimeSinceStartup - t0 > 240f) { Debug.LogWarning("[BBPC.RoomBattle] carga > 240 s: aborto"); Abort(); yield break; }
                 int pct = Mathf.Min(95, (int)(fe.LoadingProgress * 100f) / 10 * 10); if (pct >= lastProgressSent + 10) SendProgress(pct);
+                if (vsLoad != null) { vsLoad.SetOwnProgress(Mathf.Min(95, (int)(fe.LoadingProgress * 100f))); if (fe.Loading != null && fe.Loading.Root.activeSelf) fe.Loading.Root.SetActive(false); } // la carga del port usa su Loading generico: lo tapa la pantalla VS
                 yield return null;
             }
             AttachSession();
             SendProgress(100);
+            if (vsLoad != null) { vsLoad.SetOwnProgress(100); vsLoad.OwnLoaded(); if (fe.Loading != null) fe.Loading.Root.SetActive(false); }
             State = Stage.Ready;
             Debug.Log("[BBPC.RoomBattle] cargado en " + (int)((Time.realtimeSinceStartup - loadStarted) * 1000) + " ms; esperando 1042 GameWillStart");
+        }
+
+        // IN 1041 (UpdateRivalLoadProgress): loading_progress del jugador rival -> slider del rival.
+        private void OnRivalProgress(string json)
+        {
+            var m = Parse(json); string self = fe.Services.Identity.Auid; if (m == null || m.payload == null || m.payload.room == null || m.payload.room.players == null) return;
+            foreach (var p in m.payload.room.players) if (p != null && p.user != null && p.user.auid != self) { vsLoad.SetRivalProgress(p.loading_progress); Debug.Log("[BBPC.RoomBattle] IN 1041 rival loading_progress=" + p.loading_progress); }
+        }
+
+        // ReturnButton (OnlineLoadingPresenter.AttemptBackToPrepareRoom): WSWaitServerResponseDialog(vs_online_return_room_wait, WSMessageType 1110 RoomRestart) -> espera el IN 1110 -> BackToPrepareRoom.
+        // El OUT 1110 se envia por analogia con los demas OUT de batalla ({battle_id,status:0}): WSSendMessageWithBattleID; formato exacto no visto en los logs.
+        private void OnReturnClick()
+        {
+            if (returning || sock == null) return; returning = true;
+            Debug.Log("[BBPC.RoomBattle] ReturnButton: OUT 1110 RoomRestart y espero el IN 1110");
+            sock.Send(1110, "{\"battle_id\":" + battleId + ",\"status\":0}"); StartCoroutine(ReturnTimeout());
+        }
+        private IEnumerator ReturnTimeout() { yield return new WaitForSecondsRealtime(10f); if (returning && Active) { Debug.LogWarning("[BBPC.RoomBattle] IN 1110 no llego en 10 s: salgo de la sala"); returning = false; EndBattle(); } }
+        private void OnRoomRestart(string json)
+        {
+            Debug.Log("[BBPC.RoomBattle] IN 1110 RoomRestart: vuelvo a la sala"); returning = false; State = Stage.Done; StopAllCoroutines(); Cleanup();
+            if (udp != null) { udp.Close(); udp = null; } if (fe.PlayRoom != null) { fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState; if (fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); }
+            var f = ReturnedToRoom; ReturnedToRoom = null; Finished = null; if (f != null) f(json); Destroy(this);
+        }
+
+        // ---- Solo Development Build (paso "vsload" del driver): monta la pantalla de carga VS con jugadores simulados (sin red) y avanza ambos sliders. ----
+        public static void SimLoading(RecoveredFrontend frontend, int playType) { var b = frontend.gameObject.AddComponent<RecoveredRoomBattle>(); b.fe = frontend; b.sim = true; b.StartCoroutine(b.SimLoadingFlow(playType)); }
+        private IEnumerator SimLoadingFlow(int playType)
+        {
+            var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null; string self = fe.Services.Identity.Auid;
+            var stage = new SongMetadata { sid = "sim", aid = "sim", title = "Cancion simulada", artist = "Artista simulado", difficulty = 3, difficulty_v2 = 3, boss_name = "Boss", bf_name = "Boyfriend" };
+            me = new RecoveredBattlePlayer { play_type = playType, duty = 1, user = su ?? new RecoveredServerUser { auid = self, screen_name = "Yo" }, rank_info = new RecoveredBattleRank { rank = 600, level = 1, star = 1 } };
+            var rv = new RecoveredBattlePlayer { play_type = playType == 1 ? 2 : 1, user = new RecoveredServerUser { auid = "sim-rival", screen_name = "RivalSimulado", guild = new RecoveredFriendGuild { guild_name = "Gremio Sim" } }, rank_info = new RecoveredBattleRank { rank = 500, level = 2, star = 2 } };
+            vsLoad = RecoveredVsLoading.Show(fe, me, rv, stage, () => { Debug.Log("[BBPC.RoomBattle] vsload: ReturnButton pulsado (sim)"); });
+            for (float t = 0; t < 14f; t += Time.unscaledDeltaTime) { if (vsLoad == null) break; vsLoad.SetOwnProgress((int)(t / 14f * 100)); vsLoad.SetRivalProgress((int)(t / 18f * 100)); yield return null; }
+            if (vsLoad != null) { vsLoad.SetOwnProgress(100); vsLoad.OwnLoaded(); }
+            yield return new WaitForSecondsRealtime(8f); if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } Destroy(this);
         }
 
         private void SendProgress(int pct)
@@ -135,7 +177,7 @@ namespace BBPC.UnityRuntime
 
         private void Cleanup()
         {
-            if (hud != null) { hud.Dispose(); hud = null; } if (vsResult != null) { vsResult.Dispose(); vsResult = null; }
+            if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } if (hud != null) { hud.Dispose(); hud = null; } if (vsResult != null) { vsResult.Dispose(); vsResult = null; }
             if (fe != null && fe.PlayRoom != null) fe.PlayRoom.SetVsMode(false);
         }
 
@@ -181,6 +223,7 @@ namespace BBPC.UnityRuntime
             sock.Send(1160, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ServerNow() + ",\"sync_time_success\":true},\"status\":0}");
             while (ServerNow() < startTs) yield return null;
             // OnlineVSPlayRoomPresenter: la cuenta atras sigue el reloj de servidor desde start_ts (CountDownStartTs = start_ts + 0) y el audio se agenda en start_ts + 4*periodo + 16 + 1000 ms (RecoveredPlayRoom.StartPreparedPlaybackVs).
+            if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } // OnlineLoadingPresenter.EnterPlayRoom: la pantalla de carga se va al entrar a la partida
             fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs);
             Debug.Log("[BBPC.RoomBattle] partida iniciada en start_ts (+" + (ServerNow() - startTs) + " ms)");
         }

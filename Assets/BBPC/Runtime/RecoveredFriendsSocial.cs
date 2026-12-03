@@ -171,6 +171,9 @@ namespace BBPC.UnityRuntime
         private void OnFriendInvite(string payload)
         {
             if (inviteShowing) { Debug.Log("[BBPC.Friends] 951 ignorada: ya hay una invitacion abierta"); return; }
+            // AppManager.ShowGameInviteIfNeed (Ghidra 0x2C6BBC0): solo se muestra con CurrentAppLocation < 1 (pestañas del menu) o 5 sala privada, 7 boss fight, 8 world boss, 9 3v3, 12 guild god slaying (y sin BlockFriendInvite).
+            int loc = RecoveredWebSocket.AppLocationValue;
+            if (!(loc < 1 || loc == 5 || loc == 7 || loc == 8 || loc == 9 || loc == 12)) { Debug.Log("[BBPC.Friends] 951 ignorada: app_location actual=" + loc + " no admite invitaciones (como el original)"); return; }
             StartCoroutine(ShowInvite(payload));
         }
 
@@ -202,7 +205,9 @@ namespace BBPC.UnityRuntime
             {
                 if (pack == null) pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = PackMd5 });
                 if (pack == null) { Debug.LogWarning("[BBPC.Friends] " + RecoveredUiPacks.LastError); inviteShowing = false; yield break; }
-                inviteTree = BuildDialog(pack, "FriendGameInviteDialog", frontend.Navigation.Pages[MainPage.Versus].Root.transform, 70);
+                // Overlay propio sobre toda la UI (el original usa DialogManager): no depende de la pagina VS activa ni de la skin del Season panel.
+                inviteHolder = Overlay("FriendGameInvite", 2090);
+                inviteTree = BuildDialog(pack, "FriendGameInviteDialog", inviteHolder, 2090);
                 foreach (var go in inviteTree.Objects.Values) if (go != null && (go.name == "Partical" || go.name == "EmoticonComponent" || go.name == "FriendButton")) go.SetActive(false);
                 var nr = inviteTree.Find("Name&Rank"); if (nr != null && nr.transform.parent != null) BindPlayer(nr.transform.parent, who);
                 var mt = inviteTree.Find("MessageText"); if (mt != null && mt.TryGetComponent<Text>(out var t)) t.text = RecoveredLocalization.Text("friend_invite_inquiry", "Accept Invitation to join the _$$_").Replace("_$$_", LocationText(appLoc));
@@ -237,9 +242,19 @@ namespace BBPC.UnityRuntime
         {
             var ws = RecoveredWebSocket.Instance; CloseInvite();
             if (ws != null) ws.SendFriendInviteReply(inviter, guildId, token, refer, reply);
+            if (reply == 1) CloseAll(); // OnApply: JoinOnlineGame(..., onSuccess=DialogManager.DismissAllDialog): no quedan paneles (amigos/busqueda/solicitudes) bajo la sala
             if (reply == 1 && RecoveredPrivateRoom.Current != null) RecoveredPrivateRoom.Current.JoinByToken(token); // aceptar -> room/join
         }
-        private void CloseInvite() { Kill(ref inviteTree); inviteShowing = false; }
+        private void CloseInvite() { Kill(ref inviteTree); if (inviteHolder != null) Destroy(inviteHolder.gameObject); inviteHolder = null; inviteShowing = false; }
+        private Transform inviteHolder;
+        // Canvas de pantalla completa (ScreenSpaceCamera, 828x1792 match 1 como las paginas) por encima de la UI del port.
+        private Transform Overlay(string name, int sorting)
+        {
+            var h = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(RecoveredCanvasScaler), typeof(GraphicRaycaster)); h.transform.SetParent(frontend.transform, false);
+            var cv = h.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceCamera; cv.worldCamera = frontend.PortraitCamera; cv.planeDistance = 100; cv.overrideSorting = true; cv.sortingOrder = sorting;
+            var sc = h.GetComponent<RecoveredCanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(828, 1792); sc.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; sc.matchWidthOrHeight = 1f;
+            return h.transform;
+        }
 
         // Solo pruebas (driver): abre el selector de emojis de la primera celda (fuerza el boton aunque el amigo no este Free) y muestra una invitacion simulada. No envia nada.
         public IEnumerator TestOpenEmoji()
@@ -266,12 +281,13 @@ namespace BBPC.UnityRuntime
             string rest; var src = ObjectOf(payload, "source", out rest);
             if (src == null) { Debug.Log("[BBPC.Friends] mensaje privado " + type + " sin source"); return; }
             Debug.Log("[BBPC.Friends] mensaje privado " + type + " de " + (RecoveredWebSocket.StrField(src, "player_id") ?? "?") + " eid=" + (RecoveredWebSocket.StrField(src, "eid") ?? "?"));
-            if (type == "955") StartCoroutine(ShowPrivateEmoji(src));
+            if (type == "955") StartCoroutine(ShowPrivateEmoji(src, rest));
         }
 
-        private IEnumerator ShowPrivateEmoji(string src)
+        private IEnumerator ShowPrivateEmoji(string src, string payloadRest)
         {
-            string r1, r2; string user = ObjectOf(src, "user", out r1), emo = ObjectOf(r1, "emoticon", out r2);
+            // PrivateMessageModel: {source{user{...}}, type, reply_client_id, emoticon{...}, token}: el emoticon es hermano de source (no esta dentro del user).
+            string r1, r2; string user = ObjectOf(src, "user", out r1), emo = ObjectOf(payloadRest ?? "", "emoticon", out r2) ?? ObjectOf(r1, "emoticon", out r2);
             if (user == null || emo == null) { Debug.LogWarning("[BBPC.Friends] 955 sin user/emoticon"); yield break; }
             RecoveredFriendInfo who = null; EmoRow row = null;
             try

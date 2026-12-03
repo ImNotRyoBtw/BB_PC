@@ -106,12 +106,15 @@ namespace BBPC.UnityRuntime
             ScrollRect sr = null;
             foreach (var go in t.Objects.Values) if (go != null && go.name == "Scroll View" && go.TryGetComponent<ScrollRect>(out var s)) { sr = s; break; }
             if (sr == null) return null;
+            ConfigureScrollRect(sr); return sr;
+        }
+        private static void ConfigureScrollRect(ScrollRect sr)
+        {
             sr.horizontal = false; sr.vertical = true; sr.movementType = ScrollRect.MovementType.Clamped;
             if (sr.viewport != null && sr.viewport.GetComponent<Mask>() == null && sr.viewport.GetComponent<RectMask2D>() == null) sr.viewport.gameObject.AddComponent<RectMask2D>();
             var c = sr.content; if (c != null && c.GetComponent<ContentSizeFitter>() == null) { var f = c.gameObject.AddComponent<ContentSizeFitter>(); f.verticalFit = ContentSizeFitter.FitMode.PreferredSize; }
             if (c != null && c.TryGetComponent<VerticalLayoutGroup>(out var vlg)) { vlg.childControlWidth = true; vlg.childForceExpandWidth = true; vlg.childControlHeight = false; vlg.childForceExpandHeight = false; }
             if (c != null) { c.anchorMin = new Vector2(0, 1); c.anchorMax = Vector2.one; c.pivot = new Vector2(.5f, 1); c.anchoredPosition = Vector2.zero; c.sizeDelta = new Vector2(0, c.sizeDelta.y); }
-            return sr;
         }
 
         // Crea una celda (escena del pack) bajo el contenedor; devuelve su raiz authored.
@@ -401,6 +404,7 @@ namespace BBPC.UnityRuntime
             var ids = new HashSet<string>(); foreach (var f in friends) if (f.user != null) ids.Add(f.user.player_id ?? f.user.auid);
             var rows = new List<RecoveredFriendRequest>();
             if (list != null && list.recent_players != null) foreach (var r in list.recent_players) if (r != null && r.player != null && r.player.user != null && r.player.relation != 1 && !ids.Contains(r.player.user.player_id ?? r.player.user.auid)) rows.Add(r);
+            rows.Sort((x, y) => y.player.active_ts.CompareTo(x.player.active_ts)); // FriendManager.SortRecentPlayerList: OrderByDescending(player.<campo 0x28>) = active_ts
             int idx = 0;
             if (rows.Count > 0)
             {
@@ -427,7 +431,7 @@ namespace BBPC.UnityRuntime
                     title.SetSiblingIndex(idx++); topCells.Add(title.gameObject);
                 }
             }
-            Debug.Log("[BBPC.Friends] recientes=" + rows.Count + " expandido=" + recentsExpanded);
+            Debug.Log("[BBPC.Friends] recientes=" + rows.Count + " (recent_players del servidor=" + (list != null && list.recent_players != null ? list.recent_players.Length : -1) + ", ya amigos filtrados) expandido=" + recentsExpanded);
         }
 
         // FriendManager.RequestFriendApply(playerID, refer, immediate=false): solo por clic.
@@ -463,7 +467,7 @@ namespace BBPC.UnityRuntime
 
         private static void Kill(ref RecoveredUiTree t) { if (t != null && t.Root != null) { t.Root.SetActive(false); Destroy(t.Root); } t = null; }
 
-        public void CloseAll() { Kill(ref confirmTree); Kill(ref searchTree); Kill(ref handleTree); Kill(ref tree); }
+        public void CloseAll() { CloseInvitation(); Kill(ref confirmTree); Kill(ref searchTree); Kill(ref handleTree); Kill(ref tree); }
         private void OnDestroy() { Wheel(false); OnDestroySocial(); }
     }
 }

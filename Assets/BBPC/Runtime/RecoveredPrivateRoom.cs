@@ -171,7 +171,7 @@ namespace BBPC.UnityRuntime
             WireRoomButtons(); // Copy / Edit Team / Entry Effect (RecoveredPrivateRoomUi.cs)
             Wire(hud, "BattleButton", () => { EnsureBattle(); if (battle != null) battle.HostStart(); }); // OnlinePrepareManager: 1040 RoomHostStart (RecoveredRoomBattle.cs)
             Wire(hud, "ReadyButton", () => { if (sock != null) { Debug.Log("[BBPC.Room] OUT 1036 status 2 (Ready) udp_info=" + sock.UdpInfoJson); sock.Send(1036, "{\"battle_id\":" + battleId + ",\"status\":2" + (string.IsNullOrEmpty(sock.UdpInfoJson) ? "" : ",\"udp_info\":" + sock.UdpInfoJson) + "}"); } }); // invitado: LOG_NET_v2:603
-            Wire(hud, "InviteButton", () => Debug.Log("[BBPC.Room] Invite: invitar amigos a la sala (WS 950) lo porta el obrero de amigos; sin accion"));
+            Wire(hud, "InviteButton", () => { var fdi = FindObjectOfType<RecoveredFriendsDialog>(); if (fdi != null) fdi.OpenGameInvitation(); else Debug.LogWarning("[BBPC.Room] Invite: sin RecoveredFriendsDialog"); }); // GameInvitationDialog (RecoveredFriendsInvite.cs)
             Wire(hud, "CustomButton", OpenDecor);
             Wire(hud, "ChangeSongButton", OpenSongPicker); // SongSelectionPresenter.<Awake>b__5_0: Tracker host_click_change_songs + CreateChooseSongsDialog
             Wire(hud, "EditEmojiButton", () => Debug.Log("[BBPC.Room] Edit emoji (sala) no portado"));
@@ -198,7 +198,7 @@ namespace BBPC.UnityRuntime
             switch (rank) { case 100: key = "rank_bronze"; break; case 200: key = "rank_silver"; break; case 300: key = "rank_gold"; break; case 400: key = "rank_Platinum"; break; case 500: key = "rank_Diamond"; break; case 550: key = "rank_Crown"; break; }
             string text = key != null ? RecoveredLocalization.Text(key, key) : "";
             if (rank == 600 || rank == 700 || rank == 800) text = RecoveredLocalization.Text("choose_songs_aboverank", "_$$_ and above").Replace("_$$_", RecoveredLocalization.Text("rank_Master", "Master"));
-            if (rank == 700) sprite = "RankIcon_8"; else if (rank == 800) sprite = "RankIcon_9"; else if (rank == 600) sprite = "RankIcon_7";
+            if (rank == 700) sprite = "RankIcon_8"; else if (rank == 800) sprite = "RankIcon_9";
             else { int ri0 = Array.IndexOf(PickRanks, rank); if (ri0 >= 0) sprite = "RankMic_" + PickNames[ri0]; } // RankIconHelper.GetRankSpriteByRank: RankIcon/Ranks/<Nombre> (recursos originales extraidos)
             SetText(hud, "RankText", text); var rtx = hud.Find("RankText"); if (rtx != null && rtx.TryGetComponent<Text>(out var rtc)) rtc.color = RankColor(rank >= 700 ? 600 : rank); // GetTextColorByRank
             var ri = hud.Find("RankImage");

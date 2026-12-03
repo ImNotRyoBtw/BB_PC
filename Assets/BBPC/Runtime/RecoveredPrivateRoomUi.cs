@@ -22,7 +22,7 @@ namespace BBPC.UnityRuntime
             Wire(hud, "TeamButton", () =>
             {
                 if (roomTeam == null) { roomTeam = gameObject.AddComponent<RecoveredBattleTeamDialog>(); roomTeam.Initialize(frontend); roomTeam.OrderOffset = 40; }
-                Debug.Log("[BBPC.Room] Edit Team (BattleBFTeamEditDialog)"); roomTeam.Open();
+                Debug.Log("[BBPC.Room] Edit Team (BattleBFTeamEditDialog)"); roomTeam.Open(); if (roomTeam.IsOpen) OnEditTeamOpened();
             });
             // Entry Effect: EntryEffectShopDialog (mismo dialogo que el panel VS).
             Wire(hud, "EntryEffectButton", () => { Debug.Log("[BBPC.Room] Entry Effect (EntryEffectShopDialog)"); RecoveredEntryEffectDialog.Open(frontend); });

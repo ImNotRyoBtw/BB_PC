@@ -290,3 +290,11 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 ## 3-dic: pantalla de carga VS online (OnlineVSLoading, level10)
 - Pack UiPacks/7c1d3e5a... (level_to_pack Canvas20+Canvas30, anim.json fusionado), RecoveredVsLoading.cs, integrada en RecoveredRoomBattle (1040 -> pantalla; 1041 IN = slider rival; 1110 IN = vuelta a sala; ReturnButton 32 s tras cargar). Driver: `vsload [playType]`.
 - Falta: Boom queda como bloque blanco tras su secuencia (revisar clip/ultimo frame), MatchAudio, estilo de borde del VSSongCell, OUT 1110 por analogia (formato no visto), vuelta a sala real sin probar.
+
+## VsLoading fixes (obrero, 3-dic)
+- Sprites recortados (m_Rect != png): pack 7c1d3e5a... paddeados con textureRectOffset (Boom ya no es bloque blanco); level_to_pack.py ahora lo hace solo; sha256 del pack.json actualizados.
+- Rectangulos blancos = EmoticonComponent/PopupWindow dentro de NameBoxComponent/FriendOrEmoji: se oculta en FillInfo. Emoji amigo: popup abre a escala 1,66 (targetScaleNew).
+
+## Editor/tienda de emojis de sala (3-dic)
+- Nuevo `RecoveredPrivateRoomEmoji.cs` (EditEmojiButton -> EmoticonShopDialog, pack 387e8c76 regenerado con esa escena). GET emoticon/list + shop/goods/emoticon; Top/Hide/Reset como EmoticonManager; sync al cerrar si cambio (body = {client_id, items:[lista completa]}); compra {client_id,type:4,eids:[eid],diamond} solo tras EmoticonInquiryDialog. DRYRUN con BBPC_DRYRUN_TEAM=1. Paso de driver `emoedit open|my|shop|pin|hide|buy|confirm|close`.
+- Falta: covers no se pintan en celdas/panel (el PNG esta en BBPC.Covers606; revisar RecoveredCoverBinding.Display), banners de bundles (BuyEmoticonBundleDialog), sticker animado/audio, MultipleEmoticonShopCell (aprox: rejilla de EmoticonUseCell), IAP de diamantes. Compra real y sync real NO probados.

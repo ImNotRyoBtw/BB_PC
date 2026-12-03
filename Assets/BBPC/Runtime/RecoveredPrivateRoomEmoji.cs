@@ -50,6 +50,7 @@ namespace BBPC.UnityRuntime
                 catch (Exception e) { Debug.LogWarning("[BBPC.Room] emoji editor: item de tienda ilegible: " + e.Message); }
             }
             SortEmoAll(); emoDirty = false;
+            if (covers != null) covers.AllowRemote = Application.isPlaying; // las covers de los stickers se descargan del CDN
             emoDlg = BuildDialog(EmojiPack, "EmoticonShopDialog", "EmoticonShopDialog", EmoOrder); if (emoDlg == null) yield break;
             Debug.Log("[BBPC.Room] emoji editor: propios=" + emoAll.Count + " tienda=" + emoGoods.Count);
             Show(emoDlg, "Banner", false); // GiftBagBanner (bundles de emojis): no portado
@@ -141,7 +142,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator BuildShopGrid()
         {
             var sv = emoDlg.Find("ShopScrollView"); var content = FindUnder(sv, "Content"); if (content == null) { Debug.LogWarning("[BBPC.Room] emoji editor: Content de tienda ausente"); yield break; }
-            if (content.TryGetComponent<VerticalLayoutGroup>(out var vl)) Destroy(vl);
+            if (content.TryGetComponent<VerticalLayoutGroup>(out var vl)) DestroyImmediate(vl); // un solo LayoutGroup por objeto
             var grid = content.GetComponent<GridLayoutGroup>() ?? content.gameObject.AddComponent<GridLayoutGroup>();
             grid.cellSize = new Vector2(132, 132); grid.spacing = new Vector2(12, 12); grid.padding = new RectOffset(12, 12, 12, 12); grid.startCorner = GridLayoutGroup.Corner.UpperLeft; grid.childAlignment = TextAnchor.UpperLeft;
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = 5;

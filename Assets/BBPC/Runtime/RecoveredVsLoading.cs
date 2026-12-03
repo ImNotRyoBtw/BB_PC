@@ -93,7 +93,9 @@ namespace BBPC.UnityRuntime
                 RecoveredNameBox.ApplyRank(rg, rank, rk != null ? rk.level : 0, rk != null ? rk.rank_num : 0);
                 var rec = bg.Find("RankEffectController"); if (rec != null && rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rec, rank); } catch (Exception e) { Debug.LogWarning("[BBPC.VsLoading] RankEffect: " + e.Message); } }
                 string guild = u != null && u.guild != null ? u.guild.guild_name : null;
-                RecoveredNameBox.Bind(bg.Find("NameBoxComponent" + side[0]), covers, u != null ? u.name_box : null, u != null ? u.screen_name : "", guild, false);
+                var nbx = bg.Find("NameBoxComponent" + side[0]);
+                RecoveredNameBox.Bind(nbx, covers, u != null ? u.name_box : null, u != null ? u.screen_name : "", guild, false);
+                var fo = nbx != null ? nbx.Find("FriendOrEmoji") : null; if (fo != null) fo.gameObject.SetActive(false); // boton amigo/emoji (PopupWindow) solo en listas de amigos; aqui el original no lo muestra
             }
             var nt = info.Find("NameText"); string bf = stage != null ? (left ? stage.boss_name : stage.bf_name) : null; // left = BossName (+0xA8), right = BFName (+0xA0)
             if (nt != null && nt.TryGetComponent<Text>(out var tx)) tx.text = RecoveredLocalization.Text("vs_as_sb", "as _$$_").Replace("_$$_", bf ?? "");

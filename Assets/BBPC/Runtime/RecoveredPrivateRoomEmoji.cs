@@ -24,7 +24,8 @@ namespace BBPC.UnityRuntime
     public sealed partial class RecoveredPrivateRoom
     {
         public const string EmojiPack = "387e8c76ac95ee9a422557e923688dc2";
-        [Serializable] private sealed class EmoShopEmo { public string eid = ""; public SongImage cover = null; public int state = 0; public long used_ts = 0; }
+        [Serializable] private sealed class EmoCover { public string[] urls = null; public string uri = null; }
+        [Serializable] private sealed class EmoShopEmo { public string eid = ""; public EmoCover cover = null; public int state = 0; public long used_ts = 0; }
         [Serializable] private sealed class EmoShopRow { public EmoShopEmo emoticon = null; public int original_price = 0; public int discount_price = -1; public bool owned = false; }
         private sealed class EmoGood { public RecoveredFriendsDialog.EmojiItem e; public int original, discount = -1; public bool owned; public int Price { get { return discount >= 0 ? discount : original; } } }
 
@@ -95,7 +96,7 @@ namespace BBPC.UnityRuntime
         }
         private static RecoveredFriendsDialog.EmojiItem ParseEmoRaw(string raw)
         {
-            try { var r = JsonUtility.FromJson<EmoShopEmo>(raw); if (r == null || string.IsNullOrEmpty(r.eid)) return null; return new RecoveredFriendsDialog.EmojiItem { eid = r.eid, state = r.state, usedTs = r.used_ts, raw = raw, cover = r.cover }; }
+            try { var r = JsonUtility.FromJson<EmoShopEmo>(raw); if (r == null || string.IsNullOrEmpty(r.eid)) return null; return new RecoveredFriendsDialog.EmojiItem { eid = r.eid, state = r.state, usedTs = r.used_ts, raw = raw, cover = r.cover != null ? new SongImage { urls = r.cover.urls, uri = r.cover.uri } : null }; }
             catch (Exception) { return null; }
         }
         // SortEmotions: grupos state 1, 0, 2; cada uno por used_ts descendente; DistinctBy eid.

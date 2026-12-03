@@ -161,6 +161,7 @@ namespace BBPC.UnityRuntime
             if (room == null) { Debug.LogWarning("[BBPC.Friends] invitar: sin RecoveredPrivateRoom"); return; }
             room.CreateThen(() =>
             {
+                CloseAll(); // CreateFriendGameRoomDialog -> sala: DismissAllDialog, no queda el panel de amigos bajo la sala
                 string cid = ws.SendFriendGameInvite(id, 1);
                 Debug.Log("[BBPC.Friends] invitacion enviada a " + id + " client_id=" + cid);
                 if (cid != null && cell != null) { var ib = cell.Find("StatusButtonElement/StatusCell/InviteButton"); if (ib != null) ib.gameObject.SetActive(false); }

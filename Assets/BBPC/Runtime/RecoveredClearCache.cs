@@ -13,7 +13,7 @@ namespace BBPC.UnityRuntime
     public static class RecoveredClearCache
     {
         static readonly string[] Dirs = { "BBPC.Content606", "BBPC.Covers606", "LocalReports" };
-        static readonly Regex ReadCache = new Regex("^[0-9a-f]{64}(-tag)?\.json(\.tmp)?$");
+        static readonly Regex ReadCache = new Regex("^[0-9a-f]{64}(-tag)?\\.json(\\.tmp)?$");
         public static bool DryRun => Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_CLEARCACHE_DRYRUN") == "1";
 
         // Hilo de fondo: root se lee antes en el hilo principal.

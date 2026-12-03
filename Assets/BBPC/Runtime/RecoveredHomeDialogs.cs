@@ -261,7 +261,46 @@ namespace BBPC.UnityRuntime
             BindSetting(root.transform, "BGM", RecoveredSoundManager.BgmOffKey, on => RecoveredSoundManager.ApplyBgmSetting());
             BindSetting(root.transform, "Vibrate", RecoveredSoundManager.VibrateOffKey, null);
             BindSetting(root.transform, "Notification", RecoveredSoundManager.NotificationOffKey, null);
-            foreach (var name in new[] { "Feedback", "ClearCache", "PrivacyPolicy", "TermOfUse", "Version", "SignIn", "SignOut", "Delete" }) BindUnavailable(root.transform, name);
+            BindClearCache(root.transform);
+            foreach (var name in new[] { "Feedback", "PrivacyPolicy", "TermOfUse", "Version", "SignIn", "SignOut", "Delete" }) BindUnavailable(root.transform, name);
+        }
+        private void BindClearCache(Transform dialog)
+        {
+            Transform t = null;
+            foreach (var c in dialog.GetComponentsInChildren<Transform>(true)) if (c.name == "ClearCache") { t = c; break; }
+            var b = t != null ? (t.GetComponent<Button>() ?? t.GetComponentInChildren<Button>(true)) : null;
+            if (b == null) return;
+            b.interactable = true;
+            b.onClick.AddListener(() => ShowClearCacheConfirm());
+        }
+        // El original (SettingsDialog.Awake lambda) borra sin confirmar; aqui se confirma por el tamano (8+ GB) con la UI generica del port.
+        public void ShowClearCacheConfirm(bool autoConfirm = false)
+        {
+            Open("Borrar caché");
+            var info = Paragraph("Calculando tamaño...");
+            string rootPath = RecoveredStorage.Root;
+            long sf = 0, sb = 0; bool sized = false;
+            System.Threading.Tasks.Task.Run(() => { long f, b; RecoveredClearCache.Run(rootPath, true, out f, out b); sf = f; sb = b; sized = true; });
+            ActionRow("Borrar", () => { if (sized) StartCoroutine(ClearCacheRoutine(rootPath)); }, true);
+            ActionRow("Cancelar", () => ShowSettings(), true);
+            StartCoroutine(ClearCacheSize(info, () => sized, () => sb, () => sf, autoConfirm && RecoveredClearCache.DryRun ? (Action)(() => { if (sized) StartCoroutine(ClearCacheRoutine(rootPath)); }) : null));
+        }
+        private IEnumerator ClearCacheSize(Text info, Func<bool> done, Func<long> bytes, Func<long> files, Action auto)
+        {
+            while (!done()) yield return null;
+            if (info != null) info.text = "Se borrarán los datos descargados (" + RecoveredClearCache.Mb(bytes()) + ", " + files() + " archivos): canciones, packs convertidos, portadas y caché de red. Se volverán a descargar al usarlos. Tu cuenta y ajustes no se tocan.";
+            if (auto != null) auto();
+        }
+        private IEnumerator ClearCacheRoutine(string rootPath)
+        {
+            bool dry = RecoveredClearCache.DryRun; bool finished = false; long f = 0, b = 0;
+            using (RecoveredClaimLoading.Begin(host.transform, host.PortraitCamera))
+            {
+                System.Threading.Tasks.Task.Run(() => { RecoveredClearCache.Run(rootPath, dry, out f, out b); finished = true; });
+                while (!finished) yield return null;
+            }
+            Debug.Log("[BBPC.ClearCache] " + (dry ? "DRYRUN: borraria " : "borrados ") + f + " archivos, " + b + " bytes (" + RecoveredClearCache.Mb(b) + ") bajo " + rootPath);
+            ShowSettings();
         }
         public void ShowConnectionSettings()
         {

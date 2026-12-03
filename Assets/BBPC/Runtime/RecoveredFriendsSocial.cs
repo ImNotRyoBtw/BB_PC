@@ -78,7 +78,7 @@ namespace BBPC.UnityRuntime
             if (content == null) { Debug.LogWarning("[BBPC.Friends] PopupWindow sin Content"); yield break; }
             if (content.childCount == 0) yield return FillEmoji(popup, content, info);
             if (popup == null) yield break;
-            popup.localScale = Vector3.one; openPopup = popup; // RefreshDrawer(true): DOScale(targetScaleNew)
+            popup.localScale = new Vector3(1.66f, 1.66f, 1f); openPopup = popup; // RefreshDrawer(true): DOScale(targetScaleNew = 1,66 (0x3fd47ae1), igual al PopupWindow del BuddyListCell original)
         }
 
         // emoticon/list: {"status":1,"data":{"items":[{eid,cover{urls,uri},asset,state,used_ts}...]}}. CurrentEmoticonListForUse: sin ocultos (state 2), fijados (1) primero, luego orden del servidor.

@@ -9,7 +9,7 @@ namespace BBPC.UnityRuntime
     // OJO: NO es el aviso "Bundle purchased. Go to check character?" (ese es JumpToBfDialog, ya portado en RecoveredShopScreen.OpenJumpToBf).
     // ShouldShowImpl 0x29157FC: ahora - HintTagHelper.LatestShowPanelTs >= 0 y alguna lotteryV2 con type==1, IsLotteryPoolNew(id) y alguna probability
     //   cuya rewards[0] sea rol (type 2) con role != null. CreateTaskFactory b__2_0 0x2915C48: GetSBFLotteryAndIndex (primera lottery type==1 y nueva; indice en la lista),
-    //   primera probability valida -> TryShowSbfDialog + RefreshUI(pro); Close/Later -> cerrar; goToCheck -> NavigationBar.JumpToShopLuckyDrawArea(indice*451) + Dismiss;
+    //   primera probability valida -> TryShowSbfDialog + RefreshUI(pro); Close/Later -> cerrar; goToCheck -> NavigationBar.JumpToShopLuckyDrawArea(indice*451; el port usa la posicion real del panel) + Dismiss;
     //   luego SaveRecordedLotteryPool(id) y SetLatestShowPanelTs(ahora) y WaitForDismiss.
     public static class RecoveredSbfDialog
     {
@@ -88,7 +88,7 @@ namespace BBPC.UnityRuntime
             RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "PlaySoonButton "), () =>
             {
                 Debug.Log("[BBPC.Sbf] goToCheck index=" + index);
-                close(); f.Navigation.Select(MainPage.Shop); f.ShopScreen?.JumpToLuckyDrawArea(index * 0x1c3);
+                close(); f.Navigation.Select(MainPage.Shop); f.ShopScreen?.JumpToLuckyDrawArea(index);
             });
             // Tras mostrarlo: SaveRecordedLotteryPool(id) y SetLatestShowPanelTs(ahora).
             Record(zone.id); PlayerPrefs.SetString(TsKey, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString()); PlayerPrefs.Save();

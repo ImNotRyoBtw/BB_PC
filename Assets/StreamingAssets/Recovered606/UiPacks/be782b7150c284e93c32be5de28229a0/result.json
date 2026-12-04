@@ -4,7 +4,8 @@
     "EditRoomDialog",
     "DecorateInquiryDialog",
     "PurchaseDecorsDialog",
-    "RoomDecorCell"
+    "RoomDecorCell",
+    "DecorationPriceCell"
   ],
   "sprites": 41,
   "animators": [],

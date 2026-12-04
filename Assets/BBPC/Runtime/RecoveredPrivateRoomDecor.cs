@@ -63,7 +63,7 @@ namespace BBPC.UnityRuntime
         private void CloseDecor()
         {
             if (decoratingSent && sock != null) { sock.Send(1103, "{\"battle_id\":" + battleId + ",\"status\":0}"); Debug.Log("[BBPC.Room] 1103 RoomDecorated"); }
-            decoratingSent = false; Kill(ref decor); ApplyDecorBg(decorBgSaved);
+            decoratingSent = false; Kill(ref purchaseDecors); Kill(ref decor); ApplyDecorBg(decorBgSaved);
         }
 
         private void OpenDecor()
@@ -183,7 +183,10 @@ namespace BBPC.UnityRuntime
             decorSaveOk = false; if (busy || !inRoom) yield break;
             var dids = new List<string>();
             foreach (int d in new[] { 3, 1, 0 }) { string v; if (decorChoice.TryGetValue(d, out v) && !string.IsNullOrEmpty(v) && v != NoOrnaments) dids.Add("\"" + v + "\""); }
-            foreach (var g in decorAll ?? new DecorGoods[0]) if (g != null && g.decor != null && !g.owned && dids.Contains("\"" + g.decor.did + "\"")) { Debug.Log("[BBPC.Room] Decor: " + g.decor.did + " no es tuyo; compra no portada, no se guarda"); yield break; }
+            // OnlinePrepareManager.SaveDecorModelList: CheckSave = decors elegidos sin comprar; si hay, PurchaseDecorsDialog (RefreshData) y tras comprar se vuelve a guardar.
+            var unowned = new List<DecorGoods>();
+            foreach (var g in decorAll ?? new DecorGoods[0]) if (g != null && g.decor != null && !g.owned && dids.Contains("\"" + g.decor.did + "\"")) unowned.Add(g);
+            if (unowned.Count > 0) { OpenPurchaseDecors(unowned); yield break; }
             busy = true; Spin(true);
             string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"type\":0,\"dids\":[" + string.Join(",", dids.ToArray()) + "],\"room_id\":\"" + roomId + "\"}";
             string resp = null;

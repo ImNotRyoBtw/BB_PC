@@ -65,6 +65,54 @@ namespace BBPC.UnityRuntime
             OpenInquiry(0, g, () => { CloseInquiry(); StartCoroutine(PurchaseDecor(g)); }, CloseInquiry);
         }
 
+        // PurchaseDecorsDialog.RefreshData (0x2DA9D6C): una DecorationPriceCell (nombre + precio) por decor sin comprar, AllPriceText = suma; DoneButton (b__0): si diamantes >= total, compra todo y guarda (b__1 -> SaveDecorModelList); si no, DecorateInquiryDialog type 1 (IAP, no portado).
+        private RecoveredUiTree purchaseDecors;
+        private void OpenPurchaseDecors(List<DecorGoods> list)
+        {
+            if (purchaseDecors != null) return;
+            purchaseDecors = BuildDialog(DecorPack, "PurchaseDecorsDialog", "PurchaseDecorsDialog", 80); if (purchaseDecors == null) return;
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = DecorPack }); var cellScene = Array.Find(pack.scenes, x => x.name == "DecorationPriceCell");
+            var host = purchaseDecors.Find("DecorsTransform"); int total = 0;
+            foreach (var g in list)
+            {
+                total += g.original_price;
+                if (host == null || cellScene == null) continue;
+                var rt = RecoveredUiBuilder.Build(pack, cellScene, host.transform, frontend.PortraitCamera); var cell = rt.Find("DecorationPriceCell");
+                cell.transform.SetParent(host.transform, false); Destroy(rt.Root);
+                var n = FindDeep(cell.transform, "DecorNameText"); if (n != null && n.TryGetComponent<Text>(out var nt)) nt.text = g.decor.title ?? "";
+                var p = FindDeep(cell.transform, "DecorPriceText"); if (p != null && p.TryGetComponent<Text>(out var pt)) pt.text = g.original_price.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            SetText(purchaseDecors, "AllPriceText", total.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            SetText(purchaseDecors, "TitleText", RecoveredLocalization.Text("vs_room_ask_purchase_decors_title", "Purchase Decoration"));
+            SetText(purchaseDecors, "MessageText", RecoveredLocalization.Text("vs_room_saved_unpurchase_decors", "The room you saved contains unpurchased content:"));
+            SetText(purchaseDecors, "TotalText", RecoveredLocalization.Text("vs_room_decors_price_total", "Total:"));
+            SetText(purchaseDecors, "NoText", RecoveredLocalization.Text("close", "Close")); SetText(purchaseDecors, "YesText", RecoveredLocalization.Text("purchase", "Purchase"));
+            Wire(purchaseDecors, "CancelButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Kill(ref purchaseDecors); });
+            Wire(purchaseDecors, "DoneButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); StartCoroutine(PurchaseAllDecors(list, total)); });
+        }
+
+        private IEnumerator PurchaseAllDecors(List<DecorGoods> list, int total)
+        {
+            if (busy) yield break;
+            int have = 0; try { have = frontend.Account.Wealth.diamond; } catch (Exception) { }
+            if (have < total) { Debug.Log("[BBPC.Room] Decors: diamantes insuficientes (" + have + " < " + total + "): el original abre DecorateInquiryDialog type 1 (IAP), no portado"); yield break; }
+            var ids = new List<string>(); foreach (var g in list) ids.Add("\"" + g.decor.did + "\"");
+            string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"type\":3,\"dids\":[" + string.Join(",", ids.ToArray()) + "],\"diamond\":" + total.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}";
+            if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.Room] DRYRUN POST " + RecoveredReadContracts.ShopGoodsPurchase + " body=" + body + " (sin POST)"); yield break; }
+            busy = true; Spin(true); string resp = null;
+            yield return frontend.Services.PostRoomAction(RecoveredReadContracts.ShopGoodsPurchase, body, v => resp = v);
+            Spin(false); busy = false;
+            DecorEnvelope e = null; if (resp != null) { try { e = JsonUtility.FromJson<DecorEnvelope>(resp); } catch (Exception) { } }
+            if (e == null || e.status != 1) { RecoveredToast.ShowFavoriteTips(frontend, RecoveredLocalization.Text("purchase_failed", "Purchase failed")); yield break; }
+            foreach (var g in list) g.owned = true;
+            Kill(ref purchaseDecors); RefreshDecorCells();
+            for (int i = 0; i < decorCells.Count; i++) FillDecorCell(decorCells[i], decorCellModels[i]);
+            RefreshDecorCells();
+            yield return frontend.Services.RefreshWealth(WealthRefreshTrigger.Payment, w => { });
+            try { SetText(decor, "DiamondsText", frontend.Account.Wealth.diamond.ToString(System.Globalization.CultureInfo.InvariantCulture)); } catch (Exception) { }
+            yield return SaveDecor();
+        }
+
         private IEnumerator PurchaseDecor(DecorGoods g)
         {
             if (busy) yield break;

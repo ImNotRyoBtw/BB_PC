@@ -230,10 +230,10 @@ namespace BBPC.UnityRuntime
             string pl = "{\"target_id\":\"" + Esc(targetId) + "\",\"type\":1," + (string.IsNullOrEmpty(replyClientId) ? "" : "\"reply_client_id\":\"" + Esc(replyClientId) + "\",") + "\"emoticon\":" + emoticonJson + ",\"__season_id__\":" + seasonId + "}";
             Debug.Log("[BBPC.WS] 954 payload=" + pl); return Send(PrivateMessage, pl, false);
         }
-        // 956 (EmotionNotificationManager.SendPrivateMessageIgnore, 0x3BC): {target_id, content_type (IgnoreType 2 = mensaje privado), action_type (IgnoreAction 1 = ignorar, 2 = bloquear 15 min), refer_type}. guild_id null no se serializa.
-        public string SendPrivateIgnore(string targetId, int contentType, int actionType, int referType = 1)
+        // 956 (EmotionNotificationManager.SendPrivateMessageIgnore, 0x3BC): {target_id, content_type (IgnoreType 2 = mensaje privado), action_type (IgnoreAction 1 = ignorar, 2 = bloquear 15 min)}. refer_type/guild_id no se escriben (el parametro referType del original no se asigna al modelo).
+        public string SendPrivateIgnore(string targetId, int contentType, int actionType)
         {
-            string pl = "{\"target_id\":\"" + Esc(targetId) + "\",\"content_type\":" + contentType + ",\"action_type\":" + actionType + ",\"refer_type\":" + referType + "}";
+            string pl = "{\"target_id\":\"" + Esc(targetId) + "\",\"content_type\":" + contentType + ",\"action_type\":" + actionType + "}";
             Debug.Log("[BBPC.WS] 956 payload=" + pl); return Send(PrivateMessageIgnore, pl, false);
         }
         public long ServerNowMs() { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset); }

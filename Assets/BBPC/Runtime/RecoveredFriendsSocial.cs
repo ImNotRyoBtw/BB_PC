@@ -139,7 +139,7 @@ namespace BBPC.UnityRuntime
                     if (bt.TryGetComponent<RawImage>(out var raw) && it.cover != null)
                     { var b = bt.GetComponent<RecoveredCoverBinding>() ?? bt.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, it.cover, raw, null, true, true); }
                     var captured = it;
-                    if (bt.TryGetComponent<Button>(out var btn)) { btn.onClick.RemoveAllListeners(); btn.onClick.AddListener(() => SendEmoji(captured, info)); }
+                    if (bt.TryGetComponent<Button>(out var btn)) { btn.interactable = true; btn.transition = Selectable.Transition.None; btn.onClick.RemoveAllListeners(); btn.onClick.AddListener(() => SendEmoji(captured, info)); }
                 }
                 var tag = cell.transform.Find("TagImage"); if (tag != null) tag.gameObject.SetActive(it.state == 1);
                 if (++n % 10 == 0) yield return null;
@@ -155,6 +155,7 @@ namespace BBPC.UnityRuntime
         public static void SetDryRun(bool on) { dryRunSocial = on; }
         private void SendEmoji(EmojiItem it, RecoveredFriendInfo info)
         {
+            Debug.Log("[BBPC.Friends] click emoji " + it.eid);
             var ws = RecoveredWebSocket.Instance; string target = info.user != null ? (info.user.player_id ?? info.user.auid) : null;
             string rid = null; PmState owner = null;
             if (openPopup != null) { emojiReply.TryGetValue(openPopup, out rid); emojiOwner.TryGetValue(openPopup, out owner); openPopup.localScale = Vector3.zero; openPopup = null; }
@@ -382,7 +383,7 @@ namespace BBPC.UnityRuntime
                     Transform ib = null; foreach (var tf in cellGo.GetComponentsInChildren<Transform>(true)) if (tf.name == "IgnoreButton") { ib = tf; break; } var who3 = who;
                     if (ib != null && ib.TryGetComponent<Button>(out var ibtn)) { ibtn.interactable = true; ibtn.transition = Selectable.Transition.None; ibtn.onClick.RemoveAllListeners(); ibtn.onClick.AddListener(() => { st.Pause(); OpenBlockDialog(who3, st); }); } // _Start_b__12_0: CreateBlockRequestDialog + SetPrivateMessage; ResetInvoke(false)
                 }
-                if (cellGo.GetComponent<CanvasGroup>() == null) cellGo.AddComponent<CanvasGroup>();
+                if (cellGo.GetComponent<CanvasGroup>() == null) { var ncg = cellGo.AddComponent<CanvasGroup>(); ncg.blocksRaycasts = !reply; } // ReplyMessageCell: blocksRaycasts=false en el prefab
                 var rt0 = (RectTransform)cellGo.transform; rt0.sizeDelta = Vector2.zero; // BaseToastMessage.Init: sizeDelta = (0,0)
             }
             catch (Exception e) { Debug.LogWarning("[BBPC.Friends] " + sceneName + " fallo: " + e); yield break; }
@@ -429,7 +430,7 @@ namespace BBPC.UnityRuntime
             {
                 if (action == 1) ignoreList.Add(pid); // SendPrivateMessageIgnore: IgnoreType 2 + IgnoreAction 1 -> IgnoreList.Add
                 Debug.Log("[BBPC.Friends] ignorar mensajes de " + pid + " action_type=" + action + (dryRunSocial ? " (dry-run, WS 956 no enviado)" : " (WS 956)"));
-                if (!dryRunSocial && ws != null) ws.SendPrivateIgnore(pid, 2, action, 1);
+                if (!dryRunSocial && ws != null) ws.SendPrivateIgnore(pid, 2, action);
             }
             CloseBlock(); st.Resume(); // messageDismissAction (_Start_b__12_1): ResetInvoke(true) + dismiss del dialogo
         }

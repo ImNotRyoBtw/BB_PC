@@ -38,12 +38,14 @@ namespace BBPC.UnityRuntime
                 var gp = invTree.Find("GuildPanel"); if (gp != null) gp.SetActive(false);
                 var fp = invTree.Find("FriendPanel"); if (fp != null) fp.SetActive(true);
                 var nf = invTree.Find("NoFriends"); if (nf != null) nf.SetActive(false);
+                // Viewport = [Content, BgImage]: BgImage (Image con raycast, ultimo hijo) quedaba ENCIMA de las celdas y se comia todos los clics; va detras (fondo de la lista).
+                if (fp != null) foreach (var vp in fp.GetComponentsInChildren<ScrollRect>(true)) if (vp.viewport != null) { var bgi = vp.viewport.Find("BgImage"); if (bgi != null) bgi.SetAsFirstSibling(); }
             }
             catch (Exception e) { Debug.LogWarning("[BBPC.Friends] GameInvitationDialog fallo: " + e); CloseInvitation(); invOpening = false; yield break; }
             yield return frontend.Services.FetchFriendList("", d => { data = d; done = true; });
             invOpening = false;
             if (!done || data == null || invTree == null) { Debug.LogWarning("[BBPC.Friends] invitacion: friend/list sin respuesta"); yield break; }
-            try { FillInvitation(data); }
+            try { FillInvitation(data); EnsureRaycasters(invHolder); }
             catch (Exception e) { Debug.LogWarning("[BBPC.Friends] invitacion: lista fallo: " + e); }
         }
 
@@ -52,7 +54,8 @@ namespace BBPC.UnityRuntime
             var fpanel = invTree.Find("FriendPanel"); var sr = fpanel != null ? fpanel.GetComponentInChildren<ScrollRect>(true) : null; if (sr == null) { Debug.LogWarning("[BBPC.Friends] invitacion: sin ScrollRect"); return; }
             ConfigureScrollRect(sr);
             var all = SortByState(new List<RecoveredFriendInfo>(data.friends ?? new RecoveredFriendInfo[0]));
-            var online = all.FindAll(f => f.game_state != 0);
+            if (dryRunSocial) foreach (var f0 in all) f0.game_state = 1; // dry-run (pruebas): amigos como libres para ver el boton Invite
+            var online = dryRunSocial ? all : all.FindAll(f => f.game_state != 0); // dry-run (pruebas): todos los amigos como en linea
             var ids = new HashSet<string>(); foreach (var f in all) if (f.user != null) ids.Add(f.user.player_id ?? f.user.auid);
             var recents = new List<RecoveredFriendRequest>();
             if (data.recent_players != null) foreach (var r in data.recent_players) if (r != null && r.player != null && r.player.user != null && r.player.relation != 1 && !ids.Contains(r.player.user.player_id ?? r.player.user.auid)) recents.Add(r);

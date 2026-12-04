@@ -194,7 +194,7 @@ namespace BBPC.UnityRuntime
         private void PaintShopCell(GameObject cell, RecoveredUiData pack, EmoGood g)
         {
             var raw = FindDeep(cell.transform, "EmojiRawImage");
-            if (raw != null && raw.TryGetComponent<RawImage>(out var ri) && g.e.cover != null) { raw.gameObject.SetActive(true); (raw.GetComponent<RecoveredCoverBinding>() ?? raw.gameObject.AddComponent<RecoveredCoverBinding>()).Bind(covers, g.e.cover, ri, null, true, true); }
+            if (raw != null && raw.TryGetComponent<RawImage>(out var ri) && g.e.cover != null) { raw.gameObject.SetActive(true); var cbd = raw.GetComponent<RecoveredCoverBinding>() ?? raw.gameObject.AddComponent<RecoveredCoverBinding>(); cbd.fitBox = new Vector2(132, 132); cbd.Bind(covers, g.e.cover, ri, null, true, true); } // CoverModel 132x132: con el rect del padre (layout aun sin calcular, ancho 0) la imagen salia de tamano 0
             var pt = FindDeep(cell.transform, "PriceText"); if (pt != null && pt.TryGetComponent<Text>(out var ptx)) { ptx.supportRichText = false; ptx.text = g.Price.ToString(CultureInfo.InvariantCulture); }
             SetActiveDeep(cell.transform, "DiamondObj", !g.owned); SetActiveDeep(cell.transform, "OwnedObj", g.owned);
             var bgs = RecoveredUiPacks.Find(pack, g.owned ? "shangpinyigoumaidi" : "shangpindi"); if (bgs != null && cell.TryGetComponent<Image>(out var bgi)) bgi.sprite = bgs;
@@ -236,6 +236,7 @@ namespace BBPC.UnityRuntime
             GameObject dotTpl = null; if (table != null && table.childCount > 0) { dotTpl = table.GetChild(0).gameObject; dotTpl.SetActive(false); }
             for (int i = vp.childCount - 1; i >= 0; i--) Destroy(vp.GetChild(i).gameObject);
             var car = gb.GetComponent<EmoBannerCarousel>() ?? gb.AddComponent<EmoBannerCarousel>(); car.Init((RectTransform)vp);
+            car.Items.Clear(); car.Dots.Clear(); if (table != null) for (int i = table.childCount - 1; i >= 1; i--) Destroy(table.GetChild(i).gameObject);
             foreach (var b in emoBanners)
             {
                 var ct = RecoveredUiBuilder.Build(pack, sc, vp, frontend.PortraitCamera); var cell = ct.Find("BannerCell"); if (cell == null) { Destroy(ct.Root); continue; }
@@ -247,7 +248,7 @@ namespace BBPC.UnityRuntime
                 if (op != null) { var t = FindDeep(op, "PriceText"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = orig.ToString(CultureInfo.InvariantCulture); op.gameObject.SetActive(disc != orig); }
                 if (dp != null) { var t = FindDeep(dp, "PriceText"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = disc.ToString(CultureInfo.InvariantCulture); }
                 SetActiveDeep(rt, "Content", avail); SetActiveDeep(rt, "Owned", !avail); SetActiveDeep(rt, "Loading", false);
-                if (cell.TryGetComponent<Button>(out var cb)) { var bb = b; cb.interactable = true; cb.transition = Selectable.Transition.None; cb.onClick.RemoveAllListeners(); cb.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Debug.Log("[BBPC.Room] emoji editor: banner " + bb.id + " (" + bb.title + "): BuyEmoticonBundleDialog no portado"); }); }
+                if (cell.TryGetComponent<Button>(out var cb)) { var bb = b; cb.interactable = true; cb.transition = Selectable.Transition.None; cb.onClick.RemoveAllListeners(); cb.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); OpenBundleDialog(bb); }); }
                 car.Items.Add(rt);
                 if (dotTpl != null) { var dot = Instantiate(dotTpl, table); dot.SetActive(true); car.Dots.Add(dot.transform); }
             }
@@ -364,7 +365,7 @@ namespace BBPC.UnityRuntime
             RecoveredSoundManager.PlayOneShot("SE_Tap"); if (emoBusy) return;
             if (emoDirty) StartCoroutine(SyncThenCloseEmoji()); else DestroyEmojiEditor();
         }
-        private void DestroyEmojiEditor() { ClosePanel(); if (emoInq != null) Kill(ref emoInq); Kill(ref emoDlg); }
+        private void DestroyEmojiEditor() { KillBundleDialog(); ClosePanel(); if (emoInq != null) Kill(ref emoInq); Kill(ref emoDlg); }
         private IEnumerator SyncThenCloseEmoji()
         {
             string body = BuildSyncBody();
@@ -408,6 +409,97 @@ namespace BBPC.UnityRuntime
             yield return frontend.Services.RefreshWealth(WealthRefreshTrigger.Payment, w => { }); RefreshEmoDiamonds();
         }
 
+
+        // ---- BuyEmoticonBundleDialog (GetDialog/InitGoods/InitPrice) + EmoticonShopDialog.PurchaseBanner ----
+        private RecoveredUiTree emoBundle; private GameObject emoBundlePreview;
+        private static readonly int[][] BundleLayouts = { new int[0], new[] { 1 }, new[] { 2 }, new[] { 3 }, new[] { 4 }, new[] { 3, 2 } }; // emoticonLayouts del prefab (typetree); n>5: Layout(n) = bloques de nMaxEachRow=4 + resto
+        private static int[] BundleLayout(int n) { if (n < BundleLayouts.Length) return BundleLayouts[n]; var l = new List<int>(); while (n > 4) { l.Add(4); n -= 4; } l.Add(n); return l.ToArray(); }
+        private void OpenBundleDialog(EmoBannerData b)
+        {
+            if (emoBundle != null || b == null || emoBusy) return;
+            if (!b.goods.Any(g => !g.owned)) return; // ShopBannerModel.IsPurchaseAvailable
+            emoBundle = BuildDialog(EmojiPack, "BuyEmoticonBundleDialog", "BuyEmoticonBundleDialog", EmoOrder + 8); if (emoBundle == null) return;
+            Debug.Log("[BBPC.Room] BuyEmoticonBundleDialog: banner " + b.id + " (" + b.title + ") items=" + b.goods.Count);
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = EmojiPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "EmoticonBundleCell") : null;
+            SetText(emoBundle, "EmotionStoreText", b.title);
+            var ec = emoBundle.Find("EditEmoticonCell"); if (ec != null) ec.SetActive(false);
+            var layout = BundleLayout(b.goods.Count); int gi = 0;
+            for (int r = 0; r < layout.Length && r < 2 && sc != null; r++)
+            {
+                var row = emoBundle.Find("Row" + (r + 1)); if (row == null) continue;
+                for (int k = 0; k < layout[r] && gi < b.goods.Count; k++, gi++)
+                {
+                    var ct = RecoveredUiBuilder.Build(pack, sc, row.transform, frontend.PortraitCamera); var cell = ct.Find("EmoticonBundleCell"); if (cell == null) { Destroy(ct.Root); continue; }
+                    cell.transform.SetParent(row.transform, false); Destroy(ct.Root);
+                    foreach (var extra in new[] { "RarityIcon", "UpgradeIcon", "Upgrade", "MAX" }) SetActiveDeep(cell.transform, extra, false);
+                    var g = b.goods[gi]; var icon = FindDeep(cell.transform, "BFIcon");
+                    if (icon != null) icon.gameObject.SetActive(true); // BFIcon nace inactivo en el prefab: sin activarlo el binding (isActiveAndEnabled) descarta la descarga
+                    if (icon != null && icon.TryGetComponent<RawImage>(out var ri) && g.e.cover != null) { var cbd = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); cbd.fitBox = new Vector2(152, 152); cbd.Bind(covers, g.e.cover, ri, null, true, true); }
+                    if (cell.TryGetComponent<Button>(out var cbt)) { var gg = g; cbt.interactable = true; cbt.transition = Selectable.Transition.None; cbt.onClick.RemoveAllListeners(); cbt.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); ShowBundlePreview(gg); }); }
+                }
+            }
+            int orig = 0, disc = 0; foreach (var g in b.goods) if (!g.owned) { orig += g.original; disc += g.Price; }
+            var op = emoBundle.Find("OriginalPrice"); var opt = op != null ? FindDeep(op.transform, "PriceText") : null; if (opt != null && opt.TryGetComponent<Text>(out var otx)) { otx.supportRichText = false; otx.text = orig.ToString(CultureInfo.InvariantCulture); }
+            var dp = emoBundle.Find("DiscountPrice"); var dpt = dp != null ? FindDeep(dp.transform, "PriceText") : null; if (dpt != null && dpt.TryGetComponent<Text>(out var dtx)) { dtx.supportRichText = false; dtx.text = disc.ToString(CultureInfo.InvariantCulture); }
+            Wire(emoBundle, "CloseButton", CloseBundleDialog);
+            Wire(emoBundle, "Buy", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); BundleBuyClick(b, disc); });
+        }
+        private void CloseBundleDialog() { RecoveredSoundManager.PlayOneShot("SE_Tap"); KillBundleDialog(); }
+        private void KillBundleDialog() { emoBundlePreview = null; if (emoBundle != null) Kill(ref emoBundle); }
+        // InitGoods.b__0: muestra previewCell (EditEmoticonCell) con el emoticono pulsado (RefreshUI(2): vista de poseido, sin botones de compra/fijar).
+        private void ShowBundlePreview(EmoGood g)
+        {
+            var tpl = emoBundle != null ? emoBundle.Find("EditEmoticonCell") : null; if (tpl == null) return;
+            if (emoBundlePreview != null) Destroy(emoBundlePreview);
+            emoBundlePreview = Instantiate(tpl, tpl.transform.parent); emoBundlePreview.name = "BundlePreview"; emoBundlePreview.SetActive(true); emoBundlePreview.transform.SetAsLastSibling();
+            var tr = emoBundlePreview.transform; var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = EmojiPack });
+            var cell = FindDeep(tr, "EmojiTransform");
+            if (cell != null && g.e.cover != null)
+            {
+                var go = new GameObject("Cover", typeof(RectTransform), typeof(RawImage)); go.transform.SetParent(cell, false);
+                var r = (RectTransform)go.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+                var raw = go.GetComponent<RawImage>(); raw.raycastTarget = false; go.AddComponent<RecoveredCoverBinding>().Bind(covers, g.e.cover, raw, null, true, true);
+            }
+            SetActiveDeep(tr, "SpriteLoadingIndicator", false);
+            var bgImg = tr.GetComponent<Image>(); var bgs = RecoveredUiPacks.Find(pack, "yiyouxiangqingdi"); if (bgImg != null && bgs != null) bgImg.sprite = bgs;
+            SetActiveDeep(tr, "DiamondObj", false); SetActiveDeep(tr, "BuyButton", false); SetActiveDeep(tr, "TopButton", false); SetActiveDeep(tr, "HideButton", false);
+            var pv = emoBundlePreview;
+            WireIn(tr, "CloseButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); if (pv != null) Destroy(pv); });
+        }
+        // PurchaseBanner: sin diamantes -> InquiryAppendDiamond (IAP, no portado); si alcanza -> ConfirmPurchaseDialog(price, title) -> Confirm.
+        private void BundleBuyClick(EmoBannerData b, int disc)
+        {
+            int have = 0; try { have = frontend.Account.Wealth.diamond; } catch (Exception) { }
+            if (have < disc) { Debug.Log("[BBPC.Room] bundle: diamantes insuficientes (" + have + " < " + disc + "): el original abre la compra IAP de diamantes (InquiryAppendDiamond), no portada"); return; }
+            var d = RecoveredShopDialogs.OpenConfirmPurchase(frontend, null, disc, b.title, () => StartCoroutine(PurchaseBundle(b, disc)));
+            if (d == null) Debug.LogWarning("[BBPC.Room] ConfirmPurchaseDialog no disponible");
+        }
+        // Confirm_0: GetPurchaseRequest(id=banner.id, GoodsType.EmoticonBanner=5, PType.Diamond=1, diamond=descuento, eids=GetEmoticonGoodsEids (todos)) -> CreatePurchaseParam case 5: {client_id,type,id,eids,diamond}.
+        private string BundleBody(EmoBannerData b, int disc)
+        {
+            var sb = new StringBuilder("{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"type\":5,\"id\":\"" + b.id + "\",\"eids\":[");
+            for (int i = 0; i < b.goods.Count; i++) { if (i > 0) sb.Append(','); sb.Append('"').Append(b.goods[i].e.eid).Append('"'); }
+            return sb.Append("],\"diamond\":").Append(disc.ToString(CultureInfo.InvariantCulture)).Append('}').ToString();
+        }
+        private IEnumerator PurchaseBundle(EmoBannerData b, int disc)
+        {
+            if (emoBusy) yield break;
+            string body = BundleBody(b, disc);
+            if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.Room] DRYRUN POST " + RecoveredReadContracts.ShopGoodsPurchase + " body=" + body + " (sin POST)"); yield break; }
+            Debug.Log("[BBPC.Room] POST " + RecoveredReadContracts.ShopGoodsPurchase + " body=" + body);
+            emoBusy = true; Spin(true); string resp = null;
+            yield return frontend.Services.PostRoomAction(RecoveredReadContracts.ShopGoodsPurchase, body, v => resp = v);
+            Spin(false); emoBusy = false;
+            if (resp == null || !resp.Contains("\"status\":1")) { RecoveredToast.ShowFavoriteTips(frontend, RecoveredLocalization.Text("purchase_failed", "Purchase failed")); yield break; }
+            foreach (var g in b.goods)
+            {
+                g.owned = true; var sg = emoGoods.FirstOrDefault(x => x.e.eid == g.e.eid); if (sg != null) sg.owned = true;
+                if (emoAll.All(x => x.eid != g.e.eid)) { g.e.state = 0; emoAll.Add(g.e); }
+            }
+            SortEmoAll(); KillBundleDialog(); BuildEmoBanners(); yield return BuildMyList(); yield return BuildShopGrid();
+            yield return frontend.Services.RefreshWealth(WealthRefreshTrigger.Payment, w => { }); RefreshEmoDiamonds();
+        }
+
         // ---- pruebas (RecoveredTestDriver "emoedit") ----
         public void DebugEmoEdit(string cmd)
         {
@@ -418,6 +510,10 @@ namespace BBPC.UnityRuntime
             else if (cmd == "hide" && emoAll.Count > 0) OnHide(emoAll.FirstOrDefault(x => x.state == 0) ?? emoAll[0]);
             else if (cmd == "buy") { var g = emoGoods.FirstOrDefault(x => !x.owned) ?? emoGoods.FirstOrDefault(); if (g != null) OpenEmoInquiry(g); }
             else if (cmd == "confirm") { var g = emoGoods.FirstOrDefault(x => !x.owned) ?? emoGoods.FirstOrDefault(); if (g != null) { Kill(ref emoInq); StartCoroutine(PurchaseEmoji(g)); } }
+            else if (cmd == "bundle") { var b = emoBanners.FirstOrDefault(); if (b != null) OpenBundleDialog(b); }
+            else if (cmd == "bundlepreview") { var b = emoBanners.FirstOrDefault(); if (b != null && emoBundle != null) ShowBundlePreview(b.goods[0]); }
+            else if (cmd == "bundlebuy") { var b = emoBanners.FirstOrDefault(); if (b != null) { int d = 0; foreach (var g in b.goods) if (!g.owned) d += g.Price; StartCoroutine(PurchaseBundle(b, d)); } }
+            else if (cmd == "covers") { int on = 0, tot = 0; foreach (var ri in emoDlg.Root.GetComponentsInChildren<RawImage>(true)) { if (ri.name != "EmojiRawImage") continue; tot++; if (ri.enabled && ri.texture != null) on++; } Debug.Log("[BBPC.Room] emoji covers shop: cargadas " + on + "/" + tot + " activos=" + covers.ActiveRequests + " intentos=" + covers.NetworkAttempts + " err=" + covers.LastError); }
             else if (cmd == "close") CloseEmojiEditor();
         }
     }

@@ -804,7 +804,7 @@ namespace BBPC.UnityRuntime
             string rjm = offline?null:RecoveredResult606.ReportQueryValue(result.score, Identity.Udid, Identity.Auid, LastReportClientId, result.sid);
             yield return PostJson(RecoveredReadContracts.ResultReport, payload, value => body = value, rjm);
             if (body == null) { receive(null); yield break; }
-            try { var answer=RecoveredReadContracts.ReadReportResult(body);LogResultEvent(RecoveredReadContracts.ResultReport,"accepted",answer.gain_diamond);if(answer.point.HasValue)SetBattlePassPoint(answer.point.Value);receive(answer); }
+            try { var answer=RecoveredReadContracts.ReadReportResult(body);UnityEngine.PlayerPrefs.SetInt("STARTER_PACK_REAL_COUNT",UnityEngine.PlayerPrefs.GetInt("STARTER_PACK_REAL_COUNT",0)+1);/* SingleplayerResultReporterBase._ReportResult tras el POST: VSGameManager.AddPlayCountIfNeed 0x2A100B8 (UserInfoManager.GamePlayCount+1) */LogResultEvent(RecoveredReadContracts.ResultReport,"accepted",answer.gain_diamond);if(answer.point.HasValue)SetBattlePassPoint(answer.point.Value);receive(answer); }
             catch (FormatException e) { Status = "Report rechazado: " + e.Message; receive(null); }
         }
         // OBSERVED (user LogReport.txt 2026-10-30): POST /beatmusic/result/reward reuses the

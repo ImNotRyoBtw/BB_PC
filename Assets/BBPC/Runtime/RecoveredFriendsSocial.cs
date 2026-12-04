@@ -418,7 +418,7 @@ namespace BBPC.UnityRuntime
                 SetTxt(blockTree, "Text15", RecoveredLocalization.Text("ignore_15_minutes_private_message", "Block all messages within <color='#FF7800'>15 mins</color>"));
                 Wire(blockTree, "IgnoreButton", () => DoIgnore(pid, 1, st));    // _Start_b__11_0: Tracker ignore, SendPrivateMessageIgnore(id, 2, 1, 1)
                 Wire(blockTree, "ignore15Button", () => DoIgnore(pid, 2, st));  // _Start_b__11_1 (blockType 1): Tracker block_all, SendPrivateMessageIgnore(id, 2, 2, 1)
-                Wire(blockTree, "CloseButton", () => { CloseBlock(); st.Resume(); });
+                Wire(blockTree, "CloseButton", CloseBlock); // Ghidra: solo ignore/ignore15 invocan messageDismissAction
             }
             catch (Exception e) { Debug.LogWarning("[BBPC.Friends] BlockRequestDialog fallo: " + e); CloseBlock(); st.Resume(); }
         }

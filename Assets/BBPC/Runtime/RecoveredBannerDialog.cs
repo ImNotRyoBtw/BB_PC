@@ -18,15 +18,8 @@ namespace BBPC.UnityRuntime
         private static bool IsNew(string id) { return Array.IndexOf(PlayerPrefs.GetString(RecordedKey, "").Split(','), id) < 0; }
         private static void Record(string id) { if (!IsNew(id)) return; var cur = PlayerPrefs.GetString(RecordedKey, ""); PlayerPrefs.SetString(RecordedKey, cur.Length == 0 ? id : cur + "," + id); PlayerPrefs.Save(); }
 
-        // AppRunHelper.TryMarkInstallTime: la primera vez guarda ahora (ms). Si el port ya tenia datos de una instalacion previa, la fecha de creacion de la carpeta de datos hace de install time.
-        private static long InstallTimeMs()
-        {
-            if (long.TryParse(PlayerPrefs.GetString(InstallKey, "-1"), out var v) && v >= 0) return v;
-            long t;
-            try { t = new DateTimeOffset(System.IO.Directory.GetCreationTimeUtc(Application.persistentDataPath)).ToUnixTimeMilliseconds(); }
-            catch { t = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
-            PlayerPrefs.SetString(InstallKey, t.ToString()); PlayerPrefs.Save(); return t;
-        }
+        // AppRunHelper.get_InstallTime: pref "APPRUN_INSTALL_TIME" (ms) o -1 si no se marco (Init lo marca en el Splash).
+        private static long InstallTimeMs() { return long.TryParse(PlayerPrefs.GetString(InstallKey, "-1"), out var v) ? v : 0; }
 
         // IsOwned: todos los personajes de role_goods_list poseidos (el contrato del port no trae decor/emoticon goods).
         private static bool Owned(RecoveredFrontend f, RecoveredBanner b)
@@ -85,6 +78,17 @@ namespace BBPC.UnityRuntime
             Record(banner.id); PlayerPrefs.SetString("bbpc.hint.latest_show_panel_ts", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString()); PlayerPrefs.Save();
             Debug.Log("[BBPC.Banner] BannerDialog abierto id=" + banner.id + " titulo=" + banner.title);
             return tree;
+        }
+    }
+
+    // AppRunHelper.Init 0x2663FE8 (SplashPresenter): TryMarkInstallTime (si get_InstallTime < 0 -> ahora en ms) y APPRUN_LAUNCH_COUNT + 1.
+    public static class RecoveredAppRun
+    {
+        public static void Init()
+        {
+            if (!long.TryParse(PlayerPrefs.GetString("APPRUN_INSTALL_TIME", "-1"), out var t) || t < 0) PlayerPrefs.SetString("APPRUN_INSTALL_TIME", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString());
+            long.TryParse(PlayerPrefs.GetString("APPRUN_LAUNCH_COUNT", "0"), out var n);
+            PlayerPrefs.SetString("APPRUN_LAUNCH_COUNT", (n + 1).ToString()); PlayerPrefs.Save();
         }
     }
 

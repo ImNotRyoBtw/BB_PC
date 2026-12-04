@@ -446,37 +446,46 @@ namespace BBPC.UnityRuntime
                 carousel = banner.gameObject.AddComponent<BannerCarousel>(); carousel.Init((RectTransform)viewport);
                 bannerCarousel = carousel; bannerFirstItem.Clear();
                 spawned.Add(null); // placeholder keeps indices stable; the component dies with Populate via Destroy above
+                // ShopPanel.LoadGiftBagBanner 0x28F1... : una ShopBannerCell por ShopBannerModel (UpdateBanner(banner)), no por personaje.
                 if (store.banners != null)
-                    foreach (var b in store.banners) if (b != null && b.enable != 0 && b.role_goods_list != null)
-                        foreach (var good in b.role_goods_list) if (good?.role != null)
-                        {
-                            var root = AddBanner(viewport, b, good); if (!bannerFirstItem.ContainsKey(b.id ?? "")) bannerFirstItem[b.id ?? ""] = carousel.Items.Count; carousel.Items.Add((RectTransform)root.transform); any = true;
-                            if (table != null) { var dot = Spawn("BannerIndicator", table); var img = dot.Root.GetComponent<Image>(); if (img != null) carousel.Dots.Add(img); }
-                        }
+                    foreach (var b in store.banners) if (b != null && b.enable != 0 && b.role_goods_list != null && b.role_goods_list.Length > 0)
+                    {
+                        var root = AddBanner(viewport, b); if (!bannerFirstItem.ContainsKey(b.id ?? "")) bannerFirstItem[b.id ?? ""] = carousel.Items.Count; carousel.Items.Add((RectTransform)root.transform); any = true;
+                        if (table != null) { var dot = Spawn("BannerIndicator", table); var img = dot.Root.GetComponent<Image>(); if (img != null) carousel.Dots.Add(img); }
+                    }
             }
             // No offers: hide the empty carousel and its title instead of leaving a blank gap.
             if (banner != null) banner.gameObject.SetActive(any);
             var title = content.Find("GiftBagTitle"); if (title != null) title.gameObject.SetActive(any);
         }
 
-        private GameObject AddBanner(Transform viewport, RecoveredBanner banner, RecoveredRoleGoods good)
+        // ShopBannerCell.UpdateBanner 0x2677AD4: UpdatePrice = GetGoodsOriginalPrice / GetGoodsDiscountPrice (suma de los goods NO poseidos: Where(!owned).Sum), Owned si IsOwned (todos poseidos).
+        // Clic (ShopPanel._LoadGiftBagBanner_b__51_0 0x28F3A9C): IsPurchaseAvailable (algun rol sin poseer) -> PurchaseBanner(todos los rids del banner, precio con descuento); si no -> JumpToBfDialog.
+        private bool GoodOwned(RecoveredRoleGoods g) { return g.owned || Services.OwnsRole(new RecoveredBfOperation(RecoveredProfileFlag.BF, g.role.rid)); }
+        private GameObject AddBanner(Transform viewport, RecoveredBanner banner)
         {
             var t = Spawn("BannerCell", viewport);
-            bool owned = good.owned || Services.OwnsRole(new RecoveredBfOperation(RecoveredProfileFlag.BF, good.role.rid));
-            int price = good.discount_price ?? good.original_price;
+            int original = 0, price = 0; bool anyUnowned = false; var rids = new List<string>(); var names = new List<string>();
+            foreach (var g in banner.role_goods_list)
+            {
+                if (g?.role == null) continue;
+                rids.Add(g.role.rid); names.Add(g.role.title ?? g.role.rid);
+                if (GoodOwned(g)) continue;
+                anyUnowned = true; original += g.original_price; price += g.discount_price ?? g.original_price;
+            }
+            bool owned = !anyUnowned;
             BindCover(t, "Background", banner.background);
-            SetText(t, "Content/OriginalPrice/Price/PriceText", good.original_price.ToString());
+            SetText(t, "Content/OriginalPrice/Price/PriceText", original.ToString());
             SetText(t, "Content/DiscountPrice/Price/PriceText", price.ToString());
-            Show(t, "Content/OriginalPrice", good.discount_price.HasValue && good.discount_price.Value != good.original_price);
+            Show(t, "Content/OriginalPrice", price != original);
             Show(t, "Content", !owned); Show(t, "Owned", owned);
             SetText(t, "RemainTime", BannerRemaining(banner.expiration));
             var button = t.Root.GetComponent<Button>();
             if (button != null)
             {
                 var label = P(t, "Content/DiscountPrice/Price/PriceText")?.GetComponent<Text>();
-                var b = banner; var g = good; int p = price;
-                WireBuy(button, label, g.role.title ?? g.role.rid, p, owned || p < 0 ? null : (Action)(() => StartCoroutine(Buy(b.type, b.id, g.role.rid, p))));
-                // ShopPanel._LoadGiftBagBanner_b__51_0 0x28F3A9C: IsPurchaseAvailable (algun rol sin poseer) -> PurchaseBanner; si no y hay roles -> JumpToBfDialog.RefreshList(roleGoodsList).
+                var b = banner; int p = price; var ridArr = rids.ToArray();
+                WireBuy(button, label, string.Join(", ", names), p, owned || p < 0 ? null : (Action)(() => StartCoroutine(Buy(b.type, b.id, ridArr, p))));
                 if (owned || p < 0) { button.interactable = true; button.transition = Selectable.Transition.None; button.onClick.AddListener(() => { if (!busy && confirmDialog == null) OpenJumpToBf(b); }); }
             }
             return t.Root;
@@ -722,7 +731,7 @@ namespace BBPC.UnityRuntime
             var button = t.Root.GetComponent<Button>(); if (button == null) return;
             var label = P(t, "Container/SaleInfo/Price/Price/PriceText")?.GetComponent<Text>();
             var g = good; int p = price;
-            WireBuy(button, label, g.role.title ?? g.role.rid, p, owned || good.original_price < 0 ? null : (Action)(() => StartCoroutine(Buy(2, g.role.rid, g.role.rid, p))));
+            WireBuy(button, label, g.role.title ?? g.role.rid, p, owned || good.original_price < 0 ? null : (Action)(() => StartCoroutine(Buy(2, g.role.rid, new[] { g.role.rid }, p))));
         }
 
         // ---- lotteries ---------------------------------------------------------------------------------------------
@@ -914,15 +923,15 @@ namespace BBPC.UnityRuntime
 
         private void Update() { if (armed != null && Time.unscaledTime - armedAt >= ArmSeconds) Disarm(); }
 
-        private IEnumerator Buy(int type, string id, string rid, int diamond)
+        private IEnumerator Buy(int type, string id, string[] rids, int diamond)
         {
             if (busy) yield break;
             busy = true;
             try
             {
                 RecoveredPurchaseResultData result = null;
-                Debug.Log("[BBPC.Shop] POST /beatmusic/shop/goods/purchase body= type=" + type + " id=" + id + " rids=[" + rid + "] diamond=" + diamond);
-                yield return Services.PurchaseGoods(type, id, new[] { rid }, diamond, v => result = v);
+                Debug.Log("[BBPC.Shop] POST /beatmusic/shop/goods/purchase body= type=" + type + " id=" + id + " rids=[" + string.Join(",", rids) + "] diamond=" + diamond);
+                yield return Services.PurchaseGoods(type, id, rids, diamond, v => result = v);
                 if (result != null) { yield return Reconcile(); Say("Compra respondida; saldo e inventario actualizados."); }
                 else Say((Services.Status ?? "") + " No se reintenta: revisa inventario antes de otra compra.");
             }

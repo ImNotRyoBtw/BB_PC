@@ -295,7 +295,7 @@ namespace BBPC.UnityRuntime
             var core = GetComponent<PortBootstrap>();
             if (core.Clock == null || core.NormalScores == null) throw new InvalidOperationException("P1 gameplay core did not initialize");
             long st=RecoveredBoot.Begin();
-            InitializeSplash(); Splash.Root.SetActive(true); Phase = FrontendPhase.Splash; ConfigureViewport(Screen.width, Screen.height);
+            RecoveredAppRun.Init(); InitializeSplash(); Splash.Root.SetActive(true); Phase = FrontendPhase.Splash; ConfigureViewport(Screen.width, Screen.height);
             RecoveredBoot.End("Splash listo",st);
             yield return null; yield return null; // dibuja el Splash antes del trabajo pesado
             st=RecoveredBoot.Begin();if (initSteps == null) initSteps = InitializeSteps(); yield return initSteps;RecoveredBoot.End("Start/Initialize",st);

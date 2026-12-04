@@ -207,7 +207,7 @@ namespace BBPC.UnityRuntime
             int score = 0, combo = 0, i = 0;
             while (State == Stage.Playing && udp != null)
             {
-                yield return new WaitForSecondsRealtime(0.6f); i++; int key = i % 4;
+                yield return new WaitForSecondsRealtime(0.6f); if (udp == null) yield break; i++; int key = i % 4;
                 udp.InjectRival("sim-rival", new RoomUdpHitAction { Type = 0, Key = key, Score = score, Combo = combo });
                 if (i % 2 == 0) { score += 40; combo++; udp.InjectRival("sim-rival", new RoomUdpHitAction { Type = 1, Key = key, HitResult = 5, Score = score, Combo = combo }); }
                 if (i == 12) udp.InjectRivalNet("sim-rival", 1); if (i == 20) udp.InjectRivalNet("sim-rival", 0); if (i == 28 && hud != null) hud.SetRivalLeft(); /* solo sim: rival fuera */

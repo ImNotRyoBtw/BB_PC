@@ -104,7 +104,7 @@ namespace BBPC.UnityRuntime
             string lbl = selfPlayType == 2 ? "UI/Stage/VSNetGroup/BFLeaveGameLabel" : "UI/Stage/VSNetGroup/BossLeaveGameLabel";
             var t = P(lbl); if (t != null) { t.gameObject.SetActive(true); var x = t.GetComponent<Text>(); if (x != null) x.text = RecoveredLocalization.Text("vs_online_leaved_game", "Has left the game"); }
             var q = P("UI/Stage/VSNetGroup/Reversible/QuitButton");
-            if (q != null) { q.gameObject.SetActive(true); var qb = q.GetComponent<Button>(); if (qb != null) { qb.onClick.RemoveAllListeners(); qb.onClick.AddListener(() => { qb.interactable = false; if (OnQuit != null) OnQuit(); }); } } // _Awake_b__11_0: desactiva el boton y lanza QuitAction
+            if (q != null) { q.gameObject.SetActive(true); var qb = q.GetComponent<Button>(); if (qb != null) { qb.interactable = true; qb.onClick.RemoveAllListeners(); qb.onClick.AddListener(() => { qb.interactable = false; if (OnQuit != null) OnQuit(); }); } } // _Awake_b__11_0: desactiva el boton y lanza QuitAction
             Debug.Log("[BBPC.VsHud] rival desconectado: Disconnect + " + lbl);
         }
 

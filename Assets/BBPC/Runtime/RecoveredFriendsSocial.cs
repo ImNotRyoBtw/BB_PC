@@ -40,15 +40,22 @@ namespace BBPC.UnityRuntime
         {
             var ec = cell.Find("StatusButtonElement/EmoticonComponent"); if (ec == null) return;
             ec.gameObject.SetActive(idle);
+            var pw = PreparePopup(ec, 45);
+            var captured = info;
+            WireButton(cell, "StatusButtonElement/EmoticonComponent/EmojiButton", () => ToggleEmoji(pw, captured));
+        }
+
+        // EmoticonComponent: DialogImage (old) oculto, PopupWindow (new) a escala 0 con su propio Canvas para recibir clics.
+        private static RectTransform PreparePopup(Transform ec, int sorting)
+        {
             var old = ec.Find("DialogImage"); if (old != null) old.gameObject.SetActive(false); // emojiTransformOld (newType=true usa PopupWindow)
             var pw = ec.Find("PopupWindow") as RectTransform;
             if (pw != null)
             {
                 pw.localScale = Vector3.zero; // RefreshDrawer(false): DOScale(0)
-                if (pw.GetComponent<Canvas>() == null) { var c = pw.gameObject.AddComponent<Canvas>(); c.overrideSorting = true; c.sortingOrder = 45; pw.gameObject.AddComponent<GraphicRaycaster>(); }
+                if (pw.GetComponent<Canvas>() == null) { var c = pw.gameObject.AddComponent<Canvas>(); c.overrideSorting = true; c.sortingOrder = sorting; pw.gameObject.AddComponent<GraphicRaycaster>(); }
             }
-            var captured = info;
-            WireButton(cell, "StatusButtonElement/EmoticonComponent/EmojiButton", () => ToggleEmoji(pw, captured));
+            return pw;
         }
 
         private void ToggleEmoji(RectTransform popup, RecoveredFriendInfo info)
@@ -141,14 +148,24 @@ namespace BBPC.UnityRuntime
         }
 
         // EmojiScrollView.HandleEmojiCellClick -> EmotionNotificationManager.SendPrivateMessage: WS 954 {target_id,type:1,emoticon{...used_ts=ahora},__season_id__}.
+        private readonly Dictionary<RectTransform, string> emojiReply = new Dictionary<RectTransform, string>();
+        private readonly Dictionary<RectTransform, PmState> emojiOwner = new Dictionary<RectTransform, PmState>();
+        // Solo pruebas (driver "dryrun"): no envia 950/954/956 reales (invitar, responder emoji, ignorar).
+        internal static bool dryRunSocial;
+        public static void SetDryRun(bool on) { dryRunSocial = on; }
         private void SendEmoji(EmojiItem it, RecoveredFriendInfo info)
         {
             var ws = RecoveredWebSocket.Instance; string target = info.user != null ? (info.user.player_id ?? info.user.auid) : null;
-            if (openPopup != null) { openPopup.localScale = Vector3.zero; openPopup = null; }
+            string rid = null; PmState owner = null;
+            if (openPopup != null) { emojiReply.TryGetValue(openPopup, out rid); emojiOwner.TryGetValue(openPopup, out owner); openPopup.localScale = Vector3.zero; openPopup = null; }
+            if (owner != null) owner.Resume(); // StatusReset(false): ResetInvoke(true)
             if (ws == null || string.IsNullOrEmpty(target)) { Debug.LogWarning("[BBPC.Friends] emoji: sin WS o sin player_id"); return; }
             string emo = System.Text.RegularExpressions.Regex.Replace(it.raw, "\"used_ts\"\\s*:\\s*-?\\d+", "\"used_ts\":" + ws.ServerNowMs());
-            Debug.Log("[BBPC.Friends] emoji " + it.eid + " -> " + target + " (WS 954)");
-            ws.SendPrivateEmoticon(target, emo, 0);
+            Debug.Log("[BBPC.Friends] emoji " + it.eid + " -> " + target + " reply_client_id=" + (rid ?? "") + (dryRunSocial ? " (dry-run, WS 954 no enviado)" : " (WS 954)"));
+            if (!dryRunSocial) ws.SendPrivateEmoticon(target, emo, 0, rid);
+            // SendPrivateMessage -> ShowPrivateReplyMessage -> PrivateMessageManager.ShowReplyMessage (ReplyMessageCell)
+            EmoRow row = null; try { row = JsonUtility.FromJson<EmoRow>(emo); } catch { }
+            if (row != null) StartCoroutine(ShowToast(true, info, row, null));
         }
 
         // ---- boton Invite: WSSendFriendGameInvite(playerId, ReferType.Friend) ----
@@ -275,8 +292,11 @@ namespace BBPC.UnityRuntime
 
         // ---- 955 entrante: EmotionNotificationManager.ShowPrivateMessage -> PrivateMessageManager.ShowPrivateMessage -> PrivateMessageCell (bundle privatemessage, popupTime 5 s). ----
         // El emoji original es un bundle animado (asset.android.url, ShowEmoticonComponent.LoadEmojiObj): aqui se muestra la imagen cover (RecoveredCoverCache); la animacion no esta portada.
-        private const string PmPackMd5 = "4ea551499f7bf8931e7d97ce06dccc52"; // privatemessage: PrivateMessageCell
-        private RecoveredUiData pmPack; private GameObject pmToast; private RectTransform pmCell;
+        private const string PmPackMd5 = "4ea551499f7bf8931e7d97ce06dccc52"; // privatemessage: PrivateMessageCell, ReplyMessageCell
+        private RecoveredUiData pmPack; private Transform pmHolder, pmToastParent;
+        private static readonly HashSet<string> ignoreList = new HashSet<string>(); // EmotionNotificationManager.IgnoreList
+        internal sealed class PmState { public bool paused, restart; public void Pause() { paused = true; } public void Resume() { paused = false; restart = true; } }
+
         private void OnPrivateMessage(string type, string payload)
         {
             string rest; var src = ObjectOf(payload, "source", out rest);
@@ -298,39 +318,122 @@ namespace BBPC.UnityRuntime
             }
             catch (Exception e) { Debug.LogWarning("[BBPC.Friends] 955 ilegible: " + e.Message); yield break; }
             if (who == null || row == null) yield break;
-            if (pmToast != null) Destroy(pmToast);
-            RecoveredUiTree tree;
+            string pid = who.user != null ? who.user.player_id : null;
+            if (pid != null && ignoreList.Contains(pid)) { Debug.Log("[BBPC.Friends] 955 de " + pid + " ignorado (IgnoreList)"); yield break; }
+            string replyId = RecoveredWebSocket.StrField(payloadRest ?? "", "reply_client_id");
+            yield return ShowToast(false, who, row, replyId);
+        }
+
+        // PrivateMessageParent (privatemessage_assets, typetree): Canvas 828x1792 match 1; PopupTransfrom anchors (0,0)-(1,0) pos (0,800) size (0,1300) pivot (.5,0);
+        // Viewport (Mask) estirado; ToastParent anchors (0,0)-(1,0) size (0,618) pivot 0, VerticalLayoutGroup (padding top/bottom 25, spacing 40, UpperCenter, control width, force expand width).
+        private Transform ToastParent()
+        {
+            if (pmToastParent != null) return pmToastParent;
+            pmHolder = Overlay("PrivateMessage", 2100);
+            var pop = new GameObject("PopupTransfrom", typeof(RectTransform)); pop.transform.SetParent(pmHolder, false);
+            var pr = (RectTransform)pop.transform; pr.anchorMin = new Vector2(0, 0); pr.anchorMax = new Vector2(1, 0); pr.pivot = new Vector2(.5f, 0); pr.anchoredPosition = new Vector2(0, 800); pr.sizeDelta = new Vector2(0, 1300);
+            var vp = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D)); vp.transform.SetParent(pop.transform, false);
+            var vr = (RectTransform)vp.transform; vr.anchorMin = Vector2.zero; vr.anchorMax = Vector2.one; vr.offsetMin = vr.offsetMax = Vector2.zero; vr.pivot = new Vector2(0, 1);
+            var tp = new GameObject("ToastParent", typeof(RectTransform), typeof(VerticalLayoutGroup)); tp.transform.SetParent(vp.transform, false);
+            var tr = (RectTransform)tp.transform; tr.anchorMin = new Vector2(0, 0); tr.anchorMax = new Vector2(1, 0); tr.pivot = new Vector2(0, 0); tr.anchoredPosition = Vector2.zero; tr.sizeDelta = new Vector2(0, 618);
+            var v = tp.GetComponent<VerticalLayoutGroup>(); v.padding = new RectOffset(0, 0, 25, 25); v.spacing = 40; v.childAlignment = TextAnchor.UpperCenter;
+            v.childForceExpandWidth = true; v.childForceExpandHeight = false; v.childControlWidth = true; v.childControlHeight = false; v.childScaleWidth = false; v.childScaleHeight = false;
+            pmToastParent = tp.transform; return pmToastParent;
+        }
+
+        private static float OutCubic(float t) { t = Mathf.Clamp01(t); return 1f - (1f - t) * (1f - t) * (1f - t); } // DOTween Ease 9
+
+        // reply=false: PrivateMessageCell (toast recibido con Reply/Ignore); reply=true: ReplyMessageCell (confirmacion del emoji enviado).
+        private IEnumerator ShowToast(bool reply, RecoveredFriendInfo who, EmoRow row, string replyId)
+        {
+            string sceneName = reply ? "ReplyMessageCell" : "PrivateMessageCell";
+            GameObject cellGo; PmState st = new PmState();
             try
             {
                 if (pmPack == null) pmPack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = PmPackMd5 });
-                var scene = pmPack != null ? Array.Find(pmPack.scenes, s => s.name == "PrivateMessageCell") : null;
-                if (scene == null) { Debug.LogWarning("[BBPC.Friends] PrivateMessageCell ausente: " + RecoveredUiPacks.LastError); yield break; }
-                var holder = new GameObject("PrivateMessage", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup)); holder.transform.SetParent(frontend.transform, false);
-                var cv = holder.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceCamera; cv.worldCamera = frontend.PortraitCamera; cv.planeDistance = 100; cv.overrideSorting = true; cv.sortingOrder = 2100; pmToast = holder;
-                var sc = holder.AddComponent<RecoveredCanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(720, 1280); sc.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; sc.matchWidthOrHeight = 0f;
-                tree = RecoveredUiBuilder.Build(pmPack, scene, holder.transform, frontend.PortraitCamera);
-                pmCell = tree.Find("PrivateMessageCell") != null ? (RectTransform)tree.Find("PrivateMessageCell").transform : null;
-                if (pmCell != null) { pmCell.anchorMin = pmCell.anchorMax = new Vector2(.5f, 1f); pmCell.pivot = new Vector2(.5f, .5f); pmCell.localScale = Vector3.one; pmCell.anchoredPosition = new Vector2(0, -325); }
-                // reply (EmojiButton del EmoticonComponent) e IgnoreButton visibles como en el original (sin accion: no portadas); se ocultan solo los desplegables.
-                foreach (var go in tree.Objects.Values) if (go != null && (go.name == "Partical" || go.name == "FriendButton" || go.name == "SpriteLoadingIndicator" || go.name == "DialogImage" || go.name == "PopupWindow")) go.SetActive(false);
-                var nr = tree.Find("Name&Rank"); if (nr != null && nr.transform.parent != null) BindPlayer(nr.transform.parent, who);
-                var et = tree.Find("EmojiTransform");
+                var scene = pmPack != null ? Array.Find(pmPack.scenes, sc => sc.name == sceneName) : null;
+                if (scene == null) { Debug.LogWarning("[BBPC.Friends] " + sceneName + " ausente: " + RecoveredUiPacks.LastError); yield break; }
+                var tree = RecoveredUiBuilder.Build(pmPack, scene, ToastParent(), frontend.PortraitCamera);
+                var cellObj = tree.Find(sceneName); if (cellObj == null) { Destroy(tree.Root); yield break; }
+                cellObj.transform.SetParent(ToastParent(), false); if (tree.Root != cellObj) Destroy(tree.Root);
+                cellGo = cellObj;
+                // oculta lo que el original esconde por defecto (efectos de rango, FriendButton, carga, selector viejo); el selector nuevo se cierra a escala 0
+                foreach (var tf in cellGo.GetComponentsInChildren<Transform>(true)) { var n = tf.name; if (n == "Partical" || n == "FriendButton" || n == "SpriteLoadingIndicator" || n == "DialogImage") tf.gameObject.SetActive(false); }
+                var nr = cellGo.transform.Find("DialogBg/UserInfo/BgImage/Name&Rank"); if (nr == null) foreach (var tf in cellGo.GetComponentsInChildren<Transform>(true)) if (tf.name == "Name&Rank") { nr = tf; break; }
+                if (nr != null && nr.parent != null) BindPlayer(nr.parent, who);
+                Transform et = null; foreach (var tf in cellGo.GetComponentsInChildren<Transform>(true)) if (tf.name == "EmojiTransform") { et = tf; break; }
                 if (et != null && row.cover != null)
                 {
-                    var rgo = new GameObject("Emoji", typeof(RectTransform), typeof(RawImage)); rgo.transform.SetParent(et.transform, false);
+                    var rgo = new GameObject("Emoji", typeof(RectTransform), typeof(RawImage)); rgo.transform.SetParent(et, false);
                     var rr = (RectTransform)rgo.transform; rr.anchorMin = Vector2.zero; rr.anchorMax = Vector2.one; rr.offsetMin = rr.offsetMax = Vector2.zero;
                     var raw = rgo.GetComponent<RawImage>(); var b = rgo.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, new SongImage { urls = row.cover.urls, uri = row.cover.uri }, raw, null, true, true);
                 }
+                if (!reply)
+                {
+                    foreach (var tf in cellGo.GetComponentsInChildren<Transform>(true)) // el EmoticonComponent de la celda (hijo directo, mode 2): selector de respuesta
+                        if (tf.name == "EmoticonComponent" && tf.parent != null && tf.parent.name == "DialogBg")
+                        {
+                            var pw = PreparePopup(tf, 2101); if (pw == null) break;
+                            emojiReply[pw] = replyId; emojiOwner[pw] = st;
+                            var eb = tf.Find("EmojiButton"); var who2 = who;
+                            if (eb != null && eb.TryGetComponent<Button>(out var ebtn)) { ebtn.interactable = true; ebtn.transition = Selectable.Transition.None; ebtn.onClick.RemoveAllListeners(); ebtn.onClick.AddListener(() => { bool wasOpen = pw.localScale.x > .01f; ToggleEmoji(pw, who2); if (wasOpen) st.Resume(); else st.Pause(); }); }
+                            break;
+                        }
+                    Transform ib = null; foreach (var tf in cellGo.GetComponentsInChildren<Transform>(true)) if (tf.name == "IgnoreButton") { ib = tf; break; } var who3 = who;
+                    if (ib != null && ib.TryGetComponent<Button>(out var ibtn)) { ibtn.interactable = true; ibtn.transition = Selectable.Transition.None; ibtn.onClick.RemoveAllListeners(); ibtn.onClick.AddListener(() => { st.Pause(); OpenBlockDialog(who3, st); }); } // _Start_b__12_0: CreateBlockRequestDialog + SetPrivateMessage; ResetInvoke(false)
+                }
+                if (cellGo.GetComponent<CanvasGroup>() == null) cellGo.AddComponent<CanvasGroup>();
+                var rt0 = (RectTransform)cellGo.transform; rt0.sizeDelta = Vector2.zero; // BaseToastMessage.Init: sizeDelta = (0,0)
             }
-            catch (Exception e) { Debug.LogWarning("[BBPC.Friends] PrivateMessageCell fallo: " + e); if (pmToast != null) Destroy(pmToast); yield break; }
-            Debug.Log("[BBPC.Friends] toast emoji " + row.eid + " de " + (who.user != null ? who.user.player_id : "?"));
-            var g = pmToast; var cg = g.GetComponent<CanvasGroup>(); var cell2 = pmCell;
-            float t = 0; // BaseToastMessage.ShowPrivateMessageWithTime: entra 112 px en .3 s
-            while (g != null && t < .3f) { t += Time.unscaledDeltaTime; cell2.anchoredPosition = new Vector2(0, -325 + 112f * (1f - t / .3f)); yield return null; }
-            t = 0; while (g != null && t < 5f) { t += Time.unscaledDeltaTime; yield return null; } // popupTime = 5
-            t = 0; while (g != null && t < .3f) { t += Time.unscaledDeltaTime; cg.alpha = 1f - t / .3f; yield return null; }
-            if (g != null) Destroy(g);
+            catch (Exception e) { Debug.LogWarning("[BBPC.Friends] " + sceneName + " fallo: " + e); yield break; }
+            Debug.Log("[BBPC.Friends] toast " + (reply ? "respuesta " : "emoji ") + row.eid + " de " + (who.user != null ? who.user.player_id : "?"));
+            var rt = (RectTransform)cellGo.transform; var cg = cellGo.GetComponent<CanvasGroup>(); var bg = cellGo.GetComponent<Image>();
+            float t = 0; // ShowPrivateMessageWithTime: DOSizeDelta((0,112), .3 s, OutCubic)
+            while (cellGo != null && t < .3f) { t += Time.unscaledDeltaTime; rt.sizeDelta = new Vector2(rt.sizeDelta.x, 112f * OutCubic(t / .3f)); yield return null; }
+            if (cellGo == null) yield break;
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x, 112f);
+            t = 0; // Invoke("Dismiss", popupTime = 5); ResetInvoke(false/true) lo pausa/reinicia
+            while (cellGo != null && t < 5f) { if (st.restart) { st.restart = false; t = 0; } if (!st.paused) t += Time.unscaledDeltaTime; yield return null; }
+            if (cellGo == null) yield break;
+            t = 0; Color c0 = bg != null ? bg.color : Color.white; // Dismiss: DOFade(0, .4, OutCubic) + bgImage DOColor(1,1,1,0)
+            while (cellGo != null && t < .4f) { t += Time.unscaledDeltaTime; cg.alpha = 1f - OutCubic(t / .4f); yield return null; }
+            if (cellGo != null) Destroy(cellGo);
         }
+
+        // ---- BlockRequestDialog (lightdialog23): PrivateMessageCell.ignoreButton -> DialogTool.CreateBlockRequestDialog + SetPrivateMessage ----
+        private RecoveredUiTree blockTree; private Transform blockHolder;
+        private void OpenBlockDialog(RecoveredFriendInfo who, PmState st)
+        {
+            if (blockTree != null) { st.Resume(); return; }
+            try
+            {
+                if (pack == null) pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = PackMd5 });
+                blockHolder = Overlay("BlockRequest", 2200);
+                blockTree = BuildDialog(pack, "BlockRequestDialog", blockHolder, 2200);
+                EnsureRaycasters(blockHolder);
+                string nm = who.user != null ? who.user.screen_name ?? "" : "", pid = who.user != null ? who.user.player_id : null;
+                SetTxt(blockTree, "TextSB", RecoveredLocalization.Text("ignore_sb_private_message", "Block messages from _$$_").Replace("_$$_", nm)); // SetPrivateMessage
+                SetTxt(blockTree, "TipsText", RecoveredLocalization.Text("ignore_private_message", "Block messages"));
+                SetTxt(blockTree, "Text15", RecoveredLocalization.Text("ignore_15_minutes_private_message", "Block all messages within <color='#FF7800'>15 mins</color>"));
+                Wire(blockTree, "IgnoreButton", () => DoIgnore(pid, 1, st));    // _Start_b__11_0: Tracker ignore, SendPrivateMessageIgnore(id, 2, 1, 1)
+                Wire(blockTree, "ignore15Button", () => DoIgnore(pid, 2, st));  // _Start_b__11_1 (blockType 1): Tracker block_all, SendPrivateMessageIgnore(id, 2, 2, 1)
+                Wire(blockTree, "CloseButton", () => { CloseBlock(); st.Resume(); });
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.Friends] BlockRequestDialog fallo: " + e); CloseBlock(); st.Resume(); }
+        }
+        private static void SetTxt(RecoveredUiTree t, string name, string text) { var go = t.Find(name); if (go != null && go.TryGetComponent<Text>(out var tx)) tx.text = text; }
+        private void DoIgnore(string pid, int action, PmState st)
+        {
+            var ws = RecoveredWebSocket.Instance;
+            if (!string.IsNullOrEmpty(pid))
+            {
+                if (action == 1) ignoreList.Add(pid); // SendPrivateMessageIgnore: IgnoreType 2 + IgnoreAction 1 -> IgnoreList.Add
+                Debug.Log("[BBPC.Friends] ignorar mensajes de " + pid + " action_type=" + action + (dryRunSocial ? " (dry-run, WS 956 no enviado)" : " (WS 956)"));
+                if (!dryRunSocial && ws != null) ws.SendPrivateIgnore(pid, 2, action, 1);
+            }
+            CloseBlock(); st.Resume(); // messageDismissAction (_Start_b__12_1): ResetInvoke(true) + dismiss del dialogo
+        }
+        private void CloseBlock() { Kill(ref blockTree); if (blockHolder != null) Destroy(blockHolder.gameObject); blockHolder = null; }
 
         // Solo pruebas (driver, Development Build): simula un 955 con un payload real (anonimizado). No envia nada.
         public void TestShowPrivateEmoji()

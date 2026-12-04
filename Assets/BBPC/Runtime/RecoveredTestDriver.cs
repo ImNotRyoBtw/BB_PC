@@ -105,6 +105,7 @@ namespace BBPC.UnityRuntime
                         case "openfriends": { var fd = FindObjectOfType<RecoveredFriendsDialog>(); if (fd != null) fd.Open(); Log(n + " openfriends " + (fd != null)); step = Wait(3f); break; }
                         case "friendemoji": { var fd3 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd3 != null) fd3.StartCoroutine(fd3.TestOpenEmoji()); Log(n + " friendemoji " + (fd3 != null)); step = Wait(10f); break; }
                         case "friendpm": { var fd5 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd5 != null) fd5.TestShowPrivateEmoji(); Log(n + " friendpm " + (fd5 != null)); step = Wait(3f); break; }
+                        case "dryrun": { RecoveredFriendsDialog.SetDryRun(true); Log(n + " dryrun on"); step = Wait(0.2f); break; }
                         case "gameinvite": { var fd6 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd6 != null) fd6.OpenGameInvitation(); Log(n + " gameinvite " + (fd6 != null)); step = Wait(8f); break; }
                         case "friendinvite": { var fd4 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd4 != null) fd4.TestShowInvite(); Log(n + " friendinvite " + (fd4 != null)); step = Wait(4f); break; }
                         case "friendaccept1": { var fd2 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd2 != null) fd2.StartCoroutine(fd2.TestAcceptSingle()); Log(n + " friendaccept1 " + (fd2 != null)); step = Wait(8f); break; }

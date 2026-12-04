@@ -32,6 +32,7 @@ namespace BBPC.UnityRuntime
                 invHolder = Overlay("GameInvitation", 1500);
                 invTree = BuildDialog(ip, "GameInvitationDialog", invHolder, 1500);
                 var cvo = invTree.Find("Canvas"); if (cvo != null && cvo.TryGetComponent<Canvas>(out var c2)) { c2.overrideSorting = true; c2.sortingOrder = 1500; }
+                EnsureRaycasters(invHolder);
                 Wire(invTree, "CloseButton", CloseInvitation);
                 var gt = invTree.Find("GuildTab"); if (gt != null) gt.SetActive(false);
                 var gp = invTree.Find("GuildPanel"); if (gp != null) gp.SetActive(false);
@@ -67,6 +68,7 @@ namespace BBPC.UnityRuntime
                     var at = cell.Find("StatusButtonElement/StatusCell/ApplyText"); if (at != null) at.gameObject.SetActive(false);
                     var player = r.player; var c = cell;
                     WireButton(cell, "StatusButtonElement/StatusCell/ApplyButton", () => SendRoomInvite(player, 2, c));
+                    if (IsInvited(r.player)) MarkInvited(cell);
                 }
             }
             var title2 = NewCell("FriendsTitleCell", sr.content);
@@ -82,22 +84,41 @@ namespace BBPC.UnityRuntime
                 if (ab != null) { ab.gameObject.SetActive(true); var tx = ab.Find("Text"); if (tx != null && tx.TryGetComponent<Text>(out var t)) t.text = RecoveredLocalization.Text("invite_friend", "Invite"); }
                 var captured = info; var c = cell;
                 WireButton(cell, "StatusButtonElement/StatusCell/ApplyButton", () => SendRoomInvite(captured, 1, c));
+                if (IsInvited(info)) MarkInvited(cell);
             }
             var nf = invTree.Find("NoFriends"); if (nf != null) nf.SetActive(online.Count == 0 && recents.Count == 0);
             LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content);
             Debug.Log("[BBPC.Friends] GameInvitationDialog: recientes=" + recents.Count + " amigos en linea=" + online.Count);
         }
 
+        // FriendsHelper.AddInvitedPlayer / IsInvited (se vacia con FriendsHelper.ClearPlayers al abrir FriendsDialog).
+        private static readonly HashSet<string> invitedPlayers = new HashSet<string>();
+        private static string PlayerIdOf(RecoveredFriendInfo i) { return i != null && i.user != null ? i.user.player_id : null; }
+        private static bool IsInvited(RecoveredFriendInfo i) { var id = PlayerIdOf(i); return id != null && invitedPlayers.Contains(id); }
+        // BuddyListCellDisplay/AddFriendCellEventHandler._SendInvite: ApplyButton oculto y ApplyText = have_invited_friend.
+        private static void MarkInvited(Transform cell)
+        {
+            var ab = cell.Find("StatusButtonElement/StatusCell/ApplyButton"); if (ab != null) ab.gameObject.SetActive(false);
+            var at = cell.Find("StatusButtonElement/StatusCell/ApplyText");
+            if (at != null) { at.gameObject.SetActive(true); if (at.TryGetComponent<Text>(out var t)) t.text = RecoveredLocalization.Text("have_invited_friend", "Invited"); }
+        }
+        // Los Canvas anidados del prefab necesitan su propio GraphicRaycaster para recibir clics.
+        private static void EnsureRaycasters(Transform root)
+        {
+            foreach (var cv in root.GetComponentsInChildren<Canvas>(true)) if (cv.GetComponent<GraphicRaycaster>() == null) cv.gameObject.AddComponent<GraphicRaycaster>();
+        }
+
         // 950 con el token de la sala (RecoveredWebSocket.LocationToken). Solo por clic del usuario.
+        // Original (_SendInvite): Tracker invite_friend_sent, AddInvitedPlayer, oculta el boton, WSSendFriendGameInvite(refer 1).
         private void SendRoomInvite(RecoveredFriendInfo info, int refer, Transform cell)
         {
-            var ws = RecoveredWebSocket.Instance; string id = info != null && info.user != null ? info.user.player_id : null;
+            var ws = RecoveredWebSocket.Instance; string id = PlayerIdOf(info);
+            Debug.Log("[BBPC.Friends] invitar a sala: click id=" + id + " refer_type=" + refer);
             if (ws == null || string.IsNullOrEmpty(id)) { Debug.LogWarning("[BBPC.Friends] invitar (sala): sin WS o sin player_id"); return; }
+            invitedPlayers.Add(id); if (cell != null) MarkInvited(cell);
+            if (dryRunSocial) { Debug.Log("[BBPC.Friends] invitacion de sala (dry-run, no enviada) a " + id + " refer_type=" + refer); return; }
             string cid = ws.SendFriendGameInvite(id, refer);
             Debug.Log("[BBPC.Friends] invitacion de sala enviada a " + id + " refer_type=" + refer + " client_id=" + cid);
-            if (cid == null) return;
-            RecoveredToast.Show(frontend, RecoveredLocalization.Text("have_invited_friend", "Invitation sent"));
-            if (cell != null) { var ab = cell.Find("StatusButtonElement/StatusCell/ApplyButton"); if (ab != null) ab.gameObject.SetActive(false); }
         }
 
         private void CloseInvitation() { Kill(ref invTree); if (invHolder != null) Destroy(invHolder.gameObject); invHolder = null; }

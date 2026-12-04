@@ -18,7 +18,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredWebSocket : MonoBehaviour
     {
         public const int CloseAppWithAlert = 99, GetClientStatus = 930, AppHint = 941,
-            FriendSendGameInvite = 950, FriendReceiveGameInvite = 951, FriendSendGameInviteReply = 952, PrivateMessage = 954, PrivateMessageResponse = 955, CommonAck = 1, SendEmoticon = 3020;
+            FriendSendGameInvite = 950, FriendReceiveGameInvite = 951, FriendSendGameInviteReply = 952, PrivateMessage = 954, PrivateMessageResponse = 955, PrivateMessageIgnore = 956, CommonAck = 1, SendEmoticon = 3020;
         // AppManager.CurrentAppLocation/CurrentGameLocation/GetTokenFromAppLocation: en el log real (invitacion desde la sala) 5/1/token de sala; sin sala el token es vacio.
         public static int AppLocationValue = -1, GameLocationValue = 1; public static string LocationToken = ""; public static bool IsAdShowing;
         // AppManager.ChangeLocation(app, game) -> WSSendClientStatus (930) solo si cambia (AppManager.ChangeAppLocation/ChangeGameLocation: "if same return"). Valores y pantallas: Ghidra AppManager / LoadingPresenter / SceneHelper / GameStageController
@@ -225,10 +225,16 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.WS] 952 reply=" + reply + " a " + playerId); return Send(FriendSendGameInviteReply, pl, true);
         }
         // 954 (EmotionNotificationManager.SendPrivateMessage, log real LOG_NET:1003): payload {target_id,type:1,emoticon:{...},__season_id__:0}, sin need_ack.
-        public string SendPrivateEmoticon(string targetId, string emoticonJson, int seasonId = 0)
+        public string SendPrivateEmoticon(string targetId, string emoticonJson, int seasonId = 0, string replyClientId = null)
         {
-            string pl = "{\"target_id\":\"" + Esc(targetId) + "\",\"type\":1,\"emoticon\":" + emoticonJson + ",\"__season_id__\":" + seasonId + "}";
+            string pl = "{\"target_id\":\"" + Esc(targetId) + "\",\"type\":1," + (string.IsNullOrEmpty(replyClientId) ? "" : "\"reply_client_id\":\"" + Esc(replyClientId) + "\",") + "\"emoticon\":" + emoticonJson + ",\"__season_id__\":" + seasonId + "}";
             Debug.Log("[BBPC.WS] 954 payload=" + pl); return Send(PrivateMessage, pl, false);
+        }
+        // 956 (EmotionNotificationManager.SendPrivateMessageIgnore, 0x3BC): {target_id, content_type (IgnoreType 2 = mensaje privado), action_type (IgnoreAction 1 = ignorar, 2 = bloquear 15 min), refer_type}. guild_id null no se serializa.
+        public string SendPrivateIgnore(string targetId, int contentType, int actionType, int referType = 1)
+        {
+            string pl = "{\"target_id\":\"" + Esc(targetId) + "\",\"content_type\":" + contentType + ",\"action_type\":" + actionType + ",\"refer_type\":" + referType + "}";
+            Debug.Log("[BBPC.WS] 956 payload=" + pl); return Send(PrivateMessageIgnore, pl, false);
         }
         public long ServerNowMs() { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset); }
         // Objeto "payload" de un mensaje entrante (conteo de llaves respetando cadenas).

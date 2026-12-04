@@ -27,6 +27,7 @@ namespace BBPC.UnityRuntime
             while (t.Root != null && sr != null && sd != null)
             {
                 yield return null;
+                if (t.Root == null || sr == null || sd == null) yield break;
                 if (sr.content != null && sr.viewport != null) sd.gameObject.SetActive(sr.content.rect.height > sr.viewport.rect.height);
                 sd.SetValueWithoutNotify(1f - sr.verticalNormalizedPosition);
             }

@@ -303,3 +303,13 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 - Carga VS fallida: dialogo vs_return_by_load_fail -> OK -> ArenaTransition + salir de sala (original OnlineLoadingPresenter.__c b__24_0: ExitGameRoom + ArenaTransition -> lista principal, o sea Season panel = correcto). Rival sale en carga (IN 1050/1060 sin rival): vs_return_by_player_exit -> OUT 1110 -> IN 1110 -> sala (RecoveredRoomBattle.OnPlayerExit/LoadFailed, PrivateRoom.ShowBattleNotice).
 - Salir de sala (AskLeave/room dismissed) pasa por ArenaTransition (LeaveWithArena). Edit Team ya estaba cableado (status 3/1-2, BattleBFTeamEditDialog); anadido vs_cannot_editing si invitado Ready. Falta: verificar con rival real que el eco 1036 refresca la skin propia (log "RefreshRoles slot").
 - Driver: roomteam, roombattle left|fail, clickname <Boton>. Sin probar con rival real: 1041/1042/inicio sincronizado.
+
+## 4-dic SBFDialog (Claude Code)
+- SBFDialog = "SBF Available / Go To Check / Later" (lightdialog4, pack 6826a51f), popup de SBFPopupRegistry (OncePerStartUp), NO el "Bundle purchased. Go to check character?" (ese es JumpToBfDialog, ya portado en RecoveredShopScreen.OpenJumpToBf).
+- RecoveredSbfDialog.cs: Offer() desde RecoveredShopScreen.Load (precarga tienda); lottery_zone_v2 con type==1, id nuevo (PlayerPrefs bbpc.hint.recorded_lottery_pools) y probabilities con rewards[0] rol. goToCheck -> tienda + RecoveredShopScreen.JumpToLuckyDrawArea(indice*451).
+- Prueba: BBPC_TEST_SBF=1 (ignora "ya visto"). Falta: marcadores Upgrade/MAX por GetUnlockType (ocultos), cola de prioridad con los demas registries (no portados).
+
+## Sticker Store (4-dic, obrero emoji-tienda)
+- Pack 387e8c76 regenerado (EmoticonShopCellRow, BannerCell, EmoticonBundleCell, BannerIndicator/Index). Tienda: filas reales de 4 celdas; banners GiftBagBanner (carrusel propio, precio = suma de no poseidos); EmojiButton visible. RecoveredPrivateRoomEmoji.cs.
+- Boton EditEmojiButton del panel VS cableado (RecoveredVsHome -> RecoveredPrivateRoom.OpenEmojiEditorFromHome).
+- Falta: clic en banner (BuyEmoticonBundleDialog: Layout de filas + body POST banner emoticono sin confirmar), sticker animado/audio (conversor, zona MCP), covers de celdas tardan en cargar del CDN.

@@ -35,7 +35,7 @@ namespace BBPC.UnityRuntime
         private bool emoDirty, emoBusy; private int emoPanelEdit = -1; private readonly List<GameObject> emoMyCells = new List<GameObject>();
         private const int EmoOrder = 62;
 
-        private void OpenEmojiEditor() { RecoveredSoundManager.PlayOneShot("SE_Tap"); if (emoDlg == null && !emoBusy) StartCoroutine(OpenEmojiEditorRoutine()); }
+        private void OpenEmojiEditor() { if (covers == null) covers = frontend.GetComponent<RecoveredCoverCache>() ?? frontend.gameObject.AddComponent<RecoveredCoverCache>(); RecoveredSoundManager.PlayOneShot("SE_Tap"); if (emoDlg == null && !emoBusy) StartCoroutine(OpenEmojiEditorRoutine()); }
 
         private IEnumerator OpenEmojiEditorRoutine()
         {
@@ -76,7 +76,7 @@ namespace BBPC.UnityRuntime
         }
 
         // Entrada desde el panel VS (PersonalEditorButtons.editEmoButton -> StartEditor -> CreateEditEmojiDialog).
-        public void OpenEmojiEditorFromHome() { if (covers == null) covers = frontend.GetComponent<RecoveredCoverCache>() ?? frontend.gameObject.AddComponent<RecoveredCoverCache>(); OpenEmojiEditor(); }
+        public void OpenEmojiEditorFromHome() { OpenEmojiEditor(); }
 
         private void RefreshEmoDiamonds() { try { SetText(emoDlg, "DiamondsText", frontend.Account.Wealth.diamond.ToString(CultureInfo.InvariantCulture)); } catch (Exception) { } }
 
@@ -252,7 +252,15 @@ namespace BBPC.UnityRuntime
                 if (dotTpl != null) { var dot = Instantiate(dotTpl, table); dot.SetActive(true); car.Dots.Add(dot.transform); }
             }
             Show(emoDlg, "Banner", car.Items.Count > 0);
-            Debug.Log("[BBPC.Room] emoji editor: banners=" + car.Items.Count);
+            // GiftBagBanner nace con rect 0 (lo dimensiona MagneticScrollRect/AspectRatioFitter 828:440 = 1.8818 en el original): llena el Banner con alto = ancho / ratio.
+            var bn = emoDlg.Find("Banner"); var arf = gb.GetComponent<AspectRatioFitter>(); if (arf != null) Destroy(arf);
+            if (bn != null)
+            {
+                Canvas.ForceUpdateCanvases(); float w = ((RectTransform)bn.transform.parent).rect.width; var grt = (RectTransform)gb.transform;
+                grt.anchorMin = Vector2.zero; grt.anchorMax = Vector2.one; grt.offsetMin = grt.offsetMax = Vector2.zero;
+                var ble = bn.GetComponent<LayoutElement>() ?? bn.AddComponent<LayoutElement>(); ble.preferredHeight = w / 1.881818f; ble.flexibleHeight = 0;
+            }
+            Canvas.ForceUpdateCanvases(); Debug.Log("[BBPC.Room] emoji editor: banners=" + car.Items.Count + " gb=" + ((RectTransform)gb.transform).rect + " vp=" + ((RectTransform)vp).rect + " cell0=" + car.Items[0].rect + " act=" + car.Items[0].gameObject.activeInHierarchy + " pos=" + car.Items[0].anchoredPosition);
         }
         private static Transform FindUnder(GameObject root, string name) { if (root == null) return null; foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t; return null; }
         private static void ConfigHList(Transform content, GameObject root)

@@ -298,3 +298,8 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 ## Editor/tienda de emojis de sala (3-dic)
 - Nuevo `RecoveredPrivateRoomEmoji.cs` (EditEmojiButton -> EmoticonShopDialog, pack 387e8c76 regenerado con esa escena). GET emoticon/list + shop/goods/emoticon; Top/Hide/Reset como EmoticonManager; sync al cerrar si cambio (body = {client_id, items:[lista completa]}); compra {client_id,type:4,eids:[eid],diamond} solo tras EmoticonInquiryDialog. DRYRUN con BBPC_DRYRUN_TEAM=1. Paso de driver `emoedit open|my|shop|pin|hide|buy|confirm|close`.
 - Falta: covers no se pintan en celdas/panel (el PNG esta en BBPC.Covers606; revisar RecoveredCoverBinding.Display), banners de bundles (BuyEmoticonBundleDialog), sticker animado/audio, MultipleEmoticonShopCell (aprox: rejilla de EmoticonUseCell), IAP de diamantes. Compra real y sync real NO probados.
+
+## 4-dic Sala/batalla (Claude Code)
+- Carga VS fallida: dialogo vs_return_by_load_fail -> OK -> ArenaTransition + salir de sala (original OnlineLoadingPresenter.__c b__24_0: ExitGameRoom + ArenaTransition -> lista principal, o sea Season panel = correcto). Rival sale en carga (IN 1050/1060 sin rival): vs_return_by_player_exit -> OUT 1110 -> IN 1110 -> sala (RecoveredRoomBattle.OnPlayerExit/LoadFailed, PrivateRoom.ShowBattleNotice).
+- Salir de sala (AskLeave/room dismissed) pasa por ArenaTransition (LeaveWithArena). Edit Team ya estaba cableado (status 3/1-2, BattleBFTeamEditDialog); anadido vs_cannot_editing si invitado Ready. Falta: verificar con rival real que el eco 1036 refresca la skin propia (log "RefreshRoles slot").
+- Driver: roomteam, roombattle left|fail, clickname <Boton>. Sin probar con rival real: 1041/1042/inicio sincronizado.

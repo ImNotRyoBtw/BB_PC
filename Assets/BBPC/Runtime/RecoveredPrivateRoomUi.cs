@@ -21,6 +21,7 @@ namespace BBPC.UnityRuntime
             // Edit Team: el mismo BattleBFTeamEditDialog que el panel VS (solo guarda al pulsar Save dentro del dialogo).
             Wire(hud, "TeamButton", () =>
             {
+                if (!isHost && myStatus == 2) { RecoveredToast.ShowFavoriteTips(frontend, RecoveredLocalization.Text("vs_cannot_editing", "Cannot edit while ready")); return; } // PersonalEditorButtons.StartEditor: invitado en Ready -> FavoriteTipsDialog vs_cannot_editing
                 if (roomTeam == null) { roomTeam = gameObject.AddComponent<RecoveredBattleTeamDialog>(); roomTeam.Initialize(frontend); roomTeam.OrderOffset = 40; }
                 Debug.Log("[BBPC.Room] Edit Team (BattleBFTeamEditDialog)"); roomTeam.Open(); if (roomTeam.IsOpen) OnEditTeamOpened();
             });

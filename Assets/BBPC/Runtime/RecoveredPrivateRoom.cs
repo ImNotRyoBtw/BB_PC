@@ -48,7 +48,7 @@ namespace BBPC.UnityRuntime
             yield return new WaitForSecondsRealtime(1.5f); u.AddAction(new RoomUdpHitAction { Key = 1, TsHitOffset = 1234, Score = 10, Combo = 1 });
             yield return new WaitForSecondsRealtime(6f); Debug.Log("[BBPC.RoomUdp] probe fin ping=" + u.Ping + "ms"); u.Close();
         }
-        private void EnsureBattle() { if (battle != null || sock == null) return; battle = RecoveredRoomBattle.Create(frontend, sock, roomId, battleId); battle.Finished += () => { battle = null; if (inRoom) StartCoroutine(Leave(true)); }; battle.ReturnedToRoom += OnNextBattle; } // Finished = partida abortada / 1180 no llego: sale de la sala
+        private void EnsureBattle() { if (battle != null || sock == null) return; battle = RecoveredRoomBattle.Create(frontend, sock, roomId, battleId); battle.Finished += () => { bool fail = battle != null && battle.FailExit; battle = null; if (!inRoom) return; if (fail) RecoveredArenaTransition.Play(frontend, Parent, () => { if (inRoom) StartCoroutine(Leave(true)); }); else StartCoroutine(Leave(true)); }; battle.ReturnedToRoom += OnNextBattle; } // Finished = partida abortada / 1180 no llego: sale de la sala
         // IN 1180 propio tras la partida (OnlineVSPlayerResultManager.GoToNextBattle): la sala sigue con battle_id+1 y utoken nuevo; se vuelve a mostrar la sala y su estado (players de la room).
         private void OnNextBattle(string json)
         {
@@ -375,7 +375,7 @@ namespace BBPC.UnityRuntime
                 sig = sb.ToString();
             }
             if (sig == roleSig[idx]) return;
-            roleSig[idx] = sig; roleGen[idx]++;
+            roleSig[idx] = sig; roleGen[idx]++; Debug.Log("[BBPC.Room] RefreshRoles slot " + idx + " sig=" + sig);
             foreach (var a in actors[idx]) if (a != null) Destroy(a);
             actors[idx].Clear();
             string qn = idx == 0 ? "HostRoleQueue" : "GuestRoleQueue"; Transform q = null;
@@ -436,6 +436,7 @@ namespace BBPC.UnityRuntime
             if (w == null) return;
             if (w.type == 3020 && inRoom && hud != null) { ShowRoomEmoji(w); } // IN 3020: burbuja ShowEmoticonComponent sobre quien lo envia (RoleQueue.ShowEmoji, needAutoHide=false->true en sala)
             if (w.type == 1040 || w.type == 1041 || w.type == 1110 || w.type == 1042 || w.type == 1130 || w.type == 1131 || w.type == 1170 || w.type == 1180) { if (w.type == 1040) EnsureBattle(); if (battle != null) battle.OnWs(w.type, json); return; }
+            if ((w.type == 1050 || w.type == 1060) && battle != null && battle.Active) battle.OnWs(w.type, json); // PlayerExit durante la carga VS: OnlineLoadingPresenter (vs_return_by_player_exit)
             if (w.type == 1070) { Debug.Log("[BBPC.Room] 1070 RoomDismiss"); ShowRoomDismissed(); return; }
             var room = w.payload != null ? w.payload.room : null;
             if (room == null || !inRoom || hud == null) return;
@@ -512,6 +513,16 @@ namespace BBPC.UnityRuntime
             if (picked == cur || !inRoom || sock == null) return;
             Debug.Log("[BBPC.Room] 1100 ChangeRank " + roomRank + " -> " + picked + " (OnlinePrepareSendManager.ChangeRank)");
             sock.Send(1100, "{\"battle_id\":" + battleId + ",\"rank\":" + picked + ",\"status\":0}");
+        }
+
+        // Dialogo de un solo boton sobre la pantalla de carga VS (OnlineVsDialogHelper.ShowErrorDialog / ShowLoadAssetsFailDialog): texto i18n + OK.
+        public void ShowBattleNotice(string key, string fallback, Action ok)
+        {
+            var d = BuildDialog(ErrorPack, "BaseDialog", "BaseDialog", 220);
+            if (d == null) { if (ok != null) ok(); return; }
+            var c = d.Find("CancelButton"); if (c != null) c.SetActive(false);
+            SetText(d, "TitleText", RecoveredLocalization.Text("tips", "Tips")); SetText(d, "MessageText", RecoveredLocalization.Text(key, fallback)); SetText(d, "DoneText", RecoveredLocalization.Text("ok", "OK"));
+            Wire(d, "DoneButton", () => { Kill(ref d); if (ok != null) ok(); });
         }
 
         // ---- salir ----

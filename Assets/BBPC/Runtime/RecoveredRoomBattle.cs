@@ -25,6 +25,7 @@ namespace BBPC.UnityRuntime
     {
         public enum Stage { Idle, Loading, Ready, Playing, Reporting, Done }
         public Stage State { get; private set; }
+        public bool FailExit { get; private set; } // salida por fallo de carga: el llamador sale de la sala con ArenaTransition (b__24_0)
         public bool Active { get { return State != Stage.Idle && State != Stage.Done; } }
         public event Action Finished; // sin vuelta a la sala posible (abortada / 1180 no llego): el llamador sale de la sala
         public event Action<string> ReturnedToRoom; // IN 1180 propio (room de la siguiente batalla): el llamador vuelve a mostrar la sala
@@ -57,6 +58,7 @@ namespace BBPC.UnityRuntime
         {
             if (type == 1040 && State == Stage.Idle) { StartLoading(json); return; }
             if (type == 1041 && vsLoad != null && (State == Stage.Loading || State == Stage.Ready)) { OnRivalProgress(json); return; }
+            if ((type == 1050 || type == 1060) && (State == Stage.Loading || State == Stage.Ready) && !sim) { OnPlayerExit(json); return; }
             if (type == 1110 && (State == Stage.Loading || State == Stage.Ready) && !sim) { OnRoomRestart(json); return; }
             if (type == 1042 && State == Stage.Ready) { RecoveredBattleMsg m = Parse(json); if (m != null && m.payload != null && m.payload.event_detail != null) StartCoroutine(RunMatch(m.payload.event_detail.start_ts)); return; }
             if (type == 1130 && State == Stage.Reporting) { OnOtherReport(json); return; }
@@ -97,8 +99,8 @@ namespace BBPC.UnityRuntime
             while (true)
             {
                 if (fe.Phase == FrontendPhase.PlayRoom && fe.PlayRoom.State == RecoveredPlayState.Prepared) break;
-                if (Time.realtimeSinceStartup - t0 > 3f && (fe.Phase == FrontendPhase.MainRoom || fe.Phase == FrontendPhase.Splash)) { Debug.LogWarning("[BBPC.RoomBattle] la carga de la cancion fallo: " + fe.TutorialPreparationError); Abort(); yield break; }
-                if (Time.realtimeSinceStartup - t0 > 240f) { Debug.LogWarning("[BBPC.RoomBattle] carga > 240 s: aborto"); Abort(); yield break; }
+                if (Time.realtimeSinceStartup - t0 > 3f && (fe.Phase == FrontendPhase.MainRoom || fe.Phase == FrontendPhase.Splash)) { Debug.LogWarning("[BBPC.RoomBattle] la carga de la cancion fallo: " + fe.TutorialPreparationError); LoadFailed(); yield break; }
+                if (Time.realtimeSinceStartup - t0 > 240f) { Debug.LogWarning("[BBPC.RoomBattle] carga > 240 s: aborto"); LoadFailed(); yield break; }
                 int pct = Mathf.Min(95, (int)(fe.LoadingProgress * 100f) / 10 * 10); if (pct >= lastProgressSent + 10) SendProgress(pct);
                 if (vsLoad != null) { vsLoad.SetOwnProgress(Mathf.Min(95, (int)(fe.LoadingProgress * 100f))); if (fe.Loading != null && fe.Loading.Root.activeSelf) fe.Loading.Root.SetActive(false); } // la carga del port usa su Loading generico: lo tapa la pantalla VS
                 yield return null;
@@ -365,6 +367,21 @@ namespace BBPC.UnityRuntime
             var m = Parse(json); if (m == null || m.auid != fe.Services.Identity.Auid || m.payload == null || m.payload.room == null) return; // el 1180 del rival llega antes: no cambia la UI
             awaitingNext = false; State = Stage.Done; Debug.Log("[BBPC.RoomBattle] IN 1180 propio: vuelvo a la sala battle_id=" + m.payload.room.battle_id);
             var f = ReturnedToRoom; ReturnedToRoom = null; Finished = null; if (f != null) f(json); Destroy(this);
+        }
+        // ShowEnterPlayRoomFailDialog: "vs_return_by_load_fail" + OK -> ExitGameRoom + ArenaTransition -> lista principal (OnlineLoadingPresenter.__c b__24_0).
+        private void LoadFailed()
+        {
+            var priv = RecoveredPrivateRoom.Current; FailExit = true;
+            if (priv != null) priv.ShowBattleNotice("vs_return_by_load_fail", "Loading failed", EndBattle); else EndBattle();
+        }
+        // IN 1050/1060 con el rival ya fuera mientras carga: ShowLoadAssetsFailDialog("vs_return_by_player_exit") -> OK -> OUT 1110 + espera de IN 1110 -> vuelta a la sala (OnlineLoadingPresenter.AttemptBackToPrepareRoom).
+        private bool rivalLeftShown;
+        private void OnPlayerExit(string json)
+        {
+            var m = Parse(json); string self = fe.Services.Identity.Auid; if (m == null || m.payload == null || m.payload.room == null || m.payload.room.players == null || rivalLeftShown || returning) return;
+            foreach (var p in m.payload.room.players) if (p != null && p.user != null && p.user.auid != self) return;
+            rivalLeftShown = true; Debug.Log("[BBPC.RoomBattle] el rival salio durante la carga (IN " + m.type + ")");
+            var priv = RecoveredPrivateRoom.Current; if (priv != null) priv.ShowBattleNotice("vs_return_by_player_exit", "Other player left", OnReturnClick); else OnReturnClick();
         }
         private void Abort() { EndBattle(); }
 

@@ -3,9 +3,14 @@
   "scenes": [
     "EmoticonInquiryDialog",
     "BuyEmoticonBundleDialog",
-    "EmoticonShopDialog"
+    "EmoticonShopDialog",
+    "EmoticonShopCellRow",
+    "BannerCell",
+    "EmoticonBundleCell",
+    "BannerIndicator",
+    "BannerIndex"
   ],
-  "sprites": 36,
+  "sprites": 54,
   "animators": [],
   "warnings": []
 }

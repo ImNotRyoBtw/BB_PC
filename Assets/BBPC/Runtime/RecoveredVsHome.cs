@@ -33,7 +33,11 @@ namespace BBPC.UnityRuntime
             var eeb = page.Find("EntryEffectButton");
             if (eeb != null && eeb.TryGetComponent<Button>(out var eeButton)) { eeButton.interactable = true; eeButton.transition = Selectable.Transition.None; eeButton.onClick.RemoveAllListeners(); eeButton.onClick.AddListener(() => RecoveredEntryEffectDialog.Open(frontend)); }
             else Debug.LogWarning("[BBPC.EntryEffect] EntryEffectButton ausente en la pagina VS");
+            // PersonalEditorButtons.editEmoButton (Init 0x2712F34): StartEditor + Tracker battle_mode/sticker_store + DialogTool.CreateEditEmojiDialog (EmoticonShopDialog).
+            var emb = page.Find("EditEmojiButton");
             privateRoom = gameObject.AddComponent<RecoveredPrivateRoom>(); privateRoom.Initialize(host);
+            if (emb != null && emb.TryGetComponent<Button>(out var emoButton)) { emoButton.interactable = true; emoButton.transition = Selectable.Transition.None; emoButton.onClick.RemoveAllListeners(); emoButton.onClick.AddListener(privateRoom.OpenEmojiEditorFromHome); }
+            else Debug.LogWarning("[BBPC.Emoji] EditEmojiButton ausente en la pagina VS");
             // VSNormalPanel FriendsButton (<Start>b__3): DialogTool.CreateFriendsDialog(0).ShowWithInviteData("tab_battle",0,"",0).
             friendsDialog = gameObject.AddComponent<RecoveredFriendsDialog>(); friendsDialog.Initialize(host);
             var fbn = page.Find("FriendsButton");

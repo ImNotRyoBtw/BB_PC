@@ -27,9 +27,11 @@ namespace BBPC.UnityRuntime
         [Serializable] private sealed class EmoCover { public string[] urls = null; public string uri = null; }
         [Serializable] private sealed class EmoShopEmo { public string eid = ""; public EmoCover cover = null; public int state = 0; public long used_ts = 0; }
         [Serializable] private sealed class EmoShopRow { public EmoShopEmo emoticon = null; public int original_price = 0; public int discount_price = -1; public bool owned = false; }
+        [Serializable] private sealed class EmoBannerHead { public string id = ""; public string title = ""; public int type = 0; public long expiration = 0; public EmoCover background = null; }
+        private sealed class EmoBannerData { public string id, title; public int type; public long expiration; public SongImage background; public List<EmoGood> goods = new List<EmoGood>(); }
         private sealed class EmoGood { public RecoveredFriendsDialog.EmojiItem e; public int original, discount = -1; public bool owned; public int Price { get { return discount >= 0 ? discount : original; } } }
 
-        private RecoveredUiTree emoDlg, emoInq; private GameObject emoPanel; private List<RecoveredFriendsDialog.EmojiItem> emoAll; private List<EmoGood> emoGoods;
+        private RecoveredUiTree emoDlg, emoInq; private GameObject emoPanel; private List<RecoveredFriendsDialog.EmojiItem> emoAll; private List<EmoGood> emoGoods; private List<EmoBannerData> emoBanners;
         private bool emoDirty, emoBusy; private int emoPanelEdit = -1; private readonly List<GameObject> emoMyCells = new List<GameObject>();
         private const int EmoOrder = 62;
 
@@ -43,34 +45,54 @@ namespace BBPC.UnityRuntime
             Spin(false); emoBusy = false;
             if (lb == null) { Debug.LogWarning("[BBPC.Room] emoji editor: emoticon/list sin respuesta"); yield break; }
             emoAll = new List<RecoveredFriendsDialog.EmojiItem>(); foreach (var raw in SplitItems(lb)) { var it = ParseEmoRaw(raw); if (it != null) emoAll.Add(it); }
-            emoGoods = new List<EmoGood>();
-            if (sb != null) foreach (var raw in SplitItems(sb))
+            emoGoods = new List<EmoGood>(); emoBanners = new List<EmoBannerData>();
+            if (sb != null)
             {
-                try { var r = JsonUtility.FromJson<EmoShopRow>(raw); if (r == null || r.emoticon == null || string.IsNullOrEmpty(r.emoticon.eid)) continue; var inner = Regex.Match(raw, "\"emoticon\"\\s*:\\s*(\\{)").Groups[1];
-                    emoGoods.Add(new EmoGood { e = ParseEmoRaw(ExtractObject(raw, inner.Index)), original = r.original_price, discount = Regex.IsMatch(raw, "\"discount_price\"\\s*:\\s*\\d") ? r.discount_price : -1, owned = r.owned }); }
-                catch (Exception e) { Debug.LogWarning("[BBPC.Room] emoji editor: item de tienda ilegible: " + e.Message); }
+                foreach (var raw in SplitItems(sb)) { var g = ParseGoodRow(raw); if (g != null) emoGoods.Add(g); }
+                foreach (var raw in SplitItems(sb, "banners")) // ShopBannerModel {id,title,type,background,expiration,emoticon_goods_list}
+                {
+                    try
+                    {
+                        var b = JsonUtility.FromJson<EmoBannerHead>(raw); if (b == null) continue; var bd = new EmoBannerData { id = b.id, title = b.title, type = b.type, expiration = b.expiration, background = b.background != null ? new SongImage { urls = b.background.urls, uri = b.background.uri } : null };
+                        foreach (var gr in SplitItems(raw, "emoticon_goods_list")) { var g = ParseGoodRow(gr); if (g != null) bd.goods.Add(g); }
+                        if (bd.goods.Count > 0) emoBanners.Add(bd);
+                    }
+                    catch (Exception e) { Debug.LogWarning("[BBPC.Room] emoji editor: banner ilegible: " + e.Message); }
+                }
             }
             SortEmoAll(); emoDirty = false;
             if (covers != null) covers.AllowRemote = Application.isPlaying; // las covers de los stickers se descargan del CDN
             emoDlg = BuildDialog(EmojiPack, "EmoticonShopDialog", "EmoticonShopDialog", EmoOrder); if (emoDlg == null) yield break;
             Debug.Log("[BBPC.Room] emoji editor: propios=" + emoAll.Count + " tienda=" + emoGoods.Count);
-            Show(emoDlg, "Banner", false); // GiftBagBanner (bundles de emojis): no portado
-            Show(emoDlg, "EmojiButton", false); Show(emoDlg, "Slider", false);
+            // EmoticonShopDialog.LoadGiftBagBanner: sin banners el bannerParent se oculta; EmojiButton (moneda dorada junto a la burbuja) visible; Slider = FixedSizedScrollerSlider (no portado).
+            Show(emoDlg, "Banner", false); Show(emoDlg, "Slider", false);
             var pw = emoDlg.Find("PopupWindow"); if (pw != null) pw.SetActive(false);
             var cb = emoDlg.Find("EditEmoticonCell"); if (cb != null) cb.SetActive(false); cb = emoDlg.Find("EditEmoticonCellRev"); if (cb != null) cb.SetActive(false);
             var bg = emoDlg.Find("bg"); if (bg != null && bg.TryGetComponent<Button>(out var bgb)) { bgb.transition = Selectable.Transition.None; bgb.onClick.RemoveAllListeners(); bgb.onClick.AddListener(CloseEmojiEditor); }
             var pg = emoDlg.Find("Page"); if (pg != null) WireIn(pg.transform.Find("CloseButton"), CloseEmojiEditor); // el CloseButton de Page (las celdas plantilla tienen otro)
             var da = emoDlg.Find("AddButton"); if (da != null && da.TryGetComponent<Button>(out var ab)) { ab.transition = Selectable.Transition.None; ab.onClick.RemoveAllListeners(); ab.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Debug.Log("[BBPC.Room] emoji editor: AddButton (compra IAP de diamantes) no portado"); }); }
             RefreshEmoDiamonds();
-            yield return BuildMyList(); yield return BuildShopGrid();
+            yield return BuildMyList(); yield return BuildShopGrid(); BuildEmoBanners();
         }
+
+        // Entrada desde el panel VS (PersonalEditorButtons.editEmoButton -> StartEditor -> CreateEditEmojiDialog).
+        public void OpenEmojiEditorFromHome() { if (covers == null) covers = frontend.GetComponent<RecoveredCoverCache>() ?? frontend.gameObject.AddComponent<RecoveredCoverCache>(); OpenEmojiEditor(); }
 
         private void RefreshEmoDiamonds() { try { SetText(emoDlg, "DiamondsText", frontend.Account.Wealth.diamond.ToString(CultureInfo.InvariantCulture)); } catch (Exception) { } }
 
         // ---- datos ----
-        private static List<string> SplitItems(string body)
+        private static EmoGood ParseGoodRow(string raw)
         {
-            var res = new List<string>(); int i = body.IndexOf("\"items\"", StringComparison.Ordinal); if (i < 0) return res; i = body.IndexOf('[', i); if (i < 0) return res;
+            try
+            {
+                var r = JsonUtility.FromJson<EmoShopRow>(raw); if (r == null || r.emoticon == null || string.IsNullOrEmpty(r.emoticon.eid)) return null; var inner = Regex.Match(raw, @"""emoticon""\s*:\s*(\{)").Groups[1];
+                return new EmoGood { e = ParseEmoRaw(ExtractObject(raw, inner.Index)), original = r.original_price, discount = Regex.IsMatch(raw, @"""discount_price""\s*:\s*\d") ? r.discount_price : -1, owned = r.owned };
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.Room] emoji editor: item de tienda ilegible: " + e.Message); return null; }
+        }
+        private static List<string> SplitItems(string body, string key = "items")
+        {
+            var res = new List<string>(); int i = body.IndexOf("\"" + key + "\"", StringComparison.Ordinal); if (i < 0) return res; i = body.IndexOf('[', i); if (i < 0) return res;
             int depth = 0, start = -1; bool str = false;
             for (int k = i + 1; k < body.Length; k++)
             {
@@ -140,18 +162,97 @@ namespace BBPC.UnityRuntime
             ConfigHList(content, emoDlg.Find("DialogImage"));
             yield return FillCells(content, emoAll.Select(x => x).ToList<object>(), (o, cell) => { var m = (RecoveredFriendsDialog.EmojiItem)o; PaintUseCell(cell, m, m.state == 2, m.state == 1, () => ShowEmoPanel(m, null)); emoMyCells.Add(cell); });
         }
+        // EmoticonShopDialog: ShopScrollView (EnhancedScroller) con filas MultipleEmoticonShopCell = prefab EmoticonShopCellRow (4 EmoticonShopCell por fila, alto 212).
         private IEnumerator BuildShopGrid()
         {
             var sv = emoDlg.Find("ShopScrollView"); var content = FindUnder(sv, "Content"); if (content == null) { Debug.LogWarning("[BBPC.Room] emoji editor: Content de tienda ausente"); yield break; }
-            if (content.TryGetComponent<VerticalLayoutGroup>(out var vl)) DestroyImmediate(vl); // un solo LayoutGroup por objeto
-            var grid = content.GetComponent<GridLayoutGroup>() ?? content.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(132, 132); grid.spacing = new Vector2(12, 12); grid.padding = new RectOffset(12, 12, 12, 12); grid.startCorner = GridLayoutGroup.Corner.UpperLeft; grid.childAlignment = TextAnchor.UpperLeft;
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = 5;
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = EmojiPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "EmoticonShopCellRow") : null;
+            if (sc == null) { Debug.LogWarning("[BBPC.Room] EmoticonShopCellRow ausente: " + RecoveredUiPacks.LastError); yield break; }
+            for (int i = content.childCount - 1; i >= 0; i--) Destroy(content.GetChild(i).gameObject);
+            if (content.TryGetComponent<VerticalLayoutGroup>(out var vl)) { vl.childControlHeight = true; vl.childForceExpandHeight = false; vl.childControlWidth = true; vl.childForceExpandWidth = true; }
             if (content.GetComponent<ContentSizeFitter>() == null) { var f = content.gameObject.AddComponent<ContentSizeFitter>(); f.verticalFit = ContentSizeFitter.FitMode.PreferredSize; }
             var sr = sv != null ? sv.GetComponent<ScrollRect>() : null; if (sr != null) { sr.horizontal = false; sr.vertical = true; sr.movementType = ScrollRect.MovementType.Clamped; if (sr.content == null) sr.content = content as RectTransform; }
             var cr = (RectTransform)content; cr.anchorMin = new Vector2(0, 1); cr.anchorMax = new Vector2(1, 1); cr.pivot = new Vector2(0.5f, 1); cr.anchoredPosition = Vector2.zero; cr.sizeDelta = new Vector2(0, cr.sizeDelta.y);
-            yield return FillCells(content, emoGoods.ToList<object>(), (o, cell) => { var g = (EmoGood)o; PaintUseCell(cell, g.e, g.owned, false, () => ShowEmoPanel(null, g)); });
+            for (int i = 0; i < emoGoods.Count; i += 4)
+            {
+                if (content == null) yield break;
+                var ct = RecoveredUiBuilder.Build(pack, sc, content, frontend.PortraitCamera);
+                var row = ct.Find("EmoticonShopCellRow"); if (row == null) { Destroy(ct.Root); continue; }
+                row.transform.SetParent(content, false); Destroy(ct.Root);
+                var le = row.GetComponent<LayoutElement>() ?? row.AddComponent<LayoutElement>(); le.preferredHeight = 212;
+                for (int k = 0; k < 4; k++)
+                {
+                    var cell = FindDeep(row.transform, "Cell" + (k + 1)); if (cell == null) continue;
+                    if (i + k >= emoGoods.Count) { cell.gameObject.SetActive(false); continue; }
+                    PaintShopCell(cell.gameObject, pack, emoGoods[i + k]);
+                }
+                if ((i / 4) % 3 == 2) yield return null;
+            }
             LayoutRebuilder.ForceRebuildLayoutImmediate(content as RectTransform);
+        }
+        // EmoticonShopCell.RefreshUI: precio = discount ?? original; el padre de PriceText (DiamondObj) se oculta si owned; OwnedObj visible si owned; bgSprites[owned?1:0]; cover 132x132 (CoverModel).
+        private void PaintShopCell(GameObject cell, RecoveredUiData pack, EmoGood g)
+        {
+            var raw = FindDeep(cell.transform, "EmojiRawImage");
+            if (raw != null && raw.TryGetComponent<RawImage>(out var ri) && g.e.cover != null) { raw.gameObject.SetActive(true); (raw.GetComponent<RecoveredCoverBinding>() ?? raw.gameObject.AddComponent<RecoveredCoverBinding>()).Bind(covers, g.e.cover, ri, null, true, true); }
+            var pt = FindDeep(cell.transform, "PriceText"); if (pt != null && pt.TryGetComponent<Text>(out var ptx)) { ptx.supportRichText = false; ptx.text = g.Price.ToString(CultureInfo.InvariantCulture); }
+            SetActiveDeep(cell.transform, "DiamondObj", !g.owned); SetActiveDeep(cell.transform, "OwnedObj", g.owned);
+            var bgs = RecoveredUiPacks.Find(pack, g.owned ? "shangpinyigoumaidi" : "shangpindi"); if (bgs != null && cell.TryGetComponent<Image>(out var bgi)) bgi.sprite = bgs;
+            if (cell.TryGetComponent<Button>(out var btn)) { btn.interactable = true; btn.transition = Selectable.Transition.None; btn.onClick.RemoveAllListeners(); btn.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); ShowEmoPanel(null, g); }); }
+        }
+
+        // ---- banners (GiftBagBanner: un BannerCell = ShopBannerCell por ShopBannerModel) ----
+        // Precio = suma de los emoticonos NO poseidos (ShopBannerModel.GetGoodsOriginalPrice/DiscountPrice: Where(!owned).Sum). Click -> PurchaseBanner/BuyEmoticonBundleDialog: no portado (formato del POST de banner de emoticono sin confirmar).
+        private sealed class EmoBannerCarousel : MonoBehaviour, UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.EventSystems.IDragHandler, UnityEngine.EventSystems.IEndDragHandler
+        {
+            public readonly List<RectTransform> Items = new List<RectTransform>(); public readonly List<Transform> Dots = new List<Transform>();
+            private RectTransform viewport; private int index; private float offset, velocity, autoAt, startOffset, startLocal; private bool dragging;
+            public void Init(RectTransform host) { viewport = host; autoAt = Time.unscaledTime; }
+            private float Local(UnityEngine.EventSystems.PointerEventData e) { RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, e.position, e.pressEventCamera, out var p); return p.x; }
+            public void OnBeginDrag(UnityEngine.EventSystems.PointerEventData e) { dragging = true; startOffset = offset; startLocal = Local(e); velocity = 0; }
+            public void OnDrag(UnityEngine.EventSystems.PointerEventData e) { offset = startOffset + (Local(e) - startLocal); }
+            public void OnEndDrag(UnityEngine.EventSystems.PointerEventData e) { dragging = false; autoAt = Time.unscaledTime; float w = Mathf.Max(1f, viewport.rect.width); if (offset < -w * .2f) Step(1); else if (offset > w * .2f) Step(-1); }
+            private void Step(int d) { int n = Items.Count; if (n < 2) return; index = (index + d + n) % n; offset += d * Mathf.Max(1f, viewport.rect.width); autoAt = Time.unscaledTime; }
+            private void Update()
+            {
+                int n = Items.Count; if (n == 0 || viewport == null) return;
+                if (!dragging) { if (n > 1 && Time.unscaledTime - autoAt > 5f) Step(1); offset = Mathf.SmoothDamp(offset, 0f, ref velocity, .18f, Mathf.Infinity, Time.unscaledDeltaTime); }
+                float w = Mathf.Max(1f, viewport.rect.width);
+                for (int i = 0; i < n; i++)
+                {
+                    if (Items[i] == null) continue;
+                    int d = ((i - index) % n + n) % n; if (d > n / 2) d -= n;
+                    Items[i].anchoredPosition = new Vector2(d * w + offset, 0); Items[i].gameObject.SetActive(Mathf.Abs(d * w + offset) < w * 1.01f);
+                }
+                for (int i = 0; i < Dots.Count; i++) { var ind = Dots[i] != null ? Dots[i].Find("Indicator") : null; if (ind != null) ind.gameObject.SetActive(i == index); }
+            }
+        }
+        private void BuildEmoBanners()
+        {
+            if (emoDlg == null || emoBanners == null || emoBanners.Count == 0) return;
+            var gb = emoDlg.Find("GiftBagBanner"); var vp = gb != null ? gb.transform.Find("Viewport") : null; var table = gb != null ? gb.transform.Find("Index Table") : null;
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = EmojiPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "BannerCell") : null;
+            if (vp == null || sc == null) { Debug.LogWarning("[BBPC.Room] emoji editor: GiftBagBanner/BannerCell ausente"); return; }
+            GameObject dotTpl = null; if (table != null && table.childCount > 0) { dotTpl = table.GetChild(0).gameObject; dotTpl.SetActive(false); }
+            for (int i = vp.childCount - 1; i >= 0; i--) Destroy(vp.GetChild(i).gameObject);
+            var car = gb.GetComponent<EmoBannerCarousel>() ?? gb.AddComponent<EmoBannerCarousel>(); car.Init((RectTransform)vp);
+            foreach (var b in emoBanners)
+            {
+                var ct = RecoveredUiBuilder.Build(pack, sc, vp, frontend.PortraitCamera); var cell = ct.Find("BannerCell"); if (cell == null) { Destroy(ct.Root); continue; }
+                cell.transform.SetParent(vp, false); Destroy(ct.Root);
+                var rt = (RectTransform)cell.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one;
+                var bg = FindDeep(rt, "Background"); if (bg != null && bg.TryGetComponent<RawImage>(out var bri) && b.background != null) { bg.gameObject.SetActive(true); (bg.GetComponent<RecoveredCoverBinding>() ?? bg.gameObject.AddComponent<RecoveredCoverBinding>()).Bind(covers, b.background, bri, null, true, true); }
+                int orig = 0, disc = 0; bool avail = false; foreach (var g in b.goods) if (!g.owned) { orig += g.original; disc += g.Price; avail = true; }
+                var op = FindDeep(rt, "OriginalPrice"); var dp = FindDeep(rt, "DiscountPrice");
+                if (op != null) { var t = FindDeep(op, "PriceText"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = orig.ToString(CultureInfo.InvariantCulture); op.gameObject.SetActive(disc != orig); }
+                if (dp != null) { var t = FindDeep(dp, "PriceText"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = disc.ToString(CultureInfo.InvariantCulture); }
+                SetActiveDeep(rt, "Content", avail); SetActiveDeep(rt, "Owned", !avail); SetActiveDeep(rt, "Loading", false);
+                if (cell.TryGetComponent<Button>(out var cb)) { var bb = b; cb.interactable = true; cb.transition = Selectable.Transition.None; cb.onClick.RemoveAllListeners(); cb.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Debug.Log("[BBPC.Room] emoji editor: banner " + bb.id + " (" + bb.title + "): BuyEmoticonBundleDialog no portado"); }); }
+                car.Items.Add(rt);
+                if (dotTpl != null) { var dot = Instantiate(dotTpl, table); dot.SetActive(true); car.Dots.Add(dot.transform); }
+            }
+            Show(emoDlg, "Banner", car.Items.Count > 0);
+            Debug.Log("[BBPC.Room] emoji editor: banners=" + car.Items.Count);
         }
         private static Transform FindUnder(GameObject root, string name) { if (root == null) return null; foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t; return null; }
         private static void ConfigHList(Transform content, GameObject root)

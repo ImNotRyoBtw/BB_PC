@@ -15,7 +15,6 @@ namespace BBPC.UnityRuntime
     {
         public const string PackMd5 = "6826a51f73d79e020fb2ef2a7881e7b9";
         private const string RecordedKey = "bbpc.hint.recorded_lottery_pools", TsKey = "bbpc.hint.latest_show_panel_ts";
-        private static bool offered; // OncePerStartUp
 
         private static bool IsNew(string id) { return Array.IndexOf(PlayerPrefs.GetString(RecordedKey, "").Split(','), id) < 0; }
         private static void Record(string id) { if (!IsNew(id)) return; var cur = PlayerPrefs.GetString(RecordedKey, ""); PlayerPrefs.SetString(RecordedKey, cur.Length == 0 ? id : cur + "," + id); PlayerPrefs.Save(); }
@@ -26,18 +25,11 @@ namespace BBPC.UnityRuntime
             return null;
         }
 
-        // Llamado al terminar la carga de la tienda (ShopManager precarga al inicio). force = BBPC_TEST_SBF=1 (solo prueba): ignora lo ya visto.
-        public static void Offer(RecoveredFrontend f, RecoveredShopPayload store, RecoveredCoverCache covers)
+        // ShouldShowImpl + GetSBFLotteryAndIndex: devuelve el show del popup o null. force = prueba (BBPC_TEST_POPUPS=1): ignora lo ya visto.
+        public static Func<RecoveredUiTree> Pick(RecoveredFrontend f, RecoveredShopPayload store, RecoveredCoverCache covers, bool force)
         {
-            if (offered || f == null || store?.lottery_zone_v2 == null) return;
-            offered = true;
-            f.StartCoroutine(Run(f, store, covers));
-        }
-
-        private static IEnumerator Run(RecoveredFrontend f, RecoveredShopPayload store, RecoveredCoverCache covers)
-        {
-            bool force = Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_TEST_SBF") == "1";
-            var zones = store.lottery_zone_v2; RecoveredRaffleZone zone = null; RecoveredProbability prob = null; int index = 0;
+            var zones = store?.lottery_zone_v2; if (zones == null) return null;
+            RecoveredRaffleZone zone = null; RecoveredProbability prob = null; int index = 0;
             for (int i = 0; i < zones.Length; i++)
             {
                 var z = zones[i];
@@ -46,14 +38,8 @@ namespace BBPC.UnityRuntime
                 zone = z; prob = p; index = i; break;
             }
             Debug.Log("[BBPC.Sbf] zonas=" + zones.Length + " candidata=" + (zone != null ? zone.id : "ninguna") + " force=" + force);
-            if (zone == null) yield break;
-            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            if (!force && now - long.Parse(PlayerPrefs.GetString(TsKey, "0")) < 0) yield break;
-            // MainRoomPopupManager.CheckAndShow corre con la sala principal visible: esperar a Home.
-            float give = Time.unscaledTime + 240f;
-            while (Time.unscaledTime < give && (f.Navigation == null || f.Navigation.Current != MainPage.Home)) yield return null;
-            if (f.Navigation == null || f.Navigation.Current != MainPage.Home) yield break;
-            Show(f, zone, prob, index, covers);
+            if (zone == null) return null;
+            return () => Show(f, zone, prob, index, covers);
         }
 
         public static RecoveredUiTree Show(RecoveredFrontend f, RecoveredRaffleZone zone, RecoveredProbability prob, int index, RecoveredCoverCache covers)

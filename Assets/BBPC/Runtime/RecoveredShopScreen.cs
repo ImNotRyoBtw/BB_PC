@@ -81,6 +81,16 @@ namespace BBPC.UnityRuntime
             frontend.Report(message);
         }
 
+        // NewNavigationBarController.JumpToShopBannerArea 0x28CBD90 -> ShopPanel.JumpToBannerByIndex 0x28F1CFC: con jumpIndex != 0 -> giftBagBanner.ScrollTo(jumpIndex) y shopScrollRect al tope (normalizedPosition 1).
+        private BannerCarousel bannerCarousel; private readonly Dictionary<string, int> bannerFirstItem = new Dictionary<string, int>();
+        public void JumpToBannerArea(string bannerId)
+        {
+            if (bannerCarousel == null || !bannerFirstItem.TryGetValue(bannerId ?? "", out var i) || i == 0) return;
+            bannerCarousel.ScrollTo(i);
+            var sr = content.GetComponentInParent<ScrollRect>(); if (sr != null) { sr.StopMovement(); sr.verticalNormalizedPosition = 1f; }
+            Debug.Log("[BBPC.Shop] JumpToBannerArea id=" + bannerId + " item=" + i);
+        }
+
         // NewNavigationBarController.JumpToShopLuckyDrawArea 0x28CCB1C (b__0 0x28CE2DC): selecciona Tienda, ForceRebuild y content.y = |y zona sorteos| + indice*451 (alto de panel del original).
         // En el port los paneles RafflePanel miden otra cosa: se usa la posicion real (borde superior) del panel numero `index` del slot de sorteos.
         public void JumpToLuckyDrawArea(int index) { StartCoroutine(JumpLucky(index)); }
@@ -210,7 +220,7 @@ namespace BBPC.UnityRuntime
                 if (value != null)
                 {
                     store = value; loadedOnce = true; loadedAt = Time.unscaledTime; loadedAtMs = NowMs(); NeedRefresh = false;
-                    RecoveredSbfDialog.Offer(frontend, value, covers); // SBFPopupRegistry (una vez por arranque)
+                    RecoveredPopupQueue.Offer(frontend, value, covers); // MainRoomPopupManager: Banner(2) y SBF(5), una vez por arranque
                     try
                     {
                         Populate();
@@ -390,6 +400,7 @@ namespace BBPC.UnityRuntime
             public readonly List<RectTransform> Items = new List<RectTransform>();
             public readonly List<Image> Dots = new List<Image>();
             private RectTransform viewport; private int index; private float offset, velocity, autoAt, startOffset, startLocal; private bool dragging;
+            public void ScrollTo(int i) { if (Items.Count == 0) return; index = Mathf.Clamp(i, 0, Items.Count - 1); offset = 0; velocity = 0; autoAt = Time.unscaledTime; }
             public void Init(RectTransform host) { viewport = host; autoAt = Time.unscaledTime; }
             private float Width => Mathf.Max(1f, viewport.rect.width);
             private float Local(PointerEventData e) { RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, e.position, e.pressEventCamera, out var p); return p.x; }
@@ -433,12 +444,13 @@ namespace BBPC.UnityRuntime
                 var carousel = banner.gameObject.GetComponent<BannerCarousel>();
                 if (carousel != null) Destroy(carousel);
                 carousel = banner.gameObject.AddComponent<BannerCarousel>(); carousel.Init((RectTransform)viewport);
+                bannerCarousel = carousel; bannerFirstItem.Clear();
                 spawned.Add(null); // placeholder keeps indices stable; the component dies with Populate via Destroy above
                 if (store.banners != null)
                     foreach (var b in store.banners) if (b != null && b.enable != 0 && b.role_goods_list != null)
                         foreach (var good in b.role_goods_list) if (good?.role != null)
                         {
-                            var root = AddBanner(viewport, b, good); carousel.Items.Add((RectTransform)root.transform); any = true;
+                            var root = AddBanner(viewport, b, good); if (!bannerFirstItem.ContainsKey(b.id ?? "")) bannerFirstItem[b.id ?? ""] = carousel.Items.Count; carousel.Items.Add((RectTransform)root.transform); any = true;
                             if (table != null) { var dot = Spawn("BannerIndicator", table); var img = dot.Root.GetComponent<Image>(); if (img != null) carousel.Dots.Add(img); }
                         }
             }

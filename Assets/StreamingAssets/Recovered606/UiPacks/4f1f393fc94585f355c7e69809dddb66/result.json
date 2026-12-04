@@ -1,0 +1,17 @@
+{
+  "md5": "4f1f393fc94585f355c7e69809dddb66",
+  "scenes": [
+    "BannerDialog"
+  ],
+  "sprites": 4,
+  "animators": [
+    {
+      "object": "Lighting",
+      "controller": "Lighting",
+      "clips": [
+        "ResultLighting"
+      ]
+    }
+  ],
+  "warnings": []
+}

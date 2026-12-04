@@ -313,3 +313,27 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 - Pack 387e8c76 regenerado (EmoticonShopCellRow, BannerCell, EmoticonBundleCell, BannerIndicator/Index). Tienda: filas reales de 4 celdas; banners GiftBagBanner (carrusel propio, precio = suma de no poseidos); EmojiButton visible. RecoveredPrivateRoomEmoji.cs.
 - Boton EditEmojiButton del panel VS cableado (RecoveredVsHome -> RecoveredPrivateRoom.OpenEmojiEditorFromHome).
 - Falta: clic en banner (BuyEmoticonBundleDialog: Layout de filas + body POST banner emoticono sin confirmar), sticker animado/audio (conversor, zona MCP), covers de celdas tardan en cargar del CDN.
+
+## 4-dic VS loading/result/HUD (obrero vs-loading-result)
+- RecoveredVsResult: RoleRankInfo de cada lado se rellena con RecoveredVsLoading.Helper (FillInfo: rank, NameBox, texto "as <BF/Boss>" del NameText = RoleText de VSResultComponent.UpdatePlayerInfos; LoadRoles = UpdateRoleBF/RefreshAnimators). Datos de los players de 1131 (user, rank_info, battle_bfs).
+- Loading: StopBGM + MatchAudio (clip SE_Match_N/SE_Match de ui_config, bucle, si Effect on), borde de VSSongCell con el sprite del estilo de dificultad. GodLoad1V1Panel no esta en la escena level10 (prefab aparte S18Effect): no portado.
+- HUD: IN 1050/1060 en partida con el rival ausente -> Disconnect + BFLeave/BossLeaveGameLabel ("vs_online_leaved_game") + QuitButton visible (sin accion). Falta: roles con animacion win/lose en result, DealRivalCombo(0), QuitAction.
+
+## 4-dic Invitar a sala + toast emoji (obrero invitar-toast)
+- Invitar (RecoveredFriendsInvite.cs): causa del "no responde" = en el viewport de GameInvitationDialog BgImage (Image raycast) es el ultimo hijo y tapaba las celdas; ahora SetAsFirstSibling. Tras invitar: AddInvitedPlayer + ApplyButton oculto + ApplyText "have_invited_friend" (Ghidra: no hay toast). Pestana de clan sigue oculta.
+- Toast 955 (RecoveredFriendsSocial.cs): ToastParent con VLG/Viewport de PrivateMessageParent (typetree), altura 0->112 en .3 s, Reply (EmojiButton -> selector, WS 954 con reply_client_id + ReplyMessageCell), Ignore (BlockRequestDialog de lightdialog23, WS 956 content_type/action_type, IgnoreList). Packs 4ea551.. (ReplyMessageCell) y 6bc38b.. (BlockRequestDialog) reconvertidos.
+- Driver: pasos dryrun (no envia 950/954/956) y rclick (clic con raycast). Falta: ver ReplyMessageCell tras fix interactable de EmoticonUseCell; 956 sin captura Frida para contrastar.
+
+## 4-dic BannerDialog + cola de popups (Claude Code)
+- BannerDialog "Super paquete disponible" (lightdialog13, pack 4f1f393f), BannerPopupRegistry prio 2: RecoveredBannerDialog.cs. Puertas: >12 h desde install (pref APPRUN_INSTALL_TIME; si falta, fecha de la carpeta de datos), GamePlayCount (pref STARTER_PACK_REAL_COUNT) >10, banner type<=3 nuevo y no poseido. El incremento de GamePlayCount del original NO esta localizado/portado.
+- RecoveredPopupQueue (en el mismo archivo): una vez por arranque, Banner(2) luego SBF(5), en serie esperando cierre, max 3. Prueba: BBPC_TEST_POPUPS=1. Go -> RecoveredShopScreen.JumpToBannerArea(id) (carrusel + tope).
+- 4-dic (2): QuitButton HUD = QuitAction original (AddQuitActionToVSNetGroup b__182_0): no envia WS; host (duty 1) espera IN 1180 (WSWaitServerResponseDialog 0x49C, no portado el dialogo; 10 s -> sale) y vuelve a la sala, invitado sale de la sala. Perdedor del resultado: FailKeeper (Animator downFail cada 0,5 s, RoleQueue act=Fail); si el rol no tiene el estado es no-op (BF por defecto no lo tiene). DealRivalCombo solo actua con useNpcService (no online): nada que portar. Solape del gremio: geometria igual al prefab (GuildParent encima del NameBox por diseno), sin cambio.
+
+## 4-dic GamePlayCount / install time / carrusel (Claude Code)
+- GamePlayCount (pref STARTER_PACK_REAL_COUNT) +1 tras POST de resultado aceptado (RecoveredServiceClient.ReportOwnResult; original SingleplayerResultReporterBase._ReportResult -> VSGameManager.AddPlayCountIfNeed). No portado en VS online/aventura/story (mismos callers en original).
+- RecoveredAppRun.Init (Splash): marca APPRUN_INSTALL_TIME si falta y APPRUN_LAUNCH_COUNT+1.
+- Carrusel tienda: una ShopBannerCell por banner; precio = suma de goods no poseidos; compra con todos los rids.
+- Sticker Store covers moradas: causa = binding con rect del padre aun sin layout (tamano 0) -> fitBox 132x132 (CoverModel) en EmojiRawImage. Hecho (RecoveredPrivateRoomEmoji.cs).
+- BuyEmoticonBundleDialog portado (escena del pack 387e8c76): filas segun emoticonLayouts del prefab ([],[1],[2],[3],[4],[3,2]; n>5 = bloques de 4), precios = suma de no poseidos, preview (EditEmoticonCell, RefreshUI 2). BFIcon nace inactivo: hay que activarlo antes de Bind o el binding descarta la descarga.
+- Compra de banner: Buy -> si diamantes<precio (IAP no portado) / ConfirmPurchaseDialog(price,title) -> POST goods/purchase {client_id,type:5,id:<banner.id>,eids:[TODOS los eids del banner],diamond:<descuento de no poseidos>} (CreatePurchaseParam case 5 + Confirm_0). Sin ejemplo en logs reales. Probado solo con BBPC_DRYRUN_TEAM=1. Driver: emoedit bundle|bundlepreview|bundlebuy|covers.
+- Falta: posicion exacta del preview (b__0 mueve previewCell a la celda), animacion de entrada del dialogo, IAP de diamantes.

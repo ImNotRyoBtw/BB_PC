@@ -27,10 +27,12 @@ namespace BBPC.UnityRuntime
         }
         public static TutorialDefinition LocalDefinition(string variant)
         {EnsureLocalBindings();TutorialDefinition definition;if(!definitions.TryGetValue(variant,out definition))throw new ArgumentException("Unknown verified local stage variant");return definition;}
+        // Sala/VS online: la cancion la elige el servidor (1040 stage_info); el original no pide desbloqueo.
+        public static bool RoomBattleStage;
         public static string PreparationBlocker(SongItem item)
         {
             if(item?.stage==null)return "stage/info no disponible";
-            if(item.restriction?.unlock_status!=true)return "Etapa sin acceso remoto confirmado; no se simula recompensa publicitaria.";
+            if(!RoomBattleStage&&item.restriction?.unlock_status!=true)return "Etapa sin acceso remoto confirmado; no se simula recompensa publicitaria.";
             {var c=item.stage.game_config;if(c!=null&&c.asset==null&&Same(c.bfs,new[]{"BF_Default"})&&Same(c.gfs,new[]{"GF_Default"})&&Same(c.bosses,new[]{"Hex_all"})&&Same(c.bgs,new[]{"bg_Hex"})&&RecoveredRoleAssets.ForStage("lJY","MZm")!=null)RecoveredRoleAssets.AliasStage(item.stage.sid,item.stage.aid,"lJY","MZm");}
             if(!RecoveredReadContracts.ValidRemoteFile(item.stage.beatmap)||!RecoveredReadContracts.ValidRemoteFile(item.stage.beatmap_data))return "Faltan descriptores BPM/BPMD válidos";
             var source=RecoveredRoleAssets.ForStage(item.stage.sid,item.stage.aid);

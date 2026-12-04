@@ -91,6 +91,7 @@ namespace BBPC.UnityRuntime
             yield return new WaitForSecondsRealtime(1.3f); // 1150 sale ~1,3 s despues del 1040 IN (LOG_NET_v2:749)
             sock.Send(1150, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ServerNow() + ",\"sync_time_success\":true},\"status\":0}");
             SendProgress(5);
+            RecoveredStageContent.RoomBattleStage = true;
             fe.StartCoroutine(fe.PrepareRemoteStageFlow(me.stage_info, true));
             float t0 = Time.realtimeSinceStartup;
             while (true)
@@ -370,7 +371,7 @@ namespace BBPC.UnityRuntime
         private void EndBattle()
         {
             if (State == Stage.Done || State == Stage.Idle) return;
-            State = Stage.Done; Cleanup();
+            State = Stage.Done; Cleanup(); RecoveredStageContent.RoomBattleStage = false;
             if (udp != null) { udp.Close(); udp = null; }
             if (fe.PlayRoom != null) { fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState; }
             var f = Finished; Finished = null; if (f != null) f();

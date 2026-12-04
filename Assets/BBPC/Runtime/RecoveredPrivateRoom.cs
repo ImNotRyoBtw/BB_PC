@@ -530,16 +530,18 @@ namespace BBPC.UnityRuntime
         public void DebugBattle(string what) { EnsureBattle(); if (battle != null) battle.DebugSim(what); }
 
         // ---- salir ----
+        // OnlineRoomStatePresenter.Start b__1_1: ExitGameRoom + ArenaTransitionDialog.Init(ShowMainList): la salida de sala pasa por la transicion Arena (el cambio de pantalla ocurre en el callback intermedio).
+        public void LeaveWithArena(bool post) { RecoveredArenaTransition.Play(frontend, Parent, () => StartCoroutine(Leave(post))); }
         private void AskLeave()
         {
             if (confirm != null) return;
             confirm = BuildDialog(ErrorPack, "BaseDialog", "BaseDialog", 70);
-            if (confirm == null) { StartCoroutine(Leave()); return; }
+            if (confirm == null) { LeaveWithArena(true); return; }
             SetText(confirm, "TitleText", RecoveredLocalization.Text("tips", "Tips"));
             SetText(confirm, "MessageText", RecoveredLocalization.Text("vs_ask_dismiss_room", "Dismiss the room?")); // anfitrion; invitado: vs_ask_exit_room
             SetText(confirm, "DoneText", RecoveredLocalization.Text("ok", "OK")); SetText(confirm, "CancelText", RecoveredLocalization.Text("cancel", "Cancel"));
             Wire(confirm, "CancelButton", () => Kill(ref confirm));
-            Wire(confirm, "DoneButton", () => { Kill(ref confirm); StartCoroutine(Leave()); });
+            Wire(confirm, "DoneButton", () => { Kill(ref confirm); LeaveWithArena(true); });
         }
 
 
@@ -579,7 +581,7 @@ namespace BBPC.UnityRuntime
             if (d == null) { inRoom = true; StartCoroutine(Leave(false)); return; }
             confirm = d; var c = d.Find("CancelButton"); if (c != null) c.SetActive(false);
             SetText(d, "TitleText", RecoveredLocalization.Text("tips", "Tips")); SetText(d, "MessageText", RecoveredLocalization.Text("vs_room_dismissed", "Room owner left, tap to exit")); SetText(d, "DoneText", RecoveredLocalization.Text("ok", "OK"));
-            Wire(d, "DoneButton", () => { Kill(ref confirm); inRoom = true; StartCoroutine(Leave(false)); });
+            Wire(d, "DoneButton", () => { Kill(ref confirm); inRoom = true; LeaveWithArena(false); });
         }
 
         private IEnumerator Leave(bool post = true)

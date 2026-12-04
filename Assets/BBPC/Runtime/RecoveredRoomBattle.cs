@@ -59,6 +59,7 @@ namespace BBPC.UnityRuntime
             if (type == 1040 && State == Stage.Idle) { StartLoading(json); return; }
             if (type == 1041 && vsLoad != null && (State == Stage.Loading || State == Stage.Ready)) { OnRivalProgress(json); return; }
             if ((type == 1050 || type == 1060) && (State == Stage.Loading || State == Stage.Ready) && !sim) { OnPlayerExit(json); return; }
+            if ((type == 1050 || type == 1060) && State == Stage.Playing && hud != null && !sim) { OnRivalLeftInGame(json); return; }
             if (type == 1110 && (State == Stage.Loading || State == Stage.Ready) && !sim) { OnRoomRestart(json); return; }
             if (type == 1042 && State == Stage.Ready) { RecoveredBattleMsg m = Parse(json); if (m != null && m.payload != null && m.payload.event_detail != null) StartCoroutine(RunMatch(m.payload.event_detail.start_ts)); return; }
             if (type == 1130 && State == Stage.Reporting) { OnOtherReport(json); return; }
@@ -333,11 +334,12 @@ namespace BBPC.UnityRuntime
         private void OnGameResult(string json)
         {
             var m = Parse(json); string self = fe.Services.Identity.Auid; RecoveredBattleReport mine = null;
-            if (m != null && m.payload != null && m.payload.room != null) foreach (var p in m.payload.room.players) if (p != null && p.user != null && p.user.auid == self) mine = p.result;
-            HandleResult(mine);
+            RecoveredBattlePlayer pOwn = null, pRiv = null;
+            if (m != null && m.payload != null && m.payload.room != null) foreach (var p in m.payload.room.players) if (p != null && p.user != null) { if (p.user.auid == self) { pOwn = p; mine = p.result; } else pRiv = p; } // 1131 trae user/rank_info de ambos
+            HandleResult(mine, pOwn, pRiv);
         }
 
-        private void HandleResult(RecoveredBattleReport mine)
+        private void HandleResult(RecoveredBattleReport mine, RecoveredBattlePlayer pOwn = null, RecoveredBattlePlayer pRiv = null)
         {
             string self = fe.Services.Identity.Auid; string txt;
             if (mine == null || mine.battle == null) txt = "Batalla terminada (1131 sin resultado propio)";
@@ -351,10 +353,10 @@ namespace BBPC.UnityRuntime
             if (mine != null && mine.battle != null && me != null && me.stage_info != null && me.stage_info.stage != null)
             {
                 RecoveredBattlePlayer rv = Rival(); var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null;
-                var own = new VsSideResult { name = su != null ? su.screen_name : "", guild = GuildOf(me), score = mine.score, perfect = mine.perfect, great = mine.great, good = mine.good, miss = mine.miss };
-                var riv = new VsSideResult { name = rv != null && rv.user != null ? rv.user.screen_name : "", guild = GuildOf(rv), score = mine.battle.rival_score, perfect = mine.battle.rival_perfect, great = mine.battle.rival_great, good = mine.battle.rival_good, miss = mine.battle.rival_miss };
+                var own = new VsSideResult { name = su != null ? su.screen_name : "", guild = GuildOf(me), score = mine.score, perfect = mine.perfect, great = mine.great, good = mine.good, miss = mine.miss, player = pOwn ?? me };
+                var riv = new VsSideResult { name = rv != null && rv.user != null ? rv.user.screen_name : "", guild = GuildOf(rv), score = mine.battle.rival_score, perfect = mine.battle.rival_perfect, great = mine.battle.rival_great, good = mine.battle.rival_good, miss = mine.battle.rival_miss, player = pRiv ?? rv };
                 if (vsResult != null) vsResult.Dispose();
-                vsResult = RecoveredVsResult.Show(fe, fe.PlayRoom, me.play_type, me.stage_info.stage.title, me.stage_info.stage.artist, me.stage_info.stage.CurrentDifficulty, own, riv, () => { if (fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); });
+                vsResult = RecoveredVsResult.Show(fe, fe.PlayRoom, me.stage_info.stage, me.play_type, me.stage_info.stage.title, me.stage_info.stage.artist, me.stage_info.stage.CurrentDifficulty, own, riv, () => { if (fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); });
             }
             if (!got1131) { got1131 = true; // OnlineVSPlayerResultManager.RequestNextBattleInfo (0x29E9958): OUT 930 game_location 4 (PlayRoomResult) y OUT 1170 {battle_id, extra{sync_time,sync_time_success:false}} (LOG_NET_v2:18450/18455)
                 if (!sim) RecoveredWebSocket.SetLocation(5, 4, roomId);
@@ -376,6 +378,12 @@ namespace BBPC.UnityRuntime
         }
         // IN 1050/1060 con el rival ya fuera mientras carga: ShowLoadAssetsFailDialog("vs_return_by_player_exit") -> OK -> OUT 1110 + espera de IN 1110 -> vuelta a la sala (OnlineLoadingPresenter.AttemptBackToPrepareRoom).
         private bool rivalLeftShown;
+        private void OnRivalLeftInGame(string json)
+        {
+            var m = Parse(json); string self = fe.Services.Identity.Auid; if (m == null || m.payload == null || m.payload.room == null || m.payload.room.players == null) return;
+            foreach (var p in m.payload.room.players) if (p != null && p.user != null && p.user.auid != self) return;
+            hud.SetRivalLeft();
+        }
         private void OnPlayerExit(string json)
         {
             var m = Parse(json); string self = fe.Services.Identity.Auid; if (m == null || m.payload == null || m.payload.room == null || m.payload.room.players == null || rivalLeftShown || returning) return;

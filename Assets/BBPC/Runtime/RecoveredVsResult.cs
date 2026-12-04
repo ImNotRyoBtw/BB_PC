@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace BBPC.UnityRuntime
 {
     [Serializable] public sealed class VsRevData { public string[] rev, extra, hlg, swA, swB, xswA, xswB; }
-    public sealed class VsSideResult { public string name, guild; public int score, perfect, great, good, miss; }
+    public sealed class VsSideResult { public string name, guild; public int score, perfect, great, good, miss; public RecoveredBattlePlayer player; }
 
     // Pantalla de resultado VS (escena VersusPlayRoomEnd = level9, VSPlayRoomEndPresenter). Pack 5f0c2a7e... (level_to_pack + level_vsrev.py).
     // Ghidra: InitUI (titulo/artista/dificultad, OK="ok"), UpdatePlayerResult/UpdateScores (score + P/G/g/M en %, 1 decimal, AwayFromZero; "0%" si total 0), VSMatchResult.GetPlayerResultType (Win si propio>rival,
@@ -16,13 +16,13 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredVsResult : MonoBehaviour
     {
         public const string Pack = "5f0c2a7e9b1d4e38a6c4d2f0b7e91a35";
-        private RecoveredUiTree tree; private Transform root;
+        private RecoveredUiTree tree; private Transform root; private RecoveredVsLoading helper; private SongMetadata song;
         private Transform P(string p) { return root != null ? root.Find(p) : null; }
 
-        public static RecoveredVsResult Show(RecoveredFrontend fe, RecoveredPlayRoom pr, int playType, string title, string artist, int difficulty, VsSideResult own, VsSideResult rival, Action ok)
+        public static RecoveredVsResult Show(RecoveredFrontend fe, RecoveredPlayRoom pr, SongMetadata song, int playType, string title, string artist, int difficulty, VsSideResult own, VsSideResult rival, Action ok)
         {
             var r = pr.gameObject.AddComponent<RecoveredVsResult>();
-            try { r.Build(fe, pr, playType, title, artist, difficulty, own, rival, ok); } catch (Exception e) { Debug.LogWarning("[BBPC.VsResult] " + e); }
+            try { r.song = song; r.Build(fe, pr, playType, title, artist, difficulty, own, rival, ok); } catch (Exception e) { Debug.LogWarning("[BBPC.VsResult] " + e); }
             return r;
         }
 
@@ -37,14 +37,20 @@ namespace BBPC.UnityRuntime
             Txt(b + "/ScoreInfos/PerfectImg/PerfectScoreText", Pct(s.perfect, tot)); Txt(b + "/ScoreInfos/GreatImg/GreatScoreText", Pct(s.great, tot));
             Txt(b + "/ScoreInfos/GoodImg/GoodScoreText", Pct(s.good, tot)); Txt(b + "/ScoreInfos/MissImg/MissScoreText", Pct(s.miss, tot));
             Off(b + "/ScoreInfos/NotObtainedImg");
-            foreach (var h in new[] { "RightTextBgImage/NameBoxComponentR", "LeftTextBgImage/NameBoxComponentL" })
+            // UpdatePlayerInfos: RoleText (= RoleRankInfo/NameText "as <bf/boss>"), RankImageComponent, RankEffect, NameBoxComponent; UpdateRoleBF -> RoleQueue. Se reutiliza el relleno de RoleRankInfo de la pantalla de carga.
+            var info = P(b + "/RoleRankInfo");
+            if (info != null && s.player != null && helper != null)
             {
-                Txt(b + "/RoleRankInfo/" + h + "/NameParent/NameText", s.name);
-                var gh = P(b + "/RoleRankInfo/" + h + "/GuildParent/Horizontal"); if (gh != null) { bool has = !string.IsNullOrEmpty(s.guild); gh.gameObject.SetActive(has); var gt = gh.Find("GuildTextOutside"); if (has && gt != null) gt.GetComponent<Text>().text = s.guild; }
-                Off(b + "/RoleRankInfo/" + h + "/FriendOrEmoji"); Off(b + "/RoleRankInfo/" + h.Replace("NameBoxComponent", "RankImageComponent").Replace("R", "R"));
+                helper.FillInfo(info, s.player, false, s.player.play_type != 1); // play_type 1 = BFName, si no BossName (InitPlayerResult / GetRivalPlayType)
+                helper.StartCoroutine(helper.LoadRoles(info.Find("RoleQueue"), RecoveredVsLoading.RolesOf(s.player), null));
+                Off(b + "/RoleRankInfo/RoleContainer");
             }
-            Off(b + "/RoleRankInfo/RightTextBgImage/RankImageComponentR"); Off(b + "/RoleRankInfo/LeftTextBgImage/RankImageComponentL"); Off(b + "/RoleRankInfo/RoleQueue"); Off(b + "/RoleRankInfo/RoleContainer");
-            Off(b + "/NameText"); Off(b + "/LoadingSlider"); Off(b + "/ArenaWins"); Off(b + "/RoleRankInfo/LeftTextBgImage/LikeButton");
+            else if (info != null)
+            {
+                foreach (var h in new[] { "RightTextBgImage/NameBoxComponentR", "LeftTextBgImage/NameBoxComponentL" }) Txt(b + "/RoleRankInfo/" + h + "/NameParent/NameText", s.name);
+                Off(b + "/RoleRankInfo/NameText"); Off(b + "/RoleRankInfo/RoleQueue"); Off(b + "/RoleRankInfo/RoleContainer");
+            }
+            Off(b + "/LoadingSlider"); Off(b + "/ArenaWins"); Off(b + "/RoleRankInfo/LeftTextBgImage/LikeButton");
             // UpdateRoleBF: solo el resultado propio se ve (RivalResult/MainResult viene apagado en el prefab).
             foreach (var k in new[] { "WIn", "Lose", "Draw" }) Off(b + "/MainResult/" + k);
             string tip = type == 0 ? "WIn" : type == 1 ? "Lose" : "Draw"; var tg = P(b + "/MainResult/" + tip); if (tg != null) tg.gameObject.SetActive(true);
@@ -65,6 +71,7 @@ namespace BBPC.UnityRuntime
             var cgo = tree.Find("Canvas"); root = cgo.transform; cgo.transform.SetParent(tree.Root.transform, false);
             var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 120;
             var r = (RectTransform)root; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one;
+            helper = RecoveredVsLoading.Helper(fe, pr.transform, song, 120);
             int o = Mathf.RoundToInt(own.score), v = Mathf.RoundToInt(rival.score); int type = o > v ? 0 : (v <= o ? 2 : 1); bool narrow = Math.Abs(own.score - rival.score) <= 100f;
             Txt("Content/SongInfo/SongNameText", title ?? ""); Txt("Content/SongInfo/ArtistText", artist ?? "");
             var dt = P("Content/SongInfo/DifficultyText"); if (dt != null) RecoveredDifficultyStyles.ApplyLabel(dt.GetComponent<Text>(), difficulty);
@@ -83,6 +90,6 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.VsResult] resultado montado tipo=" + (type == 0 ? "Win" : type == 1 ? "Lose" : "Draw") + " narrow=" + narrow + " " + o + " vs " + v + " playType=" + playType);
         }
 
-        public void Dispose() { if (tree != null && tree.Root != null) Destroy(tree.Root); Destroy(this); }
+        public void Dispose() { if (helper != null) helper.Dispose(); if (tree != null && tree.Root != null) Destroy(tree.Root); Destroy(this); }
     }
 }

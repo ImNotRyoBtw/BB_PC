@@ -20,7 +20,7 @@ namespace BBPC.UnityRuntime
         public const string Pack = "7c1d3e5a9b2f4d68a0e1c3b5d7f90a24";
         private const int Order20 = 150, Order30 = 160; // Canvas20 / Canvas30 del original (20/30) por encima del resto de la UI del port; los roles quedan entre ambos (RoleQueue rise 0x15)
         private RecoveredFrontend fe; private RecoveredUiData pack; private UcData anim; private RecoveredUiTree t20, t30; private RecoveredCoverCache covers;
-        private RecoveredBattlePlayer me, rival; private SongMetadata stage; private bool selfLeft; private Action onReturn;
+        private RecoveredBattlePlayer me, rival; private SongMetadata stage; private bool selfLeft; private Action onReturn; private int roleBase = Order20;
         private Transform infoL, infoR; private Slider selfSlider, rivalSlider; private GameObject returnButton;
         private readonly List<GameObject> actors = new List<GameObject>(); private int gen; private bool alive = true;
         public bool Shown { get; private set; } // Show() ya paso (RoleInfo visible)
@@ -30,6 +30,14 @@ namespace BBPC.UnityRuntime
             var r = new GameObject("VsLoading").AddComponent<RecoveredVsLoading>(); r.transform.SetParent(fe.transform, false);
             try { r.Build(fe, me, rival, stage, onReturn); }
             catch (Exception e) { Debug.LogWarning("[BBPC.VsLoading] " + e); }
+            return r;
+        }
+
+        // Ayudante para la pantalla de resultado (VSResultComponent.UpdatePlayerInfos/UpdateRoleBF reutilizan RoleRankInfo): rellena RoleRankInfo y carga roles sin montar la pantalla de carga.
+        public static RecoveredVsLoading Helper(RecoveredFrontend fe, Transform parent, SongMetadata stage, int roleBase)
+        {
+            var r = new GameObject("VsRoleInfoHelper").AddComponent<RecoveredVsLoading>(); r.transform.SetParent(parent, false);
+            r.fe = fe; r.stage = stage; r.roleBase = roleBase; r.covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
             return r;
         }
 
@@ -71,6 +79,14 @@ namespace BBPC.UnityRuntime
             StartCoroutine(LoadRoles(infoR.Find("RoleQueue"), RolesOf(selfLeft ? rival : me), selfLeft ? null : infoR));
             SetMirror(infoL); // RoleRankInfo.SetMirror solo en leftInfo (escala x = -1 de Single/Couple/Triple)
             StartCoroutine(Effect(lc, rc));
+            // OnlineLoadingPresenter.Start: StopBGM; MatchAudio.Awake (si Effect on): AudioSource con el clip match de ui_config (SE_Match_N black / SE_Match white), en bucle
+            RecoveredSoundManager.StopBGM();
+            if (RecoveredSoundManager.EffectOn)
+            {
+                var clip = Resources.Load<AudioClip>("RecoveredUiConfig/" + RecoveredUiConfig.Variant + "/se/" + (RecoveredUiConfig.Variant == "white" ? "SE_Match" : "SE_Match_N"));
+                if (clip != null) { var a = gameObject.AddComponent<AudioSource>(); a.clip = clip; a.loop = true; a.playOnAwake = false; a.Play(); Debug.Log("[BBPC.VsLoading] MatchAudio " + clip.name); }
+                else Debug.LogWarning("[BBPC.VsLoading] MatchAudio: clip no encontrado");
+            }
             Debug.Log("[BBPC.VsLoading] pantalla montada: propio a la " + (selfLeft ? "izquierda" : "derecha") + " (play_type=" + (me != null ? me.play_type : 0) + ") rival=" + (rival != null && rival.user != null ? rival.user.screen_name : "?"));
         }
 
@@ -83,7 +99,7 @@ namespace BBPC.UnityRuntime
         }
 
         // RoleRankInfo.RefreshRankInfo + RefreshBoxData + SetAsBoyFriendText + RefreshIsYou
-        private void FillInfo(Transform info, RecoveredBattlePlayer p, bool isYou, bool left)
+        internal void FillInfo(Transform info, RecoveredBattlePlayer p, bool isYou, bool left)
         {
             var u = p != null ? p.user : null; var rk = p != null ? p.rank_info : null;
             foreach (var side in new[] { "Right", "Left" })
@@ -108,6 +124,9 @@ namespace BBPC.UnityRuntime
             Action<string, string> txt = (n, v) => { var c = t.Find(n); if (c != null && c.TryGetComponent<Text>(out var x)) x.text = v ?? ""; };
             txt("SongText", stage.title); txt("ArtistText", stage.artist);
             var d = t.Find("DifficultyText"); if (d != null && d.TryGetComponent<Text>(out var dt)) { d.gameObject.SetActive(true); RecoveredDifficultyStyles.ApplyLabel(dt, stage.CurrentDifficulty); }
+            // VSSongCell.RefreshData: borderImage.sprite = estilo de dificultad (DifficultyStyleConfig); el controller animado del borde no se porta (igual que en freeplay)
+            var bd = t.Find("BorderImage"); RecoveredDifficultyStyle ds;
+            if (bd != null && bd.TryGetComponent<Image>(out var bi) && RecoveredDifficultyStyles.TryGet(stage.CurrentDifficulty, out ds)) { var spr = RecoveredUiBuilder.Asset<Sprite>(RecoveredDifficultyStyles.Data, ds.resourceId); if (spr != null) bi.sprite = spr; }
             var cover = t.Find("CoverIcon"); if (cover != null && cover.TryGetComponent<Image>(out var ci) && stage.cover != null)
             { var b = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); cover.gameObject.SetActive(true); b.BindSprite(covers, stage.cover, ci); }
         }
@@ -142,7 +161,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.VsLoading] ReturnButton activo");
         }
 
-        private static List<RecoveredServerRole> RolesOf(RecoveredBattlePlayer p)
+        internal static List<RecoveredServerRole> RolesOf(RecoveredBattlePlayer p)
         {
             var rids = new List<RecoveredServerRole>(); var u = p != null ? p.user : null; if (u == null) { rids.Add(null); return rids; }
             if (u.battle_bfs != null) for (int bi = 0; bi < u.battle_bfs.Length && rids.Count < 3; bi++) { var r = u.battle_bfs[bi]; if (r != null && !string.IsNullOrEmpty(r.rid)) rids.Add(r); else if (bi == 0) rids.Add(null); }
@@ -151,7 +170,7 @@ namespace BBPC.UnityRuntime
         }
 
         // RoleQueue (igual que RecoveredPrivateRoom.LoadRoles): Single/Couple/Triple segun cuantos roles; slot 0 vacio = BF por defecto.
-        private IEnumerator LoadRoles(Transform queue, List<RecoveredServerRole> roles, Transform youInfo)
+        internal IEnumerator LoadRoles(Transform queue, List<RecoveredServerRole> roles, Transform youInfo)
         {
             if (queue == null) yield break; int g = gen;
             foreach (Transform t in queue) if (t.name == "ShowEmoticonComponent") t.gameObject.SetActive(false);
@@ -165,7 +184,7 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < n && alive && g == gen; i++)
             {
                 var slot = group.Find(names[i]); if (slot == null) continue; // escala del slot = la del prefab original (150/135/130)
-                var sg = slot.GetComponent<SortingGroup>() ?? slot.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = Order20 + 1 + orders[i];
+                var sg = slot.GetComponent<SortingGroup>() ?? slot.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = roleBase + 1 + orders[i];
                 var role = roles[i]; GameObject actor = null;
                 if (role != null && role.animation != null && !string.IsNullOrEmpty(role.animation.md5) && role.rid != "__DEFAULT_BF__")
                 {

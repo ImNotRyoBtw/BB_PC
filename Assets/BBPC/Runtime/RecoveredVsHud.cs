@@ -15,6 +15,7 @@ namespace BBPC.UnityRuntime
         private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText, ownScore, rivalScore;
         private int refScore, halfRef; private float durationMs, curTime; private GameObject[] hi = new GameObject[2], disc = new GameObject[2]; private int[] netState = { 99, 99 };
         private readonly Dictionary<int, RecoveredUiClipPlayer> keyFx = new Dictionary<int, RecoveredUiClipPlayer>();
+        private int selfPlayType; private bool rivalLeft;
         private static readonly string[] KeyNames = { "Left", "Down", "Up", "Right" };
 
         private Transform P(string path) { return mc != null ? mc.Find(path) : null; }
@@ -40,6 +41,7 @@ namespace BBPC.UnityRuntime
             foreach (var n in new[] { "VSTouchEffect", "UI/LagPanel", "UI/TomJerryProgressComponent", "UI/TipsMask", "UI/CoinUI", "UI/EmoticonPresenters", "UI/Stage/PKSliders", "UI/Stage/HItResult", "Notes",
                 "Keys/KeysContainer/KeyBoard1", "Keys/KeysContainer/KeyBoard2", "Keys/KeysContainer/KeyBoard3", "Keys/KeysContainer/KeyBoard4", "Keys/KeysContainer/Drum1", "Keys/KeysContainer/Drum2", "Keys/KeysContainer/Drum3", "Keys/KeysContainer/Drum4" }) Off(n);
             foreach (var g in tree.Objects.Values) if (g != null && (g.name == "BossHeadIcon" || g.name == "BFHeadIcon")) g.SetActive(false); // sin textura de avatar: un RawImage vacio saldria blanco
+            selfPlayType = playType;
             // PlayType 2: VSScoreGroup / VSLifeBar / OnlineVSNetGroup se reflejan (localScale.x = -1) y los textos se contra-reflejan.
             if (playType == 2)
             {
@@ -90,8 +92,20 @@ namespace BBPC.UnityRuntime
         // RefreshNetIcon: Disconnect si -1, HighLatency si 1.
         public void SetNet(int self, int rival)
         {
+            if (rivalLeft) rival = -1; // GetOtherNetState -1: el rival ya no esta en la sala
             int[] s = { self, rival };
             for (int i = 0; i < 2; i++) { if (netState[i] == s[i]) continue; netState[i] = s[i]; if (disc[i] != null) disc[i].SetActive(s[i] == -1); if (hi[i] != null) hi[i].SetActive(s[i] == 1); }
+        }
+
+        // OnlineVSPlayRoomPresenter.UpdateWeakNetTip con IsRivalDisconnectNet: SetRivalLeaveTextVisible (selfPlayType 2 -> BFLeaveText, 1 -> BossLeaveText: "vs_online_leaved_game") + SetQuitButtonVisible.
+        // El QuitButton (QuitAction = salir de la partida) queda sin accion: el port no tiene el flujo de interrupcion de partida.
+        public void SetRivalLeft()
+        {
+            if (rivalLeft) return; rivalLeft = true; SetNet(0, -1);
+            string lbl = selfPlayType == 2 ? "UI/Stage/VSNetGroup/BFLeaveGameLabel" : "UI/Stage/VSNetGroup/BossLeaveGameLabel";
+            var t = P(lbl); if (t != null) { t.gameObject.SetActive(true); var x = t.GetComponent<Text>(); if (x != null) x.text = RecoveredLocalization.Text("vs_online_leaved_game", "Has left the game"); }
+            var q = P("UI/Stage/VSNetGroup/Reversible/QuitButton"); if (q != null) q.gameObject.SetActive(true);
+            Debug.Log("[BBPC.VsHud] rival desconectado: Disconnect + " + lbl);
         }
 
         public void RivalKey(int key, bool emptyTouch) { RecoveredUiClipPlayer p; if (keyFx.TryGetValue(key, out p) && p != null) p.PlayState("LeftKey"); } // el estado del Animator tras el trigger "Play"

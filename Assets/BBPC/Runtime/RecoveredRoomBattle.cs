@@ -383,6 +383,12 @@ namespace BBPC.UnityRuntime
             rivalLeftShown = true; Debug.Log("[BBPC.RoomBattle] el rival salio durante la carga (IN " + m.type + ")");
             var priv = RecoveredPrivateRoom.Current; if (priv != null) priv.ShowBattleNotice("vs_return_by_player_exit", "Other player left", OnReturnClick); else OnReturnClick();
         }
+        // Solo pruebas del driver: simula el rival que sale / el fallo de carga sin red de batalla.
+        public void DebugSim(string what)
+        {
+            State = Stage.Loading;
+            if (what == "fail") LoadFailed(); else OnPlayerExit("{\"type\":1050,\"payload\":{\"room\":{\"players\":[]}}}");
+        }
         private void Abort() { EndBattle(); }
 
         private void EndBattle()

@@ -525,6 +525,10 @@ namespace BBPC.UnityRuntime
             Wire(d, "DoneButton", () => { Kill(ref d); if (ok != null) ok(); });
         }
 
+        // Solo pruebas del driver (roomteam / roomrivalleft / roomfail).
+        public void DebugClickTeam() { var go = hud != null ? hud.Find("TeamButton") : null; if (go != null && go.TryGetComponent<Button>(out var b)) b.onClick.Invoke(); else Debug.LogWarning("[BBPC.Room] debug: sin TeamButton"); }
+        public void DebugBattle(string what) { EnsureBattle(); if (battle != null) battle.DebugSim(what); }
+
         // ---- salir ----
         private void AskLeave()
         {

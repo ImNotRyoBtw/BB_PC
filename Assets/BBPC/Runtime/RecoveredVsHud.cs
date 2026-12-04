@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
         private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText, ownScore, rivalScore;
         private int refScore, halfRef; private float durationMs, curTime; private GameObject[] hi = new GameObject[2], disc = new GameObject[2]; private int[] netState = { 99, 99 };
         private readonly Dictionary<int, RecoveredUiClipPlayer> keyFx = new Dictionary<int, RecoveredUiClipPlayer>();
-        private int selfPlayType; private bool rivalLeft;
+        private int selfPlayType; private bool rivalLeft; public Action OnQuit;
         private static readonly string[] KeyNames = { "Left", "Down", "Up", "Right" };
 
         private Transform P(string path) { return mc != null ? mc.Find(path) : null; }
@@ -98,13 +98,13 @@ namespace BBPC.UnityRuntime
         }
 
         // OnlineVSPlayRoomPresenter.UpdateWeakNetTip con IsRivalDisconnectNet: SetRivalLeaveTextVisible (selfPlayType 2 -> BFLeaveText, 1 -> BossLeaveText: "vs_online_leaved_game") + SetQuitButtonVisible.
-        // El QuitButton (QuitAction = salir de la partida) queda sin accion: el port no tiene el flujo de interrupcion de partida.
-        public void SetRivalLeft()
+                public void SetRivalLeft()
         {
             if (rivalLeft) return; rivalLeft = true; SetNet(0, -1);
             string lbl = selfPlayType == 2 ? "UI/Stage/VSNetGroup/BFLeaveGameLabel" : "UI/Stage/VSNetGroup/BossLeaveGameLabel";
             var t = P(lbl); if (t != null) { t.gameObject.SetActive(true); var x = t.GetComponent<Text>(); if (x != null) x.text = RecoveredLocalization.Text("vs_online_leaved_game", "Has left the game"); }
-            var q = P("UI/Stage/VSNetGroup/Reversible/QuitButton"); if (q != null) q.gameObject.SetActive(true);
+            var q = P("UI/Stage/VSNetGroup/Reversible/QuitButton");
+            if (q != null) { q.gameObject.SetActive(true); var qb = q.GetComponent<Button>(); if (qb != null) { qb.onClick.RemoveAllListeners(); qb.onClick.AddListener(() => { qb.interactable = false; if (OnQuit != null) OnQuit(); }); } } // _Awake_b__11_0: desactiva el boton y lanza QuitAction
             Debug.Log("[BBPC.VsHud] rival desconectado: Disconnect + " + lbl);
         }
 

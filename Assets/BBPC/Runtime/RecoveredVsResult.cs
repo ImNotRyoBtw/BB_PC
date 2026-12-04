@@ -42,7 +42,7 @@ namespace BBPC.UnityRuntime
             if (info != null && s.player != null && helper != null)
             {
                 helper.FillInfo(info, s.player, false, s.player.play_type != 1); // play_type 1 = BFName, si no BossName (InitPlayerResult / GetRivalPlayType)
-                helper.StartCoroutine(helper.LoadRoles(info.Find("RoleQueue"), RecoveredVsLoading.RolesOf(s.player), null));
+                helper.StartCoroutine(helper.LoadRoles(info.Find("RoleQueue"), RecoveredVsLoading.RolesOf(s.player), null, type == 1)); // UpdateRoleBF: RefreshAnimators act=Fail si Lose
                 Off(b + "/RoleRankInfo/RoleContainer");
             }
             else if (info != null)

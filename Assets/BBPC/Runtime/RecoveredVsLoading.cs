@@ -41,6 +41,19 @@ namespace BBPC.UnityRuntime
             return r;
         }
 
+        // RoleQueue.Update con actType Fail (RoleQueue.RefreshAnimators act=Fail para el perdedor, VSResultComponent.UpdateRoleBF): cada 0,5 s Animator.Play(downFail) (BoyAnimator static +0x18); sin idle.
+        internal sealed class FailKeeper : MonoBehaviour
+        {
+            private RecoveredRolePlayer rp; private Animator animator; private int hash; private float timer;
+            public void Init(RecoveredRolePlayer p) { rp = p; }
+            private void Awake() { animator = GetComponentInChildren<Animator>(); hash = Animator.StringToHash("Base Layer.downFail"); }
+            private void Update()
+            {
+                timer += Time.deltaTime; if (timer < .5f) return; timer = 0f;
+                if (rp != null) rp.Play("downFail"); else if (animator != null && animator.HasState(0, hash)) animator.Play(hash, 0, 0f);
+            }
+        }
+
         private static GameObject Child(Transform p, string name) { var t = p != null ? p.Find(name) : null; return t != null ? t.gameObject : null; }
         private static void Active(GameObject g, bool on) { if (g != null) g.SetActive(on); }
 
@@ -170,7 +183,7 @@ namespace BBPC.UnityRuntime
         }
 
         // RoleQueue (igual que RecoveredPrivateRoom.LoadRoles): Single/Couple/Triple segun cuantos roles; slot 0 vacio = BF por defecto.
-        internal IEnumerator LoadRoles(Transform queue, List<RecoveredServerRole> roles, Transform youInfo)
+        internal IEnumerator LoadRoles(Transform queue, List<RecoveredServerRole> roles, Transform youInfo, bool fail = false)
         {
             if (queue == null) yield break; int g = gen;
             foreach (Transform t in queue) if (t.name == "ShowEmoticonComponent") t.gameObject.SetActive(false);
@@ -193,12 +206,12 @@ namespace BBPC.UnityRuntime
                     if (err != null) { Debug.LogWarning("[BBPC.VsLoading] rol " + role.rid + " no cargado: " + err); continue; }
                     actor = RecoveredDynamicRoles.InstantiateRole(role.animation.md5, "bf_play", slot);
                     if (actor == null) { Debug.LogWarning("[BBPC.VsLoading] rol " + role.rid + " sin prefab bf_play"); continue; }
-                    SetLayer(actor, slot.gameObject.layer); var rp = RecoveredRolePlayer.Attach(actor); RecoveredIdleReplay.Attach(actor, rp);
+                    SetLayer(actor, slot.gameObject.layer); var rp = RecoveredRolePlayer.Attach(actor); if (fail) actor.AddComponent<FailKeeper>().Init(rp); else RecoveredIdleReplay.Attach(actor, rp);
                 }
                 else
                 {
                     var prefab = req.asset as GameObject; if (prefab == null) { Debug.LogWarning("[BBPC.VsLoading] sin prefab BF_Default"); continue; }
-                    actor = Instantiate(prefab, slot, false); SetLayer(actor, slot.gameObject.layer); actor.AddComponent<RecoveredVsHome.IdleKeeper>();
+                    actor = Instantiate(prefab, slot, false); SetLayer(actor, slot.gameObject.layer); if (fail) actor.AddComponent<FailKeeper>(); else actor.AddComponent<RecoveredVsHome.IdleKeeper>();
                 }
                 actors.Add(actor); if (first == null) first = actor; Debug.Log("[BBPC.VsLoading] rol " + (role != null ? role.rid : "def") + " en " + queue.parent.name + "/" + queue.name + "/" + slot.name + " t=" + Time.realtimeSinceStartup);
                 yield return null;

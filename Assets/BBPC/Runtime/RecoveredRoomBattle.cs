@@ -167,6 +167,7 @@ namespace BBPC.UnityRuntime
             RecoveredBattlePlayer rv = Rival(); string self = fe.Services.Identity.Auid;
             pr.SetVsMode(true);
             hud = RecoveredVsHud.Create(fe, pr, me.play_type, rv != null && rv.user != null ? rv.user.screen_name ?? "" : "", GuildOf(me), GuildOf(rv), me.stage_info.stage.CurrentDifficulty, s.FinishDuration);
+            if (hud != null) hud.OnQuit = QuitMatch;
             if (udp != null) udp.RivalKey = hud.RivalKey;
         }
 
@@ -377,6 +378,17 @@ namespace BBPC.UnityRuntime
             if (priv != null) priv.ShowBattleNotice("vs_return_by_load_fail", "Loading failed", EndBattle); else EndBattle();
         }
         // IN 1050/1060 con el rival ya fuera mientras carga: ShowLoadAssetsFailDialog("vs_return_by_player_exit") -> OK -> OUT 1110 + espera de IN 1110 -> vuelta a la sala (OnlineLoadingPresenter.AttemptBackToPrepareRoom).
+        // OnlineVSPlayRoomPresenter.AddQuitActionToVSNetGroup b__182_0 (QuitAction): isWaitQuit = isGameInterrupted = true; host (duty 1) -> WSWaitServerResponseDialog que espera IN 1180 (0x49C)
+        // -> ShowOnlinePrepareRoom (vuelta a la sala), si falla ExitPrivateRoom; invitado -> ExitPrivateRoom directo. No envia nada por WS. El dialogo de espera no se porta (queda la espera de 10 s de NextTimeout).
+        private void QuitMatch()
+        {
+            if (State != Stage.Playing || awaitingNext) return;
+            bool host = me != null && me.duty == 1; Debug.Log("[BBPC.RoomBattle] QuitButton: " + (host ? "host, espero IN 1180" : "invitado, salgo de la sala"));
+            if (udp != null) { udp.Close(); udp = null; } fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState;
+            if (hud != null) { hud.Dispose(); hud = null; }
+            if (fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu();
+            if (host) { awaitingNext = true; StartCoroutine(NextTimeout()); } else EndBattle();
+        }
         private bool rivalLeftShown;
         private void OnRivalLeftInGame(string json)
         {

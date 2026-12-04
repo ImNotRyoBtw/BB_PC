@@ -81,6 +81,18 @@ namespace BBPC.UnityRuntime
             frontend.Report(message);
         }
 
+        // NewNavigationBarController.JumpToShopLuckyDrawArea 0x28CCB1C (b__0 0x28CE2DC): ForceRebuild y content.y = |y de la zona de sorteos| + distancia.
+        public void JumpToLuckyDrawArea(int distance) { StartCoroutine(JumpLucky(distance)); }
+        private IEnumerator JumpLucky(int distance)
+        {
+            yield return null; Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            var sr = content.GetComponentInParent<ScrollRect>(); var slot = content.Find("RafflePanel") as RectTransform;
+            if (sr != null) sr.StopMovement();
+            float y = Mathf.Abs(slot != null ? slot.anchoredPosition.y : 0f) + distance;
+            content.anchoredPosition = new Vector2(content.anchoredPosition.x, y);
+            Debug.Log("[BBPC.Shop] JumpToLuckyDrawArea y=" + y);
+        }
+
         public void SetOpen(bool value)
         {
             open = value;
@@ -194,6 +206,7 @@ namespace BBPC.UnityRuntime
                 if (value != null)
                 {
                     store = value; loadedOnce = true; loadedAt = Time.unscaledTime; loadedAtMs = NowMs(); NeedRefresh = false;
+                    RecoveredSbfDialog.Offer(frontend, value, covers); // SBFPopupRegistry (una vez por arranque)
                     try
                     {
                         Populate();

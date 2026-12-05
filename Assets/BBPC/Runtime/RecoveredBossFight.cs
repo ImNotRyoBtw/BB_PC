@@ -39,15 +39,15 @@ namespace BBPC.UnityRuntime
         public class WsPayload { public WsRoom room; }
         public class WsMsg { public int type; public string token; public WsPayload payload; }
 
-        private RecoveredFrontend fe; private RecoveredUiTree scene, bg, hud; private RecoveredRoomSocket sock; private Env env; private bool leaving; private Slot[] lastPlayers; private RecoveredCoverCache covers; private readonly List<GameObject>[] actors = { new List<GameObject>(), new List<GameObject>(), new List<GameObject>() }; private readonly int[] roleGen = new int[3]; private readonly string[] roleSig = new string[3];
+        private Action onCreated; private RecoveredFrontend fe; private RecoveredUiTree scene, bg, hud; private RecoveredRoomSocket sock; private Env env; private bool leaving; private Slot[] lastPlayers; private RecoveredCoverCache covers; private readonly List<GameObject>[] actors = { new List<GameObject>(), new List<GameObject>(), new List<GameObject>() }; private readonly int[] roleGen = new int[3]; private readonly string[] roleSig = new string[3];
         private Transform Parent { get { return fe.Navigation.Pages[MainPage.Versus].Root.transform; } }
 
         // Clic en BossFightButton (SeasonPanel).
-        public static void Open(RecoveredFrontend frontend)
+        public static void Open(RecoveredFrontend frontend, Action onCreated = null)
         {
             if (Current != null) return;
             var go = new GameObject("BBPC.BossFight"); go.transform.SetParent(frontend.transform, false);
-            var c = go.AddComponent<RecoveredBossFight>(); c.fe = frontend; Current = c; c.StartCoroutine(c.Create());
+            var c = go.AddComponent<RecoveredBossFight>(); c.fe = frontend; c.onCreated = onCreated; Current = c; c.StartCoroutine(c.Create());
         }
 
         private IEnumerator Create()
@@ -64,6 +64,7 @@ namespace BBPC.UnityRuntime
             }
             Debug.Log("[BBPC.Boss] sala " + env.data.room.id + " battle_id=" + env.data.room.battle_id + " bosses=" + (env.data.boss_fight != null && env.data.boss_fight.bosses != null ? env.data.boss_fight.bosses.Length : 0));
             RecoveredWebSocket.SetLocation(5, 1, env.data.room.id);
+            if (onCreated != null) { try { onCreated(); } catch (Exception ex) { Debug.LogWarning("[BBPC.Boss] onCreated: " + ex.Message); } } // CreateWithInvitationHandler: tras crear la sala, GetInviteRequest -> WSSendFriendGameInvite
             var u = env.data.udp_servers != null && env.data.udp_servers.Length > 0 ? env.data.udp_servers[0] : null;
             sock = RecoveredRoomSocket.Open(s, env.data.ws_url, env.data.room.id, env.data.room.battle_id, u != null ? u.ip : null, u != null ? u.port : 0);
             if (sock != null) sock.Received += OnWs;
@@ -100,6 +101,9 @@ namespace BBPC.UnityRuntime
         {
             scene = Build("Main Canvas", SceneOrder); bg = Build("BG Canvas", SceneOrder + 1); hud = Build("UI Canvas", HudOrder);
             Wire(hud, "ReturnButton", () => StartCoroutine(Leave()));
+            Wire(hud, "ReadyButton", () => { Debug.Log("[BBPC.Boss] guest_click_get_ready"); SendStatus(2); });
+            Wire(hud, "CancelButton", () => { Debug.Log("[BBPC.Boss] guest_click_cancel_ready"); SendStatus(1); });
+            Wire(hud, "BattleButton", StartMatch);
             Wire(hud, "ExplainButton", () => Debug.Log("[BBPC.Boss] ExplainButton descripcion=" + (env.data.boss_fight != null ? env.data.boss_fight.description : "")));
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
             foreach (var n in new[] { "LoadingIndicator", "SpriteLoadingIndicator" }) { HideAll(scene, n); HideAll(hud, n); }
@@ -121,6 +125,7 @@ namespace BBPC.UnityRuntime
                 var info = Find(hud, "PlayerInfo" + (i + 1)); if (info == null) continue;
                 var box = info.transform.Find("InfoCell/RoleInfo/NameTextBgImage/NameBoxComponent");
                 if (box != null) { box.gameObject.SetActive(has); if (has) { var u = s.player.user; RecoveredNameBox.Bind(box, covers, u.name_box, u.screen_name, u.guild != null && !string.IsNullOrEmpty(u.guild.guild_name) ? u.guild.guild_name : null, false); } }
+                if (box != null) { var fo = box.Find("FriendOrEmoji"); if (fo != null) { bool me = has && s.player.user.auid == self; fo.gameObject.SetActive(has); var fb = fo.Find("FriendButton"); if (fb != null) fb.gameObject.SetActive(!me); var em = fo.Find("EmoticonComponent"); if (em != null) em.gameObject.SetActive(false); } } // FriendOrEmojiComponent.RefreshMode: el propio no muestra FriendButton (emoji propio: pendiente)
                 var you = info.transform.Find("InfoCell/RoleInfo/YouImage"); if (you != null) you.gameObject.SetActive(has && s.player.user.auid == self);
                 var inv = info.transform.Find("InviteButton"); if (inv != null) inv.gameObject.SetActive(!has);
                 var st = info.transform.Find("StateText");
@@ -133,6 +138,57 @@ namespace BBPC.UnityRuntime
                 }
                 RefreshRoles(i, has ? s.player.user : null, info.transform.Find("InfoCell/RoleQueue"));
             }
+            RefreshButtons(slots);
+        }
+
+        // BossFightManager.MinPlayers (static int en .cctor, Ghidra 0x2979A04) = 3.
+        private const int MinPlayers = 3;
+
+        // BossFightPreparePresenter.RefreshButton() + RefreshButton(host, ready) (Ghidra 0x26C866C / 0x26C8CAC): host = duty 1 del jugador propio.
+        // battleButton activo si host; readyButton si !host; waitText si host && !ready; host: battleButton.enabled=ready; invitado: ready.enabled=!selfReady, cancel activo si selfReady, texto vs_online_ready/vs_online_is_ready.
+        // ready = ningun jugador sin status 2 y >= MinPlayers. Faltan: stateSprite del boton y RelicUsageButton.Refresh (no hay datos de reliquias).
+        private void RefreshButtons(Slot[] slots)
+        {
+            string self = fe.Services.Identity.Auid; bool host = false, selfReady = false; int count = 0; var waiting = new List<string>();
+            foreach (var s in slots)
+            {
+                if (s == null || s.player == null || s.player.user == null || string.IsNullOrEmpty(s.player.user.auid)) continue;
+                count++; int st = s.boss_fight != null ? s.boss_fight.status : 0;
+                if (s.player.user.auid == self) { host = s.boss_fight != null && s.boss_fight.duty == 1; selfReady = st == 2; }
+                if (st != 2) waiting.Add(s.player.user.screen_name ?? "");
+            }
+            bool ready = waiting.Count < 1 && count >= MinPlayers;
+            var rb = Find(hud, "ReadyBattleButton");
+            var bat = Find(hud, "BattleButton"); var rdy = Find(hud, "ReadyButton"); var cancel = Find(hud, "CancelButton"); var wait = Find(hud, "WaitText"); var relic = Find(hud, "RelicUsageButton");
+            if (bat != null) bat.SetActive(host); if (rdy != null) rdy.SetActive(!host); if (wait != null) wait.SetActive(host && !ready); if (relic != null) relic.SetActive(host);
+            if (host)
+            {
+                if (bat != null) { if (bat.TryGetComponent<Button>(out var bb)) bb.enabled = ready; }
+                if (wait != null && wait.TryGetComponent<Text>(out var wt))
+                    wt.text = waiting.Count > 0 ? RecoveredLocalization.Text("vs_online_waiting_ready", "Waiting for _$$_").Replace("_$$_", string.Join(", ", waiting.ToArray()))
+                        : count < MinPlayers ? RecoveredLocalization.Text("vs_room_require_players", "Requires _$$_ players").Replace("_$$_", (MinPlayers - count).ToString()) : RecoveredLocalization.Text("vs_online_ready", "Ready");
+            }
+            else if (rdy != null)
+            {
+                if (rdy.TryGetComponent<Button>(out var rbn)) rbn.enabled = !selfReady; if (rdy.TryGetComponent<Image>(out var rim)) rim.enabled = !selfReady;
+                if (cancel != null) cancel.SetActive(selfReady);
+                var rt = Find(hud, "ReadyText"); if (rt != null && rt.TryGetComponent<Text>(out var rtx)) rtx.text = RecoveredLocalization.Text(selfReady ? "vs_online_is_ready" : "vs_online_ready", selfReady ? "Ready!" : "I'm Ready!");
+            }
+            if (rb != null) rb.SetActive(true);
+        }
+
+        private void SendStatus(int status)
+        {
+            if (sock == null || env == null) return; var info = sock.UdpInfoJson;
+            Debug.Log("[BBPC.Boss] OUT 1036 status " + status);
+            sock.Send(1036, "{\"battle_id\":" + env.data.room.battle_id + ",\"status\":" + status + (string.IsNullOrEmpty(info) ? "" : ",\"udp_info\":" + info) + "}");
+        }
+        // BossFightPreparePresenter.StartMatch -> BossFightWSMessageSender.SendStartMatch (type 1032 RoomHostMatch; "relics" solo si >0). POST real de matchmaking: solo por clic.
+        private void StartMatch()
+        {
+            if (sock == null || env == null) return; var info = sock.UdpInfoJson;
+            Debug.Log("[BBPC.Boss] POST-WS 1032 RoomHostMatch host_click_start");
+            sock.Send(1032, "{\"battle_id\":" + env.data.room.battle_id + (string.IsNullOrEmpty(info) ? "" : ",\"udp_info\":" + info) + "}");
         }
 
         private static GameObject Find(RecoveredUiTree t, string name) { return t == null ? null : t.Find(name); }

@@ -184,13 +184,19 @@ namespace BBPC.UnityRuntime
                 EnsureRaycasters(createHolder);
                 foreach (var go in createTree.Objects.Values) if (go != null && (go.name == "Partical" || go.name == "EmoticonComponent" || go.name == "FriendButton")) go.SetActive(false);
                 // BaseCreateGameDialog.Refresh: titulo create_game_with_invite_title, inviteParent activo con BFCover + NameRank del invitado.
-                var title = createTree.Find("title"); if (title != null && title.TryGetComponent<Text>(out var tt)) tt.text = RecoveredLocalization.Text("create_game_with_invite_title", "Create Game");
-                var inv = createTree.Find("invite"); if (inv != null) { inv.SetActive(info != null); if (info != null) BindPlayer(inv.transform, info); var rk = inv.transform.Find("Name&Rank/NameBoxComponent/rankingText"); if (rk != null) rk.gameObject.SetActive(false); }
+                // Titulo: en la foto original (con invitado) sale "Create Game" (create_game_title).
+                var title = createTree.Find("title"); if (title != null && title.TryGetComponent<Text>(out var tt)) tt.text = RecoveredLocalization.Text("create_game_title", "Create Game");
+                var nrt = createTree.Find("Name&Rank"); var ip = createTree.Find("InviteParent"); if (ip != null) ip.SetActive(info != null);
+                if (info != null && nrt != null && nrt.transform.parent != null) { BindPlayer(nrt.transform.parent, info); var rk = nrt.transform.Find("NameBoxComponent/rankingText"); if (rk != null) rk.gameObject.SetActive(false); } // BFCover + NameRank bajo BG
                 Wire(createTree, "Close", CloseCreateRoom);
                 // Boss Fight (create_game_click_boss_fight): modo no portado todavia -> sin accion.
                 Wire(createTree, "Bossfight", () => Debug.Log("[BBPC.Friends] Tracker battle_mode/friend_manage/create_game_click_boss_fight (Boss Fight no portado: sin accion)"));
-                var bf = createTree.Find("Bossfight"); // BossFightButtonStateSelector: periodo cerrado -> boton gris con "boss_fight_closed" (el estado real del periodo no esta portado)
-                if (bf != null) { if (bf.TryGetComponent<Image>(out var bfi)) bfi.color = new Color(.6f, .6f, .6f, 1f); var bft = bf.transform.Find("Text"); if (bft != null && bft.TryGetComponent<Text>(out var bftt)) bftt.text = RecoveredLocalization.Text("boss_fight_closed", "Boss Fight (Closed)"); }
+                var bf = createTree.Find("Bossfight"); // GuildPeriodicButtonStyle (periodo cerrado): notOpenedSprite (button02, gris) + texto + vs_clan_create_game_not_opened ("(Closed)"); el estado real del periodo no esta portado
+                if (bf != null)
+                {
+                    foreach (var a2 in gp.assets) if (a2.name == "button02" && bf.TryGetComponent<Image>(out var bfi)) { var sp = RecoveredUiBuilder.Asset<Sprite>(gp, a2.id); if (sp != null) bfi.sprite = sp; break; }
+                    var bft = bf.transform.Find("Text"); if (bft != null && bft.TryGetComponent<Text>(out var bftt)) bftt.text = bftt.text + RecoveredLocalization.Text("vs_clan_create_game_not_opened", "(Closed)");
+                }
                 // CreateFriendGameRoomDialog.<Start>b__5_1: Room (room/create) + WithInvitationHandler: tras entrar, 950 con el token de la sala.
                 Wire(createTree, "PrivateRoom", () => CreateRoomAndInvite(info));
             }

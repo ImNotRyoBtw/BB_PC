@@ -54,6 +54,7 @@ namespace BBPC.UnityRuntime
             list = data; friends = SortByState(new List<RecoveredFriendInfo>(data.friends ?? new RecoveredFriendInfo[0])); shown = 0;
             Debug.Log("[BBPC.Friends] friend/list amigos=" + friends.Count + " pendientes=" + data.pending_count + " vtag=" + data.vtag);
             var dot = tree.Find("RedIconImage"); if (dot != null) { dot.SetActive(data.pending_count > 0); var nt = dot.GetComponentInChildren<Text>(true); if (nt != null) nt.text = data.pending_count > 99 ? "99+" : data.pending_count.ToString(); }
+            if (dryRunSocial) foreach (var f0 in friends) f0.game_state = 1; // dry-run (pruebas): amigos libres para ver Invite/globo de emoji
             ShowNoFriends(friends.Count == 0);
             BuildRecents();
             AppendFriends();
@@ -83,6 +84,7 @@ namespace BBPC.UnityRuntime
                 if (root.TryGetComponent<Canvas>(out var cv)) { cv.overrideSorting = true; cv.sortingOrder = sorting; }
                 var r = root.transform as RectTransform;
                 if (r == null) { var cvo = t.Find("Canvas"); if (cvo != null) { if (cvo.TryGetComponent<Canvas>(out var c2)) { c2.overrideSorting = true; c2.sortingOrder = sorting; } r = cvo.transform as RectTransform; } } // FriendGameInviteDialog: la raiz no tiene RectTransform; el Canvas es un hijo
+                if (root.transform as RectTransform == null) { var rr0 = root.AddComponent<RectTransform>(); rr0.anchorMin = Vector2.zero; rr0.anchorMax = Vector2.one; rr0.offsetMin = rr0.offsetMax = Vector2.zero; rr0.localScale = Vector3.one; } // raiz authored sin RectTransform (BlockRequestDialog): el Canvas hijo quedaba de tamaño 0 (sin fondo ni Mask)
                 if (r != null) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one; r.localPosition = new Vector3(r.localPosition.x, r.localPosition.y, 0); }
             }
             foreach (var go in t.Objects.Values) if (go != null && (go.name == "Partical" || go.name == "EmoticonComponent" || go.name == "FriendButton")) go.SetActive(false);
@@ -111,6 +113,7 @@ namespace BBPC.UnityRuntime
         private static void ConfigureScrollRect(ScrollRect sr)
         {
             sr.horizontal = false; sr.vertical = true; sr.movementType = ScrollRect.MovementType.Clamped;
+            if (sr.viewport != null) { var bgi = sr.viewport.Find("BgImage"); if (bgi != null) bgi.SetAsFirstSibling(); } // Viewport = [Content, BgImage]: BgImage (Image con raycast, ultimo hijo) quedaba ENCIMA de las celdas y se comia los clics (Invite, globo de emoji, ...)
             if (sr.viewport != null && sr.viewport.GetComponent<Mask>() == null && sr.viewport.GetComponent<RectMask2D>() == null) sr.viewport.gameObject.AddComponent<RectMask2D>();
             var c = sr.content; if (c != null && c.GetComponent<ContentSizeFitter>() == null) { var f = c.gameObject.AddComponent<ContentSizeFitter>(); f.verticalFit = ContentSizeFitter.FitMode.PreferredSize; }
             if (c != null && c.TryGetComponent<VerticalLayoutGroup>(out var vlg)) { vlg.childControlWidth = true; vlg.childForceExpandWidth = true; vlg.childControlHeight = false; vlg.childForceExpandHeight = false; }

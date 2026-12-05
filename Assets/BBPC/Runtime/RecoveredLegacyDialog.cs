@@ -40,6 +40,7 @@ namespace BBPC.UnityRuntime
 
         public void Open(RecoveredRaffleZone zone, bool premium, Action onChanged)
         {
+            Debug.Log("[BBPC.Legacy] Open zone=" + zone?.id + " premium=" + premium);
             Close();
             changed = onChanged;
             string name = premium ? "VSLegacyPremiumLotteryDialog" : "VSLegacyLotteryDialog";
@@ -48,6 +49,7 @@ namespace BBPC.UnityRuntime
             tree = RecoveredUiBuilder.Build(legacy, scene, parent, frontend.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, name, parent);
             RecoveredExplainDialog.FitRoot(tree.Root);
+            RecoveredShopDialogs.Layer(tree.Root, 900);
             tree.Root.transform.SetAsLastSibling();
             foreach (var pair in tree.Objects)
             {
@@ -71,6 +73,7 @@ namespace BBPC.UnityRuntime
             BindButton(main + "NotFinished/1Button", zone, 1);
             BindButton(main + "NotFinished/10Button", zone, 10);
             AddExhibition(main + "Container/PrefabParent", zone);
+            { var rr = tree.Root.transform as RectTransform; var cvs = tree.Root.GetComponentInParent<Canvas>(); Debug.Log("[BBPC.Legacy] dialog root=" + tree.Root.name + " active=" + tree.Root.activeInHierarchy + " rect=" + rr.rect + " scale=" + rr.lossyScale + " sibling=" + rr.GetSiblingIndex() + "/" + parent.childCount + " canvas=" + (cvs != null ? cvs.name + " order=" + cvs.sortingOrder : "none")); }
             var go = new GameObject("LegacyStatus", typeof(RectTransform), typeof(Text));
             go.transform.SetParent(tree.Root.transform, false);
             var r = (RectTransform)go.transform; r.anchorMin = new Vector2(0, 0); r.anchorMax = new Vector2(1, 0); r.pivot = new Vector2(.5f, 0); r.sizeDelta = new Vector2(-32, 110); r.anchoredPosition = new Vector2(0, 40);

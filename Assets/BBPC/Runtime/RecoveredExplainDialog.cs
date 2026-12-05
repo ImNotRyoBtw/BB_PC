@@ -25,7 +25,7 @@ namespace BBPC.UnityRuntime
         {
             var rect = root.transform as RectTransform ?? root.AddComponent<RectTransform>();
             rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
-            if (root.transform.Find("Canvas") is RectTransform cr && cr.localScale == new Vector3(0, 0, 1)) { cr.localScale = Vector3.one; cr.anchorMin = Vector2.zero; cr.anchorMax = Vector2.one; cr.offsetMin = cr.offsetMax = Vector2.zero; cr.anchoredPosition = Vector2.zero; }
+            foreach (var cn in new[] { "Canvas", "Dialog" }) if (root.transform.Find(cn) is RectTransform cr && cr.localScale == new Vector3(0, 0, 1)) { cr.localScale = Vector3.one; cr.anchorMin = Vector2.zero; cr.anchorMax = Vector2.one; cr.offsetMin = cr.offsetMax = Vector2.zero; cr.anchoredPosition = Vector2.zero; }
         }
 
         public void Open(RecoveredRaffleZone zone)
@@ -36,6 +36,7 @@ namespace BBPC.UnityRuntime
             tree = RecoveredUiBuilder.Build(data, scene, parent, frontend.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, scene.name, parent);
             RecoveredExplainDialog.FitRoot(tree.Root);
+            RecoveredShopDialogs.Layer(tree.Root, 900);
             tree.Root.transform.SetAsLastSibling();
             RectTransform content = null; Transform close = null, explain = null;
             foreach (var c in tree.Root.GetComponentsInChildren<Transform>(true)) { if (c.name == "Content" && content == null) content = c as RectTransform; if (c.name == "Close") close = c; if (c.name == "Explain") explain = c; }

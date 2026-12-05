@@ -485,8 +485,61 @@ namespace BBPC.UnityRuntime
     // Hook: RecoveredPlayRoom.StartPreparedPlaybackVs. Rival: RecoveredRoomBattle.Rival() por reflexion (su dueño es otro obrero). Sin zoom de camara (DOOrthoSize) ni espera previa a la cuenta atras todavia.
     public static class RecoveredEntryEffectVs
     {
+        public static bool Managed;
+        // EntryEffectCacheItem de un jugador (EntryEffectManager): hasta 2 efectos; solo los que tienen runtime (Rango queda pendiente, como en Run).
+        public static IEnumerator Resolve(RecoveredServerEntryEffect[] effects, string who, List<RecoveredEntryEffectPlayer.Pack> into)
+        {
+            if (effects == null) yield break;
+            for (int i = 0; i < effects.Length && i < 2; i++)
+            {
+                var e = effects[i]; if (e == null || string.IsNullOrEmpty(e.efid)) continue;
+                RecoveredEntryEffectPlayer.Pack pack = null;
+                if (e.efid == RecoveredEntryEffectDialog.VipEfid) pack = RecoveredEntryEffectPlayer.Shipped("vip");
+                else if (e.efid == RecoveredEntryEffectDialog.RankEfid) { Debug.Log("[BBPC.EntryEffect] VS " + who + ": efecto de rango pendiente"); continue; }
+                else if (e.animation != null) yield return RecoveredEntryEffectPlayer.Prepare(e.animation, p => pack = p, err => Debug.LogWarning("[BBPC.EntryEffect] VS " + who + " " + e.efid + ": " + err));
+                if (pack != null) into.Add(pack);
+            }
+        }
+        // VSRoleAsset.GetCalculatedEffectMetaData: (suma de animDurationMs, algun isGodEntry); VSRoleAssets.CalculateOffsetTs: flags iguales -> Max, distintos -> suma; +200 si > 1000.
+        public static bool Meta(List<RecoveredEntryEffectPlayer.Pack> l, out long ms)
+        {
+            ms = 0; bool god = false;
+            foreach (var p in l) { var c = p.root["config"] as Dictionary<string, object>; ms += (long)RecoveredEntryEffectPlayer.Num(c, "animDurationMs"); if (RecoveredEntryEffectPlayer.Num(c, "isGodEntry") > 0) god = true; }
+            return god;
+        }
+        public static long OffsetMs(List<RecoveredEntryEffectPlayer.Pack> self, List<RecoveredEntryEffectPlayer.Pack> rival)
+        {
+            long a, b; bool fa = Meta(self, out a), fb = Meta(rival, out b);
+            long v = fa == fb ? System.Math.Max(a, b) : a + b; return v > 1000 ? v + 200 : v;
+        }
+        // EntryEffectPresenter.ShowBothPlayerEntryEffect: Delay 1000 ms, DOOrthoSize(effectSize, 0,3 s), efectos (flags iguales: en paralelo; distintos: uno tras otro), DOOrthoSize(normalSize, 0,3 s).
+        // El zoom de camara NO se porta: effectSize (+0x5C) se asigna fuera de lo recuperado (normalSize = 5, ctor 0x2D52EC0); se conservan las esperas de 0,3 s.
+        public static IEnumerator ShowBoth(GameObject selfRole, List<RecoveredEntryEffectPlayer.Pack> self, GameObject rivalRole, List<RecoveredEntryEffectPlayer.Pack> rival, Action<bool> state = null)
+        {
+            long a, b; bool fa = Meta(self, out a), fb = Meta(rival, out b);
+            if (state != null) state(true);
+            yield return new WaitForSecondsRealtime(1f); yield return new WaitForSecondsRealtime(0.3f);
+            bool d1 = false, d2 = false;
+            var c1 = PlayAll(selfRole, self, "self", () => d1 = true); var c2 = PlayAll(rivalRole, rival, "rival", () => d2 = true);
+            if (fa == fb) { RecoveredFrontend fe = UnityEngine.Object.FindObjectOfType<RecoveredFrontend>(); fe.StartCoroutine(c1); fe.StartCoroutine(c2); while (!d1 || !d2) yield return null; }
+            else { yield return c1; yield return c2; }
+            yield return new WaitForSecondsRealtime(0.3f);
+            if (state != null) state(false);
+        }
+        static IEnumerator PlayAll(GameObject role, List<RecoveredEntryEffectPlayer.Pack> packs, string who, Action done)
+        {
+            if (role != null)
+                foreach (var pack in packs)
+                {
+                    bool fin = false; var parent = role.transform.parent != null ? role.transform.parent : role.transform;
+                    RecoveredEntryEffectPlayer.Play(pack, parent, false, () => fin = true, role.layer).transform.position = role.transform.position;
+                    Debug.Log("[BBPC.EntryEffect] VS " + who + " reproduce"); while (!fin) yield return null;
+                }
+            done();
+        }
         public static void OnVsStart(RecoveredPlayRoom room, RecoveredFrontend fe)
         {
+            if (Managed) return; // RecoveredRoomBattle lleva la secuencia completa (ShowBothPlayerEntryEffect + desplazamiento de start_ts)
             try
             {
                 var self = fe != null && fe.Account.ServerProfile != null && fe.Account.ServerProfile.user != null ? fe.Account.ServerProfile.user.entry_effects : null;

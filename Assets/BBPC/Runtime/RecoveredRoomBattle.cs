@@ -41,6 +41,7 @@ namespace BBPC.UnityRuntime
             var b = frontend.gameObject.AddComponent<RecoveredRoomBattle>(); b.fe = frontend; b.sock = socket; b.roomId = room; b.battleId = battle; return b;
         }
 
+        private readonly System.Collections.Generic.List<RecoveredEntryEffectPlayer.Pack> eeSelf = new System.Collections.Generic.List<RecoveredEntryEffectPlayer.Pack>(), eeRival = new System.Collections.Generic.List<RecoveredEntryEffectPlayer.Pack>(); private long eeShift;
         private string simSelf; private string SelfAuid() { return simSelf ?? fe.Services.Identity.Auid; }
         private long ServerNow() { var s = fe.Services.CurrentServerTimestamp; return s.HasValue ? s.Value : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
 
@@ -119,6 +120,10 @@ namespace BBPC.UnityRuntime
                 if (vsLoad != null) { vsLoad.SetOwnProgress(Mathf.Min(95, (int)(fe.LoadingProgress * 100f))); if (fe.Loading != null && fe.Loading.Root.activeSelf) fe.Loading.Root.SetActive(false); } // la carga del port usa su Loading generico: lo tapa la pantalla VS
                 yield return null;
             }
+            // EntryEffectPresenter.Init: carga la cache de EE de ambos jugadores durante la carga (VSRoleAssets.CalculateOffsetTs -> EntryEffectTs)
+            RecoveredEntryEffectVs.Managed = true; eeSelf.Clear(); eeRival.Clear();
+            { var rvp = Rival(); yield return RecoveredEntryEffectVs.Resolve(me.user != null ? me.user.entry_effects : null, "self", eeSelf); yield return RecoveredEntryEffectVs.Resolve(rvp != null && rvp.user != null ? rvp.user.entry_effects : null, "rival", eeRival); }
+            { long off = RecoveredEntryEffectVs.OffsetMs(eeSelf, eeRival); eeShift = off > 0 ? off + 1800 : 0; Debug.Log("[BBPC.RoomBattle] EntryEffectTs=" + off + " ms -> desplazo countdown/inicio " + eeShift + " ms (OnlineVSGameManager.CalculateTs: EE + 0x708)"); }
             AttachSession();
             SendProgress(100);
             if (vsLoad != null) { vsLoad.SetOwnProgress(100); vsLoad.OwnLoaded(); if (fe.Loading != null) fe.Loading.Root.SetActive(false); }
@@ -214,6 +219,7 @@ namespace BBPC.UnityRuntime
             var rv = new RecoveredBattlePlayer { play_type = simPlayType == 1 ? 2 : 1, user = new RecoveredServerUser { auid = "sim-rival", screen_name = "RivalSimulado", player_id = "sim-rival", guild = new RecoveredFriendGuild { guild_name = "Gremio Sim" } } };
             start = new RecoveredBattleMsg { payload = new RecoveredBattlePayload { room = new RecoveredBattleRoom { id = "SIM", players = new[] { me, rv } } } };
             roomId = "SIM"; State = Stage.Playing; udp = RecoveredRoomUdp.OpenSim("sim-self"); AttachSession(); StartCoroutine(SimRival());
+            if (Environment.GetEnvironmentVariable("BBPC_EE_VS") == "sim") { var v = RecoveredEntryEffectPlayer.Shipped("vip"); if (v != null) { eeSelf.Add(v); eeRival.Add(v); long o = RecoveredEntryEffectVs.OffsetMs(eeSelf, eeRival); Debug.Log("[BBPC.RoomBattle] vssim EE: EntryEffectTs=" + o + " ms"); StartCoroutine(PlayEntryEffects()); } }
             Debug.Log("[BBPC.RoomBattle] vssim: partida simulada (sin red) playType=" + simPlayType);
         }
         private IEnumerator SimRival()
@@ -238,13 +244,24 @@ namespace BBPC.UnityRuntime
             State = Stage.Playing; RecoveredWebSocket.SetLocation(5, 3, roomId); // GameLocation.PlayRoom
             long wait = startTs - ServerNow(); Debug.Log("[BBPC.RoomBattle] 1042 GameWillStart start_ts en " + wait + " ms");
             if (wait < 0) { Debug.LogWarning("[BBPC.RoomBattle] start_ts ya pasado (OnlineLoadingPresenter.StartGame: vs_return_by_load_fail): aborto"); Abort(); yield break; } // original: dialogo de error y vuelta
+            if (eeShift > 0) StartCoroutine(PlayEntryEffects());
             if (wait > 300) yield return new WaitForSecondsRealtime((wait - 300) / 1000f);
             sock.Send(1160, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ServerNow() + ",\"sync_time_success\":true},\"status\":0}");
+            startTs += eeShift; // CurrentCountDownStartTs / CurrentMatchStartTs = start_ts + diff (diff = EE + 1800 con efectos)
             while (ServerNow() < startTs) yield return null;
             // OnlineVSPlayRoomPresenter: la cuenta atras sigue el reloj de servidor desde start_ts (CountDownStartTs = start_ts + 0) y el audio se agenda en start_ts + 4*periodo + 16 + 1000 ms (RecoveredPlayRoom.StartPreparedPlaybackVs).
             if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } // OnlineLoadingPresenter.EnterPlayRoom: la pantalla de carga se va al entrar a la partida
             fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs);
             Debug.Log("[BBPC.RoomBattle] partida iniciada en start_ts (+" + (ServerNow() - startTs) + " ms)");
+        }
+
+        // OnlineVSPlayRoomPresenter.CheckGameSyncStart -> ShowBothPlayerEntryEffect (EntryEffectStartTs = ahora + 1000 ms al entrar a la sala de juego).
+        private IEnumerator PlayEntryEffects()
+        {
+            yield return new WaitForSecondsRealtime(1f);
+            var rr = fe.PlayRoom != null ? fe.PlayRoom.Roles : null; if (rr == null) yield break;
+            bool selfBoss = me != null && me.play_type == 2; // InitData: play_type 2 -> el propio es el lado boss
+            yield return RecoveredEntryEffectVs.ShowBoth(selfBoss ? rr.BossRoot : rr.BfRoot, eeSelf, selfBoss ? rr.BfRoot : rr.BossRoot, eeRival);
         }
 
         // VSScoreHelper.GetPlayerOneComboHitScore: Miss -100%, Good 50%, Great 75%, Perfect 100% de full/total_combo_count (el miss RESTA).
@@ -428,7 +445,7 @@ namespace BBPC.UnityRuntime
         private void EndBattle()
         {
             if (State == Stage.Done || State == Stage.Idle) return;
-            State = Stage.Done; if (!FailExit) Cleanup(); RecoveredStageContent.RoomBattleStage = false; // FailExit: la pantalla VS sigue hasta que la ArenaTransition la cubre (CleanupNow en el callback intermedio, b__24_0)
+            State = Stage.Done; if (!FailExit) Cleanup(); RecoveredStageContent.RoomBattleStage = false; RecoveredEntryEffectVs.Managed = false; // FailExit: la pantalla VS sigue hasta que la ArenaTransition la cubre (CleanupNow en el callback intermedio, b__24_0)
             if (udp != null) { udp.Close(); udp = null; }
             if (fe.PlayRoom != null) { fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState; }
             var f = Finished; Finished = null; if (f != null) f();

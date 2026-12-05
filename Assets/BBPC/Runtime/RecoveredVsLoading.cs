@@ -73,6 +73,7 @@ namespace BBPC.UnityRuntime
             pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack }); if (pack == null) throw new InvalidOperationException(RecoveredUiPacks.LastError);
             anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(Pack));
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
+            covers.AllowRemote = Application.isPlaying; // la portada del VSSongCell y los name_box se descargan del CDN (Texture2DRequest GET)
             selfLeft = me != null && me.play_type == 2; // InitData: playType 2 -> isBf=false (propio a la izquierda)
             t20 = BuildCanvas("Canvas20", Order20); t30 = BuildCanvas("Canvas30", Order30);
             foreach (var t in new[] { t20, t30 }) if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject go; if (t.Objects.TryGetValue(a.owner, out go)) { if (go.name == "BorderImage" && go.transform.parent != null && go.transform.parent.name == "VSSongCell") continue; RecoveredUiClipPlayer.Attach(go, anim, a, pack); } } // BorderImage de VSSongCell: el controller depende de la dificultad (DifficultyStyle +0x40, VSSongCell.RefreshData); el del prefab es Omega/WorldBoss -> sin animar (queda el sprite del estilo)
@@ -145,8 +146,11 @@ namespace BBPC.UnityRuntime
         private void BindCover()
         {
             var sc = t20.Find("VSSongCell"); if (sc == null || stage == null) return; var t = sc.transform;
-            var cover = t.Find("CoverIcon"); if (cover != null && cover.TryGetComponent<Image>(out var ci) && stage.cover != null)
-            { var b = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); cover.gameObject.SetActive(true); b.BindSprite(covers, stage.cover, ci); }
+            var cover = t.Find("CoverIcon"); if (cover == null || stage.cover == null) { Debug.LogWarning("[BBPC.VsLoading] cover: sin CoverIcon o sin stage.cover"); return; }
+            var b = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); cover.gameObject.SetActive(true);
+            { var sb = new System.Text.StringBuilder(); foreach (Transform c in t) sb.Append(c.name).Append(c.GetComponent<RawImage>() != null ? "(raw)" : c.GetComponent<Image>() != null ? "(img)" : "").Append(' '); Debug.Log("[BBPC.VsLoading] VSSongCell hijos: " + sb); }
+            Debug.Log("[BBPC.VsLoading] cover: img=" + cover.TryGetComponent<Image>(out var ci) + " raw=" + cover.TryGetComponent<RawImage>(out var ri) + " remote=" + covers.AllowRemote + " url=" + (stage.cover.urls != null && stage.cover.urls.Length > 0 ? stage.cover.urls[0] : "-"));
+            if (ri != null) b.Bind(covers, stage.cover, ri, null); else if (ci != null) b.BindSprite(covers, stage.cover, ci);
         }
 
         // OnlineVSLoadEffect.Init -> StartMove -> ChangeWhiteLight -> Show

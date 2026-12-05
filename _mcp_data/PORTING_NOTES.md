@@ -341,3 +341,7 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 ## Sala: PurchaseDecorsDialog (4-dic, obrero-decor)
 - Save con decors sin comprar -> PurchaseDecorsDialog (RecoveredPrivateRoomDialogs.OpenPurchaseDecors): una DecorationPriceCell por decor + total; Comprar = POST type 3 dids+diamond (tras comprar re-guarda). Pack be782b71 regenerado con la escena DecorationPriceCell.
 - Falta: IAP de diamantes si no alcanzan (DecorateInquiryDialog type 1), capas front/effect animadas (necesitan conversor de stages, zona MCP). Probado solo con captura en dryrun (sin POST).
+
+## Entry Effect (5-dic)
+- Nuevo conversor separado EntryEffectWorker.exe (fuente tools\freeplay\EntryEffectWorker.cs; build_entry_effect_worker.ps1). StagePackWorker.cs NO modificado (solo build_stage_worker.ps1 excluye EntryEffectWorker*/fmod.dll de files.json para no cambiar la clave de packs-v2). Salida ee.json (prefab/prefabLeft nodos con SpriteRenderer/SpriteMask/AudioSource/ParticleSystem typetree crudo, clips Hermite, controllers, materiales, audio wav via FMOD).
+- Runtime RecoveredEntryEffectPlayer.cs; usa por reflexion RecoveredParticleBuilder.ApplySystem/ApplyRenderer/MiniJson (privados): si se renombran, se rompe. Shader BBPC/Blooming2D en Resources/Shaders (transcrito; relevante para el pendiente 3 Blooming2D de la sesion MCP: los 2 passes ya estan, mismo shader que usa Akage).

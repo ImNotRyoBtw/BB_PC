@@ -240,7 +240,7 @@ namespace BBPC.UnityRuntime
 
             // EntryEffectShopDialog.SetDisplay / SelectAsPreviewHandler / PurchasedHandler -> BeginPlayEntryEffectAsync -> RoleDecorEntryEffectSequencePart.PlayEntryEffectsAsync(displayDataSource):
             // reproduce el bundle del efecto (CDN, animation.url/md5) en el RoleDecorContainer del dialogo. Efectos de Rango/VIP (Resources) y el rol del usuario: pendientes (ESTADO_PORT).
-            private RecoveredEntryEffectPreview eePreview;
+            private RecoveredEntryEffectPreview eePreview; private string previewKey = "";
             private void ShowPreview(VM vm)
             {
                 if (preview == null) return;
@@ -248,7 +248,8 @@ namespace BBPC.UnityRuntime
                 RemoteSongFile anim = vm != null && vm.kind == 3 && vm.model != null ? vm.model.animation : null;
                 if (vm != null && vm.kind == 3 && anim == null) Debug.LogWarning("[BBPC.EntryEffect] " + vm.model.efid + " sin descriptor animation");
                 if (vm != null && vm.kind != 3 && !vm.isVip && vm.kind != 0) Debug.Log("[BBPC.EntryEffect] efecto de rango/VIP: bundle en Resources del APK, preview no portada");
-                eePreview.Show(anim, false);
+                string key = anim != null ? anim.md5 : null; if ((key ?? "") == previewKey) return; // Use/VIP no relanzan la animacion; solo cambiar de efecto (SelectAsPreviewHandler)
+                previewKey = key ?? ""; eePreview.Show(anim, false);
             }
 
             // EntryEffectDisplayCell.<Awake>b__22_0.

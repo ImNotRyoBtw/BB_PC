@@ -420,7 +420,7 @@ namespace BBPC.UnityRuntime
                 int n = Items.Count; if (n == 0 || viewport == null) return;
                 if (!dragging)
                 {
-                    if (n > 1 && Time.unscaledTime - autoAt > 5f) Step(1);
+                    if (n > 1 && Time.unscaledTime - autoAt > 4f) Step(1); // ShopPanel.StartBannerAutoPlay: Observable.Interval(TimeSpan.FromSeconds(4)) (Ghidra 0x28EF964)
                     offset = Mathf.SmoothDamp(offset, 0f, ref velocity, .18f, Mathf.Infinity, Time.unscaledDeltaTime);
                 }
                 float w = Width;
@@ -799,6 +799,11 @@ namespace BBPC.UnityRuntime
             var remain = Deep(t.Root.transform, "RemainingTime");
             if (remain != null && remain.TryGetComponent<Text>(out var rt)) rt.text = RecoveredLegacyDialog.RemainingText(zone.expiration);
             RecoveredLegacyDialog.ApplyProbability(Deep(t.Root.transform, "ProbabilityParent"), zone);
+            if (premium && remain != null && zone.rotate != null && zone.rotate.expiration.HasValue && remain.TryGetComponent<Text>(out var prt))
+            {   // VSLegacyPremiumPanel.Refresh: I18N shop_next_period(<color=#FF771C>GetRemainingTimeString(rotate.Expiration - now)</color>)
+                string left = RecoveredTimeText.RemainingString(zone.rotate.expiration.Value - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                prt.text = RecoveredLocalization.Text("shop_next_period", "Next: _$$_").Replace("_$$_", "<color=#FF771C>" + left + "</color>");
+            }
             if (!premium) { if (legacyDialog != null) legacyDialog.AddExhibition(P(t, "bg/Container/PrefabParent"), zone, frontend, null); return; }
             // Premium: RoleDisplayShelf shows the rotate.display_rewards roles in the three RoleShowCase slots.
             var shelf = P(t, "bg/RoleShelf"); if (shelf == null || zone.rotate?.display_rewards == null || zone.rotate.all_rewards == null) return;

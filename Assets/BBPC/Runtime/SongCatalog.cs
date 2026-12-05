@@ -77,7 +77,7 @@ namespace BBPC.UnityRuntime
         [NonSerialized,System.Runtime.Serialization.IgnoreDataMember] public int drawType;[NonSerialized,System.Runtime.Serialization.IgnoreDataMember] public UnityEngine.Vector4 drawBorder;}
     public sealed class SongProgressIcons {public SongImage light,dark;}
     public sealed class SongSubMark {public int tag,style;public string text;}
-    public sealed class SongGameConfig {public string[] bfs,gfs,bosses,bgs,others;public int[] groups;public string bf,gf,boss,bg;public RemoteSongFile asset;}
+    public sealed class SongGameConfig {public string[] bfs,gfs,bosses,bgs,others;public int[] groups;public string bf,gf,boss,bg;public RemoteSongFile asset,vs_asset,vs_end_asset;}
     public sealed class RemoteSongFile { public string url, md5; }
     public sealed class SongFilter { public string id, title; public int type, tag, genre; }
     public enum CatalogOrigin { Unavailable, HistoricalTestCapture, Verified606Snapshot, Captured606Partial, ValidatedLocal606, PublicOffline606 }

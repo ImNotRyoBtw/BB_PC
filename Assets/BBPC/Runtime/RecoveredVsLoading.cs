@@ -75,7 +75,7 @@ namespace BBPC.UnityRuntime
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
             selfLeft = me != null && me.play_type == 2; // InitData: playType 2 -> isBf=false (propio a la izquierda)
             t20 = BuildCanvas("Canvas20", Order20); t30 = BuildCanvas("Canvas30", Order30);
-            foreach (var t in new[] { t20, t30 }) if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject go; if (t.Objects.TryGetValue(a.owner, out go)) RecoveredUiClipPlayer.Attach(go, anim, a, pack); }
+            foreach (var t in new[] { t20, t30 }) if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject go; if (t.Objects.TryGetValue(a.owner, out go)) { if (go.name == "BorderImage" && go.transform.parent != null && go.transform.parent.name == "VSSongCell") continue; RecoveredUiClipPlayer.Attach(go, anim, a, pack); } } // BorderImage de VSSongCell: el controller depende de la dificultad (DifficultyStyle +0x40, VSSongCell.RefreshData); el del prefab es Omega/WorldBoss -> sin animar (queda el sprite del estilo)
             // RoleInfo: dos RoleRankInfo (x = -250 izquierda, 250 derecha)
             var infos = new List<Transform>(); foreach (var go in t30.Objects.Values) if (go != null && go.name == "RoleRankInfo") infos.Add(go.transform);
             infos.Sort((a, b) => ((RectTransform)a).anchoredPosition.x.CompareTo(((RectTransform)b).anchoredPosition.x)); infoL = infos[0]; infoR = infos[1];
@@ -140,6 +140,11 @@ namespace BBPC.UnityRuntime
             // VSSongCell.RefreshData: borderImage.sprite = estilo de dificultad (DifficultyStyleConfig); el controller animado del borde no se porta (igual que en freeplay)
             var bd = t.Find("BorderImage"); RecoveredDifficultyStyle ds;
             if (bd != null && bd.TryGetComponent<Image>(out var bi) && RecoveredDifficultyStyles.TryGet(stage.CurrentDifficulty, out ds)) { var spr = RecoveredUiBuilder.Asset<Sprite>(RecoveredDifficultyStyles.Data, ds.resourceId); if (spr != null) bi.sprite = spr; }
+        }
+        // La portada se enlaza al activarse VSSongCell (Show): RecoveredCoverBinding descarta el resultado si el objeto esta inactivo (isActiveAndEnabled) y la celda esta apagada hasta Show.
+        private void BindCover()
+        {
+            var sc = t20.Find("VSSongCell"); if (sc == null || stage == null) return; var t = sc.transform;
             var cover = t.Find("CoverIcon"); if (cover != null && cover.TryGetComponent<Image>(out var ci) && stage.cover != null)
             { var b = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); cover.gameObject.SetActive(true); b.BindSprite(covers, stage.cover, ci); }
         }
@@ -155,7 +160,7 @@ namespace BBPC.UnityRuntime
             yield return new WaitForSecondsRealtime(len);
             Active(t30.Find("VsObject"), true); // ChangeWhiteLight: VS/Boom/RedBg animan al activarse
             yield return new WaitForSecondsRealtime(0.5f);
-            Active(lc, false); Active(rc, false); Active(t20.Find("MatchLine"), true); Active(t30.Find("RoleInfo"), true); Active(t20.Find("VSSongCell"), true); // Show
+            Active(lc, false); Active(rc, false); Active(t20.Find("MatchLine"), true); Active(t30.Find("RoleInfo"), true); Active(t20.Find("VSSongCell"), true); BindCover(); // Show
             Shown = true; Debug.Log("[BBPC.VsLoading] Show: RoleInfo visible");
         }
         private static void PlayCell(GameObject cell, string state) { if (cell == null) return; var p = cell.GetComponent<RecoveredUiClipPlayer>(); if (p != null) p.PlayState(state); }

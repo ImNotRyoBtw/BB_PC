@@ -11,14 +11,14 @@ namespace BBPC.UnityRuntime
     // Lista = [VIP, Quitar] (vmFixed) + [Rango] + goods de GET shop/goods/entryeffect (vmCanBeSorted), en filas de 4 (EntryEffectDisplayCellRow).
     // 2 slots: chosen[0] (efecto normal / rango / null=quitar) y chosen[1] (VIP). Tocar una celda propia solo PREVISUALIZA; "Use" fija el slot 0; el POST
     // role/config {mflag 64, entry_effects:[efid0,efid1]} sale al CERRAR (Dismiss -> ReportSelectionUpdate) si algun slot cambio. Compra: solo por clic + confirmacion.
-    // Diferencia: el original reproduce la animacion del efecto en RoleDecorContainer (bundle animado); aqui se muestra la portada (cover) del efecto.
+    // Preview: RecoveredEntryEffectPlayer/Preview (bundle CDN animation{url,md5} convertido por EntryEffectWorker.exe). Pendiente: rol del usuario en el container y efectos de Rango/VIP (Resources).
     public static class RecoveredEntryEffectDialog
     {
         public const string PackMd5 = "82d7d28624433597b9792168e58087cd";
         public const string RankEfid = "__RANK_ENTRY__", VipEfid = "__VIP_ENTRY__";
         private static bool open;
 
-        [Serializable] public sealed class EffectModel { public string efid, title; public int type, rarity; public SongImage cover; }
+        [Serializable] public sealed class EffectModel { public string efid, title; public int type, rarity; public SongImage cover; public RemoteSongFile animation; }
         [Serializable] public sealed class EffectInfo { public EffectModel entry_effect; public bool owned; public int? original_price, discount_price; }
         [Serializable] public sealed class EffectList { public EffectInfo[] effects; public string description; }
 
@@ -52,7 +52,7 @@ namespace BBPC.UnityRuntime
             private readonly List<GameObject> cells = new List<GameObject>();
             private readonly string[] chosenEf = new string[2], origEf = new string[2];
             private int selectedIdx = -1, chosenIdx = -1; private string description = "";
-            private Transform root, content, preview; private Image previewImg; private RawImage previewRaw;
+            private Transform root, content, preview;
             private Text diamondsText, inUse, vipEquipText; private GameObject chooseButton, vipParent, buyVip, equipVip;
             private string equipStr, unequipStr;
 
@@ -238,21 +238,17 @@ namespace BBPC.UnityRuntime
                 ShowPreview(vm);
             }
 
+            // EntryEffectShopDialog.SetDisplay / SelectAsPreviewHandler / PurchasedHandler -> BeginPlayEntryEffectAsync -> RoleDecorEntryEffectSequencePart.PlayEntryEffectsAsync(displayDataSource):
+            // reproduce el bundle del efecto (CDN, animation.url/md5) en el RoleDecorContainer del dialogo. Efectos de Rango/VIP (Resources) y el rol del usuario: pendientes (ESTADO_PORT).
+            private RecoveredEntryEffectPreview eePreview;
             private void ShowPreview(VM vm)
             {
                 if (preview == null) return;
-                if (previewImg == null)
-                {
-                    var go = new GameObject("EntryEffectCover", typeof(RectTransform), typeof(Image)); go.transform.SetParent(preview, false);
-                    previewImg = go.GetComponent<Image>(); previewImg.preserveAspect = true; previewImg.raycastTarget = false;
-                    var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = new Vector2(.5f, .5f); rt.sizeDelta = new Vector2(420f, 420f);
-                    var go2 = new GameObject("EntryEffectCoverRaw", typeof(RectTransform), typeof(RawImage)); go2.transform.SetParent(preview, false);
-                    previewRaw = go2.GetComponent<RawImage>(); previewRaw.raycastTarget = false; var rt2 = (RectTransform)go2.transform; rt2.anchorMin = rt2.anchorMax = new Vector2(.5f, .5f); rt2.sizeDelta = new Vector2(420f, 420f);
-                }
-                previewImg.enabled = false; previewRaw.enabled = false; previewRaw.gameObject.SetActive(true);
-                if (vm == null) return;
-                if (vm.sprite != null) { previewImg.sprite = vm.sprite; previewImg.enabled = true; }
-                else if (vm.cover != null) RecoveredVisibleBind.Defer(previewRaw.gameObject, covers, vm.cover, previewRaw, new Vector2(420f, 420f));
+                if (eePreview == null) eePreview = RecoveredEntryEffectPreview.Create(preview, new Vector2(-175f, 54f));
+                RemoteSongFile anim = vm != null && vm.kind == 3 && vm.model != null ? vm.model.animation : null;
+                if (vm != null && vm.kind == 3 && anim == null) Debug.LogWarning("[BBPC.EntryEffect] " + vm.model.efid + " sin descriptor animation");
+                if (vm != null && vm.kind != 3 && !vm.isVip && vm.kind != 0) Debug.Log("[BBPC.EntryEffect] efecto de rango/VIP: bundle en Resources del APK, preview no portada");
+                eePreview.Show(anim, false);
             }
 
             // EntryEffectDisplayCell.<Awake>b__22_0.
@@ -261,6 +257,7 @@ namespace BBPC.UnityRuntime
                 var vm = vms[idx];
                 if (vm.isVip) { Select(idx); return; }
                 if (vm.owned) { Select(idx); return; }
+                if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_EE_TEST") == "1") { Debug.Log("[BBPC.EntryEffect] BBPC_EE_TEST: previsualiza sin comprar " + vm.model.efid); Select(idx); return; }
                 AskPurchase(idx);
             }
 

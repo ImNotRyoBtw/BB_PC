@@ -1,0 +1,454 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.Networking;
+using UnityEngine.UI;
+using Debug = UnityEngine.Debug;
+
+namespace BBPC.UnityRuntime
+{
+    // Entry Effects (bundles CDN android_entry_effect_* / android_*_effect_*; descriptor "animation":{url,md5} de shop/goods/entryeffect y de user.entry_effects).
+    // Original: EntryEffectManager.LoadAsync -> CheckLocal (cache md5) -> BuildCacheFromBundle: entry_effect_config (EntryEffectConfig: prefab, prefabOnLeftSide, roleAnimatorController,
+    // animDurationMs...). RoleDecorEntryEffectPart.PlayAll activa el prefab (Animator "entry_effect") dentro del contentContainer de RoleDecorContainer y el controller del rol (ShowEffect).
+    // Port: EntryEffectWorker.exe (AssetStudio, separado de StagePackWorker para no invalidar el cache de canciones) convierte el bundle a ee.json + sprites/audio wav;
+    // este archivo lo descarga, convierte, reconstruye la jerarquia (SpriteRenderer, SpriteMask, AudioSource, ParticleSystem via RecoveredParticleBuilder.ApplySystem por reflexion)
+    // y reproduce las curvas del AnimationClip tal cual (Hermite). API: Prepare(...) -> Pack; Play(pack, parent, left, onFinished).
+    // Diferencias conocidas (ESTADO_PORT.md): el controller del rol (entry_right: escala/color/_BloomingColor del rol, RoleEntryAnim.DealTransfer) no se aplica todavia; sin combo (UI Canvas).
+    public sealed class RecoveredEntryEffectPlayer : MonoBehaviour
+    {
+        public const int EffectLayer = 29;
+        public sealed class Pack
+        {
+            public string dir; public Dictionary<string, object> root;
+            public readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+            public readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
+            public readonly Dictionary<string, AudioClip> audio = new Dictionary<string, AudioClip>();
+            public readonly Dictionary<string, Dictionary<string, object>> clips = new Dictionary<string, Dictionary<string, object>>();
+            public readonly Dictionary<string, Dictionary<string, object>> controllers = new Dictionary<string, Dictionary<string, object>>();
+            public readonly List<Texture2D> textures = new List<Texture2D>();
+            public float DurationSec { get { var c = root["config"] as Dictionary<string, object>; return (float)Num(c, "animDurationMs") / 1000f; } }
+        }
+
+        static readonly Dictionary<string, Pack> cache = new Dictionary<string, Pack>();
+        static readonly Dictionary<string, string> failures = new Dictionary<string, string>();
+
+        // ---- JSON helpers (MiniJson de RecoveredParticleBuilder, por reflexion: archivo de otra zona) ----
+        static MethodInfo jsonParse;
+        static object ParseJson(string t)
+        {
+            if (jsonParse == null) jsonParse = typeof(RecoveredParticleBuilder).GetNestedType("MiniJson", BindingFlags.NonPublic).GetMethod("Parse", BindingFlags.Public | BindingFlags.Static);
+            return jsonParse.Invoke(null, new object[] { t });
+        }
+        internal static double Num(Dictionary<string, object> d, string k) { object o; if (d != null && d.TryGetValue(k, out o)) { if (o is double) return (double)o; if (o is bool) return (bool)o ? 1 : 0; } return 0; }
+        static bool Bool(Dictionary<string, object> d, string k, bool def = false) { object o; if (d != null && d.TryGetValue(k, out o)) { if (o is bool) return (bool)o; if (o is double) return (double)o != 0; } return def; }
+        static string Str(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) ? o as string : null; }
+        static Dictionary<string, object> Dic(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) ? o as Dictionary<string, object> : null; }
+        static List<object> Lst(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) ? o as List<object> : null; }
+        static Vector3 V3(List<object> l) { return l == null || l.Count < 3 ? Vector3.zero : new Vector3((float)(double)l[0], (float)(double)l[1], (float)(double)l[2]); }
+        static float Fl(object o) { return o is double ? (float)(double)o : 0f; }
+
+        // ---- Descarga + conversion + carga ----------------------------------------------------------------------------------------
+        public static string Failure(string md5) { string e; return md5 != null && failures.TryGetValue(md5, out e) ? e : null; }
+        public static Pack Cached(string md5) { Pack p; return md5 != null && cache.TryGetValue(md5, out p) ? p : null; }
+
+        public static IEnumerator Prepare(RemoteSongFile anim, Action<Pack> done, Action<string> failed, Func<bool> cancelled = null)
+        {
+            if (!RecoveredReadContracts.ValidRemoteFile(anim)) { failed("descriptor animation invalido"); yield break; }
+            string md5 = anim.md5.ToLowerInvariant();
+            Pack hit; if (cache.TryGetValue(md5, out hit)) { done(hit); yield break; }
+            string cached; if (failures.TryGetValue(md5, out cached)) { failed(cached); yield break; }
+            string converter = Path.Combine(Application.streamingAssetsPath, "Recovered606/StageConverter"), exe = Path.Combine(converter, "EntryEffectWorker.exe");
+            if (!File.Exists(exe)) { failed("EntryEffectWorker.exe no incluido en esta build"); yield break; }
+            string transport = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/transport"), bundle = Path.Combine(transport, md5);
+            string dir = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/entry-effects/" + md5 + "-v1");
+            bool haveSource = File.Exists(Path.Combine(dir, "ee.json")) && File.Exists(Path.Combine(dir, "result.json"));
+            if (!haveSource)
+            {
+                bool valid = File.Exists(bundle) && RecoveredContentBytes.Hash(File.ReadAllBytes(bundle), true) == md5;
+                if (!valid)
+                {
+                    using (var req = UnityWebRequest.Get(anim.url))
+                    {
+                        req.timeout = 30; var op = req.SendWebRequest();
+                        while (!op.isDone) { if (cancelled != null && cancelled()) { req.Abort(); yield break; } yield return null; }
+                        if (req.result != UnityWebRequest.Result.Success || req.responseCode != 200) { Fail(md5, failed, "descarga " + req.responseCode + " " + req.error); yield break; }
+                        var bytes = req.downloadHandler.data;
+                        if (RecoveredContentBytes.Hash(bytes, true) != md5) { Fail(md5, failed, "md5 del bundle no coincide"); yield break; }
+                        Directory.CreateDirectory(transport); string tmp = bundle + ".part"; File.WriteAllBytes(tmp, bytes); if (File.Exists(bundle)) File.Delete(bundle); File.Move(tmp, bundle);
+                    }
+                }
+                string err = null; var task = Task.Run(() => { try { RunWorker(converter, exe, bundle, md5, dir); } catch (Exception e) { err = e.GetType().Name + ": " + e.Message; } });
+                while (!task.IsCompleted) { if (cancelled != null && cancelled()) yield break; yield return null; }
+                if (err != null) { Fail(md5, failed, err); yield break; }
+            }
+            Pack pack = null; string loadError = null;
+            try { pack = Load(dir, md5); } catch (Exception e) { loadError = e.GetType().Name + ": " + e.Message; Debug.LogException(e); }
+            if (pack == null) { Fail(md5, failed, loadError ?? "carga"); yield break; }
+            cache[md5] = pack; done(pack);
+        }
+        static void Fail(string md5, Action<string> failed, string why) { failures[md5] = why; Debug.LogWarning("[BBPC.EntryEffect] " + md5 + ": " + why); failed(why); }
+
+        static void RunWorker(string converter, string exe, string bundle, string md5, string dir)
+        {
+            Directory.CreateDirectory(dir);
+            string job = Path.Combine(dir, "job.json");
+            File.WriteAllText(job, "{\"bundle\":\"" + bundle.Replace("\\", "/") + "\",\"md5\":\"" + md5 + "\"}");
+            string schema = Path.Combine(converter, "schema.bundle");
+            var start = new ProcessStartInfo(exe, "\"" + job + "\" \"" + dir + "\" \"" + schema + "\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = converter, RedirectStandardError = true, RedirectStandardOutput = true };
+            using (var p = Process.Start(start))
+            {
+                var o = p.StandardOutput.ReadToEndAsync(); var e = p.StandardError.ReadToEndAsync();
+                if (!p.WaitForExit(120000)) { p.Kill(); throw new TimeoutException("EntryEffectWorker > 120 s"); }
+                Task.WaitAll(o, e); File.WriteAllText(Path.Combine(dir, "conversion.log"), o.Result + e.Result);
+                if (p.ExitCode != 0) { string r = Path.Combine(dir, "result.json"); throw new NotSupportedException(File.Exists(r) ? File.ReadAllText(r) : "worker sin receipt"); }
+            }
+        }
+
+        static Pack Load(string dir, string md5)
+        {
+            var receipt = ParseJson(File.ReadAllText(Path.Combine(dir, "result.json"))) as Dictionary<string, object>;
+            if (!Bool(receipt, "success")) throw new InvalidDataException("conversion fallida: " + Str(receipt, "error"));
+            var p = new Pack { dir = dir };
+            p.root = ParseJson(File.ReadAllText(Path.Combine(dir, "ee.json"))) as Dictionary<string, object>;
+            if (Str(p.root, "bundleMd5") != md5) throw new InvalidDataException("ee.json de otro bundle");
+            var texByFile = new Dictionary<string, Texture2D>();
+            foreach (var o in Lst(p.root, "sprites"))
+            {
+                var s = (Dictionary<string, object>)o; string res = Str(s, "resource"); Texture2D tex;
+                if (!texByFile.TryGetValue(res, out tex)) { tex = LoadTex(Path.Combine(dir, res)); tex.name = res; texByFile[res] = tex; p.textures.Add(tex); }
+                var rl = Lst(s, "rect"); var rect = rl == null ? new Rect(0, 0, tex.width, tex.height) : new Rect(Fl(rl[0]), Fl(rl[1]), Fl(rl[2]), Fl(rl[3]));
+                rect = Rect.MinMaxRect(Mathf.Max(0, rect.xMin), Mathf.Max(0, rect.yMin), Mathf.Min(tex.width, rect.xMax), Mathf.Min(tex.height, rect.yMax));
+                var pv = Lst(s, "pivot"); var bl = Lst(s, "border"); float ppu = Fl(s["ppu"]);
+                var spr = Sprite.Create(tex, rect, new Vector2(Fl(pv[0]), Fl(pv[1])), ppu, 0, SpriteMeshType.FullRect, bl == null ? Vector4.zero : new Vector4(Fl(bl[0]), Fl(bl[1]), Fl(bl[2]), Fl(bl[3])));
+                var vs = Lst(s, "vertices"); var ts = Lst(s, "triangles");
+                if (vs != null && ts != null)
+                {
+                    var real = spr.rect; var pivotPx = new Vector2(Fl(pv[0]) * real.width, Fl(pv[1]) * real.height);
+                    var pts = new Vector2[vs.Count]; for (int i = 0; i < pts.Length; i++) { var v = (List<object>)vs[i]; pts[i] = new Vector2(Mathf.Clamp(Fl(v[0]) * ppu + pivotPx.x, 0, real.width), Mathf.Clamp(Fl(v[1]) * ppu + pivotPx.y, 0, real.height)); }
+                    var tri = new ushort[ts.Count]; for (int i = 0; i < tri.Length; i++) tri[i] = (ushort)Fl(ts[i]);
+                    spr.OverrideGeometry(pts, tri);
+                }
+                spr.name = Str(s, "name") ?? Str(s, "id"); p.sprites[Str(s, "id")] = spr;
+            }
+            foreach (var o in Lst(p.root, "audio"))
+            {
+                var a = (Dictionary<string, object>)o; string f = Str(a, "file"); if (f == null) continue;
+                var clip = WavClip(Path.Combine(dir, f), Str(a, "name")); if (clip != null) p.audio[Str(a, "id")] = clip;
+            }
+            foreach (var o in Lst(p.root, "materials"))
+            {
+                var m = (Dictionary<string, object>)o; var mat = MakeMaterial(m, dir, p); if (mat != null) p.materials[Str(m, "id")] = mat;
+            }
+            foreach (var o in Lst(p.root, "clips")) { var c = (Dictionary<string, object>)o; p.clips[Str(c, "id")] = c; }
+            foreach (var o in Lst(p.root, "controllers")) { var c = (Dictionary<string, object>)o; p.controllers[Str(c, "id")] = c; }
+            var warn = Lst(p.root, "warnings"); if (warn != null && warn.Count > 0) foreach (var w in warn) Debug.Log("[BBPC.EntryEffect] aviso conversion " + md5 + ": " + w);
+            return p;
+        }
+
+        static Texture2D LoadTex(string path)
+        {
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            if (!ImageConversion.LoadImage(t, File.ReadAllBytes(path), true)) throw new InvalidDataException("PNG no decodifica: " + path);
+            return t;
+        }
+
+        // RIFF/WAVE PCM 16 (salida de FMOD en el conversor).
+        static AudioClip WavClip(string path, string name)
+        {
+            var b = File.ReadAllBytes(path);
+            if (b.Length < 44 || b[0] != 'R' || b[8] != 'W') { Debug.LogWarning("[BBPC.EntryEffect] wav invalido " + path); return null; }
+            int pos = 12, ch = 0, rate = 0, bits = 0, fmt = 0, dataPos = -1, dataLen = 0;
+            while (pos + 8 <= b.Length)
+            {
+                string id = System.Text.Encoding.ASCII.GetString(b, pos, 4); int len = BitConverter.ToInt32(b, pos + 4);
+                if (id == "fmt ") { fmt = BitConverter.ToInt16(b, pos + 8); ch = BitConverter.ToInt16(b, pos + 10); rate = BitConverter.ToInt32(b, pos + 12); bits = BitConverter.ToInt16(b, pos + 22); }
+                else if (id == "data") { dataPos = pos + 8; dataLen = Math.Min(len, b.Length - dataPos); break; }
+                pos += 8 + len + (len & 1);
+            }
+            if (dataPos < 0 || ch < 1 || (fmt != 1 && fmt != 3)) { Debug.LogWarning("[BBPC.EntryEffect] wav no soportado fmt=" + fmt + " " + path); return null; }
+            int bytes = bits / 8, n = dataLen / bytes; var f = new float[n];
+            for (int i = 0; i < n; i++) f[i] = bits == 16 ? BitConverter.ToInt16(b, dataPos + i * 2) / 32768f : bits == 32 && fmt == 3 ? BitConverter.ToSingle(b, dataPos + i * 4) : bits == 8 ? (b[dataPos + i] - 128) / 128f : 0f;
+            var clip = AudioClip.Create(name ?? "ee", n / ch, ch, rate, false); clip.SetData(f, 0); return clip;
+        }
+
+        static Material MakeMaterial(Dictionary<string, object> m, string dir, Pack p)
+        {
+            string shader = Str(m, "shader"); Shader sh = null;
+            if (shader == "?" || shader == null) return null; // Sprites-Default (builtin): material por defecto del SpriteRenderer
+            sh = Shader.Find(shader == "Unlit/Blooming2D" ? "BBPC/Blooming2D" : shader);
+            if (sh == null) { Debug.LogWarning("[BBPC.EntryEffect] shader no disponible: " + shader + " (material " + Str(m, "name") + "); se usa el material por defecto"); return null; }
+            var mat = new Material(sh) { name = Str(m, "name") };
+            var cols = Dic(m, "colors"); if (cols != null) foreach (var kv in cols) { var l = kv.Value as List<object>; if (l != null && l.Count == 4 && mat.HasProperty(kv.Key)) mat.SetColor(kv.Key, new Color(Fl(l[0]), Fl(l[1]), Fl(l[2]), Fl(l[3]))); }
+            var fl = Dic(m, "floats"); if (fl != null) foreach (var kv in fl) if (kv.Value is double && mat.HasProperty(kv.Key)) mat.SetFloat(kv.Key, (float)(double)kv.Value);
+            foreach (var o in Lst(m, "textures"))
+            {
+                var t = (Dictionary<string, object>)o; string prop = Str(t, "prop"); if (!mat.HasProperty(prop)) continue;
+                var tex = LoadTex(Path.Combine(dir, Str(t, "file"))); p.textures.Add(tex); mat.SetTexture(prop, tex);
+                var sc = Lst(t, "scale"); var of = Lst(t, "offset"); mat.SetTextureScale(prop, new Vector2(Fl(sc[0]), Fl(sc[1]))); mat.SetTextureOffset(prop, new Vector2(Fl(of[0]), Fl(of[1])));
+            }
+            return mat;
+        }
+
+        // ---- Instanciacion + reproduccion ------------------------------------------------------------------------------------------
+        sealed class Track
+        {
+            public Transform target; public string comp, prop; public AnimationCurve curve; public float[] times; public Sprite[] sprites; public bool stepSprite;
+            public Component renderer;
+        }
+        sealed class Anim
+        {
+            public Transform owner; public Dictionary<string, object> controller, state; public Dictionary<string, object> clip; public List<Track> tracks = new List<Track>(); public float time; public bool finished;
+        }
+
+        Pack pack; Action onFinished; readonly List<Anim> anims = new List<Anim>(); readonly List<AudioSource> sources = new List<AudioSource>(); readonly List<ParticleSystem> systems = new List<ParticleSystem>();
+        readonly Dictionary<Renderer, MaterialPropertyBlock> blocks = new Dictionary<Renderer, MaterialPropertyBlock>(); readonly Dictionary<string, Color> matColors = new Dictionary<string, Color>(); readonly Dictionary<Transform, Vector3> eulers = new Dictionary<Transform, Vector3>(); readonly List<AudioSource> autoPlay = new List<AudioSource>(); readonly HashSet<AudioSource> animatedAudio = new HashSet<AudioSource>();
+        float elapsed, duration; bool done; public bool Finished { get { return done; } }
+
+        // parent: contentContainer (el prefab del efecto se instancia en su origen, como RoleDecorEntryEffectPart.LoadContent). left: usa prefabOnLeftSide si existe.
+        public static RecoveredEntryEffectPlayer Play(Pack pack, Transform parent, bool left, Action onFinished)
+        {
+            var go = new GameObject("BBPC EntryEffect"); go.transform.SetParent(parent, false); go.layer = EffectLayer;
+            var pl = go.AddComponent<RecoveredEntryEffectPlayer>(); pl.pack = pack; pl.onFinished = onFinished;
+            var node = left ? Dic(pack.root, "prefabLeft") : null; if (node == null) node = Dic(pack.root, "prefab");
+            pl.duration = pack.DurationSec;
+            pl.Build(node, go.transform);
+            return pl;
+        }
+
+        void Build(Dictionary<string, object> node, Transform parent)
+        {
+            var root = BuildNode(node, parent, null);
+            // arranca el Animator del prefab en el estado por defecto (RoleDecorEntryEffectPart.PlayAll activa el contenido y su Animator)
+            foreach (var a in anims) StartAnim(a);
+            foreach (var au in autoPlay) if (au != null && au.clip != null && !animatedAudio.Contains(au)) au.Play();
+        }
+
+        Transform BuildNode(Dictionary<string, object> n, Transform parent, string path)
+        {
+            var go = new GameObject(Str(n, "name")); go.layer = EffectLayer; var t = go.transform; t.SetParent(parent, false);
+            t.localPosition = V3(Lst(n, "position")); var r = Lst(n, "rotation"); t.localRotation = new Quaternion(Fl(r[0]), Fl(r[1]), Fl(r[2]), Fl(r[3])); t.localScale = V3(Lst(n, "scale"));
+            go.SetActive(false);
+            var sr = Dic(n, "spriteRenderer");
+            if (sr != null)
+            {
+                var c = go.AddComponent<SpriteRenderer>(); string sid = Str(sr, "sprite"); Sprite sp; if (sid != null && pack.sprites.TryGetValue(sid, out sp)) c.sprite = sp;
+                var col = Lst(sr, "color"); c.color = new Color(Fl(col[0]), Fl(col[1]), Fl(col[2]), Fl(col[3])); c.flipX = Bool(sr, "flipX"); c.flipY = Bool(sr, "flipY"); c.sortingOrder = (int)Num(sr, "sortingOrder");
+                int dm = (int)Num(sr, "drawMode"); c.drawMode = (SpriteDrawMode)dm; var sz = Lst(sr, "size"); if (dm != 0 && sz != null) c.size = new Vector2(Fl(sz[0]), Fl(sz[1]));
+                c.maskInteraction = (SpriteMaskInteraction)(int)Num(sr, "maskInteraction"); c.enabled = Bool(sr, "enabled", true);
+                string mid = Str(sr, "material"); Material mat; if (mid != null && pack.materials.TryGetValue(mid, out mat)) c.sharedMaterial = mat;
+            }
+            var sm = Dic(n, "spriteMask");
+            if (sm != null)
+            {
+                var c = go.AddComponent<SpriteMask>(); string sid = Str(sm, "sprite"); Sprite sp; if (sid != null && pack.sprites.TryGetValue(sid, out sp)) c.sprite = sp;
+                c.alphaCutoff = (float)Num(sm, "alphaCutoff"); c.isCustomRangeActive = Bool(sm, "isCustomRange");
+                c.frontSortingOrder = (int)Num(sm, "frontSortingOrder"); c.backSortingOrder = (int)Num(sm, "backSortingOrder"); c.enabled = Bool(sm, "enabled", true);
+            }
+            var au = Dic(n, "audioSource");
+            if (au != null)
+            {
+                var a = go.AddComponent<AudioSource>(); a.playOnAwake = false; a.spatialBlend = 0; a.volume = (float)Num(au, "volume"); a.pitch = (float)Num(au, "pitch"); a.loop = Bool(au, "loop"); a.mute = Bool(au, "mute");
+                string cid = Str(au, "clip"); AudioClip ac; if (cid != null && pack.audio.TryGetValue(cid, out ac)) a.clip = ac;
+                // El original lo anima con m_Enabled: playOnAwake arranca al habilitarse. Aqui: bandera 'enabled' inicial; Play lo dispara la curva o, sin curva, al activarse.
+                sources.Add(a); if (Bool(au, "enabled", true) && Bool(au, "playOnAwake", true)) autoPlay.Add(a);
+            }
+            var ps = Dic(n, "particleSystem");
+            if (ps != null)
+            {
+                var sys = go.GetComponent<ParticleSystem>() ?? go.AddComponent<ParticleSystem>(); var psr = go.GetComponent<ParticleSystemRenderer>();
+                sys.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                ParticleApplySystem(sys, ps, Str(n, "name"));
+                var pr = Dic(n, "particleRenderer"); if (pr != null) { ParticleApplyRenderer(psr, pr); psr.enabled = Bool(pr, "m_Enabled", true); psr.sortingOrder = (int)Num(Dic(n, "particleSorting"), "order"); }
+                string pm = Str(n, "particleMaterial"); Material mat; if (pm != null && pack.materials.TryGetValue(pm, out mat)) psr.sharedMaterial = mat;
+                var main = sys.main; main.playOnAwake = Bool(ps, "playOnAwake", true); main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate; systems.Add(sys);
+            }
+            var children = Lst(n, "children"); string np = path == null ? "" : (path == "" ? Str(n, "name") : path + "/" + Str(n, "name"));
+            foreach (var c in children) BuildNode((Dictionary<string, object>)c, t, np);
+            string ctl = Str(n, "animator");
+            if (ctl != null && Bool(n, "animatorEnabled", true)) { Dictionary<string, object> cd; if (pack.controllers.TryGetValue(ctl, out cd)) anims.Add(new Anim { owner = t, controller = cd }); }
+            go.SetActive(Bool(n, "active", true));
+            return t;
+        }
+
+        static MethodInfo applySystem, applyRenderer;
+        static void ParticleApplySystem(ParticleSystem ps, Dictionary<string, object> d, string name)
+        {
+            if (applySystem == null) applySystem = typeof(RecoveredParticleBuilder).GetMethod("ApplySystem", BindingFlags.NonPublic | BindingFlags.Static);
+            applySystem.Invoke(null, new object[] { ps, d, "entry_effect/" + name });
+        }
+        static void ParticleApplyRenderer(ParticleSystemRenderer r, Dictionary<string, object> d)
+        {
+            if (applyRenderer == null) applyRenderer = typeof(RecoveredParticleBuilder).GetMethod("ApplyRenderer", BindingFlags.NonPublic | BindingFlags.Static);
+            applyRenderer.Invoke(null, new object[] { r, d });
+        }
+
+        void StartAnim(Anim a)
+        {
+            int def = (int)Num(a.controller, "defaultState"); var states = Lst(a.controller, "states");
+            if (def < 0 || def >= states.Count) return;
+            a.state = (Dictionary<string, object>)states[def]; string cid = Str(a.state, "clip");
+            if (string.IsNullOrEmpty(cid) || !pack.clips.TryGetValue(cid, out a.clip)) return;
+            foreach (var o in Lst(a.clip, "curves")) AddTrack(a, (Dictionary<string, object>)o, false);
+            foreach (var o in Lst(a.clip, "sprites")) AddTrack(a, (Dictionary<string, object>)o, true);
+            Evaluate(a, 0f);
+        }
+
+        void AddTrack(Anim a, Dictionary<string, object> c, bool sprite)
+        {
+            string path = Str(c, "path"); var tr = string.IsNullOrEmpty(path) ? a.owner : a.owner.Find(path);
+            if (tr == null) { Debug.LogWarning("[BBPC.EntryEffect] ruta de curva sin objeto: " + path); return; }
+            var t = new Track { target = tr, comp = Str(c, "comp"), prop = Str(c, "prop") }; var keys = Lst(c, "keys"); if (t.comp == "AudioSource" && t.prop == "m_Enabled") { var aus = tr.GetComponent<AudioSource>(); if (aus != null) animatedAudio.Add(aus); }
+            if (sprite)
+            {
+                t.stepSprite = true; t.times = new float[keys.Count]; t.sprites = new Sprite[keys.Count];
+                for (int i = 0; i < keys.Count; i++) { var k = (Dictionary<string, object>)keys[i]; t.times[i] = (float)Num(k, "t"); string sid = Str(k, "sprite"); Sprite sp = null; if (sid != null) pack.sprites.TryGetValue(sid, out sp); t.sprites[i] = sp; }
+            }
+            else
+            {
+                var kf = new Keyframe[keys.Count];
+                for (int i = 0; i < kf.Length; i++)
+                {
+                    var k = (Dictionary<string, object>)keys[i]; float inS = (float)Num(k, "i"), outS = (float)Num(k, "o");
+                    if (Bool(k, "infIn")) inS = float.PositiveInfinity; if (Bool(k, "infOut")) outS = float.PositiveInfinity;
+                    kf[i] = new Keyframe((float)Num(k, "t"), (float)Num(k, "v"), inS, outS);
+                }
+                t.curve = new AnimationCurve(kf);
+            }
+            a.tracks.Add(t);
+        }
+
+        void Update()
+        {
+            if (done) return;
+            float dt = Time.deltaTime; elapsed += dt;
+            bool allDone = true;
+            foreach (var a in anims)
+            {
+                if (a.clip == null || a.finished) continue;
+                a.time += dt * (float)(Num(a.state, "speed") == 0 ? 1 : Num(a.state, "speed")); float len = (float)Num(a.clip, "duration");
+                if (a.time >= len) { a.time = Bool(a.clip, "loop") ? a.time % Mathf.Max(len, 0.0001f) : len; if (!Bool(a.clip, "loop")) a.finished = true; }
+                Evaluate(a, a.time); if (!a.finished) allDone = false;
+            }
+            if (allDone && elapsed >= Mathf.Max(duration, 0f)) { done = true; if (onFinished != null) onFinished(); }
+        }
+
+        void Evaluate(Anim a, float time)
+        {
+            foreach (var t in a.tracks)
+            {
+                if (t.target == null) continue;
+                if (t.stepSprite)
+                {
+                    int idx = -1; for (int i = 0; i < t.times.Length; i++) if (t.times[i] <= time + 1e-5f) idx = i;
+                    if (idx < 0) continue; var sr = t.target.GetComponent<SpriteRenderer>(); if (sr != null) sr.sprite = t.sprites[idx]; continue;
+                }
+                float v = t.curve.Evaluate(time);
+                switch (t.comp)
+                {
+                    case "Transform": ApplyTransform(t, v); break;
+                    case "GameObject": { bool on = v > 0.5f; if (t.target.gameObject.activeSelf != on) { t.target.gameObject.SetActive(on); } break; }
+                    case "SpriteRenderer": ApplySprite(t, v); break;
+                    case "Material": ApplyMaterial(t, v); break;
+                    case "AudioSource": { var au = t.target.GetComponent<AudioSource>(); if (au == null) break; if (t.prop == "m_Enabled") { bool on = v > 0.5f; if (on && !t.renderer) { if (au.clip != null) au.Play(); t.renderer = au; } } else if (t.prop == "m_Volume") au.volume = v; else if (t.prop == "m_Pitch") au.pitch = v; break; }
+                    case "SpriteMask": { var sm = t.target.GetComponent<SpriteMask>(); if (sm == null) break; if (t.prop == "m_Enabled") sm.enabled = v > 0.5f; else if (t.prop == "m_AlphaCutoff") sm.alphaCutoff = v; break; }
+                }
+            }
+        }
+
+        void ApplyTransform(Track t, float v)
+        {
+            var tr = t.target; char last = t.prop[t.prop.Length - 1]; int c = last == 'w' ? 3 : last - 'x';
+            if (t.prop.StartsWith("m_LocalPosition")) { var p = tr.localPosition; p[c] = v; tr.localPosition = p; }
+            else if (t.prop.StartsWith("m_LocalScale")) { var s = tr.localScale; s[c] = v; tr.localScale = s; }
+            else if (t.prop.StartsWith("localEulerAnglesRaw")) { Vector3 e; if (!eulers.TryGetValue(tr, out e)) e = tr.localEulerAngles; e[c] = v; eulers[tr] = e; tr.localRotation = Quaternion.Euler(e); }
+            else if (t.prop.StartsWith("m_LocalRotation")) { var q = tr.localRotation; q[c] = v; tr.localRotation = q; }
+        }
+
+        void ApplySprite(Track t, float v)
+        {
+            var sr = t.target.GetComponent<SpriteRenderer>(); if (sr == null) return;
+            switch (t.prop)
+            {
+                case "m_Color.r": { var c = sr.color; c.r = v; sr.color = c; break; }
+                case "m_Color.g": { var c = sr.color; c.g = v; sr.color = c; break; }
+                case "m_Color.b": { var c = sr.color; c.b = v; sr.color = c; break; }
+                case "m_Color.a": { var c = sr.color; c.a = v; sr.color = c; break; }
+                case "m_Enabled": sr.enabled = v > 0.5f; break;
+                case "m_FlipX": sr.flipX = v > 0.5f; break;
+                case "m_FlipY": sr.flipY = v > 0.5f; break;
+                case "m_SortingOrder": sr.sortingOrder = Mathf.RoundToInt(v); break;
+            }
+        }
+
+        // Propiedades de material animadas (MaterialPropertyBlock del renderer: como Animator con binding de Renderer material).
+        void ApplyMaterial(Track t, float v)
+        {
+            var r = t.target.GetComponent<Renderer>(); if (r == null) return;
+            int dot = t.prop.LastIndexOf('.'); string name = dot > 0 && t.prop.Length - dot == 2 ? t.prop.Substring(0, dot) : t.prop; string key = r.GetInstanceID() + name;
+            MaterialPropertyBlock b; if (!blocks.TryGetValue(r, out b)) { b = new MaterialPropertyBlock(); r.GetPropertyBlock(b); blocks[r] = b; }
+            if (dot > 0 && t.prop.Length - dot == 2)
+            {
+                Color c; if (!matColors.TryGetValue(key, out c)) { var sm = r.sharedMaterial; c = sm != null && sm.HasProperty(name) ? sm.GetColor(name) : Color.white; }
+                switch (t.prop[dot + 1]) { case 'r': c.r = v; break; case 'g': c.g = v; break; case 'b': c.b = v; break; case 'a': c.a = v; break; }
+                matColors[key] = c; b.SetColor(name, c);
+            }
+            else b.SetFloat(name, v);
+            r.SetPropertyBlock(b);
+        }
+
+        public void Stop() { done = true; foreach (var s in sources) if (s != null) s.Stop(); }
+        void OnDestroy() { foreach (var s in sources) if (s != null) s.Stop(); }
+    }
+
+    // Vista previa en el dialogo: el original instancia el efecto dentro de RoleDecorContainer (Preview/RoleDecorContainer, pos (-175,54), escala 120 unidades de canvas por unidad de mundo,
+    // lightdialog31 typetree). Aqui un mundo aparte (camara ortografica -> RenderTexture -> RawImage) con esa misma escala y ancla.
+    public sealed class RecoveredEntryEffectPreview : MonoBehaviour
+    {
+        const float Unit = 120f, W = 1656f, H = 1792f; static int seq;
+        RawImage image; GameObject world; Camera cam; RenderTexture rt; RecoveredEntryEffectPlayer player; int gen; string showing;
+
+        public static RecoveredEntryEffectPreview Create(Transform host, Vector2 anchored)
+        {
+            var go = new GameObject("BBPCEntryEffectPreview", typeof(RectTransform), typeof(RawImage)); go.transform.SetParent(host, false);
+            var rtf = (RectTransform)go.transform; rtf.anchorMin = rtf.anchorMax = new Vector2(.5f, .5f); rtf.anchoredPosition = anchored; rtf.sizeDelta = new Vector2(W, H);
+            var c = go.AddComponent<RecoveredEntryEffectPreview>(); c.image = go.GetComponent<RawImage>(); c.image.raycastTarget = false; c.image.enabled = false;
+            return c;
+        }
+
+        public void Show(RemoteSongFile anim, bool left)
+        {
+            string key = anim != null ? anim.md5 : null; gen++; Clear();
+            if (key == null) return;
+            StartCoroutine(Run(anim, left, gen));
+        }
+
+        IEnumerator Run(RemoteSongFile anim, bool left, int my)
+        {
+            RecoveredEntryEffectPlayer.Pack pack = null; string err = null; bool end = false;
+            yield return RecoveredEntryEffectPlayer.Prepare(anim, p => { pack = p; end = true; }, e => { err = e; end = true; }, () => my != gen);
+            if (my != gen) yield break;
+            if (pack == null) { Debug.LogWarning("[BBPC.EntryEffect] preview " + anim.md5 + " no disponible: " + err); yield break; }
+            world = new GameObject("BBPC entry effect world"); world.transform.position = new Vector3(60000 + 100 * (seq++ % 50), 60000, 0);
+            var camGo = new GameObject("camera", typeof(Camera)); camGo.transform.SetParent(world.transform, false); camGo.transform.localPosition = new Vector3(0, 0, -10);
+            cam = camGo.GetComponent<Camera>(); cam.orthographic = true; cam.orthographicSize = H / 2f / Unit; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0, 0, 0, 0); cam.cullingMask = 1 << RecoveredEntryEffectPlayer.EffectLayer;
+            rt = new RenderTexture((int)W, (int)H, 16, RenderTextureFormat.ARGB32) { name = "BBPC entry effect" }; rt.Create(); cam.targetTexture = rt; image.texture = rt; image.enabled = true;
+            player = RecoveredEntryEffectPlayer.Play(pack, world.transform, left, () => Debug.Log("[BBPC.EntryEffect] efecto terminado " + anim.md5));
+            Debug.Log("[BBPC.EntryEffect] reproduciendo " + anim.md5 + " dur=" + pack.DurationSec + "s");
+        }
+
+        void Clear()
+        {
+            if (player != null) player.Stop();
+            if (world != null) { world.SetActive(false); Destroy(world); world = null; }
+            if (rt != null) { rt.Release(); Destroy(rt); rt = null; }
+            player = null; if (image != null) image.enabled = false;
+        }
+
+        void OnDestroy() { gen++; Clear(); }
+    }
+}

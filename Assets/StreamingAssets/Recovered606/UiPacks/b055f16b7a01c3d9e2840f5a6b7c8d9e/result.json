@@ -1,0 +1,11 @@
+{
+ "md5": "b055f16b7a01c3d9e2840f5a6b7c8d9e",
+ "level": "level13",
+ "scenes": [
+  "Main Canvas",
+  "BG Canvas",
+  "UI Canvas"
+ ],
+ "sprites": 35,
+ "warnings": []
+}

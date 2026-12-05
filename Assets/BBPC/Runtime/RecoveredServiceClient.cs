@@ -538,6 +538,17 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Room] respuesta " + route + " = " + (body == null ? "null" : body.Length > 400 ? body.Substring(0, 400) : body));
             receive(body);
         }
+        // ---- BossFight / WorldBoss (RecoveredBossFight*.cs): SOLO por clic del usuario. Log del body antes del POST; receive(null) si falla la red. ----
+        public IEnumerator PostBossAction(string route, string payload, Action<string> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { Status = "BossFight requiere identidad propia y hora verificadas"; receive(null); yield break; }
+            Debug.Log("[BBPC.Boss] POST " + route + " body=" + payload);
+            string body = null;
+            yield return PostJson(route, payload, v => body = v);
+            Debug.Log("[BBPC.Boss] respuesta " + route + " = " + (body == null ? "null" : body.Length > 400 ? body.Substring(0, 400) : body));
+            receive(body);
+        }
         public IEnumerator FetchLeaderboardRules(string id,Action<string> receive)
         {
             if(string.IsNullOrEmpty(id))yield break;
@@ -698,7 +709,7 @@ namespace BBPC.UnityRuntime
         // Shared allowlisted JSON transport. Never logs raw responses or identity.
         private IEnumerator PostJson(string route, string body, Action<string> receive, string reportQueryValue = null)
         {
-            if (!RecoveredReadContracts.IsAllowedWrite(route)) throw new ArgumentException("Route not allowed");
+            if (!RecoveredReadContracts.IsAllowedWrite(route) && !RecoveredBossFight.IsAllowed(route)) throw new ArgumentException("Route not allowed");
             if (OfflinePost != null)
             {
                 if (!RecoveredStorage.Isolated) throw new InvalidOperationException("Fake transport requires isolated storage");

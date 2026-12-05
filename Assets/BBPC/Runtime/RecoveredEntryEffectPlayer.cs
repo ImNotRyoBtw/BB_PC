@@ -430,7 +430,7 @@ namespace BBPC.UnityRuntime
 
         public void ShowShipped(string name, bool left)
         {
-            gen++; Clear(); if (name == null) return; var pack = RecoveredEntryEffectPlayer.Shipped(name); if (pack == null) return; Start(pack, left, name);
+            gen++; Clear(); if (name == null) return; var pack = RecoveredEntryEffectPlayer.Shipped(name); if (pack == null) return; Begin(pack, left, name);
         }
 
         public void Show(RemoteSongFile anim, bool left)
@@ -446,17 +446,28 @@ namespace BBPC.UnityRuntime
             yield return RecoveredEntryEffectPlayer.Prepare(anim, p => { pack = p; end = true; }, e => { err = e; end = true; }, () => my != gen);
             if (my != gen) yield break;
             if (pack == null) { Debug.LogWarning("[BBPC.EntryEffect] preview " + anim.md5 + " no disponible: " + err); yield break; }
-            Start(pack, left, anim.md5);
+            Begin(pack, left, anim.md5);
         }
 
-        void Start(RecoveredEntryEffectPlayer.Pack pack, bool left, string label)
+        void Begin(RecoveredEntryEffectPlayer.Pack pack, bool left, string label)
         {
             world = new GameObject("BBPC entry effect world"); world.transform.position = new Vector3(60000 + 100 * (seq++ % 50), 60000, 0);
             var camGo = new GameObject("camera", typeof(Camera)); camGo.transform.SetParent(world.transform, false); camGo.transform.localPosition = new Vector3(0, 0, -10);
             cam = camGo.GetComponent<Camera>(); cam.orthographic = true; cam.orthographicSize = H / 2f / Unit; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0, 0, 0, 0); cam.cullingMask = 1 << RecoveredEntryEffectPlayer.EffectLayer;
             rt = new RenderTexture((int)W, (int)H, 16, RenderTextureFormat.ARGB32) { name = "BBPC entry effect" }; rt.Create(); cam.targetTexture = rt; image.texture = rt; image.enabled = true;
             player = RecoveredEntryEffectPlayer.Play(pack, world.transform, left, () => Debug.Log("[BBPC.EntryEffect] efecto terminado " + label));
+            StartCoroutine(Diag(label));
             Debug.Log("[BBPC.EntryEffect] reproduciendo " + label + " dur=" + pack.DurationSec + "s");
+        }
+
+        IEnumerator Diag(string label)
+        {
+            yield return new WaitForSeconds(0.8f);
+            if (rt == null || image == null) yield break;
+            var prev = RenderTexture.active; RenderTexture.active = rt; var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false); tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); tex.Apply(); RenderTexture.active = prev;
+            int n = 0; var px = tex.GetPixels32(); for (int i = 0; i < px.Length; i += 7) if (px[i].a > 8) n++; Destroy(tex);
+            var cv = image.canvas; var rr = (RectTransform)image.transform; var corners = new Vector3[4]; rr.GetWorldCorners(corners);
+            Debug.Log("[BBPC.EntryEffect] diag " + label + " pixelsVisibles(1/7)=" + n + " imgEnabled=" + image.enabled + " activeInH=" + image.gameObject.activeInHierarchy + " canvas=" + (cv != null ? cv.name + " order=" + cv.sortingOrder + " mode=" + cv.renderMode : "null") + " parent=" + rr.parent.name + " sib=" + rr.GetSiblingIndex() + "/" + rr.parent.childCount + " corner0=" + corners[0] + " corner2=" + corners[2] + " player=" + (player != null));
         }
 
         void Clear()

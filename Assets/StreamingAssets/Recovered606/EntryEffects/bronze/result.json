@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "sprites": 0,
+  "materials": 0,
+  "audio": 2,
+  "clips": 2,
+  "controllers": 2,
+  "warnings": [
+    "ParticleSystem resources.assets:3983 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:3980 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:3982 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:3981 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:3941 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:3880 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:3921 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:3930 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:3933 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:3932 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:3931 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:3989 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:4073 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:4022 typetree mismatch: fill with ee_fill_particles.py",
+    "clip entry_right: sprite pptr index 0 unresolved (fileID 0 pathID 34), exported as null"
+  ],
+  "sourceSha256": "0376930732a35facd9dc13d42d5a00c7539b7bab0222ae20a4b9a474a26c24eb"
+}

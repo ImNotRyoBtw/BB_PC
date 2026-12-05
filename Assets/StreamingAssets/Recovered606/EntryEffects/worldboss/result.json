@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "sprites": 0,
+  "materials": 0,
+  "audio": 1,
+  "clips": 2,
+  "controllers": 2,
+  "warnings": [
+    "ParticleSystem resources.assets:3949 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:4060 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:4133 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:4041 typetree mismatch: fill with ee_fill_particles.py",
+    "ParticleSystem resources.assets:3909 typetree mismatch: fill with ee_fill_particles.py"
+  ],
+  "sourceSha256": "9e4080f9ad5514880b528cd9375937d519a5a2a7449b8cbf251738a829df1158"
+}

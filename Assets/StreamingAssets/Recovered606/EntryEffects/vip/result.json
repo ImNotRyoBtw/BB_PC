@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "sprites": 44,
+  "materials": 1,
+  "audio": 2,
+  "clips": 2,
+  "controllers": 2,
+  "warnings": [],
+  "sourceSha256": "014167163ef155b590d46d8dad424f1f4c91718188ee431cb5c83f4bc49dbe7e"
+}

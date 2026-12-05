@@ -221,6 +221,9 @@ namespace BBPC.UnityRuntime
                 {
                     store = value; loadedOnce = true; loadedAt = Time.unscaledTime; loadedAtMs = NowMs(); NeedRefresh = false;
                     RecoveredPopupQueue.Offer(frontend, value, covers); // MainRoomPopupManager: Banner(2) y SBF(5), una vez por arranque
+                    // Packs rotativos (cover_res_pack de lotería temática/Legacy) sin convertir: descarga + UiPackWorker una vez (RecoveredUiPacks.Ensure).
+                    foreach (var zones in new[] { value.themed_lottery_zone, value.vs_legacy_zone, value.vs_legacy_premium_zone })
+                        if (zones != null) foreach (var zone in zones) if (zone != null && zone.cover_res_pack != null) yield return RecoveredUiPacks.Ensure(zone.cover_res_pack);
                     try
                     {
                         Populate();
@@ -603,7 +606,7 @@ namespace BBPC.UnityRuntime
                 }
                 var infoText = info != null ? info.Find("DiscountInfo/DiscountInfoText") : null;
                 if (discounted && infoText != null && infoText.TryGetComponent<Text>(out var it))
-                    it.text = "<color=#FF5656> " + d.off + " % OFF</color> de descuento por las próximas " + d.available + " compras";
+                    it.text = RecoveredLocalization.Text("discount_left", "").Replace("_$$0$$_", d.off.ToString()).Replace("_$$1$$_", d.available.ToString()); // I18N.TextWithArgs("discount_left", off, available)
                 var remain = info != null ? info.Find("DiscountRemainTime/DiscountRemainTimeText") : null;
                 if (discounted && remain != null && remain.TryGetComponent<Text>(out var rt))
                 {

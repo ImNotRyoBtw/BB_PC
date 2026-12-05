@@ -1,7 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Collections;
+using System.Diagnostics;
+using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Networking;
+using Debug = UnityEngine.Debug;
 
 namespace BBPC.UnityRuntime
 {
@@ -36,6 +41,61 @@ namespace BBPC.UnityRuntime
             if (!ValidMd5(md5)) return null;
             foreach (var root in Roots()) { var dir = Path.Combine(root, md5.ToLowerInvariant()); if (File.Exists(Path.Combine(dir, "pack.json"))) return dir; }
             return null;
+        }
+
+        // Conversion bajo demanda (packs de tienda rotativos: cover_res_pack de Legacy/Themed). Descarga url, valida md5, UiPackWorker.exe sin raices
+        // (raices = prefabs sin padre del bundle) y publica en ui-v1. Idempotente; si falla deja LastError y el llamador queda como antes.
+        private static readonly HashSet<string> inFlight = new HashSet<string>();
+        public static IEnumerator Ensure(RemoteSongFile pack)
+        {
+            if (pack == null || !ValidMd5(pack.md5) || string.IsNullOrEmpty(pack.url)) yield break;
+            string md5 = pack.md5.ToLowerInvariant();
+            if (FindDirectory(md5) != null) yield break;
+            while (inFlight.Contains(md5)) yield return null;
+            if (FindDirectory(md5) != null) yield break;
+            inFlight.Add(md5);
+            try
+            {
+                byte[] bytes = null; string failure = null;
+                using (var request = UnityWebRequest.Get(pack.url))
+                {
+                    request.timeout = 60;
+                    var op = request.SendWebRequest(); while (!op.isDone) yield return null;
+                    if (request.result != UnityWebRequest.Result.Success || request.responseCode != 200) failure = "descarga HTTP " + request.responseCode + " " + request.error; else bytes = request.downloadHandler.data;
+                }
+                if (failure == null)
+                {
+                    string root = Path.Combine(Application.persistentDataPath, "BBPC.Content606", "ui-v1"), converter = Path.Combine(Application.streamingAssetsPath, "Recovered606", "UiConverter");
+                    var task = Task.Run(() => ConvertBundle(root, converter, md5, bytes));
+                    while (!task.IsCompleted) yield return null;
+                    failure = task.IsFaulted ? task.Exception.GetBaseException().Message : task.Result;
+                }
+                Debug.Log("[BBPC.UiPacks] " + md5 + " " + (failure ?? "convertido"));
+                if (failure != null) LastError = "Pack " + md5 + ": " + failure;
+            }
+            finally { inFlight.Remove(md5); }
+        }
+
+        private static string ConvertBundle(string root, string converter, string md5, byte[] bytes)
+        {
+            if (RecoveredContentBytes.Hash(bytes, true) != md5) return "MD5 del bundle no coincide";
+            string exe = Path.Combine(converter, "UiPackWorker.exe"); if (!File.Exists(exe)) return "falta UiPackWorker.exe";
+            string stage = Path.Combine(root, md5 + ".tmp"), final = Path.Combine(root, md5), bundle = Path.Combine(root, md5 + ".bundle");
+            Directory.CreateDirectory(root); if (Directory.Exists(stage)) Directory.Delete(stage, true);
+            File.WriteAllBytes(bundle, bytes);
+            try
+            {
+                var start = new ProcessStartInfo(exe, "\"" + bundle + "\" \"" + stage + "\" " + md5) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = converter, RedirectStandardOutput = true, RedirectStandardError = true };
+                using (var process = Process.Start(start))
+                {
+                    var err = process.StandardError.ReadToEndAsync(); process.StandardOutput.ReadToEndAsync();
+                    if (!process.WaitForExit(120000)) { try { process.Kill(); } catch (Exception) { } return "timeout del conversor"; }
+                    if (process.ExitCode != 0 || !File.Exists(Path.Combine(stage, "pack.json"))) { string e = err.Result; return "conversor fallo (" + process.ExitCode + ") " + (e.Length > 300 ? e.Substring(0, 300) : e); }
+                }
+                if (Directory.Exists(final)) Directory.Delete(final, true);
+                Directory.Move(stage, final); return null;
+            }
+            finally { try { File.Delete(bundle); } catch (Exception) { } }
         }
 
         public static RecoveredUiData Load(RemoteSongFile pack)

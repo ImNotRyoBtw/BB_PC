@@ -125,6 +125,7 @@ namespace BBPC.UnityRuntime
     // {"client_id":"<32hex>","tid":"<task id>","type":"1"|"2"} -> {rewards:[{type,quantity}]}.
     // type "1" = sign-in task (reward type 1 = diamond). BattlePass has its own native claim route.
     public sealed class RecoveredTaskRewardResultData { public RecoveredTaskReward[] rewards; }
+    public sealed class RecoveredBattlePassRewardData { public RecoveredTaskReward reward; }
     // Observed local task/battle response; historical task IDs never establish current eligibility.
     public sealed class RecoveredBattlePassData
     { public string bid; public int point,point_by_diamond; public long expiration; public bool has_purchased; public RecoveredBattlePassLevel[] level_tasks; public RecoveredTaskPeriodItem[] bonus; }
@@ -362,8 +363,11 @@ public sealed class RecoveredDiscountResult { public RecoveredShopDiscount disco
         public static RecoveredTaskRewardResultData ReadBattlePassRewardResult(string body)
         {
             try{var many=Data<RecoveredTaskRewardResultData>(body);if(many!=null&&many.rewards!=null&&many.rewards.Length>0)return many;}catch(FormatException){} // variante {rewards:[...]} como /task/reward
-            var reward=Data<RecoveredTaskReward>(body);
-            if(reward.type<=0||reward.quantity<0)throw new FormatException("Invalid battle pass reward");
+            // Respuesta real (Player.log 4-dic): {"status":1,"data":{"reward":{"type":1,"quantity":100}}}
+            var wrapped=Data<RecoveredBattlePassRewardData>(body);
+            var reward=wrapped.reward;
+            if(reward==null||reward.type<=0)reward=Data<RecoveredTaskReward>(body); // forma plana {type,quantity} (fixtures antiguos)
+            if(reward==null||reward.type<=0||reward.quantity<0)throw new FormatException("Invalid battle pass reward");
             return new RecoveredTaskRewardResultData{rewards=new[]{reward}};
         }
         public static RecoveredBattlePassData ReadBattlePass(string body)

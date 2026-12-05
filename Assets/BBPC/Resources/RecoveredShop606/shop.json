@@ -14604,7 +14604,7 @@
       0.5
      ],
      "image": {
-      "sprite": "sharedassets3.assets:Sprite:1",
+      "sprite": "sharedassets3.assets:Sprite:1_591",
       "color": [
        1.0,
        1.0,
@@ -14669,7 +14669,7 @@
       0.5
      ],
      "image": {
-      "sprite": "sharedassets3.assets:Sprite:2",
+      "sprite": "sharedassets3.assets:Sprite:2_580",
       "color": [
        1.0,
        1.0,
@@ -14734,7 +14734,7 @@
       0.5
      ],
      "image": {
-      "sprite": "sharedassets3.assets:Sprite:3",
+      "sprite": "sharedassets3.assets:Sprite:3_597",
       "color": [
        1.0,
        1.0,
@@ -15493,7 +15493,7 @@
       0.5
      ],
      "image": {
-      "sprite": "sharedassets3.assets:Sprite:title",
+      "sprite": "sharedassets3.assets:Sprite:title_676",
       "color": [
        1.0,
        1.0,
@@ -37541,7 +37541,7 @@
       0.5
      ],
      "image": {
-      "sprite": "sharedassets3.assets:Sprite:1",
+      "sprite": "sharedassets3.assets:Sprite:1_591",
       "color": [
        1.0,
        1.0,
@@ -37606,7 +37606,7 @@
       0.5
      ],
      "image": {
-      "sprite": "sharedassets3.assets:Sprite:2",
+      "sprite": "sharedassets3.assets:Sprite:2_580",
       "color": [
        1.0,
        1.0,
@@ -37671,7 +37671,7 @@
       0.5
      ],
      "image": {
-      "sprite": "sharedassets3.assets:Sprite:3",
+      "sprite": "sharedassets3.assets:Sprite:3_597",
       "color": [
        1.0,
        1.0,
@@ -41825,6 +41825,38 @@
    "path": "Fonts/CAB-62586c4f7f88efe0e5bcce4ee70be241_8205276534984544055.ttf",
    "sha256": "0cd1b13e35f124676d9e1de885249abebe6cbb2222a6bbf7f531d5bd37209829",
    "resource": "RecoveredLeaderboard606/Fonts/CAB-62586c4f7f88efe0e5bcce4ee70be241_8205276534984544055"
+  },
+  {
+   "id": "sharedassets3.assets:Sprite:1_591",
+   "name": "1_591",
+   "type": "Sprite",
+   "path": "Sprites/1_591.png",
+   "sha256": "0a04a5bcf19fd93494deca8df14046bfc99fab22c54353e679c12d4edf7e25aa",
+   "resource": "RecoveredShop606/Sprites/1_591"
+  },
+  {
+   "id": "sharedassets3.assets:Sprite:2_580",
+   "name": "2_580",
+   "type": "Sprite",
+   "path": "Sprites/2_580.png",
+   "sha256": "b28a918d6f47da4d19bc2989dc6ea534f52ae0f4353919b3480e9bccbd93e5d0",
+   "resource": "RecoveredShop606/Sprites/2_580"
+  },
+  {
+   "id": "sharedassets3.assets:Sprite:3_597",
+   "name": "3_597",
+   "type": "Sprite",
+   "path": "Sprites/3_597.png",
+   "sha256": "702af0359fd19281f11da6e72a5ea088f8bc754881040d962a3d76f51d42f18d",
+   "resource": "RecoveredShop606/Sprites/3_597"
+  },
+  {
+   "id": "sharedassets3.assets:Sprite:title_676",
+   "name": "title_676",
+   "type": "Sprite",
+   "path": "Sprites/title_676.png",
+   "sha256": "d3c30863d1f74616862bea0406a25982966df6dc9a7f33cf5a609d9791fc875d",
+   "resource": "RecoveredShop606/Sprites/title_676"
   }
  ]
 }

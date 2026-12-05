@@ -48,7 +48,7 @@ namespace BBPC.UnityRuntime
             yield return new WaitForSecondsRealtime(1.5f); u.AddAction(new RoomUdpHitAction { Key = 1, TsHitOffset = 1234, Score = 10, Combo = 1 });
             yield return new WaitForSecondsRealtime(6f); Debug.Log("[BBPC.RoomUdp] probe fin ping=" + u.Ping + "ms"); u.Close();
         }
-        private void EnsureBattle() { if (battle != null || sock == null) return; battle = RecoveredRoomBattle.Create(frontend, sock, roomId, battleId); battle.Finished += () => { bool fail = battle != null && battle.FailExit; battle = null; if (!inRoom) return; if (fail) RecoveredArenaTransition.Play(frontend, Parent, () => { if (inRoom) StartCoroutine(Leave(true)); }); else StartCoroutine(Leave(true)); }; battle.ReturnedToRoom += OnNextBattle; } // Finished = partida abortada / 1180 no llego: sale de la sala
+        private void EnsureBattle() { if (battle != null || sock == null) return; battle = RecoveredRoomBattle.Create(frontend, sock, roomId, battleId); battle.Finished += () => { var fb = battle; bool fail = fb != null && fb.FailExit; battle = null; if (!inRoom) { if (fail) fb.CleanupNow(); return; } if (fail) RecoveredArenaTransition.Play(frontend, Parent, () => { fb.CleanupNow(); if (inRoom) StartCoroutine(Leave(true)); }); else StartCoroutine(Leave(true)); }; battle.ReturnedToRoom += OnNextBattle; } // Finished = partida abortada / 1180 no llego: sale de la sala
         // IN 1180 propio tras la partida (OnlineVSPlayerResultManager.GoToNextBattle): la sala sigue con battle_id+1 y utoken nuevo; se vuelve a mostrar la sala y su estado (players de la room).
         private void OnNextBattle(string json)
         {

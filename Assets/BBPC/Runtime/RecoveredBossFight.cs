@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.IO;
 using UnityEngine;
+using System.Collections.Generic;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace BBPC.UnityRuntime
@@ -29,7 +31,15 @@ namespace BBPC.UnityRuntime
         [Serializable] public class Data { public Room room; public string ws_url; public Info boss_fight; public Udp[] udp_servers; public int udp_timeout, sync_timeout; }
         [Serializable] public class Env { public int status, err_code; public Data data; }
 
-        private RecoveredFrontend fe; private RecoveredUiTree scene, bg, hud; private RecoveredRoomSocket sock; private Env env; private bool leaving;
+        // IN 1010 (PlayerJoin) / estados de sala: payload.room.players = 3 ranuras (null = vacia). Log real: server_replies\bossfight_ws_real.log.
+        public class SlotPlayer { public RecoveredServerUser user; public int relation; }
+        public class SlotBoss { public int duty, status, online, hit_type, latency_type, faction; }
+        public class Slot { public SlotPlayer player; public SlotBoss boss_fight; }
+        public class WsRoom { public string id; public int battle_id, version; public Slot[] players; }
+        public class WsPayload { public WsRoom room; }
+        public class WsMsg { public int type; public string token; public WsPayload payload; }
+
+        private RecoveredFrontend fe; private RecoveredUiTree scene, bg, hud; private RecoveredRoomSocket sock; private Env env; private bool leaving; private Slot[] lastPlayers; private RecoveredCoverCache covers; private readonly List<GameObject>[] actors = { new List<GameObject>(), new List<GameObject>(), new List<GameObject>() }; private readonly int[] roleGen = new int[3]; private readonly string[] roleSig = new string[3];
         private Transform Parent { get { return fe.Navigation.Pages[MainPage.Versus].Root.transform; } }
 
         // Clic en BossFightButton (SeasonPanel).
@@ -63,7 +73,9 @@ namespace BBPC.UnityRuntime
         // Mensajes IN del WS de modo: se registran completos (evidencia para el parseo por tipo; no hay log real del original para bossfight).
         private void OnWs(string m)
         {
-            Debug.Log("[BBPC.Boss] WS IN " + (m != null && m.Length > 600 ? m.Substring(0, 600) : m));
+            Debug.Log("[BBPC.Boss] WS IN " + (m != null && m.Length > 300 ? m.Substring(0, 300) : m));
+            WsMsg w = null; try { w = SongCatalog.Read<WsMsg>(m); } catch (Exception e) { Debug.LogWarning("[BBPC.Boss] WS ilegible: " + e.Message); }
+            if (w != null && w.payload != null && w.payload.room != null && w.payload.room.players != null) { lastPlayers = w.payload.room.players; if (hud != null) ShowSlots(lastPlayers); }
             try { File.AppendAllText(Path.Combine(Application.persistentDataPath, "bossfight_ws.log"), m + "\n"); } catch { }
         }
 
@@ -89,8 +101,92 @@ namespace BBPC.UnityRuntime
             scene = Build("Main Canvas", SceneOrder); bg = Build("BG Canvas", SceneOrder + 1); hud = Build("UI Canvas", HudOrder);
             Wire(hud, "ReturnButton", () => StartCoroutine(Leave()));
             Wire(hud, "ExplainButton", () => Debug.Log("[BBPC.Boss] ExplainButton descripcion=" + (env.data.boss_fight != null ? env.data.boss_fight.description : "")));
+            covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
+            foreach (var n in new[] { "LoadingIndicator", "SpriteLoadingIndicator" }) { HideAll(scene, n); HideAll(hud, n); }
             Debug.Log("[BBPC.Boss] Prepare abierto");
+            if (lastPlayers != null) ShowSlots(lastPlayers);
         }
+
+        private static void HideAll(RecoveredUiTree t, string name) { foreach (var go in t.Objects.Values) if (go != null && go.name == name) go.SetActive(false); }
+
+        // FightPlayerInfo (celdas Cell1..3 / PlayerInfoN): NameBoxComponent, StateText, YouImage, InviteButton (solo ranura vacia), RoleQueue.
+        // Estado: lider (duty 1) = bossfight_host; invitado = GetStateText(status) (FightPlayerInfo.RefreshState 0x2C336F4, igual que sala privada).
+        private void ShowSlots(Slot[] slots)
+        {
+            string self = fe.Services.Identity.Auid;
+            for (int i = 0; i < 3; i++)
+            {
+                var s = i < slots.Length ? slots[i] : null;
+                bool has = s != null && s.player != null && s.player.user != null && !string.IsNullOrEmpty(s.player.user.auid);
+                var info = Find(hud, "PlayerInfo" + (i + 1)); if (info == null) continue;
+                var box = info.transform.Find("InfoCell/RoleInfo/NameTextBgImage/NameBoxComponent");
+                if (box != null) { box.gameObject.SetActive(has); if (has) { var u = s.player.user; RecoveredNameBox.Bind(box, covers, u.name_box, u.screen_name, u.guild != null && !string.IsNullOrEmpty(u.guild.guild_name) ? u.guild.guild_name : null, false); } }
+                var you = info.transform.Find("InfoCell/RoleInfo/YouImage"); if (you != null) you.gameObject.SetActive(has && s.player.user.auid == self);
+                var inv = info.transform.Find("InviteButton"); if (inv != null) inv.gameObject.SetActive(!has);
+                var st = info.transform.Find("StateText");
+                if (st != null && st.TryGetComponent<Text>(out var tx))
+                {
+                    st.gameObject.SetActive(has);
+                    int stt = has && s.boss_fight != null ? s.boss_fight.status : 0; bool leader = has && s.boss_fight != null && s.boss_fight.duty == 1;
+                    if (leader) tx.text = stt == 3 ? RecoveredLocalization.Text("vs_player_editing", "Editing") : RecoveredLocalization.Text("bossfight_host", "Team Leader");
+                    else { tx.text = stt == 0 ? RecoveredLocalization.Text("vs_online_awaits", "Awaits") : stt == 2 ? RecoveredLocalization.Text("vs_online_ready", "Ready") : stt == 3 ? RecoveredLocalization.Text("vs_player_editing", "Editing") : RecoveredLocalization.Text("vs_online_not_ready", "Not Ready"); tx.color = stt == 2 ? new Color(0.02f, 0.84f, 0.11f, 1f) : Color.black; }
+                }
+                RefreshRoles(i, has ? s.player.user : null, info.transform.Find("InfoCell/RoleQueue"));
+            }
+        }
+
+        private static GameObject Find(RecoveredUiTree t, string name) { return t == null ? null : t.Find(name); }
+
+        private void RefreshRoles(int idx, RecoveredServerUser u, Transform queue)
+        {
+            string sig = null; var rids = new List<RecoveredServerRole>();
+            if (u != null)
+            {
+                if (u.battle_bfs != null) for (int bi = 0; bi < u.battle_bfs.Length && rids.Count < 3; bi++) { var r = u.battle_bfs[bi]; if (r != null && !string.IsNullOrEmpty(r.rid)) rids.Add(r); else if (bi == 0) rids.Add(null); }
+                if (rids.Count == 0) rids.Add(u.bf != null && !string.IsNullOrEmpty(u.bf.rid) ? u.bf : null);
+                var sb = new System.Text.StringBuilder(u.auid); foreach (var r in rids) sb.Append('|').Append(r != null ? r.rid + (r.animation != null ? r.animation.md5 : "") : "-"); sig = sb.ToString();
+            }
+            if (sig == roleSig[idx] || queue == null) return;
+            roleSig[idx] = sig; roleGen[idx]++;
+            foreach (var a in actors[idx]) if (a != null) Destroy(a);
+            actors[idx].Clear();
+            foreach (Transform t in queue) if (t.name == "Single" || t.name == "Couple" || t.name == "Triple") t.gameObject.SetActive(false);
+            if (u != null) StartCoroutine(LoadRoles(idx, queue, rids, roleGen[idx]));
+        }
+
+        // Misma construccion de RoleQueue que la sala privada (Single/Couple/Triple segun battle_bfs, rol dinamico por animation.md5 o BF_Default).
+        private IEnumerator LoadRoles(int idx, Transform queue, List<RecoveredServerRole> roles, int gen)
+        {
+            int n = Math.Min(roles.Count, 3); string gname = n == 1 ? "Single" : n == 2 ? "Couple" : "Triple"; Transform group = null;
+            foreach (Transform t in queue) if (t.name == "Single" || t.name == "Couple" || t.name == "Triple") { bool on = t.name == gname; t.gameObject.SetActive(on); if (on) group = t; }
+            if (group == null) yield break;
+            string[] names = n == 1 ? new[] { "SingleMiddle" } : n == 2 ? new[] { "CoupleLeft", "CoupleRight" } : new[] { "TripleMiddle", "TripleLeft", "TripleRight" };
+            int[] orders = n == 1 ? new[] { 5 } : n == 2 ? new[] { 5, 4 } : new[] { 5, 4, 3 };
+            var req = Resources.LoadAsync<GameObject>(RecoveredRoleAssets.PrefabResource(RecoveredSkinPreview.DefaultBfBundle, "BF_Default")); yield return req;
+            for (int i = 0; i < n && gen == roleGen[idx]; i++)
+            {
+                var slot = group.Find(names[i]); if (slot == null) continue;
+                slot.localScale = Vector3.one * 145f;
+                var sg = slot.GetComponent<SortingGroup>() ?? slot.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = HudOrder + orders[i];
+                var role = roles[i]; GameObject actor = null;
+                if (role != null && role.animation != null && !string.IsNullOrEmpty(role.animation.md5) && role.rid != "__DEFAULT_BF__")
+                {
+                    string err = null; yield return RecoveredDynamicRoles.PrepareRole(role.rid, role.animation.url, role.animation.md5, null, e => err = e, () => this == null || gen != roleGen[idx], "BF");
+                    if (gen != roleGen[idx]) yield break;
+                    if (err != null) { Debug.LogWarning("[BBPC.Boss] rol " + role.rid + " no cargado: " + err); continue; }
+                    actor = RecoveredDynamicRoles.InstantiateRole(role.animation.md5, "bf_play", slot);
+                    if (actor == null) { Debug.LogWarning("[BBPC.Boss] rol " + role.rid + " sin prefab bf_play"); continue; }
+                    SetLayer(actor, slot.gameObject.layer); var rp = RecoveredRolePlayer.Attach(actor); RecoveredIdleReplay.Attach(actor, rp);
+                }
+                else
+                {
+                    var prefab = req.asset as GameObject; if (prefab == null) { Debug.LogWarning("[BBPC.Boss] sin prefab BF_Default"); continue; }
+                    actor = Instantiate(prefab, slot, false); SetLayer(actor, slot.gameObject.layer); actor.AddComponent<RecoveredVsHome.IdleKeeper>();
+                }
+                actors[idx].Add(actor); yield return null;
+            }
+        }
+        private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }
 
         private static void Wire(RecoveredUiTree t, string name, Action a)
         {

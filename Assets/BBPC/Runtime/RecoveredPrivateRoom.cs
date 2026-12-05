@@ -10,7 +10,8 @@ namespace BBPC.UnityRuntime
 {
     // Mensajes WS de la sala (SongCatalog.Read: DataContractJson, ignora campos desconocidos). Evidencia: LOG_NET_v2.txt:355 (1010), :525 (1100); explor-ws.md "Frida v2" seccion 4.
     public sealed class RecoveredRoomWsMsg { public int type; public string auid, player_id; public RecoveredRoomWsPayload payload; }
-    public sealed class RecoveredRoomWsEmoticon { public string eid; public SongImage cover; }
+    public sealed class RecoveredRoomWsAsset { public RemoteSongFile android; }
+    public sealed class RecoveredRoomWsEmoticon { public string eid; public SongImage cover; public RecoveredRoomWsAsset asset; }
     public sealed class RecoveredRoomWsPayload { public RecoveredRoomWsRoom room; public RecoveredRoomWsEmoticon emoticon; }
     public sealed class RecoveredRoomWsRoom { public string id; public int battle_id, stage_type, rank; public RecoveredRoomWsPlayer[] players; public RecoveredRoomWsDecor[] decors; }
     public sealed class RecoveredRoomWsDecor { public string did, title; public int type, depth; public RemoteSongFile animation; }

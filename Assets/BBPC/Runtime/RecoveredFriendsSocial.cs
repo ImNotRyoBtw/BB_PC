@@ -17,7 +17,9 @@ namespace BBPC.UnityRuntime
     {
         private const string ToastPackMd5 = "0a2378bc443c3786e119719266020a93"; // toastmessage: EmoticonUseCell
         [Serializable] private sealed class EmoCover { public string[] urls; public string uri; }
-        [Serializable] private sealed class EmoRow { public string eid; public EmoCover cover; public int state; public long used_ts; }
+        [Serializable] private sealed class EmoUrl { public string url, md5; }
+        [Serializable] private sealed class EmoAsset { public EmoUrl android; }
+        [Serializable] private sealed class EmoRow { public string eid; public EmoCover cover; public EmoAsset asset; public int state; public long used_ts; }
         internal sealed class EmojiItem { public string eid; public int state; public long usedTs; public string raw; public SongImage cover; }
 
         private static List<EmojiItem> emojiItems; private bool emojiLoading;
@@ -187,12 +189,18 @@ namespace BBPC.UnityRuntime
                 // Titulo: en la foto original (con invitado) sale "Create Game" (create_game_title).
                 var title = createTree.Find("title"); if (title != null && title.TryGetComponent<Text>(out var tt)) tt.text = RecoveredLocalization.Text("create_game_title", "Create Game");
                 var nrt = createTree.Find("Name&Rank"); var ip = createTree.Find("InviteParent"); if (ip != null) ip.SetActive(info != null);
-                if (info != null && nrt != null && nrt.transform.parent != null) { BindPlayer(nrt.transform.parent, info); var rk = nrt.transform.Find("NameBoxComponent/rankingText"); if (rk != null) rk.gameObject.SetActive(false); } // BFCover + NameRank bajo BG
+                if (info != null && nrt != null && nrt.transform.parent != null) { var bfi0 = nrt.transform.parent.Find("BFCover/BFIcon"); if (bfi0 != null) { var cb0 = bfi0.GetComponent<RecoveredCoverBinding>() ?? bfi0.gameObject.AddComponent<RecoveredCoverBinding>(); cb0.fitBox = new Vector2(100f, 104f); } BindPlayer(nrt.transform.parent, info); var rk = nrt.transform.Find("NameBoxComponent/rankingText"); if (rk != null) rk.gameObject.SetActive(false); } // BFCover + NameRank bajo BG
                 Wire(createTree, "Close", CloseCreateRoom);
-                // Boss Fight (create_game_click_boss_fight): modo no portado todavia -> sin accion.
-                Wire(createTree, "Bossfight", () => Debug.Log("[BBPC.Friends] Tracker battle_mode/friend_manage/create_game_click_boss_fight (Boss Fight no portado: sin accion)"));
-                var bf = createTree.Find("Bossfight"); // GuildPeriodicButtonStyle (periodo cerrado): notOpenedSprite (button02, gris) + texto + vs_clan_create_game_not_opened ("(Closed)"); el estado real del periodo no esta portado
-                if (bf != null)
+                // Boss Fight: BossFightButtonStateSelector.GetPeriodState (season boss_fight_entry) + GuildPeriodicButtonStyle: abierto = sprite normal; si no, notOpenedSprite (button02, gris) + texto + vs_clan_create_game_not_opened.
+                var bf = createTree.Find("Bossfight"); bool bossOpen = frontend.Services.GetPeriodState(SeasonButton.BossFight).State == PeriodState.Opening;
+                Debug.Log("[BBPC.Friends] CreateFriendGameRoomDialog: BossFight periodo=" + frontend.Services.GetPeriodState(SeasonButton.BossFight).State);
+                Wire(createTree, "Bossfight", () =>
+                {
+                    Debug.Log("[BBPC.Friends] Tracker battle_mode/friend_manage/create_game_click_boss_fight abierto=" + bossOpen);
+                    if (!bossOpen) return; // boton en estado "no abierto": el original no hace nada
+                    CloseAll(); RecoveredBossFight.Open(frontend); // invitacion al jefe (WithInvitationHandler) no portada
+                });
+                if (bf != null && !bossOpen)
                 {
                     foreach (var a2 in gp.assets) if (a2.name == "button02" && bf.TryGetComponent<Image>(out var bfi)) { var sp = RecoveredUiBuilder.Asset<Sprite>(gp, a2.id); if (sp != null) bfi.sprite = sp; break; }
                     var bft = bf.transform.Find("Text"); if (bft != null && bft.TryGetComponent<Text>(out var bftt)) bftt.text = bftt.text + RecoveredLocalization.Text("vs_clan_create_game_not_opened", "(Closed)");
@@ -379,6 +387,13 @@ namespace BBPC.UnityRuntime
 
         private static float OutCubic(float t) { t = Mathf.Clamp01(t); return 1f - (1f - t) * (1f - t) * (1f - t); } // DOTween Ease 9
 
+        private IEnumerator ApplySticker(Transform et, RemoteSongFile asset)
+        {
+            RecoveredStickerAsset.Sticker st = null; yield return RecoveredStickerAsset.Prepare(asset, r => st = r);
+            if (st == null || et == null) yield break;
+            RecoveredStickerAsset.Show(et, st);
+        }
+
         // reply=false: PrivateMessageCell (toast recibido con Reply/Ignore); reply=true: ReplyMessageCell (confirmacion del emoji enviado).
         private IEnumerator ShowToast(bool reply, RecoveredFriendInfo who, EmoRow row, string replyId)
         {
@@ -398,12 +413,7 @@ namespace BBPC.UnityRuntime
                 var nr = cellGo.transform.Find("DialogBg/UserInfo/BgImage/Name&Rank"); if (nr == null) foreach (var tf in cellGo.GetComponentsInChildren<Transform>(true)) if (tf.name == "Name&Rank") { nr = tf; break; }
                 if (nr != null && nr.parent != null) BindPlayer(nr.parent, who);
                 Transform et = null; foreach (var tf in cellGo.GetComponentsInChildren<Transform>(true)) if (tf.name == "EmojiTransform") { et = tf; break; }
-                if (et != null && row.cover != null)
-                {
-                    var rgo = new GameObject("Emoji", typeof(RectTransform), typeof(RawImage)); rgo.transform.SetParent(et, false);
-                    var rr = (RectTransform)rgo.transform; rr.anchorMin = Vector2.zero; rr.anchorMax = Vector2.one; rr.offsetMin = rr.offsetMax = Vector2.zero;
-                    var raw = rgo.GetComponent<RawImage>(); var b = rgo.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, new SongImage { urls = row.cover.urls, uri = row.cover.uri }, raw, null, true, true);
-                }
+                if (et != null && row.asset != null && row.asset.android != null) StartCoroutine(ApplySticker(et, new RemoteSongFile { url = row.asset.android.url, md5 = row.asset.android.md5 })); // ShowLoadedEmoji: prefab real del bundle android_sticker_* + sonido
                 if (!reply)
                 {
                     foreach (var tf in cellGo.GetComponentsInChildren<Transform>(true)) // el EmoticonComponent de la celda (hijo directo, mode 2): selector de respuesta
@@ -474,7 +484,7 @@ namespace BBPC.UnityRuntime
         // Solo pruebas (driver, Development Build): simula un 955 con un payload real (anonimizado). No envia nada.
         public void TestShowPrivateEmoji()
         {
-            OnPrivateMessage("955", "{\"source\":{\"user\":{\"auid\":\"TEST0001\",\"screen_name\":\"Test Friend\",\"player_id\":\"TEST0001\",\"region\":\"pe\",\"rank_info\":{\"rank\":800,\"min_star\":25,\"star\":173,\"bonus_point\":63,\"rank_num\":178}},\"type\":1,\"emoticon\":{\"asset\":{},\"cover\":{\"uri\":\"mtools/beatmusic/image/sticker_amy_love.png\",\"urls\":[\"http://cdn.makeawesomeapps.com/mtools/beatmusic/image/sticker_amy_love.png\"]},\"eid\":\"sticker_amy_love\",\"state\":0,\"used_ts\":1796200142540}}}");
+            OnPrivateMessage("955", "{\"source\":{\"user\":{\"auid\":\"TEST0001\",\"screen_name\":\"Test Friend\",\"player_id\":\"TEST0001\",\"region\":\"pe\",\"rank_info\":{\"rank\":800,\"min_star\":25,\"star\":173,\"bonus_point\":63,\"rank_num\":178}},\"type\":1,\"emoticon\":{\"asset\":{\"android\":{\"url\":\"http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/android_sticker_amy_love_1016\",\"md5\":\"291710a84a8235781f7dcb3c0cddc74a\"}},\"cover\":{\"uri\":\"mtools/beatmusic/image/sticker_amy_love.png\",\"urls\":[\"http://cdn.makeawesomeapps.com/mtools/beatmusic/image/sticker_amy_love.png\"]},\"eid\":\"sticker_amy_love\",\"state\":0,\"used_ts\":1796200142540}}}");
         }
     }
 }

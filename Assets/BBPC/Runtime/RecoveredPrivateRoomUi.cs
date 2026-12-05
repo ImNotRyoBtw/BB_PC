@@ -45,12 +45,16 @@ namespace BBPC.UnityRuntime
             if (et == null) return;
             if (li != null) li.gameObject.SetActive(false);
             for (int i = et.childCount - 1; i >= 0; i--) Destroy(et.GetChild(i).gameObject); // ShowLoadedEmoji: Destroy(emo) anterior
-            var o = new GameObject("emo", typeof(RectTransform), typeof(RawImage)); o.transform.SetParent(et, false); o.layer = et.gameObject.layer;
-            var rt = (RectTransform)o.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
-            var raw = o.GetComponent<RawImage>(); raw.raycastTarget = false;
-            if (em.cover != null) { var cb = o.AddComponent<RecoveredCoverBinding>(); cb.Bind(covers, em.cover, raw, null, true, true); }
-            comp.SetActive(true);
+            comp.SetActive(true); // el prefab real del sticker (bundle android_sticker_*, tamano/escala propios + sonido) se instancia al terminar la descarga/conversion
+            if (em.asset != null && em.asset.android != null) StartCoroutine(ShowStickerAsset(et, em.asset.android, comp, queue)); else Debug.LogWarning("[BBPC.Room] 3020 sin asset.android: " + em.eid);
             Debug.Log("[BBPC.Room] 3020 emoji " + em.eid + " sobre " + queue + " (" + EmojiShowTime + " s)");
+        }
+        // ShowLoadedEmoji: emoShowTime (2 s) empieza al mostrar el prefab ya cargado.
+        private IEnumerator ShowStickerAsset(Transform et, RemoteSongFile asset, GameObject comp, string queue)
+        {
+            RecoveredStickerAsset.Sticker st = null; yield return RecoveredStickerAsset.Prepare(asset, r => st = r);
+            if (st == null || et == null || comp == null) yield break;
+            RecoveredStickerAsset.Show(et, st);
             Coroutine old; if (emojiHide.TryGetValue(queue, out old) && old != null) StopCoroutine(old);
             emojiHide[queue] = StartCoroutine(HideEmojiAfter(comp, queue));
         }
@@ -77,7 +81,7 @@ namespace BBPC.UnityRuntime
         {
             if (!Debug.isDebugBuild || !inRoom) return;
             string me = frontend.Services.Identity.Auid;
-            OnWs("{\"type\":3020,\"auid\":\"" + me + "\",\"payload\":{\"emoticon\":{\"eid\":\"sticker_amy_love\",\"cover\":{\"uri\":\"mtools/beatmusic/image/sticker_amy_love.png\",\"urls\":[\"http://cdn.makeawesomeapps.com/mtools/beatmusic/image/sticker_amy_love.png\"]},\"state\":0}}}");
+            OnWs("{\"type\":3020,\"auid\":\"" + me + "\",\"payload\":{\"emoticon\":{\"eid\":\"sticker_amy_love\",\"cover\":{\"uri\":\"mtools/beatmusic/image/sticker_amy_love.png\",\"urls\":[\"http://cdn.makeawesomeapps.com/mtools/beatmusic/image/sticker_amy_love.png\"]},\"asset\":{\"android\":{\"url\":\"http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/android_sticker_amy_love_1016\",\"md5\":\"291710a84a8235781f7dcb3c0cddc74a\"}},\"state\":0}}}");
         }
 
         // Disco de Current Songs: CDImage gira con el clip CDAnimation (anim.json del ChooseSongsDialog, mismo controller del level12).

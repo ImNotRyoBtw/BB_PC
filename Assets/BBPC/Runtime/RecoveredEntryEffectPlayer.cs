@@ -54,6 +54,14 @@ namespace BBPC.UnityRuntime
 
         // ---- Descarga + conversion + carga ----------------------------------------------------------------------------------------
         public static string Failure(string md5) { string e; return md5 != null && failures.TryGetValue(md5, out e) ? e : null; }
+        // Efectos de Rango/VIP/God/WorldBoss: viven en Resources del APK (EntryEffectManager.CheckLocal); convertidos con EntryEffectWorker + ee_fill_particles.py y enviados en StreamingAssets/Recovered606/EntryEffects/<nombre>.
+        public static Pack Shipped(string name)
+        {
+            Pack p; string key = "shipped:" + name; if (cache.TryGetValue(key, out p)) return p;
+            string dir = Path.Combine(Application.streamingAssetsPath, "Recovered606/EntryEffects/" + name);
+            if (!File.Exists(Path.Combine(dir, "ee.json"))) { Debug.LogWarning("[BBPC.EntryEffect] efecto empaquetado ausente: " + name); return null; }
+            try { p = Load(dir, name); cache[key] = p; return p; } catch (Exception e) { Debug.LogException(e); return null; }
+        }
         public static Pack Cached(string md5) { Pack p; return md5 != null && cache.TryGetValue(md5, out p) ? p : null; }
 
         public static IEnumerator Prepare(RemoteSongFile anim, Action<Pack> done, Action<string> failed, Func<bool> cancelled = null)
@@ -420,6 +428,11 @@ namespace BBPC.UnityRuntime
             return c;
         }
 
+        public void ShowShipped(string name, bool left)
+        {
+            gen++; Clear(); if (name == null) return; var pack = RecoveredEntryEffectPlayer.Shipped(name); if (pack == null) return; Start(pack, left, name);
+        }
+
         public void Show(RemoteSongFile anim, bool left)
         {
             string key = anim != null ? anim.md5 : null; gen++; Clear();
@@ -433,12 +446,17 @@ namespace BBPC.UnityRuntime
             yield return RecoveredEntryEffectPlayer.Prepare(anim, p => { pack = p; end = true; }, e => { err = e; end = true; }, () => my != gen);
             if (my != gen) yield break;
             if (pack == null) { Debug.LogWarning("[BBPC.EntryEffect] preview " + anim.md5 + " no disponible: " + err); yield break; }
+            Start(pack, left, anim.md5);
+        }
+
+        void Start(RecoveredEntryEffectPlayer.Pack pack, bool left, string label)
+        {
             world = new GameObject("BBPC entry effect world"); world.transform.position = new Vector3(60000 + 100 * (seq++ % 50), 60000, 0);
             var camGo = new GameObject("camera", typeof(Camera)); camGo.transform.SetParent(world.transform, false); camGo.transform.localPosition = new Vector3(0, 0, -10);
             cam = camGo.GetComponent<Camera>(); cam.orthographic = true; cam.orthographicSize = H / 2f / Unit; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0, 0, 0, 0); cam.cullingMask = 1 << RecoveredEntryEffectPlayer.EffectLayer;
             rt = new RenderTexture((int)W, (int)H, 16, RenderTextureFormat.ARGB32) { name = "BBPC entry effect" }; rt.Create(); cam.targetTexture = rt; image.texture = rt; image.enabled = true;
-            player = RecoveredEntryEffectPlayer.Play(pack, world.transform, left, () => Debug.Log("[BBPC.EntryEffect] efecto terminado " + anim.md5));
-            Debug.Log("[BBPC.EntryEffect] reproduciendo " + anim.md5 + " dur=" + pack.DurationSec + "s");
+            player = RecoveredEntryEffectPlayer.Play(pack, world.transform, left, () => Debug.Log("[BBPC.EntryEffect] efecto terminado " + label));
+            Debug.Log("[BBPC.EntryEffect] reproduciendo " + label + " dur=" + pack.DurationSec + "s");
         }
 
         void Clear()

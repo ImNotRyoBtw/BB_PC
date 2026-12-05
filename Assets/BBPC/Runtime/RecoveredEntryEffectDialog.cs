@@ -24,7 +24,7 @@ namespace BBPC.UnityRuntime
 
         private sealed class VM
         {
-            public int kind; // 0 quitar, 1 VIP, 2 rango, 3 goods
+            public string shipped; public int kind; // 0 quitar, 1 VIP, 2 rango, 3 goods
             public EffectModel model; public bool owned; public int price;
             public int rarity; public SongImage cover; public Sprite sprite; public string text = "", diamond = "";
             public int bg; // CellType: 0 quitar, 1 propio, 2 tienda
@@ -87,10 +87,10 @@ namespace BBPC.UnityRuntime
                 for (int i = 0; i < 2; i++) { var e = eff != null && i < eff.Length ? eff[i] : null; chosenEf[i] = e != null ? e.efid : null; origEf[i] = chosenEf[i]; }
                 bool isVip = f.Services.WealthVerified && f.Account.Wealth != null && f.Account.Wealth.vip > 0;
                 // EntryEffectCellViewModel(BuiltInCellType): 1 = VIP, 0 = quitar, 2 = rango.
-                vms.Add(new VM { kind = 1, isVip = true, owned = isVip, bg = isVip ? 1 : 2, text = "VIP", sprite = RecoveredUiPacks.Find(pack, "EntryEffect_VIP_Icon") ?? Resources.Load<Sprite>("Recovered606/Sprites/EntryEffect_VIP_Icon"), chosen = chosenEf[1] == VipEfid, model = new EffectModel { efid = VipEfid } });
+                vms.Add(new VM { kind = 1, shipped = "vip", isVip = true, owned = isVip, bg = isVip ? 1 : 2, text = "VIP", sprite = RecoveredUiPacks.Find(pack, "EntryEffect_VIP_Icon") ?? Resources.Load<Sprite>("Recovered606/Sprites/EntryEffect_VIP_Icon"), chosen = chosenEf[1] == VipEfid, model = new EffectModel { efid = VipEfid } });
                 vms.Add(new VM { kind = 0, owned = true, bg = 0, chosen = chosenEf[0] == null });
                 int rank = RankOf(user);
-                vms.Add(new VM { kind = 2, owned = true, bg = 1, text = RecoveredLocalization.Text("owned_shop", "Owned"), rarity = RankRarity(rank), sprite = Resources.Load<Sprite>("Recovered606/Sprites/" + RankSpriteName(rank)), chosen = chosenEf[0] == RankEfid, model = new EffectModel { efid = RankEfid } });
+                vms.Add(new VM { kind = 2, shipped = RankShipped(rank), owned = true, bg = 1, text = RecoveredLocalization.Text("owned_shop", "Owned"), rarity = RankRarity(rank), sprite = Resources.Load<Sprite>("Recovered606/Sprites/" + RankSpriteName(rank)), chosen = chosenEf[0] == RankEfid, model = new EffectModel { efid = RankEfid } });
                 foreach (var info in list.effects)
                 {
                     if (info == null || info.entry_effect == null) continue;
@@ -167,6 +167,9 @@ namespace BBPC.UnityRuntime
                 string n = rank == 100 ? "Bronze" : rank == 200 ? "Silver" : rank == 300 ? "Gold" : rank == 400 ? "Platinum" : rank == 500 ? "Diamond" : rank == 550 ? "Crown" : rank == 600 ? "Master" : "Bronze";
                 return "RankMic_" + n;
             }
+
+            // EntryEffectManager.CheckLocal: Resources EntryEffect/Rank/<nombre> (Ranks enum: 100 Bronze .. 600 Master, 700 Legend, 800 BeatGod).
+            private static string RankShipped(int rank) { return rank == 100 ? "bronze" : rank == 200 ? "silver" : rank == 300 ? "gold" : rank == 400 ? "platinum" : rank == 500 ? "diamond" : rank == 550 ? "crown" : rank == 600 ? "master" : rank == 700 ? "legend" : rank == 800 ? "beatgod" : "bronze"; }
 
             private Transform C(GameObject cell, string path) { return Deep(cell.transform, path); }
 
@@ -247,9 +250,10 @@ namespace BBPC.UnityRuntime
                 if (eePreview == null) eePreview = RecoveredEntryEffectPreview.Create(preview, new Vector2(-175f, 54f));
                 RemoteSongFile anim = vm != null && vm.kind == 3 && vm.model != null ? vm.model.animation : null;
                 if (vm != null && vm.kind == 3 && anim == null) Debug.LogWarning("[BBPC.EntryEffect] " + vm.model.efid + " sin descriptor animation");
-                if (vm != null && vm.kind != 3 && !vm.isVip && vm.kind != 0) Debug.Log("[BBPC.EntryEffect] efecto de rango/VIP: bundle en Resources del APK, preview no portada");
-                string key = anim != null ? anim.md5 : null; if ((key ?? "") == previewKey) return; // Use/VIP no relanzan la animacion; solo cambiar de efecto (SelectAsPreviewHandler)
-                previewKey = key ?? ""; eePreview.Show(anim, false);
+                string key = anim != null ? anim.md5 : vm != null ? vm.shipped : null;
+                if ((key ?? "") == previewKey) return; // Use/VIP no relanzan la animacion; solo cambiar de efecto (SelectAsPreviewHandler)
+                previewKey = key ?? "";
+                if (anim != null) eePreview.Show(anim, false); else eePreview.ShowShipped(vm != null ? vm.shipped : null, false);
             }
 
             // EntryEffectDisplayCell.<Awake>b__22_0.

@@ -137,7 +137,7 @@ namespace BBPC.UnityRuntime
         // Partida online (OnlineVSPlayRoomPresenter.UpdateCurrentReadyCountdown/CheckGameSyncStart): cuenta atras = (reloj servidor - CurrentCountDownStartTs)/periodo (CountdownMax 4, TotalDuration = periodo<<2, PlayRoomCenter 0x2CDxxxx),
         // audio en CurrentMatchStartTs = start_ts + TotalDuration + 16 (OnlineVSGameManager.CalculateTs sin entry effect) + PLAYER_PREHEAT_TIME 1 s (AudioPlayer.SetOnlineVSStartTime).
         private Func<long> vsNow; private long vsStartTs; private const float PlayRoomConstantsPreheatSeconds=1f;
-        public void StartPreparedPlaybackVs(Func<long> serverNow,long startTs){vsNow=serverNow;vsStartTs=startTs;StartPreparedPlayback();}
+        public void StartPreparedPlaybackVs(Func<long> serverNow,long startTs){vsNow=serverNow;vsStartTs=startTs;RecoveredEntryEffectVs.OnVsStart(this,UnityEngine.Object.FindObjectOfType<RecoveredFrontend>());StartPreparedPlayback();}
         public void StartPreparedPlayback(){if(Content==null||Session==null)throw new InvalidOperationException("No prepared stage");if(State==RecoveredPlayState.Prepared)BeginCountdown(false);}
         private void BeginCountdown(bool resume)
         {

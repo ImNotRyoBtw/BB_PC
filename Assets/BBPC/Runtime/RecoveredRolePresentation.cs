@@ -113,7 +113,7 @@ namespace BBPC.UnityRuntime
         public int BfIndex {get;private set;}=-1;public int BossIndex {get;private set;}=-1;public int BackgroundIndex {get;private set;}=-1;
         public int CameraChanges {get;private set;}public int RoleChanges {get;private set;}public int BfRequests=>actors[0]?.requests??0;public int BossRequests=>actors[1]?.requests??0;public int BfFrames=>actors[0]?.frames??0;public int BossFrames=>actors[1]?.frames??0;
         public bool Available=>stage!=null;public string BundleMd5=>stage?.bundleMd5;public string BfName=>actors[0]?.root.name;public string BossName=>actors[1]?.root.name;
-        public string BfState=>actors[0]?.state;public string BossState=>actors[1]?.state;public Camera SceneCamera=>camera;
+        public GameObject BfRoot=>actors[0]?.root;public GameObject BossRoot=>actors[1]?.root;public string BfState=>actors[0]?.state;public string BossState=>actors[1]?.state;public Camera SceneCamera=>camera;
         public string GfName=>actors[2]?.root.name;public string GfState=>actors[2]?.state;public int GfRequests=>actors[2]?.requests??0;public int GfFrames=>actors[2]?.frames??0;
         public Texture2D ProgressTexture(bool light)
         {

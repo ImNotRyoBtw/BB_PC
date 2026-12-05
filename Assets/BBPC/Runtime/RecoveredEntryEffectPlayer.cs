@@ -213,15 +213,15 @@ namespace BBPC.UnityRuntime
             public Transform owner; public Dictionary<string, object> controller, state; public Dictionary<string, object> clip; public List<Track> tracks = new List<Track>(); public float time; public bool finished;
         }
 
-        Pack pack; Action onFinished; readonly List<Anim> anims = new List<Anim>(); readonly List<AudioSource> sources = new List<AudioSource>(); readonly List<ParticleSystem> systems = new List<ParticleSystem>();
+        int layer = EffectLayer; Pack pack; Action onFinished; readonly List<Anim> anims = new List<Anim>(); readonly List<AudioSource> sources = new List<AudioSource>(); readonly List<ParticleSystem> systems = new List<ParticleSystem>();
         readonly Dictionary<Renderer, MaterialPropertyBlock> blocks = new Dictionary<Renderer, MaterialPropertyBlock>(); readonly Dictionary<string, Color> matColors = new Dictionary<string, Color>(); readonly Dictionary<Transform, Vector3> eulers = new Dictionary<Transform, Vector3>(); readonly List<AudioSource> autoPlay = new List<AudioSource>(); readonly HashSet<AudioSource> animatedAudio = new HashSet<AudioSource>();
         float elapsed, duration; bool done; public bool Finished { get { return done; } }
 
         // parent: contentContainer (el prefab del efecto se instancia en su origen, como RoleDecorEntryEffectPart.LoadContent). left: usa prefabOnLeftSide si existe.
-        public static RecoveredEntryEffectPlayer Play(Pack pack, Transform parent, bool left, Action onFinished)
+        public static RecoveredEntryEffectPlayer Play(Pack pack, Transform parent, bool left, Action onFinished, int layer = EffectLayer)
         {
-            var go = new GameObject("BBPC EntryEffect"); go.transform.SetParent(parent, false); go.layer = EffectLayer;
-            var pl = go.AddComponent<RecoveredEntryEffectPlayer>(); pl.pack = pack; pl.onFinished = onFinished;
+            var go = new GameObject("BBPC EntryEffect"); go.transform.SetParent(parent, false); go.layer = layer;
+            var pl = go.AddComponent<RecoveredEntryEffectPlayer>(); pl.pack = pack; pl.onFinished = onFinished; pl.layer = layer;
             var node = left ? Dic(pack.root, "prefabLeft") : null; if (node == null) node = Dic(pack.root, "prefab");
             pl.duration = pack.DurationSec;
             pl.Build(node, go.transform);
@@ -238,7 +238,7 @@ namespace BBPC.UnityRuntime
 
         Transform BuildNode(Dictionary<string, object> n, Transform parent, string path)
         {
-            var go = new GameObject(Str(n, "name")); go.layer = EffectLayer; var t = go.transform; t.SetParent(parent, false);
+            var go = new GameObject(Str(n, "name")); go.layer = layer; var t = go.transform; t.SetParent(parent, false);
             t.localPosition = V3(Lst(n, "position")); var r = Lst(n, "rotation"); t.localRotation = new Quaternion(Fl(r[0]), Fl(r[1]), Fl(r[2]), Fl(r[3])); t.localScale = V3(Lst(n, "scale"));
             go.SetActive(false);
             var sr = Dic(n, "spriteRenderer");
@@ -479,5 +479,50 @@ namespace BBPC.UnityRuntime
         }
 
         void OnDestroy() { gen++; Clear(); }
+    }
+
+    // EE en partida VS (VSPlayRoomPresenter/OnlineVSPlayRoomPresenter -> EntryEffectPresenter.Init + ShowBothPlayerEntryEffect): efectos de ambos jugadores en el contenedor de su rol.
+    // Hook: RecoveredPlayRoom.StartPreparedPlaybackVs. Rival: RecoveredRoomBattle.Rival() por reflexion (su dueño es otro obrero). Sin zoom de camara (DOOrthoSize) ni espera previa a la cuenta atras todavia.
+    public static class RecoveredEntryEffectVs
+    {
+        public static void OnVsStart(RecoveredPlayRoom room, RecoveredFrontend fe)
+        {
+            try
+            {
+                var self = fe != null && fe.Account.ServerProfile != null && fe.Account.ServerProfile.user != null ? fe.Account.ServerProfile.user.entry_effects : null;
+                if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_EE_VS") == "vip") self = new[] { new RecoveredServerEntryEffect { efid = RecoveredEntryEffectDialog.VipEfid } }; // solo pruebas
+                RecoveredServerEntryEffect[] rival = null;
+                var rb = UnityEngine.Object.FindObjectOfType<RecoveredRoomBattle>();
+                if (rb != null)
+                {
+                    var m = typeof(RecoveredRoomBattle).GetMethod("Rival", BindingFlags.NonPublic | BindingFlags.Instance);
+                    var rp = m != null ? m.Invoke(rb, null) as RecoveredBattlePlayer : null;
+                    if (rp != null && rp.user != null) rival = rp.user.entry_effects;
+                }
+                if (room == null || room.Roles == null) return;
+                fe.StartCoroutine(Run(fe, room.Roles.BfRoot, self, "self"));
+                fe.StartCoroutine(Run(fe, room.Roles.BossRoot, rival, "rival"));
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.EntryEffect] VS: " + e.Message); }
+        }
+
+        static IEnumerator Run(RecoveredFrontend fe, GameObject role, RecoveredServerEntryEffect[] effects, string who)
+        {
+            if (role == null || effects == null) yield break;
+            foreach (var e in effects)
+            {
+                if (e == null || string.IsNullOrEmpty(e.efid)) continue;
+                RecoveredEntryEffectPlayer.Pack pack = null;
+                if (e.efid == RecoveredEntryEffectDialog.VipEfid) pack = RecoveredEntryEffectPlayer.Shipped("vip");
+                else if (e.efid == RecoveredEntryEffectDialog.RankEfid) { Debug.Log("[BBPC.EntryEffect] VS " + who + ": efecto de rango (nivel segun rank del jugador, pendiente de resolver rank del rival)"); continue; }
+                else if (e.animation != null) { yield return RecoveredEntryEffectPlayer.Prepare(e.animation, p => pack = p, err => Debug.LogWarning("[BBPC.EntryEffect] VS " + who + " " + e.efid + ": " + err)); }
+                if (pack == null) continue;
+                bool done = false;
+                var parent = role.transform.parent != null ? role.transform.parent : role.transform;
+                RecoveredEntryEffectPlayer.Play(pack, parent, false, () => done = true, role.layer).transform.position = role.transform.position;
+                Debug.Log("[BBPC.EntryEffect] VS " + who + " reproduce " + e.efid);
+                while (!done) yield return null;
+            }
+        }
     }
 }

@@ -30,7 +30,7 @@ namespace BBPC.UnityRuntime
             public readonly Dictionary<string, AudioClip> audio = new Dictionary<string, AudioClip>();
             public readonly Dictionary<string, Dictionary<string, object>> clips = new Dictionary<string, Dictionary<string, object>>();
             public readonly Dictionary<string, Dictionary<string, object>> controllers = new Dictionary<string, Dictionary<string, object>>();
-            public readonly List<Texture2D> textures = new List<Texture2D>();
+            public readonly List<Texture2D> textures = new List<Texture2D>(); public Material bloom;
             public float DurationSec { get { var c = root["config"] as Dictionary<string, object>; return (float)Num(c, "animDurationMs") / 1000f; } }
         }
 
@@ -150,7 +150,7 @@ namespace BBPC.UnityRuntime
             }
             foreach (var o in Lst(p.root, "materials"))
             {
-                var m = (Dictionary<string, object>)o; var mat = MakeMaterial(m, dir, p); if (mat != null) p.materials[Str(m, "id")] = mat;
+                var m = (Dictionary<string, object>)o; var mat = MakeMaterial(m, dir, p); if (mat != null) { p.materials[Str(m, "id")] = mat; if (Str(m, "shader") == "Unlit/Blooming2D" && p.bloom == null) p.bloom = mat; }
             }
             foreach (var o in Lst(p.root, "clips")) { var c = (Dictionary<string, object>)o; p.clips[Str(c, "id")] = c; }
             foreach (var o in Lst(p.root, "controllers")) { var c = (Dictionary<string, object>)o; p.controllers[Str(c, "id")] = c; }
@@ -215,6 +215,7 @@ namespace BBPC.UnityRuntime
 
         int layer = EffectLayer; Pack pack; Action onFinished; readonly List<Anim> anims = new List<Anim>(); readonly List<AudioSource> sources = new List<AudioSource>(); readonly List<ParticleSystem> systems = new List<ParticleSystem>();
         readonly Dictionary<Renderer, MaterialPropertyBlock> blocks = new Dictionary<Renderer, MaterialPropertyBlock>(); readonly Dictionary<string, Color> matColors = new Dictionary<string, Color>(); readonly Dictionary<Transform, Vector3> eulers = new Dictionary<Transform, Vector3>(); readonly List<AudioSource> autoPlay = new List<AudioSource>(); readonly HashSet<AudioSource> animatedAudio = new HashSet<AudioSource>();
+        Anim roleAnim; Transform roleDummy; GameObject role; Vector3 roleOrigScale, roleOrigPos, roleOrigEuler; SpriteRenderer[] roleSrs; Material[] roleOrigMats; readonly Dictionary<string, Color> roleProps = new Dictionary<string, Color>(); bool roleMatApplied;
         float elapsed, duration; bool done; public bool Finished { get { return done; } }
 
         // parent: contentContainer (el prefab del efecto se instancia en su origen, como RoleDecorEntryEffectPart.LoadContent). left: usa prefabOnLeftSide si existe.
@@ -330,6 +331,52 @@ namespace BBPC.UnityRuntime
             a.tracks.Add(t);
         }
 
+        // RoleDecorEntryEffectPart.InitEffectRoleAnim + PlayAll: el Animator con roleAnimatorController (ShowEffect) anima un objeto auxiliar (RoleEntryAnim) y DealTransfer copia
+        // transform y propiedades de material (_Color/_BloomingColor, transferredShaderParams) a los SpriteRenderer del rol, que pasa a usar el material del efecto (Blooming2D).
+        public void AttachRole(GameObject roleObj)
+        {
+            string ctl = Str(pack.root, "roleController"); Dictionary<string, object> cd;
+            if (roleObj == null || ctl == null || !pack.controllers.TryGetValue(ctl, out cd)) return;
+            role = roleObj; roleOrigScale = role.transform.localScale; roleOrigPos = role.transform.localPosition; roleOrigEuler = role.transform.localEulerAngles;
+            roleSrs = role.GetComponentsInChildren<SpriteRenderer>(true); roleOrigMats = new Material[roleSrs.Length]; for (int i = 0; i < roleSrs.Length; i++) roleOrigMats[i] = roleSrs[i].sharedMaterial;
+            var go = new GameObject("RoleEntryAnim"); go.layer = layer; roleDummy = go.transform; roleDummy.SetParent(transform, false);
+            var a = new Anim { owner = roleDummy, controller = cd }; var states = Lst(cd, "states"); int idx = (int)Num(cd, "defaultState");
+            var st = (Dictionary<string, object>)states[idx];
+            if (string.IsNullOrEmpty(Str(st, "clip"))) { foreach (var o in Lst(st, "transitions")) { var tr = (Dictionary<string, object>)o; var cs = Lst(tr, "conditions"); if (cs != null && cs.Count > 0 && Str((Dictionary<string, object>)cs[0], "param") == "ShowEffect") { idx = (int)Num(tr, "destination"); break; } } } // trigger ShowEffect
+            a.state = (Dictionary<string, object>)states[idx]; string cid = Str(a.state, "clip");
+            if (string.IsNullOrEmpty(cid) || !pack.clips.TryGetValue(cid, out a.clip)) { Destroy(go); return; }
+            foreach (var o in Lst(a.clip, "curves")) AddTrack(a, (Dictionary<string, object>)o, false);
+            anims.Add(a); roleAnim = a; Evaluate(a, 0f); ApplyRoleTransfer();
+        }
+
+        // RoleEntryAnim.DealTransfer (config: disableSpriteMaterialTransfer / disableSpriteRendererColorTransfer / transform transfer flags).
+        void ApplyRoleTransfer()
+        {
+            if (role == null || roleDummy == null) return; var cfg = Dic(pack.root, "config");
+            if (!Bool(cfg, "disableSpriteRendererTransformTransfer"))
+            {
+                var d = roleDummy; role.transform.localScale = Vector3.Scale(roleOrigScale, d.localScale); role.transform.localPosition = roleOrigPos + d.localPosition;
+                if (eulers.ContainsKey(d)) role.transform.localEulerAngles = roleOrigEuler + eulers[d];
+            }
+            if (!Bool(cfg, "disableSpriteMaterialTransfer") && pack.bloom != null)
+            {
+                var mpb = new MaterialPropertyBlock();
+                for (int i = 0; i < roleSrs.Length; i++)
+                {
+                    var sr = roleSrs[i]; if (sr == null) continue; if (!roleMatApplied) sr.sharedMaterial = pack.bloom;
+                    sr.GetPropertyBlock(mpb); foreach (var kv in roleProps) mpb.SetColor(kv.Key, kv.Value); sr.SetPropertyBlock(mpb);
+                }
+                roleMatApplied = true;
+            }
+        }
+
+        void RestoreRole()
+        {
+            if (role == null || roleSrs == null) return;
+            for (int i = 0; i < roleSrs.Length; i++) if (roleSrs[i] != null) { roleSrs[i].sharedMaterial = roleOrigMats[i]; roleSrs[i].SetPropertyBlock(null); }
+            role.transform.localScale = roleOrigScale; role.transform.localPosition = roleOrigPos; role.transform.localEulerAngles = roleOrigEuler; roleMatApplied = false; role = null;
+        }
+
         void Update()
         {
             if (done) return;
@@ -342,7 +389,8 @@ namespace BBPC.UnityRuntime
                 if (a.time >= len) { a.time = Bool(a.clip, "loop") ? a.time % Mathf.Max(len, 0.0001f) : len; if (!Bool(a.clip, "loop")) a.finished = true; }
                 Evaluate(a, a.time); if (!a.finished) allDone = false;
             }
-            if (allDone && elapsed >= Mathf.Max(duration, 0f)) { done = true; if (onFinished != null) onFinished(); }
+            ApplyRoleTransfer();
+            if (allDone && elapsed >= Mathf.Max(duration, 0f)) { done = true; RestoreRole(); if (onFinished != null) onFinished(); }
         }
 
         void Evaluate(Anim a, float time)
@@ -396,6 +444,12 @@ namespace BBPC.UnityRuntime
         // Propiedades de material animadas (MaterialPropertyBlock del renderer: como Animator con binding de Renderer material).
         void ApplyMaterial(Track t, float v)
         {
+            if (roleDummy != null && t.target == roleDummy)
+            {
+                int dt = t.prop.LastIndexOf('.'); string nm = dt > 0 && t.prop.Length - dt == 2 ? t.prop.Substring(0, dt) : t.prop; Color c; if (!roleProps.TryGetValue(nm, out c)) c = nm == "_Color" ? new Color(.5f, .5f, .5f, 1f) : nm == "_BloomingColor" ? new Color(1, 0, 0, 1) : Color.white;
+                if (dt > 0 && t.prop.Length - dt == 2) switch (t.prop[dt + 1]) { case 'r': c.r = v; break; case 'g': c.g = v; break; case 'b': c.b = v; break; case 'a': c.a = v; break; }
+                roleProps[nm] = c; return;
+            }
             var r = t.target.GetComponent<Renderer>(); if (r == null) return;
             int dot = t.prop.LastIndexOf('.'); string name = dot > 0 && t.prop.Length - dot == 2 ? t.prop.Substring(0, dot) : t.prop; string key = r.GetInstanceID() + name;
             MaterialPropertyBlock b; if (!blocks.TryGetValue(r, out b)) { b = new MaterialPropertyBlock(); r.GetPropertyBlock(b); blocks[r] = b; }
@@ -409,8 +463,8 @@ namespace BBPC.UnityRuntime
             r.SetPropertyBlock(b);
         }
 
-        public void Stop() { done = true; foreach (var s in sources) if (s != null) s.Stop(); }
-        void OnDestroy() { foreach (var s in sources) if (s != null) s.Stop(); }
+        public void Stop() { done = true; RestoreRole(); foreach (var s in sources) if (s != null) s.Stop(); }
+        void OnDestroy() { RestoreRole(); foreach (var s in sources) if (s != null) s.Stop(); }
     }
 
     // Vista previa en el dialogo: el original instancia el efecto dentro de RoleDecorContainer (Preview/RoleDecorContainer, pos (-175,54), escala 120 unidades de canvas por unidad de mundo,
@@ -418,7 +472,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredEntryEffectPreview : MonoBehaviour
     {
         const float Unit = 120f, W = 1656f, H = 1792f; static int seq;
-        RawImage image; GameObject world; Camera cam; RenderTexture rt; RecoveredEntryEffectPlayer player; int gen; string showing;
+        public RecoveredServerRole UserRole; GameObject roleGo; RawImage image; GameObject world; Camera cam; RenderTexture rt; RecoveredEntryEffectPlayer player; int gen; string showing;
 
         public static RecoveredEntryEffectPreview Create(Transform host, Vector2 anchored)
         {
@@ -455,9 +509,28 @@ namespace BBPC.UnityRuntime
             var camGo = new GameObject("camera", typeof(Camera)); camGo.transform.SetParent(world.transform, false); camGo.transform.localPosition = new Vector3(0, 0, -10);
             cam = camGo.GetComponent<Camera>(); cam.orthographic = true; cam.orthographicSize = H / 2f / Unit; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0, 0, 0, 0); cam.cullingMask = 1 << RecoveredEntryEffectPlayer.EffectLayer;
             rt = new RenderTexture((int)W, (int)H, 16, RenderTextureFormat.ARGB32) { name = "BBPC entry effect" }; rt.Create(); cam.targetTexture = rt; image.texture = rt; image.enabled = true;
-            player = RecoveredEntryEffectPlayer.Play(pack, world.transform, left, () => Debug.Log("[BBPC.EntryEffect] efecto terminado " + label));
+            roleGo = SpawnRole(); player = RecoveredEntryEffectPlayer.Play(pack, world.transform, left, () => Debug.Log("[BBPC.EntryEffect] efecto terminado " + label));
+            if (roleGo != null) player.AttachRole(roleGo);
             StartCoroutine(Diag(label));
             Debug.Log("[BBPC.EntryEffect] reproduciendo " + label + " dur=" + pack.DurationSec + "s");
+        }
+
+        // RoleDecorContainer.LoadRoleWithDecor: el rol equipado del usuario (bf) en el origen del contenedor. Skin de pago: bundle ya preparado por PrepareRole; si no, el BF por defecto.
+        string roleMd5;
+        GameObject SpawnRole()
+        {
+            GameObject go = null;
+            try
+            {
+                var an = UserRole != null ? UserRole.animation : null;
+                if (an != null && !string.IsNullOrEmpty(an.md5) && RecoveredDynamicRoles.HasPrefab(an.md5, "bf_play")) go = RecoveredDynamicRoles.InstantiateRole(an.md5, "bf_play", world.transform);
+                if (go == null) { var pf = Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(RecoveredSkinPreview.DefaultBfBundle, "BF_Default")); if (pf != null) go = Instantiate(pf, world.transform, false); }
+                if (go == null) return null;
+                foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = RecoveredEntryEffectPlayer.EffectLayer;
+                if (an != null && go.GetComponent<RecoveredRolePlayer>() == null && RecoveredDynamicRoles.HasPrefab(an.md5, "bf_play")) RecoveredIdleReplay.Attach(go, RecoveredRolePlayer.Attach(go));
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.EntryEffect] rol del preview: " + e.Message); }
+            return go;
         }
 
         IEnumerator Diag(string label)
@@ -487,7 +560,7 @@ namespace BBPC.UnityRuntime
     {
         public static bool Managed;
         // EntryEffectCacheItem de un jugador (EntryEffectManager): hasta 2 efectos; solo los que tienen runtime (Rango queda pendiente, como en Run).
-        public static IEnumerator Resolve(RecoveredServerEntryEffect[] effects, string who, List<RecoveredEntryEffectPlayer.Pack> into)
+        public static IEnumerator Resolve(RecoveredServerEntryEffect[] effects, string who, List<RecoveredEntryEffectPlayer.Pack> into, int rank = 0)
         {
             if (effects == null) yield break;
             for (int i = 0; i < effects.Length && i < 2; i++)
@@ -495,7 +568,7 @@ namespace BBPC.UnityRuntime
                 var e = effects[i]; if (e == null || string.IsNullOrEmpty(e.efid)) continue;
                 RecoveredEntryEffectPlayer.Pack pack = null;
                 if (e.efid == RecoveredEntryEffectDialog.VipEfid) pack = RecoveredEntryEffectPlayer.Shipped("vip");
-                else if (e.efid == RecoveredEntryEffectDialog.RankEfid) { Debug.Log("[BBPC.EntryEffect] VS " + who + ": efecto de rango pendiente"); continue; }
+                else if (e.efid == RecoveredEntryEffectDialog.RankEfid) { string rn = rank == 100 ? "bronze" : rank == 200 ? "silver" : rank == 300 ? "gold" : rank == 400 ? "platinum" : rank == 500 ? "diamond" : rank == 550 ? "crown" : rank == 600 ? "master" : rank == 700 ? "legend" : rank == 800 ? "beatgod" : null; pack = rn != null ? RecoveredEntryEffectPlayer.Shipped(rn) : null; Debug.Log("[BBPC.EntryEffect] VS " + who + ": efecto de rango " + rank + " -> " + rn); } // EntryEffectManager rank/<n> (mismo mapa que EntryEffectShopDialog.RankShipped)
                 else if (e.animation != null) yield return RecoveredEntryEffectPlayer.Prepare(e.animation, p => pack = p, err => Debug.LogWarning("[BBPC.EntryEffect] VS " + who + " " + e.efid + ": " + err));
                 if (pack != null) into.Add(pack);
             }

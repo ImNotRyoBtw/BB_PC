@@ -247,7 +247,7 @@ namespace BBPC.UnityRuntime
             private void ShowPreview(VM vm)
             {
                 if (preview == null) return;
-                if (eePreview == null) eePreview = RecoveredEntryEffectPreview.Create(preview, new Vector2(-175f, 54f));
+                if (eePreview == null) { eePreview = RecoveredEntryEffectPreview.Create(preview, new Vector2(-175f, 54f)); var su = f.Account.ServerProfile != null ? f.Account.ServerProfile.user : null; eePreview.UserRole = su != null ? su.bf : null; }
                 RemoteSongFile anim = vm != null && vm.kind == 3 && vm.model != null ? vm.model.animation : null;
                 if (vm != null && vm.kind == 3 && anim == null) Debug.LogWarning("[BBPC.EntryEffect] " + vm.model.efid + " sin descriptor animation");
                 string key = anim != null ? anim.md5 : vm != null ? vm.shipped : null;

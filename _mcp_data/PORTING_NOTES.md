@@ -337,3 +337,7 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 - BuyEmoticonBundleDialog portado (escena del pack 387e8c76): filas segun emoticonLayouts del prefab ([],[1],[2],[3],[4],[3,2]; n>5 = bloques de 4), precios = suma de no poseidos, preview (EditEmoticonCell, RefreshUI 2). BFIcon nace inactivo: hay que activarlo antes de Bind o el binding descarta la descarga.
 - Compra de banner: Buy -> si diamantes<precio (IAP no portado) / ConfirmPurchaseDialog(price,title) -> POST goods/purchase {client_id,type:5,id:<banner.id>,eids:[TODOS los eids del banner],diamond:<descuento de no poseidos>} (CreatePurchaseParam case 5 + Confirm_0). Sin ejemplo en logs reales. Probado solo con BBPC_DRYRUN_TEAM=1. Driver: emoedit bundle|bundlepreview|bundlebuy|covers.
 - Falta: posicion exacta del preview (b__0 mueve previewCell a la celda), animacion de entrada del dialogo, IAP de diamantes.
+
+## Sala: PurchaseDecorsDialog (4-dic, obrero-decor)
+- Save con decors sin comprar -> PurchaseDecorsDialog (RecoveredPrivateRoomDialogs.OpenPurchaseDecors): una DecorationPriceCell por decor + total; Comprar = POST type 3 dids+diamond (tras comprar re-guarda). Pack be782b71 regenerado con la escena DecorationPriceCell.
+- Falta: IAP de diamantes si no alcanzan (DecorateInquiryDialog type 1), capas front/effect animadas (necesitan conversor de stages, zona MCP). Probado solo con captura en dryrun (sin POST).

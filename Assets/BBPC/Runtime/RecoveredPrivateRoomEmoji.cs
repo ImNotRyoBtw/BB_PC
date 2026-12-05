@@ -435,7 +435,7 @@ namespace BBPC.UnityRuntime
                     var g = b.goods[gi]; var icon = FindDeep(cell.transform, "BFIcon");
                     if (icon != null) icon.gameObject.SetActive(true); // BFIcon nace inactivo en el prefab: sin activarlo el binding (isActiveAndEnabled) descarta la descarga
                     if (icon != null && icon.TryGetComponent<RawImage>(out var ri) && g.e.cover != null) { var cbd = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); cbd.fitBox = new Vector2(152, 152); cbd.Bind(covers, g.e.cover, ri, null, true, true); }
-                    if (cell.TryGetComponent<Button>(out var cbt)) { var gg = g; cbt.interactable = true; cbt.transition = Selectable.Transition.None; cbt.onClick.RemoveAllListeners(); cbt.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); ShowBundlePreview(gg); }); }
+                    if (cell.TryGetComponent<Button>(out var cbt)) { var gg = g; cbt.interactable = true; cbt.transition = Selectable.Transition.None; cbt.onClick.RemoveAllListeners(); cbt.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); ShowBundlePreview(gg, cell.transform); }); }
                 }
             }
             int orig = 0, disc = 0; foreach (var g in b.goods) if (!g.owned) { orig += g.original; disc += g.Price; }
@@ -447,11 +447,13 @@ namespace BBPC.UnityRuntime
         private void CloseBundleDialog() { RecoveredSoundManager.PlayOneShot("SE_Tap"); KillBundleDialog(); }
         private void KillBundleDialog() { emoBundlePreview = null; if (emoBundle != null) Kill(ref emoBundle); }
         // InitGoods.b__0: muestra previewCell (EditEmoticonCell) con el emoticono pulsado (RefreshUI(2): vista de poseido, sin botones de compra/fijar).
-        private void ShowBundlePreview(EmoGood g)
+        private void ShowBundlePreview(EmoGood g, Transform at)
         {
             var tpl = emoBundle != null ? emoBundle.Find("EditEmoticonCell") : null; if (tpl == null) return;
             if (emoBundlePreview != null) Destroy(emoBundlePreview);
-            emoBundlePreview = Instantiate(tpl, tpl.transform.parent); emoBundlePreview.name = "BundlePreview"; emoBundlePreview.SetActive(true); emoBundlePreview.transform.SetAsLastSibling();
+            emoBundlePreview = Instantiate(tpl, tpl.transform.parent); emoBundlePreview.name = "BundlePreview"; emoBundlePreview.transform.SetAsLastSibling();
+            // b__0: previewCell.position = celda pulsada; anchoredPosition += EditEmoticonCell.offset (typetree: (0,254)); SetActive; RefreshUI(Preview=2).
+            if (at != null) emoBundlePreview.transform.position = at.position; var prt = (RectTransform)emoBundlePreview.transform; prt.anchoredPosition += new Vector2(0f, 254f); emoBundlePreview.SetActive(true);
             var tr = emoBundlePreview.transform; var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = EmojiPack });
             var cell = FindDeep(tr, "EmojiTransform");
             if (cell != null && g.e.cover != null)
@@ -461,8 +463,9 @@ namespace BBPC.UnityRuntime
                 var raw = go.GetComponent<RawImage>(); raw.raycastTarget = false; go.AddComponent<RecoveredCoverBinding>().Bind(covers, g.e.cover, raw, null, true, true);
             }
             SetActiveDeep(tr, "SpriteLoadingIndicator", false);
-            var bgImg = tr.GetComponent<Image>(); var bgs = RecoveredUiPacks.Find(pack, "yiyouxiangqingdi"); if (bgImg != null && bgs != null) bgImg.sprite = bgs;
-            SetActiveDeep(tr, "DiamondObj", false); SetActiveDeep(tr, "BuyButton", false); SetActiveDeep(tr, "TopButton", false); SetActiveDeep(tr, "HideButton", false);
+            var bgImg = tr.GetComponent<Image>(); var bgs = RecoveredUiPacks.Find(pack, "goumaixingqingdi"); if (bgImg != null && bgs != null) bgImg.sprite = bgs; // RefreshUI(2): bgSprite[0] = goumaixingqingdi, precio visible, Buy/Top/Hide ocultos
+            SetActiveDeep(tr, "DiamondObj", true); var ppt = FindDeep(tr, "PriceText"); if (ppt != null && ppt.TryGetComponent<Text>(out var pptx)) { pptx.supportRichText = false; pptx.text = g.Price.ToString(CultureInfo.InvariantCulture); }
+            SetActiveDeep(tr, "BuyButton", false); SetActiveDeep(tr, "TopButton", false); SetActiveDeep(tr, "HideButton", false);
             var pv = emoBundlePreview;
             WireIn(tr, "CloseButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); if (pv != null) Destroy(pv); });
         }
@@ -511,7 +514,7 @@ namespace BBPC.UnityRuntime
             else if (cmd == "buy") { var g = emoGoods.FirstOrDefault(x => !x.owned) ?? emoGoods.FirstOrDefault(); if (g != null) OpenEmoInquiry(g); }
             else if (cmd == "confirm") { var g = emoGoods.FirstOrDefault(x => !x.owned) ?? emoGoods.FirstOrDefault(); if (g != null) { Kill(ref emoInq); StartCoroutine(PurchaseEmoji(g)); } }
             else if (cmd == "bundle") { var b = emoBanners.FirstOrDefault(); if (b != null) OpenBundleDialog(b); }
-            else if (cmd == "bundlepreview") { var b = emoBanners.FirstOrDefault(); if (b != null && emoBundle != null) ShowBundlePreview(b.goods[0]); }
+            else if (cmd == "bundlepreview") { var b = emoBanners.FirstOrDefault(); if (b != null && emoBundle != null) ShowBundlePreview(b.goods[0], emoBundle.Find("Row1") != null && emoBundle.Find("Row1").transform.childCount > 0 ? emoBundle.Find("Row1").transform.GetChild(0) : null); }
             else if (cmd == "bundlebuy") { var b = emoBanners.FirstOrDefault(); if (b != null) { int d = 0; foreach (var g in b.goods) if (!g.owned) d += g.Price; StartCoroutine(PurchaseBundle(b, d)); } }
             else if (cmd == "covers") { int on = 0, tot = 0; foreach (var ri in emoDlg.Root.GetComponentsInChildren<RawImage>(true)) { if (ri.name != "EmojiRawImage") continue; tot++; if (ri.enabled && ri.texture != null) on++; } Debug.Log("[BBPC.Room] emoji covers shop: cargadas " + on + "/" + tot + " activos=" + covers.ActiveRequests + " intentos=" + covers.NetworkAttempts + " err=" + covers.LastError); }
             else if (cmd == "close") CloseEmojiEditor();

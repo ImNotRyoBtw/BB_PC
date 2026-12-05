@@ -25,7 +25,7 @@ namespace BBPC.UnityRuntime
         private Button armed; private Text armedLabel; private string armedText; private float armedAt;
         private Action changed;
         private RecoveredServiceClient Services => frontend.Services;
-        public RecoveredUiData Sliders; public RecoveredCoverCache Covers;
+        public RecoveredUiData Sliders, Cells; public RecoveredCoverCache Covers;
         public bool IsOpen => tree != null && tree.Root != null;
 
         public void Initialize(RecoveredFrontend host, Transform dialogParent)
@@ -73,11 +73,43 @@ namespace BBPC.UnityRuntime
             BindButton(main + "NotFinished/1Button", zone, 1);
             BindButton(main + "NotFinished/10Button", zone, 10);
             AddExhibition(main + "Container/PrefabParent", zone);
+            if (premium)
+            {
+                FillShelf(Find(main + "RoleShelf"), zone);
+                var np = Find(main + "NextPeriod"); // VSLegacyPremiumLotteryPresenter.RefreshUI: I18N shop_next_period(GetRemainingTimeString(rotate.Expiration - now))
+                if (np != null && np.TryGetComponent<Text>(out var npt) && zone.rotate != null && zone.rotate.expiration.HasValue)
+                    npt.text = RecoveredLocalization.Text("shop_next_period", "Next: _$$_").Replace("_$$_", "<color=#FF771C>" + RecoveredTimeText.RemainingString(zone.rotate.expiration.Value - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) + "</color>");
+            }
+            // CloseButton: el prefab exportado perdio la referencia del sprite; el CAB trae guanbi (X roja) sin usar en ningun otro nodo.
+            if (close != null && close.TryGetComponent<Image>(out var closeImg)) { try { closeImg.sprite = RecoveredUiBuilder.Asset<Sprite>(legacy, "CAB-5155187802c66d386d6fb97bed8bf8fe:Sprite:guanbi"); } catch (Exception e) { Debug.LogWarning("[BBPC.Legacy] guanbi: " + e.Message); } }
             { var rr = tree.Root.transform as RectTransform; var cvs = tree.Root.GetComponentInParent<Canvas>(); Debug.Log("[BBPC.Legacy] dialog root=" + tree.Root.name + " active=" + tree.Root.activeInHierarchy + " rect=" + rr.rect + " scale=" + rr.lossyScale + " sibling=" + rr.GetSiblingIndex() + "/" + parent.childCount + " canvas=" + (cvs != null ? cvs.name + " order=" + cvs.sortingOrder : "none")); }
             var go = new GameObject("LegacyStatus", typeof(RectTransform), typeof(Text));
             go.transform.SetParent(tree.Root.transform, false);
             var r = (RectTransform)go.transform; r.anchorMin = new Vector2(0, 0); r.anchorMax = new Vector2(1, 0); r.pivot = new Vector2(.5f, 0); r.sizeDelta = new Vector2(-32, 110); r.anchoredPosition = new Vector2(0, 40);
             status = go.GetComponent<Text>(); status.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); status.fontSize = 26; status.alignment = TextAnchor.LowerCenter; status.color = Color.yellow; status.raycastTarget = false;
+        }
+
+        // VSLegacyPremiumLotteryPresenter/RoleDisplayShelf.Refresh: rotate.display_rewards roles in the RoleShowCase slots (panel and dialog share the prefab part).
+        public void FillShelf(Transform shelf, RecoveredRaffleZone zone)
+        {
+            if (shelf == null || zone?.rotate?.display_rewards == null || zone.rotate.all_rewards == null) return;
+            for (int i = 0; i < shelf.childCount && i < zone.rotate.display_rewards.Length; i++)
+            {
+                var slot = shelf.GetChild(i); RecoveredServerRole role = null;
+                foreach (var reward in zone.rotate.all_rewards) if (reward?.reward?.role != null && reward.reward.role.rid == zone.rotate.display_rewards[i]) { role = reward.reward.role; break; }
+                if (role == null) continue;
+                var name = slot.Find("Name"); if (name != null && name.TryGetComponent<Text>(out var nt)) nt.text = role.title ?? role.rid;
+                var back = slot.Find("BFCoverBack");
+                if (back != null)
+                {
+                    var icon = back.Find("BFIcon"); var rarity = back.Find("RarityIcon");
+                    if (icon != null) { icon.gameObject.SetActive(true); if (icon.TryGetComponent<RawImage>(out var raw) && role.icon != null) { var b = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); b.useAuthoredBox = true; b.Bind(Covers, role.icon, raw, null, false, true); } }
+                    RecoveredRarity.Apply(Cells, back.GetComponent<Image>(), null, role, true);
+                }
+                // El prefab trae dos RarityIcon por slot (uno inactivo bajo BFCoverBack y otro activo): se aplica solo el estricto a ambos, conservando su activo authored.
+                foreach (var ri in slot.GetComponentsInChildren<Image>(true)) if (ri.name == "RarityIcon") RecoveredRarity.Apply(Cells, null, ri, role, true);
+                var obtained = slot.Find("Parent/Obtained"); if (obtained != null) obtained.gameObject.SetActive(Services.OwnsRole(new RecoveredBfOperation(RecoveredProfileFlag.BF, role.rid)));
+            }
         }
 
         public RecoveredRewardsDialog Rewards => rewards;

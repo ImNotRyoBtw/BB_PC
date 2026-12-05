@@ -63,7 +63,7 @@ namespace BBPC.UnityRuntime
             statusLabel.fontSize = 24; statusLabel.alignment = TextAnchor.LowerCenter; statusLabel.color = Color.yellow; statusLabel.raycastTarget = false; statusLabel.text = "";
             labelGo.transform.SetAsLastSibling();
             prefetch = true;
-            try { legacyDialog = frontend.gameObject.AddComponent<RecoveredLegacyDialog>(); legacyDialog.Initialize(frontend, page.Root.transform); legacyDialog.Sliders = sliderData; legacyDialog.Covers = covers; }
+            try { legacyDialog = frontend.gameObject.AddComponent<RecoveredLegacyDialog>(); legacyDialog.Initialize(frontend, page.Root.transform); legacyDialog.Sliders = sliderData; legacyDialog.Cells = cells; legacyDialog.Covers = covers; }
             catch (Exception e) { Debug.LogException(e); if (legacyDialog != null) Destroy(legacyDialog); legacyDialog = null; }
             try { explainDialog = frontend.gameObject.AddComponent<RecoveredExplainDialog>(); explainDialog.Initialize(frontend, page.Root.transform, covers, cells); }
             catch (Exception e) { Debug.LogException(e); explainDialog = null; }
@@ -806,24 +806,8 @@ namespace BBPC.UnityRuntime
             }
             if (!premium) { if (legacyDialog != null) legacyDialog.AddExhibition(P(t, "bg/Container/PrefabParent"), zone, frontend, null); return; }
             // Premium: RoleDisplayShelf shows the rotate.display_rewards roles in the three RoleShowCase slots.
-            var shelf = P(t, "bg/RoleShelf"); if (shelf == null || zone.rotate?.display_rewards == null || zone.rotate.all_rewards == null) return;
-            for (int i = 0; i < shelf.childCount && i < zone.rotate.display_rewards.Length; i++)
-            {
-                var slot = shelf.GetChild(i); RecoveredServerRole role = null;
-                foreach (var reward in zone.rotate.all_rewards) if (reward?.reward?.role != null && reward.reward.role.rid == zone.rotate.display_rewards[i]) { role = reward.reward.role; break; }
-                if (role == null) continue;
-                var name = slot.Find("Name"); if (name != null && name.TryGetComponent<Text>(out var nt)) nt.text = role.title ?? role.rid;
-                var back = slot.Find("BFCoverBack");
-                if (back != null)
-                {
-                    var icon = back.Find("BFIcon"); var rarity = back.Find("RarityIcon");
-                    if (icon != null) { icon.gameObject.SetActive(true); if (icon.TryGetComponent<RawImage>(out var raw) && role.icon != null) { var b = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); b.useAuthoredBox = true; b.Bind(covers, role.icon, raw, null, false, true); } }
-                    RecoveredRarity.Apply(cells, back.GetComponent<Image>(), null, role, true);
-                }
-                // El prefab trae dos RarityIcon por slot (uno inactivo bajo BFCoverBack y otro activo): se aplica solo el estricto a ambos, conservando su activo authored.
-                foreach (var ri in slot.GetComponentsInChildren<Image>(true)) if (ri.name == "RarityIcon") RecoveredRarity.Apply(cells, null, ri, role, true);
-                var obtained = slot.Find("Parent/Obtained"); if (obtained != null) obtained.gameObject.SetActive(Services.OwnsRole(new RecoveredBfOperation(RecoveredProfileFlag.BF, role.rid)));
-            }
+            var shelf = P(t, "bg/RoleShelf"); if (shelf == null || legacyDialog == null) return;
+            legacyDialog.FillShelf(shelf, zone);
         }
 
         // ---- RafflePanel (RafflePanel.RefreshUI / RefreshProgress, decompiled) ---------------------------------------------------

@@ -1,0 +1,17 @@
+{
+  "md5": "0e4fa09100450664cc201050002a52c6",
+  "scenes": [
+    "BossRewardDialog"
+  ],
+  "sprites": 22,
+  "animators": [
+    {
+      "object": "Lighting",
+      "controller": "Lighting",
+      "clips": [
+        "ResultLighting"
+      ]
+    }
+  ],
+  "warnings": []
+}

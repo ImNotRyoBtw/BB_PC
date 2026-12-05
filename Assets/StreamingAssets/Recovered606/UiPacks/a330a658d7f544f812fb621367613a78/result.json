@@ -1,0 +1,46 @@
+{
+  "md5": "a330a658d7f544f812fb621367613a78",
+  "scenes": [
+    "WorldBossDisplayDialog",
+    "WorldBossLeaderboardDialog",
+    "GuildWorldBossPrepareDisplayDialog",
+    "NoWorldBossKeyConfirmationDialog"
+  ],
+  "sprites": 47,
+  "animators": [
+    {
+      "object": "?",
+      "controller": "Question",
+      "clips": [
+        "Question"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "",
+      "clips": []
+    }
+  ],
+  "warnings": [
+    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -25145208754043169",
+    "external reference file=1 id=7946492027700445843 from MonoBehaviour 9111078637574181903",
+    "external reference file=1 id=8530243263752754441 from MonoBehaviour -4739695773294109868",
+    "external reference file=1 id=-5344466367943010276 from MonoBehaviour 45371999009087979",
+    "external reference file=1 id=1919616387225298413 from MonoBehaviour 6972778117713515635",
+    "external reference file=1 id=-171915723444315333 from Animator 5422583709275929212",
+    "animator sin AnimatorController: BallImage",
+    "external reference file=1 id=-9005729306063195331 from MonoBehaviour -8087451003638699840",
+    "external reference file=1 id=-8758801304134894840 from MonoBehaviour -1358290733144908582",
+    "external reference file=1 id=-6932470282978226757 from MonoBehaviour 6079657081945277067",
+    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -5698103092584037913",
+    "external reference file=1 id=6901270383998202774 from MonoBehaviour 8883851969336342549",
+    "external reference file=1 id=6901270383998202774 from MonoBehaviour 194127295848379710",
+    "external reference file=1 id=2192232178573932904 from MonoBehaviour 5698548391225905569",
+    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -975978441932123127",
+    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -7077506443603729821",
+    "external reference file=1 id=5190587098678609905 from MonoBehaviour 117022801641470503",
+    "external reference file=1 id=-1066879722078336997 from MonoBehaviour -269139784997821943",
+    "external reference file=1 id=-9005729306063195331 from MonoBehaviour 1804777265043495214",
+    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 5285158568908251506"
+  ]
+}

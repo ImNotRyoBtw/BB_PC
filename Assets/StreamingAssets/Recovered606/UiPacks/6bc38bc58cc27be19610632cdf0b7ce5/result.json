@@ -11,10 +11,18 @@
     "FriendsExpandCell",
     "ConfirmDeleteFriendDialog",
     "FriendRelationApplyDialog",
-    "BlockRequestDialog"
+    "BlockRequestDialog",
+    "FriendGameInviteDialog"
   ],
   "sprites": 64,
   "animators": [
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
     {
       "object": "BallImage",
       "controller": "BallImage",

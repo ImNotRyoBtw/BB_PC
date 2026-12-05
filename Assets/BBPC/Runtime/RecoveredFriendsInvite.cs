@@ -21,7 +21,7 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator OpenInvitation()
         {
-            invOpening = true;
+            invOpening = true; invitedPlayers.Clear(); // FriendsHelper.ClearPlayers al abrir (el boton no queda en Invited entre aperturas)
             Debug.Log("[BBPC.Friends] Tracker battle_mode/private_room/click_invite_friend");
             RecoveredUiData ip = null; RecoveredFriendListData data = null; bool done = false;
             try

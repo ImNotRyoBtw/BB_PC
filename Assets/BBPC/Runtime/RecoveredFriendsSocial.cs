@@ -40,7 +40,7 @@ namespace BBPC.UnityRuntime
         {
             var ec = cell.Find("StatusButtonElement/EmoticonComponent"); if (ec == null) return;
             ec.gameObject.SetActive(idle);
-            var pw = PreparePopup(ec, 45);
+            var pw = PreparePopup(ec, invHolder != null && cell.IsChildOf(invHolder) ? 1501 : 45); // el PopupWindow lleva su propio Canvas: debe quedar por encima del dialogo que lo contiene (GameInvitationDialog = 1500)
             var captured = info;
             WireButton(cell, "StatusButtonElement/EmoticonComponent/EmojiButton", () => ToggleEmoji(pw, captured));
         }
@@ -169,20 +169,49 @@ namespace BBPC.UnityRuntime
             if (row != null) StartCoroutine(ShowToast(true, info, row, null));
         }
 
-        // ---- boton Invite: WSSendFriendGameInvite(playerId, ReferType.Friend) ----
+        // ---- boton Invite (inviteGameButton): BuddyListCellEventHandler.<Awake>b__6_2 -> Tracker click_invite_and_create -> CreateFriendGameRoomDialog.Refresh(player, Friend) ----
+        private RecoveredUiTree createTree; private Transform createHolder;
         private void InviteFriend(Transform cell, RecoveredFriendInfo info)
         {
-            var ws = RecoveredWebSocket.Instance; string id = info.user != null ? info.user.player_id : null;
+            Debug.Log("[BBPC.Friends] Tracker battle_mode/friend_manage/click_invite_and_create");
+            if (createTree != null) return;
+            try
+            {
+                var gp = RecoveredUiPacks.Load(new RemoteSongFile { md5 = GuildDialogMd5 });
+                if (gp == null) { Debug.LogWarning("[BBPC.Friends] CreateFriendGameRoomDialog: " + RecoveredUiPacks.LastError); return; }
+                createHolder = Overlay("CreateFriendGameRoom", 1500);
+                createTree = BuildDialog(gp, "CreateFriendGameRoomDialog", createHolder, 1500);
+                EnsureRaycasters(createHolder);
+                foreach (var go in createTree.Objects.Values) if (go != null && (go.name == "Partical" || go.name == "EmoticonComponent" || go.name == "FriendButton")) go.SetActive(false);
+                // BaseCreateGameDialog.Refresh: titulo create_game_with_invite_title, inviteParent activo con BFCover + NameRank del invitado.
+                var title = createTree.Find("title"); if (title != null && title.TryGetComponent<Text>(out var tt)) tt.text = RecoveredLocalization.Text("create_game_with_invite_title", "Create Game");
+                var inv = createTree.Find("invite"); if (inv != null) { inv.SetActive(info != null); if (info != null) BindPlayer(inv.transform, info); var rk = inv.transform.Find("Name&Rank/NameBoxComponent/rankingText"); if (rk != null) rk.gameObject.SetActive(false); }
+                Wire(createTree, "Close", CloseCreateRoom);
+                // Boss Fight (create_game_click_boss_fight): modo no portado todavia -> sin accion.
+                Wire(createTree, "Bossfight", () => Debug.Log("[BBPC.Friends] Tracker battle_mode/friend_manage/create_game_click_boss_fight (Boss Fight no portado: sin accion)"));
+                var bf = createTree.Find("Bossfight"); // BossFightButtonStateSelector: periodo cerrado -> boton gris con "boss_fight_closed" (el estado real del periodo no esta portado)
+                if (bf != null) { if (bf.TryGetComponent<Image>(out var bfi)) bfi.color = new Color(.6f, .6f, .6f, 1f); var bft = bf.transform.Find("Text"); if (bft != null && bft.TryGetComponent<Text>(out var bftt)) bftt.text = RecoveredLocalization.Text("boss_fight_closed", "Boss Fight (Closed)"); }
+                // CreateFriendGameRoomDialog.<Start>b__5_1: Room (room/create) + WithInvitationHandler: tras entrar, 950 con el token de la sala.
+                Wire(createTree, "PrivateRoom", () => CreateRoomAndInvite(info));
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.Friends] CreateFriendGameRoomDialog fallo: " + e); CloseCreateRoom(); }
+        }
+
+        private void CloseCreateRoom() { Kill(ref createTree); if (createHolder != null) Destroy(createHolder.gameObject); createHolder = null; }
+
+        private void CreateRoomAndInvite(RecoveredFriendInfo info)
+        {
+            Debug.Log("[BBPC.Friends] Tracker battle_mode/friend_manage/create_game_click_private_room");
+            var ws = RecoveredWebSocket.Instance; string id = info != null && info.user != null ? info.user.player_id : null;
             if (ws == null || string.IsNullOrEmpty(id)) { Debug.LogWarning("[BBPC.Friends] invitar: sin WS o sin player_id"); return; }
-            // inviteGameButton -> CreateFriendGameRoomDialog: crea la sala (room/create), entra y SOLO entonces sale el 950 con el token de la sala.
             var room = RecoveredPrivateRoom.Current;
             if (room == null) { Debug.LogWarning("[BBPC.Friends] invitar: sin RecoveredPrivateRoom"); return; }
+            Debug.Log("[BBPC.Friends] POST room/create (crear sala + invitar) body=<ver RecoveredPrivateRoom.Create> invitado=" + id);
             room.CreateThen(() =>
             {
-                CloseAll(); // CreateFriendGameRoomDialog -> sala: DismissAllDialog, no queda el panel de amigos bajo la sala
+                CloseAll(); // DismissAllDialog: no queda el panel de amigos bajo la sala
                 string cid = ws.SendFriendGameInvite(id, 1);
                 Debug.Log("[BBPC.Friends] invitacion enviada a " + id + " client_id=" + cid);
-                if (cid != null && cell != null) { var ib = cell.Find("StatusButtonElement/StatusCell/InviteButton"); if (ib != null) ib.gameObject.SetActive(false); }
             });
         }
 

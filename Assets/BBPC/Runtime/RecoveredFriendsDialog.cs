@@ -29,7 +29,7 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator OpenRoutine()
         {
-            opening = true;
+            opening = true; invitedPlayers.Clear(); // FriendsDialog.Start -> FriendsHelper.ClearPlayers (Ghidra FriendsDialog.c)
             var page = frontend.Navigation.Pages[MainPage.Versus];
             try { wheel = RecoveredClaimLoading.Begin(page.Root.transform, frontend.PortraitCamera); } catch (Exception e) { Debug.LogWarning("[BBPC.Friends] rueda: " + e.Message); }
             yield return null;
@@ -478,7 +478,7 @@ namespace BBPC.UnityRuntime
 
         private static void Kill(ref RecoveredUiTree t) { if (t != null && t.Root != null) { t.Root.SetActive(false); Destroy(t.Root); } t = null; }
 
-        public void CloseAll() { CloseInvitation(); Kill(ref confirmTree); Kill(ref searchTree); Kill(ref handleTree); Kill(ref tree); }
+        public void CloseAll() { CloseCreateRoom(); CloseInvitation(); Kill(ref confirmTree); Kill(ref searchTree); Kill(ref handleTree); Kill(ref tree); }
         private void OnDestroy() { Wheel(false); OnDestroySocial(); }
     }
 }

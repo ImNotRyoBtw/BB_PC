@@ -484,7 +484,23 @@ namespace BBPC.UnityRuntime
 
         public void ShowShipped(string name, bool left)
         {
-            gen++; Clear(); if (name == null) return; var pack = RecoveredEntryEffectPlayer.Shipped(name); if (pack == null) return; Begin(pack, left, name);
+            gen++; Clear(); if (name == null) return; StartCoroutine(RunShipped(name, left, gen));
+        }
+
+        IEnumerator RunShipped(string name, bool left, int my)
+        {
+            yield return PrepareUserRole(my); if (my != gen) yield break;
+            var pack = RecoveredEntryEffectPlayer.Shipped(name); if (pack == null) yield break; Begin(pack, left, name);
+        }
+
+        // Skin de pago equipada: mismo PrepareRole (descarga + conversion) que la pantalla de skins/partida, antes de instanciar el rol (RoleDecorBasePart.Load).
+        IEnumerator PrepareUserRole(int my)
+        {
+            var an = UserRole != null ? UserRole.animation : null;
+            if (an == null || string.IsNullOrEmpty(an.url) || string.IsNullOrEmpty(an.md5) || RecoveredDynamicRoles.HasPrefab(an.md5, "bf_play")) yield break;
+            string err = null;
+            yield return RecoveredDynamicRoles.PrepareRole(UserRole.rid, an.url, an.md5, null, e => err = e, () => my != gen, "BF");
+            if (err != null) Debug.LogWarning("[BBPC.EntryEffect] PrepareRole " + UserRole.rid + ": " + err);
         }
 
         public void Show(RemoteSongFile anim, bool left)
@@ -498,6 +514,8 @@ namespace BBPC.UnityRuntime
         {
             RecoveredEntryEffectPlayer.Pack pack = null; string err = null; bool end = false;
             yield return RecoveredEntryEffectPlayer.Prepare(anim, p => { pack = p; end = true; }, e => { err = e; end = true; }, () => my != gen);
+            if (my != gen) yield break;
+            yield return PrepareUserRole(my);
             if (my != gen) yield break;
             if (pack == null) { Debug.LogWarning("[BBPC.EntryEffect] preview " + anim.md5 + " no disponible: " + err); yield break; }
             Begin(pack, left, anim.md5);

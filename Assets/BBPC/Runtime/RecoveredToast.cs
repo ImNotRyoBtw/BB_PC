@@ -71,6 +71,36 @@ namespace BBPC.UnityRuntime
             catch (Exception e) { Debug.LogWarning("[BBPC.Toast] FriendInvitation: " + e.Message); }
         }
 
+        // ToastMessageManager.ShowLiked(info1, info2) -> LikedToastMessage (prefab del bundle toastmessage, mismo BaseToastMessage que la invitacion): [UserInfo1][corazon "Image"][UserInfo2]; SE_Like_Tap lo pone LikeNotificationManager.ShowLikeDialog.
+        public static void ShowLiked(RecoveredFrontend frontend, RecoveredServerUser from, RecoveredBattleRank fromRank, RecoveredServerUser to, RecoveredBattleRank toRank)
+        {
+            try
+            {
+                var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = PackMd5 });
+                var scene = pack == null ? null : Array.Find(pack.scenes, sc => sc.name == "LikedToastMessage");
+                if (scene == null) { Debug.LogWarning("[BBPC.Toast] LikedToastMessage: " + (pack == null ? RecoveredUiPacks.LastError : "escena ausente")); return; }
+                var holder = new GameObject("ToastLiked", typeof(RectTransform), typeof(Canvas), typeof(RecoveredCanvasScaler), typeof(CanvasGroup)); holder.transform.SetParent(frontend.transform, false);
+                var cv = holder.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceCamera; cv.worldCamera = frontend.PortraitCamera; cv.planeDistance = 100; cv.overrideSorting = true; cv.sortingOrder = 2000;
+                var sc0 = holder.GetComponent<RecoveredCanvasScaler>(); sc0.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc0.referenceResolution = new Vector2(828, 1792); sc0.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; sc0.matchWidthOrHeight = 1f;
+                var tree = RecoveredUiBuilder.Build(pack, scene, holder.transform, frontend.PortraitCamera);
+                foreach (var go in tree.Objects.Values) if (go != null && (go.name == "Partical" || go.name == "EmoticonComponent" || go.name == "FriendButton" || go.name == "RankEffectController" || go.name == "rankingText" || go.name == "FriendOrEmoji")) go.SetActive(false);
+                var covers = frontend.GetComponent<RecoveredCoverCache>() ?? frontend.gameObject.AddComponent<RecoveredCoverCache>();
+                Action<string, RecoveredServerUser, RecoveredBattleRank> fill = (n, u, rk) =>
+                {
+                    var ui = tree.Find(n); if (ui == null || u == null) return;
+                    RecoveredNameBox.Bind(ui.transform.Find("Name&Rank/NameBoxComponent"), covers, u.name_box, u.screen_name, u.guild != null ? u.guild.guild_name : null, true);
+                    var rg = ui.transform.Find("Name&Rank/RankImageComponent"); if (rg != null) RecoveredNameBox.ApplyRank(rg, rk != null ? rk.rank : 0, rk != null ? rk.level : 0, rk != null ? rk.rank_num : 0);
+                };
+                fill("UserInfo1", from, fromRank); fill("UserInfo2", to, toRank);
+                var root = (RectTransform)tree.Root.transform;
+                root.anchorMin = new Vector2(0, 0); root.anchorMax = new Vector2(1, 0); root.pivot = new Vector2(.5f, 0); root.anchoredPosition = new Vector2(0f, 220f); root.sizeDelta = new Vector2(0f, 80f); root.localScale = Vector3.one;
+                LayoutRebuilder.ForceRebuildLayoutImmediate(root);
+                frontend.StartCoroutine(Life(holder, root));
+                Debug.Log("[BBPC.Toast] Liked " + (from != null ? from.screen_name : "?") + " -> " + (to != null ? to.screen_name : "?"));
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.Toast] Liked: " + e.Message); }
+        }
+
         // FavoriteTipsDialog (DialogTool.CreateFavoriteTipsDialog; bundle heavydialog9 -> pack a00d716b, UiPackWorker). Init(tips): TipsText; Show: DOSizeDelta del BgImage de (x,0) a su alto authored,
         // 0.3 s ease 9 (OutCubic); Invoke("Dismiss", 1 s); Dismiss: DOColor alpha 0 en 0.4 s (texto y fondo) y BaseDialog.Dismiss. CloseButton (pantalla completa) = Dismiss.
         public const string FavoriteTipsPack = "a00d716b0c04d07cc0c8887fc71908da";

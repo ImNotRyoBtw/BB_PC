@@ -154,7 +154,7 @@ namespace BBPC.UnityRuntime
             var m = (Dictionary<string, object>)materials[materialName];
             // Todos los materiales usan builtin_extra 10770 (always-included en GraphicsSettings) = Legacy Shaders/Particles/Additive:
             // Blend SrcAlpha One, color = 2 * vertexColor * _TintColor * tex (los _TintColor 0.5 son neutros). UI/Default (alpha blend) no replicaba el brillo aditivo.
-            var sh = Shader.Find("Legacy Shaders/Particles/Additive"); if (sh == null) { Debug.LogWarning("[BBPC.RankFx] Particles/Additive no encontrado; fallback UI/Default"); sh = Shader.Find("UI/Default"); }
+            var sh = materialName == "Default-Particle" ? Shader.Find("Legacy Shaders/Particles/Alpha Blended Premultiply") : null; if (sh == null) sh = Shader.Find("BBPC/ParticleAdditiveUI") ?? Shader.Find("Legacy Shaders/Particles/Additive"); if (sh == null) { Debug.LogWarning("[BBPC.RankFx] Particles/Additive no encontrado; fallback UI/Default"); sh = Shader.Find("UI/Default"); }
             var mat = new Material(sh) { name = "BBPC_RankFx_" + materialName };
             var texList = (List<object>)m["tex"];
             foreach (var o in texList)
@@ -193,6 +193,7 @@ namespace BBPC.UnityRuntime
         static Mesh MeshFor(Dictionary<string, object> meshRef)
         {
             if (meshRef != null && meshRef.ContainsKey("pid") && I(meshRef, "pid") == 10210) return BuiltinQuad();
+            if (meshRef != null && meshRef.ContainsKey("pid") && I(meshRef, "pid") == 10207) { var sph = Resources.GetBuiltinResource<Mesh>("Sphere.fbx"); if (sph != null) return sph; } // Clouds (level18 WinParticle): malla Sphere de unity default resources
             return AuraMesh();
         }
 
@@ -459,10 +460,9 @@ namespace BBPC.UnityRuntime
         System.Collections.IEnumerator EnsureClip()
         {
             yield return null;
-            if (GetComponentInParent<RectMask2D>() == null)
+            if (GetComponentInParent<RectMask2D>() == null && GetComponentInParent<Mask>() == null) // con Mask: recorte por stencil (shader BBPC/ParticleAdditiveUI)
             {
-                var mk = GetComponentInParent<Mask>(); GameObject host = mk != null ? mk.gameObject : null;
-                if (host == null) { var sr = GetComponentInParent<ScrollRect>(); if (sr != null) host = sr.viewport != null ? sr.viewport.gameObject : sr.gameObject; }
+                GameObject host = null; var sr = GetComponentInParent<ScrollRect>(); if (sr != null) host = sr.viewport != null ? sr.viewport.gameObject : sr.gameObject;
                 if (host == null) yield break;
                 host.AddComponent<RectMask2D>(); Debug.Log("[BBPC.RankFx] RectMask2D anadido a " + host.name);
             }

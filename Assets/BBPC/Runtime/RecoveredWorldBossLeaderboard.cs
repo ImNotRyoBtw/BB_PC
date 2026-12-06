@@ -30,7 +30,7 @@ namespace BBPC.UnityRuntime
         {
             var go = new GameObject("BBPC.WBLeaderboard"); go.transform.SetParent(f.transform, false);
             var c = go.AddComponent<RecoveredWorldBossLeaderboard>(); c.fe = f; c.entryId = id; c.periodId = period; c.seasonId = season;
-            try { c.Build(); } catch (Exception e) { Debug.LogWarning("[BBPC.WBLeaderboard] " + e); Destroy(go); return null; }
+            try { c.Build(); Current = c; } catch (Exception e) { Debug.LogWarning("[BBPC.WBLeaderboard] " + e); Destroy(go); return null; }
             return c;
         }
 
@@ -56,7 +56,7 @@ namespace BBPC.UnityRuntime
             SelectTab(0);
         }
 
-        private Sprite tabOn, tabOff;
+        private Sprite tabOn, tabOff; private Transform firstCell;
         private void SelectTab(int t)
         {
             if (t == tab) return; tab = t;
@@ -89,6 +89,7 @@ namespace BBPC.UnityRuntime
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredWorldBoss.DialogPack }); var sc = Array.Find(pack.scenes, s => s.name == scene);
             var tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); tree.Root.transform.SetParent(transform, false); built.Add(tree.Root);
             var go = tree.Find(scene); go.transform.SetParent(content, false);
+            if (i == 0 && scene == "LeaderboardItem") firstCell = go.transform;
             var rt = (RectTransform)go.transform; rt.anchorMin = new Vector2(0, 1); rt.anchorMax = new Vector2(1, 1); rt.pivot = new Vector2(0.5f, 1); rt.anchoredPosition = new Vector2(0, -i * h); rt.sizeDelta = new Vector2(0, h); rt.localScale = Vector3.one;
             return go;
         }
@@ -117,7 +118,8 @@ namespace BBPC.UnityRuntime
             var nr = F(cell, "Name&Rank"); string gname = (m.guild != null ? m.guild.guild_name : null) ?? (u.guild != null ? u.guild.guild_name : null);
             if (nr != null)
             {
-                RecoveredNameBox.Bind(F(nr, "NameBoxComponent"), covers, u.name_box, u.screen_name, gname, false);
+                RecoveredNameBox.Bind(F(nr, "NameBoxComponent"), covers, u.name_box, u.screen_name, gname, true); // guildDisplayType=1 (Inside) en el NameBoxComponent del prefab (typetree lightdialog29)
+                foreach (var ic in nr.GetComponentsInChildren<Image>(true)) if (ic.name == "Icon" && ic.sprite == null) ic.enabled = false; // icono de clan del prefab sin sprite asignado (se veria como cuadro blanco; el original lo rellena en runtime, origen no encontrado)
                 var rk = F(nr, "rankingText"); if (rk != null) rk.gameObject.SetActive(false); var fo = F(nr, "FriendOrEmoji"); if (fo != null) fo.gameObject.SetActive(false);
                 var rg = F(nr, "RankImageComponent"); if (rg != null) RecoveredNameBox.ApplyRank(rg, m.rank_info != null ? m.rank_info.rank : 0, m.rank_info != null ? m.rank_info.level : 0, m.rank_info != null ? m.rank_info.rank_num : 0);
             }
@@ -181,6 +183,15 @@ namespace BBPC.UnityRuntime
                 }
             }
             Debug.Log("[BBPC.WBLeaderboard] clan items=" + items.Length + " me=" + (gdata.me != null));
+        }
+
+        public static RecoveredWorldBossLeaderboard Current;
+        public void SelectTabPublic(int t) { SelectTab(t); }
+        // Diagnostico (driver wblbdump): Images activas de la primera celda con su sprite y rect en pantalla.
+        public void Dump()
+        {
+            var cell = firstCell; if (cell == null) return;
+            foreach (var g in cell.GetComponentsInChildren<Graphic>(false)) { var rt = g.rectTransform; var c = new Vector3[4]; rt.GetWorldCorners(c); var a = fe.PortraitCamera.WorldToScreenPoint(c[0]); var b = fe.PortraitCamera.WorldToScreenPoint(c[2]); var im = g as Image; Debug.Log("[BBPC.WBLeaderboard] dump " + g.transform.parent.name + "/" + g.name + " sprite=" + (im != null && im.sprite != null ? im.sprite.name : "-") + " color=" + g.color + " rect=" + a + ".." + b); }
         }
 
         public void Close() { alive = false; StopAllCoroutines(); foreach (var b in built) if (b != null) Destroy(b); RecoveredRenameDialog.Close(dlg); Destroy(gameObject); }

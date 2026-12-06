@@ -250,12 +250,20 @@ namespace BBPC.UnityRuntime
             if (cover != null && stage.cover != null && cover.TryGetComponent<RawImage>(out var raw)) { cover.gameObject.SetActive(true); var b = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, stage.cover, raw, null); }
         }
 
-        // DealDummyLikes: los likes con to == yo se muestran tras `delay` ms (LikeNotificationManager.ShowLikeDialogIfReady, no portado)
+        // DealDummyLikes (Ghidra _DealDummyLike_d__20): por cada like {from,to,delay ms}: UniTask.Delay(delay) y LikeNotificationManager.ShowLikeDialogIfReady(from, to) -> ShowLikeDialog:
+        // SE_Like_Tap si yo no soy el emisor y ToastMessageManager.ShowLiked(infoFrom, infoTo). Solo se muestra si ambos jugadores estan en la sala.
         private void DealDummyLikes()
         {
-            if (end.likes == null) return; string selfId = self != null && self.player != null && self.player.user != null ? self.player.user.player_id : null; int n = 0;
-            foreach (var l in end.likes) if (l != null && l.to == selfId) n++;
-            Debug.Log("[BBPC.WBEnd] DealDummyLikes: " + n + " likes dirigidos al jugador (dialogo de like no portado)");
+            if (end.likes == null) return; foreach (var l in end.likes) if (l != null) StartCoroutine(LikeAfter(l));
+        }
+        private IEnumerator LikeAfter(WbLike l)
+        {
+            yield return new WaitForSecondsRealtime(Mathf.Max(0, l.delay) / 1000f); if (!alive) yield break;
+            WbPlayer a = null, b = null; foreach (var p in room) if (p != null && p.player != null && p.player.user != null) { if (p.player.user.player_id == l.from) a = p; if (p.player.user.player_id == l.to) b = p; }
+            if (a == null || b == null) yield break;
+            string selfId = self != null && self.player != null && self.player.user != null ? self.player.user.player_id : null;
+            if (selfId != l.from) RecoveredSoundManager.PlayOneShot("SE_Like_Tap");
+            RecoveredToast.ShowLiked(fe, a.player.user, a.player.rank_info, b.player.user, b.player.rank_info);
         }
 
         // ShowSceneTrans -> (cierra ArenaTransition) -> ShowResultEffect
@@ -301,12 +309,25 @@ namespace BBPC.UnityRuntime
             scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x, y);
         }
 
-        // WinParticleEffect.ShowWinParticles: apaga las 4, 0,5 s, SE_Win_Arena, 0,05 s, activa 1 (0,34 s), 2 (0,34 s), 3 (0,385 s), 4. Los ParticleSystems del prefab no se convierten (sin runtime generico): solo se ve el sonido.
+        // WinParticleEffect.ShowWinParticles (Ghidra): apaga las 4, 0,5 s, SE_Win_Arena, 0,05 s, activa 1 (0,34 s), 2 (0,34 s), 3 (0,385 s), 4. Cada WinParticleN es un UIParticle (scale3D 120/120/120/240, typetree level18)
+        // con LevelUpParticle (Glow/Clouds/Streamers). Se recrean con RecoveredParticleBuilder (set "win" = RankEffects/win.json). Streamers (RenderMode None, solo trail) no se hornean: sin trails.
         private IEnumerator WinParticles()
         {
             yield return new WaitForSecondsRealtime(0.5f);
-            RecoveredSoundManager.PlayOneShot("SE_Win_Arena");
-            Debug.Log("[BBPC.WBEnd] WinParticles (ParticleSystems no portados)");
+            RecoveredSoundManager.PlayOneShot("SE_Win_Arena"); yield return new WaitForSecondsRealtime(0.05f);
+            var host = P("Content/Particals"); float[] gap = { 0.34f, 0.34f, 0.385f, 0f };
+            for (int i = 1; i <= 4 && alive; i++)
+            {
+                var par = host != null ? host.Find("WinParticle" + i) : null;
+                if (par != null)
+                {
+                    par.gameObject.SetActive(true);
+                    foreach (Transform c in par) c.gameObject.SetActive(false);
+                    var h = new GameObject("BBPC_WinFx" + i, typeof(RectTransform)); h.layer = par.gameObject.layer; h.transform.SetParent(par, false); var rt = (RectTransform)h.transform; rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = Vector2.zero; rt.sizeDelta = Vector2.zero; rt.localScale = Vector3.one;
+                    try { h.AddComponent<RecoveredRankFx>().Build("win", null, i == 4 ? 240f : 120f); } catch (Exception e) { Debug.LogWarning("[BBPC.WBEnd] WinParticle" + i + ": " + e.Message); }
+                }
+                Debug.Log("[BBPC.WBEnd] WinParticle" + i); if (gap[i - 1] > 0) yield return new WaitForSecondsRealtime(gap[i - 1]);
+            }
         }
 
         // OK (Awake b__15_0): Tracker click_OK + GoToNextGame (ArenaTransition; no repite)

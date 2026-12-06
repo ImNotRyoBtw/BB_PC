@@ -138,7 +138,7 @@ namespace BBPC.UnityRuntime
         // audio en CurrentMatchStartTs = start_ts + TotalDuration + 16 (OnlineVSGameManager.CalculateTs sin entry effect) + PLAYER_PREHEAT_TIME 1 s (AudioPlayer.SetOnlineVSStartTime).
         private Func<long> vsNow; private long vsStartTs; private const float PlayRoomConstantsPreheatSeconds=1f;
         public void StartPreparedPlaybackVs(Func<long> serverNow,long startTs){vsNow=serverNow;vsStartTs=startTs;StartPreparedPlayback();}
-        public void StartPreparedPlayback(){if(Content==null||Session==null)throw new InvalidOperationException("No prepared stage");if(State==RecoveredPlayState.Prepared){if(UnityEngine.Object.FindObjectOfType<RecoveredRoomBattle>()!=null)RecoveredEntryEffectVs.OnVsStart(this,UnityEngine.Object.FindObjectOfType<RecoveredFrontend>());BeginCountdown(false);}}
+        public void StartPreparedPlayback(){if(Content==null||Session==null)throw new InvalidOperationException("No prepared stage");if(State==RecoveredPlayState.Prepared){BeginCountdown(false);}}
         private void BeginCountdown(bool resume)
         {
             resuming=resume;started=true;InputSource.Reading=false;Countdown=new RecoveredCountdown(Content.Chart.bpm);

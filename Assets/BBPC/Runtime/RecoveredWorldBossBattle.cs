@@ -10,7 +10,7 @@ namespace BBPC.UnityRuntime
     // WorldBoss: IN 1040 (sala de 9 jugadores + event_detail.world_boss) -> carga del stage propio (el que trae `stage`, hit_type 2) -> HUD level19 -> 1042 GameWillStart.
     // Mensajes: LOG_NET_v4 / _mcp_data\server_replies\worldboss\ws_1040_in.json. Los otros 8 son registros de golpes (hit_type 1, match_id/process_id), pendientes (paso 3).
     public sealed class WbWinCondition { public int type, value; }
-    public sealed class WbBoss { public string rid, title; }
+    public sealed class WbBoss { public string rid, title; public SongImage icon; }
     public sealed class WbWorldBossInfo { public WbBoss boss; public WbWinCondition[] win_conditions; }
     public sealed class WbEvent { public WbWorldBossInfo world_boss; public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; }
     public sealed class WbPlayerInner { public RecoveredServerUser user; public RecoveredBattleRank rank_info; }
@@ -33,7 +33,7 @@ namespace BBPC.UnityRuntime
         public Stage State { get; private set; }
 
         private RecoveredFrontend fe; private WbMsg start; private WbPlayer me; private bool sim; private float loadStarted;
-        private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private int selfIdx = -1; private double ownScore; private int comboTotal = 1, fullScore = 5000; private WorldBossHud hud; private int bossNodes, bossDone;
+        private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private int selfIdx = -1; private double ownScore; private int comboTotal = 1, fullScore = 5000; private WorldBossHud hud; private int bossNodes, bossDone; private RecoveredWorldBossLoading load; private int[] fakeProg; private float[] fakeNext; private bool recordsLoaded;
 
         // Sim (Development Build): reproduce el IN 1040 grabado sin red; el jugador con `stage` hace de "yo" y 1042 se simula a +4 s.
         public static RecoveredWorldBossBattle SimFrom1040(RecoveredFrontend frontend, string json)
@@ -53,8 +53,34 @@ namespace BBPC.UnityRuntime
             if (me == null) { Debug.LogWarning("[BBPC.WBBattle] 1040 sin jugador propio con stage"); return; }
             { var gc = me.stage.game_config; if (gc != null && gc.vs_asset != null && !string.IsNullOrEmpty(gc.vs_asset.url)) gc.asset = gc.vs_asset; } // GameConfigure.get_CurrentAsset
             State = Stage.Loading; loadStarted = Time.realtimeSinceStartup;
+            var room0 = start.payload.room.players; for (int i = 0; i < room0.Length; i++) if (ReferenceEquals(room0[i], me)) selfIdx = i;
+            fakeProg = new int[room0.Length]; fakeNext = new float[room0.Length];
+            var ev0 = start.payload.event_detail;
+            load = RecoveredWorldBossLoading.Show(fe, room0, me, ev0.world_boss != null ? ev0.world_boss.boss : null, me.stage, ev0.world_boss != null ? ev0.world_boss.win_conditions : null);
+            StartCoroutine(BeginLoadingSoon());
             Debug.Log("[BBPC.WBBattle] 1040 IN stage=" + me.stage.sid + "/" + me.stage.aid + " players=" + start.payload.room.players.Length + " boss=" + (start.payload.event_detail.world_boss != null && start.payload.event_detail.world_boss.boss != null ? start.payload.event_detail.world_boss.boss.rid : "?"));
             StartCoroutine(LoadFlow());
+        }
+
+        // StartMatch (WorldBossLoadingPresenter): tras recibir el 1040 pasa de Matching a Loading (BossInfo, condiciones, loadingStart).
+        private IEnumerator BeginLoadingSoon() { yield return new WaitForSecondsRealtime(1.5f); if (load != null) load.BeginLoading(); }
+
+        // WorldBossManager.TryLoadFakeUserHitRecordWithProgressIfNeed.FakeLoadingTask (Ghidra): cada jugador-registro avanza progress += Range(1,3)*3 + Range(1,6)*2 (tope 95) cada
+        // Delay(Range(Range(1,3)*50, Range(0,100)+200) ms) hasta que llega su registro (GET process/resource/v2); entonces queda cargado (100).
+        private void TickFakeProgress()
+        {
+            if (load == null || start == null) return; var room = start.payload.room.players;
+            for (int i = 0; i < room.Length; i++)
+            {
+                if (i == selfIdx || room[i] == null || string.IsNullOrEmpty(room[i].process_id)) continue;
+                if (recordsLoaded) fakeProg[i] = 100;
+                else if (Time.realtimeSinceStartup >= fakeNext[i])
+                {
+                    fakeProg[i] = Math.Min(95, fakeProg[i] + UnityEngine.Random.Range(1, 3) * 3 + UnityEngine.Random.Range(1, 6) * 2);
+                    fakeNext[i] = Time.realtimeSinceStartup + UnityEngine.Random.Range(UnityEngine.Random.Range(1, 3) * 50, UnityEngine.Random.Range(0, 100) + 200) / 1000f;
+                }
+                load.SetProgress(i, fakeProg[i]);
+            }
         }
 
         private IEnumerator LoadFlow()
@@ -67,9 +93,11 @@ namespace BBPC.UnityRuntime
                 if (fe.Phase == FrontendPhase.PlayRoom && fe.PlayRoom.State == RecoveredPlayState.Prepared) break;
                 if (Time.realtimeSinceStartup - t0 > 3f && (fe.Phase == FrontendPhase.MainRoom || fe.Phase == FrontendPhase.Splash)) { Debug.LogWarning("[BBPC.WBBattle] la carga fallo: " + fe.TutorialPreparationError); End(); yield break; }
                 if (Time.realtimeSinceStartup - t0 > 240f) { Debug.LogWarning("[BBPC.WBBattle] carga > 240 s: aborto"); End(); yield break; }
+                if (load != null) { load.SetProgress(selfIdx, Mathf.Min(95, (int)(fe.LoadingProgress * 100f))); TickFakeProgress(); if (fe.Loading != null && fe.Loading.Root.activeSelf) fe.Loading.Root.SetActive(false); } // la carga generica del port la tapa la pantalla WorldBossLoading
                 yield return null;
             }
             AttachSession(); State = Stage.Ready;
+            if (load != null) { load.SetProgress(selfIdx, 100); TickFakeProgress(); if (fe.Loading != null) fe.Loading.Root.SetActive(false); }
             Debug.Log("[BBPC.WBBattle] cargado en " + (int)((Time.realtimeSinceStartup - loadStarted) * 1000) + " ms");
             if (sim) StartCoroutine(RunMatch(ServerNow() + 4000));
         }
@@ -84,6 +112,7 @@ namespace BBPC.UnityRuntime
         {
             State = Stage.Playing; long wait = startTs - ServerNow(); Debug.Log("[BBPC.WBBattle] start_ts en " + wait + " ms");
             while (ServerNow() < startTs) yield return null;
+            if (load != null) { load.Dispose(); load = null; } // al empezar la partida se descarga la escena WorldBossLoading
             fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs);
             Debug.Log("[BBPC.WBBattle] partida iniciada");
         }
@@ -104,7 +133,7 @@ namespace BBPC.UnityRuntime
         {
             var room = start.payload.room.players; scores = new double[room.Length]; rec = new List<KeyValuePair<int, float>>[room.Length]; cursor = new int[room.Length];
             for (int i = 0; i < room.Length; i++) if (ReferenceEquals(room[i], me)) selfIdx = i;
-            if (!sim) { Debug.Log("[BBPC.WBBattle] registros de los otros jugadores: descarga HTTP pendiente (solo sim)"); return; }
+            if (!sim) { recordsLoaded = true; Debug.Log("[BBPC.WBBattle] registros de los otros jugadores: descarga HTTP pendiente (solo sim)"); return; }
             WbProcRes res; try { res = SongCatalog.Read<WbProcRes>(System.IO.File.ReadAllText(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/process_resource_v2_worldboss.json"))); } catch (Exception e) { Debug.LogWarning("[BBPC.WBBattle] registros ilegibles: " + e.Message); return; }
             double one = (double)fullScore / comboTotal; int n = 0;
             for (int i = 0; i < room.Length; i++)
@@ -115,7 +144,7 @@ namespace BBPC.UnityRuntime
                 if (w.process.miss_events != null) foreach (var m in w.process.miss_events) l.Add(new KeyValuePair<int, float>(m.ts, (float)-one));
                 l.Sort((x, y) => x.Key.CompareTo(y.Key)); rec[i] = l; n++;
             }
-            Debug.Log("[BBPC.WBBattle] registros cargados: " + n);
+            recordsLoaded = true; Debug.Log("[BBPC.WBBattle] registros cargados: " + n);
         }
 
         private double HitVs(HitQuality q) { double one = (double)fullScore / comboTotal; switch (q) { case HitQuality.Perfect: return one; case HitQuality.Great: return one * 0.75; case HitQuality.Good: return one * 0.5; case HitQuality.Miss: return -one; default: return 0; } }
@@ -138,6 +167,7 @@ namespace BBPC.UnityRuntime
         {
             if (State == Stage.Done) return; State = Stage.Done; RecoveredStageContent.RoomBattleStage = false;
             if (hud != null) { hud.Dispose(); hud = null; }
+            if (load != null) { load.Dispose(); load = null; }
             if (fe != null && fe.PlayRoom != null) { fe.PlayRoom.StateChanged -= OnPlayState; fe.PlayRoom.SetVsMode(false); }
             if (Current == this) Current = null; Destroy(this);
         }

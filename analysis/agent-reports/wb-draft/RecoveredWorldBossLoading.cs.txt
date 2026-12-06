@@ -110,6 +110,14 @@ namespace BBPC.UnityRuntime
         public void BeginLoading()
         {
             if (LoadingShown) return; LoadingShown = true; matching = false;
+            // Animator: al pasar a Loading, las propiedades que solo animaba Matching (PlayerInfo) vuelven al valor por defecto de la escena (activo)
+            if (anim != null && anim.clips != null) foreach (var mc in anim.clips) if (mc.name == "Matching" && mc.owner == "go23" && mc.tracks != null) foreach (var mt in mc.tracks)
+            {
+                if (mt.prop != "m_IsActive") continue; bool inLoading = false;
+                foreach (var lc in anim.clips) if (lc.name == "Loading" && lc.owner == "go23" && lc.tracks != null) foreach (var lt in lc.tracks) if (lt.path == mt.path) inLoading = true;
+                if (inLoading) continue; int sl = mt.path.IndexOf('/'); Transform root; if (!canvases.TryGetValue(sl < 0 ? mt.path : mt.path.Substring(0, sl), out root)) continue;
+                var tg = sl < 0 ? root : root.Find(mt.path.Substring(sl + 1)); if (tg != null) tg.gameObject.SetActive(true);
+            }
             var bi = canvases["Canvas10"].Find("BossInfoCell"); Action<string, string> txt = (n, v) => { var c = bi != null ? bi.Find(n) : null; if (c != null && c.TryGetComponent<Text>(out var x)) x.text = v ?? ""; };
             txt("BossNameText", boss != null ? boss.title : ""); txt("SongNameText", stage != null ? stage.title : ""); txt("SingerNameText", stage != null ? stage.boss_name : ""); // StageMetaModel +0x30 titulo, +0xA8 BossName
             var icon = bi != null ? bi.Find("BossIcon") : null;

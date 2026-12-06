@@ -125,6 +125,7 @@ namespace BBPC.UnityRuntime
                         case "friendemoji": { var fd3 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd3 != null) fd3.StartCoroutine(fd3.TestOpenEmoji()); Log(n + " friendemoji " + (fd3 != null)); step = Wait(10f); break; }
                         case "friendpm": { var fd5 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd5 != null) fd5.TestShowPrivateEmoji(); Log(n + " friendpm " + (fd5 != null)); step = Wait(3f); break; }
                         case "friendtoast": { var fdt = FindObjectOfType<RecoveredFriendsDialog>(); if (fdt != null) fdt.TestFriendToast(); Log(n + " friendtoast " + (fdt != null)); step = Wait(0.2f); break; }
+                        case "btnsweep": { SweepButtons(s.Length > 1 ? s[1] : "x"); step = Wait(0.2f); break; }
                         case "dryrun": { RecoveredFriendsDialog.SetDryRun(true); Log(n + " dryrun on"); step = Wait(0.2f); break; }
                         case "gameinvite": { var fd6 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd6 != null) fd6.OpenGameInvitation(); Log(n + " gameinvite " + (fd6 != null)); step = Wait(8f); break; }
                         case "friendinvite": { var fd4 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd4 != null) fd4.TestShowInvite(); Log(n + " friendinvite " + (fd4 != null)); step = Wait(4f); break; }
@@ -570,5 +571,24 @@ namespace BBPC.UnityRuntime
             ExecuteEvents.ExecuteHierarchy(target, data, ExecuteEvents.pointerUpHandler);
             pointer = to;
         }
-    }
+    
+        // Barrido de botones: registra cada Button activo con su numero de listeners (runtime via reflexion de UnityEventBase.m_Calls + persistentes). No pulsa nada.
+        static void SweepButtons(string label)
+        {
+            var calls = typeof(UnityEngine.Events.UnityEventBase).GetField("m_Calls", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            int total = 0, dead = 0;
+            foreach (var b in FindObjectsOfType<UnityEngine.UI.Button>())
+            {
+                if (b == null || !b.gameObject.activeInHierarchy) continue; total++;
+                int rt = -1, pc = b.onClick.GetPersistentEventCount();
+                try { object cl = calls != null ? calls.GetValue(b.onClick) : null; if (cl != null) { var rf = cl.GetType().GetField("m_RuntimeCalls", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance); var lst = rf != null ? rf.GetValue(cl) as System.Collections.IList : null; if (lst != null) rt = lst.Count; } } catch { }
+                bool extra = b.GetComponent<UnityEngine.EventSystems.EventTrigger>() != null;
+                var path = b.name; for (var t = b.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
+                bool vis = b.targetGraphic != null && b.targetGraphic.raycastTarget && b.targetGraphic.canvasRenderer.GetAlpha() > 0.01f;
+                bool isDead = rt <= 0 && pc == 0 && !extra; if (isDead) dead++;
+                Debug.Log("[BBPC.Sweep] " + label + (isDead ? " DEAD " : " ok ") + path + " rt=" + rt + " pc=" + pc + " trig=" + extra + " inter=" + b.interactable + " ray=" + vis);
+            }
+            Debug.Log("[BBPC.Sweep] " + label + " total=" + total + " dead=" + dead);
+        }
+}
 }

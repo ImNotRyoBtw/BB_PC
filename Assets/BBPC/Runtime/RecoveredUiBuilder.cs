@@ -80,6 +80,11 @@ namespace BBPC.UnityRuntime
                     var f = item.image; var im = go.AddComponent<Image>(); if (im == null) throw new InvalidOperationException("Cannot add original Image: " + item.id); string sprite = f.sprite; if (f.locales != null) foreach(var variant in f.locales) if(variant.language == RecoveredLocalization.Language) sprite = variant.sprite; im.sprite = Asset<Sprite>(data, sprite); im.color = ColorOf(f.color); im.raycastTarget = f.raycast;
                     im.type = (Image.Type)f.type; im.preserveAspect = f.preserve; im.fillCenter = f.fillCenter; im.fillMethod = (Image.FillMethod)f.fillMethod; im.fillOrigin = f.fillOrigin; im.fillAmount = f.fill; im.fillClockwise = f.clockwise; im.useSpriteMesh = f.useSpriteMesh; im.pixelsPerUnitMultiplier = f.ppuMultiplier; im.enabled = f.enabled;
                 }
+                // Universal.Modules.Base.LocalizedImage: un sprite por idioma (campos ESSprite/EnglishSprite/...; el worker los exporta como mbSprites). Elige el del idioma activo.
+                if (item.mbSprites != null && go.TryGetComponent<Image>(out var locImg))
+                    foreach (var m in item.mbSprites)
+                        if (m.component != null && m.component.EndsWith("LocalizedImage") && m.field == (RecoveredLocalization.Language == "en" ? "EnglishSprite" : "ESSprite") && m.ids != null && m.ids.Length > 0 && !string.IsNullOrEmpty(m.ids[0]))
+                        { var ls = Asset<Sprite>(data, m.ids[0]); if (ls != null) locImg.sprite = ls; }
                 if (HasScript(item, "UnityEngine.UI.Text"))
                 {
                     var f = item.text; var text = go.AddComponent<Text>(); if (text == null) throw new InvalidOperationException("Cannot add original Text: " + item.id); text.font = Asset<Font>(data, f.font);

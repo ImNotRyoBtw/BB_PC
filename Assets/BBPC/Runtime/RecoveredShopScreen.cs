@@ -924,7 +924,13 @@ namespace BBPC.UnityRuntime
                 RecoveredPurchaseResultData result = null;
                 Debug.Log("[BBPC.Shop] POST /beatmusic/shop/goods/purchase body= type=" + type + " id=" + id + " rids=[" + string.Join(",", rids) + "] diamond=" + diamond);
                 yield return Services.PurchaseGoods(type, id, rids, diamond, v => result = v);
-                if (result != null) { yield return Reconcile(); Say("Compra respondida; saldo e inventario actualizados."); }
+                if (result != null)
+                {
+                    yield return Reconcile(); Say("Compra respondida; saldo e inventario actualizados.");
+                    // ShopPanel.PurchaseBanner / BFStoreHelper.SimplePurchaseBF -> BFStoreHelper.ShowPurchasedRoles(rewards) -> RewardHelper.ShowRewardModels: animacion de regalo por rol.
+                    if (result.rewards != null && result.rewards.Length > 0)
+                        yield return RecoveredShopDialogs.PlayRewards(frontend, frontend.Navigation.Pages[MainPage.Shop].Root.transform, covers, cells, result.rewards, sk => { });
+                }
                 else Say((Services.Status ?? "") + " No se reintenta: revisa inventario antes de otra compra.");
             }
             finally { busy = false; }

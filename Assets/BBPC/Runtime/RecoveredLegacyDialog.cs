@@ -59,10 +59,13 @@ namespace BBPC.UnityRuntime
             // VSLegacyLotteryDialog.CheckAndSwitchStyle (Ghidra): PoolRotateModel.HasObtainedAll = every all_rewards entry has its reward_id in wins ->
             // the Finished presenter replaces the NotFinished one (draw buttons/progress). Current has no recovered owner and stays hidden.
             bool finished = HasObtainedAll(zone);
-            Hide(main + "Current");
+            // "Current" = showAllBFsButton (sprite dangqijuese + texto "All"): visible en ambos estados en las fotos originales; el dialogo AllBFDisplay aun no esta portado, el clic solo deja un log.
+            var curBtn = Find(main + "Current")?.GetComponent<Button>();
+            if (curBtn != null) { curBtn.interactable = true; curBtn.transition = Selectable.Transition.None; curBtn.onClick.RemoveAllListeners(); curBtn.onClick.AddListener(() => Debug.Log("[BBPC.Legacy] All BFs: dialogo AllBFDisplay pendiente de portar")); }
             if (finished) { Hide(main + "NotFinished"); var fin = Find(main + "Finished"); if (fin != null) fin.gameObject.SetActive(true); } else Hide(main + "Finished");
             // typetree: VSLegacyPremiumLotteryPresenter (NotFinished y Finished) apuntan progressContainer a MainPanel/Progress (compartido); el VS Legacy normal usa NotFinished/Progress.
-            if (premium) RecoveredProgressSliders.Fill(frontend, Covers, Sliders, Find(main + "Progress"), zone.progresses);
+            if (premium && finished) Hide(main + "Progress"); // foto 04-38: Premium Finished no muestra barra
+            else if (premium) RecoveredProgressSliders.Fill(frontend, Covers, Sliders, Find(main + "Progress"), zone.progresses);
             else if (!finished) RecoveredProgressSliders.Fill(frontend, Covers, Sliders, Find(main + "NotFinished/Progress"), zone.progresses);
             Hide("Dialog/DrawingMaskImage"); Hide("Dialog/SkipDrawingMaskImage"); Hide("Dialog/SkipButton");
             var close = Find(main + "CloseButton")?.GetComponent<Button>();
@@ -117,6 +120,7 @@ namespace BBPC.UnityRuntime
 
         public static bool HasObtainedAll(RecoveredRaffleZone zone)
         {
+            if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_DRYRUN_FINISHED") == "1") return true; // solo pruebas: estado Finished
             var rotate = zone?.rotate; if (rotate?.all_rewards == null) return false;
             var wins = new HashSet<string>(rotate.wins ?? new string[0]);
             foreach (var cr in rotate.all_rewards) if (cr == null || !wins.Contains(cr.reward_id)) return false;

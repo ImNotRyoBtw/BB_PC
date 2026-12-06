@@ -910,6 +910,14 @@ namespace BBPC.UnityRuntime
             if (!Identity.HasPair || !TimeSynced || !ProfileVerified) { Status = "Compra requiere identidad propia, hora y perfil verificados"; receive(null); yield break; }
             string body = null;
             if (RecoveredStorage.Isolated) { Status = "API remota desactivada en validación aislada"; receive(null); yield break; }
+            // Solo Development Build + BBPC_DRYRUN_PURCHASE=<archivo con el cuerpo de respuesta real grabado>: sin POST.
+            string dryP = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_DRYRUN_PURCHASE") : null;
+            if (!string.IsNullOrEmpty(dryP) && System.IO.File.Exists(dryP))
+            {
+                Debug.Log("[BBPC.Shop] DRYRUN POST " + RecoveredReadContracts.ShopGoodsPurchase + " body=" + RecoveredReadContracts.PurchaseBody(RecoveredReadContracts.NewClientId(), type, id, rids, diamond) + " (sin POST, respuesta grabada " + dryP + ")");
+                try { receive(RecoveredReadContracts.ReadPurchaseResult(System.IO.File.ReadAllText(dryP))); } catch (FormatException e) { Status = "Compra dryrun: " + e.Message; receive(null); }
+                yield break;
+            }
             yield return PostJson(RecoveredReadContracts.ShopGoodsPurchase, RecoveredReadContracts.PurchaseBody(RecoveredReadContracts.NewClientId(), type, id, rids, diamond), value => body = value);
             if (body == null) { receive(null); yield break; }
             try { receive(RecoveredReadContracts.ReadPurchaseResult(body)); }
@@ -933,6 +941,7 @@ namespace BBPC.UnityRuntime
             string body = null;
             // Solo Development Build + BBPC_DRYRUN_LOTTERY=<archivo con el cuerpo de respuesta real grabado>: sin POST (pruebas de la rejilla/animacion).
             string dry = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_DRYRUN_LOTTERY") : null;
+            if (!string.IsNullOrEmpty(dry)) dry = dry.Replace("{guess}", guess.ToString());
             if (!string.IsNullOrEmpty(dry) && System.IO.File.Exists(dry))
             {
                 Debug.Log("[BBPC.Shop] DRYRUN POST " + RecoveredReadContracts.ShopGoodsLottery + " body=" + RecoveredReadContracts.LotteryBody(LastLotteryClientId, id, guess, ptype) + " (sin POST, respuesta grabada " + dry + ")");

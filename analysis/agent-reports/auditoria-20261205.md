@@ -16,3 +16,12 @@ Capturas del port: _mcp_data\shots\20261206_014101_* (landscape/ASPECT, VS/renam
 - Rename CONFIRM: visible en captura. Hecho.
 - Lottery RewardAnimationDialog: zona tienda, no tocado.
 - Particulas de rango, revive, nameframes del leaderboard: no verificados (necesitan cuenta con esos datos / partida).
+
+## Segunda tanda (6-dic, build con --rebuild, capturas 20261206_074302_*)
+- Compila (sin CS errors). Skins/Team: ya no sale "Coroutine couldn't be started ... BBPCAnimatedPreview" (guard LoadRole verificado en captura 1 y 3).
+- Leaderboard salta a fila propia: FIEL. Ghidra ChallengeList (0x29D1xxx): ReloadData(f) con f=(rank-1)/(seats+1) si rank>5, 1.0 si seats-rank<6, 0 si no. El port ya lo replica (RecoveredLeaderboard l.138).
+- Botones "+" de Skins = RoleDecor (CustomBfPanel.decorButtons, RefreshAnimationList 0x28B8A78): visibles solo si AppConfigManager.DecorEnable() && pestana BF (type 0) && BF no por defecto; hijos 0/1/2 activos segun role.decor tiene clave 2/7/9 (DecorLocation). El port NO porta DecorativePanel (RecoveredBattleTeamDialog.cs lo declara no portado). Gap real = feature Decor, no un ajuste.
+- Icono 5a pestana: el port usa el sprite del prefab de navegacion 6.0.6 (comentario en RecoveredNavigation.cs: las fotos son de 6.0.2, otro icono). Diferencia de version, no bug.
+- Team: `openteam` del driver no abre el dialogo desde la pestana Skins; desde VS > Edit Team (click) si abre (captura 3). Comparado con foto: faltan botones PIN/HIDE y "Ordenar por tiempo" ya existe como DEFAULT; boton "Elegir" aparece solo si el rol mostrado no es el equipado (aqui esta equipado => EN USO). Pin/Hide: declarado no portado en RecoveredBattleTeamDialog.cs.
+- Revive (captura 6, morir con botplay off): "Reiniciar?" + corazon roto + "Revive gratis" + Cerrar. Pausa tras revivir implementada (RecoveredPlayRoom l.93, ShowPauseNode). No hay foto del original para comparar; audio PlayerDeath sin recurso.
+- NO verificado: Free Song RecommendDialog (la cuenta no tiene etapa gratis hoy; FetchFreeStage devuelve null y el port no muestra dialogo vacio), particulas de rango (cuenta en Bronce), nameframes del leaderboard (ninguna fila con box).

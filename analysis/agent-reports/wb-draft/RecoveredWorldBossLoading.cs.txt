@@ -31,6 +31,7 @@ namespace BBPC.UnityRuntime
         private readonly Cell[] cells = new Cell[9]; private Text matchTime; private float matchStart; private bool matching = true, alive = true;
         private WbPlayer[] players; private WbPlayer self; private WbBoss boss; private SongMetadata stage; private WbWinCondition[] conds;
         public bool LoadingShown { get; private set; }
+        public Action OnReturn; // ReturnButton (aparece si StartMatchWithTimeout vence: AppConfig worldboss_load_duration, 120 s por defecto)
 
         public static RecoveredWorldBossLoading Show(RecoveredFrontend fe, WbPlayer[] players, WbPlayer self, WbBoss boss, SongMetadata stage, WbWinCondition[] conds)
         {
@@ -82,7 +83,22 @@ namespace BBPC.UnityRuntime
             var rb = canvases["Canvas30"].Find("ReturnButton"); if (rb != null) rb.gameObject.SetActive(false);
             for (int i = 0; i < 9; i++) if (cells[i] != null) Refresh(cells[i], i < players.Length ? players[i] : null);
             RecoveredSoundManager.StopBGM();
+            if (RecoveredSoundManager.EffectOn) // MatchAudio (AudioSource en bucle con SE_Match_N / SE_Match segun la variante de ui_config)
+            {
+                var clip = Resources.Load<AudioClip>("RecoveredUiConfig/" + RecoveredUiConfig.Variant + "/se/" + (RecoveredUiConfig.Variant == "white" ? "SE_Match" : "SE_Match_N"));
+                if (clip != null) { var a = gameObject.AddComponent<AudioSource>(); a.clip = clip; a.loop = true; a.playOnAwake = false; a.Play(); Debug.Log("[BBPC.WBLoading] MatchAudio " + clip.name); }
+                else Debug.LogWarning("[BBPC.WBLoading] MatchAudio: clip no encontrado");
+            }
+            StartCoroutine(TimeoutReturn());
             Debug.Log("[BBPC.WBLoading] escena montada (Matching)");
+        }
+
+        private IEnumerator TimeoutReturn()
+        {
+            yield return new WaitForSecondsRealtime(120f); if (!alive) yield break;
+            var rb = canvases["Canvas30"].Find("ReturnButton"); if (rb == null) yield break; rb.gameObject.SetActive(true);
+            if (rb.TryGetComponent<Button>(out var b)) { b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { Debug.Log("[BBPC.WBLoading] ReturnButton"); if (OnReturn != null) OnReturn(); }); }
+            Debug.LogWarning("[BBPC.WBLoading] StartMatch Timeout: ReturnButton activo");
         }
 
         // Aplica las claves m_IsActive de un clip del Animator raiz "Loading" (anim.json owner go23) hasta el instante t.
@@ -175,6 +191,7 @@ namespace BBPC.UnityRuntime
             var a = cam.WorldToScreenPoint(bounds.center - bounds.extents); var b = cam.WorldToScreenPoint(bounds.center + bounds.extents);
             float size = Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y)); if (size <= 0.01f) return;
             float s = cv.rootCanvas.scaleFactor * ReferencedSize / size;
+            Debug.Log("[BBPC.WBLoading] FitRole " + c.root.name + " size=" + size + " canvasScale=" + cv.rootCanvas.scaleFactor + " s=" + s + " actor=" + actor.name + " scale=" + actor.localScale + " extents=" + bounds.extents);
             actor.localScale = actor.localScale * s;
             actor.localPosition += actor.parent.InverseTransformVector(Vector3.down * (bounds.extents.y * (1f - s)));
         }

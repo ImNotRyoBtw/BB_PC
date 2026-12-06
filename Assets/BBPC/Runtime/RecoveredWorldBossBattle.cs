@@ -57,7 +57,7 @@ namespace BBPC.UnityRuntime
             fakeProg = new int[room0.Length]; fakeNext = new float[room0.Length];
             var ev0 = start.payload.event_detail;
             load = RecoveredWorldBossLoading.Show(fe, room0, me, ev0.world_boss != null ? ev0.world_boss.boss : null, me.stage, ev0.world_boss != null ? ev0.world_boss.win_conditions : null);
-            StartCoroutine(BeginLoadingSoon());
+            if (load != null) load.OnReturn = End; StartCoroutine(BeginLoadingSoon());
             Debug.Log("[BBPC.WBBattle] 1040 IN stage=" + me.stage.sid + "/" + me.stage.aid + " players=" + start.payload.room.players.Length + " boss=" + (start.payload.event_detail.world_boss != null && start.payload.event_detail.world_boss.boss != null ? start.payload.event_detail.world_boss.boss.rid : "?"));
             StartCoroutine(LoadFlow());
         }

@@ -12,7 +12,12 @@ Paso del driver `btnsweep <etiqueta>` (RecoveredTestDriver.SweepButtons): lista 
   Los otros botones de VS (record, private room, friends, relic...) tienen listener.
 - Friends dialog (29 botones): los mismos 4 de VS (detras del dialogo) y ninguno propio muerto.
 
-## Sin barrer aun (lock ocupado)
-Shop, Skins, Season panel, Settings, Sala privada (createroom hace POST real: barrer solo con sala ya creada por el usuario).
+## Corrida 2 (shop/skins/settings, Player.log copiado en %TEMP%\sweep_run2.log)
+- Shop (37): 7 DEAD, todos inter=False: 6 DiamondsPanel/BuyButton + BgPanel2/DiamondPurchaseComponent/AddButton. Sin productos de diamantes en esa corrida ("Tienda sin datos: requiere identidad propia y hora verificadas"): estado, no boton muerto. Reverificar con tienda cargada (compras reales no se pulsan).
+- Skins (21): 2 DEAD inter=False: ShowBF/GamePadButton y ShowBF/SelectButton (estado: skin equipada/no poseida). Reverificar con otro rol seleccionado.
+- Settings (99): 0 DEAD.
+- Home ya sin muertos; Season panel = los de VS (Detail/RoleCollect).
+## Sin barrer
+Sala privada (createroom hace POST real: barrer solo con sala ya creada por el usuario).
 ## Otros
 - Chevron Recently played (captura 181159_2): el titulo "Online friend(s)" queda parcialmente tapado por la primera fila (distancia fila-titulo menor que en la foto original Screenshot_20261202_223847); alto de GetCellViewSize no esta en el Ghidra legible. Busqueda en Ghidra: GetCellViewSize de FriendsDialog/FriendsScrollView NO esta decompilado (la base generica BaseFriendsScrollView<T> no tiene simbolos legibles; GuildFriendsScrollView solo tiene PreProcess*); solo se podria sacar de script.json/dump con la instancia generica. Sin corregir.

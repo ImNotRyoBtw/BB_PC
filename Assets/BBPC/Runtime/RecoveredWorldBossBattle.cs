@@ -18,6 +18,11 @@ namespace BBPC.UnityRuntime
     public sealed class WbPlayer { public WbPlayerInner player; public WbBossFightState boss_fight; public string match_id, process_id; public SongMetadata stage; public int loading_progress; }
     public sealed class WbRoom { public string id, utoken; public int battle_id; public WbPlayer[] players; }
     public sealed class WbPayload { public WbRoom room; public WbEvent event_detail; }
+    public sealed class WbAct { public int ts, key, ts_hit_offset, ts_hit_end, hit_result, hit_check_count; }
+    public sealed class WbMiss { public int ts, key; }
+    public sealed class WbProc { public WbAct[] actions; public WbMiss[] miss_events; }
+    public sealed class WbProcWrap { public WbProc process; }
+    public sealed class WbProcRes { public Dictionary<string, WbProcWrap> processes; }
     public sealed class WbMsg { public int type; public string auid, player_id; public WbPayload payload; }
 
     public sealed class RecoveredWorldBossBattle : MonoBehaviour
@@ -28,7 +33,7 @@ namespace BBPC.UnityRuntime
         public Stage State { get; private set; }
 
         private RecoveredFrontend fe; private WbMsg start; private WbPlayer me; private bool sim; private float loadStarted;
-        private double ownScore; private int comboTotal = 1, fullScore = 5000; private WorldBossHud hud; private int bossNodes, bossDone;
+        private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private int selfIdx = -1; private double ownScore; private int comboTotal = 1, fullScore = 5000; private WorldBossHud hud; private int bossNodes, bossDone;
 
         // Sim (Development Build): reproduce el IN 1040 grabado sin red; el jugador con `stage` hace de "yo" y 1042 se simula a +4 s.
         public static RecoveredWorldBossBattle SimFrom1040(RecoveredFrontend frontend, string json)
@@ -89,9 +94,28 @@ namespace BBPC.UnityRuntime
             comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = me.stage.CurrentDifficulty * 1000; ownScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000
             foreach (var n in s.Notes) if (!n.Human) bossNodes += n.Hold ? 1 + n.Checkpoints.Length : 1;
             var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) ownScore += HitVs(q); };
-            pr.StateChanged += OnPlayState; pr.SetVsMode(true);
+            LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true);
             var ev = start.payload.event_detail;
             hud = WorldBossHud.Create(fe, pr, me.stage.CurrentDifficulty, s.FinishDuration, ev.world_boss != null ? ev.world_boss.win_conditions : null, start.payload.room.players, me);
+        }
+
+        // Jugadores 2..9: registros de golpes (hit_type 1, process_id) de GET battle/process/resource/v2 (WorldBossFakeUserCenter): se reproducen a su ts_hit_offset con el mismo reparto de puntos; miss_events restan.
+        private void LoadRecords()
+        {
+            var room = start.payload.room.players; scores = new double[room.Length]; rec = new List<KeyValuePair<int, float>>[room.Length]; cursor = new int[room.Length];
+            for (int i = 0; i < room.Length; i++) if (ReferenceEquals(room[i], me)) selfIdx = i;
+            if (!sim) { Debug.Log("[BBPC.WBBattle] registros de los otros jugadores: descarga HTTP pendiente (solo sim)"); return; }
+            WbProcRes res; try { res = SongCatalog.Read<WbProcRes>(System.IO.File.ReadAllText(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/process_resource_v2_worldboss.json"))); } catch (Exception e) { Debug.LogWarning("[BBPC.WBBattle] registros ilegibles: " + e.Message); return; }
+            double one = (double)fullScore / comboTotal; int n = 0;
+            for (int i = 0; i < room.Length; i++)
+            {
+                WbProcWrap w; if (i == selfIdx || room[i] == null || string.IsNullOrEmpty(room[i].process_id) || res == null || res.processes == null || !res.processes.TryGetValue(room[i].process_id, out w) || w.process == null) continue;
+                var l = new List<KeyValuePair<int, float>>();
+                if (w.process.actions != null) foreach (var a in w.process.actions) l.Add(new KeyValuePair<int, float>(a.ts_hit_offset, (float)HitVs((HitQuality)a.hit_result)));
+                if (w.process.miss_events != null) foreach (var m in w.process.miss_events) l.Add(new KeyValuePair<int, float>(m.ts, (float)-one));
+                l.Sort((x, y) => x.Key.CompareTo(y.Key)); rec[i] = l; n++;
+            }
+            Debug.Log("[BBPC.WBBattle] registros cargados: " + n);
         }
 
         private double HitVs(HitQuality q) { double one = (double)fullScore / comboTotal; switch (q) { case HitQuality.Perfect: return one; case HitQuality.Great: return one * 0.75; case HitQuality.Good: return one * 0.5; case HitQuality.Miss: return -one; default: return 0; } }
@@ -99,10 +123,13 @@ namespace BBPC.UnityRuntime
         private void Update()
         {
             if (hud == null || State != Stage.Playing || fe.PlayRoom == null || fe.PlayRoom.Session == null) return;
-            var s = fe.PlayRoom.Session; int done = 0; // BossScore: cada nota del boss cuenta Perfect (CPU) sobre el total de notas del boss (BossFightMatchResult.BossScore, deducido: llega a dificultad*1000)
+            var s = fe.PlayRoom.Session; int done = 0; // BossScore = RivalScore: GameStageViewModel.VSAddRivalScore (0x2CF90BC) suma VSScoreHelper.GetRiverOneComboHitScore(Perfect) por cada registro CPU del boss (= full/riverComboCount)
             foreach (var n in s.Notes) if (!n.Human && n.Complete) done += n.Hold ? 1 + n.Checkpoints.Length : 1;
             float bossScore = bossNodes > 0 ? (float)fullScore * Math.Min(done, bossNodes) / bossNodes : 0f;
-            hud.SetTime(s.TimeMs); hud.Refresh(bossScore, (int)Math.Round(ownScore));
+            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] += l[cursor[i]++].Value; }
+            if (selfIdx >= 0) scores[selfIdx] = ownScore;
+            var ints = new int[scores.Length]; for (int i = 0; i < ints.Length; i++) ints[i] = (int)Math.Round(scores[i]);
+            hud.SetTime(s.TimeMs); hud.Refresh(bossScore, ints);
         }
 
         private void OnPlayState(RecoveredPlayState st) { if (st == RecoveredPlayState.Closed && State != Stage.Done) End(); }
@@ -158,7 +185,7 @@ namespace BBPC.UnityRuntime
                 if (tx != null) tx.text = RecoveredLocalization.Text("win_condition_type_" + c.type, "").Replace("_$$_", c.value.ToString());
                 cond[c.type] = CalcCoefficient(maxScore, c);
             }
-            // WorldBossScoreComponent.Init: celda `ranking` (indice de sala) <= 2 con el nombre del jugador.
+            // WorldBossScoreComponent.InitData: ranking = clave de CurrentPlayers = Pos = indice del jugador en la lista del servidor (WorldBossManager.ConvertIndexToPos 0x29A72E8); solo hay 3 celdas (ranking>=3 se ignora).
             players = room != null ? room.Length : 0; if (room != null) for (int k = 0; k < room.Length; k++) if (ReferenceEquals(room[k], self)) selfIdx = k;
             for (int i = 0; i < 3; i++)
             {
@@ -181,11 +208,13 @@ namespace BBPC.UnityRuntime
         }
 
         // UpdateLifeBarByScore (tipos 1/2): rio1 = c1*boss vs el mejor jugador; rio2 = c2*(n*boss) vs la suma; gana el de menor "present" (GetMaxPresent). UpdateLifeTypeA: max=ref, valor=(rio-jugador)+half.
-        public void Refresh(float bossScore, int ownScore)
+        public void Refresh(float bossScore, int[] sc)
         {
-            if (selfIdx >= 0 && selfIdx < scoreTexts.Count && scoreTexts[selfIdx] != null) scoreTexts[selfIdx].text = ownScore.ToString(); // RefreshScore por ranking
+            for (int i = 0; i < scoreTexts.Count && i < sc.Length; i++) if (scoreTexts[i] != null) scoreTexts[i].text = sc[i].ToString(); // RefreshScore por ranking (celdas 0..2)
             if (life == null) return;
-            int sum = ownScore, max = ownScore, n = Math.Max(1, players); float c1, c2;
+            int sum = 0, max = 0, n = 0; float c1, c2;
+            foreach (var v in sc) { if (v < 0) break; sum += v; if (v > max) max = v; n++; } // UpdateLifeBarByScore: id vacio o puntuacion < 0 corta la enumeracion
+            n = Math.Max(1, n);
             cond.TryGetValue(1, out c1); cond.TryGetValue(2, out c2);
             if (!cond.ContainsKey(1) && !cond.ContainsKey(2)) return;
             int river1 = (int)(c1 * bossScore), river2 = (int)(c2 * (n * bossScore));

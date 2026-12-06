@@ -36,7 +36,6 @@ namespace BBPC.UnityRuntime
             tree = RecoveredUiBuilder.Build(data, scene, parent, frontend.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, scene.name, parent);
             RecoveredExplainDialog.FitRoot(tree.Root);
-            RecoveredShopDialogs.Layer(tree.Root, 900);
             tree.Root.transform.SetAsLastSibling();
             RectTransform content = null; Transform close = null, explain = null;
             foreach (var c in tree.Root.GetComponentsInChildren<Transform>(true)) { if (c.name == "Content" && content == null) content = c as RectTransform; if (c.name == "Close") close = c; if (c.name == "Explain") explain = c; }

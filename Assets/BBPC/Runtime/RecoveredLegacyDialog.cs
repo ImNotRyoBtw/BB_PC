@@ -49,7 +49,6 @@ namespace BBPC.UnityRuntime
             tree = RecoveredUiBuilder.Build(legacy, scene, parent, frontend.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, name, parent);
             RecoveredExplainDialog.FitRoot(tree.Root);
-            RecoveredShopDialogs.Layer(tree.Root, 900);
             tree.Root.transform.SetAsLastSibling();
             foreach (var pair in tree.Objects)
             {

@@ -49,6 +49,8 @@ namespace BBPC.UnityRuntime
             var content = r.Find("BgPanel/BFs/Scroll View/Viewport/Content") as RectTransform;
             if (content == null) { Debug.LogWarning("[BBPC.AllBF] sin Content"); return; }
             for (int i = content.childCount - 1; i >= 0; i--) { var c = content.GetChild(i).gameObject; c.SetActive(false); Destroy(c); }
+            // EnhancedScroller da a cada celda el ancho completo del Content; aqui lo hace el VerticalLayoutGroup.
+            var vlg = content.GetComponent<VerticalLayoutGroup>() ?? content.gameObject.AddComponent<VerticalLayoutGroup>(); vlg.childControlWidth = true; vlg.childForceExpandWidth = true; vlg.childControlHeight = true; vlg.childForceExpandHeight = false;
             var fit = content.GetComponent<ContentSizeFitter>() ?? content.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             // Grupos por categoria en orden de primera aparicion (Enumerable.GroupBy).
             var groups = new List<KeyValuePair<int, List<Entry>>>();

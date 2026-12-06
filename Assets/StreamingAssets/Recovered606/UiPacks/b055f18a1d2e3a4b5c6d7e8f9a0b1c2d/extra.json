@@ -1,0 +1,20 @@
+{
+ "friendButtonSprites": [
+  "Sprite:haoyou_1630",
+  "Sprite:jiahaoyou_1734",
+  "Sprite:yishenqing_1662"
+ ],
+ "bgSpritesForRank": [
+  "Sprite:1d_14",
+  "Sprite:2d_16",
+  "Sprite:3d_10",
+  "Sprite:pd_13"
+ ],
+ "iconSpritesForRank": [
+  "Sprite:1_71",
+  "Sprite:2_58",
+  "Sprite:3_65"
+ ],
+ "liked0": "Sprite:dianzantubiao_18",
+ "liked1": "Sprite:yidianzan_24"
+}

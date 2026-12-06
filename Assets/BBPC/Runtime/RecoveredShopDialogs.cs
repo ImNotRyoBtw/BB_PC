@@ -77,6 +77,7 @@ namespace BBPC.UnityRuntime
                 animated = playable > 0 && RecoveredUiPacks.Load(new RemoteSongFile { md5 = RewardMd5 }) != null;
                 if (animated) yield return PlayRewards(frontend, parent, covers, cells, result, sk => { });
             }
+            Debug.Log("[BBPC.Rewards] ShowDrawResult animated=" + animated + " n=" + (result == null ? -1 : result.Length) + " grid=" + (grid != null));
             if (grid != null && (!animated || result.Length > 1)) grid.Show(result, closed); else if (closed != null) closed();
         }
 

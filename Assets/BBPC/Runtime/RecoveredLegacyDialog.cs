@@ -61,7 +61,9 @@ namespace BBPC.UnityRuntime
             bool finished = HasObtainedAll(zone);
             Hide(main + "Current");
             if (finished) { Hide(main + "NotFinished"); var fin = Find(main + "Finished"); if (fin != null) fin.gameObject.SetActive(true); } else Hide(main + "Finished");
-            if (!finished) RecoveredProgressSliders.Fill(frontend, Covers, Sliders, Find(main + "NotFinished/Progress"), zone.progresses);
+            // typetree: VSLegacyPremiumLotteryPresenter (NotFinished y Finished) apuntan progressContainer a MainPanel/Progress (compartido); el VS Legacy normal usa NotFinished/Progress.
+            if (premium) RecoveredProgressSliders.Fill(frontend, Covers, Sliders, Find(main + "Progress"), zone.progresses);
+            else if (!finished) RecoveredProgressSliders.Fill(frontend, Covers, Sliders, Find(main + "NotFinished/Progress"), zone.progresses);
             Hide("Dialog/DrawingMaskImage"); Hide("Dialog/SkipDrawingMaskImage"); Hide("Dialog/SkipButton");
             var close = Find(main + "CloseButton")?.GetComponent<Button>();
             if (close != null) { close.interactable = true; close.onClick.RemoveAllListeners(); close.onClick.AddListener(Close); }

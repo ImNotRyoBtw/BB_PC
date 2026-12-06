@@ -46,8 +46,11 @@ namespace BBPC.UnityRuntime
             var tree = RecoveredUiBuilder.Build(data, scene, parent, frontend.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, "Get10RewardDialog", parent);
             root = tree.Root;
-            var rect = (RectTransform)root.transform; rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var rect = (RectTransform)root.transform; rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero; rect.localScale = Vector3.one; // el prefab trae scale (0,0,1) en la raiz (se ve en tipo Dialog/Canvas)
             root.transform.SetAsLastSibling();
+            // Los dialogos Legacy/Themed traen su propio Canvas (sub-canvas se dibuja sobre los graficos del canvas padre): la rejilla necesita el suyo por encima.
+            var rcv = root.GetComponent<Canvas>() ?? root.AddComponent<Canvas>(); rcv.overrideSorting = true; rcv.sortingOrder = 950;
+            if (root.GetComponent<GraphicRaycaster>() == null) root.AddComponent<GraphicRaycaster>();
             var content = root.transform.Find("MaskImage/Scroll View/Viewport/Content");
             var fit = content.GetComponent<ContentSizeFitter>() ?? content.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             int skipped = 0;
@@ -64,6 +67,7 @@ namespace BBPC.UnityRuntime
             var done = root.transform.Find("MaskImage/Scroll View/GetButton")?.GetComponent<Button>();
             if (done != null) { done.interactable = true; done.onClick.RemoveAllListeners(); done.onClick.AddListener(() => { Close(); closed?.Invoke(); }); }
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)content);
+            Debug.Log("[BBPC.Rewards] grid root=" + root.name + " active=" + root.activeInHierarchy + " rect=" + rect.rect + " scale=" + rect.localScale + " cells=" + content.childCount + " parent=" + parent.name + " sib=" + root.transform.GetSiblingIndex() + "/" + parent.childCount);
             return skipped;
         }
 

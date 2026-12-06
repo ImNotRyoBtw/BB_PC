@@ -60,10 +60,10 @@ namespace BBPC.UnityRuntime
         public void AttachHud(Transform mainCanvas, Sprite[] medals)
         {
             hudMc = mainCanvas; rankSprites = medals; stageCam = fe.PortraitCamera; stageLayer = fe.PlayRoom.gameObject.layer;
-            foreach (var c in Camera.allCameras) if (c != fe.PortraitCamera && c.orthographic && (c.cullingMask & (1 << 30)) != 0) { stageCam = c; stageLayer = 30; break; } // el escenario (roles/fondo) se dibuja con su propia camara en la capa 30
+            foreach (var c in Resources.FindObjectsOfTypeAll<Camera>()) if (c.name == "Original PlayRoom camera" && c.orthographic && c.gameObject.scene.IsValid() && (c.cullingMask & (1 << 30)) != 0) { stageCam = c; stageLayer = 30; break; } // "Original PlayRoom camera" (RecoveredRolePresentation) esta desactivada (se renderiza a mano a un RenderTexture): no sale en allCameras // el escenario (roles/fondo) se dibuja con su propia camara en la capa 30
             Debug.Log("[BBPC.WBRoles] camara de escenario=" + stageCam.name + " ortho=" + stageCam.orthographicSize + " capa=" + stageLayer);
-            float k = stageCam.orthographicSize / 5f;
-            root = new GameObject("BBPC_WBBFs").transform; root.localScale = Vector3.one * k; root.gameObject.layer = stageLayer;
+            bool own = stageCam != fe.PortraitCamera; float k = own ? 1f : stageCam.orthographicSize / 5f; // con la camara del escenario las posiciones del typetree (unidades originales) valen tal cual y siguen su zoom/posicion (WorldBossCameraPresenter.InitCameraByConfig)
+            root = new GameObject("BBPC_WBBFs").transform; if (own) root.SetParent(stageCam.transform.parent, false); root.localScale = Vector3.one * k; root.gameObject.layer = stageLayer;
             for (int i = 0; i < slots.Length; i++)
             {
                 var s = slots[i]; var c = new GameObject("RoleDecorContainer" + i).transform; c.SetParent(root, false); c.localPosition = new Vector3(Pos[i].x, Pos[i].y, 0f); c.localScale = Vector3.one * 0.45f; c.gameObject.layer = root.gameObject.layer;
@@ -150,7 +150,7 @@ namespace BBPC.UnityRuntime
         private Vector3 ToUi(Vector3 world, Transform info)
         {
             var ui = fe.PortraitCamera; if (stageCam == ui) return new Vector3(world.x, world.y, info.position.z);
-            var sp = stageCam.WorldToScreenPoint(world); sp.z = ui.WorldToScreenPoint(info.position).z; return ui.ScreenToWorldPoint(sp);
+            var vp = stageCam.WorldToViewportPoint(world); vp.z = ui.WorldToViewportPoint(info.position).z; return ui.ViewportToWorldPoint(vp); // el escenario se dibuja en un RenderTexture del tamano de la pantalla: se pasa por coordenadas de viewport
         }
 
         private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }

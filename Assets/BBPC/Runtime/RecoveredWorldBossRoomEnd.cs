@@ -179,6 +179,8 @@ namespace BBPC.UnityRuntime
             float k = cv.rootCanvas.scaleFactor; var scl = queue.GetComponentInParent<CanvasScaler>(); if (scl != null) k = (1f - scl.matchWidthOrHeight) * (Screen.width / scl.referenceResolution.x) + scl.matchWidthOrHeight * (Screen.height / scl.referenceResolution.y); /* RoleQueue.NormalizeHeight: mezcla lineal con los campos del CanvasScaler */
             float s = k * ReferencedSize / size;
             Debug.Log("[BBPC.WBEnd] FitRole " + queue.parent.parent.name + " size=" + size + " canvasScale=" + cv.rootCanvas.scaleFactor + " s=" + s + " actor=" + actor.name + " scale=" + actor.localScale + " extents=" + bounds.extents + " cam=" + cam.name + " rect=" + cam.pixelRect + " screen=" + Screen.width + "x" + Screen.height + " nSR=" + srs.Length);
+            var cvr = queue.parent as RectTransform; Vector3 cc = Vector3.zero; if (cvr != null) { var cr = new Vector3[4]; cvr.GetWorldCorners(cr); cc = (cr[0] + cr[2]) * 0.5f; }
+            Debug.Log("[BBPC.WBEnd] FitPos " + queue.parent.parent.name + " slot=" + slot0.position + " actorPivot=" + actor.position + " boundsCenter=" + bounds.center + " coverCenter=" + cc + " queueScale=" + queue.lossyScale);
             ApplyFit(actor, s, bounds.extents.y);
             return true;
         }

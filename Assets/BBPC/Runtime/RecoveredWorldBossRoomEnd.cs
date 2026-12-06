@@ -21,11 +21,11 @@ namespace BBPC.UnityRuntime
     // PlayerResultCell por jugador en el Content del scroller), RefreshRewards (MergeModels + WorldBossMissionDiamondCell por recompensa), RefreshWinConditions (WinConditionResult por condicion), RefreshSongInfo
     // (VSSongCell), DealDummyLikes, ShowSceneTrans (ArenaTransition.Close) -> ShowResultEffect: missionTransform on, WinConditionAnimation (activa ResultSummary + marcas, 0,3 s), WinParticles si hasWon,
     // PlayerResultScrollerAnimation (de la ultima celda a la primera; las 3 primeras lentas). OK -> GoToNextGame (ArenaTransition).
-    // NO portado: WinParticleEffect (ParticleSystems), likes de otros jugadores (LikeNotificationManager), OnPraising (emoticono por WS), DealReward (diamantes locales), FixSizedScrollerSlider, TryShowPassiveAD, PlayBGM.
+    // NO portado: WinParticleEffect (ParticleSystems), likes de otros jugadores (LikeNotificationManager -> ToastMessageManager.ShowLiked, LikedToastMessage), OnPraising (emoticono por WS), FixSizedScrollerSlider, TryShowPassiveAD, PlayBGM.
     public sealed class RecoveredWorldBossRoomEnd : MonoBehaviour
     {
         public const string Pack = "b055f18a1d2e3a4b5c6d7e8f9a0b1c2d";
-        private static readonly bool UseMask = Environment.GetEnvironmentVariable("BBPC_WB_MASK") == "1"; // la mascara dejaba los roles invisibles (sin diagnosticar)
+        private static readonly bool UseMask = Environment.GetEnvironmentVariable("BBPC_WB_MASK") != "0"; // original: siempre VisibleInsideMask; BBPC_WB_MASK=0 la desactiva (diagnostico)
         private const int CanvasOrder = 150; private const float ReferencedSize = 108f; // PlayerResultCell.referencedSize
         private const float QuickInterval = 0.2f, QuickMove = 0.5f, SlowInterval = 0.5f, SlowMove = 0.5f; // PlayerResultScrollerAnimation (typetree level18)
 
@@ -35,10 +35,10 @@ namespace BBPC.UnityRuntime
         private readonly List<Transform> markParents = new List<Transform>(); private readonly List<Transform> cells = new List<Transform>(); private Transform summary, missionContent, scrollContent; private ScrollRect scroll; private Transform animMask;
         private SpriteMask roleMask; private RectTransform maskRect; private Action onOk; private readonly List<Button> praise = new List<Button>();
 
-        public static RecoveredWorldBossRoomEnd Show(RecoveredFrontend fe, WbPlayer[] room, WbPlayer self, SongMetadata stage, WbWinCondition[] conds, WbEnd end, Action onOk)
+        public static RecoveredWorldBossRoomEnd Show(RecoveredFrontend fe, WbPlayer[] room, WbPlayer self, SongMetadata stage, WbWinCondition[] conds, WbEnd end, Action onOk, bool deal = false)
         {
             var r = new GameObject("WorldBossRoomEnd").AddComponent<RecoveredWorldBossRoomEnd>(); r.transform.SetParent(fe.transform, false);
-            try { r.Build(fe, room, self, stage, conds, end, onOk); } catch (Exception e) { Debug.LogWarning("[BBPC.WBEnd] " + e); }
+            try { r.Build(fe, room, self, stage, conds, end, onOk); if (deal) r.DealRewards(); } catch (Exception e) { Debug.LogWarning("[BBPC.WBEnd] " + e); }
             return r;
         }
 
@@ -146,38 +146,52 @@ namespace BBPC.UnityRuntime
             if (queue == null) yield break;
             yield return helper.LoadRoles(queue, RecoveredVsLoading.RolesOf(bp), null);
             if (!alive || queue == null) yield break;
-            yield return null; yield return null; FitRole(queue);
+            yield return null; yield return null; for (int w = 0; w < 600 && alive && !FitRole(queue, w >= 599); w++) yield return null; // el canvas/escala del rol puede no estar asentado (medida en px ~0 con s=125): reintenta hasta tener un tamano real
             foreach (var sr in queue.GetComponentsInChildren<SpriteRenderer>(true)) sr.maskInteraction = UseMask ? SpriteMaskInteraction.VisibleInsideMask : SpriteMaskInteraction.None; // PlayerResultCell.Refresh: maskInteraction = 1 (VisibleInsideMask)
             foreach (var pr in queue.GetComponentsInChildren<ParticleSystemRenderer>(true)) pr.maskInteraction = UseMask ? SpriteMaskInteraction.VisibleInsideMask : SpriteMaskInteraction.None;
         }
 
         // RoleQueue.NormalizeHeight(referencedSize = 108): igual que la pantalla de carga (escala = factor del canvas * 108 / tamano en px; signo de la compensacion sin verificar)
-        private void FitRole(Transform queue)
+        private bool FitRole(Transform queue, bool force)
         {
             Transform group = null; foreach (Transform t in queue) if ((t.name == "Single" || t.name == "Couple" || t.name == "Triple") && t.gameObject.activeSelf) group = t;
-            if (group == null || group.childCount == 0 || group.GetChild(0).childCount == 0) return;
-            var actor = group.GetChild(0).GetChild(0); if (actor.name.Contains("_ugoku") && actor.childCount > 0) actor = actor.GetChild(0);
-            var srs = actor.GetComponentsInChildren<SpriteRenderer>(); if (srs.Length == 0) return;
+            if (group == null || group.childCount == 0 || group.GetChild(0).childCount == 0) return false;
+            var slot0 = group.Find(group.name == "Single" ? "SingleMiddle" : group.name == "Couple" ? "CoupleLeft" : "TripleMiddle"); /* RoleQueue.roleList[0] = rol del primer slot (LoadRoles lo instancia primero) */ if (slot0 == null || slot0.childCount == 0) return false; var actor = slot0.GetChild(0); if (actor.name.Contains("_ugoku") && actor.childCount > 0) actor = actor.GetChild(0);
+            var srs = actor.GetComponentsInChildren<SpriteRenderer>(); if (srs.Length == 0) return false;
             var bounds = srs[0].bounds; foreach (var sr in srs) bounds.Encapsulate(sr.bounds);
-            var cam = fe.PortraitCamera; var cv = queue.GetComponentInParent<Canvas>(); if (cam == null || cv == null) return;
+            var cam = fe.PortraitCamera; var cv = queue.GetComponentInParent<Canvas>(); if (cam == null || cv == null) return false;
             var a = cam.WorldToScreenPoint(bounds.center - bounds.extents); var b = cam.WorldToScreenPoint(bounds.center + bounds.extents);
-            float size = Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y)); if (size <= 0.01f) return;
+            float size = Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y)); if (size < 10f && !force) return false; if (size <= 0.01f) return true; // un rol real mide decenas de px: menos = canvas aun sin escala
             float s = cv.rootCanvas.scaleFactor * ReferencedSize / size;
+            Debug.Log("[BBPC.WBEnd] FitRole " + queue.parent.parent.name + " size=" + size + " canvasScale=" + cv.rootCanvas.scaleFactor + " s=" + s + " actor=" + actor.name + " scale=" + actor.localScale + " extents=" + bounds.extents + " cam=" + cam.name + " rect=" + cam.pixelRect + " screen=" + Screen.width + "x" + Screen.height + " nSR=" + srs.Length);
             actor.localScale = actor.localScale * s; actor.localPosition += actor.parent.InverseTransformVector(Vector3.down * (bounds.extents.y * (1f - s)));
+            return true;
         }
 
-        // SpriteMask del scroller (RectTransformSpriteScaler: la mascara sigue al rect del PlayerScrollView)
+        // SpriteMask "SpriteMask" (hijo de Content/Parent, sprite "Square" 256 px/256 ppu = 1 unidad) + RectTransformSpriteScaler.Control (LateUpdate, updateType 2):
+        // escala local = (ancho/refParent.x * refSelf.x, alto/refParent.y * refSelf.y, media * refSelf.z) con las esquinas LOCALES del padre. Valores del typetree (level18 go23/mb234).
+        private static readonly Vector2 RefParent = new Vector2(828f, 893.659912109375f); private static readonly Vector3 RefSelfPos = new Vector3(-18f, 0f, 0f), RefSelfSize = new Vector3(1760.001953125f, 880.0020141601562f, 880.0020141601562f);
         private void CreateMask()
         {
-            var sv = P("Content/Parent/PlayerScrollView"); if (sv == null) return; maskRect = (RectTransform)sv;
-            var go = new GameObject("WBResultMask"); go.transform.SetParent(sv, false); roleMask = go.AddComponent<SpriteMask>();
-            var tex = Texture2D.whiteTexture; roleMask.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width); // cuadrado de 1 u (sprite "Square" del original)
-            go.layer = root.gameObject.layer;
+            var par = P("Content/Parent"); if (par == null) return; maskRect = (RectTransform)par;
+            var go = new GameObject("SpriteMask", typeof(RectTransform)); go.layer = root.gameObject.layer; go.transform.SetParent(par, false); roleMask = go.AddComponent<SpriteMask>();
+            var tex = Texture2D.whiteTexture; roleMask.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width);
+            var mr = (RectTransform)go.transform; mr.anchorMin = mr.anchorMax = new Vector2(0.5f, 0.5f); mr.sizeDelta = Vector2.one; mr.anchoredPosition = new Vector2(RefSelfPos.x, RefSelfPos.y);
         }
+        private readonly Vector3[] maskCorners = new Vector3[4];
         private void LateUpdate()
         {
-            if (roleMask == null || maskRect == null) return; var cs = new Vector3[4]; maskRect.GetWorldCorners(cs);
-            var w = cs[2].x - cs[0].x; var h = cs[2].y - cs[0].y; roleMask.transform.position = new Vector3((cs[0].x + cs[2].x) * 0.5f, (cs[0].y + cs[2].y) * 0.5f, cs[0].z); roleMask.transform.rotation = Quaternion.identity; roleMask.transform.localScale = new Vector3(w, h, 1f);
+            if (roleMask == null || maskRect == null) return; maskRect.GetLocalCorners(maskCorners);
+            float kx = Mathf.Abs(maskCorners[2].x - maskCorners[1].x) / RefParent.x, ky = Mathf.Abs(maskCorners[1].y - maskCorners[0].y) / RefParent.y;
+            roleMask.transform.localScale = new Vector3(kx * RefSelfSize.x, ky * RefSelfSize.y, (kx + ky) * 0.5f * RefSelfSize.z);
+        }
+
+        // RefreshRewards -> BossFightRewardModel.DealReward por cada recompensa (0x296F110 -> RewardHelper.DealReward): suma local de los diamantes (el servidor ya los dio; sin POST). Solo con partida real.
+        private void DealRewards()
+        {
+            if (end.rewards == null || fe == null || fe.Services == null) return; var list = new List<RecoveredTaskReward>();
+            foreach (var r in end.rewards) if (r != null && r.diamond > 0) list.Add(new RecoveredTaskReward { type = (int)RecoveredRewardType.Diamond, quantity = r.diamond });
+            if (list.Count == 0) return; RecoveredDealReward.Apply(fe.Services, list); StartCoroutine(RecoveredDealReward.Reconcile(fe.Services)); Debug.Log("[BBPC.WBEnd] DealReward " + list.Count + " recompensas");
         }
 
         // RefreshRewards: MergeModels (agrupa por tipo+args) + WorldBossMissionDiamondCell.RefreshUI (titulo = GetText con app_config/dynamic world_boss_reward, RewardDisplay por RewardModel)

@@ -184,7 +184,7 @@ namespace BBPC.UnityRuntime
         {
             Transform group = null; foreach (Transform t in c.queue) if ((t.name == "Single" || t.name == "Couple" || t.name == "Triple") && t.gameObject.activeSelf) group = t;
             if (group == null || group.childCount == 0 || group.GetChild(0).childCount == 0) return;
-            var actor = group.GetChild(0).GetChild(0); if (actor.name.Contains("_ugoku") && actor.childCount > 0) actor = actor.GetChild(0);
+            var slot0 = group.Find(group.name == "Single" ? "SingleMiddle" : group.name == "Couple" ? "CoupleLeft" : "TripleMiddle"); /* RoleQueue.roleList[0] = rol del primer slot (LoadRoles lo instancia primero) */ if (slot0 == null || slot0.childCount == 0) return; var actor = slot0.GetChild(0); if (actor.name.Contains("_ugoku") && actor.childCount > 0) actor = actor.GetChild(0);
             var srs = actor.GetComponentsInChildren<SpriteRenderer>(); if (srs.Length == 0) return;
             var bounds = srs[0].bounds; foreach (var sr in srs) bounds.Encapsulate(sr.bounds);
             var cam = fe.PortraitCamera; var cv = c.root.GetComponentInParent<Canvas>(); if (cam == null || cv == null) return;

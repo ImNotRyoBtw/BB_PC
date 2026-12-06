@@ -89,10 +89,16 @@ namespace BBPC.UnityRuntime
             if (close != null) close.SetActive(!opening); if (open != null) open.SetActive(opening);
             if (open != null && m.reward_receive != null) { var t = open.transform.Find("Text"); if (t != null && t.TryGetComponent<Text>(out var tt)) tt.text = m.reward_receive.current + "/" + m.reward_receive.max; }
             Wire("Close", Dismiss); Wire("OKButton", () => StartCoroutine(Go()));
-            Wire("DetailDialogButton", () => Debug.Log("[BBPC.WB] show_introduction (CreateDisplayDetailDialog) pendiente"));
-            Wire("DetailDisplayButton", () => Debug.Log("[BBPC.WB] click_chart (WorldBossLeaderboardDialog) pendiente"));
+            Wire("DetailDialogButton", ShowInfo);
+            Wire("DetailDisplayButton", ShowLeaderboard);
             Debug.Log("[BBPC.WB] dialogo abierto id=" + m.id + " period=" + m.period_id + " opening=" + opening + " plays=" + m.remaining_plays);
         }
+
+        // _Start_b__17_1: Tracker show_introduction + CreateDisplayDetailDialog(entry.description)
+        // _Start_b__17_2: Tracker click_chart + GetCurrentForLeaderboard -> WorldBossLeaderboardDialog.Refresh(id, period_id) (sin entrada: placeholder, no portado)
+        public void ShowLeaderboard() { Debug.Log("[BBPC.WB] Tracker battle_mode/world_boss_window/click_chart"); var cur = Current_(); if (cur != null) RecoveredWorldBossLeaderboard.Show(fe, cur.id, cur.period_id, fe.Services.Season.season_id); }
+
+        public void ShowInfo() { Debug.Log("[BBPC.WB] Tracker battle_mode/world_boss_window/show_introduction"); var cur = Current_(); if (cur != null) RecoveredDetailDialog.Show(fe, cur.description, 100); }
 
         private void SetText(string name, string v) { var go = dlg.Find(name); if (go != null && go.TryGetComponent<Text>(out var t)) t.text = v; }
         private void Wire(string name, Action a)

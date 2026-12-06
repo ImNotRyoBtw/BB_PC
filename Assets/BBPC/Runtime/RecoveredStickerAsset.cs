@@ -21,6 +21,22 @@ namespace BBPC.UnityRuntime
         private static readonly Dictionary<string, Sticker> cache = new Dictionary<string, Sticker>();
         private static readonly HashSet<string> failed = new HashSet<string>();
 
+        [Serializable] private sealed class RawUrl { public string url, md5; }
+        [Serializable] private sealed class RawAsset { public RawUrl android; }
+        [Serializable] private sealed class RawItem { public RawAsset asset; }
+        // asset.android de un emoticono (JSON crudo de emoticon/list o shop/goods/emoticon).
+        public static RemoteSongFile AssetOf(string rawJson)
+        {
+            try { var r = JsonUtility.FromJson<RawItem>(rawJson); return r != null && r.asset != null && r.asset.android != null && !string.IsNullOrEmpty(r.asset.android.url) ? new RemoteSongFile { url = r.asset.android.url, md5 = r.asset.android.md5 } : null; } catch { return null; }
+        }
+        // ShowEmoticonComponent.LoadEmojiObj(emoticon): descarga/convierte y muestra el prefab bajo emojiTransform (con sonido si playSound).
+        public static IEnumerator ShowInto(Transform emojiTransform, string rawJson, bool playSound)
+        {
+            var a = AssetOf(rawJson); if (a == null) yield break;
+            Sticker st = null; yield return Prepare(a, r => st = r);
+            if (st != null && emojiTransform != null) Show(emojiTransform, st, playSound);
+        }
+
         public static Sticker Cached(string md5) { Sticker s; return md5 != null && cache.TryGetValue(md5, out s) ? s : null; }
 
         public static IEnumerator Prepare(RemoteSongFile asset, Action<Sticker> done)
@@ -80,6 +96,7 @@ namespace BBPC.UnityRuntime
         public static GameObject Show(Transform emojiTransform, Sticker s, bool playSound = true)
         {
             for (int i = emojiTransform.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(emojiTransform.GetChild(i).gameObject);
+            var li = emojiTransform.parent != null ? emojiTransform.parent.Find("SpriteLoadingIndicator") : null; if (li != null) li.gameObject.SetActive(false); // ShowLoadedEmoji: loadingObject.SetActive(false)
             var m = s.meta; var go = new GameObject("emoji_prefab", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)); go.transform.SetParent(emojiTransform, false); go.layer = emojiTransform.gameObject.layer;
             var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = new Vector2(.5f, .5f); rt.pivot = new Vector2(m.pivotX, m.pivotY); rt.anchoredPosition = new Vector2(m.posX, m.posY); rt.sizeDelta = new Vector2(m.width, m.height); rt.localScale = new Vector3(m.scaleX, m.scaleY, 1f);
             var im = go.GetComponent<Image>(); im.sprite = s.sprite; im.raycastTarget = false;

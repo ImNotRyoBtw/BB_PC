@@ -43,7 +43,7 @@ namespace BBPC.UnityRuntime
             if (comp == null) { Debug.LogWarning("[BBPC.Room] ShowEmoticonComponent ausente bajo " + queue); return; }
             var et = comp.transform.Find("BgImage/EmojiTransform"); var li = comp.transform.Find("BgImage/SpriteLoadingIndicator");
             if (et == null) return;
-            if (li != null) li.gameObject.SetActive(false);
+            if (li != null) li.gameObject.SetActive(true); // LoadEmojiObj: loadingObject activo hasta ShowLoadedEmoji
             for (int i = et.childCount - 1; i >= 0; i--) Destroy(et.GetChild(i).gameObject); // ShowLoadedEmoji: Destroy(emo) anterior
             comp.SetActive(true); // el prefab real del sticker (bundle android_sticker_*, tamano/escala propios + sonido) se instancia al terminar la descarga/conversion
             if (em.asset != null && em.asset.android != null) StartCoroutine(ShowStickerAsset(et, em.asset.android, comp, queue)); else Debug.LogWarning("[BBPC.Room] 3020 sin asset.android: " + em.eid);
@@ -141,7 +141,7 @@ namespace BBPC.UnityRuntime
             yield return frontend.Services.PostFriendAction(RecoveredReadContracts.FriendApply, body, r => resp = r);
             if (resp == null) yield break;
             appliedIds.Add(id); if (hud != null) { PaintFriend("HostComponent", lastP1); PaintFriend("GuestComponent", lastP2); }
-            RecoveredToast.Show(frontend, RecoveredLocalization.Text("apply_friend_popup", "Friend request sent"));
+            RecoveredToast.ShowFriendInvitation(frontend, p.user, p.guild != null ? p.guild.guild_name : null, p.rank_info, RecoveredLocalization.Text("apply_friend_popup", "You sent _$$_ a friend request")); // ToastMessageManager.ShowFriendInvitationInfo
         }
     }
 }

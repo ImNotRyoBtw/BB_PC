@@ -313,13 +313,8 @@ namespace BBPC.UnityRuntime
             var tr = emoPanel.transform; var item = my ?? good.e; var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = EmojiPack });
             int ui = my != null ? 0 : (good.owned ? 2 : 1);
             var cell = FindDeep(tr, "EmojiTransform");
-            if (cell != null && item.cover != null)
-            {
-                var go = new GameObject("Cover", typeof(RectTransform), typeof(RawImage)); go.transform.SetParent(cell, false);
-                var r = (RectTransform)go.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
-                var raw = go.GetComponent<RawImage>(); raw.raycastTarget = false; go.AddComponent<RecoveredCoverBinding>().Bind(covers, item.cover, raw, null, true, true);
-            }
-            SetActiveDeep(tr, "SpriteLoadingIndicator", false);
+            if (cell != null) StartCoroutine(RecoveredStickerAsset.ShowInto(cell, item.raw, false)); // EditEmoticonCell.RefreshData -> ShowEmoticonComponent.LoadEmojiObj: prefab real del sticker (no la cover)
+            SetActiveDeep(tr, "SpriteLoadingIndicator", true); // LoadEmojiObj: indicador visible hasta que carga el prefab
             var bgImg = tr.GetComponent<Image>(); var bgs = RecoveredUiPacks.Find(pack, ui == 1 ? "goumaixingqingdi" : "yiyouxiangqingdi"); if (bgImg != null && bgs != null) bgImg.sprite = bgs;
             bool edit = ui == 0;
             SetActiveDeep(tr, "DiamondObj", ui == 1); SetActiveDeep(tr, "BuyButton", ui == 1); SetActiveDeep(tr, "TopButton", edit); SetActiveDeep(tr, "HideButton", edit);
@@ -333,7 +328,7 @@ namespace BBPC.UnityRuntime
             WireIn(tr, "TopButton", () => OnTop(my));
             WireIn(tr, "HideButton", () => OnHide(my));
             WireIn(tr, "BuyButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); OpenEmoInquiry(good); });
-            var pv = FindDeep(tr, "PreviewButton"); if (pv != null && pv.TryGetComponent<Button>(out var pvb)) pvb.interactable = false; // animacion del sticker (asset.android) no portada
+            var pv = FindDeep(tr, "PreviewButton"); if (pv != null && pv.TryGetComponent<Button>(out var pvb)) { pvb.interactable = true; pvb.transition = Selectable.Transition.None; pvb.onClick.RemoveAllListeners(); var pcell = cell; var praw = item.raw; pvb.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); if (pcell != null) StartCoroutine(RecoveredStickerAsset.ShowInto(pcell, praw, true)); }); } // PreviewButton: vuelve a cargar el prefab y suena (sticker real; no hay mas animacion en el bundle)
             Debug.Log("[BBPC.Room] emoji editor: panel " + item.eid + " ui=" + (ui == 0 ? "Edit" : ui == 1 ? "Purchase" : "Preview") + (good != null ? " precio=" + good.Price : " state=" + item.state));
         }
         private static void WireIn(Transform btn, Action a)
@@ -456,13 +451,8 @@ namespace BBPC.UnityRuntime
             if (at != null) emoBundlePreview.transform.position = at.position; var prt = (RectTransform)emoBundlePreview.transform; prt.anchoredPosition += new Vector2(0f, 254f); emoBundlePreview.SetActive(true);
             var tr = emoBundlePreview.transform; var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = EmojiPack });
             var cell = FindDeep(tr, "EmojiTransform");
-            if (cell != null && g.e.cover != null)
-            {
-                var go = new GameObject("Cover", typeof(RectTransform), typeof(RawImage)); go.transform.SetParent(cell, false);
-                var r = (RectTransform)go.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
-                var raw = go.GetComponent<RawImage>(); raw.raycastTarget = false; go.AddComponent<RecoveredCoverBinding>().Bind(covers, g.e.cover, raw, null, true, true);
-            }
-            SetActiveDeep(tr, "SpriteLoadingIndicator", false);
+            if (cell != null) StartCoroutine(RecoveredStickerAsset.ShowInto(cell, g.e.raw, false)); // previewCell.RefreshData -> LoadEmojiObj: prefab real del sticker
+            SetActiveDeep(tr, "SpriteLoadingIndicator", true); // LoadEmojiObj: indicador visible hasta que carga el prefab
             var bgImg = tr.GetComponent<Image>(); var bgs = RecoveredUiPacks.Find(pack, "goumaixingqingdi"); if (bgImg != null && bgs != null) bgImg.sprite = bgs; // RefreshUI(2): bgSprite[0] = goumaixingqingdi, precio visible, Buy/Top/Hide ocultos
             SetActiveDeep(tr, "DiamondObj", true); var ppt = FindDeep(tr, "PriceText"); if (ppt != null && ppt.TryGetComponent<Text>(out var pptx)) { pptx.supportRichText = false; pptx.text = g.Price.ToString(CultureInfo.InvariantCulture); }
             SetActiveDeep(tr, "BuyButton", false); SetActiveDeep(tr, "TopButton", false); SetActiveDeep(tr, "HideButton", false);

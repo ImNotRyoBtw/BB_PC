@@ -454,6 +454,7 @@ namespace BBPC.UnityRuntime
             string body = RecoveredReadContracts.FriendApplyBody(RecoveredReadContracts.NewClientId(), id, refer, req.extra);
             if (DryRun("friend/apply " + body)) yield break;
             yield return frontend.Services.PostFriendAction(RecoveredReadContracts.FriendApply, body, r => resp = r);
+            if (resp != null) RecoveredToast.ShowFriendInvitation(frontend, req.player.user, (req.player.guild != null ? req.player.guild.guild_name : null) ?? (req.player.user.guild != null ? req.player.user.guild.guild_name : null), req.player.rank_info, RecoveredLocalization.Text("apply_friend_popup", "You sent _$$_ a friend request")); // ToastMessageManager.ShowFriendInvitationInfo
             if (resp == null || cell == null) yield break;
             var apply = cell.Find("StatusButtonElement/StatusCell/ApplyButton"); if (apply != null) apply.gameObject.SetActive(false);
             var at = cell.Find("StatusButtonElement/StatusCell/ApplyText"); if (at != null) { at.gameObject.SetActive(true); if (at.TryGetComponent<Text>(out var t)) t.text = RecoveredLocalization.Text("have_applied_friend", "Applied"); }

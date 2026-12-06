@@ -33,6 +33,44 @@ namespace BBPC.UnityRuntime
             catch (Exception e) { Debug.LogWarning("[BBPC.Toast] " + e.Message); }
         }
 
+        // FriendInvitationToastMessage (ToastMessageManager.ShowFriendInvitationInfo(info, apply_friend_popup)): InitDataForChildren: PopupUserInfo.Init(info); texto con espacios -> NBSP, Split('$'):
+        // "You sent _$$_ a friend request" -> TextBefore = parte[0].TrimEnd('_'), TextAfter = parte[2].TrimStart('_'); [TextBefore][UserInfo1][TextAfter] en el HorizontalLayoutGroup del prefab (padding 70, alto 80).
+        public static void ShowFriendInvitation(RecoveredFrontend frontend, RecoveredServerUser u, string guildName, RecoveredFriendRank rank, string text)
+        {
+            try
+            {
+                var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = PackMd5 });
+                var scene = pack == null ? null : Array.Find(pack.scenes, sc => sc.name == "FriendInvitationToastMessage");
+                if (scene == null) { Debug.LogWarning("[BBPC.Toast] FriendInvitationToastMessage: " + (pack == null ? RecoveredUiPacks.LastError : "escena ausente")); return; }
+                // ToastMessageParent (canvas 828x1792, match 1): PopupTransfrom ancla inferior y=220.
+                var holder = new GameObject("Toast", typeof(RectTransform), typeof(Canvas), typeof(RecoveredCanvasScaler), typeof(CanvasGroup)); holder.transform.SetParent(frontend.transform, false);
+                var cv = holder.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceCamera; cv.worldCamera = frontend.PortraitCamera; cv.planeDistance = 100; cv.overrideSorting = true; cv.sortingOrder = 2000;
+                var sc0 = holder.GetComponent<RecoveredCanvasScaler>(); sc0.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc0.referenceResolution = new Vector2(828, 1792); sc0.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; sc0.matchWidthOrHeight = 1f;
+                var tree = RecoveredUiBuilder.Build(pack, scene, holder.transform, frontend.PortraitCamera);
+                foreach (var go in tree.Objects.Values) if (go != null && (go.name == "Partical" || go.name == "EmoticonComponent" || go.name == "FriendButton" || go.name == "RankEffectController" || go.name == "rankingText")) go.SetActive(false);
+                var parts = (text ?? "").Replace(' ', ' ').Split('$');
+                if (parts.Length >= 3 && parts[1] == "")
+                {
+                    var tb = tree.Find("TextBefore"); if (tb != null && tb.TryGetComponent<Text>(out var tbt)) tbt.text = parts[0].TrimEnd('_');
+                    var ta = tree.Find("TextAfter"); if (ta != null && ta.TryGetComponent<Text>(out var tat)) tat.text = parts[2].TrimStart('_');
+                }
+                var ui = tree.Find("UserInfo1");
+                if (ui != null && u != null)
+                {
+                    var covers = frontend.GetComponent<RecoveredCoverCache>() ?? frontend.gameObject.AddComponent<RecoveredCoverCache>();
+                    RecoveredNameBox.Bind(ui.transform.Find("Name&Rank/NameBoxComponent"), covers, u.name_box, u.screen_name, guildName, true);
+                    var rg = ui.transform.Find("Name&Rank/RankImageComponent"); if (rg != null) RecoveredNameBox.ApplyRank(rg, rank != null ? rank.rank : 0, rank != null ? rank.level : 0, rank != null ? rank.rank_num : 0);
+                }
+                // prefab authored: anclas (0,0)-(1,0), sizeDelta (0,80): la barra ocupa todo el ancho y el HorizontalLayoutGroup (centrado, padding 70) coloca [TextBefore][UserInfo1][TextAfter].
+                var root = (RectTransform)tree.Root.transform;
+                root.anchorMin = new Vector2(0, 0); root.anchorMax = new Vector2(1, 0); root.pivot = new Vector2(.5f, 0); root.anchoredPosition = new Vector2(0f, 220f); root.sizeDelta = new Vector2(0f, 80f); root.localScale = Vector3.one;
+                LayoutRebuilder.ForceRebuildLayoutImmediate(root);
+                frontend.StartCoroutine(Life(holder));
+                Debug.Log("[BBPC.Toast] FriendInvitation " + (u != null ? u.screen_name : "?"));
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.Toast] FriendInvitation: " + e.Message); }
+        }
+
         // FavoriteTipsDialog (DialogTool.CreateFavoriteTipsDialog; bundle heavydialog9 -> pack a00d716b, UiPackWorker). Init(tips): TipsText; Show: DOSizeDelta del BgImage de (x,0) a su alto authored,
         // 0.3 s ease 9 (OutCubic); Invoke("Dismiss", 1 s); Dismiss: DOColor alpha 0 en 0.4 s (texto y fondo) y BaseDialog.Dismiss. CloseButton (pantalla completa) = Dismiss.
         public const string FavoriteTipsPack = "a00d716b0c04d07cc0c8887fc71908da";

@@ -198,7 +198,9 @@ namespace BBPC.UnityRuntime
                 {
                     Debug.Log("[BBPC.Friends] Tracker battle_mode/friend_manage/create_game_click_boss_fight abierto=" + bossOpen);
                     if (!bossOpen) return; // boton en estado "no abierto": el original no hace nada
-                    CloseAll(); RecoveredBossFight.Open(frontend); // invitacion al jefe (WithInvitationHandler) no portada
+                    var wsb = RecoveredWebSocket.Instance; string idb = info != null && info.user != null ? info.user.player_id : null; CloseAll();
+                    Debug.Log("[BBPC.Friends] POST bossfight/create (crear sala de jefe + invitar) invitado=" + idb);
+                    RecoveredBossFight.Open(frontend, () => { if (wsb != null && !string.IsNullOrEmpty(idb)) { string cidb = wsb.SendFriendGameInvite(idb, 1); Debug.Log("[BBPC.Friends] invitacion de boss enviada a " + idb + " client_id=" + cidb); } }); // CreateWithInvitationHandler.GetInviteRequest -> WSSendFriendGameInvite(refer Friend)
                 });
                 if (bf != null && !bossOpen)
                 {
@@ -328,6 +330,7 @@ namespace BBPC.UnityRuntime
             if (pw == null || info == null) { Debug.Log("[BBPC.Friends] test emoji: sin celda"); yield break; }
             yield return OpenEmoji(pw, info);
         }
+        public void TestFriendToast() { var f = friends.Count > 0 ? friends[0] : null; if (f != null) RecoveredToast.ShowFriendInvitation(frontend, f.user, f.guild != null ? f.guild.guild_name : null, f.rank_info, RecoveredLocalization.Text("apply_friend_popup", "You sent _$$_ a friend request")); }
         public void TestShowInvite()
         {
             string id = friends.Count > 0 && friends[0].user != null ? friends[0].user.player_id : "TEST", nm = friends.Count > 0 && friends[0].user != null ? friends[0].user.screen_name : "Test";
@@ -409,7 +412,7 @@ namespace BBPC.UnityRuntime
                 cellObj.transform.SetParent(ToastParent(), false); if (tree.Root != cellObj) Destroy(tree.Root);
                 cellGo = cellObj;
                 // oculta lo que el original esconde por defecto (efectos de rango, FriendButton, carga, selector viejo); el selector nuevo se cierra a escala 0
-                foreach (var tf in cellGo.GetComponentsInChildren<Transform>(true)) { var n = tf.name; if (n == "Partical" || n == "FriendButton" || n == "SpriteLoadingIndicator" || n == "DialogImage") tf.gameObject.SetActive(false); }
+                foreach (var tf in cellGo.GetComponentsInChildren<Transform>(true)) { var n = tf.name; if (n == "Partical" || n == "FriendButton" || n == "DialogImage") tf.gameObject.SetActive(false); }
                 var nr = cellGo.transform.Find("DialogBg/UserInfo/BgImage/Name&Rank"); if (nr == null) foreach (var tf in cellGo.GetComponentsInChildren<Transform>(true)) if (tf.name == "Name&Rank") { nr = tf; break; }
                 if (nr != null && nr.parent != null) BindPlayer(nr.parent, who);
                 Transform et = null; foreach (var tf in cellGo.GetComponentsInChildren<Transform>(true)) if (tf.name == "EmojiTransform") { et = tf; break; }

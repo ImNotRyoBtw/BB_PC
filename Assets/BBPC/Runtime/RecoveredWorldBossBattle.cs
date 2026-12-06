@@ -13,7 +13,7 @@ namespace BBPC.UnityRuntime
     public sealed class WbBoss { public string rid, title; public SongImage icon; }
     public sealed class WbWorldBossInfo { public WbBoss boss; public WbWinCondition[] win_conditions; }
     public sealed class WbEvent { public WbWorldBossInfo world_boss; public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; }
-    public sealed class WbPlayerInner { public RecoveredServerUser user; public RecoveredBattleRank rank_info; }
+    public sealed class WbPlayerInner { public RecoveredServerUser user; public RecoveredBattleRank rank_info; public int relation; }
     public sealed class WbBossFightState { public int duty, online, hit_type, status; }
     public sealed class WbPlayer { public WbPlayerInner player; public WbBossFightState boss_fight; public string match_id, process_id; public SongMetadata stage; public int loading_progress; }
     public sealed class WbRoom { public string id, utoken; public int battle_id; public WbPlayer[] players; }
@@ -33,12 +33,21 @@ namespace BBPC.UnityRuntime
         public Stage State { get; private set; }
 
         private RecoveredFrontend fe; private WbMsg start; private WbPlayer me; private bool sim; private float loadStarted;
-        private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private int selfIdx = -1; private double ownScore; private int comboTotal = 1, fullScore = 5000; private WorldBossHud hud; private int bossNodes, bossDone; private RecoveredWorldBossLoading load; private int[] fakeProg; private float[] fakeNext; private bool recordsLoaded;
+        private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private int selfIdx = -1; private double ownScore; private int comboTotal = 1, fullScore = 5000; private WorldBossHud hud; private bool ending; private int bossNodes, bossDone; private RecoveredWorldBossLoading load; private RecoveredWorldBossRoomEnd roomEnd; private RecoveredWorldBossSocket sock; private bool reporting; private int[] fakeProg; private float[] fakeNext; private bool recordsLoaded;
 
         // Sim (Development Build): reproduce el IN 1040 grabado sin red; el jugador con `stage` hace de "yo" y 1042 se simula a +4 s.
         public static RecoveredWorldBossBattle SimFrom1040(RecoveredFrontend frontend, string json)
         {
             var b = frontend.gameObject.AddComponent<RecoveredWorldBossBattle>(); b.fe = frontend; b.sim = true; Current = b; b.StartLoading(json); return b;
+        }
+
+        // Sim solo de la pantalla de resultados: IN 1040 grabado (jugadores/stage propio) + IN 1131 grabado, sin cargar ni jugar la cancion.
+        public static RecoveredWorldBossBattle SimEndFrom(RecoveredFrontend frontend, string json1040, string json1131)
+        {
+            var b = frontend.gameObject.AddComponent<RecoveredWorldBossBattle>(); b.fe = frontend; b.sim = true; Current = b; b.start = Parse(json1040);
+            if (b.start == null || b.start.payload == null || b.start.payload.room == null) { Debug.LogWarning("[BBPC.WBBattle] 1040 ilegible"); return b; }
+            foreach (var p in b.start.payload.room.players) if (p != null && p.stage != null) { b.me = p; break; }
+            b.State = Stage.Playing; b.reporting = true; b.StartCoroutine(b.ShowEnd(json1131)); return b;
         }
 
         private static WbMsg Parse(string json) { try { return SongCatalog.Read<WbMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.WBBattle] json ilegible: " + e.Message); return null; } }
@@ -105,6 +114,7 @@ namespace BBPC.UnityRuntime
         // IN 1042 GameWillStart {start_ts} (WS real).
         public void OnWs(int type, string json)
         {
+            if (type == 1131 && reporting) { StartCoroutine(ShowEnd(json)); return; }
             if (type == 1042 && State == Stage.Ready) { var m = Parse(json); if (m != null && m.payload != null && m.payload.event_detail != null) StartCoroutine(RunMatch(m.payload.event_detail.start_ts)); }
         }
 
@@ -124,6 +134,7 @@ namespace BBPC.UnityRuntime
             foreach (var n in s.Notes) if (!n.Human) bossNodes += n.Hold ? 1 + n.Checkpoints.Length : 1;
             var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) ownScore += HitVs(q); };
             LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true);
+            var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             var ev = start.payload.event_detail;
             hud = WorldBossHud.Create(fe, pr, me.stage.CurrentDifficulty, s.FinishDuration, ev.world_boss != null ? ev.world_boss.win_conditions : null, start.payload.room.players, me);
         }
@@ -161,6 +172,60 @@ namespace BBPC.UnityRuntime
             hud.SetTime(s.TimeMs); hud.Refresh(bossScore, ints);
         }
 
+        // ---- fin de partida: OUT 1130 GameResultReport + OUT 1132 -> IN 1131 -> ArenaTransition -> WorldBossPlayRoomEnd (WorldBossWSMessageHandler.StartGameEnd 0x2A63BD0 -> SceneHelper.ShowWorldBossResultRoom)
+        private void OnEnded(RecoveredStageResult r)
+        {
+            if (State != Stage.Playing || reporting) return; reporting = true;
+            if (hud != null) { hud.Dispose(); hud = null; }
+            StartCoroutine(Report(r));
+        }
+
+        private static string Q(string v) { return v == null ? "null" : "\"" + v.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""; }
+
+        private IEnumerator Report(RecoveredStageResult r)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture; int battleId = start.payload.room.battle_id;
+            double one = (double)fullScore / Math.Max(1, r.nodeCount); double score = one * (r.perfect + 0.75 * r.great + 0.5 * r.good - r.miss); int own = (int)Math.Round(score);
+            if (sim || sock == null)
+            {
+                Debug.Log("[BBPC.WBBattle] SIM OUT 1130 (no enviado) score=" + own + "/" + fullScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " battle_id=" + battleId);
+                yield return new WaitForSecondsRealtime(0.36f); Debug.Log("[BBPC.WBBattle] SIM OUT 1132 {battle_id:" + battleId + "} (no enviado)");
+                yield return new WaitForSecondsRealtime(1.0f);
+                string path = System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/ws_1131_in_worldboss.json");
+                yield return ShowEnd(System.IO.File.ReadAllText(path)); yield break;
+            }
+            if (fe.PlayRoom.UsedBotplay) { Debug.Log("[BBPC.WBBattle] botplay: no se envia 1130 (sin reporte real)"); yield break; }
+            // payload de LOG_NET_v4:23821 (result{client_id,sid,aid,progress,score,full_score,interrupt_score,P/G/g/M,pass/total_note_count,total_combo_count,play_type,battle{...},back_run,net_unstable,c_count}, battle_id)
+            var prof = fe.Services.Account.Profile; string bf = string.IsNullOrEmpty(prof.bf) ? "__DEFAULT_BF__" : prof.bf;
+            var sb = new System.Text.StringBuilder();
+            sb.Append("{\"result\":{\"client_id\":\"").Append(Guid.NewGuid().ToString("D")).Append("\",\"sid\":").Append(Q(r.sid)).Append(",\"aid\":").Append(Q(r.aid)).Append(",\"progress\":").Append(Math.Min(100, r.progress))
+              .Append(",\"score\":").Append(own).Append(",\"full_score\":").Append(fullScore).Append(",\"interrupt_score\":").Append(((float)score).ToString("0.###", inv))
+              .Append(",\"perfect\":").Append(r.perfect).Append(",\"great\":").Append(r.great).Append(",\"good\":").Append(r.good).Append(",\"miss\":").Append(r.miss)
+              .Append(",\"pass_note_count\":0,\"total_note_count\":0,\"total_combo_count\":0,\"play_type\":0,\"battle\":{\"result\":2,\"battle_bfs\":[").Append(Q(bf)).Append(",null,null],\"battle_exbf_level\":[null,null,null],\"entry_effects\":[\"__WORLDBOSS_ENTRY__\",null],\"result_status\":0,\"room\":{\"room_id\":").Append(Q(start.payload.room.id)).Append(",\"battle_id\":").Append(battleId).Append(",\"duty\":2},\"c_count\":0,\"arrow\":\"__DEFAULT__\",\"click_effect\":\"__DEFAULT__\",\"season_id\":").Append(fe.Services.Season != null ? fe.Services.Season.season_id : 0)
+              .Append("},\"back_run\":0,\"net_unstable\":0,\"c_count\":").Append(r.clickCount).Append("},\"battle_id\":").Append(battleId).Append("}");
+            Debug.Log("[BBPC.WBBattle] POST-WS 1130 GameResultReport score=" + own + " body=" + sb.Length + " B"); sock.Send(1130, sb.ToString(), true);
+            yield return new WaitForSecondsRealtime(0.36f); Debug.Log("[BBPC.WBBattle] POST-WS 1132 battle_id=" + battleId); sock.Send(1132, "{\"battle_id\":" + battleId + "}", false);
+            yield return new WaitForSecondsRealtime(3.0f); if (reporting && roomEnd == null) { Debug.Log("[BBPC.WBBattle] POST-WS 1132 (reenvio)"); sock.Send(1132, "{\"battle_id\":" + battleId + "}", false); }
+        }
+
+        private IEnumerator ShowEnd(string json)
+        {
+            if (roomEnd != null || ending) yield break; ending = true; reporting = false;
+            WbEndMsg m = null; try { m = SongCatalog.Read<WbEndMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.WBBattle] 1131 ilegible: " + e.Message); }
+            if (m == null || m.payload == null || m.payload.event_detail == null) { Debug.LogWarning("[BBPC.WBBattle] 1131 sin event_detail"); End(); yield break; }
+            var end = m.payload.event_detail; Debug.Log("[BBPC.WBBattle] IN 1131 scores=" + (end.scores != null ? end.scores.Length : 0) + " rewards=" + (end.rewards != null ? end.rewards.Length : 0) + " condition_meet=" + (end.condition_meet != null ? string.Join(",", Array.ConvertAll(end.condition_meet, x => x.ToString())) : "-"));
+            var ev = start.payload.event_detail; var conds = ev != null && ev.world_boss != null ? ev.world_boss.win_conditions : null;
+            RecoveredArenaTransition.Play(fe, fe.transform, () => { roomEnd = RecoveredWorldBossRoomEnd.Show(fe, start.payload.room.players, me, me.stage, conds, end, FinishEnd); }, () => { if (roomEnd != null) roomEnd.PlayEffect(); });
+        }
+
+        // GoToNextGame (no en guild): ArenaTransition -> vuelta al lobby (DisconnectAndReturnTab / ChangeLocation: sin verificar en Ghidra)
+        private void FinishEnd()
+        {
+            if (roomEnd != null) { roomEnd.Dispose(); roomEnd = null; }
+            if (fe.PlayRoom != null && fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu();
+            End();
+        }
+
         private void OnPlayState(RecoveredPlayState st) { if (st == RecoveredPlayState.Closed && State != Stage.Done) End(); }
 
         public void End()
@@ -168,6 +233,7 @@ namespace BBPC.UnityRuntime
             if (State == Stage.Done) return; State = Stage.Done; RecoveredStageContent.RoomBattleStage = false;
             if (hud != null) { hud.Dispose(); hud = null; }
             if (load != null) { load.Dispose(); load = null; }
+            if (roomEnd != null) { roomEnd.Dispose(); roomEnd = null; }
             if (fe != null && fe.PlayRoom != null) { fe.PlayRoom.StateChanged -= OnPlayState; fe.PlayRoom.SetVsMode(false); }
             if (Current == this) Current = null; Destroy(this);
         }

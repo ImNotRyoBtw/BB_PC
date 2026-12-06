@@ -1,0 +1,312 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BBPC.UnityRuntime
+{
+    // IN 1131 GameResult de WorldBoss (LOG_NET_v4:23909): event_detail{scores[],rewards[],point,result,likes[],condition_meet[],fever_hits[],fever_start_ts}.
+    public sealed class WbScore { public int score, perfect, great, good, miss, rank; public string player_id; }
+    public sealed class WbReward { public int type, diamond; public string[] args; }
+    public sealed class WbLike { public int delay; public string from, to; }
+    public sealed class WbEnd { public WbScore[] scores; public WbReward[] rewards; public int point, result; public WbLike[] likes; public int[] condition_meet; public long fever_start_ts; }
+    public sealed class WbEndPayload { public WbEnd event_detail; }
+    public sealed class WbEndMsg { public int type; public string player_id; public WbEndPayload payload; }
+    [Serializable] public sealed class WbExtra { public string[] bgSpritesForRank, iconSpritesForRank, friendButtonSprites; public string liked0, liked1; }
+
+    // Escena WorldBossPlayRoomEnd = level18 de data.unity3d (WorldBossRoomEndPresenter) + prefabs de sharedassets18 (PlayerResultCell, WinConditionResult, WorldBossMissionDiamondCell) y
+    // MissionDiamondCellRewards (sharedassets16). Pack b055f18a... (level_to_pack.py level18 Canvas + sharedassets18.assets + sharedassets16.assets; extra.json = sprites de los campos del script).
+    // Ghidra (WorldBossRoomEndPresenter): Awake (Tracker, OK listener), Start = WinConditionSummary.Init(hasWon = Any(condition_meet == 1)), missionTransform apagado, RefreshScore (scores ordenados por rank -> una
+    // PlayerResultCell por jugador en el Content del scroller), RefreshRewards (MergeModels + WorldBossMissionDiamondCell por recompensa), RefreshWinConditions (WinConditionResult por condicion), RefreshSongInfo
+    // (VSSongCell), DealDummyLikes, ShowSceneTrans (ArenaTransition.Close) -> ShowResultEffect: missionTransform on, WinConditionAnimation (activa ResultSummary + marcas, 0,3 s), WinParticles si hasWon,
+    // PlayerResultScrollerAnimation (de la ultima celda a la primera; las 3 primeras lentas). OK -> GoToNextGame (ArenaTransition).
+    // NO portado: WinParticleEffect (ParticleSystems), likes de otros jugadores (LikeNotificationManager), OnPraising (emoticono por WS), DealReward (diamantes locales), FixSizedScrollerSlider, TryShowPassiveAD, PlayBGM.
+    public sealed class RecoveredWorldBossRoomEnd : MonoBehaviour
+    {
+        public const string Pack = "b055f18a1d2e3a4b5c6d7e8f9a0b1c2d";
+        private const int CanvasOrder = 150; private const float ReferencedSize = 108f; // PlayerResultCell.referencedSize
+        private const float QuickInterval = 0.2f, QuickMove = 0.5f, SlowInterval = 0.5f, SlowMove = 0.5f; // PlayerResultScrollerAnimation (typetree level18)
+
+        private RecoveredFrontend fe; private RecoveredUiData pack; private UcData anim; private RecoveredCoverCache covers; private RecoveredVsLoading helper; private WbExtra extra;
+        private readonly List<RecoveredUiTree> trees = new List<RecoveredUiTree>(); private Transform root;
+        private WbPlayer[] room; private WbPlayer self; private SongMetadata stage; private WbWinCondition[] conds; private WbEnd end; private bool hasWon, going, alive = true;
+        private readonly List<Transform> markParents = new List<Transform>(); private readonly List<Transform> cells = new List<Transform>(); private Transform summary, missionContent, scrollContent; private ScrollRect scroll; private Transform animMask;
+        private SpriteMask roleMask; private RectTransform maskRect; private Action onOk; private readonly List<Button> praise = new List<Button>();
+
+        public static RecoveredWorldBossRoomEnd Show(RecoveredFrontend fe, WbPlayer[] room, WbPlayer self, SongMetadata stage, WbWinCondition[] conds, WbEnd end, Action onOk)
+        {
+            var r = new GameObject("WorldBossRoomEnd").AddComponent<RecoveredWorldBossRoomEnd>(); r.transform.SetParent(fe.transform, false);
+            try { r.Build(fe, room, self, stage, conds, end, onOk); } catch (Exception e) { Debug.LogWarning("[BBPC.WBEnd] " + e); }
+            return r;
+        }
+
+        private GameObject BuildPrefab(string scene, Transform parent)
+        {
+            var sc = Array.Find(pack.scenes, s => s.name == scene); if (sc == null) throw new InvalidOperationException("escena " + scene + " ausente");
+            var tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); tree.Root.transform.SetParent(transform, false); trees.Add(tree);
+            var go = tree.Find(scene); go.transform.SetParent(parent, false);
+            if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject g; if (tree.Objects.TryGetValue(a.owner, out g)) RecoveredUiClipPlayer.Attach(g, anim, a, pack); }
+            return go;
+        }
+
+        private static Transform F(Transform t, string name) { if (t == null) return null; foreach (Transform c in t) { if (c.name == name) return c; var d = F(c, name); if (d != null) return d; } return null; }
+        private Transform P(string path) { return root != null ? root.Find(path) : null; }
+        private static void Txt(Transform t, string v) { if (t != null && t.TryGetComponent<Text>(out var x)) x.text = v ?? ""; }
+        private Sprite Spr(string id) { return string.IsNullOrEmpty(id) ? null : RecoveredUiBuilder.Asset<Sprite>(pack, id); }
+
+        private void Build(RecoveredFrontend frontend, WbPlayer[] pl, WbPlayer me, SongMetadata st, WbWinCondition[] cd, WbEnd e, Action ok)
+        {
+            fe = frontend; room = pl; self = me; stage = st; conds = cd; end = e; onOk = ok;
+            pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack }); if (pack == null) throw new InvalidOperationException(RecoveredUiPacks.LastError);
+            string dir = RecoveredUiPacks.FindDirectory(Pack); anim = RecoveredUiAnim.Load(dir); extra = JsonUtility.FromJson<WbExtra>(System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "extra.json")));
+            covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); covers.AllowRemote = Application.isPlaying;
+            // escena (Canvas): los prefabs se instancian dentro
+            var sc = Array.Find(pack.scenes, s => s.name == "Canvas"); var tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); tree.Root.transform.SetParent(transform, false); trees.Add(tree);
+            if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject g; if (tree.Objects.TryGetValue(a.owner, out g)) RecoveredUiClipPlayer.Attach(g, anim, a, pack); }
+            var cgo = tree.Find("Canvas"); cgo.transform.SetParent(tree.Root.transform, false); root = cgo.transform;
+            var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = CanvasOrder;
+            var r = (RectTransform)root; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one; r.localPosition = new Vector3(r.localPosition.x, r.localPosition.y, 0f);
+            helper = RecoveredVsLoading.Helper(fe, transform, stage, CanvasOrder);
+            // Awake: Tracker.V2_Send(battle_mode, world_boss_end, enter); Init: mask (BlackMask) activo hasta ShowSceneTrans
+            Debug.Log("[BBPC.WBEnd] Tracker battle_mode/world_boss_end/enter");
+            var mask = P("Content/BlackMask"); if (mask != null) mask.gameObject.SetActive(true);
+            // Start: hasWon = condition_meet.Any(x == Meet)
+            hasWon = false; if (end.condition_meet != null) foreach (var c in end.condition_meet) if (c == 1) hasWon = true;
+            var sum = P("Content/FightResultPart/ResultSummary"); summary = sum; var clr = sum != null ? sum.Find("Clear") : null; var fail = sum != null ? sum.Find("FailI") : null;
+            if (clr != null) clr.gameObject.SetActive(hasWon); if (fail != null) fail.gameObject.SetActive(!hasWon); // WinConditionSummary.Init(hasCleared)
+            missionContent = P("Content/Reward/Scroll View/Viewport/Content"); if (missionContent != null) missionContent.gameObject.SetActive(false);
+            animMask = P("Content/Parent/AnimationMask");
+            RefreshScore(); RefreshRewards(); RefreshWinConditions(); RefreshSongInfo();
+            // Awake de WinConditionAnimation: toPerform (ResultSummary) apagado; Add(MarkParent) apaga cada marca
+            if (summary != null) summary.gameObject.SetActive(false);
+            var okb = P("Content/OKButton"); if (okb != null)
+            {
+                Txt(okb.Find("OKText"), RecoveredLocalization.Text("ok", "OK")); var li = okb.Find("LoadingIndicator"); if (li != null) li.gameObject.SetActive(false);
+                if (okb.TryGetComponent<Button>(out var b)) { b.interactable = true; b.onClick.AddListener(OnOk); }
+            }
+            foreach (var n in new[] { "Content/Particals" }) { var t = P(n); if (t != null) foreach (Transform w in t) w.gameObject.SetActive(false); }
+            DealDummyLikes();
+            Debug.Log("[BBPC.WBEnd] escena montada hasWon=" + hasWon + " celdas=" + cells.Count + " rewards=" + (end.rewards != null ? end.rewards.Length : 0));
+        }
+
+        // RefreshScore: scores ordenados por rank -> Instantiate(PlayerResultCell, Content) + Refresh(index, jugador, score, matchInfo, extraInfo, isSelf)
+        private void RefreshScore()
+        {
+            var sv = P("Content/Parent/PlayerScrollView"); scroll = sv != null ? sv.GetComponent<ScrollRect>() : null; scrollContent = P("Content/Parent/PlayerScrollView/Viewport/Content");
+            if (scrollContent == null || end.scores == null) return;
+            var list = new List<WbScore>(end.scores); list.Sort((a, b) => a.rank.CompareTo(b.rank));
+            string selfId = self != null && self.player != null && self.player.user != null ? self.player.user.player_id : null;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var sc = list[i]; WbPlayer pl = null; foreach (var p in room) if (p != null && p.player != null && p.player.user != null && p.player.user.player_id == sc.player_id) pl = p;
+                var go = BuildPrefab("PlayerResultCell", scrollContent); cells.Add(go.transform); RefreshCell(go.transform, i, sc, pl, sc.player_id == selfId);
+            }
+            var cellH = cells.Count > 0 ? ((RectTransform)cells[0]).sizeDelta.y : 140f; var cr = (RectTransform)scrollContent; cr.sizeDelta = new Vector2(cr.sizeDelta.x, cellH * cells.Count); // PlayerResultScroller.Init: alto del Content = celdas * GetCellViewSize
+            if (scroll != null) scroll.verticalNormalizedPosition = 0f; // DoAnimation: empieza abajo
+            CreateMask();
+        }
+
+        // PlayerResultCell.Refresh
+        private void RefreshCell(Transform c, int index, WbScore sc, WbPlayer pl, bool isSelf)
+        {
+            int r = sc.rank; int nIcon = extra.iconSpritesForRank != null ? extra.iconSpritesForRank.Length : 0; int nBg = extra.bgSpritesForRank != null ? extra.bgSpritesForRank.Length : 0;
+            var bg = c.Find("Parent"); if (bg != null && bg.TryGetComponent<Image>(out var bgi) && nBg > 0) bgi.sprite = Spr(extra.bgSpritesForRank[Mathf.Clamp(r - 1, 0, nBg - 1)]);
+            var ri = F(c, "RankImage"); var rt = F(c, "RankText"); bool icon = r - 1 < nIcon;
+            if (ri != null) { if (icon && ri.TryGetComponent<Image>(out var rii)) rii.sprite = Spr(extra.iconSpritesForRank[Mathf.Clamp(r - 1, 0, nIcon - 1)]); ri.gameObject.SetActive(icon); }
+            if (rt != null) { Txt(rt, r.ToString()); rt.gameObject.SetActive(!icon); }
+            var pr = F(c, "Praise"); var you = F(c, "You"); if (pr != null) pr.gameObject.SetActive(!isSelf); if (you != null) you.gameObject.SetActive(isSelf);
+            if (pr != null && pr.TryGetComponent<Button>(out var pb)) { SetLiked(pb, false); int idx = index; pb.onClick.AddListener(() => PraiseClicked(pb, idx, pl)); praise.Add(pb); }
+            Txt(F(c, "ScoreText"), sc.score.ToString());
+            if (pl == null || pl.player == null || pl.player.user == null) { Debug.LogWarning("[BBPC.WBEnd] celda " + index + ": jugador " + sc.player_id + " no esta en la sala"); return; }
+            var u = pl.player.user; var rk = pl.player.rank_info; var nb = F(c, "NameBoxComponent"); string guild = u.guild != null ? u.guild.guild_name : null;
+            RecoveredNameBox.Bind(nb, covers, u.name_box, u.screen_name, guild, false);
+            var rank = F(c, "RankImageComponent"); var rEff = F(c, "RankEffectController");
+            if (rk != null) { RecoveredNameBox.ApplyRank(rank, rk.rank, rk.level, rk.rank_num); if (rEff != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rEff, rk.rank); } catch (Exception e) { Debug.LogWarning("[BBPC.WBEnd] RankEffect: " + e.Message); } } }
+            // FriendOrEmojiComponent.RefreshMode(isSelf, hasClicked=false, user, relation): propio = EmoticonComponent (no portado), otro = FriendButton con sprite segun relacion
+            var foe = F(c, "FriendOrEmoji"); var emo = F(c, "EmoticonComponent"); var fb = F(c, "FriendButton"); if (emo != null) emo.gameObject.SetActive(false); if (fb != null) fb.gameObject.SetActive(false);
+            if (!isSelf && fb != null)
+            {
+                fb.gameObject.SetActive(true); int rel = pl.player.relation; var img = fb.GetComponent<Image>(); var bt = fb.GetComponent<Button>();
+                if (rel == 1) { if (bt != null) bt.enabled = false; if (img != null && extra.friendButtonSprites.Length > 0) img.sprite = Spr(extra.friendButtonSprites[0]); }
+                else if (rel == 0) { if (bt != null) bt.enabled = true; if (img != null && extra.friendButtonSprites.Length > 1) img.sprite = Spr(extra.friendButtonSprites[1]); if (bt != null) bt.onClick.AddListener(() => { Debug.Log("[BBPC.WBEnd] AddFriend " + u.screen_name + " (solicitud no enviada en pruebas)"); if (img != null && extra.friendButtonSprites.Length > 2) img.sprite = Spr(extra.friendButtonSprites[2]); bt.enabled = false; }); }
+            }
+            var queue = F(c, "RoleQueue");
+            var bp = new RecoveredBattlePlayer { user = u, rank_info = rk }; helper.StartCoroutine(RolesFlow(queue, bp));
+        }
+
+        // SetLikedStatus: sprite likedButtonSprites[liked], interactable = !liked
+        private void SetLiked(Button b, bool liked) { if (b.targetGraphic is Image im) im.sprite = Spr(liked ? extra.liked1 : extra.liked0); b.interactable = !liked; }
+        // PraisingClicked: SE_Like_Tap + OnPraising (WorldBossRoomEndPresenter.OnPraising: Tracker click_like + emoticono al jugador por WS, no portado) + estado liked
+        private void PraiseClicked(Button b, int idx, WbPlayer pl) { RecoveredSoundManager.PlayOneShot("SE_Like_Tap"); Debug.Log("[BBPC.WBEnd] Tracker click_like -> " + (pl != null && pl.player != null && pl.player.user != null ? pl.player.user.screen_name : "?") + " (emoticono WS no enviado)"); SetLiked(b, true); }
+
+        private IEnumerator RolesFlow(Transform queue, RecoveredBattlePlayer bp)
+        {
+            if (queue == null) yield break;
+            yield return helper.LoadRoles(queue, RecoveredVsLoading.RolesOf(bp), null);
+            if (!alive || queue == null) yield break;
+            yield return null; yield return null; FitRole(queue);
+            foreach (var sr in queue.GetComponentsInChildren<SpriteRenderer>(true)) sr.maskInteraction = SpriteMaskInteraction.VisibleInsideMask; // PlayerResultCell.Refresh: maskInteraction = 1 (VisibleInsideMask)
+            foreach (var pr in queue.GetComponentsInChildren<ParticleSystemRenderer>(true)) pr.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+        }
+
+        // RoleQueue.NormalizeHeight(referencedSize = 108): igual que la pantalla de carga (escala = factor del canvas * 108 / tamano en px; signo de la compensacion sin verificar)
+        private void FitRole(Transform queue)
+        {
+            Transform group = null; foreach (Transform t in queue) if ((t.name == "Single" || t.name == "Couple" || t.name == "Triple") && t.gameObject.activeSelf) group = t;
+            if (group == null || group.childCount == 0 || group.GetChild(0).childCount == 0) return;
+            var actor = group.GetChild(0).GetChild(0); if (actor.name.Contains("_ugoku") && actor.childCount > 0) actor = actor.GetChild(0);
+            var srs = actor.GetComponentsInChildren<SpriteRenderer>(); if (srs.Length == 0) return;
+            var bounds = srs[0].bounds; foreach (var sr in srs) bounds.Encapsulate(sr.bounds);
+            var cam = fe.PortraitCamera; var cv = queue.GetComponentInParent<Canvas>(); if (cam == null || cv == null) return;
+            var a = cam.WorldToScreenPoint(bounds.center - bounds.extents); var b = cam.WorldToScreenPoint(bounds.center + bounds.extents);
+            float size = Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y)); if (size <= 0.01f) return;
+            float s = cv.rootCanvas.scaleFactor * ReferencedSize / size;
+            actor.localScale = actor.localScale * s; actor.localPosition += actor.parent.InverseTransformVector(Vector3.down * (bounds.extents.y * (1f - s)));
+        }
+
+        // SpriteMask del scroller (RectTransformSpriteScaler: la mascara sigue al rect del PlayerScrollView)
+        private void CreateMask()
+        {
+            var sv = P("Content/Parent/PlayerScrollView"); if (sv == null) return; maskRect = (RectTransform)sv;
+            var go = new GameObject("WBResultMask"); go.transform.SetParent(sv, false); roleMask = go.AddComponent<SpriteMask>();
+            var tex = Texture2D.whiteTexture; roleMask.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width); // cuadrado de 1 u (sprite "Square" del original)
+            go.layer = root.gameObject.layer;
+        }
+        private void LateUpdate()
+        {
+            if (roleMask == null || maskRect == null) return; var cs = new Vector3[4]; maskRect.GetWorldCorners(cs);
+            var w = cs[2].x - cs[0].x; var h = cs[2].y - cs[0].y; roleMask.transform.position = new Vector3((cs[0].x + cs[2].x) * 0.5f, (cs[0].y + cs[2].y) * 0.5f, cs[0].z); roleMask.transform.rotation = Quaternion.identity; roleMask.transform.localScale = new Vector3(w, h, 1f);
+        }
+
+        // RefreshRewards: MergeModels (agrupa por tipo+args) + WorldBossMissionDiamondCell.RefreshUI (titulo = GetText con app_config/dynamic world_boss_reward, RewardDisplay por RewardModel)
+        private void RefreshRewards()
+        {
+            if (end.rewards == null || end.rewards.Length == 0 || missionContent == null) return;
+            var merged = new List<WbReward>();
+            foreach (var r in end.rewards) { WbReward m = null; foreach (var x in merged) if (x.type == r.type && string.Join(",", x.args ?? new string[0]) == string.Join(",", r.args ?? new string[0])) m = x; if (m != null) m.diamond += r.diamond; else merged.Add(new WbReward { type = r.type, diamond = r.diamond, args = r.args }); }
+            foreach (var r in merged)
+            {
+                var cell = BuildPrefab("WorldBossMissionDiamondCell", missionContent); Txt(F(cell.transform, "MissionTitle"), RewardText(r));
+                var rp = F(cell.transform, "RewardParent"); if (rp == null) continue;
+                var rd = BuildPrefab("MissionDiamondCellRewards", rp);
+                foreach (var n in new[] { "DiamondParent", "KeepsakeParent", "RelicParent" }) { var v = F(rd.transform, n); if (v != null) v.gameObject.SetActive(false); }
+                var dp = F(rd.transform, "DiamondParent"); if (dp != null) { dp.gameObject.SetActive(true); Txt(F(dp, "NumText"), r.diamond.ToString()); } // RewardDisplay.views[Diamond]: QuantityPresenter muestra la cantidad
+            }
+            var rc = (RectTransform)missionContent; LayoutRebuilder.ForceRebuildLayoutImmediate(rc);
+        }
+
+        private string RewardText(WbReward r)
+        {
+            try
+            {
+                var cfg = fe.Services != null ? fe.Services.DynamicConfiguration : null; object o;
+                if (cfg != null && cfg.Values.TryGetValue("world_boss_reward", out o)) { var d = o as Dictionary<string, object>; object e; if (d != null && d.TryGetValue(r.type.ToString(), out e)) { var m = e as Dictionary<string, object>; object s;
+                    if (m != null && r.args != null && r.args.Length > 0 && m.TryGetValue("desc_with_args", out s)) { string t = s as string ?? ""; for (int i = 0; i < r.args.Length; i++) { int k = t.IndexOf("_$$_", StringComparison.Ordinal); if (k >= 0) t = t.Substring(0, k) + r.args[i] + t.Substring(k + 4); } return t; }
+                    if (m != null && m.TryGetValue("desc_without_args", out s)) return s as string ?? ""; } }
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.WBEnd] world_boss_reward: " + e.Message); }
+            Debug.LogWarning("[BBPC.WBEnd] sin texto world_boss_reward para tipo " + r.type); return "";
+        }
+
+        // RefreshWinConditions: WinConditionResult por condicion de WorldBossManager (+ GetConditionText); condition_meet[i] (1 = cumplida)
+        private void RefreshWinConditions()
+        {
+            var parent = P("Content/FightResultPart/Conditions"); if (parent == null || conds == null) return;
+            for (int i = 0; i < conds.Length; i++)
+            {
+                if (conds[i] == null) continue; var go = BuildPrefab("WinConditionResult", parent);
+                int meet = end.condition_meet != null && i < end.condition_meet.Length ? end.condition_meet[i] : 0; var has = F(go.transform, "ClearMark"); var not = F(go.transform, "FailMark");
+                if (has != null) has.gameObject.SetActive(meet == 1); if (not != null) not.gameObject.SetActive(meet == 0);
+                Txt(F(go.transform, "ConditionText"), RecoveredLocalization.Text("win_condition_type_" + conds[i].type, "").Replace("_$$_", conds[i].value.ToString()));
+                var mp = F(go.transform, "MarkParent"); if (mp != null) { mp.gameObject.SetActive(false); markParents.Add(mp); }
+            }
+        }
+
+        // RefreshSongInfo: VSSongCell.RefreshData(stage propio)
+        private void RefreshSongInfo()
+        {
+            var t = P("Content/FightResultPart/VSSongCell"); if (t == null || stage == null) return;
+            Txt(t.Find("SongText"), stage.title); Txt(t.Find("ArtistText"), stage.artist);
+            var d = t.Find("DifficultyText"); if (d != null && d.TryGetComponent<Text>(out var dt)) { d.gameObject.SetActive(true); RecoveredDifficultyStyles.ApplyLabel(dt, stage.CurrentDifficulty); }
+            var bd = t.Find("BorderImage"); RecoveredDifficultyStyle ds;
+            if (bd != null && bd.TryGetComponent<Image>(out var bi) && RecoveredDifficultyStyles.TryGet(stage.CurrentDifficulty, out ds)) { var spr = RecoveredUiBuilder.Asset<Sprite>(RecoveredDifficultyStyles.Data, ds.resourceId); if (spr != null) bi.sprite = spr; }
+            var cover = t.Find("CoverIcon");
+            if (cover != null && stage.cover != null && cover.TryGetComponent<RawImage>(out var raw)) { cover.gameObject.SetActive(true); var b = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, stage.cover, raw, null); }
+        }
+
+        // DealDummyLikes: los likes con to == yo se muestran tras `delay` ms (LikeNotificationManager.ShowLikeDialogIfReady, no portado)
+        private void DealDummyLikes()
+        {
+            if (end.likes == null) return; string selfId = self != null && self.player != null && self.player.user != null ? self.player.user.player_id : null; int n = 0;
+            foreach (var l in end.likes) if (l != null && l.to == selfId) n++;
+            Debug.Log("[BBPC.WBEnd] DealDummyLikes: " + n + " likes dirigidos al jugador (dialogo de like no portado)");
+        }
+
+        // ShowSceneTrans -> (cierra ArenaTransition) -> ShowResultEffect
+        public void PlayEffect() { var mask = P("Content/BlackMask"); if (mask != null) mask.gameObject.SetActive(false); StartCoroutine(ShowResultEffect()); }
+
+        private IEnumerator ShowResultEffect()
+        {
+            if (missionContent != null) missionContent.gameObject.SetActive(true);
+            // WinConditionAnimation.DoAnimation: activa ResultSummary + MarkParents, espera 0,3 s
+            if (summary != null) summary.gameObject.SetActive(true); foreach (var m in markParents) if (m != null) m.gameObject.SetActive(true);
+            yield return new WaitForSecondsRealtime(0.3f);
+            if (hasWon) { StartCoroutine(WinParticles()); }
+            // PlayerResultScrollerAnimation.DoAnimation
+            if (animMask != null) animMask.gameObject.SetActive(true);
+            int n = cells.Count; var crt = new List<RectTransform>(); foreach (var c in cells) crt.Add((RectTransform)c.Find("Parent"));
+            var origX = new float[n]; for (int i = 0; i < n; i++) { origX[i] = crt[i].anchoredPosition.x; crt[i].gameObject.SetActive(false); } // PlayerResultCellAnimation.Start: Parent apagado
+            for (int i = n - 1; i >= 0 && alive; i--)
+            {
+                bool slow = i < 3; float interval = slow ? SlowInterval : QuickInterval, move = slow ? SlowMove : QuickMove;
+                yield return EnsureInRange(i, interval);
+                StartCoroutine(CellIn(crt[i], origX[i], move)); yield return new WaitForSecondsRealtime(interval);
+            }
+            if (animMask != null) animMask.gameObject.SetActive(false);
+            Debug.Log("[BBPC.WBEnd] animacion de resultados terminada");
+        }
+
+        // PlayerResultCellAnimation.DoAnimation(moveTs): Parent activo, x += referenceScreenX (1536) -> DOAnchorPosX(original, moveTs)
+        private IEnumerator CellIn(RectTransform rt, float x0, float dur)
+        {
+            rt.gameObject.SetActive(true); rt.anchoredPosition = new Vector2(x0 + 1536f, rt.anchoredPosition.y); float t = 0;
+            while (t < dur && alive) { t += Time.unscaledDeltaTime; float k = Mathf.Clamp01(t / dur); k = 1f - (1f - k) * (1f - k); rt.anchoredPosition = new Vector2(Mathf.Lerp(x0 + 1536f, x0, k), rt.anchoredPosition.y); yield return null; } // DOTween Ease por defecto (OutQuad)
+            if (alive) rt.anchoredPosition = new Vector2(x0, rt.anchoredPosition.y);
+        }
+
+        // PlayerResultScrollerAnimation.EnsureInRange(duration, index): desplaza el Content para que la celda quede dentro del viewport
+        private IEnumerator EnsureInRange(int idx, float dur)
+        {
+            if (scroll == null || scroll.content == null || scroll.viewport == null) yield break;
+            float h = ((RectTransform)cells[0]).sizeDelta.y, view = scroll.viewport.rect.height, y0 = scroll.content.anchoredPosition.y, y = y0;
+            if (idx * h < y0) y = idx * h; else if ((idx + 1) * h > y0 + view) y = (idx + 1) * h - view;
+            y = Mathf.Clamp(y, 0f, Mathf.Max(0f, scroll.content.rect.height - view)); if (Mathf.Abs(y - y0) < 0.5f) yield break;
+            float t = 0; while (t < dur && alive) { t += Time.unscaledDeltaTime; scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x, Mathf.Lerp(y0, y, Mathf.Clamp01(t / dur))); yield return null; }
+            scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x, y);
+        }
+
+        // WinParticleEffect.ShowWinParticles: apaga las 4, 0,5 s, SE_Win_Arena, 0,05 s, activa 1 (0,34 s), 2 (0,34 s), 3 (0,385 s), 4. Los ParticleSystems del prefab no se convierten (sin runtime generico): solo se ve el sonido.
+        private IEnumerator WinParticles()
+        {
+            yield return new WaitForSecondsRealtime(0.5f);
+            RecoveredSoundManager.PlayOneShot("SE_Win_Arena");
+            Debug.Log("[BBPC.WBEnd] WinParticles (ParticleSystems no portados)");
+        }
+
+        // OK (Awake b__15_0): Tracker click_OK + GoToNextGame (ArenaTransition; no repite)
+        private void OnOk()
+        {
+            if (going) return; going = true; Debug.Log("[BBPC.WBEnd] Tracker battle_mode/world_boss_end/click_OK -> GoToNextGame");
+            RecoveredArenaTransition.Play(fe, fe.transform, () => { var f = onOk; onOk = null; if (f != null) f(); });
+        }
+
+        public void Dispose()
+        {
+            alive = false; StopAllCoroutines();
+            foreach (var t in trees) if (t != null && t.Root != null) Destroy(t.Root);
+            if (helper != null) Destroy(helper.gameObject);
+            Destroy(gameObject);
+        }
+    }
+}

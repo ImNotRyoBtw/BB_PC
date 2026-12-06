@@ -493,5 +493,12 @@ namespace BBPC.UnityRuntime
         }
 
         int CountParticles() { int n = 0; foreach (var l in layers) n += l.ps.particleCount; return n; }
+        public string Diag() // diagnostico: estado de cada capa (sistema en marcha, particulas, vertices, bounds de la malla, jerarquia activa, canvas)
+        {
+            var sb = new System.Text.StringBuilder(); var cv = GetComponentInParent<Canvas>();
+            sb.Append(tag).Append(" activeInH=").Append(gameObject.activeInHierarchy).Append(" canvas=").Append(cv != null ? cv.rootCanvas.name + "/" + cv.rootCanvas.renderMode + "/order=" + cv.rootCanvas.sortingOrder : "none").Append(" pos=").Append(transform.position).Append(" lossy=").Append(transform.lossyScale);
+            foreach (var l in layers) sb.Append(" | ").Append(l.mesh.name).Append(" playing=").Append(l.ps.isPlaying).Append(" n=").Append(l.ps.particleCount).Append(" v=").Append(l.mesh.vertexCount).Append(" b=").Append(l.mesh.bounds.size).Append(" crDepth=").Append(l.cr != null ? l.cr.GetMaterial() != null ? l.cr.GetMaterial().shader.name : "nomat" : "nocr");
+            return sb.ToString();
+        }
     }
 }

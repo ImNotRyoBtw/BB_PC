@@ -32,3 +32,9 @@ Capturas del port: _mcp_data\shots\20261206_014101_* (landscape/ASPECT, VS/renam
 - Driver: `openteam` ahora selecciona la pagina VS antes de abrir (abre desde cualquier pagina).
 - Leaderboard nameframes: scroll a la fila 27 (110553_2) muestra marco propio (coolkiddKJ) cargado; otras filas no traen name_box. Sin fallo reproducido.
 - Particulas de rango: lista de recompensas capturada (112946_5). Brillos de Platino/Diamante/Crown/Maestro visibles; aun se ven destellos fuera del dialogo (sobre la barra inferior) pese a RectMask2D anadido al Viewport (log "[BBPC.RankFx] RectMask2D anadido a Viewport"): clipping NO resuelto, probable que el halo del ultimo row (fuera del viewport) no pase por el CanvasRenderer clippeado. Escala/mapeo frente a feedback punto 6 sin comparar con foto original (no hay foto de rank rewards en las carpetas asignadas).
+
+## Cuarta tanda (6-dic) - SIN COMPILAR (lock ocupado >1 h por wb4/wb5)
+- Particulas de rango, recorte: RectMask2D no recorta el CanvasRenderer horneado y el viewport original usa Mask (stencil). UIParticle (Coffee) es MaskableGraphic: StencilMaterial.Add exige propiedades _Stencil* en el shader y Legacy Particles/Additive no las tiene (el halo no se recortaba). Nuevo shader Resources/Shaders/BBPCParticleAdditiveUI.shader (mismo blend SrcAlpha One y 2*vertex*_TintColor*tex + props de stencil de UI/Default); RecoveredParticleBuilder.MakeMaterial lo usa; RectMask2D solo si no hay Mask/RectMask2D ancestro. Por verificar en captura (lista de rangos, scroll).
+- VsLoading ya llama a ApplyRankEffect (RecoveredVsLoading l.125, zona sala); verificar con driver `vsload 2` tras compilar.
+- Pendiente 1 antiguo (VS Pass "comprar niveles"): ya portado (RecoveredVsPassDialog.ShowBuyExpDialog, use_diamonds_levelup, y RecoveredBattlePassDialog l.70); no hay placeholder.
+- Pendiente 3 ("Comprobar todo" = clave i18n all_view, catalogo de skins en tienda): zona tienda, no tocado.

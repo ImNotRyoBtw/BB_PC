@@ -50,6 +50,11 @@ namespace BBPC.UnityRuntime
         {
             if (pack == null || !ValidMd5(pack.md5) || string.IsNullOrEmpty(pack.url)) yield break;
             string md5 = pack.md5.ToLowerInvariant();
+            {   // pad.v5 = packs convertidos con fuente builtin/externa corregida (UiPackWorker); los cacheados sin marca se regeneran.
+                string old = FindDirectory(md5);
+                if (old != null && !File.Exists(Path.Combine(old, "pad.v5")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
+                { try { Directory.Delete(old, true); } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] pack antiguo: " + e.Message); } }
+            }
             if (FindDirectory(md5) != null) yield break;
             while (inFlight.Contains(md5)) yield return null;
             if (FindDirectory(md5) != null) yield break;

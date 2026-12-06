@@ -39,6 +39,9 @@ namespace BBPC.UnityRuntime
             allBf = gameObject.GetComponent<RecoveredAllBfDialog>() ?? gameObject.AddComponent<RecoveredAllBfDialog>(); allBf.Initialize(host, dialogParent);
         }
 
+        // Driver de pruebas (paso allbf): abre AllBFDisplay con los datos vivos, sin pasar por el dialogo de loteria (no hay compra posible).
+        public void OpenAllBf(RecoveredRaffleZone zone, bool premium) { allBf.Covers = Covers; allBf.Cells = Cells; allBf.OnProbability = OnProbability; allBf.Open(zone, premium); }
+
         public void Open(RecoveredRaffleZone zone, bool premium, Action onChanged)
         {
             Debug.Log("[BBPC.Legacy] Open zone=" + zone?.id + " premium=" + premium);

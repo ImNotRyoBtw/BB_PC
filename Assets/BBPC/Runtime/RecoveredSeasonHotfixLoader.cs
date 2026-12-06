@@ -64,7 +64,7 @@ namespace BBPC.UnityRuntime
             {
                 // A pack converted before anim.json existed (older worker) is stale: reconvert it from the bundle.
                 string packed = RecoveredUiPacks.FindDirectory(md5);
-                if (packed != null && (!File.Exists(Path.Combine(packed, "anim.json")) || !File.Exists(Path.Combine(packed, "pad.v4"))) && packed.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
+                if (packed != null && (!File.Exists(Path.Combine(packed, "anim.json")) || !File.Exists(Path.Combine(packed, "pad.v5"))) && packed.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
                 { try { Directory.Delete(packed, true); } catch (Exception e) { Debug.LogWarning("[BBPC.Hotfix] pack antiguo: " + e.Message); } }
                 if (RecoveredUiPacks.FindDirectory(md5) == null)
                 {

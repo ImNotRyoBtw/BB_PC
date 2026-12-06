@@ -30,6 +30,7 @@ namespace BBPC.UnityRuntime
         private RecoveredCoverCache covers;
         private Text statusLabel;
         private RecoveredLegacyDialog legacyDialog;
+        public bool DebugOpenAllBf(bool premium) { var z = premium ? store?.vs_legacy_premium_zone : store?.vs_legacy_zone; if (legacyDialog == null || z == null || z.Length == 0) return false; legacyDialog.OpenAllBf(z[0], premium); return true; }
         private bool busy, open, loadedOnce;
         private float loadedAt; private long loadedAtMs; public bool NeedRefresh; private GameObject loadingMask;
         private readonly List<GameObject> spawned = new List<GameObject>();

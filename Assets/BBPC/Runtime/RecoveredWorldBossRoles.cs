@@ -1,0 +1,150 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UI;
+
+namespace BBPC.UnityRuntime
+{
+    // WorldBossContainerPresenter (level19 Roles/BFs/WorldBossContainerPresenter) + NameRankInfoWorldBoss0..8 (MainCanvas/UI/Stage/BattlerInfo).
+    // Ghidra: Init -> RefreshData(ranking = clave de CurrentPlayers = indice del jugador en la lista del servidor, modelo) por jugador: LoadPlayerFirstAssetPrefab (SOLO el primer rol del jugador),
+    // playersInfo[ranking] = (RoleDecorContainer, NameRankInfo), UpdateRoleFromPrefab, UpdateSpriteGroupOrderWithOrder(11 - ranking), NameRankInfo.SetName(nombre, isSelf, guild), Init(false),
+    // NameRankInfoWorldBoss.RefreshRank(ranking), ResetPosition(container, top = true). RefreshScore(lista ordenada por puntuacion): RefreshRank(contador) de cada jugador valido.
+    // Typetree level19: 9 RoleDecorContainer (Layer9: 0..2 y=-1,4; Layer6: 3..5 y=-0,7; Layer3: 6..8 y=0; x segun tabla; escala 0,45; padres en el origen, camara ortho 5 en (0,0,-10)).
+    public sealed class WorldBossRoles : MonoBehaviour
+    {
+        private static readonly Vector2[] Pos = { new Vector2(-0.3f, -1.4f), new Vector2(0.5f, -1.4f), new Vector2(1.3f, -1.4f), new Vector2(-0.5f, -0.7f), new Vector2(0.3f, -0.7f), new Vector2(1.1f, -0.7f), new Vector2(-0.3f, 0f), new Vector2(0.5f, 0f), new Vector2(1.3f, 0f) };
+
+        private sealed class Slot
+        {
+            public int idx; public WbPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried; public string md5; public RecoveredServerRole role; public Vector3 fix; public int rank = -1;
+            public Image number; public Text num; public Transform selfPart, companionPart, guildHolder;
+        }
+
+        private RecoveredFrontend fe; private WbPlayer self; private Slot[] slots; private Transform root, hudMc; private Sprite[] rankSprites; private bool alive = true, hudReady; private int gen;
+
+        // Arranca en la carga (WorldBossManager._LoadPlayerRoleAssets): prepara el rol de cada jugador mientras se carga la cancion.
+        public static WorldBossRoles Begin(RecoveredFrontend frontend, WbPlayer[] room, WbPlayer me)
+        {
+            var go = new GameObject("BBPC_WorldBossRoles"); var w = go.AddComponent<WorldBossRoles>(); w.fe = frontend; w.self = me;
+            w.slots = new Slot[Math.Min(9, room.Length)];
+            for (int i = 0; i < w.slots.Length; i++)
+            {
+                var s = new Slot { idx = i, p = room[i] }; w.slots[i] = s;
+                if (s.p == null || s.p.player == null || s.p.player.user == null) continue;
+                var roles = RecoveredVsLoading.RolesOf(new RecoveredBattlePlayer { user = s.p.player.user, rank_info = s.p.player.rank_info }); s.role = roles.Count > 0 ? roles[0] : null; // LoadPlayerFirstAssetPrefab
+                w.StartCoroutine(w.Prepare(s));
+            }
+            return w;
+        }
+
+        private IEnumerator Prepare(Slot s)
+        {
+            var r = s.role;
+            if (r != null && r.animation != null && !string.IsNullOrEmpty(r.animation.md5) && r.rid != "__DEFAULT_BF__")
+            {
+                string err = null;
+                yield return RecoveredDynamicRoles.PrepareRole(r.rid, r.animation.url, r.animation.md5, null, e => err = e, () => this == null || !alive, "BF");
+                if (!alive) yield break;
+                if (err != null) { Debug.LogWarning("[BBPC.WBRoles] rol " + r.rid + " no cargado: " + err); r = null; s.role = null; } else s.md5 = r.animation.md5;
+            }
+            s.prepared = true;
+            while (alive && !hudReady) yield return null;
+            if (alive) Place(s);
+        }
+
+        // Al montar el HUD (WorldBossContainerPresenter.Init): contenedores en sus puestos y NameRankInfo de cada jugador.
+        public void AttachHud(Transform mainCanvas, Sprite[] medals)
+        {
+            hudMc = mainCanvas; rankSprites = medals; float k = fe.PortraitCamera.orthographicSize / 5f;
+            root = new GameObject("BBPC_WBBFs").transform; root.localScale = Vector3.one * k; root.gameObject.layer = fe.PlayRoom.gameObject.layer;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var s = slots[i]; var c = new GameObject("RoleDecorContainer" + i).transform; c.SetParent(root, false); c.localPosition = new Vector3(Pos[i].x, Pos[i].y, 0f); c.localScale = Vector3.one * 0.45f; c.gameObject.layer = root.gameObject.layer;
+                var sg = c.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = 11 - i; s.container = c; // UpdateSpriteGroupOrderWithOrder(11 - ranking) (+ offset del rolePart, no recuperado)
+                s.info = mainCanvas.Find("UI/Stage/BattlerInfo/NameRankInfoWorldBoss" + i);
+                if (s.p == null || s.p.player == null || s.p.player.user == null || s.info == null) continue;
+                BindInfo(s);
+            }
+            var bi = mainCanvas.Find("UI/Stage/BattlerInfo"); if (bi != null) bi.gameObject.SetActive(true);
+            hudReady = true; Debug.Log("[BBPC.WBRoles] contenedores montados: " + slots.Length);
+        }
+
+        private static Transform F(Transform t, string path) { return t != null ? t.Find(path) : null; }
+
+        // RefreshData: SetName(playerName, isSelf, guild) + Init(false) + RefreshRank(ranking)
+        private void BindInfo(Slot s)
+        {
+            var t = s.info; var u = s.p.player.user; bool isSelf = ReferenceEquals(s.p, self);
+            s.number = F(t, "Number") != null ? F(t, "Number").GetComponent<Image>() : null; s.num = F(t, "Number/Num") != null ? F(t, "Number/Num").GetComponent<Text>() : null;
+            s.selfPart = F(t, "SelfPart"); s.companionPart = F(t, "CompanionPart"); s.guildHolder = F(t, "GuildPart/Layout/Horizontal");
+            var nt = F(t, "CompanionPart/NameText"); if (nt != null) nt.GetComponent<Text>().text = u.screen_name ?? "";
+            if (s.selfPart != null) s.selfPart.gameObject.SetActive(isSelf); if (s.companionPart != null) s.companionPart.gameObject.SetActive(!isSelf); // RefreshSelf
+            string guild = u.guild != null ? u.guild.guild_name : null; var gt = F(t, "GuildPart/Layout/Horizontal/GuildText");
+            if (s.guildHolder != null) { bool g = !string.IsNullOrEmpty(guild); s.guildHolder.gameObject.SetActive(g); if (g && gt != null) gt.GetComponent<Text>().text = guild; }
+            var st = F(t, "GuildPart/Layout/SkillTimer"); if (st != null) st.gameObject.SetActive(false); // Init(false): progress apagado
+            t.gameObject.SetActive(false); // oculto hasta que el rol exista (ResetPosition lo activa)
+            RefreshRank(s, s.idx);
+        }
+
+        // NameRankInfoWorldBoss.RefreshRank: rank<3 = medalla rankSprite[rank] (numero apagado); si no, texto rank+1 (imagen apagada)
+        private void RefreshRank(Slot s, int rank)
+        {
+            if (s.rank == rank || s.number == null) return; s.rank = rank;
+            if (rank < 3) { if (rankSprites != null && rank < rankSprites.Length) s.number.sprite = rankSprites[rank]; s.number.enabled = true; if (s.num != null) s.num.enabled = false; }
+            else { if (s.num != null) { s.num.text = (rank + 1).ToString(); s.num.enabled = true; } s.number.enabled = false; }
+        }
+
+        // WorldBossContainerPresenter.RefreshScore: jugadores validos ordenados por puntuacion (desc) -> RefreshRank(contador)
+        public void RefreshScore(int[] scores)
+        {
+            if (slots == null || scores == null) return; var order = new List<int>();
+            for (int i = 0; i < slots.Length && i < scores.Length; i++) if (slots[i].p != null && slots[i].p.player != null && slots[i].p.player.user != null) order.Add(i);
+            order.Sort((a, b) => { int c = scores[b].CompareTo(scores[a]); return c != 0 ? c : a.CompareTo(b); });
+            for (int r = 0; r < order.Count; r++) RefreshRank(slots[order[r]], r);
+        }
+
+        // UpdateRoleFromPrefab: el prefab del primer rol del jugador (bf_play del pack, o BF_Default) bajo el contenedor
+        private void Place(Slot s)
+        {
+            if (s.container == null || s.actor != null) return; GameObject actor = null;
+            if (!string.IsNullOrEmpty(s.md5))
+            {
+                actor = RecoveredDynamicRoles.InstantiateRole(s.md5, "bf_play", s.container);
+                if (actor == null) Debug.LogWarning("[BBPC.WBRoles] rol " + s.role.rid + " sin prefab bf_play");
+                else { SetLayer(actor, s.container.gameObject.layer); var rp = RecoveredRolePlayer.Attach(actor); RecoveredIdleReplay.Attach(actor, rp); }
+            }
+            if (actor == null && string.IsNullOrEmpty(s.md5))
+            {
+                var prefab = Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(RecoveredSkinPreview.DefaultBfBundle, "BF_Default"));
+                if (prefab != null) { actor = Instantiate(prefab, s.container, false); SetLayer(actor, s.container.gameObject.layer); actor.AddComponent<RecoveredVsHome.IdleKeeper>(); }
+            }
+            s.actor = actor; s.tried = true; Debug.Log("[BBPC.WBRoles] rol " + s.idx + " " + (s.role != null ? s.role.rid : "def") + " " + (actor != null ? "ok" : "sin actor"));
+        }
+
+        private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }
+
+        // GetVSInfoPosition(top): x = pivote del rol, y = techo del primer SpriteRenderer; ResetPosition(top): +ortho/5*0,3 en y. NameRankInfo.LateUpdate mantiene rootContainer.position = fixPosition.
+        private void LateUpdate()
+        {
+            if (!hudReady || slots == null) return; var cam = fe.PortraitCamera; float up = cam.orthographicSize / 5f * 0.3f;
+            foreach (var s in slots)
+            {
+                if (s.info == null || s.container == null || s.p == null) continue;
+                if (!s.nameplateFixed && s.actor != null)
+                {
+                    var sr = s.actor.GetComponentInChildren<SpriteRenderer>(); if (sr != null && sr.sprite != null && sr.bounds.size.y > 0.01f)
+                    {
+                        var b = sr.bounds; s.fix = new Vector3(s.actor.transform.position.x, b.max.y + up, s.info.position.z); s.nameplateFixed = true; s.info.gameObject.SetActive(true);
+                        Debug.Log("[BBPC.WBRoles] nameplate " + s.idx + " fix=" + s.fix + " bounds=" + b.size);
+                    }
+                }
+                if (!s.nameplateFixed && s.tried && s.actor == null) { s.fix = new Vector3(s.container.position.x, s.container.position.y + up, s.info.position.z); s.nameplateFixed = true; s.info.gameObject.SetActive(true); } // sin rol: el nombre sigue en su puesto
+                if (s.nameplateFixed) s.info.position = s.fix;
+            }
+        }
+
+        public void Dispose() { alive = false; if (root != null) Destroy(root.gameObject); Destroy(gameObject); }
+    }
+}

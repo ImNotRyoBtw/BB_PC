@@ -192,8 +192,7 @@ namespace BBPC.UnityRuntime
             float size = Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y)); if (size <= 0.01f) return;
             float s = cv.rootCanvas.scaleFactor * ReferencedSize / size;
             Debug.Log("[BBPC.WBLoading] FitRole " + c.root.name + " size=" + size + " canvasScale=" + cv.rootCanvas.scaleFactor + " s=" + s + " actor=" + actor.name + " scale=" + actor.localScale + " extents=" + bounds.extents);
-            actor.localScale = actor.localScale * s;
-            actor.localPosition += actor.parent.InverseTransformVector(Vector3.down * (bounds.extents.y * (1f - s)));
+            RecoveredWorldBossRoomEnd.ApplyFit(actor, s, bounds.extents.y);
         }
 
         // SetSliderValue(pct) del PlayerInfoGroup (idx = clave del diccionario = posicion en la lista del servidor)

@@ -33,7 +33,7 @@ namespace BBPC.UnityRuntime
         private readonly List<RecoveredUiTree> trees = new List<RecoveredUiTree>(); private Transform root;
         private WbPlayer[] room; private WbPlayer self; private SongMetadata stage; private WbWinCondition[] conds; private WbEnd end; private bool hasWon, going, alive = true;
         private readonly List<Transform> markParents = new List<Transform>(); private readonly List<Transform> cells = new List<Transform>(); private Transform summary, missionContent, scrollContent; private ScrollRect scroll; private Transform animMask;
-        private SpriteMask roleMask; private RectTransform maskRect; private Action onOk; private readonly List<Button> praise = new List<Button>();
+        private readonly List<Transform> queues = new List<Transform>(); private SpriteMask roleMask; private RectTransform maskRect; private Action onOk; private readonly List<Button> praise = new List<Button>();
 
         public static RecoveredWorldBossRoomEnd Show(RecoveredFrontend fe, WbPlayer[] room, WbPlayer self, SongMetadata stage, WbWinCondition[] conds, WbEnd end, Action onOk, bool deal = false)
         {
@@ -132,7 +132,7 @@ namespace BBPC.UnityRuntime
                 if (rel == 1) { if (bt != null) bt.enabled = false; if (img != null && extra.friendButtonSprites.Length > 0) img.sprite = Spr(extra.friendButtonSprites[0]); }
                 else if (rel == 0) { if (bt != null) bt.enabled = true; if (img != null && extra.friendButtonSprites.Length > 1) img.sprite = Spr(extra.friendButtonSprites[1]); if (bt != null) bt.onClick.AddListener(() => { Debug.Log("[BBPC.WBEnd] AddFriend " + u.screen_name + " (solicitud no enviada en pruebas)"); if (img != null && extra.friendButtonSprites.Length > 2) img.sprite = Spr(extra.friendButtonSprites[2]); bt.enabled = false; }); }
             }
-            var queue = F(c, "RoleQueue");
+            var queue = F(c, "RoleQueue"); if (queue != null) queues.Add(queue);
             var bp = new RecoveredBattlePlayer { user = u, rank_info = rk }; helper.StartCoroutine(RolesFlow(queue, bp));
         }
 
@@ -146,9 +146,23 @@ namespace BBPC.UnityRuntime
             if (queue == null) yield break;
             yield return helper.LoadRoles(queue, RecoveredVsLoading.RolesOf(bp), null);
             if (!alive || queue == null) yield break;
+            ApplyMaskInteraction(queue); // PlayerResultCell.Refresh: maskInteraction = 1 (VisibleInsideMask) nada mas instanciar, antes de escalar (si no, el rol sin ajustar se pinta gigante y sin mascara)
             yield return null; yield return null; for (int w = 0; w < 600 && alive && !FitRole(queue, w >= 599); w++) yield return null; // el canvas/escala del rol puede no estar asentado (medida en px ~0 con s=125): reintenta hasta tener un tamano real
-            foreach (var sr in queue.GetComponentsInChildren<SpriteRenderer>(true)) sr.maskInteraction = UseMask ? SpriteMaskInteraction.VisibleInsideMask : SpriteMaskInteraction.None; // PlayerResultCell.Refresh: maskInteraction = 1 (VisibleInsideMask)
-            foreach (var pr in queue.GetComponentsInChildren<ParticleSystemRenderer>(true)) pr.maskInteraction = UseMask ? SpriteMaskInteraction.VisibleInsideMask : SpriteMaskInteraction.None;
+            ApplyMaskInteraction(queue);
+            if (MaskDiag) Debug.Log("[BBPC.WBEnd] DIAG " + queue.parent.parent.name + " rolePos=" + FirstActorPos(queue) + " queueWorld=" + queue.position + " maskBounds=" + (roleMask != null ? roleMask.bounds.ToString() : "null"));
+        }
+        private static readonly bool MaskDiag = Environment.GetEnvironmentVariable("BBPC_WB_DIAG") == "1";
+        private static Vector3 FirstActorPos(Transform q) { var sr = q.GetComponentInChildren<SpriteRenderer>(); return sr != null ? sr.bounds.center : Vector3.zero; }
+        // La SpriteMask original no recortaba en el Player (SpriteRenderer VisibleInsideMask invisibles incluso dentro): se recorta con el shader BBPC/SpriteClip (mismo rectangulo que la mascara, coordenadas de mundo).
+        private Material clipMat; private bool clipWarned;
+        private void ApplyMaskInteraction(Transform queue)
+        {
+            if (!UseMask) return; if (clipMat == null) { var sh = Shader.Find("BBPC/SpriteClip"); if (sh == null) { if (!clipWarned) Debug.LogWarning("[BBPC.WBEnd] shader BBPC/SpriteClip no encontrado"); clipWarned = true; return; } clipMat = new Material(sh); }
+            foreach (var sr in queue.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                if (sr.sharedMaterial == clipMat) continue; var sn = sr.sharedMaterial != null ? sr.sharedMaterial.shader.name : "";
+                if (sn == "Sprites/Default") sr.sharedMaterial = clipMat; else if (!clipWarned) { clipWarned = true; Debug.LogWarning("[BBPC.WBEnd] rol con shader " + sn + ": sin recorte"); }
+            }
         }
 
         // RoleQueue.NormalizeHeight(referencedSize = 108): igual que la pantalla de carga (escala = factor del canvas * 108 / tamano en px; signo de la compensacion sin verificar)
@@ -162,10 +176,19 @@ namespace BBPC.UnityRuntime
             var cam = fe.PortraitCamera; var cv = queue.GetComponentInParent<Canvas>(); if (cam == null || cv == null) return false;
             var a = cam.WorldToScreenPoint(bounds.center - bounds.extents); var b = cam.WorldToScreenPoint(bounds.center + bounds.extents);
             float size = Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y)); if (size < 10f && !force) return false; if (size <= 0.01f) return true; // un rol real mide decenas de px: menos = canvas aun sin escala
-            float s = cv.rootCanvas.scaleFactor * ReferencedSize / size;
+            float k = cv.rootCanvas.scaleFactor; var scl = queue.GetComponentInParent<CanvasScaler>(); if (scl != null) k = (1f - scl.matchWidthOrHeight) * (Screen.width / scl.referenceResolution.x) + scl.matchWidthOrHeight * (Screen.height / scl.referenceResolution.y); /* RoleQueue.NormalizeHeight: mezcla lineal con los campos del CanvasScaler */
+            float s = k * ReferencedSize / size;
             Debug.Log("[BBPC.WBEnd] FitRole " + queue.parent.parent.name + " size=" + size + " canvasScale=" + cv.rootCanvas.scaleFactor + " s=" + s + " actor=" + actor.name + " scale=" + actor.localScale + " extents=" + bounds.extents + " cam=" + cam.name + " rect=" + cam.pixelRect + " screen=" + Screen.width + "x" + Screen.height + " nSR=" + srs.Length);
-            actor.localScale = actor.localScale * s; actor.localPosition += actor.parent.InverseTransformVector(Vector3.down * (bounds.extents.y * (1f - s)));
+            ApplyFit(actor, s, bounds.extents.y);
             return true;
+        }
+
+        // RoleQueue.NormalizeHeight: localScale *= s y compensacion localPosition += parent.InverseTransformVector(down * extents.y * (1 - s)). El port anima la raiz del rol (RolePlayer/IdleReplay reescriben su escala),
+        // asi que se aplica a un nodo intermedio (BBPC_Fit) entre el slot y el rol para que la animacion no lo deshaga.
+        internal static void ApplyFit(Transform actor, float s, float extY)
+        {
+            var slot = actor.parent; var w = new GameObject("BBPC_Fit").transform; w.gameObject.layer = actor.gameObject.layer; w.SetParent(slot, false); actor.SetParent(w, true);
+            w.localScale = Vector3.one * s; w.localPosition = slot.InverseTransformVector(Vector3.down * (extY * (1f - s)));
         }
 
         // SpriteMask "SpriteMask" (hijo de Content/Parent, sprite "Square" 256 px/256 ppu = 1 unidad) + RectTransformSpriteScaler.Control (LateUpdate, updateType 2):
@@ -181,9 +204,11 @@ namespace BBPC.UnityRuntime
         private readonly Vector3[] maskCorners = new Vector3[4];
         private void LateUpdate()
         {
+            if (UseMask) foreach (var q in queues) if (q != null) ApplyMaskInteraction(q); // los SpriteRenderer del rol se crean/activan con el tiempo (RolePlayer): cada frame, como si vinieran del prefab con maskInteraction ya puesto
             if (roleMask == null || maskRect == null) return; maskRect.GetLocalCorners(maskCorners);
             float kx = Mathf.Abs(maskCorners[2].x - maskCorners[1].x) / RefParent.x, ky = Mathf.Abs(maskCorners[1].y - maskCorners[0].y) / RefParent.y;
             roleMask.transform.localScale = new Vector3(kx * RefSelfSize.x, ky * RefSelfSize.y, (kx + ky) * 0.5f * RefSelfSize.z);
+            if (clipMat != null) { var bb = roleMask.bounds; clipMat.SetVector("_ClipRect", new Vector4(bb.min.x, bb.min.y, bb.max.x, bb.max.y)); }
         }
 
         // RefreshRewards -> BossFightRewardModel.DealReward por cada recompensa (0x296F110 -> RewardHelper.DealReward): suma local de los diamantes (el servidor ya los dio; sin POST). Solo con partida real.
@@ -311,6 +336,7 @@ namespace BBPC.UnityRuntime
 
         // WinParticleEffect.ShowWinParticles (Ghidra): apaga las 4, 0,5 s, SE_Win_Arena, 0,05 s, activa 1 (0,34 s), 2 (0,34 s), 3 (0,385 s), 4. Cada WinParticleN es un UIParticle (scale3D 120/120/120/240, typetree level18)
         // con LevelUpParticle (Glow/Clouds/Streamers). Se recrean con RecoveredParticleBuilder (set "win" = RankEffects/win.json). Streamers (RenderMode None, solo trail) no se hornean: sin trails.
+        public void ReplayWin() { StartCoroutine(WinParticles()); } // solo diagnostico (driver wbfx)
         private IEnumerator WinParticles()
         {
             yield return new WaitForSecondsRealtime(0.5f);
@@ -321,6 +347,7 @@ namespace BBPC.UnityRuntime
                 var par = host != null ? host.Find("WinParticle" + i) : null;
                 if (par != null)
                 {
+                    foreach (Transform old in par) if (old.name.StartsWith("BBPC_WinFx")) Destroy(old.gameObject);
                     par.gameObject.SetActive(true);
                     foreach (Transform c in par) c.gameObject.SetActive(false);
                     var h = new GameObject("BBPC_WinFx" + i, typeof(RectTransform)); h.layer = par.gameObject.layer; h.transform.SetParent(par, false); var rt = (RectTransform)h.transform; rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = Vector2.zero; rt.sizeDelta = Vector2.zero; rt.localScale = Vector3.one;
@@ -328,6 +355,8 @@ namespace BBPC.UnityRuntime
                 }
                 Debug.Log("[BBPC.WBEnd] WinParticle" + i); if (gap[i - 1] > 0) yield return new WaitForSecondsRealtime(gap[i - 1]);
             }
+            yield return new WaitForSecondsRealtime(0.8f); // diagnostico de las particulas de victoria
+            if (host != null) foreach (var fx in host.GetComponentsInChildren<RecoveredRankFx>(true)) Debug.Log("[BBPC.WBEnd] DIAGFX " + fx.Diag());
         }
 
         // OK (Awake b__15_0): Tracker click_OK + GoToNextGame (ArenaTransition; no repite)

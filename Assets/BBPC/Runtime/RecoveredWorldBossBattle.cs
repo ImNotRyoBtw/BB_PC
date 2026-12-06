@@ -33,7 +33,7 @@ namespace BBPC.UnityRuntime
         public Stage State { get; private set; }
 
         private RecoveredFrontend fe; private WbMsg start; private WbPlayer me; private bool sim; private float loadStarted;
-        private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private int selfIdx = -1; private double ownScore; private int comboTotal = 1, fullScore = 5000; private WorldBossHud hud; private bool ending; private int bossNodes, bossDone; private RecoveredWorldBossLoading load; private RecoveredWorldBossRoomEnd roomEnd; private RecoveredWorldBossSocket sock; private bool reporting; private int[] fakeProg; private float[] fakeNext; private bool recordsLoaded;
+        private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private int selfIdx = -1; private double ownScore; private int comboTotal = 1, fullScore = 5000; private WorldBossHud hud; private bool ending; private int bossNodes, bossDone; private RecoveredWorldBossLoading load; private WorldBossRoles roles; private RecoveredWorldBossRoomEnd roomEnd; private RecoveredWorldBossSocket sock; private bool reporting; private int[] fakeProg; private float[] fakeNext; private bool recordsLoaded;
 
         // Sim (Development Build): reproduce el IN 1040 grabado sin red; el jugador con `stage` hace de "yo" y 1042 se simula a +4 s.
         public static RecoveredWorldBossBattle SimFrom1040(RecoveredFrontend frontend, string json)
@@ -62,7 +62,7 @@ namespace BBPC.UnityRuntime
             if (me == null) { Debug.LogWarning("[BBPC.WBBattle] 1040 sin jugador propio con stage"); return; }
             { var gc = me.stage.game_config; if (gc != null && gc.vs_asset != null && !string.IsNullOrEmpty(gc.vs_asset.url)) gc.asset = gc.vs_asset; } // GameConfigure.get_CurrentAsset
             State = Stage.Loading; loadStarted = Time.realtimeSinceStartup;
-            var room0 = start.payload.room.players; for (int i = 0; i < room0.Length; i++) if (ReferenceEquals(room0[i], me)) selfIdx = i;
+            var room0 = start.payload.room.players; roles = WorldBossRoles.Begin(fe, room0, me); // _LoadPlayerRoleAssets: roles de los 9 jugadores durante la carga for (int i = 0; i < room0.Length; i++) if (ReferenceEquals(room0[i], me)) selfIdx = i;
             fakeProg = new int[room0.Length]; fakeNext = new float[room0.Length];
             var ev0 = start.payload.event_detail;
             load = RecoveredWorldBossLoading.Show(fe, room0, me, ev0.world_boss != null ? ev0.world_boss.boss : null, me.stage, ev0.world_boss != null ? ev0.world_boss.win_conditions : null);
@@ -136,7 +136,7 @@ namespace BBPC.UnityRuntime
             LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true);
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             var ev = start.payload.event_detail;
-            hud = WorldBossHud.Create(fe, pr, me.stage.CurrentDifficulty, s.FinishDuration, ev.world_boss != null ? ev.world_boss.win_conditions : null, start.payload.room.players, me);
+            hud = WorldBossHud.Create(fe, pr, me.stage.CurrentDifficulty, s.FinishDuration, ev.world_boss != null ? ev.world_boss.win_conditions : null, start.payload.room.players, me, roles);
         }
 
         // Jugadores 2..9: registros de golpes (hit_type 1, process_id) de GET battle/process/resource/v2 (WorldBossFakeUserCenter): se reproducen a su ts_hit_offset con el mismo reparto de puntos; miss_events restan.
@@ -226,6 +226,8 @@ namespace BBPC.UnityRuntime
             End();
         }
 
+        public void ReplayWin() { if (roomEnd != null) roomEnd.ReplayWin(); }
+
         private void OnPlayState(RecoveredPlayState st) { if (st == RecoveredPlayState.Closed && State != Stage.Done) End(); }
 
         public void End()
@@ -233,6 +235,7 @@ namespace BBPC.UnityRuntime
             if (State == Stage.Done) return; State = Stage.Done; RecoveredStageContent.RoomBattleStage = false;
             if (hud != null) { hud.Dispose(); hud = null; }
             if (load != null) { load.Dispose(); load = null; }
+            if (roles != null) { roles.Dispose(); roles = null; }
             if (roomEnd != null) { roomEnd.Dispose(); roomEnd = null; }
             if (fe != null && fe.PlayRoom != null) { fe.PlayRoom.StateChanged -= OnPlayState; fe.PlayRoom.SetVsMode(false); }
             if (Current == this) Current = null; Destroy(this);
@@ -243,7 +246,7 @@ namespace BBPC.UnityRuntime
     // VSPlayTimeBar, WorldBossScoreComponent (PlayerScoreCell: RefreshName/RefreshScore). NO portado: iconos de cabeza en el slider (RawImage), NameRankInfoWorldBoss x9 (siguen a los roles), emoticonos, LifeBar (sangre), RPG.
     public sealed class WorldBossHud : MonoBehaviour
     {
-        private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText; private float durationMs, curTime;
+        private WorldBossRoles roles; private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText; private float durationMs, curTime;
         private int selfIdx = -1, refScore, halfRef; private readonly Dictionary<int, float> cond = new Dictionary<int, float>();
         private readonly List<Text> scoreTexts = new List<Text>(); private int players;
 
@@ -251,10 +254,10 @@ namespace BBPC.UnityRuntime
         private T C<T>(string path) where T : Component { var t = P(path); return t != null ? t.GetComponent<T>() : null; }
         private void Off(string path) { var t = P(path); if (t != null) t.gameObject.SetActive(false); }
 
-        public static WorldBossHud Create(RecoveredFrontend fe, RecoveredPlayRoom pr, int difficulty, float durationMs, WbWinCondition[] conds, WbPlayer[] room, WbPlayer self)
+        public static WorldBossHud Create(RecoveredFrontend fe, RecoveredPlayRoom pr, int difficulty, float durationMs, WbWinCondition[] conds, WbPlayer[] room, WbPlayer self, WorldBossRoles roles)
         {
             var h = pr.gameObject.AddComponent<WorldBossHud>();
-            try { h.Build(fe, pr, difficulty, durationMs, conds, room, self); } catch (Exception e) { Debug.LogWarning("[BBPC.WBHud] " + e); }
+            h.roles = roles; try { h.Build(fe, pr, difficulty, durationMs, conds, room, self); } catch (Exception e) { Debug.LogWarning("[BBPC.WBHud] " + e); }
             return h;
         }
 
@@ -265,7 +268,7 @@ namespace BBPC.UnityRuntime
             var cgo = tree.Find("MainCanvas"); mc = cgo.transform; cgo.transform.SetParent(tree.Root.transform, false);
             var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 100;
             var r = (RectTransform)mc; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one;
-            foreach (var n in new[] { "VSTouchEffect", "UI/LagPanel", "UI/TipsMask", "UI/CoinUI", "UI/WorldBossEmoticonPresenter", "UI/Stage/HItResult", "UI/Stage/LifeBar", "UI/Stage/VocationalProgressComponent", "UI/Stage/BattlerInfo", "UI/Stage/VSNetGroup", "Notes", "RoomDecors",
+            foreach (var n in new[] { "VSTouchEffect", "UI/LagPanel", "UI/TipsMask", "UI/CoinUI", "UI/WorldBossEmoticonPresenter", "UI/Stage/HItResult", "UI/Stage/LifeBar", "UI/Stage/VocationalProgressComponent", "UI/Stage/VSNetGroup", "Notes", "RoomDecors",
                 "Keys/KeysContainer/KeyBoard1", "Keys/KeysContainer/KeyBoard2", "Keys/KeysContainer/KeyBoard3", "Keys/KeysContainer/KeyBoard4", "Keys/KeysContainer/Drum1", "Keys/KeysContainer/Drum2", "Keys/KeysContainer/Drum3", "Keys/KeysContainer/Drum4" }) Off(n);
             foreach (var g in tree.Objects.Values) if (g != null && g.name == "BossHeadIcon") g.SetActive(false); // sin textura de avatar: un RawImage vacio saldria blanco
             life = C<Slider>("UI/Stage/WorldBossLifeBar/Slider"); refScore = difficulty * 250; halfRef = refScore / 2; // SetDifficulty
@@ -292,6 +295,7 @@ namespace BBPC.UnityRuntime
                 if (has && nt != null) nt.GetComponent<Text>().text = room[i].player.user.screen_name;
                 if (has && st != null) st.GetComponent<Text>().text = "0";
             }
+            if (roles != null) roles.AttachHud(mc, new[] { RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:1_71"), RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:2_58"), RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:3_65") }); // WorldBossContainerPresenter.Init
             Debug.Log("[BBPC.WBHud] HUD montado dificultad=" + difficulty + " duracion=" + dur + " ms condiciones=" + cond.Count);
         }
 
@@ -307,6 +311,7 @@ namespace BBPC.UnityRuntime
         public void Refresh(float bossScore, int[] sc)
         {
             for (int i = 0; i < scoreTexts.Count && i < sc.Length; i++) if (scoreTexts[i] != null) scoreTexts[i].text = sc[i].ToString(); // RefreshScore por ranking (celdas 0..2)
+            if (roles != null) roles.RefreshScore(sc);
             if (life == null) return;
             int sum = 0, max = 0, n = 0; float c1, c2;
             foreach (var v in sc) { if (v < 0) break; sum += v; if (v > max) max = v; n++; } // UpdateLifeBarByScore: id vacio o puntuacion < 0 corta la enumeracion
@@ -325,6 +330,6 @@ namespace BBPC.UnityRuntime
             var left = TimeSpan.FromMilliseconds(Math.Max(0, durationMs - ms)); if (timeText != null) timeText.text = left.Hours < 1 ? left.ToString(@"mm\:ss") : left.ToString(@"hh\:mm\:ss");
         }
 
-        public void Dispose() { if (tree != null && tree.Root != null) Destroy(tree.Root); Destroy(this); }
+        public void Dispose() { if (roles != null) { roles.Dispose(); roles = null; } if (tree != null && tree.Root != null) Destroy(tree.Root); Destroy(this); }
     }
 }

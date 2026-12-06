@@ -88,6 +88,9 @@ namespace BBPC.UnityRuntime
                 if (HasScript(item, "UnityEngine.UI.Text"))
                 {
                     var f = item.text; var text = go.AddComponent<Text>(); if (text == null) throw new InvalidOperationException("Cannot add original Text: " + item.id); text.font = Asset<Font>(data, f.font);
+                    // UI.RemoteFont / RemoteDialogManager.UpdateFonts (Ghidra): los Text de dialogos remotos reciben en runtime la fuente del juego; el export deja la builtin cuando la fuente original es externa al bundle.
+                    // Textos de juego (clave i18n o UIShadow) con builtin -> fuente principal del juego (CLASH FONT_CN_REGULAR FINAL, la de la tienda).
+                    if ((!string.IsNullOrEmpty(f.key) || HasScript(item, "Coffee.UIEffects.UIShadow")) && f.font == "unity default resources:10102") { var mainFont = Resources.Load<Font>("RecoveredLeaderboard606/Fonts/CAB-62586c4f7f88efe0e5bcce4ee70be241_8205276534984544055"); if (mainFont != null) text.font = mainFont; }
                     text.text = RecoveredLocalization.Text(f.key, f.value); text.fontSize = f.size; text.fontStyle = (FontStyle)f.style; text.alignment = (TextAnchor)f.alignment; text.resizeTextForBestFit = f.bestFit; text.resizeTextMinSize = f.minSize; text.resizeTextMaxSize = f.maxSize; text.supportRichText = f.rich; text.lineSpacing = f.lineSpacing; text.horizontalOverflow = (HorizontalWrapMode)f.horizontal; text.verticalOverflow = (VerticalWrapMode)f.vertical; text.color = ColorOf(f.color); text.raycastTarget = f.raycast; text.enabled = f.enabled;
                 }
                 if(item.marquee!=null&&item.marquee.recovered){if(!HasScript(item,".MarqueeForText")||go.GetComponent<Text>()==null)throw new InvalidOperationException("Invalid recovered marquee declaration: "+item.id);go.AddComponent<RecoveredMarqueeText>().Configure(go.GetComponent<Text>(),item.marquee);}

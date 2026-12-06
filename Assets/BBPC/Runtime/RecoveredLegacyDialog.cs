@@ -21,7 +21,7 @@ namespace BBPC.UnityRuntime
         private RecoveredUiTree tree;
         private Transform parent;
         private Text status;
-        private bool busy;
+        private bool busy; private RecoveredAllBfDialog allBf; public Action<RecoveredRaffleZone> OnProbability;
         private Button armed; private Text armedLabel; private string armedText; private float armedAt;
         private Action changed;
         private RecoveredServiceClient Services => frontend.Services;
@@ -36,6 +36,7 @@ namespace BBPC.UnityRuntime
             legacy = JsonUtility.FromJson<RecoveredUiData>(a.text);
             rewards = frontend.gameObject.GetComponent<RecoveredRewardsDialog>() ?? frontend.gameObject.AddComponent<RecoveredRewardsDialog>();
             rewards.Initialize(frontend, dialogParent);
+            allBf = gameObject.GetComponent<RecoveredAllBfDialog>() ?? gameObject.AddComponent<RecoveredAllBfDialog>(); allBf.Initialize(host, dialogParent);
         }
 
         public void Open(RecoveredRaffleZone zone, bool premium, Action onChanged)
@@ -59,9 +60,9 @@ namespace BBPC.UnityRuntime
             // VSLegacyLotteryDialog.CheckAndSwitchStyle (Ghidra): PoolRotateModel.HasObtainedAll = every all_rewards entry has its reward_id in wins ->
             // the Finished presenter replaces the NotFinished one (draw buttons/progress). Current has no recovered owner and stays hidden.
             bool finished = HasObtainedAll(zone);
-            // "Current" = showAllBFsButton (sprite dangqijuese + texto "All"): visible en ambos estados en las fotos originales; el dialogo AllBFDisplay aun no esta portado, el clic solo deja un log.
+            // "Current" = showAllBFsButton (sprite dangqijuese + texto "All"): visible en ambos estados en las fotos originales; abre RecoveredAllBfDialog.
             var curBtn = Find(main + "Current")?.GetComponent<Button>();
-            if (curBtn != null) { curBtn.interactable = true; curBtn.transition = Selectable.Transition.None; curBtn.onClick.RemoveAllListeners(); curBtn.onClick.AddListener(() => Debug.Log("[BBPC.Legacy] All BFs: dialogo AllBFDisplay pendiente de portar")); }
+            if (curBtn != null) { curBtn.interactable = true; curBtn.transition = Selectable.Transition.None; curBtn.onClick.RemoveAllListeners(); curBtn.onClick.AddListener(() => { allBf.Covers = Covers; allBf.Cells = Cells; allBf.OnProbability = OnProbability; allBf.Open(zone, premium); }); }
             if (finished) { Hide(main + "NotFinished"); var fin = Find(main + "Finished"); if (fin != null) fin.gameObject.SetActive(true); } else Hide(main + "Finished");
             // typetree: VSLegacyPremiumLotteryPresenter (NotFinished y Finished) apuntan progressContainer a MainPanel/Progress (compartido); el VS Legacy normal usa NotFinished/Progress.
             if (premium && finished) Hide(main + "Progress"); // foto 04-38: Premium Finished no muestra barra

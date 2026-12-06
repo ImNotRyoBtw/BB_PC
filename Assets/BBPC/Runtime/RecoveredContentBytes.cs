@@ -17,7 +17,7 @@ namespace BBPC.UnityRuntime
             byte[] keyName=Encoding.UTF8.GetBytes(name),plain;
             using(var aes=Aes.Create())
             {aes.Key=Encoding.ASCII.GetBytes(Hash(keyName,true));aes.Mode=CipherMode.ECB;aes.Padding=PaddingMode.PKCS7;using(var decoder=aes.CreateDecryptor())plain=decoder.TransformFinalBlock(encrypted,0,encrypted.Length);}
-            int sum=0;foreach(byte value in keyName)sum=unchecked(sum+value);for(int i=0;i<plain.Length;i++)plain[i]=(byte)(plain[i]^(sum&255));return plain;
+            int sum=0;foreach(byte value in Encoding.ASCII.GetBytes(name))sum=unchecked(sum+value);for(int i=0;i<plain.Length;i++)plain[i]=(byte)(plain[i]^(sum&255));return plain;
         }
     }
 }

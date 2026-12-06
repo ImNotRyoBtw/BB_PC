@@ -114,8 +114,10 @@ namespace BBPC.UnityRuntime
                 if(n.Head==HitQuality.None&&NoteJudgement.MissDeadlinePassed(n.Action.ts,time))
                 { n.Head=HitQuality.Miss;n.Hit=HitQuality.Miss;Record(n);if(Dead)break; }
             }
-            // Windows view pool discards fully offscreen tails. This does not add ledger results.
-            foreach(var n in Notes)if(n.Spawned&&!n.Recycled&&n.Complete&&PositionY(n.Action.ts+n.Action.duration,time)<-1100f)
+            // CellStateController 0x2E06800: recycle once PlayingTime > BaseBeatmapCell.RecycleTime. Hit 0x2CFA360 = ts + NodeEndDeltaTime + 16 (duration is NOT read: a tap with duration>0 recycles like any tap);
+            // Hold 0x2CFB470 = ts + duration + NodeEndDeltaTime. NodeEndDeltaTime 0x2D0E904 = (int)((-373+1100)/StageSpeed). This does not add ledger results.
+            int endDelta=(int)((-373f+1100f)/Speed);
+            foreach(var n in Notes)if(n.Spawned&&!n.Recycled&&n.Complete&&time>(float)(n.Action.ts+endDelta+(n.Hold?n.Action.duration:16)))
             { n.Recycled=true;RecycledCount++;Recycle?.Invoke(n); }
             if(!Dead&&time>FinishDuration+1500f) { Finished=true;Ended?.Invoke(Summary()); }
         }
@@ -123,7 +125,8 @@ namespace BBPC.UnityRuntime
         {
             if(time<0||Dead)return;
             // Separate from judgement-driven RefreshWith; no invented dispatch based on ambient_type.
-            while(AmbientCursor<temporal.Length&&temporal[AmbientCursor].ts<=time)
+            // GameStageController.ChangeCameraOrRoles 0x2D17640: PlayingTime must be >0, and ONE ambient is consumed per LateUpdate, only when PlayingTime > ts (strict).
+            if(AmbientCursor<temporal.Length&&time>0f&&time>temporal[AmbientCursor].ts)
             {
                 var a=temporal[AmbientCursor++];if(a.camera_turn_type>=0&&a.camera_turn_type<=2)CameraEvents++;
                 if(a.bgm_time_line_type==0)BgmStartEvents++;if(a.bgm_time_line_type==1)BgmEndEvents++;

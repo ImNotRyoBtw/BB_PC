@@ -182,9 +182,13 @@ namespace BBPC.UnityRuntime
         public void Apply(RecoveredAmbient ambient)
         {
             if(stage==null)return;time=Mathf.Max(time,ambient.ts/1000f);
-            if(ambient.bf_index>=0)ChangeActor(0,stage.bfs,ambient.bf_index);
-            if(ambient.boss_index>=0)ChangeActor(1,stage.bosses,ambient.boss_index);
-            if(ambient.gf_index>=0)ChangeActor(2,stage.gfs,ambient.gf_index);
+            // ChangeCameraOrRoles 0x2D17640 L2845: roles are instantiated only when bf, gf AND boss indices are all >=0.
+            if(ambient.bf_index>=0&&ambient.gf_index>=0&&ambient.boss_index>=0)
+            {
+                ChangeActor(0,stage.bfs,ambient.bf_index);
+                ChangeActor(1,stage.bosses,ambient.boss_index);
+                ChangeActor(2,stage.gfs,ambient.gf_index);
+            }
             if(ambient.background_index>=0)ChangeBackground(ambient.background_index);
             if(ambient.other_index!=null)TryInstantiateOthers(ambient.other_index);
             int index=ambient.camera_turn_type;

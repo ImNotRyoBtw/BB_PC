@@ -266,7 +266,7 @@ namespace BBPC.UnityRuntime
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredWorldBossBattle.HudPack }); if (pack == null) { Debug.LogWarning("[BBPC.WBHud] " + RecoveredUiPacks.LastError); return; }
             tree = RecoveredUiBuilder.Build(pack, pack.scenes[0], pr.transform, fe.PortraitCamera); tree.Root.transform.SetAsLastSibling();
             var cgo = tree.Find("MainCanvas"); mc = cgo.transform; cgo.transform.SetParent(tree.Root.transform, false);
-            var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 100;
+            var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 200;
             var r = (RectTransform)mc; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one;
             foreach (var n in new[] { "VSTouchEffect", "UI/LagPanel", "UI/TipsMask", "UI/CoinUI", "UI/WorldBossEmoticonPresenter", "UI/Stage/HItResult", "UI/Stage/LifeBar", "UI/Stage/VocationalProgressComponent", "UI/Stage/VSNetGroup", "Notes", "RoomDecors",
                 "Keys/KeysContainer/KeyBoard1", "Keys/KeysContainer/KeyBoard2", "Keys/KeysContainer/KeyBoard3", "Keys/KeysContainer/KeyBoard4", "Keys/KeysContainer/Drum1", "Keys/KeysContainer/Drum2", "Keys/KeysContainer/Drum3", "Keys/KeysContainer/Drum4" }) Off(n);

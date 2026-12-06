@@ -14,6 +14,8 @@ namespace BBPC.UnityRuntime
     // Typetree level19: 9 RoleDecorContainer (Layer9: 0..2 y=-1,4; Layer6: 3..5 y=-0,7; Layer3: 6..8 y=0; x segun tabla; escala 0,45; padres en el origen, camara ortho 5 en (0,0,-10)).
     public sealed class WorldBossRoles : MonoBehaviour
     {
+        // El Canvas del escenario del port (order 99) tapa a los SpriteRenderer de orden bajo: el original usa 11-ranking entre los sprites del escenario; aqui se desplaza por encima del escenario (99) y por debajo del HUD (200).
+        public const int RoleOrderBase = 100;
         private static readonly Vector2[] Pos = { new Vector2(-0.3f, -1.4f), new Vector2(0.5f, -1.4f), new Vector2(1.3f, -1.4f), new Vector2(-0.5f, -0.7f), new Vector2(0.3f, -0.7f), new Vector2(1.1f, -0.7f), new Vector2(-0.3f, 0f), new Vector2(0.5f, 0f), new Vector2(1.3f, 0f) };
 
         private sealed class Slot
@@ -65,7 +67,7 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < slots.Length; i++)
             {
                 var s = slots[i]; var c = new GameObject("RoleDecorContainer" + i).transform; c.SetParent(root, false); c.localPosition = new Vector3(Pos[i].x, Pos[i].y, 0f); c.localScale = Vector3.one * 0.45f; c.gameObject.layer = root.gameObject.layer;
-                var sg = c.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = 11 - i; s.container = c; // UpdateSpriteGroupOrderWithOrder(11 - ranking) (+ offset del rolePart, no recuperado)
+                var sg = c.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = RoleOrderBase + 11 - i; s.container = c; // UpdateSpriteGroupOrderWithOrder(11 - ranking) (+ offset del rolePart, no recuperado)
                 s.info = mainCanvas.Find("UI/Stage/BattlerInfo/NameRankInfoWorldBoss" + i);
                 if (s.p == null || s.p.player == null || s.p.player.user == null || s.info == null) continue;
                 BindInfo(s);
@@ -139,6 +141,8 @@ namespace BBPC.UnityRuntime
                 if (sr.transform.IsChildOf(root)) continue; var key = SortingLayer.IDToName(sr.sortingLayerID) + "/L" + sr.gameObject.layer; int[] mm; if (!dict.TryGetValue(key, out mm)) dict[key] = mm = new[] { int.MaxValue, int.MinValue, 0 };
                 mm[0] = Mathf.Min(mm[0], sr.sortingOrder); mm[1] = Mathf.Max(mm[1], sr.sortingOrder); mm[2]++;
             }
+            foreach (var cv in FindObjectsOfType<Canvas>()) if (cv.isRootCanvas && cv.gameObject.activeInHierarchy) Debug.Log("[BBPC.WBRoles] DIAG canvas " + cv.name + " mode=" + cv.renderMode + " order=" + cv.sortingOrder + " layer=" + SortingLayer.IDToName(cv.sortingLayerID) + " cam=" + (cv.worldCamera != null ? cv.worldCamera.name : "-"));
+            int ord; if (int.TryParse(Environment.GetEnvironmentVariable("BBPC_WB_ROLEORD"), out ord)) foreach (var sl in slots) { var g = sl.container != null ? sl.container.GetComponent<SortingGroup>() : null; if (g != null) g.sortingOrder = ord - sl.idx; Debug.Log("[BBPC.WBRoles] DIAG orden de grupo forzado a " + ord); }
             foreach (var kv in dict) Debug.Log("[BBPC.WBRoles] DIAG scene SR " + kv.Key + " ord " + kv.Value[0] + ".." + kv.Value[1] + " n=" + kv.Value[2]);
         }
 

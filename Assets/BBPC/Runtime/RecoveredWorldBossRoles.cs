@@ -22,7 +22,7 @@ namespace BBPC.UnityRuntime
             public Image number; public Text num; public Transform selfPart, companionPart, guildHolder;
         }
 
-        private RecoveredFrontend fe; private WbPlayer self; private Slot[] slots; private Transform root, hudMc; private Sprite[] rankSprites; private bool alive = true, hudReady; private int gen;
+        private RecoveredFrontend fe; private WbPlayer self; private Slot[] slots; private Transform root, hudMc; private Sprite[] rankSprites; private bool alive = true, hudReady; private int gen, stageLayer; private Camera stageCam;
 
         // Arranca en la carga (WorldBossManager._LoadPlayerRoleAssets): prepara el rol de cada jugador mientras se carga la cancion.
         public static WorldBossRoles Begin(RecoveredFrontend frontend, WbPlayer[] room, WbPlayer me)
@@ -57,8 +57,11 @@ namespace BBPC.UnityRuntime
         // Al montar el HUD (WorldBossContainerPresenter.Init): contenedores en sus puestos y NameRankInfo de cada jugador.
         public void AttachHud(Transform mainCanvas, Sprite[] medals)
         {
-            hudMc = mainCanvas; rankSprites = medals; float k = fe.PortraitCamera.orthographicSize / 5f;
-            root = new GameObject("BBPC_WBBFs").transform; root.localScale = Vector3.one * k; root.gameObject.layer = fe.PlayRoom.gameObject.layer;
+            hudMc = mainCanvas; rankSprites = medals; stageCam = fe.PortraitCamera; stageLayer = fe.PlayRoom.gameObject.layer;
+            foreach (var c in Camera.allCameras) if (c != fe.PortraitCamera && c.orthographic && (c.cullingMask & (1 << 30)) != 0) { stageCam = c; stageLayer = 30; break; } // el escenario (roles/fondo) se dibuja con su propia camara en la capa 30
+            Debug.Log("[BBPC.WBRoles] camara de escenario=" + stageCam.name + " ortho=" + stageCam.orthographicSize + " capa=" + stageLayer);
+            float k = stageCam.orthographicSize / 5f;
+            root = new GameObject("BBPC_WBBFs").transform; root.localScale = Vector3.one * k; root.gameObject.layer = stageLayer;
             for (int i = 0; i < slots.Length; i++)
             {
                 var s = slots[i]; var c = new GameObject("RoleDecorContainer" + i).transform; c.SetParent(root, false); c.localPosition = new Vector3(Pos[i].x, Pos[i].y, 0f); c.localScale = Vector3.one * 0.45f; c.gameObject.layer = root.gameObject.layer;
@@ -120,7 +123,30 @@ namespace BBPC.UnityRuntime
                 var prefab = Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(RecoveredSkinPreview.DefaultBfBundle, "BF_Default"));
                 if (prefab != null) { actor = Instantiate(prefab, s.container, false); SetLayer(actor, s.container.gameObject.layer); actor.AddComponent<RecoveredVsHome.IdleKeeper>(); }
             }
+            if (actor != null && s.idx == 0) StartCoroutine(Diag(actor));
             s.actor = actor; s.tried = true; Debug.Log("[BBPC.WBRoles] rol " + s.idx + " " + (s.role != null ? s.role.rid : "def") + " " + (actor != null ? "ok" : "sin actor"));
+        }
+
+        // diagnostico: por que los roles no se ven (sorting, visibilidad, estado de render)
+        private IEnumerator Diag(GameObject actor)
+        {
+            yield return new WaitForSecondsRealtime(3f); if (actor == null) yield break;
+            foreach (var sr in actor.GetComponentsInChildren<SpriteRenderer>(true)) { Debug.Log("[BBPC.WBRoles] DIAG actorSR " + sr.name + " en=" + sr.enabled + " act=" + sr.gameObject.activeInHierarchy + " vis=" + sr.isVisible + " layer=" + SortingLayer.IDToName(sr.sortingLayerID) + " ord=" + sr.sortingOrder + " col=" + sr.color + " sprite=" + (sr.sprite != null) + " b=" + sr.bounds.center + "/" + sr.bounds.size + " lay=" + sr.gameObject.layer); break; }
+            var sg = actor.GetComponentInParent<SortingGroup>(); Debug.Log("[BBPC.WBRoles] DIAG group layer=" + (sg != null ? SortingLayer.IDToName(sg.sortingLayerID) : "-") + " ord=" + (sg != null ? sg.sortingOrder : 0) + " cam cull=" + fe.PortraitCamera.cullingMask + " camPos=" + fe.PortraitCamera.transform.position);
+            var dict = new Dictionary<string, int[]>();
+            foreach (var sr in FindObjectsOfType<SpriteRenderer>())
+            {
+                if (sr.transform.IsChildOf(root)) continue; var key = SortingLayer.IDToName(sr.sortingLayerID) + "/L" + sr.gameObject.layer; int[] mm; if (!dict.TryGetValue(key, out mm)) dict[key] = mm = new[] { int.MaxValue, int.MinValue, 0 };
+                mm[0] = Mathf.Min(mm[0], sr.sortingOrder); mm[1] = Mathf.Max(mm[1], sr.sortingOrder); mm[2]++;
+            }
+            foreach (var kv in dict) Debug.Log("[BBPC.WBRoles] DIAG scene SR " + kv.Key + " ord " + kv.Value[0] + ".." + kv.Value[1] + " n=" + kv.Value[2]);
+        }
+
+        // posicion de mundo del escenario -> misma posicion en pantalla en el plano del canvas del HUD (camara del HUD)
+        private Vector3 ToUi(Vector3 world, Transform info)
+        {
+            var ui = fe.PortraitCamera; if (stageCam == ui) return new Vector3(world.x, world.y, info.position.z);
+            var sp = stageCam.WorldToScreenPoint(world); sp.z = ui.WorldToScreenPoint(info.position).z; return ui.ScreenToWorldPoint(sp);
         }
 
         private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }
@@ -128,7 +154,7 @@ namespace BBPC.UnityRuntime
         // GetVSInfoPosition(top): x = pivote del rol, y = techo del primer SpriteRenderer; ResetPosition(top): +ortho/5*0,3 en y. NameRankInfo.LateUpdate mantiene rootContainer.position = fixPosition.
         private void LateUpdate()
         {
-            if (!hudReady || slots == null) return; var cam = fe.PortraitCamera; float up = cam.orthographicSize / 5f * 0.3f;
+            if (!hudReady || slots == null) return; var cam = fe.PortraitCamera; float up = stageCam.orthographicSize / 5f * 0.3f;
             foreach (var s in slots)
             {
                 if (s.info == null || s.container == null || s.p == null) continue;
@@ -136,11 +162,11 @@ namespace BBPC.UnityRuntime
                 {
                     var sr = s.actor.GetComponentInChildren<SpriteRenderer>(); if (sr != null && sr.sprite != null && sr.bounds.size.y > 0.01f)
                     {
-                        var b = sr.bounds; s.fix = new Vector3(s.actor.transform.position.x, b.max.y + up, s.info.position.z); s.nameplateFixed = true; s.info.gameObject.SetActive(true);
+                        var b = sr.bounds; s.fix = ToUi(new Vector3(s.actor.transform.position.x, b.max.y + up, s.actor.transform.position.z), s.info); s.nameplateFixed = true; s.info.gameObject.SetActive(true);
                         Debug.Log("[BBPC.WBRoles] nameplate " + s.idx + " fix=" + s.fix + " bounds=" + b.size);
                     }
                 }
-                if (!s.nameplateFixed && s.tried && s.actor == null) { s.fix = new Vector3(s.container.position.x, s.container.position.y + up, s.info.position.z); s.nameplateFixed = true; s.info.gameObject.SetActive(true); } // sin rol: el nombre sigue en su puesto
+                if (!s.nameplateFixed && s.tried && s.actor == null) { s.fix = ToUi(new Vector3(s.container.position.x, s.container.position.y + up, s.container.position.z), s.info); s.nameplateFixed = true; s.info.gameObject.SetActive(true); } // sin rol: el nombre sigue en su puesto
                 if (s.nameplateFixed) s.info.position = s.fix;
             }
         }

@@ -586,9 +586,7 @@ namespace BBPC.UnityRuntime
             OpenOriginal("ProgressiveFreeSongDialog","Canvas/RecommendPanel/ShowPanel/Close","RecoveredNavigationDialogs606/dialogs");
             var panel=RequirePath(root.transform,"Canvas/RecommendPanel/ShowPanel");
             var later=RequirePath(panel,"Later").GetComponent<Button>();later.interactable=true;later.onClick.AddListener(Close);
-            // Windows fill: translucent title strip, matched to the supplied 2026 reference.
-            var strip=RequirePath(panel,"BG").GetComponent<Image>();
-            strip.sprite=null;strip.color=new Color(0,0,0,.6f);
+            // BG conserva su sprite original songback (negro, alpha 201/255) del prefab.
             // Prefab ticks and Get&Play are example progression, not verified account access.
             RequirePath(panel,"Container").gameObject.SetActive(false);
             foreach(var label in panel.GetComponentsInChildren<Text>(true))

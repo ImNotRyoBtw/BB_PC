@@ -20,6 +20,7 @@ namespace BBPC.UnityRuntime
         private RecoveredUiTree tree; private Transform listContainer, previewHost, noBf; private RawImage coverPreview; private RecoveredSkinPreview skinPreview;
         private readonly Button[] tabs = new Button[3]; private readonly List<GameObject> rows = new List<GameObject>();
         private string[] slots = new string[3], original = new string[3]; private string previewRid; private int active; private List<RecoveredServerRole> list = new List<RecoveredServerRole>(); // list[0] == null -> "No BF"
+        private readonly Dictionary<string, int> roleState = new Dictionary<string, int>(); private Transform stateSet; private bool arranging;
         private RecoveredServerRole defaultRole; private Text sortText; private GameObject help; private bool saving; private IDisposable wheel;
         public int OrderOffset; // 0 en el VS; la sala privada (HUD 46) lo sube para quedar encima
         public bool IsOpen => tree != null;
@@ -66,7 +67,8 @@ namespace BBPC.UnityRuntime
             foreach (var pair in tree.Objects)
             {
                 var n = pair.Value.name; var go = pair.Value;
-                if (n == "RoleDecorContainer" || n == "DecorativePanel" || n == "StateSetButtons") go.SetActive(false); // sin actor 3D de rol / decor / pin-hide
+                if (n == "RoleDecorContainer" || n == "DecorativePanel") go.SetActive(false); // sin actor 3D de rol / decor
+                if (n == "StateSetButtons") stateSet = go.transform;
                 if (go.TryGetComponent<Button>(out var b)) b.interactable = false;
             }
             foreach (var go in tree.Objects.Values) if (go.name == "SortButton" && (go.transform.parent == null || go.transform.parent.name != "ShowBFQueue")) go.SetActive(false); // el de DecorativeMovePanel es de decoraciones
@@ -92,7 +94,7 @@ namespace BBPC.UnityRuntime
         // fijados (1) primero (por ts asc en modos 0/3), defecto siempre en el indice 0 (index != 0 -> null = "No BF").
         private void BuildList(RecoveredOwnRolesPayload own)
         {
-            list = new List<RecoveredServerRole>(); var seen = new HashSet<string>(); int mode = RecoveredSkinsScreen.RarityOrder;
+            list = new List<RecoveredServerRole>(); roleState.Clear(); var seen = new HashSet<string>(); int mode = RecoveredSkinsScreen.RarityOrder;
             var rest = new List<TeamEntry>(); int n = 0;
             if (defaultRole != null) seen.Add(defaultRole.rid);
             if (own.bfs != null) foreach (var it in own.bfs)
@@ -100,6 +102,7 @@ namespace BBPC.UnityRuntime
                 if (it?.role == null || string.IsNullOrWhiteSpace(it.role.rid) || !seen.Add(it.role.rid)) continue;
                 int st = it.arrange_state != null ? it.arrange_state.state : 0;
                 if (st == 2 && mode != 3) continue;
+                roleState[it.role.rid] = st;
                 rest.Add(new TeamEntry { Role = it.role, State = st, Ts = it.arrange_state != null ? it.arrange_state.ts : -1, Unlock = it.restriction != null ? it.restriction.unlock_ts : 0, Index = n++ });
             }
             if (mode == 1) rest.Sort((a, b) => { int c = RecoveredSkinsScreen.RarityKey(b.Role).CompareTo(RecoveredSkinsScreen.RarityKey(a.Role)); return c != 0 ? c : a.Index.CompareTo(b.Index); });
@@ -119,6 +122,37 @@ namespace BBPC.UnityRuntime
             if (packSprites.TryGetValue(name, out var sp)) return sp;
             foreach (var a in pack.assets) if (a.type == "Sprite" && a.name == name) { sp = RecoveredUiBuilder.Asset<Sprite>(pack, a.id); break; }
             packSprites[name] = sp; return sp;
+        }
+
+
+        // StateSetButtons (PIN/HIDE) del Team: StateSetButtons.Refresh -> oculto para el BF por defecto/modelo nulo; HIDE no se ofrece si el rol esta en algun slot (RefreshSelected).
+        private void RefreshSetButtons()
+        {
+            if (stateSet == null) return;
+            bool ok = previewRid != null && (defaultRole == null || previewRid != defaultRole.rid) && roleState.ContainsKey(previewRid);
+            stateSet.gameObject.SetActive(ok); if (!ok) return;
+            int st = roleState[previewRid]; bool inTeam = false; for (int i = 0; i < 3; i++) if (SlotRole(i) == previewRid) inTeam = true;
+            BindSet(stateSet.Find("TopButton"), 1, st, true, RecoveredLocalization.Text("order_top", "PIN"), RecoveredLocalization.Text("order_topped", "PINNED"));
+            BindSet(stateSet.Find("HideButton"), 2, st, !inTeam, RecoveredLocalization.Text("order_hide", "HIDE"), RecoveredLocalization.Text("order_hidden", "HIDDEN"));
+        }
+
+        private void BindSet(Transform t, int target, int st, bool visible, string off, string on)
+        {
+            if (t == null) return; t.gameObject.SetActive(visible); if (!visible) return;
+            var label = t.Find("Text"); if (label != null && label.TryGetComponent<Text>(out var tx)) tx.text = st == target ? on : off;
+            if (!t.TryGetComponent<Button>(out var b)) return;
+            b.interactable = !arranging; b.onClick.RemoveAllListeners(); string rid = previewRid; int next = st == target ? 0 : target;
+            b.onClick.AddListener(() => StartCoroutine(Arrange(rid, next)));
+        }
+
+        private IEnumerator Arrange(string rid, int state)
+        {
+            if (arranging) yield break; arranging = true; bool ok = false;
+            if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.TeamEdit] DRYRUN ArrangeRole rid=" + rid + " state=" + state + " (sin POST)"); ok = false; }
+            else { Debug.Log("[BBPC.TeamEdit] POST role/action rid=" + rid + " state=" + state); yield return frontend.Services.ArrangeRole(rid, state, v => ok = v); }
+            arranging = false;
+            if (ok) BuildList(frontend.Account.ServerRoles);
+            Populate();
         }
 
         private string SlotRole(int slot) => slots[slot] ?? (slot == 0 && defaultRole != null ? defaultRole.rid : null);
@@ -180,6 +214,7 @@ namespace BBPC.UnityRuntime
             if (sortText != null) sortText.text = RecoveredSkinsScreen.RarityOrderText();
             RefreshPreview();
             RefreshChoice();
+            RefreshSetButtons();
         }
 
         // RefreshAnimationList (0x28ACAF4): rol previsualizado ya en alguno de los 3 slots (FindIndex sobre previewRoleKeys) -> "Inuse_bf" y choiceImage oculta (no se puede elegir dos veces); si no "Choose_bf".
@@ -193,8 +228,11 @@ namespace BBPC.UnityRuntime
         private void BindCell(Transform cell, int idx)
         {
             var role = Entry(idx); bool empty = role == null; string rid = Rid(role);
-            foreach (var h in new[] { "NewImage", "RoleChallenge", "UpgradeIcon", "Upgrade", "MAX", "StateIconImage" }) { var x = cell.Find(h); if (x == null) x = cell.Find("BFCover/" + h); if (x != null) x.gameObject.SetActive(false); }
+            foreach (var h in new[] { "NewImage", "RoleChallenge", "UpgradeIcon", "Upgrade", "MAX" }) { var x = cell.Find(h); if (x == null) x = cell.Find("BFCover/" + h); if (x != null) x.gameObject.SetActive(false); }
             bool isDefault = !empty && defaultRole != null && rid == defaultRole.rid;
+            // StateIconImage: topicon (pin) / hideicon (oculto, solo visible en orden "All") como en el panel de skins.
+            var stIcon = cell.Find("StateIconImage") ?? cell.Find("BFCover/StateIconImage");
+            if (stIcon != null) { int stv = 0; if (!empty && rid != null) roleState.TryGetValue(rid, out stv); var ss = stv == 1 ? RecoveredRarity.Find(rarityData, "topicon") : stv == 2 ? RecoveredRarity.Find(rarityData, "hideicon") : null; stIcon.gameObject.SetActive(ss != null); if (ss != null && stIcon.TryGetComponent<Image>(out var sim)) sim.sprite = ss; }
             // TeamIconButton: BfNameText = bf_initial_role para el BF por defecto (si no, el titulo); DefaultText ("No BF") solo con modelo nulo.
             var nameT = cell.Find("BfNameText"); if (nameT != null) { nameT.gameObject.SetActive(!empty); if (!empty && nameT.TryGetComponent<Text>(out var nt)) nt.text = isDefault ? RecoveredLocalization.Text("bf_initial_role", nt.text) : (role.title ?? role.rid); }
             var def = cell.Find("DefaultText"); if (def != null) def.gameObject.SetActive(empty);

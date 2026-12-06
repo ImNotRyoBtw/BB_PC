@@ -107,6 +107,8 @@ namespace BBPC.UnityRuntime
                         case "wbopen": { RecoveredWorldBoss.Open(FindObjectOfType<RecoveredFrontend>()); Log(n + " wbopen"); step = Wait(2f); break; }
                         case "wbinfo": { if (RecoveredWorldBoss.Current != null) RecoveredWorldBoss.Current.ShowInfo(); Log(n + " wbinfo"); step = Wait(1f); break; }
                         case "wblb": { if (RecoveredWorldBoss.Current != null) RecoveredWorldBoss.Current.ShowLeaderboard(); Log(n + " wblb"); step = Wait(1f); break; }
+                        case "wblbtab": { if (RecoveredWorldBossLeaderboard.Current != null) RecoveredWorldBossLeaderboard.Current.SelectTabPublic(1); Log(n + " wblbtab"); step = Wait(1f); break; }
+                        case "wblbdump": { if (RecoveredWorldBossLeaderboard.Current != null) RecoveredWorldBossLeaderboard.Current.Dump(); Log(n + " wblbdump"); step = Wait(0.5f); break; }
                         case "wbgo": { if (RecoveredWorldBoss.Current != null) RecoveredWorldBoss.Current.GoNow(); Log(n + " wbgo"); step = Wait(1f); break; }
                         case "wbleave": { if (RecoveredWorldBoss.Current != null) RecoveredWorldBoss.Current.StartCoroutine(RecoveredWorldBoss.Current.Leave()); Log(n + " wbleave"); step = Wait(1f); break; }
                         case "bossleave": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.StartCoroutine(RecoveredBossFight.Current.Leave()); Log(n + " bossleave"); step = Wait(1f); break; }

@@ -454,6 +454,23 @@ namespace BBPC.UnityRuntime
 
         void PlayAll() { foreach (var l in layers) { l.ps.Clear(false); l.ps.Play(false); } }
 
+        // Recorte en listas con scroll: el viewport original usa Mask (stencil) y los shaders de particulas no tienen stencil -> el halo se salia del viewport.
+        // Se anade un RectMask2D al viewport del ScrollRect ancestro (mismo rect) para que el CanvasRenderer de cada capa se recorte.
+        System.Collections.IEnumerator EnsureClip()
+        {
+            yield return null;
+            if (GetComponentInParent<RectMask2D>() == null)
+            {
+                var mk = GetComponentInParent<Mask>(); GameObject host = mk != null ? mk.gameObject : null;
+                if (host == null) { var sr = GetComponentInParent<ScrollRect>(); if (sr != null) host = sr.viewport != null ? sr.viewport.gameObject : sr.gameObject; }
+                if (host == null) yield break;
+                host.AddComponent<RectMask2D>(); Debug.Log("[BBPC.RankFx] RectMask2D anadido a " + host.name);
+            }
+            foreach (var g in GetComponentsInChildren<RecoveredRankFxLayer>(true)) g.RecalculateClipping();
+        }
+
+        void Start() { StartCoroutine(EnsureClip()); }
+
         void OnEnable() { if (layers.Count > 0) PlayAll(); }
         void OnDisable() { foreach (var l in layers) { if (l.ps != null) l.ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear); if (l.cr != null) l.cr.Clear(); } }
         void OnDestroy() { if (simRoot != null) Destroy(simRoot); foreach (var l in layers) if (l.mesh != null) Destroy(l.mesh); foreach (var m in ownedMats) if (m != null) Destroy(m); ownedMats.Clear(); }

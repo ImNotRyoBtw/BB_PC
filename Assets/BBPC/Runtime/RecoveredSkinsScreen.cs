@@ -16,7 +16,7 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend frontend;
         private RecoveredUiData cells;
         private RecoveredUiTree page;
-        private Transform container, selectButton, previewHost, sortButton, pinButton, hideButton;
+        private Transform container, selectButton, previewHost, sortButton, pinButton, hideButton, decorButtons;
         // OwnRolesHelper.RarityOrder (Ghidra): 0 default, 1 by rarity, 2 by time, 3 all (hidden included); the button cycles (mode + 1) % 4.
         private static int sortMode; /* OwnRolesHelper.RarityOrder: estatico, compartido con Edit Team */ public static int RarityOrder { get { return sortMode; } set { sortMode = value; } } public static string RarityOrderText() { return RecoveredLocalization.Text(SortKeys[sortMode], SortFallback[sortMode]); } private static readonly string[] SortKeys = { "order_by_default", "order_by_rarity", "order_by_time", "order_by_all" };
         private static readonly string[] SortFallback = { "Default", "By Rarity", "By Time", "All" };
@@ -71,6 +71,7 @@ namespace BBPC.UnityRuntime
             var changeName = nameZone != null ? nameZone.Find("ChangeNameButton") : null;
             if (changeName != null) { changeName.gameObject.SetActive(true); if (changeName.TryGetComponent<Button>(out var cnb)) { cnb.interactable = true; cnb.onClick.RemoveAllListeners(); cnb.onClick.AddListener(() => StartCoroutine(RecoveredRenameDialog.OpenChange(frontend, RefreshNameZone))); } }
             sortButton = panel.transform.Find("MainPanel/ShowBF/SortButton");
+            decorButtons = panel.transform.Find("DecorativePanel/DecorButtons"); // CustomBfPanel.decorButtons (0x160): Top/Left/Right "+" (hijos 0/1/2)
             pinButton = panel.transform.Find("MainPanel/ShowBF/StateSetButtons/TopButton");
             hideButton = panel.transform.Find("MainPanel/ShowBF/StateSetButtons/HideButton");
             if (sortButton != null && sortButton.TryGetComponent<Button>(out var sb)) { sb.interactable = true; sb.onClick.RemoveAllListeners(); sb.onClick.AddListener(() => { sortMode = (sortMode + 1) % SortKeys.Length; Populate(); }); }
@@ -378,6 +379,15 @@ namespace BBPC.UnityRuntime
             if (pinButton != null && pinButton.parent != null) pinButton.parent.gameObject.SetActive(arrangeable);
             // CustomBfPanel.RefreshAnimationList 0x28B8A78: GetMoreButton is active when the list has < 2 roles, never in the GF tab.
             if (getMoreButton != null) getMoreButton.gameObject.SetActive(roles.Count < 2 && flag != RecoveredProfileFlag.GF);
+            // CustomBfPanel.RefreshAnimationList 0x28B8A78: decorButtons activo si DecorEnable() && pestana BF (type 0) && BF no por defecto; hijos 0/1/2 segun role.decor_info tenga clave 2/7/9 (DecorLocation).
+            // El DecorativePanel (editor de decors, endpoints role_decor/info|anchor sin captura de red) no esta portado: los "+" quedan visibles sin accion.
+            if (decorButtons != null)
+            {
+                bool decorOn = frontend.Account.Config != null && frontend.Account.Config.decor_enable && flag == RecoveredProfileFlag.BF && entry != null && !entry.Default && role != null;
+                decorButtons.gameObject.SetActive(decorOn);
+                var di = role?.decor_info; string[] dk = { "2", "7", "9" };
+                for (int dki = 0; dki < 3 && dki < decorButtons.childCount; dki++) { bool has = decorOn && di != null && di.ContainsKey(dk[dki]); decorButtons.GetChild(dki).gameObject.SetActive(has); if (has && decorButtons.GetChild(dki).TryGetComponent<Button>(out var dbtn)) { dbtn.interactable = true; dbtn.onClick.RemoveAllListeners(); var loc = dk[dki]; dbtn.onClick.AddListener(() => Debug.Log("[BBPC.Skins] Decor '+' loc=" + loc + " (DecorativePanel no portado)")); } }
+            }
             BindArrange(pinButton, arrangeable, entry, 1, RecoveredLocalization.Text("order_top", "PIN"), RecoveredLocalization.Text("order_topped", "PINNED"));
             BindArrange(hideButton, arrangeable, entry, 2, RecoveredLocalization.Text("order_hide", "HIDE"), RecoveredLocalization.Text("order_hidden", "HIDDEN"));
             // StateSetButtons.RefreshSelected 0x28BA2F4: Hide button active = !selected (skin in use).

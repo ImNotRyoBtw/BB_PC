@@ -604,10 +604,10 @@ namespace BBPC.UnityRuntime
             long v = fa == fb ? System.Math.Max(a, b) : a + b; return v > 1000 ? v + 200 : v;
         }
         // EntryEffectPresenter.ShowBothPlayerEntryEffect: Delay 1000 ms, DOOrthoSize(effectSize, 0,3 s), efectos (flags iguales: en paralelo; distintos: uno tras otro), DOOrthoSize(normalSize, 0,3 s).
-        // Init (_Init_d__14 0x2D52168): normalSize = camera.orthographicSize; effectSize = (max cameraScale de ambos jugadores, 1 si ~0) * normalSize. DOTween por defecto: OutQuad.
+        // Init (_Init_d__14 0x2D52168): normalSize = camera.orthographicSize; effectSize = (max con signo de cameraScale de ambos jugadores (+0x70/+0x80), 1 si ~0) * normalSize. DOTween por defecto: OutQuad.
         public static float MaxCameraScale(List<RecoveredEntryEffectPlayer.Pack> a, List<RecoveredEntryEffectPlayer.Pack> b)
         {
-            float m = 0f; foreach (var l in new[] { a, b }) foreach (var p in l) { float s = (float)RecoveredEntryEffectPlayer.Num(p.root["config"] as Dictionary<string, object>, "cameraScale"); if (Mathf.Abs(s) > Mathf.Abs(m)) m = s; }
+            float m = float.MinValue; foreach (var l in new[] { a, b }) foreach (var p in l) { float s = (float)RecoveredEntryEffectPlayer.Num(p.root["config"] as Dictionary<string, object>, "cameraScale"); if (s > m) m = s; } if (m == float.MinValue) m = 0f;
             return Mathf.Abs(m) <= 1e-5f ? 1f : m;
         }
         static IEnumerator DoOrtho(Camera cam, float to, float sec)
@@ -620,6 +620,7 @@ namespace BBPC.UnityRuntime
         {
             long a, b; bool fa = Meta(self, out a), fb = Meta(rival, out b);
             float normal = cam != null ? cam.orthographicSize : 0f, effect = normal * MaxCameraScale(self, rival);
+            Debug.Log("[BBPC.EntryEffect] VS zoom normalSize=" + normal + " effectSize=" + effect);
             if (state != null) state(true);
             yield return new WaitForSecondsRealtime(1f);
             yield return DoOrtho(cam, effect, 0.3f);

@@ -38,3 +38,8 @@ Capturas del port: _mcp_data\shots\20261206_014101_* (landscape/ASPECT, VS/renam
 - VsLoading ya llama a ApplyRankEffect (RecoveredVsLoading l.125, zona sala); verificar con driver `vsload 2` tras compilar.
 - Pendiente 1 antiguo (VS Pass "comprar niveles"): ya portado (RecoveredVsPassDialog.ShowBuyExpDialog, use_diamonds_levelup, y RecoveredBattlePassDialog l.70); no hay placeholder.
 - Pendiente 3 ("Comprobar todo" = clave i18n all_view, catalogo de skins en tienda): zona tienda, no tocado.
+
+## Quinta tanda (6-dic, compilado; capturas 20261206_140754_*, 141329_*)
+- Recorte de particulas: con el shader BBPC/ParticleAdditiveUI (stencil) los destellos ya NO escapan del Viewport en la lista de recompensas de rango (140754_2; antes 112946_5 mostraba destellos sobre la barra inferior). Halos de Platino/Diamante/Crown/Maestro siguen visibles dentro del viewport. Escala/mapeo vs punto 6: sin foto original de rank rewards; no comparado.
+- VsLoading con rank simulado (`vsload 2`, 140754_4): halos de rango visibles alrededor de los dos emblemas (RecoveredVsLoading l.125).
+- "Comprobar todo" (BFStoreDialog, tienda BF): abre desde `clickbtn BFStoreCheckAllButton`, titulo "Tienda BF", barra SALE 30% OFF, celdas con icono y precio, scroll sin rects vacios (141329_3 y _5); sin barra de navegacion. Diferencias vs foto 25時_2026-11-30-00-05-46: las celdas de la foto muestran "poseido" (cuenta que ya los posee); "Ends in 0 minutos" en el port viene del expiration del descuento de la cuenta (DiscountRemaining sigue Ghidra BFStoreDiscountBar.UpdateRemainTime). No se aprecian rects azules/amarillos vacios tras el fix de RecoveredCoverBinding.

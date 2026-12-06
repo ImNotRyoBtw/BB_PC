@@ -147,7 +147,7 @@ namespace BBPC.UnityRuntime
             yield return helper.LoadRoles(queue, RecoveredVsLoading.RolesOf(bp), null);
             if (!alive || queue == null) yield break;
             ApplyMaskInteraction(queue); // PlayerResultCell.Refresh: maskInteraction = 1 (VisibleInsideMask) nada mas instanciar, antes de escalar (si no, el rol sin ajustar se pinta gigante y sin mascara)
-            yield return null; yield return null; for (int w = 0; w < 600 && alive && !FitRole(queue, w >= 599); w++) yield return null; // el canvas/escala del rol puede no estar asentado (medida en px ~0 con s=125): reintenta hasta tener un tamano real
+            yield return null; yield return null; for (int w = 0; w < 36000 && alive && queue != null && !FitRole(queue, false); w++) yield return null; // las celdas bajas del scroll aparecen escaladas ~0 (tamano ~0,4 px): NO se fuerza (s=125 las dejaba gigantes al crecer la celda); se espera a una medida real
             ApplyMaskInteraction(queue);
             if (MaskDiag) Debug.Log("[BBPC.WBEnd] DIAG " + queue.parent.parent.name + " rolePos=" + FirstActorPos(queue) + " queueWorld=" + queue.position + " maskBounds=" + (roleMask != null ? roleMask.bounds.ToString() : "null"));
         }

@@ -210,7 +210,7 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator ShowEnd(string json)
         {
-            if (roomEnd != null || ending) yield break; ending = true; reporting = false;
+            if (roomEnd != null || ending) yield break; ending = true; reporting = false; if (hud != null) { hud.Dispose(); hud = null; } // el HUD (y sus 9 roles) se descarga al pasar a RoomEnd (tambien si 1131 llega antes que OnEnded)
             WbEndMsg m = null; try { m = SongCatalog.Read<WbEndMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.WBBattle] 1131 ilegible: " + e.Message); }
             if (m == null || m.payload == null || m.payload.event_detail == null) { Debug.LogWarning("[BBPC.WBBattle] 1131 sin event_detail"); End(); yield break; }
             var end = m.payload.event_detail; Debug.Log("[BBPC.WBBattle] IN 1131 scores=" + (end.scores != null ? end.scores.Length : 0) + " rewards=" + (end.rewards != null ? end.rewards.Length : 0) + " condition_meet=" + (end.condition_meet != null ? string.Join(",", Array.ConvertAll(end.condition_meet, x => x.ToString())) : "-"));

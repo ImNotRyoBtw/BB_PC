@@ -115,6 +115,7 @@ namespace BBPC.UnityRuntime
             if (loadingKey == key) return;
             Hide(); loadingKey = key; int my = gen;
             if (animation == null || string.IsNullOrEmpty(animation.url) || string.IsNullOrEmpty(animation.md5)) { loadingKey = null; Debug.LogWarning("[BBPC.Skins] rol " + rid + " sin animation url/md5; portada estatica"); done?.Invoke(false); return; }
+            if (!isActiveAndEnabled) { loadingKey = null; Debug.LogWarning("[BBPC.Skins] vista previa inactiva; portada estatica"); done?.Invoke(false); return; } // StartCoroutine falla en objetos inactivos
             ShowSpinner(spinnerSource, offset);
             StartCoroutine(LoadRoutine(my, key, rid, animation, girlRole, target, offset, done));
         }

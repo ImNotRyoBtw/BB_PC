@@ -709,7 +709,7 @@ namespace BBPC.UnityRuntime
         // Shared allowlisted JSON transport. Never logs raw responses or identity.
         private IEnumerator PostJson(string route, string body, Action<string> receive, string reportQueryValue = null)
         {
-            if (!RecoveredReadContracts.IsAllowedWrite(route) && !RecoveredBossFight.IsAllowed(route)) throw new ArgumentException("Route not allowed");
+            if (!RecoveredReadContracts.IsAllowedWrite(route) && !RecoveredBossFight.IsAllowed(route) && !RecoveredWorldBoss.IsAllowed(route)) throw new ArgumentException("Route not allowed");
             if (OfflinePost != null)
             {
                 if (!RecoveredStorage.Isolated) throw new InvalidOperationException("Fake transport requires isolated storage");
@@ -931,6 +931,14 @@ namespace BBPC.UnityRuntime
             LastLotteryClientId = RecoveredReadContracts.NewClientId();
             LastLotteryId = id; LastLotteryGuess = guess; LastLotteryPtype = ptype;
             string body = null;
+            // Solo Development Build + BBPC_DRYRUN_LOTTERY=<archivo con el cuerpo de respuesta real grabado>: sin POST (pruebas de la rejilla/animacion).
+            string dry = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_DRYRUN_LOTTERY") : null;
+            if (!string.IsNullOrEmpty(dry) && System.IO.File.Exists(dry))
+            {
+                Debug.Log("[BBPC.Shop] DRYRUN POST " + RecoveredReadContracts.ShopGoodsLottery + " body=" + RecoveredReadContracts.LotteryBody(LastLotteryClientId, id, guess, ptype) + " (sin POST, respuesta grabada " + dry + ")");
+                try { receive(RecoveredReadContracts.ReadLotteryResult(System.IO.File.ReadAllText(dry))); } catch (FormatException e) { Status = "Ruleta dryrun: " + e.Message; receive(null); }
+                yield break;
+            }
             yield return PostJson(RecoveredReadContracts.ShopGoodsLottery, RecoveredReadContracts.LotteryBody(LastLotteryClientId, id, guess, ptype), value => body = value);
             if (body == null) { receive(null); yield break; }
             try { receive(RecoveredReadContracts.ReadLotteryResult(body)); }

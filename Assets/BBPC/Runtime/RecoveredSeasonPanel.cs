@@ -47,7 +47,7 @@ namespace BBPC.UnityRuntime
                 if (buttons[i] == null) throw new InvalidOperationException("SeasonPanel: falta " + Names[i]);
                 labels[i] = null; var t = buttons[i].transform.Find("OpenTimeText"); if (t != null) labels[i] = t.GetComponent<Text>();
                 var b = buttons[i].GetComponent<Button>(); int k = i;
-                if (b != null) { b.interactable = true; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { Debug.Log("[BBPC.Season] click " + Order[k] + " state=" + states[k]); if (Order[k] == SeasonButton.BossFight && states[k] == PeriodState.Opening) RecoveredBossFight.Open(frontend); }); }
+                if (b != null) { b.interactable = true; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { Debug.Log("[BBPC.Season] click " + Order[k] + " state=" + states[k]); if (Order[k] == SeasonButton.BossFight && states[k] == PeriodState.Opening) RecoveredBossFight.Open(frontend); if (Order[k] == SeasonButton.WorldBoss) RecoveredWorldBoss.Open(frontend); }); }
                 buttons[i].SetActive(false);
             }
         }

@@ -14,7 +14,7 @@ namespace BBPC.UnityRuntime
     public sealed partial class RecoveredFriendsDialog
     {
         private const string GuildDialogMd5 = "b0e20404523d34863f22dab5efa1ec46";
-        private RecoveredUiTree invTree; private Transform invHolder; private bool invOpening;
+        private RecoveredUiTree invTree; private Transform invHolder; private bool invOpening; private RecoveredUiData invPack; private List<RecoveredFriendInfo> guildMembers; private int guildShown; private bool guildTabOn;
         public bool InvitationOpen { get { return invTree != null || invOpening; } }
 
         public void OpenGameInvitation() { if (!InvitationOpen) StartCoroutine(OpenInvitation()); }
@@ -29,12 +29,13 @@ namespace BBPC.UnityRuntime
                 if (pack == null) pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = PackMd5 });
                 ip = RecoveredUiPacks.Load(new RemoteSongFile { md5 = GuildDialogMd5 });
                 if (pack == null || ip == null) { Debug.LogWarning("[BBPC.Friends] GameInvitationDialog: " + RecoveredUiPacks.LastError); invOpening = false; yield break; }
+                invPack = ip; guildMembers = null; guildShown = 0; guildTabOn = false;
                 invHolder = Overlay("GameInvitation", 1500);
                 invTree = BuildDialog(ip, "GameInvitationDialog", invHolder, 1500);
                 var cvo = invTree.Find("Canvas"); if (cvo != null && cvo.TryGetComponent<Canvas>(out var c2)) { c2.overrideSorting = true; c2.sortingOrder = 1500; }
                 EnsureRaycasters(invHolder);
                 Wire(invTree, "CloseButton", CloseInvitation);
-                var gt = invTree.Find("GuildTab"); if (gt != null) gt.SetActive(false);
+                var gt = invTree.Find("GuildTab"); if (gt != null) gt.SetActive(false); // aparece al confirmar clan (SetupGuildTab)
                 var gp = invTree.Find("GuildPanel"); if (gp != null) gp.SetActive(false);
                 var fp = invTree.Find("FriendPanel"); if (fp != null) fp.SetActive(true);
                 var nf = invTree.Find("NoFriends"); if (nf != null) nf.SetActive(false);
@@ -47,6 +48,7 @@ namespace BBPC.UnityRuntime
             if (!done || data == null || invTree == null) { Debug.LogWarning("[BBPC.Friends] invitacion: friend/list sin respuesta"); yield break; }
             try { FillInvitation(data); EnsureRaycasters(invHolder); }
             catch (Exception e) { Debug.LogWarning("[BBPC.Friends] invitacion: lista fallo: " + e); }
+            yield return SetupGuildTab();
         }
 
         private void FillInvitation(RecoveredFriendListData data)
@@ -92,6 +94,94 @@ namespace BBPC.UnityRuntime
             var nf = invTree.Find("NoFriends"); if (nf != null) nf.SetActive(online.Count == 0 && recents.Count == 0);
             LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content);
             Debug.Log("[BBPC.Friends] GameInvitationDialog: recientes=" + recents.Count + " amigos en linea=" + online.Count);
+        }
+
+        // ---- Pestana Clan (GuildGameInvitationPanel): miembros reales de GET guild/detail ("full" = jugadores con game_state; info.current_player_count/max_player_count). La pestana solo aparece si hay clan.
+        // GuildGameInvitationPlayerInfoCell.Refresh: boton InviteGame solo si el jugador esta Idle (game_state 1) y no invitado; hasInvited si ya invitado. GuildDuty: Leader 10, ViceLeader 8.
+        // WSSendGuildGameInvite: payload sin evidencia en los logs (nunca se uso) -> el boton Invite no envia nada (solo log).
+        private IEnumerator SetupGuildTab()
+        {
+            var prof = frontend.Account != null && frontend.Account.ServerProfile != null ? frontend.Account.ServerProfile.user : null; string gid = prof != null ? (prof.guild != null ? prof.guild.guild_id : prof.guild_id) : null;
+            string body = null;
+            if (string.IsNullOrEmpty(gid))
+            {
+                // Solo dry-run (pruebas): respuesta real grabada de guild/detail (LOG_NET_v3, cuenta con clan) en StreamingAssets/Recovered606/Sim.
+                string sim = System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/guild_detail.json");
+                if (dryRunSocial && System.IO.File.Exists(sim)) { body = System.IO.File.ReadAllText(sim); Debug.Log("[BBPC.Friends] guild/detail SIMULADO (dry-run, respuesta grabada)"); }
+                else { Debug.Log("[BBPC.Friends] sin clan en el perfil: pestana de clan oculta"); yield break; }
+            }
+            else yield return frontend.Services.FetchObserved(RecoveredReadContracts.GuildDetail, b => body = b, new Dictionary<string, string> { { "guild_id", gid }, { "vtag", "" } }); // GuildHelper.GetDetailImpl: GET guild/detail {guild_id, vtag}
+            if (invTree == null) yield break;
+            if (body == null) { Debug.Log("[BBPC.Friends] guild/detail sin respuesta: pestana de clan oculta"); yield break; }
+            try
+            {
+                int fi = body.IndexOf("\"full\"", StringComparison.Ordinal); int a = fi < 0 ? -1 : body.IndexOf('[', fi); if (a < 0) { Debug.Log("[BBPC.Friends] guild/detail sin full: sin clan"); yield break; }
+                int depth = 0, b2 = -1; bool str = false;
+                for (int k = a; k < body.Length; k++) { char c = body[k]; if (str) { if (c == '\\') k++; else if (c == '"') str = false; continue; } if (c == '"') str = true; else if (c == '[') depth++; else if (c == ']' && --depth == 0) { b2 = k; break; } }
+                if (b2 < 0) yield break;
+                string rest = body.Substring(a, b2 - a + 1); var pl = new List<string>();
+                for (;;) { string pj = ObjectOf(rest, "player", out rest); if (pj == null) break; pl.Add(pj); }
+                var d = RecoveredReadContracts.ReadFriendList("{\"status\":1,\"data\":{\"friends\":[" + string.Join(",", pl.ToArray()) + "]}}");
+                if (d == null || d.friends == null || d.friends.Length == 0) yield break;
+                guildMembers = SortByState(new List<RecoveredFriendInfo>(d.friends)); guildShown = 0;
+                string r2; string info = ObjectOf(body, "info", out r2); long cur = LongOf(info, "current_player_count"), max = LongOf(info, "max_player_count");
+                var gp = invTree.Find("GuildPanel"); var gt = invTree.Find("GuildTab"); var ft = invTree.Find("FriendsTab");
+                if (gp == null || gt == null || ft == null) yield break;
+                var mt = gp.transform.Find("membersTitle/bg/MembersText"); if (mt != null && mt.TryGetComponent<Text>(out var mtx)) mtx.text = RecoveredLocalization.Text("vs_clan_main_members", "_$$_ Players").Replace("_$$_", cur + "/" + max);
+                var sv = gp.transform.Find("Players/Scroll View") as RectTransform;
+                if (sv != null) { sv.anchorMin = Vector2.zero; sv.anchorMax = Vector2.one; sv.offsetMin = new Vector2(-20f + 0f, 10f); sv.offsetMax = new Vector2(-20f, -10f); sv.offsetMin = new Vector2(20f, 10f); sv.offsetMax = new Vector2(-20f, -10f); }
+                guildTabOn = true; gt.SetActive(true);
+                Wire(invTree, "GuildTab", () => SelectInviteTab(true)); Wire(invTree, "FriendsTab", () => SelectInviteTab(false));
+                SelectInviteTab(false);
+                Debug.Log("[BBPC.Friends] pestana de clan: miembros=" + guildMembers.Count + " " + cur + "/" + max);
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.Friends] pestana de clan fallo: " + e); }
+        }
+
+        // GameInvitationTabButton.SetSelected: selectedSprite/unselectedSprite + selectedColor (1,.906,.204) / unselectedColor (.137,.129,.341) del texto.
+        private void SelectInviteTab(bool guild)
+        {
+            if (invTree == null) return;
+            var fp = invTree.Find("FriendPanel"); var gp = invTree.Find("GuildPanel"); if (fp != null) fp.SetActive(!guild); if (gp != null) gp.SetActive(guild);
+            Action<string, bool, string, string> paint = (n, sel, selSprite, unSprite) =>
+            {
+                var go = invTree.Find(n); if (go == null) return;
+                if (go.TryGetComponent<Image>(out var im)) foreach (var a in invPack.assets) if (a.name == (sel ? selSprite : unSprite)) { var sp = RecoveredUiBuilder.Asset<Sprite>(invPack, a.id); if (sp != null) im.sprite = sp; break; }
+                // selectedColor (1,.906,.204) / unselectedColor (.137,.129,.341): no se aplican al Text (quedaba ilegible); su destino (UIShadow/outline) no esta resuelto -> pendiente.
+            };
+            paint("GuildTab", guild, "renwubiaoqian2-x", "renwubiaoqian2-w"); paint("FriendsTab", !guild, "renwubiaoqian1-x", "rwubiaoqian1-w");
+            if (guild && guildShown == 0) AppendGuildMembers();
+        }
+
+        private void AppendGuildMembers()
+        {
+            if (guildMembers == null || invTree == null) return;
+            var gp = invTree.Find("GuildPanel"); var sr = gp != null ? gp.GetComponentInChildren<ScrollRect>(true) : null; if (sr == null) return;
+            ConfigureScrollRect(sr);
+            sr.onValueChanged.RemoveAllListeners(); sr.onValueChanged.AddListener(_ => { if (sr.verticalNormalizedPosition < .15f && guildShown < guildMembers.Count) AppendGuildMembers(); });
+            var scene = Array.Find(invPack.scenes, x => x.name == "GuildGameInvitationPlayerInfoCell"); if (scene == null) { Debug.LogWarning("[BBPC.Friends] celda de clan ausente"); return; }
+            string me = frontend.Services.Identity != null ? frontend.Services.Identity.Auid : null;
+            int end = Math.Min(guildMembers.Count, guildShown + Batch);
+            for (; guildShown < end; guildShown++)
+            {
+                var info = guildMembers[guildShown];
+                var ct = RecoveredUiBuilder.Build(invPack, scene, sr.content, frontend.PortraitCamera); var cellGo = ct.Find("GuildGameInvitationPlayerInfoCell"); if (cellGo == null) { UnityEngine.Object.Destroy(ct.Root); continue; }
+                cellGo.transform.SetParent(sr.content, false); UnityEngine.Object.Destroy(ct.Root);
+                foreach (var g in ct.Objects.Values) if (g != null && (g.name == "Partical" || g.name == "EmoticonComponent" || g.name == "FriendButton" || g.name == "RankEffectController")) g.SetActive(false);
+                var cell = cellGo.transform; var gpi = cell.Find("GuildPlayerInfo"); if (gpi == null) continue;
+                var bfi = gpi.Find("BFCover/BFIcon"); if (bfi != null) { var cb = bfi.GetComponent<RecoveredCoverBinding>() ?? bfi.gameObject.AddComponent<RecoveredCoverBinding>(); cb.fitBox = new Vector2(100f, 104f); } // GuildPlayerDetailComponent.referencedSize (typetree)
+                BindPlayer(gpi, info);
+                int duty = info.user != null && info.user.guild != null ? info.user.guild.guild_duty : 0; // GuildDuty: Leader 10, ViceLeader 8
+                var lm = gpi.Find("Leader"); if (lm != null) lm.gameObject.SetActive(duty == 10); var vm = gpi.Find("ViceLeader"); if (vm != null) vm.gameObject.SetActive(duty == 8);
+                bool isMe = me != null && info.user != null && info.user.auid == me; var ym = gpi.Find("You"); if (ym != null) ym.gameObject.SetActive(isMe);
+                bool offline = info.game_state == 0; string txt = GameStateText(info);
+                var st = gpi.Find("Status"); if (st != null) { st.gameObject.SetActive(!offline); if (st.TryGetComponent<Text>(out var t1)) t1.text = txt; }
+                var so = gpi.Find("OfflineStatus"); if (so != null) { so.gameObject.SetActive(offline); if (so.TryGetComponent<Text>(out var t2)) t2.text = txt; }
+                bool invited = IsInvited(info), canInvite = info.game_state == 1 && !invited && !isMe;
+                var hi = cell.Find("hasInvited"); if (hi != null) hi.gameObject.SetActive(invited);
+                var ib = cell.Find("InviteGame"); if (ib != null) { ib.gameObject.SetActive(canInvite); var cap = info; WireButton(cell, "InviteGame", () => Debug.Log("[BBPC.Friends] invite_clan_sent: WSSendGuildGameInvite sin payload verificado (sin evidencia en logs): no se envia, jugador " + PlayerIdOf(cap))); }
+            }
+            LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content);
         }
 
         // FriendsHelper.AddInvitedPlayer / IsInvited (se vacia con FriendsHelper.ClearPlayers al abrir FriendsDialog).

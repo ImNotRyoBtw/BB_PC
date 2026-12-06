@@ -156,6 +156,7 @@ namespace BBPC.UnityRuntime
         public const string TaskPeriodList="/beatmusic/task/period/list",TaskBattle="/beatmusic/task/battle",SignIn="/beatmusic/task/signin";
         public const string ShopGoods="/beatmusic/shop/goods",StageFree="/beatmusic/stage/free",StageUnlocking="/beatmusic/stage/unlocking",UserBoxList="/beatmusic/user/box/list",ShopEntryEffect="/beatmusic/shop/goods/entryeffect";
         public const string RoleCollection="/beatmusic/role/collection",RoleConfig="/beatmusic/role/config";
+        public const string GuildDetail="/beatmusic/guild/detail"; // lectura (GuildHelper.GetDetailImpl): miembros del clan para la pestana de invitacion
         public const string EmoticonList="/beatmusic/emoticon/list",EmoticonSync="/beatmusic/emoticon/sync",ShopGoodsEmoticon="/beatmusic/shop/goods/emoticon",GamepadList="/beatmusic/gamepad/list",AdventureInfo="/beatmusic/adventure/info";
         public const string StoryList="/beatmusic/story/list",StoryInfo="/beatmusic/story/info";
         // OBSERVED (user LogReport.txt / purchase log 2026-10-30): write routes. Each is user-initiated only.
@@ -177,7 +178,7 @@ namespace BBPC.UnityRuntime
         {
             Identity,Time,Catalog,Profile,Wealth,StageInfo,Config,DynamicConfig,Advertise,OwnRoles,InitConfig,
             FavoriteList,LeaderboardRegion,LeaderboardWorld,LeaderboardRules,LeaderboardChallenge,TaskPeriodList,TaskBattle,SignIn,
-            ShopGoods,ShopEntryEffect,StageFree,UserBoxList,RoomConfig,RoleCollection,RoleConfig,EmoticonList,ShopGoodsEmoticon,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks,FriendList,FriendSearch,FriendPending
+            ShopGoods,ShopEntryEffect,StageFree,UserBoxList,RoomConfig,RoleCollection,RoleConfig,EmoticonList,ShopGoodsEmoticon,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks,FriendList,FriendSearch,FriendPending,GuildDetail
         };
         public static bool IsAllowed(string route)=>route!=null&&ReadRoutes.Contains(route);
         // Player-initiated writes only. Every route here has a captured body; none is ever called

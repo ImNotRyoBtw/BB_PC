@@ -27,7 +27,7 @@ namespace BBPC.UnityRuntime
                 root.anchorMin = root.anchorMax = new Vector2(.5f, .5f); root.pivot = new Vector2(.5f, .5f); root.anchoredPosition = Vector2.zero; root.localScale = Vector3.one;
                 float w = (text != null ? text.preferredWidth : 400f) + 140f; root.sizeDelta = new Vector2(Mathf.Min(w, 1200f), 80f);
                 if (text != null) { var tr = (RectTransform)text.transform; tr.anchorMin = Vector2.zero; tr.anchorMax = Vector2.one; tr.offsetMin = new Vector2(70, 0); tr.offsetMax = new Vector2(-70, 0); }
-                frontend.StartCoroutine(Life(holder));
+                frontend.StartCoroutine(Life(holder, root));
                 Debug.Log("[BBPC.Toast] " + message);
             }
             catch (Exception e) { Debug.LogWarning("[BBPC.Toast] " + e.Message); }
@@ -65,7 +65,7 @@ namespace BBPC.UnityRuntime
                 var root = (RectTransform)tree.Root.transform;
                 root.anchorMin = new Vector2(0, 0); root.anchorMax = new Vector2(1, 0); root.pivot = new Vector2(.5f, 0); root.anchoredPosition = new Vector2(0f, 220f); root.sizeDelta = new Vector2(0f, 80f); root.localScale = Vector3.one;
                 LayoutRebuilder.ForceRebuildLayoutImmediate(root);
-                frontend.StartCoroutine(Life(holder));
+                frontend.StartCoroutine(Life(holder, root));
                 Debug.Log("[BBPC.Toast] FriendInvitation " + (u != null ? u.screen_name : "?"));
             }
             catch (Exception e) { Debug.LogWarning("[BBPC.Toast] FriendInvitation: " + e.Message); }
@@ -109,8 +109,10 @@ namespace BBPC.UnityRuntime
             if (root != null) UnityEngine.Object.Destroy(root);
         }
 
-        private static IEnumerator Life(GameObject go)
+        // BaseToastMessage.ShowWithTime (Ghidra 0x2886E4C): Init (sizeDelta (0,0)) + DOSizeDelta((0,80), 0.3 s, Ease 9 = OutCubic); Invoke("Dismiss", popupTime 5); Dismiss: DOFade(0, 0.4 s).
+        private static IEnumerator Life(GameObject go, RectTransform root = null)
         {
+            if (root != null) { float x = root.sizeDelta.x, h = 80f, k = 0f; root.sizeDelta = new Vector2(x, 0f); while (k < .3f && go != null) { k += Time.unscaledDeltaTime; float u = 1f - Mathf.Pow(1f - Mathf.Clamp01(k / .3f), 3f); root.sizeDelta = new Vector2(x, h * u); yield return null; } if (go != null) root.sizeDelta = new Vector2(x, h); }
             float t = 0; while (t < 5f && go != null) { t += Time.unscaledDeltaTime; yield return null; }
             var cg = go != null ? go.GetComponent<CanvasGroup>() : null; t = 0;
             while (cg != null && t < .4f) { t += Time.unscaledDeltaTime; cg.alpha = 1f - t / .4f; yield return null; }

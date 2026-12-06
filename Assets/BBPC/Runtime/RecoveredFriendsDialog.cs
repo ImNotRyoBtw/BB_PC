@@ -417,6 +417,7 @@ namespace BBPC.UnityRuntime
             var ids = new HashSet<string>(); foreach (var f in friends) if (f.user != null) ids.Add(f.user.player_id ?? f.user.auid);
             var rows = new List<RecoveredFriendRequest>();
             if (list != null && list.recent_players != null) foreach (var r in list.recent_players) if (r != null && r.player != null && r.player.user != null && r.player.relation != 1 && !ids.Contains(r.player.user.player_id ?? r.player.user.auid)) rows.Add(r);
+            if (dryRunSocial && rows.Count == 0 && friends.Count > 0) for (int q = 0; q < 4; q++) rows.Add(new RecoveredFriendRequest { player = new RecoveredFriendInfo { user = friends[0].user, rank_info = friends[0].rank_info, guild = friends[0].guild, game_state = q % 2 == 0 ? 1 : 2, active_ts = friends[0].active_ts - q }, refer = 4 }); // SOLO dry-run (pruebas): recientes simulados para ver el chevron de expandir
             rows.Sort((x, y) => y.player.active_ts.CompareTo(x.player.active_ts)); // FriendManager.SortRecentPlayerList: OrderByDescending(player.<campo 0x28>) = active_ts
             int idx = 0;
             if (rows.Count > 0)
@@ -439,6 +440,14 @@ namespace BBPC.UnityRuntime
                     int online = 0; foreach (var f in friends) if (f.game_state != 0) online++;
                     var tt = title.Find("BgImage/TitleText"); if (tt != null && tt.TryGetComponent<Text>(out var t)) t.text = RecoveredLocalization.Text("online_friends", "Online friend(s): ") + online;
                     bool expandable = rows.Count > RecentLimit;
+                    if (expandable)
+                    {
+                        // Con boton de expandir la celda es mas alta: chevron arriba y banda "Online friend(s)" debajo (foto original: separacion chevron-titulo ~102 unidades; las coordenadas autoradas
+                        // de ButtonCell/BgImage anclan a la esquina inferior izquierda y dejaban el titulo tapado por la primera fila de amigos).
+                        var troot = (RectTransform)title; troot.sizeDelta = new Vector2(troot.sizeDelta.x, 188f);
+                        var bcr = title.Find("ButtonCell") as RectTransform; if (bcr != null) { bcr.anchorMin = bcr.anchorMax = new Vector2(0f, 1f); bcr.pivot = new Vector2(0f, 1f); bcr.anchoredPosition = Vector2.zero; }
+                        var bgr = title.Find("BgImage") as RectTransform; if (bgr != null) { bgr.anchorMin = bgr.anchorMax = new Vector2(0f, 1f); bgr.pivot = new Vector2(0f, 1f); bgr.anchoredPosition = new Vector2(0f, -116f); }
+                    }
                     var bc = title.Find("ButtonCell"); if (bc != null) { bc.gameObject.SetActive(expandable); var mb = bc.Find("MoreButton"); if (mb != null) mb.localScale = new Vector3(1, recentsExpanded ? -1 : 1, 1); } // RefreshButtonUI: hasExpand 2 -> scale (1,-1,1)
                     if (expandable) WireButton(title, "ButtonCell/MoreButton", () => { recentsExpanded = !recentsExpanded; BuildRecents(); LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content); });
                     title.SetSiblingIndex(idx++); topCells.Add(title.gameObject);

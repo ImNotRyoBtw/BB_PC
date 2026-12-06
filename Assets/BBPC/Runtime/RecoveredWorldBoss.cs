@@ -103,12 +103,36 @@ namespace BBPC.UnityRuntime
         }
         private void Dismiss() { if (dlg != null && dlg.Root != null) { dlg.Root.SetActive(false); Destroy(dlg.Root); } dlg = null; if (!busy && sock == null) Destroy(gameObject); }
 
+        private RecoveredUiTree nokey;
+        private void ShowNoKey(Entry m, Action<int> done)
+        {
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = DialogPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "NoWorldBossKeyConfirmationDialog") : null;
+            if (sc == null) { Debug.LogWarning("[BBPC.WB] NoKey: escena ausente"); done(1); return; }
+            nokey = RecoveredUiBuilder.Build(pack, sc, Parent, fe.PortraitCamera); nokey.Root.transform.SetAsLastSibling();
+            var canvas = nokey.Find("Canvas"); canvas.transform.SetParent(nokey.Root.transform, false);
+            if (canvas.TryGetComponent<Canvas>(out var cv)) { cv.overrideSorting = true; cv.sortingOrder = 70; }
+            var r = (RectTransform)canvas.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one; r.localPosition = new Vector3(r.localPosition.x, r.localPosition.y, 0f);
+            Action<string, string> txt = (n, k) => { var g = nokey.Find(n); if (g != null && g.TryGetComponent<Text>(out var t)) t.text = RecoveredLocalization.Text(k, t.text); };
+            txt("TitleText", "world_boss_cannot_reward"); txt("Next", "world_boss_key_next"); txt("DoneText", "continue_play_game"); txt("CancelText", "cancel");
+            var tm = nokey.Find("Time"); if (tm != null && tm.TryGetComponent<Text>(out var tt)) tt.text = RecoveredLocalization.Text("world_boss_key_refreshtime", tt.text).Replace("{0}", RecoveredTimeText.RemainingString((m.reward_receive.next_ts) - Now)).Replace("_$$_", RecoveredTimeText.RemainingString(m.reward_receive.next_ts - Now));
+            Action<string, int> wire = (n, v) => { var g = nokey.Find(n); if (g != null && g.TryGetComponent<Button>(out var b)) { b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { if (nokey != null && nokey.Root != null) { nokey.Root.SetActive(false); Destroy(nokey.Root); } nokey = null; done(v); }); } };
+            wire("DoneButton", 1); wire("CancelButton", 2);
+            Debug.Log("[BBPC.WB] NoWorldBossKeyConfirmationDialog mostrado");
+        }
+
         public void GoNow() { StartCoroutine(Go()); }
 
         // StartOnlineGameRoutine: "click_play"; si no quedan recompensas ("no_reward_click_play") el original muestra NoWorldBossKeyConfirmationDialog (pendiente).
         private IEnumerator Go()
         {
-            if (busy) yield break; var m = Current_(); if (m == null || !(m.start_ts <= Now && Now < m.close_ts)) yield break; busy = true; played = m;
+            if (busy) yield break; var m = Current_(); if (m == null || !(m.start_ts <= Now && Now < m.close_ts)) yield break;
+            // StartOnlineGameRoutine: !RewardReceive.CanReceiveRewards (Current > 0) -> Tracker no_reward_click_play + NoWorldBossKeyConfirmationDialog (Time = world_boss_key_refreshtime(RemainingTime(next_ts - ahora))); Continue = jugar igual, Cancel = salir
+            if (m.reward_receive != null && m.reward_receive.current <= 0)
+            {
+                Debug.Log("[BBPC.WB] Tracker battle_mode/world_boss_window/no_reward_click_play"); int choice = 0; ShowNoKey(m, c => choice = c);
+                while (choice == 0) yield return null; if (choice != 1) yield break;
+            }
+            busy = true; played = m;
             Debug.Log("[BBPC.WB] click_play");
             Dismiss();
             yield return StartMatch(m);

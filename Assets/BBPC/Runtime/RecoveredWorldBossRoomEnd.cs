@@ -25,6 +25,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredWorldBossRoomEnd : MonoBehaviour
     {
         public const string Pack = "b055f18a1d2e3a4b5c6d7e8f9a0b1c2d";
+        private static readonly bool UseMask = Environment.GetEnvironmentVariable("BBPC_WB_MASK") == "1"; // la mascara dejaba los roles invisibles (sin diagnosticar)
         private const int CanvasOrder = 150; private const float ReferencedSize = 108f; // PlayerResultCell.referencedSize
         private const float QuickInterval = 0.2f, QuickMove = 0.5f, SlowInterval = 0.5f, SlowMove = 0.5f; // PlayerResultScrollerAnimation (typetree level18)
 
@@ -146,8 +147,8 @@ namespace BBPC.UnityRuntime
             yield return helper.LoadRoles(queue, RecoveredVsLoading.RolesOf(bp), null);
             if (!alive || queue == null) yield break;
             yield return null; yield return null; FitRole(queue);
-            foreach (var sr in queue.GetComponentsInChildren<SpriteRenderer>(true)) sr.maskInteraction = SpriteMaskInteraction.VisibleInsideMask; // PlayerResultCell.Refresh: maskInteraction = 1 (VisibleInsideMask)
-            foreach (var pr in queue.GetComponentsInChildren<ParticleSystemRenderer>(true)) pr.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+            foreach (var sr in queue.GetComponentsInChildren<SpriteRenderer>(true)) sr.maskInteraction = UseMask ? SpriteMaskInteraction.VisibleInsideMask : SpriteMaskInteraction.None; // PlayerResultCell.Refresh: maskInteraction = 1 (VisibleInsideMask)
+            foreach (var pr in queue.GetComponentsInChildren<ParticleSystemRenderer>(true)) pr.maskInteraction = UseMask ? SpriteMaskInteraction.VisibleInsideMask : SpriteMaskInteraction.None;
         }
 
         // RoleQueue.NormalizeHeight(referencedSize = 108): igual que la pantalla de carga (escala = factor del canvas * 108 / tamano en px; signo de la compensacion sin verificar)

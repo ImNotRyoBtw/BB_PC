@@ -84,10 +84,10 @@ class UiConv
  {
   if(ptr!=null&&ptr.Type!=JTokenType.Null&&(int)ptr["m_FileID"]!=0)
   {
-   string[] e;if(!extFonts.TryGetValue((long)ptr["m_PathID"],out e))return "";
+   string[] e;if(!extFonts.TryGetValue((long)ptr["m_PathID"],out e)){if((long)ptr["m_PathID"]==10102L)return "unity default resources:10102";Warn("external font not mapped: "+(long)ptr["m_PathID"]);return "";}
    string eid="Font:"+Safe(e[0]);if(!assets.ContainsKey(eid))assets[eid]=new JObject{{"id",eid},{"name",e[0]},{"type","Font"},{"resource",e[1]}};return eid;
   }
-  var f=Resolve(owner,ptr) as AssetStudio.Font;if(f==null)return "";
+  var f=Resolve(owner,ptr) as AssetStudio.Font;if(f==null){Warn("font ptr unresolved: "+(ptr==null?"null":ptr.ToString(Newtonsoft.Json.Formatting.None)));return "";}
   string res;if(!fonts.TryGetValue(f.m_Name,out res)){Warn("font without port equivalent: "+f.m_Name);return "";}
   string id="Font:"+Safe(f.m_Name);if(!assets.ContainsKey(id))assets[id]=new JObject{{"id",id},{"name",f.m_Name},{"type","Font"},{"resource",res}};return id;
  }

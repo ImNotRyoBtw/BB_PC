@@ -9,8 +9,7 @@ namespace BBPC.UnityRuntime
     // VSLegacyAllBFDisplayDialog, VSLegacyPremiumAllBFDisplayDialog, TitleCell, BFTripleCell). Controlador original: AllBFDisplayController.Refresh (Ghidra 0x2900900):
     // GroupBy(categoria) -> por grupo una TitleCell (categoryDisplayInfos[cat].TitleI18NKey / DescriptionI18NKey, del typetree del prefab) y filas BFTripleCell de 3 BFCell.
     // Tag 1 = sprite pathID 2417168415288679836 (tagDisplayInfos del prefab). El EnhancedScroller no se porta: filas reales dentro del Content con VerticalLayoutGroup.
-    // Datos: Premium = zone.rotate.all_rewards (category/tag del servidor). VS Legacy normal: el servidor no manda categoria; se deduce del titulo de cada probabilidad
-    // (SEASON Limited=1, Event Limited=2, SEASON=3, Bundle=4, VS PASS PREMIUM=5; INFERENCIA: no hay literal en el cliente).
+    // Datos: zone.rotate.all_rewards (category/tag del servidor, tanto Premium como VS Legacy normal: shop_goods trae rotate.all_rewards con category 1..3; Dialog.Refresh 0x98 = Rotate, 0x20 = AllRewards).
     public sealed class RecoveredAllBfDialog : MonoBehaviour
     {
         public const string Md5 = "90699001a1379f96ab0ec50c5b977bbd";
@@ -24,7 +23,7 @@ namespace BBPC.UnityRuntime
 
         public void Initialize(RecoveredFrontend host, Transform dialogParent) { frontend = host; parent = dialogParent; }
 
-        private sealed class Entry { public RecoveredServerRole role; public int category, tag; }
+        private sealed class Entry { public RecoveredServerRole role; public int category, tag; public bool owned; }
 
         public void Close() { if (root != null) { root.SetActive(false); Destroy(root); root = null; } }
 
@@ -97,25 +96,9 @@ namespace BBPC.UnityRuntime
         {
             var list = new List<Entry>();
             if (zone?.rotate?.all_rewards != null)
-            {
-                foreach (var cr in zone.rotate.all_rewards) if (cr?.reward?.role != null) list.Add(new Entry { role = cr.reward.role, category = cr.category, tag = cr.tag });
-                return list;
-            }
-            if (zone?.probabilities != null)
-                foreach (var p in zone.probabilities)
-                {
-                    if (p?.rewards == null) continue;
-                    int cat = CategoryOf(p.title);
-                    foreach (var rw in p.rewards) if (rw != null && rw.role != null && cat > 0) list.Add(new Entry { role = rw.role, category = cat, tag = cat == 1 ? 1 : 0 });
-                }
+                foreach (var cr in zone.rotate.all_rewards) if (cr?.reward?.role != null) list.Add(new Entry { role = cr.reward.role, category = cr.category, tag = cr.tag, owned = zone.rotate.wins != null && Array.IndexOf(zone.rotate.wins, cr.reward_id) >= 0 });
+            // Original: AllBFDisplayDialog.Refresh lee model.Rotate.AllRewards (CategorizedRewardModel); sin Rotate lanza NRE y no muestra nada.
             return list;
-        }
-
-        private static int CategoryOf(string title)
-        {
-            string t = (title ?? "").Trim().ToUpperInvariant();
-            switch (t) { case "SEASON LIMITED": return 1; case "EVENT LIMITED": return 2; case "SEASON": return 3; case "BUNDLE": return 4; case "VS PASS PREMIUM": return 5; }
-            return 0;
         }
 
         // BFCell.Refresh: Name = titulo del rol, Image = check de poseido, Tag = sprite del tag, BFCover con rareza.
@@ -135,7 +118,7 @@ namespace BBPC.UnityRuntime
                 RecoveredRarity.Apply(Cells ?? pack, back.GetComponent<Image>(), rarity != null ? rarity.GetComponent<Image>() : null, role, true);
                 var up = back.Find("UpgradeIcon"); if (up != null) up.gameObject.SetActive(false);
             }
-            var owned = cell.Find("Parent/Image"); if (owned != null) owned.gameObject.SetActive(frontend.Services.OwnsRole(new RecoveredBfOperation(RecoveredProfileFlag.BF, role.rid)));
+            var owned = cell.Find("Parent/Image"); if (owned != null) owned.gameObject.SetActive(e.owned); // BFTripleCell.Refresh: obtained = wins.Contains(RewardID)
             var tag = cell.Find("Parent/Tag");
             if (tag != null)
             {

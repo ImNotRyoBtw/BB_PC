@@ -1,0 +1,12 @@
+{
+ "md5": "b055f17a1d2e3a4b5c6d7e8f9a0b1c2d",
+ "level": "level17",
+ "scenes": [
+  "ScrollerCanvas",
+  "Canvas10",
+  "Canvas30",
+  "WinConditionLoading"
+ ],
+ "sprites": 29,
+ "warnings": []
+}

@@ -98,7 +98,6 @@ namespace BBPC.UnityRuntime
 
         // ---- Pestana Clan (GuildGameInvitationPanel): miembros reales de GET guild/detail ("full" = jugadores con game_state; info.current_player_count/max_player_count). La pestana solo aparece si hay clan.
         // GuildGameInvitationPlayerInfoCell.Refresh: boton InviteGame solo si el jugador esta Idle (game_state 1) y no invitado; hasInvited si ya invitado. GuildDuty: Leader 10, ViceLeader 8.
-        // WSSendGuildGameInvite: payload sin evidencia en los logs (nunca se uso) -> el boton Invite no envia nada (solo log).
         private IEnumerator SetupGuildTab()
         {
             var prof = frontend.Account != null && frontend.Account.ServerProfile != null ? frontend.Account.ServerProfile.user : null; string gid = prof != null ? (prof.guild != null ? prof.guild.guild_id : prof.guild_id) : null;
@@ -153,6 +152,19 @@ namespace BBPC.UnityRuntime
             if (guild && guildShown == 0) AppendGuildMembers();
         }
 
+        // GuildGameInvitationPanel.SendInvite -> Tracker invite_clan_sent -> FriendManager.WSSendGuildGameInvite (Ghidra d__26): WS 950 (0x3b6) WSPayloadClientFriendEventModel
+        // {player_id, app_location, game_location, token, refer_type = ReferType.Guild (3)}; guild_id/WorldBoss/TeamVS solo para partidas de clan (IGuildGame): una sala privada no los lleva.
+        private void SendGuildInvite(RecoveredFriendInfo info, Transform cell)
+        {
+            var ws = RecoveredWebSocket.Instance; string id = PlayerIdOf(info);
+            Debug.Log("[BBPC.Friends] Tracker battle_mode/private_room/invite_clan_sent id=" + id);
+            if (ws == null || string.IsNullOrEmpty(id)) return;
+            invitedPlayers.Add(id);
+            var hi = cell != null ? cell.Find("hasInvited") : null; if (hi != null) hi.gameObject.SetActive(true); var ib = cell != null ? cell.Find("InviteGame") : null; if (ib != null) ib.gameObject.SetActive(false);
+            if (dryRunSocial) { Debug.Log("[BBPC.Friends] invitacion de clan (dry-run, no enviada) a " + id + " refer_type=3"); return; }
+            string cid = ws.SendFriendGameInvite(id, 3); Debug.Log("[BBPC.Friends] invitacion de clan enviada a " + id + " refer_type=3 client_id=" + cid);
+        }
+
         private void AppendGuildMembers()
         {
             if (guildMembers == null || invTree == null) return;
@@ -179,7 +191,7 @@ namespace BBPC.UnityRuntime
                 var so = gpi.Find("OfflineStatus"); if (so != null) { so.gameObject.SetActive(offline); if (so.TryGetComponent<Text>(out var t2)) t2.text = txt; }
                 bool invited = IsInvited(info), canInvite = info.game_state == 1 && !invited && !isMe;
                 var hi = cell.Find("hasInvited"); if (hi != null) hi.gameObject.SetActive(invited);
-                var ib = cell.Find("InviteGame"); if (ib != null) { ib.gameObject.SetActive(canInvite); var cap = info; WireButton(cell, "InviteGame", () => Debug.Log("[BBPC.Friends] invite_clan_sent: WSSendGuildGameInvite sin payload verificado (sin evidencia en logs): no se envia, jugador " + PlayerIdOf(cap))); }
+                var ib = cell.Find("InviteGame"); if (ib != null) { ib.gameObject.SetActive(canInvite); var cap = info; var cc = cell; WireButton(cell, "InviteGame", () => SendGuildInvite(cap, cc)); }
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content);
         }

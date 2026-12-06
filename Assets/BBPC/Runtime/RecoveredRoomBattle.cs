@@ -261,7 +261,11 @@ namespace BBPC.UnityRuntime
             yield return new WaitForSecondsRealtime(1f);
             var rr = fe.PlayRoom != null ? fe.PlayRoom.Roles : null; if (rr == null) yield break;
             bool selfBoss = me != null && me.play_type == 2; // InitData: play_type 2 -> el propio es el lado boss
-            yield return RecoveredEntryEffectVs.ShowBoth(selfBoss ? rr.BossRoot : rr.BfRoot, eeSelf, selfBoss ? rr.BfRoot : rr.BossRoot, eeRival);
+            var canv = new System.Collections.Generic.List<Canvas>(); // OnlineVSPlayRoomPresenter.SetCanvasEnable(false) -> mainCanvas.enabled = false mientras dura el EE (aqui: canvas del HUD VS; el fondo/roles del port viven en View y no se tocan)
+            yield return RecoveredEntryEffectVs.ShowBoth(selfBoss ? rr.BossRoot : rr.BfRoot, eeSelf, selfBoss ? rr.BfRoot : rr.BossRoot, eeRival, on =>
+            {
+                if (hud == null) return; canv = hud.SetCanvasEnable(!on, on ? null : canv);
+            }, rr.SceneCamera);
         }
 
         // VSScoreHelper.GetPlayerOneComboHitScore: Miss -100%, Good 50%, Great 75%, Perfect 100% de full/total_combo_count (el miss RESTA).

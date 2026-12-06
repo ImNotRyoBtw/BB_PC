@@ -442,11 +442,13 @@ namespace BBPC.UnityRuntime
                     bool expandable = rows.Count > RecentLimit;
                     if (expandable)
                     {
-                        // Con boton de expandir la celda es mas alta: chevron arriba y banda "Online friend(s)" debajo (foto original: separacion chevron-titulo ~102 unidades; las coordenadas autoradas
-                        // de ButtonCell/BgImage anclan a la esquina inferior izquierda y dejaban el titulo tapado por la primera fila de amigos).
-                        var troot = (RectTransform)title; troot.sizeDelta = new Vector2(troot.sizeDelta.x, 188f);
-                        var bcr = title.Find("ButtonCell") as RectTransform; if (bcr != null) { bcr.anchorMin = bcr.anchorMax = new Vector2(0f, 1f); bcr.pivot = new Vector2(0f, 1f); bcr.anchoredPosition = Vector2.zero; }
-                        var bgr = title.Find("BgImage") as RectTransform; if (bgr != null) { bgr.anchorMin = bgr.anchorMax = new Vector2(0f, 1f); bgr.pivot = new Vector2(0f, 1f); bgr.anchoredPosition = new Vector2(0f, -116f); }
+                        // Celda con boton de expandir: ButtonCell (828x52 autorado) arriba y BgImage (828x52 autorado) debajo; solo valores del prefab (el alto exacto de GetCellViewSize
+                        // vive en BaseFriendsScrollView generico, sin simbolos en el Ghidra legible: resultado sin confirmar contra el original).
+                        var troot = (RectTransform)title; var bcr = title.Find("ButtonCell") as RectTransform; var bgr = title.Find("BgImage") as RectTransform;
+                        float bh = bcr != null ? bcr.sizeDelta.y : 52f, gh = bgr != null ? bgr.sizeDelta.y : 52f;
+                        troot.sizeDelta = new Vector2(troot.sizeDelta.x, bh + gh);
+                        if (bcr != null) { bcr.anchorMin = bcr.anchorMax = new Vector2(0f, 1f); bcr.pivot = new Vector2(.5f, .5f); bcr.anchoredPosition = new Vector2(bcr.sizeDelta.x * .5f, -bh * .5f); }
+                        if (bgr != null) { bgr.anchorMin = bgr.anchorMax = new Vector2(0f, 1f); bgr.pivot = new Vector2(0f, 1f); bgr.anchoredPosition = new Vector2(0f, -bh); }
                     }
                     var bc = title.Find("ButtonCell"); if (bc != null) { bc.gameObject.SetActive(expandable); var mb = bc.Find("MoreButton"); if (mb != null) mb.localScale = new Vector3(1, recentsExpanded ? -1 : 1, 1); } // RefreshButtonUI: hasExpand 2 -> scale (1,-1,1)
                     if (expandable) WireButton(title, "ButtonCell/MoreButton", () => { recentsExpanded = !recentsExpanded; BuildRecents(); LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content); });

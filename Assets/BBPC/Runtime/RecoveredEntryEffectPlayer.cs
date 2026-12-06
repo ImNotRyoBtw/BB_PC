@@ -604,17 +604,30 @@ namespace BBPC.UnityRuntime
             long v = fa == fb ? System.Math.Max(a, b) : a + b; return v > 1000 ? v + 200 : v;
         }
         // EntryEffectPresenter.ShowBothPlayerEntryEffect: Delay 1000 ms, DOOrthoSize(effectSize, 0,3 s), efectos (flags iguales: en paralelo; distintos: uno tras otro), DOOrthoSize(normalSize, 0,3 s).
-        // El zoom de camara NO se porta: effectSize (+0x5C) se asigna fuera de lo recuperado (normalSize = 5, ctor 0x2D52EC0); se conservan las esperas de 0,3 s.
-        public static IEnumerator ShowBoth(GameObject selfRole, List<RecoveredEntryEffectPlayer.Pack> self, GameObject rivalRole, List<RecoveredEntryEffectPlayer.Pack> rival, Action<bool> state = null)
+        // Init (_Init_d__14 0x2D52168): normalSize = camera.orthographicSize; effectSize = (max cameraScale de ambos jugadores, 1 si ~0) * normalSize. DOTween por defecto: OutQuad.
+        public static float MaxCameraScale(List<RecoveredEntryEffectPlayer.Pack> a, List<RecoveredEntryEffectPlayer.Pack> b)
+        {
+            float m = 0f; foreach (var l in new[] { a, b }) foreach (var p in l) { float s = (float)RecoveredEntryEffectPlayer.Num(p.root["config"] as Dictionary<string, object>, "cameraScale"); if (Mathf.Abs(s) > Mathf.Abs(m)) m = s; }
+            return Mathf.Abs(m) <= 1e-5f ? 1f : m;
+        }
+        static IEnumerator DoOrtho(Camera cam, float to, float sec)
+        {
+            if (cam == null) yield break; float from = cam.orthographicSize;
+            for (float t = 0f; t < sec; t += Time.unscaledDeltaTime) { float k = t / sec; cam.orthographicSize = Mathf.LerpUnclamped(from, to, 1f - (1f - k) * (1f - k)); yield return null; }
+            cam.orthographicSize = to;
+        }
+        public static IEnumerator ShowBoth(GameObject selfRole, List<RecoveredEntryEffectPlayer.Pack> self, GameObject rivalRole, List<RecoveredEntryEffectPlayer.Pack> rival, Action<bool> state = null, Camera cam = null)
         {
             long a, b; bool fa = Meta(self, out a), fb = Meta(rival, out b);
+            float normal = cam != null ? cam.orthographicSize : 0f, effect = normal * MaxCameraScale(self, rival);
             if (state != null) state(true);
-            yield return new WaitForSecondsRealtime(1f); yield return new WaitForSecondsRealtime(0.3f);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return DoOrtho(cam, effect, 0.3f);
             bool d1 = false, d2 = false;
             var c1 = PlayAll(selfRole, self, "self", () => d1 = true); var c2 = PlayAll(rivalRole, rival, "rival", () => d2 = true);
             if (fa == fb) { RecoveredFrontend fe = UnityEngine.Object.FindObjectOfType<RecoveredFrontend>(); fe.StartCoroutine(c1); fe.StartCoroutine(c2); while (!d1 || !d2) yield return null; }
             else { yield return c1; yield return c2; }
-            yield return new WaitForSecondsRealtime(0.3f);
+            yield return DoOrtho(cam, normal, 0.3f);
             if (state != null) state(false);
         }
         static IEnumerator PlayAll(GameObject role, List<RecoveredEntryEffectPlayer.Pack> packs, string who, Action done)

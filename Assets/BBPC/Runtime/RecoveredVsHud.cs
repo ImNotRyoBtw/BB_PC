@@ -110,6 +110,13 @@ namespace BBPC.UnityRuntime
 
         public void RivalKey(int key, bool emptyTouch) { RecoveredUiClipPlayer p; if (keyFx.TryGetValue(key, out p) && p != null) p.PlayState("LeftKey"); } // el estado del Animator tras el trigger "Play"
 
+        // OnlineVSPlayRoomPresenter.SetCanvasEnable(bool): mainCanvas.enabled (HUD VS); devuelve los canvas que apago para restaurarlos.
+        public System.Collections.Generic.List<Canvas> SetCanvasEnable(bool on, System.Collections.Generic.List<Canvas> restore)
+        {
+            if (on) { foreach (var c in restore) if (c != null) c.enabled = true; return restore; }
+            var l = new System.Collections.Generic.List<Canvas>(); if (tree != null && tree.Root != null) foreach (var c in tree.Root.GetComponentsInChildren<Canvas>()) if (c.enabled) { c.enabled = false; l.Add(c); } return l;
+        }
+
         public void Dispose() { if (tree != null && tree.Root != null) Destroy(tree.Root); Destroy(this); }
     }
 }

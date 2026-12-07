@@ -125,7 +125,7 @@ namespace BBPC.UnityRuntime
             BeginSnap(); while (!snapped) yield return null; HideSnappedCell(); // SetDoNotNeedScroll
             var red = t10T.Find("RedBgImg"); var redObj = t10T.Find("Red"); if (red != null) red.SetActive(true);
             Debug.Log("[BBPC.VsMatching] ScrollerSnapped: redBgImage ON, EnterVSPanel"); StartCoroutine(Miss(redObj));
-            var ec = tsT.Find("EnemyCell"); if (ec != null) { ec.SetActive(true); var erq = FindDeep(ec.transform, "RoleQueue"); if (erq != null) StartCoroutine(helper.LoadRoles(erq, RecoveredVsLoading.RolesOf(rival), null)); /* MatchGame: RoleQueue.RefreshAnimators(roleQueue, roles del rival) */ var pl = ec.GetComponent<RecoveredUiClipPlayer>(); if (pl != null) pl.PlayState(me != null && me.play_type == 1 ? "EnemyLeft" : "EnemyRight"); }
+            var ec = tsT.Find("EnemyCell"); if (ec != null) { ec.SetActive(true); var erq = FindDeep(ec.transform, "RoleQueue"); if (erq != null) { StartCoroutine(helper.LoadRoles(erq, RecoveredVsLoading.RolesOf(rival), null)); StartCoroutine(FreezeAnimators(erq)); } /* MatchGame: RoleQueue.RefreshAnimators(roleQueue, roles del rival) */ var pl = ec.GetComponent<RecoveredUiClipPlayer>(); if (pl != null) pl.PlayState(me != null && me.play_type == 1 ? "EnemyLeft" : "EnemyRight"); }
             if (red != null) { var rt = (RectTransform)red.transform; float y0 = rt.sizeDelta.y; for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime) { rt.sizeDelta = new Vector2(rt.sizeDelta.x, Mathf.Lerp(y0, 5802f, t / 1.2f)); yield return null; } rt.sizeDelta = new Vector2(rt.sizeDelta.x, 5802f); } else yield return new WaitForSecondsRealtime(1.2f);
             // <ScrollerSnapped>b__58_0
             var rq = ec != null ? FindDeep(ec.transform, "RoleQueue") : null; if (rq != null) rq.gameObject.SetActive(true);
@@ -135,6 +135,8 @@ namespace BBPC.UnityRuntime
             yield return new WaitForSecondsRealtime(1.2f); Shown = true; Debug.Log("[BBPC.VsMatching] reveal: LoadMatchAssets");
         }
         private static Transform FindDeep(Transform t, string n) { foreach (Transform c in t) { if (c.name == n) return c; var r = FindDeep(c, n); if (r != null) return r; } return null; }
+        // MatchGame: enemyObject = Instantiate(rol del rival) + GameHelper.SetAnimatorEnable(obj, false): pose estatica
+        private IEnumerator FreezeAnimators(Transform q) { yield return new WaitForSecondsRealtime(2f); if (q == null) yield break; foreach (var a in q.GetComponentsInChildren<Animator>(true)) a.enabled = false; }
         private IEnumerator Miss(GameObject redObj) { yield return new WaitForSecondsRealtime(0.8f); if (redObj != null) redObj.SetActive(true); }
         private void FillSong()
         {

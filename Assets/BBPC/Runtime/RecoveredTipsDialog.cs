@@ -9,6 +9,14 @@ namespace BBPC.UnityRuntime
     // BaseDialog original (Assets/Dialog/BaseDialog, pack UiPackWorker 1c0e8ef7...): panel morado "Consejos", CANCELAR/ACEPTAR. Reutilizable por cualquier confirmacion del juego.
     public static class RecoveredTipsDialog
     {
+        // ExceptionHelper.HandleServerException -> CreateAlertDialog(ServerException): ErrorMsg = "message" de la respuesta (NetworkHelper.ProcessResponseForServerError: err_code!=0 o status!=1).
+        // Sin mensaje (respuesta ausente/ilegible) = UnityWebRequestException -> dialogo de red del original (vs_network_error).
+        public static GameObject ShowServerError(RecoveredFrontend frontend, Transform parent, string message)
+        {
+            if (string.IsNullOrEmpty(message)) return RecoveredErrorDialog.Show(frontend, parent, "vs_network_error", "Network error");
+            return Show(frontend, parent, message, null, null, false);
+        }
+
         public static GameObject Show(RecoveredFrontend frontend, Transform parent, string message, Action ok, Action cancelled = null, bool showCancel = true, int sortingOrder = 1000)
         {
             try

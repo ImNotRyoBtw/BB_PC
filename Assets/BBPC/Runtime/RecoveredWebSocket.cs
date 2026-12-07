@@ -17,7 +17,7 @@ namespace BBPC.UnityRuntime
     // Hilo propio (ClientWebSocket); el hilo principal procesa la cola en Update.
     public sealed class RecoveredWebSocket : MonoBehaviour
     {
-        public const int CloseAppWithAlert = 99, GetClientStatus = 930, AppHint = 941,
+        public const int CloseAppWithAlert = 99, GetClientStatus = 930, ServerPostAppHint = 939, AppHint = 941, PlayerReceiveToSummonWaiting = 973,
             FriendSendGameInvite = 950, FriendReceiveGameInvite = 951, FriendSendGameInviteReply = 952, PrivateMessage = 954, PrivateMessageResponse = 955, PrivateMessageIgnore = 956, CommonAck = 1, SendEmoticon = 3020;
         // AppManager.CurrentAppLocation/CurrentGameLocation/GetTokenFromAppLocation: en el log real (invitacion desde la sala) 5/1/token de sala; sin sala el token es vacio.
         public static int AppLocationValue = -1, GameLocationValue = 1; public static string LocationToken = ""; public static bool IsAdShowing;
@@ -41,6 +41,16 @@ namespace BBPC.UnityRuntime
         // 941 AppHint: pending_friend_ts (la vista de Friends puede suscribirse; el port no tiene punto rojo persistente).
         public static event Action<long> PendingFriendTs;
         public static long LastPendingFriendTs { get; private set; }
+        // 939 ServerPostAppHint (PeriodicTaskManager 0x3ab: ServerAppHintModel -> signInRedDot/taskRedDot = RedDotInfo(valor, ServerTimestamp)); null = clave ausente. Log real: {"has_pending_periodic_task_reward":true}.
+        public static bool? PendingSignInReward { get; private set; }
+        public static bool? PendingPeriodicTaskReward { get; private set; }
+        public static event Action<bool?, bool?> ServerAppHint;
+        private static bool? BoolField(string json, string key)
+        {
+            int i = json.IndexOf("\"" + key + "\"", StringComparison.Ordinal); if (i < 0) return null;
+            i = json.IndexOf(':', i); if (i < 0) return null; i++; while (i < json.Length && json[i] == ' ') i++;
+            if (string.CompareOrdinal(json, i, "true", 0, 4) == 0) return true; if (string.CompareOrdinal(json, i, "false", 0, 5) == 0) return false; return null;
+        }
         public bool Connected { get; private set; }
 
         private RecoveredServiceClient services;
@@ -199,6 +209,14 @@ namespace BBPC.UnityRuntime
                 case AppHint:
                     long ts = LongField(json, "pending_friend_ts");
                     main.Enqueue(() => { LastPendingFriendTs = ts; Debug.Log("[BBPC.WS] AppHint pending_friend_ts=" + ts); if (PendingFriendTs != null) PendingFriendTs(ts); }); break;
+                case ServerPostAppHint:
+                    {
+                        string pl = PayloadObject(json); bool? si = BoolField(pl, "has_pending_signin_reward"), pt = BoolField(pl, "has_pending_periodic_task_reward");
+                        main.Enqueue(() => { if (si.HasValue) PendingSignInReward = si; if (pt.HasValue) PendingPeriodicTaskReward = pt; Debug.Log("[BBPC.WS] 939 AppHint signin=" + si + " periodic_task=" + pt); if (ServerAppHint != null) ServerAppHint(si, pt); }); break;
+                    }
+                case PlayerReceiveToSummonWaiting:
+                    // AppManager._StartSubscribeWSAppFriendEvents_b__21_2: si CanShowPopup y CurrentAppLocation == -3 (pestana VS) -> DialogTool.CreateSummonInvitationDialog. Summon (invocacion) no esta portado: solo se registra.
+                    Debug.Log("[BBPC.WS] 973 PlayerReceiveToSummonWaiting (SummonInvitationDialog no portado) app_location=" + AppLocationValue); break;
                 case CommonAck:
                     { // WSSendMessageWithWaitResp espera la respuesta con el mismo client_id (log real: ninguna tras 950/954).
                         string rid = StrField(PayloadObject(json), "client_id") ?? StrField(json, "client_id"), what; pendingAcks.TryRemove(rid ?? "", out what);

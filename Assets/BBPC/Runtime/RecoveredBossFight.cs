@@ -29,7 +29,7 @@ namespace BBPC.UnityRuntime
         [Serializable] public class Room { public string id; public int battle_id; public string utoken; public int version; }
         [Serializable] public class Udp { public string host, ip; public int port; }
         [Serializable] public class Data { public Room room; public string ws_url; public Info boss_fight; public Udp[] udp_servers; public int udp_timeout, sync_timeout; }
-        [Serializable] public class Env { public int status, err_code; public Data data; }
+        [Serializable] public class Env { public int status, err_code; public string message; public Data data; }
 
         // IN 1010 (PlayerJoin) / estados de sala: payload.room.players = 3 ranuras (null = vacia). Log real: server_replies\bossfight_ws_real.log.
         public class SlotPlayer { public RecoveredServerUser user; public int relation; }
@@ -60,7 +60,7 @@ namespace BBPC.UnityRuntime
             if (env == null || env.status != 1 || env.err_code != 0 || env.data == null || env.data.room == null || string.IsNullOrEmpty(env.data.room.id))
             {
                 Debug.LogWarning("[BBPC.Boss] create fallo err_code=" + (env == null ? -1 : env.err_code));
-                RecoveredErrorDialog.Show(fe, Parent, "vs_network_error", "Network error"); Destroy(gameObject); yield break;
+                RecoveredTipsDialog.ShowServerError(fe, Parent, env != null ? env.message : null); Destroy(gameObject); yield break; // ServerException(err_code, message) -> ExceptionHelper.CreateAlertDialog(message); sin respuesta/ilegible -> vs_network_error
             }
             Debug.Log("[BBPC.Boss] sala " + env.data.room.id + " battle_id=" + env.data.room.battle_id + " bosses=" + (env.data.boss_fight != null && env.data.boss_fight.bosses != null ? env.data.boss_fight.bosses.Length : 0));
             RecoveredWebSocket.SetLocation(5, 1, env.data.room.id);

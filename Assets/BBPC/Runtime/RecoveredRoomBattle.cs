@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using BBPC.Gameplay;
@@ -19,6 +20,15 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredBattlePlayer { public int location, status, duty, play_type, loading_progress; public SongItem stage_info; public RecoveredServerUser user; public RecoveredBattleReport result; public RecoveredBattleRank rank_info; }
     public sealed class RecoveredBattleRoom { public string id, utoken; public int battle_id; public RecoveredBattlePlayer[] players; }
     public sealed class RecoveredBattlePayload { public RecoveredBattleRoom room; public RecoveredBattleEvent event_detail; }
+    // WS IN 1210 TransferToSimulation (OnlineVSGameManager.UpdateTransferBySimulationState 0x26D6D50: guarda TempRoomEvent y TransferState=1): resultado del matchmaking 1v1 SIN rival humano (stats.is_degrade): VSMatchInfoModel
+    // con rival_info_v2, dummy{result_delay,kill_delay,fever_delay}, delay, pk_phases_v2... El rival es un registro grabado (GET battle/process/resource/v2?process_ids=<match_id>, mismo formato que WorldBoss). Log real: Logs_frida_v3 LOG_NET_uddp.txt:488/1257.
+    public sealed class RecoveredVs1210Rival { public RecoveredServerUser user; }
+    public sealed class RecoveredVs1210Dummy { public int result_delay, kill_delay, fever_delay; }
+    public sealed class RecoveredVs1210Stats { public bool is_degrade; }
+    public sealed class RecoveredVs1210Match { public string match_id; public RecoveredVs1210Rival rival_info_v2; public int play_type, delay; public RecoveredVs1210Dummy dummy; public RecoveredVs1210Stats stats; }
+    public sealed class RecoveredVs1210Detail { public RecoveredVs1210Match match; }
+    public sealed class RecoveredVs1210Payload { public RecoveredVs1210Detail event_detail; }
+    public sealed class RecoveredVs1210Msg { public int type; public RecoveredVs1210Payload payload; }
     public sealed class RecoveredBattleMsg { public int type; public string auid, player_id; public RecoveredBattlePayload payload; }
 
     public sealed class RecoveredRoomBattle : MonoBehaviour
@@ -33,7 +43,7 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend fe; private RecoveredRoomSocket sock; private string roomId; private int battleId;
         private RecoveredRoomUdp udp; private RecoveredBattleMsg start; private RecoveredBattlePlayer me;
         private int duty, totalMax = 1, ownScore, ownCombo; private float loadStarted; private bool sent1130, sent1132, gotOwn1130;
-        private RecoveredVsHud hud; private RecoveredVsLoading vsLoad; private bool returning; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1;
+        private RecoveredVsHud hud; private RecoveredVsLoading vsLoad; private bool returning; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1; private RecoveredVs1210Match sim1210; private WbProc simRecord;
         private RecoveredStageResult ended; private int lastProgressSent; private int timesSent1130; private double vsScore; private int comboTotal = 1, fullScore = 5000; private bool awaitingNext, got1131; private long sent1180Ts;
 
         public static RecoveredRoomBattle Create(RecoveredFrontend frontend, RecoveredRoomSocket socket, string room, int battle)
@@ -210,17 +220,51 @@ namespace BBPC.UnityRuntime
         {
             var b = frontend.gameObject.AddComponent<RecoveredRoomBattle>(); b.fe = frontend; b.sim = true; b.simPlayType = playType; return b;
         }
+        // Solo Development Build (paso "vs1210"): 1210 grabado + registro del rival (process/resource/v2) -> partida contra el registro, sin red ni POST. match/v2 y el resto del matchmaking 1v1 NO estan portados.
+        public static RecoveredRoomBattle CreateSimFrom1210(RecoveredFrontend frontend, string json1210, string processJson)
+        {
+            var m = SongCatalog.Read<RecoveredVs1210Msg>(json1210); var md = m != null && m.payload != null && m.payload.event_detail != null ? m.payload.event_detail.match : null;
+            if (md == null || md.rival_info_v2 == null || md.rival_info_v2.user == null) { Debug.LogWarning("[BBPC.RoomBattle] 1210 sin match/rival_info_v2"); return null; }
+            WbProcRes res = SongCatalog.Read<WbProcRes>(processJson); WbProcWrap w = null;
+            if (res == null || res.processes == null || !res.processes.TryGetValue(md.match_id ?? "", out w) || w.process == null) { Debug.LogWarning("[BBPC.RoomBattle] process/resource/v2 sin registro para match_id=" + md.match_id); return null; }
+            var b = frontend.gameObject.AddComponent<RecoveredRoomBattle>(); b.fe = frontend; b.sim = true; b.simPlayType = md.play_type == 0 ? 1 : md.play_type; b.sim1210 = md; b.simRecord = w.process;
+            Debug.Log("[BBPC.RoomBattle] 1210 TransferToSimulation match=" + md.match_id + " rival=" + md.rival_info_v2.user.screen_name + " is_degrade=" + (md.stats != null && md.stats.is_degrade) + " delay=" + md.delay + " dummy result/kill/fever=" + (md.dummy != null ? md.dummy.result_delay + "/" + md.dummy.kill_delay + "/" + md.dummy.fever_delay : "-") + " acciones=" + (w.process.actions != null ? w.process.actions.Length : 0));
+            return b;
+        }
         public void StartSim()
         {
             var pr = fe.PlayRoom; var d = pr.Content.Definition; string self = SelfAuid();
             var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null;
             var stage = new SongMetadata { sid = d.sid, aid = d.aid, title = d.title, artist = d.artist, difficulty = pr.StageDifficulty, difficulty_v2 = pr.StageDifficulty };
             me = new RecoveredBattlePlayer { play_type = simPlayType, duty = 1, stage_info = new SongItem { stage = stage }, user = new RecoveredServerUser { auid = self, screen_name = su != null ? su.screen_name : "Yo", player_id = "sim-self" } };
-            var rv = new RecoveredBattlePlayer { play_type = simPlayType == 1 ? 2 : 1, user = new RecoveredServerUser { auid = "sim-rival", screen_name = "RivalSimulado", player_id = "sim-rival", guild = new RecoveredFriendGuild { guild_name = "Gremio Sim" } } };
+            var rv = new RecoveredBattlePlayer { play_type = simPlayType == 1 ? 2 : 1, user = sim1210 != null ? sim1210.rival_info_v2.user : new RecoveredServerUser { auid = "sim-rival", screen_name = "RivalSimulado", player_id = "sim-rival", guild = new RecoveredFriendGuild { guild_name = "Gremio Sim" } } };
+            if (sim1210 != null) { rv.user.player_id = "sim-rival"; }
             start = new RecoveredBattleMsg { payload = new RecoveredBattlePayload { room = new RecoveredBattleRoom { id = "SIM", players = new[] { me, rv } } } };
-            roomId = "SIM"; State = Stage.Playing; udp = RecoveredRoomUdp.OpenSim("sim-self"); AttachSession(); StartCoroutine(SimRival());
+            roomId = "SIM"; State = Stage.Playing; udp = RecoveredRoomUdp.OpenSim("sim-self"); AttachSession(); StartCoroutine(simRecord != null ? SimRecorded() : SimRival());
             if (Environment.GetEnvironmentVariable("BBPC_EE_VS") == "sim") { var v = RecoveredEntryEffectPlayer.Shipped("vip"); if (v != null) { eeSelf.Add(v); eeRival.Add(v); long o = RecoveredEntryEffectVs.OffsetMs(eeSelf, eeRival); Debug.Log("[BBPC.RoomBattle] vssim EE: EntryEffectTs=" + o + " ms"); StartCoroutine(PlayEntryEffects()); } }
             Debug.Log("[BBPC.RoomBattle] vssim: partida simulada (sin red) playType=" + simPlayType);
+        }
+        // Rival = registro grabado: cada accion se reproduce a su ts_hit_offset (HitActions Type 1 con el puntaje acumulado y HitResult del registro; 5 perfect, 4 great, 3 good, 2 miss); miss_events restan y cortan el combo (igual que WorldBoss).
+        private IEnumerator SimRecorded()
+        {
+            var ev = new List<KeyValuePair<int, RoomUdpHitAction>>(); double one = (double)fullScore / Math.Max(1, comboTotal), score = 0; int combo = 0;
+            var acts = new List<KeyValuePair<int, int[]>>(); // (ts, {tipo 0=accion 1=miss, key, hit_result})
+            if (simRecord.actions != null) foreach (var a in simRecord.actions) acts.Add(new KeyValuePair<int, int[]>(a.ts_hit_offset, new[] { 0, a.key, a.hit_result }));
+            if (simRecord.miss_events != null) foreach (var m in simRecord.miss_events) acts.Add(new KeyValuePair<int, int[]>(m.ts, new[] { 1, m.key, 2 }));
+            acts.Sort((x, y) => x.Key.CompareTo(y.Key));
+            foreach (var kv in acts)
+            {
+                int hr = kv.Value[2]; score += kv.Value[0] == 1 || hr == 2 ? -one : hr == 5 ? one : hr == 4 ? one * 0.75 : hr == 3 ? one * 0.5 : 0; if (score < 0) score = 0;
+                combo = kv.Value[0] == 1 || hr == 2 ? 0 : combo + 1;
+                ev.Add(new KeyValuePair<int, RoomUdpHitAction>(kv.Key, new RoomUdpHitAction { Type = 1, Key = kv.Value[1], HitResult = hr, Ts = kv.Key, TsHitOffset = kv.Key, Score = (int)Math.Round(score), Combo = combo }));
+            }
+            int i = 0; Debug.Log("[BBPC.RoomBattle] vs1210: reproduciendo " + ev.Count + " eventos del rival");
+            while (State == Stage.Playing && udp != null && i < ev.Count)
+            {
+                var pr = fe.PlayRoom; if (pr == null || pr.Session == null) { yield return null; continue; }
+                while (i < ev.Count && ev[i].Key <= pr.Session.TimeMs) { udp.InjectRival("sim-rival", ev[i].Value); i++; }
+                yield return null;
+            }
         }
         private IEnumerator SimRival()
         {

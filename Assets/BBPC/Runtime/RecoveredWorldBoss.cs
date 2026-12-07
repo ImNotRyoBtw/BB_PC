@@ -29,7 +29,7 @@ namespace BBPC.UnityRuntime
 
         public class Udp { public string host, ip; public int port; }
         public class MatchData { public string ws_url; public Udp[] udp_servers; public int udp_timeout, sync_timeout, progress_report_interval; }
-        public class MatchEnv { public int status, err_code; public MatchData data; }
+        public class MatchEnv { public int status, err_code; public string message; public MatchData data; }
 
         private RecoveredFrontend fe; private Entry[] entries; private RecoveredUiTree dlg; private bool busy;
         private RecoveredWorldBossSocket sock; private MatchData match; private Entry played; private string udpInfo;
@@ -153,8 +153,8 @@ namespace BBPC.UnityRuntime
             string resp = null; yield return s.PostBossAction(RouteMatch, body, v => resp = v);
             MatchEnv env = null; try { if (resp != null) env = SongCatalog.Read<MatchEnv>(resp); } catch (Exception e) { Debug.LogWarning("[BBPC.WB] match ilegible: " + e.Message); }
             if (resp != null) { try { File.WriteAllText(Path.Combine(Application.persistentDataPath, "worldboss_match.json"), resp); } catch { } }
-            if (env == null || env.status != 1 || env.data == null || string.IsNullOrEmpty(env.data.ws_url))
-            { Debug.LogWarning("[BBPC.WB] match fallo err_code=" + (env == null ? -1 : env.err_code)); RecoveredErrorDialog.Show(fe, Parent, "vs_network_error", "Network error"); busy = false; Destroy(gameObject); yield break; }
+            if (env == null || env.status != 1 || env.err_code != 0 || env.data == null || string.IsNullOrEmpty(env.data.ws_url))
+            { Debug.LogWarning("[BBPC.WB] match fallo err_code=" + (env == null ? -1 : env.err_code)); RecoveredTipsDialog.ShowServerError(fe, Parent, env != null ? env.message : null); busy = false; Destroy(gameObject); yield break; }
             match = env.data; var u = match.udp_servers != null && match.udp_servers.Length > 0 ? match.udp_servers[0] : null;
             if (u != null)
             {

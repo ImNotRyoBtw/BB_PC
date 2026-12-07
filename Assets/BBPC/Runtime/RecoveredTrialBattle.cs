@@ -59,6 +59,7 @@ namespace BBPC.UnityRuntime
             pr.SetVsMode(true);
             string rival = lv.player != null && lv.player.user != null ? System.Text.RegularExpressions.Regex.Replace(lv.player.user.screen_name ?? "", "<[^>]+>", "") : "";
             hud = RecoveredVsHud.Create(fe, pr, 1, rival, "", "", lv.stage.CurrentDifficulty, s.FinishDuration);
+            if (pr.State == RecoveredPlayState.Prepared) pr.StartPreparedPlayback(); // TrialChallengePresenter.StartGame: cuenta atras automatica (CountDownContainer) al terminar la carga
             Debug.Log("[BBPC.TrialBattle] HUD adjunto; nodos=" + comboTotal + " full=" + full + " ghost eventos=" + ghost.Count);
         }
 

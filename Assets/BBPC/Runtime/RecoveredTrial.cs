@@ -30,6 +30,12 @@ namespace BBPC.UnityRuntime
             e.end_ts = (f.Services.CurrentServerTimestamp ?? 0) + 172800000L; if (toList) RecoveredTrialList.Open(f, e); else Open(f, e);
         }
 
+        public static void OfferSimPrepare(RecoveredFrontend f)
+        {
+            var e = JsonUtility.FromJson<Entry>(System.IO.File.ReadAllText(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/trial_entry.json")));
+            e.status = 2; e.end_ts = (f.Services.CurrentServerTimestamp ?? 0) + 172800000L; Open(f, e);
+        }
+
         public static Entry FromSeason(RecoveredFrontend f)
         {
             var s = f.Services; if (s.Season == null || string.IsNullOrEmpty(s.Season.raw)) return null;
@@ -42,6 +48,7 @@ namespace BBPC.UnityRuntime
         {
             var e = FromSeason(f); long? now = f.Services.CurrentServerTimestamp; if (e == null || now == null) yield break;
             Debug.Log("[BBPC.Trial] season trial id=" + e.trial_id + " status=" + e.status + " end=" + e.end_ts + " finish=" + e.finish + "/" + e.target);
+            if (e.status == 2 && e.end_ts > now.Value) { Open(f, e); yield return null; while (Current != null) yield return null; yield break; } // TrialPreparePopupRegistry (prio 4): sin la comparacion de rango/pick_status del original
             if (e.status != 3 || e.end_ts <= now.Value || e.finish >= e.target) yield break;
             long last; long.TryParse(PlayerPrefs.GetString(PrefTs, "0"), out last);
             if (PlayerPrefs.GetString(PrefId, "") == e.trial_id && now.Value - last < 86400001L) yield break;
@@ -64,14 +71,15 @@ namespace BBPC.UnityRuntime
         private void ShowPopup()
         {
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = DialogPack }); if (pack == null) throw new InvalidOperationException("pack ausente: " + RecoveredUiPacks.LastError);
-            var sc = Array.Find(pack.scenes, x => x.name == "TrialPopupDialog"); if (sc == null) throw new InvalidOperationException("escena ausente");
+            bool prep = entry.status == 2; var sc = Array.Find(pack.scenes, x => x.name == (prep ? "TrialPreparePopupDialog" : "TrialPopupDialog")); if (sc == null) throw new InvalidOperationException("escena ausente");
             dlg = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); var root = dlg.Root; root.SetActive(true); root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one;
             RecoveredShopDialogs.Layer(root, 900);
             long now = fe.Services.CurrentServerTimestamp ?? 0;
             Text(dlg.Find("RemainingTime"), RecoveredLocalization.Text("ends_in", "Ends in") + " " + RecoveredTimeText.RemainingString(entry.end_ts - now));
             Debug.Log("[BBPC.Trial] Tracker battle_mode/god_trial_window/show; recompensas=" + (entry.remaining_rewards != null ? entry.remaining_rewards.Length : 0));
-            FillRewards(fe, dlg.Find("RewardParent"), entry.remaining_rewards, false);
+            if (!prep) FillRewards(fe, dlg.Find("RewardParent"), entry.remaining_rewards, false);
             Wire("Close", Dismiss);
+            if (prep) { Wire("OK", () => { Debug.Log("[BBPC.Trial] TrialPreparePopup OK -> ShowGodPrepareRoom (flujo God no portado: sin evidencia de red)"); Dismiss(); }); return; }
             Wire("OK", () => { Debug.Log("[BBPC.Trial] Tracker battle_mode/god_trial_window/click_go -> ShowPlayerSongList"); Dismiss(); RecoveredTrialList.Open(fe, entry); });
         }
 
@@ -86,8 +94,9 @@ namespace BBPC.UnityRuntime
             {
                 string kind = rw.type == 1 ? "diamond" : rw.type == 4 ? "shield" : rw.type == 8 ? "booster" : null; if (kind == null) { Debug.Log("[BBPC.Trial] premio tipo " + rw.type + " sin vista en TrialReward"); continue; }
                 var t = RecoveredUiBuilder.Build(pack, sc, parent.transform, fe.PortraitCamera);
-                foreach (Transform c in t.Root.transform) c.gameObject.SetActive(c.name == kind);
-                var k = t.Root.transform.Find(kind); var q = k != null ? k.Find("Quantity") : null; if (q != null && q.TryGetComponent<Text>(out var qt)) qt.text = "x" + rw.quantity;
+                var prefab = t.Root.transform.childCount > 0 ? t.Root.transform.GetChild(0) : t.Root.transform; // Build devuelve un contenedor; el prefab es su hijo
+                foreach (Transform c in prefab) c.gameObject.SetActive(c.name == kind);
+                var k = prefab.Find(kind); var q = k != null ? k.Find("Quantity") : null; if (q != null && q.TryGetComponent<Text>(out var qt)) qt.text = "x" + rw.quantity;
                 var rr = (RectTransform)t.Root.transform; rr.sizeDelta = small ? new Vector2(124f, 32f) : new Vector2(124f, 93f);
                 var le = t.Root.AddComponent<LayoutElement>(); le.preferredWidth = rr.sizeDelta.x; le.preferredHeight = rr.sizeDelta.y;
                 if (rr.childCount > 0) { var inn = (RectTransform)rr.GetChild(0); inn.anchorMin = Vector2.zero; inn.anchorMax = Vector2.one; inn.offsetMin = inn.offsetMax = Vector2.zero; }

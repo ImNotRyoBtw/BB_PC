@@ -15,8 +15,9 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredGuildListData { public RecoveredGuildRel[] guilds; }
     public sealed class RecoveredGuildIntroGuild { public string guild_id, guild_name; public int guild_duty; }
     public sealed class RecoveredGuildIntroData { public RecoveredGuildIntroGuild guild; public int status; public string description; }
-    public sealed class RecoveredGuildMemberRow { public RecoveredFriendInfo player; }
-    public sealed class RecoveredGuildDetailData { public string desc, vtag; public int pending_count, exp, max_exp, vice_leader_count; public RecoveredGuildInfo info; public RecoveredGuildMemberRow[] full; public string[] invited_player_ids; }
+    public sealed class RecoveredGuildMemberRow { public RecoveredFriendInfo player; public RecoveredGuildGameStatus status; } // GuildRealTimePlayerInfoModel {player,status}
+    public sealed class RecoveredGuildIncr { public RecoveredGuildGameStatus status; public int game_state; public long? active_ts; } // GuildPlayerIncrementalDataModel
+    public sealed class RecoveredGuildDetailData { public string desc, vtag; public int pending_count, exp, max_exp, vice_leader_count; public RecoveredGuildInfo info; public RecoveredGuildMemberRow[] full; public string[] invited_player_ids; public int type; public Dictionary<string, RecoveredGuildIncr> incremental; }
 
     // Sistema de clan (GuildManager.SafeShowGuildDialog, Ghidra 0x2BB1960): GET guild/intro; sin clan -> OutsideGuildOperationDialog (Create/Join/Invitations), con clan -> GuildMainDialog.
     // Prefabs del bundle guilddialog (pack b0e20404). Los POST (apply/create/quit...) NO se envian: solo log "[BBPC.Guild] POST ... body=" (regla de pruebas).
@@ -259,11 +260,12 @@ namespace BBPC.UnityRuntime
             var me = frontend.Services.Identity != null ? frontend.Services.Identity.Auid : null; int duty = 0;
             if (d.full != null && me != null) foreach (var r in d.full) if (r != null && r.player != null && r.player.user != null && r.player.user.auid == me && r.player.guild != null) duty = r.player.guild.guild_duty;
             var eb = mainTree.Find("Edit"); if (eb != null) eb.SetActive((Acc(myDuty) & 256) != 0); TryLevelUp(d); // RefreshDuty: ToAccessibility bit EditDescription
-            var members = new List<RecoveredFriendInfo>(); if (d.full != null) foreach (var r in d.full) if (r != null && r.player != null) members.Add(r.player);
+            var members = new List<RecoveredFriendInfo>(); if (d.full != null) foreach (var r in d.full) if (r != null && r.player != null) { r.player.status = r.status; members.Add(r.player); }
             mainMembers = GuildSort(members); mainShown = 0;
             if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_SIM_GUILD_ROOM") == "1") { string me0 = frontend.Services.Identity != null ? frontend.Services.Identity.Auid : null; foreach (var m0 in mainMembers) if (m0.user != null && m0.user.auid != me0 && m0.game_state != 0) { m0.status = new RecoveredGuildGameStatus { app_location = 5, current_players = 1, max_players = 2, token = "SIM123" }; break; } } // solo Dev: sala de clan simulada para ver JoinGame
             var sr = mainTree.Find("Players") != null ? mainTree.Find("Players").GetComponentInChildren<ScrollRect>(true) : null;
             if (sr != null) { ConfigureScrollRect(sr); sr.onValueChanged.RemoveAllListeners(); sr.onValueChanged.AddListener(_ => { if (sr.verticalNormalizedPosition < .15f && mainShown < mainMembers.Count) AppendMainMembers(sr); }); AppendMainMembers(sr); }
+            mainVtag = d.vtag; StartCoroutine(PollMain());
             Debug.Log("[BBPC.Guild] GuildMainDialog abierto: " + info.guild_name + " Lv." + info.level + " miembros=" + mainMembers.Count + " " + info.current_player_count + "/" + info.max_player_count);
         }
 
@@ -301,6 +303,50 @@ namespace BBPC.UnityRuntime
         }
 
         private static Transform Tx(RecoveredUiTree t, string name) { var g = t != null ? t.Find(name) : null; return g != null ? g.transform : null; }
+
+        // GuildPlayerStatusPollingService (ListDictPollingService): GET guild/detail {guild_id, vtag}; type 1 = Full (replace "full"), 2 = Dynamic ("incremental" por player_id -> OfNewStatus: status, game_state, active_ts del jugador). vtag = respuesta.vtag.
+        // Intervalo: GetPollInterval no esta sobreescrito (valor por defecto de PollingService<>, generico sin decompilar) -> 10 s SIN VERIFICAR (Dev: BBPC_GUILD_POLL_SECS).
+        private string mainVtag;
+        private IEnumerator PollMain()
+        {
+            float secs = 10f; var es = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_GUILD_POLL_SECS") : null; float tmp; if (es != null && float.TryParse(es, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out tmp)) secs = tmp;
+            string simIncr = System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/guild_detail_incr.json");
+            while (mainTree != null && mainGuildId != null)
+            {
+                yield return new WaitForSeconds(secs);
+                if (mainTree == null) yield break;
+                string body = null;
+                if (dryRunSocial) { if (System.IO.File.Exists(simIncr) && Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_SIM_GUILD_POLL") == "1") body = System.IO.File.ReadAllText(simIncr); else continue; }
+                else yield return frontend.Services.FetchObserved(RecoveredReadContracts.GuildDetail, b => body = b, new Dictionary<string, string> { { "guild_id", mainGuildId }, { "vtag", mainVtag ?? "" } });
+                if (body == null || mainTree == null) continue;
+                try
+                {
+                    var d = RecoveredReadContracts.Data<RecoveredGuildDetailData>(body); if (!string.IsNullOrEmpty(d.vtag)) mainVtag = d.vtag;
+                    if (d.type == 1 && d.full != null)
+                    {
+                        var members = new List<RecoveredFriendInfo>(); foreach (var r in d.full) if (r != null && r.player != null) { r.player.status = r.status; members.Add(r.player); }
+                        mainData = d; mainMembers = GuildSort(members); Debug.Log("[BBPC.Guild] poll Full vtag=" + d.vtag + " miembros=" + members.Count); ApplyMainTexts(); RebuildMainMembers();
+                    }
+                    else if (d.type == 2 && d.incremental != null && mainMembers != null)
+                    {
+                        int n = 0;
+                        foreach (var kv in d.incremental)
+                        {
+                            var m = mainMembers.Find(x => x.user != null && x.user.player_id == kv.Key); if (m == null || kv.Value == null) continue;
+                            m.status = kv.Value.status; m.game_state = kv.Value.game_state; m.active_ts = kv.Value.active_ts ?? 0; n++; // OfNewStatus
+                        }
+                        Debug.Log("[BBPC.Guild] poll Dynamic vtag=" + d.vtag + " actualizados=" + n + "/" + d.incremental.Count); mainMembers = GuildSort(mainMembers); RebuildMainMembers();
+                    }
+                }
+                catch (Exception e) { Debug.LogWarning("[BBPC.Guild] poll: " + e.Message); }
+            }
+        }
+        private void RebuildMainMembers()
+        {
+            var pl = mainTree != null ? mainTree.Find("Players") : null; var sr = pl != null ? pl.GetComponentInChildren<ScrollRect>(true) : null; if (sr == null) return;
+            for (int i = sr.content.childCount - 1; i >= 0; i--) Destroy(sr.content.GetChild(i).gameObject);
+            mainShown = 0; AppendMainMembers(sr);
+        }
 
         private IEnumerator RefreshMain()
         {

@@ -184,7 +184,7 @@ namespace BBPC.UnityRuntime
             WorldBossLeaderboard,WorldBossLeaderboardGuild,
             Identity,Time,Catalog,Profile,Wealth,StageInfo,Config,DynamicConfig,Advertise,OwnRoles,InitConfig,
             FavoriteList,LeaderboardRegion,LeaderboardWorld,LeaderboardRules,LeaderboardChallenge,TaskPeriodList,TaskBattle,SignIn,
-            ShopGoods,ShopEntryEffect,StageFree,UserBoxList,RoomConfig,RoleCollection,RoleConfig,EmoticonList,ShopGoodsEmoticon,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks,FriendList,FriendSearch,FriendPending,GuildDetail,GuildIntro,GuildRecommend,GuildSearch,GuildApplyPending,GuildInvitePending
+            ShopGoods,ShopEntryEffect,StageFree,UserBoxList,RoomConfig,RoleCollection,RoleConfig,EmoticonList,ShopGoodsEmoticon,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks,FriendList,FriendSearch,FriendPending,GuildDetail,GuildIntro,GuildRecommend,GuildSearch,GuildApplyPending,GuildInvitePending,Mailbox
         };
         public static bool IsAllowed(string route)=>route!=null&&ReadRoutes.Contains(route);
         // Player-initiated writes only. Every route here has a captured body; none is ever called

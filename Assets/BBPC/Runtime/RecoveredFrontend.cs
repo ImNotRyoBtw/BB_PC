@@ -815,7 +815,7 @@ namespace BBPC.UnityRuntime
                 string directory=Path.Combine(Application.persistentDataPath,"LocalReports");Directory.CreateDirectory(directory);
                 File.WriteAllText(Path.Combine(directory,played.roundId+".json"),JsonUtility.ToJson(played,true));
             }
-            if(RecoveredAdventure.Pending){TryReportOwnResult();return;} // Adventure: reporte (dry-run) y AdventureRoomController en vez del panel de resultado
+            if(RecoveredTrial.IsPending){RecoveredTrial.OnPlayed(this,played);return;} // Trial: report en dry-run + TrialResult
             if(RecoveredPrivateRoom.Current!=null&&RecoveredPrivateRoom.Current.InBattle)return; // batalla de sala: el original no hace el reporte HTTP de partida libre, reporta por WS 1130 (RecoveredRoomBattle)
             if(PlayRoom.UsedBotplay||PlayRoom.IsLocalSandbox||PlayRoom.UsedLocalRevive||RecoveredStorage.Isolated) // el original reporta tras revivir (0x2D18520), pero alli el revive cuesta anuncio/VIP/usos gratis; UsedLocalRevive solo se activa en el revive gratis de validacion; VIP y usos gratis locales del original si reportan
             {Results.SetReportStatus(played,PlayRoom.UsedBotplay?"Botplay local: reporte servidor bloqueado":"Prueba offline: sin reporte ni cambio de saldo real");return;}

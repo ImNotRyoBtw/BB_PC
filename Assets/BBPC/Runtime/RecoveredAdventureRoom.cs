@@ -10,21 +10,20 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredAdventureRoom : MonoBehaviour
     {
         public const string Pack = "b055f1901d2e3a4b5c6d7e8f9a0b1c2d";
-        private RecoveredReportResultData report; private RecoveredAdvChapter next; private RectTransform cursor; private Text getMoreLabel; private Button getMore; private float started; private int selected; private bool claimed;
         private RecoveredAdventure adv; private Transform root; private RecoveredUiTree tree;
 
-        public static RecoveredAdventureRoom Show(RecoveredAdventure adventure, RecoveredAdvChapter played, RecoveredAdvChapter next, RecoveredReportResultData report)
+        public static RecoveredAdventureRoom Show(RecoveredAdventure adventure, RecoveredAdvChapter played, RecoveredAdvChapter next)
         {
             var go = new GameObject("AdventureRoom"); go.transform.SetParent(adventure.Frontend.transform, false);
-            var r = go.AddComponent<RecoveredAdventureRoom>(); r.Build(adventure, played, next, report); return r;
+            var r = go.AddComponent<RecoveredAdventureRoom>(); r.Build(adventure, played, next); return r;
         }
 
         private Transform P(string path) { return root != null ? root.Find(path) : null; }
         private static void Txt(Transform t, string v) { if (t != null && t.TryGetComponent<Text>(out var x)) x.text = v ?? ""; }
 
-        private void Build(RecoveredAdventure adventure, RecoveredAdvChapter played, RecoveredAdvChapter next, RecoveredReportResultData report)
+        private void Build(RecoveredAdventure adventure, RecoveredAdvChapter played, RecoveredAdvChapter next)
         {
-            adv = adventure; this.next = next; this.report = report; var fe = adv.Frontend;
+            adv = adventure; var fe = adv.Frontend;
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack }); if (pack == null) throw new InvalidOperationException(RecoveredUiPacks.LastError);
             var sc = Array.Find(pack.scenes, s => s.name == "Canvas"); tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera);
             tree.Root.transform.SetParent(transform, false);
@@ -35,21 +34,7 @@ namespace BBPC.UnityRuntime
             Txt(P("ChapterNameText"), played.title);
             adv.LoadAllIcons(P("AdvProgressSlider"), played.sections, 1f, -1, -1);
             // GetDiamonds (DiaText/SlidingRewardBar/GetMoreButton): depende de la respuesta de result/report + result/reward (aqui dry-run, sin recompensa confirmada) -> oculto.
-            var gd = P("GetDiamonds");
-            if (gd != null)
-            {
-                bool has = report != null && report.multiple_factors != null && report.multiple_factors.Length == 7;
-                gd.gameObject.SetActive(has);
-                if (has)
-                {
-                    // ResultDiamondPart/SlidingRewardBarPresenter: DiaText = gain_diamond, textos de multiplicador = multiple_factors, cursor oscilante (RecoveredResult606.CursorX/FactorIndex).
-                    Txt(gd.Find("DiaImage/DiaText"), "+ " + report.gain_diamond);
-                    var names = new[] { "x2 Text Left", "x3 Text Left", "x4 Text Left", "x5 Text", "x4 Text", "x3 Text", "x2 Text" };
-                    for (int i = 0; i < 7; i++) Txt(gd.Find("SlidingRewardBar/" + names[i]), "X" + report.multiple_factors[i].ToString(System.Globalization.CultureInfo.InvariantCulture));
-                    var c = gd.Find("SlidingRewardBar/Cursor"); cursor = c != null ? (RectTransform)c : null; started = Time.unscaledTime;
-                    var gm = gd.Find("GetMoreButton"); if (gm != null) { getMore = gm.GetComponent<Button>(); getMoreLabel = gm.Find("DiaImage/DiaText") != null ? gm.Find("DiaImage/DiaText").GetComponent<Text>() : null; Hook(gm, ClaimDryRun); }
-                }
-            }
+            var gd = P("GetDiamonds"); if (gd != null) gd.gameObject.SetActive(false);
             // RefreshNextModel
             var nextWeek = P("DownBgImage/NextWeek"); var none = P("DownBgImage/NoMoreText");
             if (next == null) { if (nextWeek != null) nextWeek.gameObject.SetActive(false); if (none != null) none.gameObject.SetActive(true); }
@@ -74,25 +59,7 @@ namespace BBPC.UnityRuntime
             RecoveredSoundManager.PlayOneShot("SE_Tap");
             // click_back/click_next_chapter (Tracker). Next sin progreso del servidor (el POST de report no se envia): se vuelve a la pestana Adventure.
             Debug.Log("[BBPC.Adventure] chapter_end_page " + why);
-            var fe = adv.Frontend; Destroy(gameObject);
-            if (why == "next" && next != null) { adv.StartChapter(next); return; }
-            fe.ShowMainRoom(); fe.Navigation.Select(MainPage.Adventure);
-        }
-
-        private void Update()
-        {
-            if (cursor == null || claimed || report == null) return;
-            float x = RecoveredResult606.CursorX(Time.unscaledTime - started); selected = RecoveredResult606.FactorIndex(x);
-            var p = cursor.localPosition; p.x = x; cursor.localPosition = p;
-            if (getMoreLabel != null && report.gain_diamond.HasValue) getMoreLabel.text = "+ " + (report.gain_diamond.Value * report.multiple_factors[selected]).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-        }
-
-        // GetMoreButton: en el original (anuncio recompensado) -> LoadCombo POST result/reward {client_id,sid,aid,factor_index}. Sin anuncios en PC: dry-run, se guarda el body.
-        private void ClaimDryRun()
-        {
-            if (claimed) return; claimed = true;
-            var sec = adv.Chapter(RecoveredAdventure.PendingChapter); string sid = "", aid = ""; if (sec != null && RecoveredAdventure.PendingSection >= 1) { var st = sec.sections[Math.Min(RecoveredAdventure.PendingSection, sec.sections.Length) - 1].stage; sid = st.sid; aid = st.aid; }
-            RecoveredAdventure.SaveClaimDryRun("{\"client_id\":\"" + adv.Frontend.Services.LastReportClientId + "\",\"sid\":\"" + sid + "\",\"aid\":\"" + aid + "\",\"factor_index\":" + selected + "}");
+            var fe = adv.Frontend; Destroy(gameObject); fe.ShowMainRoom(); fe.Navigation.Select(MainPage.Adventure);
         }
     }
 }

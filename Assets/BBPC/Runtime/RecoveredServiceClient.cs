@@ -828,24 +828,6 @@ namespace BBPC.UnityRuntime
             if (result == null) throw new ArgumentNullException(nameof(result));
             bool offline=RecoveredStorage.Isolated&&OfflinePost!=null;
             EnsureIdentity();
-            if (RecoveredAdventure.Pending)
-            {
-                string advBody = RecoveredAdventure.AdventureBody(BuildOwnReportBody(result), true);
-                string advRjm = RecoveredResult606.ReportQueryValue(result.score, Identity.Udid, Identity.Auid, LastReportClientId, result.sid);
-                if (Environment.GetEnvironmentVariable("BBPC_ADV_REAL") != "1") { RecoveredAdventure.SaveReport(advBody, advRjm); Status = "Adventure: reporte en dry-run (no enviado)"; receive(null); RecoveredAdventure.Instance?.OnReported(null); yield break; }
-                // UNA prueba real autorizada por la directiva (5-dic): se guarda request+response en server_replies/adventure_report_real.json.
-                if (!Identity.HasPair || !TimeSynced || !ProfileVerified) { Status = "Report requiere identidad propia, hora y perfil verificados"; receive(null); yield break; }
-                string advResp = null;
-                Debug.Log("[BBPC.Adventure] POST /beatmusic/result/report REAL rjm=" + advRjm + " body=" + advBody);
-                yield return PostJson(RecoveredReadContracts.ResultReport, advBody, v => advResp = v, advRjm);
-                RecoveredAdventure.SaveReal(advBody, advRjm, advResp);
-                if (advResp == null) { receive(null); RecoveredAdventure.Instance?.OnReported(null); yield break; }
-                RecoveredReportResultData advAnswer = null; try { advAnswer = RecoveredReadContracts.ReadReportResult(advResp); } catch (FormatException e) { Status = "Report rechazado: " + e.Message; }
-                receive(advAnswer);
-                if (advAnswer != null) yield return Get(RecoveredReadContracts.Profile, pb => { Account.ApplyServerProfile(pb, Identity.Auid); AccountChanged?.Invoke(); }); // progreso real (adventure_progress)
-                Debug.Log("[BBPC.Adventure] progreso tras el reporte cap=" + RecoveredAdventure.ChapterIndex + " sec=" + RecoveredAdventure.SectionIndex);
-                RecoveredAdventure.Instance?.OnReported(advAnswer); yield break;
-            }
             if (!offline&&(!Identity.HasPair || !TimeSynced || !ProfileVerified)) { Status = "Report requiere identidad propia, hora y perfil verificados"; receive(null); yield break; }
             string body = null;
             if (RecoveredStorage.Isolated&&!offline) { Status = "API remota desactivada en validación aislada"; receive(null); yield break; }

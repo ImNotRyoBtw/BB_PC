@@ -20,45 +20,6 @@ namespace BBPC.UnityRuntime
     {
         // AdventureManager.ChapterIndex / SectionIndex (statics): vienen de profile/v2 adventure_progress {chapter_id, section_id}.
         public static int ChapterIndex = 1, SectionIndex = 1;
-        // Partida de Adventure en curso (AdventureManager.TryReportAdv/ReportResultWithAdventure): el reporte de resultado lleva "adventure":{chapter_id,section_id,clear,final} y game_mode "adventure".
-        public static RecoveredAdventure Instance; public static RecoveredReportResultData LastReport;
-        public static bool Pending; public static int PendingChapter, PendingSection, PendingFinal;
-        // Ghidra AdventureManager._ReportResultWithAdventure_d__26: igual que el reporte de freeplay + "adventure" tras decors; sin rsids. clear=isFinish (cancion terminada); final=numero de secciones del capitulo (no confirmado).
-        public static string AdventureBody(string freeplayBody, bool clear)
-        {
-            string b = freeplayBody.Replace("\"game_mode\":\"free\"", "\"game_mode\":\"adventure\"");
-            b = System.Text.RegularExpressions.Regex.Replace(b, @",""rsids"":\[[^\]]*\]", "");
-            string adv = ",\"adventure\":{\"chapter_id\":" + PendingChapter + ",\"section_id\":" + PendingSection + ",\"clear\":" + (clear ? "true" : "false") + ",\"final\":" + PendingFinal + "}";
-            return b.Replace(",\"decors\":{}", ",\"decors\":{}" + adv);
-        }
-        public static string LastResponse;
-        public static void SaveClaimDryRun(string body)
-        {
-            Debug.Log("[BBPC.Adventure] POST /beatmusic/result/reward (DRY-RUN, NO enviado) body=" + body);
-            try { string dir = System.IO.Path.Combine(RecoveredStorage.Root, "BBPC.Adventure"); System.IO.Directory.CreateDirectory(dir); System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "reward_dryrun.json"), body); } catch (Exception) { }
-        }
-        public static void SaveReal(string body, string rjm, string response)
-        {
-            LastResponse = response; Pending = false;
-            Debug.Log("[BBPC.Adventure] respuesta result/report REAL: " + (response ?? "(null)"));
-            try
-            {
-                string dir = System.IO.Path.Combine(RecoveredStorage.Root, "BBPC.Adventure"); System.IO.Directory.CreateDirectory(dir);
-                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "adventure_report_real.json"), "{\"request\":" + body + ",\"rjm\":\"" + rjm + "\",\"response\":" + (response ?? "null") + "}");
-            }
-            catch (Exception e) { Debug.Log("[BBPC.Adventure] no se pudo guardar: " + e.Message); }
-        }
-        public static void SaveReport(string body, string rjm)
-        {
-            try
-            {
-                string dir = System.IO.Path.Combine(RecoveredStorage.Root, "BBPC.Adventure"); System.IO.Directory.CreateDirectory(dir);
-                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "report_" + DateTime.UtcNow.ToString("yyyyMMdd_HHmmss") + ".json"), body);
-            }
-            catch (Exception e) { Debug.Log("[BBPC.Adventure] no se pudo guardar el reporte: " + e.Message); }
-            Debug.Log("[BBPC.Adventure] POST /beatmusic/result/report (DRY-RUN, NO enviado) rjm=" + rjm + " body=" + body);
-            Pending = false;
-        }
         public static void SetProgress(int chapter, int section) { if (chapter > 0) ChapterIndex = chapter; if (section > 0) SectionIndex = section; }
 
         private RecoveredFrontend fe; private RecoveredUiTree tree; private Transform panel, detail, bgImage;
@@ -71,7 +32,7 @@ namespace BBPC.UnityRuntime
 
         public void Initialize(RecoveredFrontend host)
         {
-            Instance = this; fe = host; tree = fe.Navigation.Pages[MainPage.Adventure];
+            fe = host; tree = fe.Navigation.Pages[MainPage.Adventure];
             var root = tree.Find("AdventurePanel"); panel = root != null ? root.transform : null;
             if (panel == null) throw new InvalidOperationException("AdventurePanel ausente en la pagina Adventure");
             detail = panel.Find("DetailDisplayPanel"); bgImage = detail != null ? detail.Find("BgImage") : null;
@@ -111,8 +72,8 @@ namespace BBPC.UnityRuntime
             expanded = false;
             Hook(P(bgImage, "OffButton"), ToggleDialog);
             Hook(P(slider, "GiftButton"), () => { if (!expanded) ToggleDialog(); });
-            Hook(P(bgImage, "NameBg/PreButton"), () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); StartCoroutine(Step(-1)); });
-            Hook(P(bgImage, "NameBg/NextButton"), () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); StartCoroutine(Step(1)); });
+            Hook(P(bgImage, "NameBg/PreButton"), () => StartCoroutine(Step(-1)));
+            Hook(P(bgImage, "NameBg/NextButton"), () => StartCoroutine(Step(1)));
             Hook(P(panel, "StartButton"), OnStart);
             // ScreenWipePresenter.FadeOut al terminar de cargar: el velo desaparece.
             Active(P(panel, "ScreenWipe"), false);
@@ -138,7 +99,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Adventure] GET adventure/info ids=" + string.Join(",", need.Select(x => x.ToString()).ToArray()) + " -> capitulos=" + chapters.Count + " max=" + maxChapterIndex);
         }
 
-        internal RecoveredAdvChapter Chapter(int i) { RecoveredAdvChapter c; return chapters.TryGetValue(i, out c) ? c : null; }
+        private RecoveredAdvChapter Chapter(int i) { RecoveredAdvChapter c; return chapters.TryGetValue(i, out c) ? c : null; }
         private RecoveredAdvSection CurrentSection()
         {
             var c = Chapter(ChapterIndex); if (c == null) return null;
@@ -208,21 +169,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Adventure] escena del stage " + key + " bf=" + pres.BfName + " boss=" + pres.BossName + " gf=" + pres.GfName + " bg=" + pres.BackgroundIndex);
         }
 
-        private Vector2 dragFirst;
-        private void Update()
-        {
-            if (pres != null && pres.Available && panel != null && panel.gameObject.activeInHierarchy) pres.Sample(Time.unscaledTime * 1000f);
-            // DragItem.OnGUI (slidingDistance 80): al soltar, |dy| < |dx| y |dx| > 80 -> dx<=0: RightAction (siguiente), dx>0: LeftAction (anterior); solo con el panel abierto y quieto (isReadyToMove).
-            if (adventureOpen && expanded && !moving && panel != null && panel.gameObject.activeInHierarchy)
-            {
-                if (Input.GetMouseButtonDown(0)) dragFirst = Input.mousePosition;
-                else if (Input.GetMouseButtonUp(0))
-                {
-                    var d = (Vector2)Input.mousePosition - dragFirst;
-                    if (Mathf.Abs(d.y) < Mathf.Abs(d.x) && Mathf.Abs(d.x) > 80f) { RecoveredSoundManager.PlayOneShot("SE_Tap"); StartCoroutine(Step(d.x <= 0f ? 1 : -1)); }
-                }
-            }
-        }
+        private void Update() { if (pres != null && pres.Available && panel != null && panel.gameObject.activeInHierarchy) pres.Sample(Time.unscaledTime * 1000f); }
 
         private static string WithArgs(string key, string[] words)
         {
@@ -279,10 +226,9 @@ namespace BBPC.UnityRuntime
             boss.gameObject.SetActive(true); // LoadTexture b__0 lo activa al llegar la textura; el binding oculta/muestra el RawImage segun carga
         }
 
-        private void LoadReward(RecoveredAdvChapter ch) { LoadReward(ch, P(bgImage, "RewardBgImage")); }
-        internal void LoadReward(RecoveredAdvChapter ch, Transform rb)
+        private void LoadReward(RecoveredAdvChapter ch)
         {
-            var cover = P(rb, "BFCover"); var textR = P(rb, "RewardTextR"); var textD = P(rb, "RewardTextD");
+            var rb = P(bgImage, "RewardBgImage"); var cover = P(rb, "BFCover"); var textR = P(rb, "RewardTextR"); var textD = P(rb, "RewardTextD");
             var icon = P(cover, "BFIcon"); var rarity = P(cover, "RarityIcon");
             Active(textR, false); Active(textD, false);
             if (ch.rewards == null || ch.rewards.Length == 0) return;
@@ -319,10 +265,9 @@ namespace BBPC.UnityRuntime
         }
 
         // AdvProgressSlider.LoadAllIcon: iconRawImages = RawImage 0/25/33/50/66/75/100; n=3 -> {0,3,6}; n=4 -> {0,2,4,6}; n=5 -> {0,1,3,5,6}.
-        private void LoadAllIcons(RecoveredAdvSection[] s, float value, int light, int hidden) { LoadAllIcons(P(bgImage, "AdvProgressSlider"), s, value, light, hidden); }
-        internal void LoadAllIcons(Transform slider, RecoveredAdvSection[] s, float value, int light, int hidden)
+        private void LoadAllIcons(RecoveredAdvSection[] s, float value, int light, int hidden)
         {
-            if (slider == null) return;
+            var slider = P(bgImage, "AdvProgressSlider"); if (slider == null) return;
             if (slider.TryGetComponent<Slider>(out var sl)) sl.value = value;
             var hand = P(slider, "Handle Slide Area/Handle"); if (hand != null && hand.TryGetComponent<Image>(out var hi)) hi.enabled = hidden == 0;
             Active(P(slider, "GiftButton"), hidden != -1);
@@ -383,36 +328,9 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Adventure] click_play cap=" + ChapterIndex + " sec=" + SectionIndex + " sid=" + sec.stage.sid + " aid=" + sec.stage.aid + (Environment.GetEnvironmentVariable("BBPC_ADV_DRYRUN") == "1" ? " (dry-run: no se inicia)" : ""));
             if (Environment.GetEnvironmentVariable("BBPC_ADV_DRYRUN") == "1") return;
             RecoveredSoundManager.PlayOneShot("SE_Confirm");
-            BeginSection(sec);
-            fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = sec.stage, restriction = new SongRestriction { unlock_status = true } }, true));
+            fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = sec.stage }, true));
         }
 
-        private void BeginSection(RecoveredAdvSection sec)
-        {
-            var ch = Chapter(ChapterIndex); Pending = true; PendingChapter = ChapterIndex; PendingSection = SectionIndex; PendingFinal = ch != null ? ch.sections.Length : 0;
-        }
-        public void DebugRoom(string json) { Pending = true; PendingChapter = 1; PendingSection = 3; PendingFinal = 3; OnReported(RecoveredReadContracts.ReadReportResult(json)); }
-        public void DebugStart() { var sec = CurrentSection(); if (sec == null) return; BeginSection(sec); fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = sec.stage, restriction = new SongRestriction { unlock_status = true } }, true)); }
-        internal RecoveredFrontend Frontend { get { return fe; } }
-        internal RecoveredCoverCache Covers { get { return covers; } }
-        // AdventureRoomController (fin de capitulo): se muestra tras el reporte de la partida de Adventure.
-        // Tras el reporte (TryReportAdv/ReportResultWithAdventure): en la ultima seccion del capitulo se muestra AdventureRoomController; en las demas se vuelve al panel con el progreso refrescado (suposicion: Ghidra GameStageController._GameEndingWith_d__86 compara SectionIndex con el numero de secciones).
-        public void OnReported(RecoveredReportResultData answer)
-        {
-            LastReport = answer; var ch = Chapter(PendingChapter);
-            if (room != null) { Destroy(room.gameObject); room = null; }
-            if (ch != null && PendingSection >= ch.sections.Length) room = RecoveredAdventureRoom.Show(this, ch, Chapter(PendingChapter + 1), answer);
-            else { fe.ShowMainRoom(); fe.Navigation.Select(MainPage.Adventure); }
-        }
-        // Siguiente capitulo (NextButton de la sala): ScreenWipe -> TryShowPlayRoomWithLoading con la primera seccion del capitulo.
-        internal void StartChapter(RecoveredAdvChapter ch)
-        {
-            if (ch == null || ch.sections == null || ch.sections.Length == 0 || ch.sections[0].stage == null) return;
-            Pending = true; PendingChapter = ch.chapter_id; PendingSection = 1; PendingFinal = ch.sections.Length;
-            Debug.Log("[BBPC.Adventure] click_next_chapter -> cap=" + ch.chapter_id);
-            fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = ch.sections[0].stage, restriction = new SongRestriction { unlock_status = true } }, true));
-        }
-        private RecoveredAdventureRoom room;
         // Para el driver de pruebas.
         public string DebugState() { return "cap=" + ChapterIndex + " sec=" + SectionIndex + " idx=" + currentIndex + " cargados=" + chapters.Count + " expanded=" + expanded; }
         public void DebugToggle() { ToggleDialog(); }

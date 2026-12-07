@@ -25,6 +25,16 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i + 1 < kv.Length; i += 2) sb.Append(",\"").Append(kv[i]).Append("\":").Append(kv[i + 1]);
             return sb.Append('}').ToString();
         }
+        // CreateWithInvitationHandler: tras crear la sala con invitado, WSSendGuildGameInvite (950 con guild_id y world_boss/team_vs). Dry-run: solo log.
+        private void GuildInviteLog(RecoveredFriendInfo invitee, string guildId, string wb, string tv)
+        {
+            var ws = RecoveredWebSocket.Instance; string id = PlayerIdOf(invitee); if (invitee == null || ws == null || string.IsNullOrEmpty(id)) return;
+            Debug.Log("[BBPC.GuildRoom] WS 950 guild invite (dry-run, NO enviado) payload=" + ws.GuildGameInvitePayload(id, guildId, wb, tv));
+        }
+        // GuildPopupService.PushGuildGame (Ghidra 0x2BB3E5C): FromGuildGame = true; VSPanelTryPopGuildGame (RankBar.SequentialPopupDialogsAndAnimation): si FromGuildGame -> limpia y SafeShowGuildDialog.
+        public static bool FromGuildGame;
+        public static void PushGuildGame() { FromGuildGame = true; }
+        public bool VSPanelTryPopGuildGame() { if (!FromGuildGame) return false; FromGuildGame = false; Debug.Log("[BBPC.GuildRoom] VSPanelTryPopGuildGame -> SafeShowGuildDialog"); OpenGuild(); return true; }
         private int GuildSeasonId() { var s = frontend.Services.Season; return s != null ? s.season_id : 0; }
 
         private void CloseGuildCreateRoom() { Kill(ref gcrFactionTree); Kill(ref gcrTree); if (gcrHolder != null) Destroy(gcrHolder.gameObject); gcrHolder = null; }
@@ -63,20 +73,23 @@ namespace BBPC.UnityRuntime
                 {
                     Debug.Log("[BBPC.GuildRoom] Tracker battle_mode/clan_home/create_game_click_world_boss"); if (!wbOpen) return;
                     GuildPost("/beatmusic/battle/worldboss/create", GuildBody("guild_id", gq, "season_id", GuildSeasonId().ToString(), "id", RecoveredRenameDialog.Quote(wb.id), "period_id", RecoveredRenameDialog.Quote(wb.period_id), "play_mode", wb.play_mode.ToString()));
+                    GuildInviteLog(invitee, guildId, "{\"season_id\":" + GuildSeasonId() + ",\"id\":" + RecoveredRenameDialog.Quote(wb.id) + ",\"period_id\":" + RecoveredRenameDialog.Quote(wb.period_id) + ",\"play_mode\":" + wb.play_mode + "}", null);
+                    Debug.Log("[BBPC.GuildRoom] PushGuildGame (dry-run: no se activa FromGuildGame, no se entra a la sala)");
                     CloseGuildCreateRoom();
                 });
                 Wire(gcrTree, "Bossfight", () =>
                 {
                     Debug.Log("[BBPC.GuildRoom] Tracker battle_mode/clan_home/create_game_click_boss_fight"); if (!bfOpen) return;
                     GuildPost(RecoveredBossFight.RouteCreate, GuildBody("season_id", GuildSeasonId().ToString(), "guild_id", gq));
+                    GuildInviteLog(invitee, guildId, null, null);
                     CloseGuildCreateRoom();
                 });
                 Wire(gcrTree, "TeamVS", () =>
                 {
                     Debug.Log("[BBPC.GuildRoom] Tracker battle_mode/clan_home/create_game_click_3v3"); if (!tvOpen) return;
-                    ShowGuildFactionChooser(gp, guildId);
+                    ShowGuildFactionChooser(gp, guildId, invitee);
                 });
-                Wire(gcrTree, "GodSlaying", () => GuildGodSlayingCreate(guildId));
+                Wire(gcrTree, "GodSlaying", () => GuildGodSlayingCreate(guildId, invitee));
                 Wire(gcrTree, "PrivateRoom", () =>
                 {
                     Debug.Log("[BBPC.GuildRoom] Tracker battle_mode/clan_home/create_game_click_private_room");
@@ -84,6 +97,7 @@ namespace BBPC.UnityRuntime
                     var room = RecoveredPrivateRoom.Current;
                     if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_GUILD_ROOMS_REAL") == "1" && room != null) { room.GuildId = guildId; CloseGuildCreateRoom(); CloseGuild(); room.CreateThen(null); return; }
                     GuildPost(RecoveredReadContracts.RoomCreate, GuildBody("season_id", GuildSeasonId().ToString(), "guild_id", gq));
+                    GuildInviteLog(invitee, guildId, null, null);
                     CloseGuildCreateRoom();
                 });
             }
@@ -91,7 +105,7 @@ namespace BBPC.UnityRuntime
         }
 
         // CreateGuildGameRoomDialog.<Start>b__11_4: reliquias actuales (RelicCenter) < SummonEntry.UseRelics[0] -> RelicNotEnoughHintDialog(necesarias, actuales).
-        private void GuildGodSlayingCreate(string guildId)
+        private void GuildGodSlayingCreate(string guildId, RecoveredFriendInfo invitee)
         {
             Debug.Log("[BBPC.GuildRoom] Tracker battle_mode/clan_home/create_game_click_slay_god");
             SeasonRelicData d = null; var se = frontend.Services.Season; try { if (se != null && !string.IsNullOrEmpty(se.raw)) { var env = SongCatalog.Read<SeasonRelicEnv>(se.raw); d = env != null ? env.data : null; } } catch (Exception e) { Debug.LogWarning("[BBPC.GuildRoom] season relics: " + e.Message); }
@@ -101,11 +115,12 @@ namespace BBPC.UnityRuntime
             if (need < 0) return; // UseRelics vacio: el original lanza (thunk_noreturn), sin entrada de god slaying no hay sala
             if (have < need) { RecoveredRelicNotEnough.Show(frontend, need, have, 1700); return; }
             GuildPost("/beatmusic/battle/godslaying/create", GuildBody("season_id", GuildSeasonId().ToString(), "guild_id", RecoveredRenameDialog.Quote(guildId)));
+            GuildInviteLog(invitee, guildId, null, null); Debug.Log("[BBPC.GuildRoom] PushGuildGame (dry-run)");
             CloseGuildCreateRoom();
         }
 
         // ChooseGuildTeamVSFactionDialog: FactionFirst/FactionSecond -> OnClickFaction -> CreateGuildGameRoomDialog.Dialog_OnClickFaction -> GameStartInfo.TeamVS.GuildRoom(guild, season, period, faction).
-        private void ShowGuildFactionChooser(RecoveredUiData gp, string guildId)
+        private void ShowGuildFactionChooser(RecoveredUiData gp, string guildId, RecoveredFriendInfo invitee)
         {
             if (gcrFactionTree != null) return;
             gcrFactionTree = BuildDialog(gp, "ChooseGuildTeamVSFactionDialog", gcrHolder, 1610); EnsureRaycasters(gcrHolder);
@@ -119,6 +134,8 @@ namespace BBPC.UnityRuntime
                     Debug.Log("[BBPC.GuildRoom] Tracker battle_mode/clan_home/" + tr[f]);
                     var se = frontend.Services.Season;
                     GuildPost("/beatmusic/battle/teamvs/create", GuildBody("guild_id", RecoveredRenameDialog.Quote(guildId), "season_id", GuildSeasonId().ToString(), "faction", f.ToString(), "period_id", RecoveredRenameDialog.Quote(se != null ? se.teamvs_period_id : "")));
+                    GuildInviteLog(invitee, guildId, null, "{\"season_id\":" + GuildSeasonId() + ",\"period_id\":" + RecoveredRenameDialog.Quote(se != null ? se.teamvs_period_id : "") + ",\"faction\":" + f + "}");
+                    Debug.Log("[BBPC.GuildRoom] PushGuildGame (dry-run)");
                     CloseGuildCreateRoom();
                 });
             }
@@ -141,18 +158,41 @@ namespace BBPC.UnityRuntime
             {
                 case 5: GuildPost(RecoveredReadContracts.RoomJoin, GuildBody("season_id", sid, "room_id", tq)); break;
                 case 7: GuildPost(RecoveredBossFight.RouteJoin, GuildBody("season_id", sid, "room_id", tq)); break;
-                case 8: { var wbs = frontend.Services.Season != null ? frontend.Services.Season.world_boss_entry : null; var wb = wbs != null && wbs.Count > 0 ? wbs[0] : null; GuildPost(RecoveredWorldBoss.RouteJoin, GuildBody("token", tq, "guild_id", gq, "season_id", sid, "id", RecoveredRenameDialog.Quote(wb != null ? wb.id : ""), "period_id", RecoveredRenameDialog.Quote(wb != null ? wb.period_id : ""), "play_mode", (wb != null ? wb.play_mode : 0).ToString())); break; }
-                case 9: GuildPost("/beatmusic/battle/teamvs/join", GuildBody("guild_id", gq, "season_id", sid, "period_id", RecoveredRenameDialog.Quote(frontend.Services.Season != null ? frontend.Services.Season.teamvs_period_id : ""), "faction", (st.faction ?? 0).ToString(), "token", tq)); break;
+                case 8: { Debug.Log("[BBPC.GuildRoom] PushGuildGame (dry-run)"); var wbs = frontend.Services.Season != null ? frontend.Services.Season.world_boss_entry : null; var wb = wbs != null && wbs.Count > 0 ? wbs[0] : null; GuildPost(RecoveredWorldBoss.RouteJoin, GuildBody("token", tq, "guild_id", gq, "season_id", sid, "id", RecoveredRenameDialog.Quote(wb != null ? wb.id : ""), "period_id", RecoveredRenameDialog.Quote(wb != null ? wb.period_id : ""), "play_mode", (wb != null ? wb.play_mode : 0).ToString())); break; }
+                case 9: Debug.Log("[BBPC.GuildRoom] PushGuildGame (dry-run)"); GuildPost("/beatmusic/battle/teamvs/join", GuildBody("guild_id", gq, "season_id", sid, "period_id", RecoveredRenameDialog.Quote(frontend.Services.Season != null ? frontend.Services.Season.teamvs_period_id : ""), "faction", (st.faction ?? 0).ToString(), "token", tq)); break;
                 case 12: GuildPost("/beatmusic/battle/godslaying/join", GuildBody("season_id", sid, "room_id", tq)); break;
                 default: Debug.Log("[BBPC.GuildRoom] AppLocation " + st.app_location + " sin CreateStartInfo (como el original: no se une)"); break;
             }
         }
 
-        // QuickJoinGame: Where(jugador != yo) + OrderByDescending(RoomFirstStatusComparer) + FirstOrDefault. Comparer aproximado: primero con sala con hueco (status con current<max), luego status no nulo.
+        // RoomFirstStatusComparer.Compare (Ghidra 0x2BB357C), exacto: 1) sala llena (status != null y max<=current); 2) GetAppLocationEX (null=-32768; 5,7,8,9,12 -> 10001,10003,10004,10002,10005 (tabla de libil2cpp 0x11a5668); otros = valor);
+        // 3) tiene PlayerInfo; 4) GameState; 5) offline(0): active_ts, si no VSRankModel.IsBetter (rank,level,star: devuelve -1 si x es mejor) y luego nombre (string.CompareTo).
+        private static int LocEx(RecoveredGuildGameStatus st)
+        {
+            if (st == null) return -32768; int l = st.app_location;
+            return l == 5 ? 10001 : l == 7 ? 10003 : l == 8 ? 10004 : l == 9 ? 10002 : l == 12 ? 10005 : l;
+        }
+        private static int RoomFirstCompare(RecoveredFriendInfo x, RecoveredFriendInfo y)
+        {
+            if (x == null || y == null) return x == y ? 0 : (x != null ? 1 : -1);
+            int c = (x.status != null && x.status.max_players <= x.status.current_players ? 1 : 0).CompareTo(y.status != null && y.status.current_players >= y.status.max_players ? 1 : 0); if (c != 0) return c;
+            c = LocEx(x.status).CompareTo(LocEx(y.status)); if (c != 0) return c;
+            c = (x.user != null ? 1 : 0).CompareTo(y.user != null ? 1 : 0); if (c != 0) return c;
+            if (x.user == null || y.user == null) return 0;
+            c = x.game_state.CompareTo(y.game_state); if (c != 0) return c;
+            if (x.game_state == 0) return x.active_ts.CompareTo(y.active_ts);
+            var rx = x.rank_info ?? new RecoveredFriendRank(); var ry = y.rank_info ?? new RecoveredFriendRank();
+            if (rx.rank != ry.rank) return ry.rank < rx.rank ? -1 : 1;
+            if (rx.level != ry.level) return rx.level < ry.level ? -1 : 1;
+            if (rx.star != ry.star) return ry.star < rx.star ? -1 : 1;
+            return string.CompareOrdinal(x.user.screen_name ?? "", y.user.screen_name ?? "");
+        }
+        // QuickJoinGame: Where(jugador != yo) + OrderByDescending(RoomFirstStatusComparer) + FirstOrDefault.
         private void GuildQuickJoin(string guildId)
         {
             string me = frontend.Services.Identity != null ? frontend.Services.Identity.Auid : null;
-            var pick = (mainMembers ?? new List<RecoveredFriendInfo>()).Where(m => m != null && m.user != null && m.user.auid != me).OrderByDescending(m => m.status != null && !string.IsNullOrEmpty(m.status.token) && m.status.current_players < m.status.max_players ? 2 : m.status != null ? 1 : 0).FirstOrDefault();
+            RecoveredFriendInfo pick = null;
+            foreach (var m in mainMembers ?? new List<RecoveredFriendInfo>()) { if (m == null || m.user == null || m.user.auid == me) continue; if (pick == null || RoomFirstCompare(m, pick) > 0) pick = m; }
             GuildJoinGame(pick, guildId, true);
         }
     }

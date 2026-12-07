@@ -239,6 +239,13 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.WS] 950 -> " + playerId + " app_location=" + AppLocationValue + " game_location=" + GameLocationValue + " token=<" + (LocationToken ?? "").Length + " chars> refer_type=" + referType);
             return Send(FriendSendGameInvite, pl, true);
         }
+        // FriendManager.WSSendGuildGameInvite (Ghidra 0x299ED18, dump.cs WSPayloadClientFriendEventModel): mismo mensaje 950 con guild_id y, segun GameStartInfo, world_boss {season_id,id,period_id,play_mode} o team_vs {season_id,period_id,faction}. Solo construye el payload (dry-run: no se envia).
+        public string GuildGameInvitePayload(string playerId, string guildId, string worldBossJson, string teamVsJson)
+        {
+            string pl = "{\"player_id\":\"" + Esc(playerId) + "\",\"app_location\":" + AppLocationValue + ",\"game_location\":" + GameLocationValue + ",\"token\":\"" + Esc(LocationToken) + "\",\"guild_id\":\"" + Esc(guildId) + "\"";
+            if (worldBossJson != null) pl += ",\"world_boss\":" + worldBossJson; if (teamVsJson != null) pl += ",\"team_vs\":" + teamVsJson;
+            return pl + "}";
+        }
         // 952 (WSSendFriendInviteReply): player_id del invitador, guild_id si es de clan, app/game_location propios, refer_type de la invitacion (1 por defecto), reply (1 aceptar, 2 rechazar, 3 ignorar), token de la invitacion.
         public string SendFriendInviteReply(string playerId, string guildId, string token, int referType, int reply)
         {

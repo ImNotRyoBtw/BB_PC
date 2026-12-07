@@ -135,6 +135,7 @@ namespace BBPC.UnityRuntime
                 int ph = PlayerPrefs.GetInt("__VS_CURRENT_HEART_SAVED__", -1); var simh = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_SIM_SAVED_HEART") : null; int sh; if (simh != null && int.TryParse(simh, out sh)) ph = sh;
                 if (se.has_rank_info && se.rank_current_heart >= 0) { PlayerPrefs.SetInt("__VS_CURRENT_HEART_SAVED__", se.rank_current_heart); PlayerPrefs.SetInt("__VS_MAX_HEART_SAVED__", se.rank_max_heart); if (ph >= 0 && ph != se.rank_current_heart && (pr == -1 || pr == rank)) RecoveredRankRevive.Show(frontend, prevStars >= 0 && star > prevStars, se.rank_max_heart, se.rank_current_heart, null); }
                 else if (Debug.isDebugBuild && simh != null && ph >= 0) RecoveredRankRevive.Show(frontend, false, 3, Math.Max(0, ph - 1), null); // solo Dev: cuenta sin corazones
+                if (friendsDialog != null) friendsDialog.VSPanelTryPopGuildGame(); // RankBar.SequentialPopupDialogsAndAnimation -> GuildPopupService.VSPanelTryPopGuildGame
 
             }
             rankBar.gameObject.SetActive(true);

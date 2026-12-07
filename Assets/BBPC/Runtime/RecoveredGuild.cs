@@ -332,7 +332,7 @@ namespace BBPC.UnityRuntime
                 var st = gpi.Find("Status"); if (st != null) { st.gameObject.SetActive(!offline); if (st.TryGetComponent<Text>(out var t1)) t1.text = txt; }
                 var so = gpi.Find("OfflineStatus"); if (so != null) { so.gameObject.SetActive(offline); if (so.TryGetComponent<Text>(out var t2)) t2.text = txt; }
                 var jg = cell.Find("JoinGame"); if (jg != null) jg.gameObject.SetActive(info.status != null && !isMe); // JoinGame solo con sala de clan (Status no nulo)
-                var ig = cell.Find("InviteGame"); if (ig != null) ig.gameObject.SetActive(info.game_state == 1 && !isMe);
+                var ig = cell.Find("InviteGame"); if (ig != null) ig.gameObject.SetActive(info.game_state == 1 && !isMe && info.status == null); // en sala de clan: Join en lugar de Invite
                 var cap = info; WireButton(cell, "JoinGame", () => GuildJoinGame(cap, mainGuildId, false)); WireButton(cell, "InviteGame", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_invite_and_create id=" + PlayerIdOf(cap)); ShowCreateGuildGameRoom(mainGuildId, "invite", cap); });
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content);

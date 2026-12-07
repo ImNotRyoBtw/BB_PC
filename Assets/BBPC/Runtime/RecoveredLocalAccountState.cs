@@ -63,7 +63,7 @@ namespace BBPC.UnityRuntime
         public void Save(){Write(ProfileKey,Profile);Write(WealthKey,Wealth);Write(RolesKey,Roles);Write(ConfigKey,Config);Write(DynamicKey,DynamicConfig);save();}
         public void ApplyServerProfile(string body,string ownAuid)
         {
-            var next=RecoveredReadContracts.ReadProfile(body,ownAuid);var user=next.user;
+            var next=RecoveredReadContracts.ReadProfile(body,ownAuid);var user=next.user;if(next.adventure_progress!=null)RecoveredAdventure.SetProgress(next.adventure_progress.chapter_id,next.adventure_progress.section_id);
             // Preserve the old Windows schema. Remote RoleModel/CoverModel/ArrowModel remain typed separately.
             // A missing optional role never grants ownership or clears a local selection implicitly.
             Profile.auid=user.auid;Profile.screen_name=user.screen_name??"";Profile.player_id=user.player_id??"";

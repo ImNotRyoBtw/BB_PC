@@ -29,6 +29,7 @@ namespace BBPC.UnityRuntime
         public RecoveredHomeDialogs HomeDialogs {get;private set;}
         public RecoveredShopScreen ShopScreen {get;private set;}
         public RecoveredSeasonPanel SeasonPanel {get;private set;}
+        public RecoveredAdventure Adventure {get;private set;}
         public RecoveredSkinsScreen SkinsScreen {get;private set;}
         public RecoveredBattlePassBar BattlePassBar {get;private set;}
         public const string PopupAdsPurchaseKey = "iap_remove_popup_ad_299_android_sku";
@@ -496,6 +497,7 @@ namespace BBPC.UnityRuntime
             RecoveredBoot.End("ShopScreen",bt);bt=RecoveredBoot.Begin();yield return null;bt=RecoveredBoot.Begin();
             try{SeasonPanel=gameObject.AddComponent<RecoveredSeasonPanel>();SeasonPanel.Initialize(this);}catch(Exception e){Debug.LogException(e);if(SeasonPanel!=null)Destroy(SeasonPanel);SeasonPanel=null;}
             RecoveredBoot.End("SeasonPanel.Init",bt);bt=RecoveredBoot.Begin();
+            try{Adventure=gameObject.AddComponent<RecoveredAdventure>();Adventure.Initialize(this);}catch(Exception e){Debug.LogException(e);if(Adventure!=null)Destroy(Adventure);Adventure=null;}
             try{SkinsScreen=gameObject.AddComponent<RecoveredSkinsScreen>();SkinsScreen.Initialize(this);}catch(Exception e){Debug.LogException(e);if(SkinsScreen!=null)Destroy(SkinsScreen);SkinsScreen=null;}
             if(BattlePassBar!=null)BattlePassBar.OnClickAction=HomeDialogs.ShowBattlePass;
             RecoveredBoot.End("SkinsScreen",bt);bt=RecoveredBoot.Begin();
@@ -527,7 +529,7 @@ namespace BBPC.UnityRuntime
             // AppLocation de pestana (log real 930: -1 TabMain, -3 TabBattle, -4 TabShop; -2 TabAdventure, -5 TabCustom por enum) con GameLocation Prepare(1).
             RecoveredWebSocket.TabAppLocation = page==MainPage.Versus?-3:page==MainPage.Shop?-4:page==MainPage.Adventure?-2:page==MainPage.Character?-5:-1;
             if(RecoveredPrivateRoom.Current==null||!RecoveredPrivateRoom.Current.InRoom)RecoveredWebSocket.SetLocation(RecoveredWebSocket.TabAppLocation,1,"");
-            Skins?.SetOpen(page==MainPage.Character); Store?.SetOpen(page==MainPage.Shop); ShopScreen?.SetOpen(page==MainPage.Shop); SkinsScreen?.SetOpen(page==MainPage.Character); SeasonPanel?.SetOpen(page==MainPage.Versus);
+            Skins?.SetOpen(page==MainPage.Character); Store?.SetOpen(page==MainPage.Shop); ShopScreen?.SetOpen(page==MainPage.Shop); SkinsScreen?.SetOpen(page==MainPage.Character); SeasonPanel?.SetOpen(page==MainPage.Versus); Adventure?.SetOpen(page==MainPage.Adventure);
             Report(page==MainPage.Home?"Catálogo local; acceso de cada canción sujeto a verificación.":page.ToString());
         }
         public void ShowPopupAdsEntitlement()

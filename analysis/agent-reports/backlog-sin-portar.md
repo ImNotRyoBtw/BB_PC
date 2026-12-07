@@ -8,6 +8,6 @@ Conteos = grep -ci en uploads\logs_frida_v1/v2, LogReal606, LogAll.
 6. Sign-in periódico/novato (port: RecoveredSignIn.cs, revisar). signin 155.
 7. SummonRewardDialog/SummonRewardDisplayDialog. summon 97.
 8. Relic/NoviceGiftBag/RemovePopUpAds. relic 112.
-9. Trial* (TrialPopup/Prepare/Comment/Evaluate/Record/Result/Start). trial 96.
+9. Trial* PARCIAL (7-dic): portado TrialPopupDialog + registry en la cola VS; falta lista (level32), partida vs ghost (36), Result (37), Comment/Evaluate/Message, Prepare/God. Ver ESTADO_PORT.
 10. GodSlaying / TeamVS prepare. god_slay 65, team_vs 75.
 Baja evidencia: Career, RankChange/RankRevive, PreSeasonRankPanel.

@@ -1,0 +1,22 @@
+{
+  "md5": "e8e97c15714542e4d5ff6cb8c6aacf3e",
+  "scenes": [
+    "TrialPopupDialog",
+    "TrialPreparePopupDialog",
+    "TrialEvaluateDialog",
+    "TrialMessageDialog",
+    "TrialCommentDialog",
+    "AddBlessingRewardDialog"
+  ],
+  "sprites": 40,
+  "animators": [
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    }
+  ],
+  "warnings": []
+}

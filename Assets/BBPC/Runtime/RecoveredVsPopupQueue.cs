@@ -53,6 +53,8 @@ namespace BBPC.UnityRuntime
                     RecoveredWorldBoss.Open(f); yield return null;
                     while (RecoveredWorldBoss.Current != null) yield return null;
                 }
+                // 5 Trial (TrialPopupRegistry; TrialPrepare 4 no portado)
+                yield return RecoveredTrial.PopupFlow(f);
             }
             finally { running = false; }
         }

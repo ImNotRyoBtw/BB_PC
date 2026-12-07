@@ -1,0 +1,52 @@
+{
+  "md5": "39519b47b63e42e85596126ad6534936",
+  "scenes": [
+    "RankChangeDialog"
+  ],
+  "sprites": 34,
+  "animators": [
+    {
+      "object": "RedLight",
+      "controller": "RedLight",
+      "clips": [
+        "RedLight"
+      ]
+    },
+    {
+      "object": "TopAni",
+      "controller": "TipAni",
+      "clips": [
+        "TopAni"
+      ]
+    },
+    {
+      "object": "Lighting",
+      "controller": "Lighting",
+      "clips": [
+        "ResultLighting"
+      ]
+    },
+    {
+      "object": "RankDown",
+      "controller": "NewRankDown",
+      "clips": [
+        "NewRankDown"
+      ]
+    },
+    {
+      "object": "RankUp",
+      "controller": "NewRankUp",
+      "clips": [
+        "NewRankUp"
+      ]
+    },
+    {
+      "object": "EffectImage",
+      "controller": "EffectImage",
+      "clips": [
+        "EffectAni"
+      ]
+    }
+  ],
+  "warnings": []
+}

@@ -28,8 +28,9 @@ namespace BBPC.UnityRuntime
             if (btn == null) { Debug.LogWarning("[BBPC.Relic] RelicUsageButton ausente en la pagina VS"); return; }
             SeasonRelicData d = null; try { if (se != null && !string.IsNullOrEmpty(se.raw)) { var env = SongCatalog.Read<SeasonRelicEnv>(se.raw); d = env != null ? env.data : null; } } catch (Exception e) { Debug.LogWarning("[BBPC.Relic] season: " + e.Message); }
             var entry = d != null && d.battle_1v1_entry != null ? d.battle_1v1_entry.summon_entry : null;
-            bool show = entry != null && se != null && entry.min_rank <= se.player_rank; btn.gameObject.SetActive(show);
+            bool show = entry != null && se != null && entry.min_rank <= se.player_rank; if (entry != null && Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_RELIC_SIM") == "1") show = true; /* solo Dev: fuerza el estado visible para verificarlo */ btn.gameObject.SetActive(show);
             Debug.Log("[BBPC.Relic] RelicUsageButton " + (show ? "visible" : "oculto") + " min_rank=" + (entry != null ? entry.min_rank : -1) + " rank=" + (se != null ? se.player_rank : -1) + " relics=" + (d != null ? d.relics : -1) + " hijos=" + Names(btn));
+            { var path = new List<string>(); for (var t = btn; t != null; t = t.parent) path.Add(t.name + (t.gameObject.activeSelf ? "" : "(off)")); path.Reverse(); var rt0 = btn as RectTransform; Debug.Log("[BBPC.Relic] ruta=" + string.Join("/", path.ToArray()) + " activeInHierarchy=" + btn.gameObject.activeInHierarchy + (rt0 != null ? " rect=" + rt0.rect + " pos=" + rt0.anchoredPosition : "")); }
             if (!show) return;
             Apply(btn, UseRelicCount);
             if (btn.TryGetComponent<Button>(out var b) || (b = btn.GetComponentInChildren<Button>(true)) != null)

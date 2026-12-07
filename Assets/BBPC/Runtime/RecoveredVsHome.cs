@@ -117,6 +117,10 @@ namespace BBPC.UnityRuntime
         {
             // RefreshRankBar: sin rank_info -> newRanks 100, newLevels 3, newStars 0, newPoint 0 (valores por defecto del original).
             int rank = RecoveredParticleBuilder.ForcedRank(se.has_rank_info ? se.player_rank : 100), level = se.rank_level, star = se.rank_star, bonus = se.rank_bonus;
+            { // RankBar.CheckAndShowRankChangeInstantBySeasonAsync: rango guardado (SaveCurrRankData por temporada) vs actual -> RankChangeDialog
+                string pk = "BBPC_LastRank_" + se.season_id, prev = PlayerPrefs.GetString(pk, ""); PlayerPrefs.SetString(pk, rank + "," + level);
+                var pp = prev.Split(','); int pr, pl; if (se.has_rank_info && pp.Length == 2 && int.TryParse(pp[0], out pr) && int.TryParse(pp[1], out pl) && pr != rank) RecoveredRankChange.Show(frontend, pr, pl, rank, level);
+            }
             rankBar.gameObject.SetActive(true);
             foreach (var n in new[] { "DefendCardPresenter", "Rank/MasterSlider", "Rank/DeadLineImage", "Rank/BonusSlider/Fill Area/BoosterEffect" })
             { var t = rankBar.Find(n); if (t != null) t.gameObject.SetActive(false); }

@@ -575,6 +575,22 @@ namespace BBPC.UnityRuntime
             string body = null; yield return PostJson(route, payload, v => body = v, null, true);
             Debug.Log("[BBPC.VsMatch] respuesta " + route + " = " + (body == null ? "null" : body.Length > 300 ? body.Substring(0, 300) : body)); receive(body);
         }
+        // battle/report y battle/process/report (VS 1v1): cuerpo en bytes (process/report = gzip + Content-Encoding) y rjm en la query. Solo RecoveredVsMatch, con BBPC_VS_REAL=1 en Dev Build.
+        public IEnumerator PostVsReport(string route, byte[] body, bool gzip, string rjm, Action<string> receive)
+        {
+            EnsureIdentity();
+            if (!RecoveredVsMatch.IsAllowed(route) || route == RecoveredVsMatch.RouteAction || !Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { receive(null); yield break; }
+            string query = CommonQuery() + "&rjm=" + Uri.EscapeDataString(rjm ?? "");
+            Debug.Log("[BBPC.VsMatch] POST " + route + " REAL bytes=" + body.Length + " gzip=" + gzip + " rjm=" + rjm);
+            using (var request = new UnityWebRequest("https://api.makeawesomeapps.com" + route + "?" + query, "POST"))
+            {
+                request.uploadHandler = new UploadHandlerRaw(body); request.downloadHandler = new DownloadHandlerBuffer();
+                request.SetRequestHeader("Content-Type", "application/json"); if (gzip) request.SetRequestHeader("Content-Encoding", "gzip"); ApplyCookie(request); request.timeout = 30; request.redirectLimit = 0;
+                yield return request.SendWebRequest();
+                string text = request.downloadHandler.text; Debug.Log("[BBPC.VsMatch] respuesta " + route + " http=" + request.responseCode + " " + (text != null && text.Length > 500 ? text.Substring(0, 500) : text));
+                receive(text);
+            }
+        }
         public IEnumerator FetchLeaderboardRules(string id,Action<string> receive)
         {
             if(string.IsNullOrEmpty(id))yield break;

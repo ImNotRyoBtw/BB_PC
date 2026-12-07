@@ -15,8 +15,10 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredVsMatch : MonoBehaviour
     {
         public const string RouteMatch = "/beatmusic/battle/match/v2", RouteAction = "/beatmusic/battle/match/action";
-        public static bool IsAllowed(string route) { return route == RouteAction; }
-        public static RecoveredVsMatch Current;
+        public static bool IsAllowed(string route) { return route == RouteAction || route == "/beatmusic/battle/report" || route == "/beatmusic/battle/process/report"; }
+        public static RecoveredVsMatch Current; public static bool SimMode;
+        public static void SaveReport(string name, string text) { Save(name, text); }
+        public static byte[] Gzip(string text) { using (var ms = new MemoryStream()) { using (var gz = new System.IO.Compression.GZipStream(ms, System.IO.Compression.CompressionMode.Compress)) { var b = System.Text.Encoding.UTF8.GetBytes(text); gz.Write(b, 0, b.Length); } return ms.ToArray(); } }
         [Serializable] public class MatchData { public int type, udp_timeout, sync_timeout; public string ws_url; public RecoveredBattleUdpServer[] udp_servers; }
         [Serializable] public class MatchEnv { public int status, err_code; public string message; public MatchData data; }
 
@@ -31,12 +33,13 @@ namespace BBPC.UnityRuntime
         }
         private void OnDestroy() { if (Current == this) Current = null; if (sock != null) { try { sock.Close(); } catch { } } }
         private void Fail(string message) { Debug.LogWarning("[BBPC.VsMatch] fallo: " + message); Destroy(gameObject); }
-        private static void Save(string name, string text) { try { var d = Path.Combine(Application.persistentDataPath, "server_replies"); Directory.CreateDirectory(d); File.WriteAllText(Path.Combine(d, name), text); } catch { } }
+        internal static void Save(string name, string text) { try { var d = Path.Combine(Application.persistentDataPath, "server_replies"); Directory.CreateDirectory(d); File.WriteAllText(Path.Combine(d, name), text); } catch { } }
 
         private IEnumerator Flow(string simDir)
         {
             var s = fe.Services; string json1210 = null, procJson = null;
             Debug.Log("[BBPC.VsMatch] Tracker battle_mode/home/click_battle");
+            SimMode = simDir != null;
             if (simDir != null)
             {
                 string k = "1"; try { json1210 = File.ReadAllText(Path.Combine(simDir, "ws_1210_" + k + ".json")); procJson = File.ReadAllText(Path.Combine(simDir, "process_resource_v2_" + k + ".json")); } catch (Exception e) { Fail(e.Message); yield break; }

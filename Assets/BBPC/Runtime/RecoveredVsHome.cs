@@ -91,7 +91,7 @@ namespace BBPC.UnityRuntime
             {
                 var sim = Environment.GetEnvironmentVariable("BBPC_SIM_DEAL"); if (!string.IsNullOrEmpty(sim) && !simDone) { simDone = true; var pp = sim.Split(':'); int st, q; if (pp.Length == 2 && int.TryParse(pp[0], out st) && int.TryParse(pp[1], out q)) RecoveredVsPassState.DealRewards(s.Season, new[] { new RecoveredTaskReward { type = st, quantity = q } }); } // solo pruebas: simula la respuesta de /battle/reward sin POST
                 var se = s.Season; string sig = se.season_id + ":" + se.private_room + ":" + se.has_rank_info + ":" + se.player_rank + ":" + se.rank_level + ":" + se.rank_star + ":" + se.rank_bonus + ":" + se.rank_stars.Count + ":" + se.star_boost_count + ":" + se.star_boost_end_ts + ":" + se.star_shield;
-                if (sig != rankSig) { rankSig = sig; ApplyRank(se); ApplyBottomButtons(se); StartClaim(se); }
+                if (sig != rankSig) { rankSig = sig; ApplyRank(se); ApplyBottomButtons(se); RecoveredRelicUsage.Bind(frontend, page.Root.transform, se); StartClaim(se); }
             }
             if (s.Season != null && rankBar != null) UpdateBoosterTime(s.Season);
             var profile = frontend.Account.ServerProfile;

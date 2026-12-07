@@ -1,0 +1,59 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BBPC.UnityRuntime
+{
+    public sealed class SummonRewardEntry { public int type, quantity; }
+    public sealed class SummonGodSlaying { public int min_rank; public SummonRewardEntry[] rewards; public int[] use_relics; }
+    public sealed class SummonEntryData { public int min_rank; public SummonRewardEntry[] rewards; public int[] use_relics; public SummonGodSlaying god_slaying; }
+    public sealed class Battle1v1Entry { public SummonEntryData summon_entry; }
+    public sealed class SeasonRelicEnv { public int status; public SeasonRelicData data; }
+    public sealed class SeasonRelicData { public int relics, divinity; public Battle1v1Entry battle_1v1_entry; }
+
+    // RelicUsageButton del panel VS (VSNormalPanel.relicUsageButton 0x88, nodo "RelicUsageButton" de la pagina VS de sharedassets3). Ghidra VSNormalPanel._LoadData: RelicUsageButton.Refresh(VSGameManager.CurrentSeasonModel.battle_1v1_entry.summon_entry).
+    // Refresh: visible si model.MinRank <= rango del jugador (season record.rank_info.rank); OnEnable: UseNoParent activo, UseFew/UseMore apagados; RefreshRelicUsage(n): UseNoParent solo con n==0/null, el texto "{0}" del
+    // UseFew/UseMore segun cuantas reliquias (3 -> few, 10 -> more). Clic: ShowDialog(SummonIntroductionDialogForBattle) (Tracker battle_mode/relic_window/enter): botones use_3_relic / use_10_relic / use_no_relic.
+    // Datos reales: battle/season {relics:63, divinity:1, battle_1v1_entry.summon_entry{min_rank:300, rewards, use_relics:[3,10], god_slaying}} (Logs_frida_v3 LOG_NET_uddp.txt:150).
+    // NO portado: la lista de recompensas (RewardDisplay) del dialogo ni los sprites fewer/more/notEnoughRelic; el uso de reliquias en el match (MatchStartInfo.Versus.Match(UseRelicCount)) no se envia a match/v2.
+    public static class RecoveredRelicUsage
+    {
+        public static int UseRelicCount; // 0 = ninguna (UseRelicCount Nullable<int>)
+        private static Transform Find(Transform t, string n) { if (t == null) return null; foreach (Transform c in t) { if (c.name == n) return c; var r = Find(c, n); if (r != null) return r; } return null; }
+
+        public static void Bind(RecoveredFrontend fe, Transform page, RecoveredSeasonData se)
+        {
+            var btn = Find(page, "RelicUsageButton");
+            if (btn == null) { Debug.LogWarning("[BBPC.Relic] RelicUsageButton ausente en la pagina VS"); return; }
+            SeasonRelicData d = null; try { if (se != null && !string.IsNullOrEmpty(se.raw)) { var env = SongCatalog.Read<SeasonRelicEnv>(se.raw); d = env != null ? env.data : null; } } catch (Exception e) { Debug.LogWarning("[BBPC.Relic] season: " + e.Message); }
+            var entry = d != null && d.battle_1v1_entry != null ? d.battle_1v1_entry.summon_entry : null;
+            bool show = entry != null && se != null && entry.min_rank <= se.player_rank; btn.gameObject.SetActive(show);
+            Debug.Log("[BBPC.Relic] RelicUsageButton " + (show ? "visible" : "oculto") + " min_rank=" + (entry != null ? entry.min_rank : -1) + " rank=" + (se != null ? se.player_rank : -1) + " relics=" + (d != null ? d.relics : -1) + " hijos=" + Names(btn));
+            if (!show) return;
+            Apply(btn, UseRelicCount);
+            if (btn.TryGetComponent<Button>(out var b) || (b = btn.GetComponentInChildren<Button>(true)) != null)
+            { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => ShowDialog(fe, btn, d, entry)); }
+        }
+        private static string Names(Transform t) { var s = new List<string>(); foreach (Transform c in t) s.Add(c.name + (c.gameObject.activeSelf ? "" : "(off)")); return string.Join(",", s.ToArray()); }
+
+        private static void Apply(Transform btn, int n)
+        {
+            var no = Find(btn, "UseNoParent"); var few = Find(btn, "Use1Parent"); var more = Find(btn, "Use10Parent"); // nodos reales de la pagina VS (campos useFewParent/useMoreParent)
+            if (no != null) no.gameObject.SetActive(n == 0);
+            if (few != null) few.gameObject.SetActive(n > 0 && n < 10); if (more != null) more.gameObject.SetActive(n >= 10);
+            foreach (var t in new[] { few, more }) { var tx = t != null ? t.GetComponentInChildren<Text>(true) : null; if (tx != null) tx.text = n.ToString(); }
+        }
+
+        private static void ShowDialog(RecoveredFrontend fe, Transform btn, SeasonRelicData d, SummonEntryData entry)
+        {
+            Debug.Log("[BBPC.Relic] Tracker battle_mode/relic_window/enter");
+            var tree = RecoveredRenameDialog.Build(fe, RecoveredSummon.Pack, "SummonIntroductionDialogForBattle", 95); if (tree == null) return; var root = tree.Root;
+            Action<string, int> pick = (tracker, n) => { Debug.Log("[BBPC.Relic] Tracker battle_mode/relic_window/" + tracker); UseRelicCount = n; Apply(btn, n); UnityEngine.Object.Destroy(root); };
+            var opts = entry.use_relics ?? new int[0];
+            RecoveredRenameDialog.Wire(tree.Find("Use1"), () => pick("use_" + (opts.Length > 0 ? opts[0] : 3) + "_relic", opts.Length > 0 ? opts[0] : 3));
+            RecoveredRenameDialog.Wire(tree.Find("Use"), () => pick("use_" + (opts.Length > 1 ? opts[1] : 10) + "_relic", opts.Length > 1 ? opts[1] : 10));
+            var dump = new List<string>(); foreach (var t in root.GetComponentsInChildren<Button>(true)) dump.Add(t.name); Debug.Log("[BBPC.Relic] dialogo abierto; botones=" + string.Join(",", dump.ToArray()) + " relics=" + (d != null ? d.relics : -1));
+        }
+    }
+}

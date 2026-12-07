@@ -7,7 +7,7 @@ namespace BBPC.UnityRuntime
 {
     // Summon (Beat God): SummonInvitationDialog (pack summondialog d652b8af..., UiPackWorker). Evidencia: Logs_frida_v3 LOG_NET_uddp_2.txt:119-131: IN 973 (payload {}) -> dialogo -> OUT 974 {"type":2} need_ack -> IN 1 {request_type:974}.
     // Ghidra SummonInvitationDialog (Start/AutoClose/OnApply/SendAndWaitForCancel/Block): Tracker battle_mode/god_summon_window/show; cuenta atras 5..1 (I18N auto_close_countdown) y al llegar a 0 SendSummonReply(2 Reject) + cierra;
-    // Go (done) = OnApply -> SummonManager.PassiveStart + ShowBeingSummonedWithTransition (NO portado: partida de dios); Cancel/Close = Tracker close + SendSummonReply(2); Block (blockButton) = Tracker block + Reply(2) + HermitageConfirmationDialog (no portado).
+    // Go (done) = OnApply -> SummonManager.PassiveStart: envia SendSummonReply(1 Accept) (WS 974 {type:1}, dry-run en Dev Build) y espera la respuesta; el resto de estados de la partida de dios NO esta portado; Cancel/Close = Tracker close + SendSummonReply(2); Block (blockButton) = Tracker block + Reply(2) + HermitageConfirmationDialog (no portado).
     // AppManager._StartSubscribeWSAppFriendEvents_b__21_2: solo con CanShowPopup y CurrentAppLocation == -3 (pestana VS).
     public static class RecoveredSummon
     {
@@ -44,7 +44,7 @@ namespace BBPC.UnityRuntime
                 };
                 Wire(tree.Find("CancelButton"), () => finish("close", 2));
                 Wire(tree.Find("MoreButton"), () => finish("block", 2));
-                Wire(tree.Find("ConfirmButton"), () => { Debug.Log("[BBPC.Summon] go: SummonManager.PassiveStart + ShowBeingSummonedWithTransition NO portado (partida de dios)"); finish("go", 0); });
+                Wire(tree.Find("ConfirmButton"), () => { Debug.Log("[BBPC.Summon] go: OnApply -> SummonManager.PassiveStart: PassiveStartState.SendStart = SummonHelper.SendSummonReply(1 Accept) y espera 5 s el mensaje WS de confirmacion (Ghidra PassiveStartState._SendStart_d__1); los estados siguientes (GlobalWebSocketState -> ModeSpecificWebSocketState -> UDPPingState -> BeingSummonedState / ShowBeingSummonedWithTransition) NO portados: sin logs de aceptacion"); finish("go", 1); });
                 fe.StartCoroutine(Countdown(count, () => finish("close", 2), () => done));
                 return root;
             }

@@ -274,6 +274,7 @@ namespace BBPC.UnityRuntime
             var m = System.Text.RegularExpressions.Regex.Match(json, "\"" + key + "\"\\s*:\\s*\"([^\"]*)\""); return m.Success ? m.Groups[1].Value : null;
         }
 
+        public static long LongFieldPublic(string json, string key) { return LongField(json, key); }
         private static long LongField(string json, string key)
         {
             var m = System.Text.RegularExpressions.Regex.Match(json, "\"" + key + "\"\\s*:\\s*(-?\\d+)"); long v;

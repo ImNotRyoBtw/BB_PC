@@ -22,10 +22,10 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredBattlePayload { public RecoveredBattleRoom room; public RecoveredBattleEvent event_detail; }
     // WS IN 1210 TransferToSimulation (OnlineVSGameManager.UpdateTransferBySimulationState 0x26D6D50: guarda TempRoomEvent y TransferState=1): resultado del matchmaking 1v1 SIN rival humano (stats.is_degrade): VSMatchInfoModel
     // con rival_info_v2, dummy{result_delay,kill_delay,fever_delay}, delay, pk_phases_v2... El rival es un registro grabado (GET battle/process/resource/v2?process_ids=<match_id>, mismo formato que WorldBoss). Log real: Logs_frida_v3 LOG_NET_uddp.txt:488/1257.
-    public sealed class RecoveredVs1210Rival { public RecoveredServerUser user; }
+    public sealed class RecoveredVs1210Rival { public RecoveredServerUser user; public RecoveredBattleRank rank_info; }
     public sealed class RecoveredVs1210Dummy { public int result_delay, kill_delay, fever_delay; }
     public sealed class RecoveredVs1210Stats { public bool is_degrade; }
-    public sealed class RecoveredVs1210Match { public string match_id; public RecoveredVs1210Rival rival_info_v2; public int play_type, delay; public RecoveredVs1210Dummy dummy; public RecoveredVs1210Stats stats; }
+    public sealed class RecoveredVs1210Match { public SongMetadata stage; public RecoveredServerUser player_info; public string match_id; public RecoveredVs1210Rival rival_info_v2; public int play_type, delay; public RecoveredVs1210Dummy dummy; public RecoveredVs1210Stats stats; }
     public sealed class RecoveredVs1210Detail { public RecoveredVs1210Match match; }
     public sealed class RecoveredVs1210Payload { public RecoveredVs1210Detail event_detail; }
     public sealed class RecoveredVs1210Msg { public int type; public RecoveredVs1210Payload payload; }
@@ -89,11 +89,26 @@ namespace BBPC.UnityRuntime
             b.StartLoading(json); return b;
         }
 
+        // Matchmaking 1v1 por simulacion (RecoveredVsMatch): 1210 real + registro del rival (process/resource/v2) -> misma carga/partida que la sala (StartLoading) sin WS/UDP. Reportes (battle/report, process/report) NO se envian.
+        public static RecoveredRoomBattle StartLoadingFrom1210(RecoveredFrontend frontend, string json1210, string processJson)
+        {
+            var m = SongCatalog.Read<RecoveredVs1210Msg>(json1210); var md = m != null && m.payload != null && m.payload.event_detail != null ? m.payload.event_detail.match : null;
+            if (md == null || md.rival_info_v2 == null || md.rival_info_v2.user == null || md.player_info == null || md.stage == null) { Debug.LogWarning("[BBPC.RoomBattle] 1210 incompleto (match/rival_info_v2/player_info/stage)"); return null; }
+            WbProcRes res = SongCatalog.Read<WbProcRes>(processJson); WbProcWrap w = null;
+            if (res == null || res.processes == null || !res.processes.TryGetValue(md.match_id ?? "", out w) || w.process == null) { Debug.LogWarning("[BBPC.RoomBattle] process/resource/v2 sin registro para match_id=" + md.match_id); return null; }
+            var b = frontend.gameObject.AddComponent<RecoveredRoomBattle>(); b.fe = frontend; b.sim = true; b.roomId = "SIM"; b.battleId = 1; b.sim1210 = md; b.simRecord = w.process; b.simPlayType = md.play_type == 0 ? 1 : md.play_type; b.simSelf = md.player_info.auid;
+            var me1 = new RecoveredBattlePlayer { play_type = b.simPlayType, duty = 1, stage_info = new SongItem { stage = md.stage }, user = md.player_info };
+            var rv1 = new RecoveredBattlePlayer { play_type = b.simPlayType == 1 ? 2 : 1, user = md.rival_info_v2.user, rank_info = md.rival_info_v2.rank_info }; rv1.user.player_id = "sim-rival";
+            b.start = new RecoveredBattleMsg { type = 1210, payload = new RecoveredBattlePayload { room = new RecoveredBattleRoom { id = "SIM", players = new[] { me1, rv1 } }, event_detail = new RecoveredBattleEvent() } };
+            Debug.Log("[BBPC.RoomBattle] 1210 -> carga: " + md.stage.sid + "/" + md.stage.aid + " rival=" + rv1.user.screen_name + " delay=" + md.delay);
+            b.BeginLoading(); return b;
+        }
         private static RecoveredBattleMsg Parse(string json) { try { return SongCatalog.Read<RecoveredBattleMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.RoomBattle] json ilegible: " + e.Message); return null; } }
 
-        private void StartLoading(string json)
+        private void StartLoading(string json) { start = Parse(json); BeginLoading(); }
+        private void BeginLoading()
         {
-            start = Parse(json); string self = SelfAuid();
+            string self = SelfAuid();
             if (start == null || start.payload == null || start.payload.room == null || start.payload.event_detail == null) { Debug.LogWarning("[BBPC.RoomBattle] 1040 sin room/event_detail"); return; }
             foreach (var p in start.payload.room.players) if (p != null && p.user != null && p.user.auid == self) me = p;
             if (me == null || me.stage_info == null || me.stage_info.stage == null) { Debug.LogWarning("[BBPC.RoomBattle] 1040 sin stage_info propio (auid " + self + ")"); return; }
@@ -108,7 +123,7 @@ namespace BBPC.UnityRuntime
                 udp = RecoveredRoomUdp.Open(ServerNow, host, us.port, start.payload.room.utoken, pid, ev.ping_config != null ? ev.ping_config.interval : 1000, ev.ping_config != null ? ev.ping_config.high_latency_threshold : 100);
             else Debug.LogWarning("[BBPC.RoomBattle] sin udp_server o player_id: no hay UDP");
             var priv = RecoveredPrivateRoom.Current; if (priv != null) priv.SetBattleVisible(false);
-            if (!sim) RecoveredWebSocket.SetLocation(5, 2, roomId); // GameLocation.Loading (LOG_NET_v2: ws#1 930 app 5 game 2 al cargar, game 3 al jugar, 4 en el resultado)
+            if (sim1210 != null) { RecoveredWebSocket.SetLocation(4, 2, roomId); udp = RecoveredRoomUdp.OpenSim("sim-self"); } else if (!sim) RecoveredWebSocket.SetLocation(5, 2, roomId); // GameLocation.Loading (LOG_NET_v2: ws#1 930 app 5 game 2 al cargar, game 3 al jugar, 4 en el resultado)
             vsLoad = RecoveredVsLoading.Show(fe, me, Rival(), me.stage_info.stage, OnReturnClick); // OnlineVSLoading (escena VS: celdas, VS, RoleInfo, sliders)
             StartCoroutine(LoadFlow());
         }
@@ -139,6 +154,7 @@ namespace BBPC.UnityRuntime
             if (vsLoad != null) { vsLoad.SetOwnProgress(100); vsLoad.OwnLoaded(); if (fe.Loading != null) fe.Loading.Root.SetActive(false); }
             State = Stage.Ready;
             Debug.Log("[BBPC.RoomBattle] cargado en " + (int)((Time.realtimeSinceStartup - loadStarted) * 1000) + " ms; esperando 1042 GameWillStart");
+            if (sim1210 != null && simRecord != null) StartCoroutine(RunMatch(ServerNow() + Math.Max(1000, sim1210.delay))); // simulacion: el inicio lo fija el delay del 1210 (sin 1042)
         }
 
         // IN 1041 (UpdateRivalLoadProgress): loading_progress del jugador rival -> slider del rival.
@@ -285,17 +301,18 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator RunMatch(long startTs)
         {
-            State = Stage.Playing; RecoveredWebSocket.SetLocation(5, 3, roomId); // GameLocation.PlayRoom
+            State = Stage.Playing; RecoveredWebSocket.SetLocation(sim1210 != null ? 4 : 5, 3, roomId); // GameLocation.PlayRoom (match: app 4, Logs_frida_v3 #518)
             long wait = startTs - ServerNow(); Debug.Log("[BBPC.RoomBattle] 1042 GameWillStart start_ts en " + wait + " ms");
             if (wait < 0) { Debug.LogWarning("[BBPC.RoomBattle] start_ts ya pasado (OnlineLoadingPresenter.StartGame: vs_return_by_load_fail): aborto"); Abort(); yield break; } // original: dialogo de error y vuelta
             if (eeShift > 0) StartCoroutine(PlayEntryEffects());
             if (wait > 300) yield return new WaitForSecondsRealtime((wait - 300) / 1000f);
-            sock.Send(1160, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ServerNow() + ",\"sync_time_success\":true},\"status\":0}");
+            if (sock != null) sock.Send(1160, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ServerNow() + ",\"sync_time_success\":true},\"status\":0}");
             startTs += eeShift; // CurrentCountDownStartTs / CurrentMatchStartTs = start_ts + diff (diff = EE + 1800 con efectos)
             while (ServerNow() < startTs) yield return null;
             // OnlineVSPlayRoomPresenter: la cuenta atras sigue el reloj de servidor desde start_ts (CountDownStartTs = start_ts + 0) y el audio se agenda en start_ts + 4*periodo + 16 + 1000 ms (RecoveredPlayRoom.StartPreparedPlaybackVs).
             if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } // OnlineLoadingPresenter.EnterPlayRoom: la pantalla de carga se va al entrar a la partida
             fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs);
+            if (simRecord != null) StartCoroutine(SimRecorded());
             Debug.Log("[BBPC.RoomBattle] partida iniciada en start_ts (+" + (ServerNow() - startTs) + " ms)");
         }
 

@@ -43,6 +43,28 @@ namespace BBPC.UnityRuntime
             return s;
         }
 
+        // WS de matchmaking 1v1 (battle/match/v2.data.ws_url = .../ws/room?ws_id&type=match&room_type=match; Logs_frida_v3 LOG_NET_uddp.txt:462-493): sin room_id/battle_id; el cliente hace PING UDP a udp_servers[0],
+        // manda OUT 920 PingUpload {udp_info,match_elapsed} y responde 930 con app_location 4. IN 1210 = TransferToSimulation, IN 1040/1042 = partida online real; el servidor cierra el WS tras el 1210.
+        private bool matchMode; private System.Diagnostics.Stopwatch matchClock;
+        public static RecoveredRoomSocket OpenMatch(RecoveredServiceClient services, string wsUrl, string udpHost, int udpPort, string playerId)
+        {
+            if (string.IsNullOrEmpty(wsUrl) || !wsUrl.StartsWith(AllowedPrefix, StringComparison.Ordinal)) { Debug.LogWarning("[BBPC.RoomWS] ws_url de match no permitida: " + wsUrl); return null; }
+            var go = new GameObject("BBPC.MatchSocket"); DontDestroyOnLoad(go);
+            var s = go.AddComponent<RecoveredRoomSocket>(); s.matchMode = true; s.matchClock = System.Diagnostics.Stopwatch.StartNew();
+            s.keepAliveMs = ReadGamingInterval(services); s.udpHost = udpHost; s.udpPort = udpPort; s.playerId = playerId; s.services = services; s.room = ""; s.battleId = 0; s.auid = services.Identity.Auid; s.query = services.WebSocketQuery();
+            s.url = wsUrl + (string.IsNullOrEmpty(s.query) ? "" : (wsUrl.Contains("?") ? "&" : "?") + s.query);
+            s.rx = new Thread(s.RunRx) { IsBackground = true, Name = "BBPC.MatchWS" }; s.rx.Start();
+            new Thread(s.RunMatchPing) { IsBackground = true, Name = "BBPC.MatchPing" }.Start();
+            return s;
+        }
+        private void RunMatchPing()
+        {
+            if (!string.IsNullOrEmpty(udpHost) && udpPort > 0 && !string.IsNullOrEmpty(playerId)) RunUdp();
+            for (int i = 0; i < 100 && !Connected && !stop; i++) Thread.Sleep(50);
+            if (stop) return;
+            Send(920, "{\"udp_info\":" + (string.IsNullOrEmpty(UdpInfoJson) ? "{}" : UdpInfoJson) + ",\"match_elapsed\":" + matchClock.ElapsedMilliseconds + "}");
+        }
+
         public void Close()
         {
             stop = true; Connected = false;
@@ -123,7 +145,7 @@ namespace BBPC.UnityRuntime
             if (type == 910) Interlocked.Increment(ref syncEchoes);
             // WSOnMessagePrepare 930: el servidor manda {server_id:N} cada 5 s y el cliente responde server_id N+1 (LOG_NET_v2:407/409, :506/508, :517/519...). Con un server_id fijo el servidor cierra el WS (~15 s).
             if (type == 930) Send(930, "{\"background\":false,\"server_id\":" + (LongField(json, "server_id") + 1) + ",\"app_location\":" + RecoveredWebSocket.AppLocationValue + ",\"game_location\":" + RecoveredWebSocket.GameLocationValue + ",\"is_ad_showing\":false,\"token\":\"" + Esc(room) + "\"}");
-            if (received == 1 && tx == null)
+            if (received == 1 && tx == null && !matchMode)
             {
                 // El primer IN es el 1010 propio: su player_id (raiz del mensaje) es el del jugador local, necesario para los PING UDP.
                 var pm = System.Text.RegularExpressions.Regex.Match(json, "\"player_id\"\\s*:\\s*\"([^\"]*)\""); if (pm.Success) playerId = pm.Groups[1].Value;

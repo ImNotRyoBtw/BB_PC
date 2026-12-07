@@ -562,9 +562,18 @@ namespace BBPC.UnityRuntime
             if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { Status = "BossFight requiere identidad propia y hora verificadas"; receive(null); yield break; }
             Debug.Log("[BBPC.Boss] POST " + route + " body=" + payload);
             string body = null;
-            yield return PostJson(route, payload, v => body = v);
+            yield return PostJson(route, payload, v => body = v, null, true);
             Debug.Log("[BBPC.Boss] respuesta " + route + " = " + (body == null ? "null" : body.Length > 400 ? body.Substring(0, 400) : body));
             receive(body);
+        }
+        // POST de acciones del matchmaking 1v1 (RecoveredVsMatch): match/action. Solo con identidad propia y por accion del usuario.
+        public IEnumerator PostVsMatch(string route, string payload, Action<string> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { Status = "VS requiere identidad propia y hora verificadas"; receive(null); yield break; }
+            Debug.Log("[BBPC.VsMatch] POST " + route + " body=" + payload);
+            string body = null; yield return PostJson(route, payload, v => body = v, null, true);
+            Debug.Log("[BBPC.VsMatch] respuesta " + route + " = " + (body == null ? "null" : body.Length > 300 ? body.Substring(0, 300) : body)); receive(body);
         }
         public IEnumerator FetchLeaderboardRules(string id,Action<string> receive)
         {
@@ -724,9 +733,9 @@ namespace BBPC.UnityRuntime
             catch(UnauthorizedAccessException){Debug.LogWarning("BBPC result log write failed: access");}
         }
         // Shared allowlisted JSON transport. Never logs raw responses or identity.
-        private IEnumerator PostJson(string route, string body, Action<string> receive, string reportQueryValue = null)
+        private IEnumerator PostJson(string route, string body, Action<string> receive, string reportQueryValue = null, bool deliverServerErrors = false)
         {
-            if (!RecoveredReadContracts.IsAllowedWrite(route) && !RecoveredBossFight.IsAllowed(route) && !RecoveredWorldBoss.IsAllowed(route)) throw new ArgumentException("Route not allowed");
+            if (!RecoveredReadContracts.IsAllowedWrite(route) && !RecoveredBossFight.IsAllowed(route) && !RecoveredWorldBoss.IsAllowed(route) && !RecoveredVsMatch.IsAllowed(route)) throw new ArgumentException("Route not allowed");
             if (OfflinePost != null)
             {
                 if (!RecoveredStorage.Isolated) throw new InvalidOperationException("Fake transport requires isolated storage");
@@ -762,7 +771,7 @@ namespace BBPC.UnityRuntime
                     receive(text); attempt.contractAccepted = true;
                 }
                 catch (ArgumentException) { attempt.failure = "InvalidJson"; Status = "Respuesta JSON no válida"; }
-                catch (FormatException) { attempt.failure = "ContractRejected"; Status = "Contrato de respuesta rechazado"; LogRejected(route, attempt, text); }
+                catch (FormatException) { attempt.failure = "ContractRejected"; Status = "Contrato de respuesta rechazado"; LogRejected(route, attempt, text); if (deliverServerErrors && attempt.errCode != -999 && attempt.errCode != 0) receive(text); /* ServerException(err_code,message): el llamador muestra el message */ }
             }
         }
         // Diagnostic: when the app envelope is rejected, say why (status / err_code / start of the body) in Player.log and BBPC.Logs.
@@ -828,6 +837,24 @@ namespace BBPC.UnityRuntime
             if (result == null) throw new ArgumentNullException(nameof(result));
             bool offline=RecoveredStorage.Isolated&&OfflinePost!=null;
             EnsureIdentity();
+            if (RecoveredAdventure.Pending)
+            {
+                string advBody = RecoveredAdventure.AdventureBody(BuildOwnReportBody(result), true);
+                string advRjm = RecoveredResult606.ReportQueryValue(result.score, Identity.Udid, Identity.Auid, LastReportClientId, result.sid);
+                if (Environment.GetEnvironmentVariable("BBPC_ADV_REAL") != "1") { RecoveredAdventure.SaveReport(advBody, advRjm); Status = "Adventure: reporte en dry-run (no enviado)"; receive(null); RecoveredAdventure.Instance?.OnReported(null); yield break; }
+                // UNA prueba real autorizada por la directiva (5-dic): se guarda request+response en server_replies/adventure_report_real.json.
+                if (!Identity.HasPair || !TimeSynced || !ProfileVerified) { Status = "Report requiere identidad propia, hora y perfil verificados"; receive(null); yield break; }
+                string advResp = null;
+                Debug.Log("[BBPC.Adventure] POST /beatmusic/result/report REAL rjm=" + advRjm + " body=" + advBody);
+                yield return PostJson(RecoveredReadContracts.ResultReport, advBody, v => advResp = v, advRjm);
+                RecoveredAdventure.SaveReal(advBody, advRjm, advResp);
+                if (advResp == null) { receive(null); RecoveredAdventure.Instance?.OnReported(null); yield break; }
+                RecoveredReportResultData advAnswer = null; try { advAnswer = RecoveredReadContracts.ReadReportResult(advResp); } catch (FormatException e) { Status = "Report rechazado: " + e.Message; }
+                receive(advAnswer);
+                if (advAnswer != null) yield return Get(RecoveredReadContracts.Profile, pb => { Account.ApplyServerProfile(pb, Identity.Auid); AccountChanged?.Invoke(); }); // progreso real (adventure_progress)
+                Debug.Log("[BBPC.Adventure] progreso tras el reporte cap=" + RecoveredAdventure.ChapterIndex + " sec=" + RecoveredAdventure.SectionIndex);
+                RecoveredAdventure.Instance?.OnReported(advAnswer); yield break;
+            }
             if (!offline&&(!Identity.HasPair || !TimeSynced || !ProfileVerified)) { Status = "Report requiere identidad propia, hora y perfil verificados"; receive(null); yield break; }
             string body = null;
             if (RecoveredStorage.Isolated&&!offline) { Status = "API remota desactivada en validación aislada"; receive(null); yield break; }

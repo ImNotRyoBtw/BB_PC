@@ -28,6 +28,10 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < 3; i++) { var im = res.Find("SettlementParent/Result/" + imgs[i]); if (im == null) continue; im.gameObject.SetActive(vals != null); if (vals != null) { var t = im.GetComponentInChildren<Text>(true); if (t != null) t.text = vals[i].ToString(); } }
             var dia = res.Find("DiamondImage"); if (dia != null) dia.gameObject.SetActive(false); // basic_diamond viene en la respuesta del servidor (no portado en dry-run)
             { var sx = res.Find("ScoreImage/ScoreText"); var tx = res.Find("TrialMakerInfo/TrialText"); foreach (var q in new[] { sx, tx }) if (q != null && q.TryGetComponent<Text>(out var d)) Debug.Log("[BBPC.Trial] diag " + q.name + " text='" + d.text + "' enabled=" + d.enabled + " active=" + q.gameObject.activeInHierarchy + " color=" + d.color + " rect=" + ((RectTransform)q).rect.size + " font=" + (d.font != null ? d.font.name : "null") + " size=" + d.fontSize); else Debug.Log("[BBPC.Trial] diag ausente"); }
+            // ScoreImage lleva un Canvas anidado (modo World, orden 2) que no se dibuja bajo el canvas de pantalla del port: se quita y se dibuja como hijo normal.
+            var scoreImg = res.Find("ScoreImage"); if (scoreImg != null) { var cvs = scoreImg.GetComponent<Canvas>(); if (cvs != null) { var gr = scoreImg.GetComponent<GraphicRaycaster>(); if (gr != null) UnityEngine.Object.DestroyImmediate(gr); UnityEngine.Object.DestroyImmediate(cvs); } }
+            var mk = res.Find("TrialMakerInfo"); if (mk != null) { var sg = mk.GetComponent<UnityEngine.Rendering.SortingGroup>(); if (sg != null) UnityEngine.Object.DestroyImmediate(sg); }
+            RecoveredTrialEvaluate.Show(fe, lv); // EvaluationPart.ShowRatingDialog
             Debug.Log("[BBPC.Trial] TrialResult score=" + score + " estrellas(umbrales)=" + stars + " rating=" + rating);
             Action close = () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); if (root != null) { root.SetActive(false); UnityEngine.Object.Destroy(root); } };
             RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "ReturnButton"), () => { close(); fe.ShowMainRoom(); });

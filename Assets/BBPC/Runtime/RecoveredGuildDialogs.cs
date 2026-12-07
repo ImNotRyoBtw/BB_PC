@@ -15,30 +15,37 @@ namespace BBPC.UnityRuntime
     // GuildDutyHelper.ToAccessibility (Ghidra 0x2BB4F08): duty 0 -> 8; 8 (vice) -> 0xb6c; 10 (lider) -> 0xff6. TODOS los POST son dry-run (log "POST ... (dry-run, NO enviado) body=").
     public sealed partial class RecoveredFriendsDialog
     {
-        private RecoveredUiTree applyTree, guildInvTree, newGuildTree, chNameTree, chEligTree, lvTree; private int myDuty = 0; private readonly string[] rankKeys = { "rank_bronze", "rank_silver", "rank_gold", "rank_platinum", "rank_diamond", "rank_crown", "rank_master", "rank_legend", "rank_beatgod" };
-        private static readonly string[] rankNames = { "Bronze Mic", "Silver Mic", "Gold Mic", "Platinum Mic", "Diamond Mic", "Crown Mic", "Master Mic", "Legend Mic", "Beat God" }; // claves i18n de rangos >= platino no localizadas: nombre en ingles
+        private RecoveredUiTree applyTree, guildInvTree, newGuildTree, chNameTree, chEligTree, lvTree; private int myDuty = 0; private readonly string[] rankKeys = { "rank_bronze", "rank_silver", "rank_gold", "rank_Platinum", "rank_Diamond", "rank_Crown", "rank_Master", "rank_Legend", "rank_BeatGod" };
         private static readonly int[] rankVals = { 100, 200, 300, 400, 500, 550, 600, 700, 800 };
         private static int Acc(int duty) { return duty == 0 ? 8 : duty == 8 ? 0xb6c : duty == 10 ? 0xff6 : 8; }
         private void GuildDry(string route, string body) { Debug.Log("[BBPC.Guild] POST " + route + " (dry-run, NO enviado) body=" + body); }
         private static string Cid() { return "\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\""; }
         private static string Q(string v) { return RecoveredRenameDialog.Quote(v); }
-        private List<string> RankLabels() { var l = new List<string>(); for (int i = 0; i < rankKeys.Length; i++) l.Add(RecoveredLocalization.Text(rankKeys[i], rankNames[i])); return l; }
-        // El builder del pack no crea el Dropdown (queda "Option A" estatico): el objeto se convierte en selector ciclico (clic = siguiente opcion; el popup Template original no se porta).
-        private readonly Dictionary<string, int> dropSel = new Dictionary<string, int>();
+        private List<string> RankLabels() { var l = new List<string>(); for (int i = 0; i < rankKeys.Length; i++) l.Add(RecoveredLocalization.Text(rankKeys[i], rankKeys[i])); return l; }
+        // El builder del pack no crea Dropdown/Toggle: se monta el Dropdown de Unity con el Template del prefab (Template/Viewport/Content/Item[Toggle: Item Background, Item Checkmark, Item Icon, Item Label]); caption = Label (+Icon en rangos).
         private void FillDropdown(RecoveredUiTree t, string name, List<string> opts, int idx)
         {
             var g = t.Find(name); if (g == null) { Debug.LogWarning("[BBPC.Guild] dropdown " + name + " ausente"); return; }
-            string key = t.GetHashCode() + name; dropSel[key] = idx; bool rank = name == "RankDropdown";
-            Action paint = () =>
-            {
-                int i = dropSel[key]; var lb = g.transform.Find("Label"); if (lb != null) RecoveredRenameDialog.SetText(lb, opts[i]);
-                var ic = g.transform.Find("Icon"); if (ic != null && ic.TryGetComponent<Image>(out var im)) { if (rank) { var sp = GuildRankSprite(rankVals[Mathf.Clamp(i, 0, rankVals.Length - 1)]); if (sp != null) { im.sprite = sp; im.enabled = true; } } else ic.gameObject.SetActive(false); }
-            };
-            paint();
-            var b = g.GetComponent<Button>() ?? g.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners();
-            b.onClick.AddListener(() => { dropSel[key] = (dropSel[key] + 1) % opts.Count; paint(); });
+            bool rank = name == "RankDropdown";
+            var dd = g.GetComponent<Dropdown>() ?? g.AddComponent<Dropdown>();
+            var tpl = g.transform.Find("Template") as RectTransform; if (tpl == null) { Debug.LogWarning("[BBPC.Guild] dropdown " + name + " sin Template"); return; }
+            var vp = tpl.Find("Viewport"); var content = vp != null ? vp.Find("Content") as RectTransform : null; var item = content != null ? content.Find("Item") : null; if (item == null) { Debug.LogWarning("[BBPC.Guild] dropdown " + name + " sin Item"); return; }
+            var tg = item.GetComponent<Toggle>() ?? item.gameObject.AddComponent<Toggle>();
+            Func<string, Image> im = n => { var x = item.Find(n); return x != null ? x.GetComponent<Image>() : null; };
+            tg.targetGraphic = im("Item Background"); tg.graphic = im("Item Checkmark"); tg.isOn = true;
+            var sr = tpl.GetComponent<ScrollRect>(); if (sr != null) { if (sr.content == null) sr.content = content; if (sr.viewport == null) sr.viewport = vp as RectTransform; }
+            dd.template = tpl;
+            var lb = g.transform.Find("Label"); dd.captionText = lb != null ? lb.GetComponent<Text>() : null;
+            var il = item.Find("Item Label"); dd.itemText = il != null ? il.GetComponent<Text>() : null;
+            var ic = g.transform.Find("Icon"); var iic = item.Find("Item Icon");
+            if (rank) { dd.captionImage = ic != null ? ic.GetComponent<Image>() : null; dd.itemImage = iic != null ? iic.GetComponent<Image>() : null; }
+            else { if (ic != null) ic.gameObject.SetActive(false); if (iic != null) iic.gameObject.SetActive(false); }
+            dd.options.Clear();
+            for (int i = 0; i < opts.Count; i++) dd.options.Add(new Dropdown.OptionData(opts[i], rank ? GuildRankSprite(rankVals[Mathf.Clamp(i, 0, rankVals.Length - 1)]) : null));
+            dd.value = idx; dd.RefreshShownValue();
+            var rg = g.GetComponent<Graphic>(); if (rg != null) rg.raycastTarget = true;
         }
-        private int DropVal(RecoveredUiTree t, string name) { int v; return dropSel.TryGetValue(t.GetHashCode() + name, out v) ? v : 0; }
+        private int DropVal(RecoveredUiTree t, string name) { var g = t.Find(name); return g != null && g.TryGetComponent<Dropdown>(out var dd) ? dd.value : 0; }
         private void SetDiamonds(RecoveredUiTree t) { var dt = t.Find("DiamondsText"); if (dt != null) RecoveredRenameDialog.SetText(dt.transform, frontend.Account.Wealth != null ? frontend.Account.Wealth.diamond.ToString() : "0"); }
 
         // ---- CreateGuildDialog (Outside.Create): nombre (max 10, GuildManager.GuildNameMaxCharacters), metodo, rango minimo, coste 1000 diamantes (get_CreateGuildDiamondAmount) ----
@@ -122,10 +129,10 @@ namespace BBPC.UnityRuntime
             if (chNameTree != null || mainData == null) return;
             chNameTree = GuildBuild("GuildChangeNameDialog", 1520);
             Wire(chNameTree, "Close", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Kill(ref chNameTree); });
-            SetDiamonds(chNameTree); var cd = chNameTree.Find("Diamond"); if (cd != null) RecoveredRenameDialog.SetText(cd.transform, "?"); // coste: GuildProfileResponseData.Cost viene de POST guild/profile (no grabado)
+            SetDiamonds(chNameTree); var cd = chNameTree.Find("Diamond"); if (cd != null) RecoveredRenameDialog.SetText(cd.transform, "1000"); // GuildChangeNameDialog.Start (Ghidra 0x2BBC570): diamondText = 1000 constante
             var field = chNameTree.Find("Field"); InputField inp = null; if (field != null && field.TryGetComponent<InputField>(out inp)) { inp.characterLimit = 10; inp.text = mainData.info.guild_name ?? ""; }
             string gid = mainGuildId;
-            Wire(chNameTree, "Create", () => GuildDry("guild/profile", "{" + Cid() + ",\"guild_id\":" + Q(gid) + ",\"edit_type\":0,\"new_str\":" + Q(inp != null ? inp.text : "") + "}"));
+            Wire(chNameTree, "Create", () => GuildDry("guild/profile", "{" + Cid() + ",\"guild_id\":" + Q(gid) + ",\"edit_type\":0,\"new_str\":" + Q(inp != null ? inp.text : "") + ",\"diamond\":1000}"));
         }
         private void ShowChangeEligibility()
         {

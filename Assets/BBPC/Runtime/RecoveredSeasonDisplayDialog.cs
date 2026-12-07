@@ -11,7 +11,7 @@ namespace BBPC.UnityRuntime
     // Description/DescriptionDetail = PlayerPrefs "Pref.VS.Season.Description"/".Detail" (VSGameManager._RefreshSeasonInfoAsync_d__89: GET battle/season?season_id&need_description=1 cuando faltan; JSON "description"/"description_detail").
     // RefreshData(0x273C1A4): titleText = RankHelper.GetTitleI18NText; descriptionText = description; detailDialogButton activo solo si detail no vacio (abre SeasonDisplayDetailDialog);
     // endText = I18N("ends_in") + " <color=#FEC53D>" + restante + "</color>" o I18N("vs_season_end"). Prefab SeasonDisplayDialog de heavydialog8 (pack ac397d08).
-    // NO portado: recompensa (RefreshReward: BFCover/RewardNameText/RewardNumText del primer rango con recompensa; aqui ocultos) y NameBox del jugador solo con nombre/marco propio.
+    // Recompensa: primer reward con name_box (S28 Beat Master): NameBox con ese marco; BFCover vacio (tipo 3 sin rama propia en RefreshReward). Sin UpgradeIcon/rol (no aplica a tipo 3).
     public sealed class RecoveredSeasonDisplayDialog : MonoBehaviour
     {
         public const string PackMd5 = "ac397d08de14acab93cedf684cf1eef2";
@@ -66,9 +66,20 @@ namespace BBPC.UnityRuntime
             RecoveredRenameDialog.SetText(Tx("DescriptionText"), desc);
             long? now = frontend.Services.CurrentServerTimestamp; string rem = now.HasValue ? RecoveredBattlePassHelpers.RemainingTime(se.end_ts - now.Value) : null;
             RecoveredRenameDialog.SetText(Tx("EndText"), string.IsNullOrEmpty(rem) ? RecoveredLocalization.Text("vs_season_end", "Season ended") : RecoveredLocalization.Text("ends_in", "Ends in") + " <color=#FEC53D>" + rem + "</color>");
-            foreach (var n in new[] { "BFCover", "RewardNameText", "RewardNumText" }) { var g = tree.Find(n); if (g != null) g.SetActive(false); } // sin recompensa portada
+            // RefreshData(VSSeasonModel): primer RewardModel (en orden de rank_rewards) con BoxModel (+0x50 = name_box) -> rModel/bModel; bModel se pasa al NameBoxComponent.Refresh (vista previa del marco sobre el nombre propio).
+            // RefreshReward(rModel, cover): BFCover activo, RewardNameText/NumText ocultos; tipo 3 (box) no tiene rama propia: sin rol ni gemas el BFCover queda sin icono (UpdateTexture con la textura del decor nula).
+            RecoveredServerBox previewBox = null;
+            try
+            {
+                var lj = RecoveredReadContracts.Data<RecoveredSeasonDialog.ListJ>(se.raw);
+                if (lj != null && lj.rank_rewards != null) foreach (var rw in lj.rank_rewards) { if (rw == null || rw.rewards == null) continue; foreach (var r in rw.rewards) if (r != null && r.name_box != null) { previewBox = r.name_box; break; } if (previewBox != null) break; }
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.SeasonDisplay] rank_rewards: " + e.Message); }
+            if (previewBox == null) { var g0 = tree.Find("BFCover"); if (g0 != null) g0.SetActive(false); } // rModel nulo: BFCover/Reward* ocultos
+            else { var g0 = tree.Find("BFCover"); if (g0 != null) g0.SetActive(true); var bi = tree.Find("BFIcon"); if (bi != null) bi.SetActive(false); }
+            foreach (var n in new[] { "RewardNameText", "RewardNumText" }) { var g = tree.Find(n); if (g != null) g.SetActive(false); }
             var pu = frontend.Account.ServerProfile != null ? frontend.Account.ServerProfile.user : null;
-            RecoveredFrontend.ApplyProfileName(tree, frontend.Account.Profile != null ? frontend.Account.Profile.screen_name : "", pu != null ? pu.name_box : null, covers, pu != null && pu.guild != null ? pu.guild.guild_name : null, false);
+            RecoveredFrontend.ApplyProfileName(tree, frontend.Account.Profile != null ? frontend.Account.Profile.screen_name : "", previewBox ?? (pu != null ? pu.name_box : null), covers, pu != null && pu.guild != null ? pu.guild.guild_name : null, false);
             foreach (var go in tree.Objects.Values) if (go != null && (go.name == "EmoticonComponent" || go.name == "FriendButton")) go.SetActive(false);
             var db = tree.Find("DetailDialogButton"); if (db != null) { db.SetActive(!string.IsNullOrEmpty(detail)); RecoveredRenameDialog.Wire(db, () => RecoveredDetailDialog.Show(frontend, detail, 42)); }
             var dd = tree.Find("DetailDisplayButton"); if (dd != null) dd.SetActive(false); // sin campo en SeasonDisplayDialog (Ghidra): no se usa

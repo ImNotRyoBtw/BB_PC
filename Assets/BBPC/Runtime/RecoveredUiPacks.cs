@@ -46,7 +46,7 @@ namespace BBPC.UnityRuntime
         // Conversion bajo demanda (packs de tienda rotativos: cover_res_pack de Legacy/Themed). Descarga url, valida md5, UiPackWorker.exe sin raices
         // (raices = prefabs sin padre del bundle) y publica en ui-v1. Idempotente; si falla deja LastError y el llamador queda como antes.
         private static readonly HashSet<string> inFlight = new HashSet<string>();
-        public static IEnumerator Ensure(RemoteSongFile pack)
+        public static IEnumerator Ensure(RemoteSongFile pack, string[] roots = null)
         {
             if (pack == null || !ValidMd5(pack.md5) || string.IsNullOrEmpty(pack.url)) yield break;
             string md5 = pack.md5.ToLowerInvariant();
@@ -71,7 +71,7 @@ namespace BBPC.UnityRuntime
                 if (failure == null)
                 {
                     string root = Path.Combine(Application.persistentDataPath, "BBPC.Content606", "ui-v1"), converter = Path.Combine(Application.streamingAssetsPath, "Recovered606", "UiConverter");
-                    var task = Task.Run(() => ConvertBundle(root, converter, md5, bytes));
+                    var task = Task.Run(() => ConvertBundle(root, converter, md5, bytes, roots));
                     while (!task.IsCompleted) yield return null;
                     failure = task.IsFaulted ? task.Exception.GetBaseException().Message : task.Result;
                 }
@@ -81,7 +81,7 @@ namespace BBPC.UnityRuntime
             finally { inFlight.Remove(md5); }
         }
 
-        private static string ConvertBundle(string root, string converter, string md5, byte[] bytes)
+        private static string ConvertBundle(string root, string converter, string md5, byte[] bytes, string[] roots = null)
         {
             if (RecoveredContentBytes.Hash(bytes, true) != md5) return "MD5 del bundle no coincide";
             string exe = Path.Combine(converter, "UiPackWorker.exe"); if (!File.Exists(exe)) return "falta UiPackWorker.exe";
@@ -90,7 +90,7 @@ namespace BBPC.UnityRuntime
             File.WriteAllBytes(bundle, bytes);
             try
             {
-                var start = new ProcessStartInfo(exe, "\"" + bundle + "\" \"" + stage + "\" " + md5) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = converter, RedirectStandardOutput = true, RedirectStandardError = true };
+                var start = new ProcessStartInfo(exe, "\"" + bundle + "\" \"" + stage + "\" " + md5 + (roots != null ? " " + string.Join(" ", roots) : "")) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = converter, RedirectStandardOutput = true, RedirectStandardError = true };
                 using (var process = Process.Start(start))
                 {
                     var err = process.StandardError.ReadToEndAsync(); process.StandardOutput.ReadToEndAsync();

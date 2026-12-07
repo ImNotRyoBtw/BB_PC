@@ -25,6 +25,7 @@ namespace BBPC.UnityRuntime
         private RecoveredServerRole defaultRole; private Text sortText; private GameObject help; private bool saving; private IDisposable wheel;
         public int OrderOffset; // 0 en el VS; la sala privada (HUD 46) lo sube para quedar encima
         public bool IsOpen => tree != null;
+        public void PickForTest(string rid) { if (tree == null || list.Find(x => Rid(x) == rid) == null) return; previewRid = rid; Populate(); } // driver `teampick`
 
         public void Initialize(RecoveredFrontend host) { frontend = host; covers = host.GetComponent<RecoveredCoverCache>() ?? host.gameObject.AddComponent<RecoveredCoverCache>(); }
 

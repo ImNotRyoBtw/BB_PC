@@ -51,6 +51,10 @@ namespace BBPC.UnityRuntime
             seasonDialog = gameObject.AddComponent<RecoveredSeasonDialog>(); seasonDialog.Initialize(host);
             var rwb = page.Find("RewardButton");
             if (rwb != null && rwb.TryGetComponent<Button>(out var rewardButton)) { rewardButton.interactable = true; rewardButton.transition = Selectable.Transition.None; rewardButton.onClick.RemoveAllListeners(); rewardButton.onClick.AddListener(seasonDialog.Open); }
+            // VersusPanel.detailButton (<Start>b__10_0): CreateSeasonDisplayDialog (RecoveredSeasonDisplayDialog).
+            var seasonDisplay = gameObject.AddComponent<RecoveredSeasonDisplayDialog>(); seasonDisplay.Initialize(host);
+            var dtb = page.Find("DetailButton");
+            if (dtb != null && dtb.TryGetComponent<Button>(out var detailButton)) { detailButton.interactable = true; detailButton.transition = Selectable.Transition.None; detailButton.onClick.RemoveAllListeners(); detailButton.onClick.AddListener(seasonDisplay.Open); }
             var rq = page.Find("RoleQueue"); if (rq != null) { var bubble = rq.transform.Find("ShowEmoticonComponent/BgImage"); if (bubble != null) bubble.gameObject.SetActive(false); /* burbuja de emoji: solo en ShowEmoji */ roleQueue = rq.transform; foreach (Transform t in roleQueue) if (t.name == "Single" || t.name == "Couple" || t.name == "Triple") t.gameObject.SetActive(false); }
         }
 

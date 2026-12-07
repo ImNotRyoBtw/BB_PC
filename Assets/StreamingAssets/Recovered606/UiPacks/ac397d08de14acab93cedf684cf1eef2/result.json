@@ -1,9 +1,19 @@
 {
   "md5": "ac397d08de14acab93cedf684cf1eef2",
   "scenes": [
-    "SeasonDisplayDetailDialog"
+    "SeasonDisplayDetailDialog",
+    "SeasonDisplayDialog"
   ],
-  "sprites": 7,
+  "sprites": 28,
   "animators": [],
-  "warnings": []
+  "warnings": [
+    "external reference file=1 id=-9005729306063195331 from MonoBehaviour 4213622180940209752",
+    "external reference file=1 id=-8758801304134894840 from MonoBehaviour 6663699408525856466",
+    "external reference file=1 id=6901270383998202774 from MonoBehaviour 4861300019131600707",
+    "external reference file=1 id=6901270383998202774 from MonoBehaviour 6980222945449812062",
+    "external reference file=1 id=2192232178573932904 from MonoBehaviour 6249270305348651247",
+    "external reference file=1 id=5190587098678609905 from MonoBehaviour -5228945990959382528",
+    "external reference file=1 id=-1066879722078336997 from MonoBehaviour -2920109413100820636",
+    "external reference file=1 id=-9005729306063195331 from MonoBehaviour 1749188202657087294"
+  ]
 }

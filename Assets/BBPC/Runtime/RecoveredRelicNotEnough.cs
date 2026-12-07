@@ -9,9 +9,9 @@ namespace BBPC.UnityRuntime
     public static class RecoveredRelicNotEnough
     {
         private static Transform F(Transform t, string n) { if (t == null) return null; foreach (Transform c in t) { if (c.name == n) return c; var r = F(c, n); if (r != null) return r; } return null; }
-        public static GameObject Show(RecoveredFrontend fe, int needed, int current)
+        public static GameObject Show(RecoveredFrontend fe, int needed, int current, int sort = 98)
         {
-            var tree = RecoveredRenameDialog.Build(fe, RecoveredSummon.Pack, "RelicNotEnoughHintDialog", 98); if (tree == null) return null; var root = tree.Root; var rt = root.transform;
+            var tree = RecoveredRenameDialog.Build(fe, RecoveredSummon.Pack, "RelicNotEnoughHintDialog", sort); if (tree == null) return null; var root = tree.Root; var rt = root.transform;
             foreach (var pn in new[] { "Parent", "Parent (1)" })
             {
                 var par = F(rt, pn); if (par == null) continue; var q = F(F(par, "SummonIntroductionDialogReward"), "Quantity"); if (q != null && q.TryGetComponent<Text>(out var t)) t.text = (pn == "Parent" ? needed : current).ToString();

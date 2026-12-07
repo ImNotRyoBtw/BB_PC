@@ -7,7 +7,7 @@ namespace BBPC.UnityRuntime
     public enum PeriodState { Opening = 0, Incoming = 1, IncomingNextSeason = 2, NoIncoming = 3, NeedRefresh = 4 }
     public enum SeasonButton { TeamVS, BossFight, WorldBoss, Holiday }
     public struct PeriodResult { public PeriodState State; public long DiffTs; public long? RequestingRefreshTs; }
-    public sealed class RecoveredWorldBossEntry { public string id, period_id; public long start_ts, close_ts; public int remaining_plays, season_id, min_rank; }
+    public sealed class RecoveredWorldBossEntry { public string id, period_id; public long start_ts, close_ts; public int remaining_plays, season_id, min_rank, play_mode; }
     public sealed class RecoveredBundleRef { public string name, url, md5; public bool Valid { get { return !string.IsNullOrEmpty(url); } } }
     public sealed class RecoveredSeasonHotfix { public RecoveredBundleRef Main, Attract, TeamVS; }
     public sealed class RecoveredSeasonData
@@ -29,7 +29,7 @@ namespace BBPC.UnityRuntime
             var boss = M(d, "boss_fight_entry"); s.bossfight_close_ts = L(boss, "close_ts"); s.bossfight_refresh_ts = L(boss, "refresh_ts"); s.bossfight_next_start_season_id = (int)L(boss, "next_start_season_id"); s.bossfight_present = d.ContainsKey("boss_fight_entry");
             object wb; List<object> list = d.TryGetValue("world_boss_entry", out wb) ? wb as List<object> : null;
             if (list != null) s.world_boss_entry = new List<RecoveredWorldBossEntry>();
-            if (list != null) foreach (object o in list) { var e = o as Dictionary<string, object>; if (e == null) continue; s.world_boss_entry.Add(new RecoveredWorldBossEntry { id = S(e, "id"), period_id = S(e, "period_id"), start_ts = L(e, "start_ts"), close_ts = L(e, "close_ts"), remaining_plays = (int)L(e, "remaining_plays"), season_id = (int)L(e, "season_id"), min_rank = (int)L(e, "min_rank") }); }
+            if (list != null) foreach (object o in list) { var e = o as Dictionary<string, object>; if (e == null) continue; s.world_boss_entry.Add(new RecoveredWorldBossEntry { id = S(e, "id"), period_id = S(e, "period_id"), start_ts = L(e, "start_ts"), close_ts = L(e, "close_ts"), remaining_plays = (int)L(e, "remaining_plays"), season_id = (int)L(e, "season_id"), min_rank = (int)L(e, "min_rank"), play_mode = (int)L(e, "play_mode") }); }
             var tv = M(d, "team_vs_entry"); s.teamvs_period_id = S(tv, "period_id"); s.teamvs_close_ts = L(tv, "close_ts"); s.teamvs_refresh_ts = L(tv, "refresh_ts"); s.teamvs_next_start_season_id = (int)L(tv, "next_start_season_id"); s.teamvs_present = d.ContainsKey("team_vs_entry");
             var act = M(d, "activity"); s.activity_id = S(act, "activity_id"); s.activity_close_ts = L(act, "close_ts");
             var ri = M(M(d, "record"), "rank_info"); if (ri.ContainsKey("rank")) s.player_rank = (int)L(ri, "rank"); if (ri.ContainsKey("current_heart")) s.rank_current_heart = (int)L(ri, "current_heart"); if (ri.ContainsKey("max_heart")) s.rank_max_heart = (int)L(ri, "max_heart");

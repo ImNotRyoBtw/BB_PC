@@ -69,6 +69,7 @@ namespace BBPC.UnityRuntime
         private Action onEntered;
         private void Awake() { Current = this; }
         // Invite de amigo (BuddyListCellEventHandler inviteGameButton -> CreateFriendGameRoomDialog = room/create): crea la sala, entra y luego llama onEntered (envio del 950 con el token de la sala).
+        public string GuildId; // sala de clan (GameStartInfo.Versus.GuildRoom): room/create con guild_id
         public void CreateThen(Action entered) { if (busy || inRoom) { if (inRoom && entered != null) entered(); return; } onEntered = entered; StartCoroutine(Create()); }
         // 951 aceptada: unirse a la sala por su token (room/join).
         public void JoinByToken(string token) { if (!busy && !inRoom) StartCoroutine(Join(token)); }
@@ -111,7 +112,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator Create()
         {
             if (busy) yield break; busy = true; Spin(true);
-            var s = frontend.Services; string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + (s.Season != null ? s.Season.season_id : 0) + "}";
+            var s = frontend.Services; string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + (s.Season != null ? s.Season.season_id : 0) + (string.IsNullOrEmpty(GuildId) ? "" : ",\"guild_id\":" + RecoveredRenameDialog.Quote(GuildId)) + "}"; GuildId = null; // OnlineVSGameManager.TryPostCreateGameRoomRequest: guild_id solo en salas de clan
             string resp = null; yield return s.PostRoomAction(RecoveredReadContracts.RoomCreate, body, v => resp = v);
             Spin(false); busy = false;
             if (!Accept(resp, true)) yield break;

@@ -22,7 +22,9 @@ namespace BBPC.UnityRuntime
     // FriendListRespModel / PlayerInfoModel / FriendRequestModel (Ghidra + muestra real analysis/agent-reports/friend-list-sample.json).
     public sealed class RecoveredFriendGuild { public string guild_id,guild_name;public int guild_duty; }
     public sealed class RecoveredFriendRank { public int rank,min_star,level,star,bonus_point,rank_num; }
-    public sealed class RecoveredFriendInfo { public RecoveredServerUser user;public RecoveredFriendRank rank_info;public int game_state,relation;public long interact_ts,active_ts;public RecoveredFriendGuild guild; }
+    public sealed class RecoveredFriendInfo { public RecoveredServerUser user;public RecoveredFriendRank rank_info;public int game_state,relation;public long interact_ts,active_ts;public RecoveredFriendGuild guild;public RecoveredGuildGameStatus status; }
+    // GuildPlayerGameStatusModel (guild/detail incremental: Status): AppLocation 5 sala privada, 7 boss fight, 8 world boss, 9 3v3, 12 god slaying; Token = room token; Faction (3v3). Nombres JSON snake_case (sin evidencia grabada de una sala de clan activa).
+    public sealed class RecoveredGuildGameStatus { public int app_location,max_players,current_players;public string token;public int? faction; }
     public sealed class RecoveredFriendExtra { public int app_location,game_location,battle_id;public string room_id; }
     public sealed class RecoveredFriendRequest { public RecoveredFriendInfo player;public int refer,state;public RecoveredFriendExtra extra; }
     public sealed class RecoveredFriendItems { public RecoveredFriendRequest[] items; }

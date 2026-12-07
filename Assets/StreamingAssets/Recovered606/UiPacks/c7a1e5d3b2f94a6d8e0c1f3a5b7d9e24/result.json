@@ -1,0 +1,35 @@
+{
+  "md5": "c7a1e5d3b2f94a6d8e0c1f3a5b7d9e24",
+  "scenes": [
+    "CreateGuildGameRoomDialog",
+    "ChooseGuildTeamVSFactionDialog"
+  ],
+  "sprites": 22,
+  "animators": [
+    {
+      "object": "BallImage",
+      "controller": "",
+      "clips": []
+    }
+  ],
+  "warnings": [
+    "external reference file=1 id=7946492027700445843 from MonoBehaviour 5901169043421522391",
+    "external reference file=1 id=8530243263752754441 from MonoBehaviour -5516119457659322281",
+    "external reference file=1 id=-5344466367943010276 from MonoBehaviour -4633050499381964350",
+    "external reference file=1 id=1919616387225298413 from MonoBehaviour -6734416338156461191",
+    "external reference file=1 id=-171915723444315333 from Animator -7551148339879326970",
+    "animator sin AnimatorController: BallImage",
+    "external reference file=1 id=-9005729306063195331 from MonoBehaviour -1023176993802286565",
+    "external reference file=1 id=-8758801304134894840 from MonoBehaviour -5284535589405708622",
+    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -1281056395637035810",
+    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 3795595008570903398",
+    "external reference file=1 id=6901270383998202774 from MonoBehaviour 4002784080585450570",
+    "external reference file=1 id=6901270383998202774 from MonoBehaviour 1278011954779857525",
+    "external reference file=1 id=2192232178573932904 from MonoBehaviour 5451638126651762180",
+    "external reference file=1 id=-6932470282978226757 from MonoBehaviour 3014270899968617602",
+    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 5798424702154618659",
+    "external reference file=1 id=5190587098678609905 from MonoBehaviour 5923117929131128247",
+    "external reference file=1 id=-1066879722078336997 from MonoBehaviour -8289312047999728343",
+    "external reference file=1 id=-9005729306063195331 from MonoBehaviour 1390856087751828893"
+  ]
+}

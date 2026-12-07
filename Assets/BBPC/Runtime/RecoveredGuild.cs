@@ -251,8 +251,8 @@ namespace BBPC.UnityRuntime
             var pr = mainTree.Find("MoreButton"); if (pr != null) { var rd = pr.transform.Find("RedIconImage"); if (rd != null) rd.gameObject.SetActive(d.pending_count > 0); }
             Wire(mainTree, "MoreButton", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_more"); ShowMemberManagement(); });
             Wire(mainTree, "Edit", () => Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_edit_notice (GuildChangeDescriptionDialog: pendiente de portar)"));
-            Wire(mainTree, "CreateGame", () => Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_create_game (CreateGuildGameRoomDialog: pendiente de portar)"));
-            Wire(mainTree, "JoinGame", () => Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_fast_enter_game (sin salas de clan en curso)"));
+            Wire(mainTree, "CreateGame", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_create_game"); ShowCreateGuildGameRoom(mainGuildId, "clan_home"); });
+            Wire(mainTree, "JoinGame", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_fast_enter_game"); GuildQuickJoin(mainGuildId); });
             Wire(mainTree, "Refresh", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_refresh_room_list"); StartCoroutine(RefreshMain()); });
             ApplyMainTexts();
             // RefreshDuty(ToAccessibility): el boton Edit (descripcion) solo para lider/vice (bit 8 de la accesibilidad); sin intro de rol aqui se deja segun guild_duty propio del perfil.
@@ -261,6 +261,7 @@ namespace BBPC.UnityRuntime
             var eb = mainTree.Find("Edit"); if (eb != null) eb.SetActive((Acc(myDuty) & 256) != 0); TryLevelUp(d); // RefreshDuty: ToAccessibility bit EditDescription
             var members = new List<RecoveredFriendInfo>(); if (d.full != null) foreach (var r in d.full) if (r != null && r.player != null) members.Add(r.player);
             mainMembers = GuildSort(members); mainShown = 0;
+            if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_SIM_GUILD_ROOM") == "1") { string me0 = frontend.Services.Identity != null ? frontend.Services.Identity.Auid : null; foreach (var m0 in mainMembers) if (m0.user != null && m0.user.auid != me0 && m0.game_state != 0) { m0.status = new RecoveredGuildGameStatus { app_location = 5, current_players = 1, max_players = 2, token = "SIM123" }; break; } } // solo Dev: sala de clan simulada para ver JoinGame
             var sr = mainTree.Find("Players") != null ? mainTree.Find("Players").GetComponentInChildren<ScrollRect>(true) : null;
             if (sr != null) { ConfigureScrollRect(sr); sr.onValueChanged.RemoveAllListeners(); sr.onValueChanged.AddListener(_ => { if (sr.verticalNormalizedPosition < .15f && mainShown < mainMembers.Count) AppendMainMembers(sr); }); AppendMainMembers(sr); }
             Debug.Log("[BBPC.Guild] GuildMainDialog abierto: " + info.guild_name + " Lv." + info.level + " miembros=" + mainMembers.Count + " " + info.current_player_count + "/" + info.max_player_count);
@@ -330,9 +331,9 @@ namespace BBPC.UnityRuntime
                 bool offline = info.game_state == 0; string txt = GameStateText(info);
                 var st = gpi.Find("Status"); if (st != null) { st.gameObject.SetActive(!offline); if (st.TryGetComponent<Text>(out var t1)) t1.text = txt; }
                 var so = gpi.Find("OfflineStatus"); if (so != null) { so.gameObject.SetActive(offline); if (so.TryGetComponent<Text>(out var t2)) t2.text = txt; }
-                var jg = cell.Find("JoinGame"); if (jg != null) jg.gameObject.SetActive(false);
+                var jg = cell.Find("JoinGame"); if (jg != null) jg.gameObject.SetActive(info.status != null && !isMe); // JoinGame solo con sala de clan (Status no nulo)
                 var ig = cell.Find("InviteGame"); if (ig != null) ig.gameObject.SetActive(info.game_state == 1 && !isMe);
-                var cap = info; WireButton(cell, "InviteGame", () => Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_invite_and_create (CreateGuildGameRoomDialog con invitacion: pendiente de portar) id=" + PlayerIdOf(cap)));
+                var cap = info; WireButton(cell, "JoinGame", () => GuildJoinGame(cap, mainGuildId, false)); WireButton(cell, "InviteGame", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_invite_and_create id=" + PlayerIdOf(cap)); ShowCreateGuildGameRoom(mainGuildId, "invite", cap); });
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content);
         }

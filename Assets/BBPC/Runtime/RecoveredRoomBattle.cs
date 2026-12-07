@@ -430,7 +430,8 @@ namespace BBPC.UnityRuntime
         private IEnumerator Report(RecoveredStageResult r)
         {
             if (sim1210 != null) StartCoroutine(ReportMatch(r));
-            if (sim) { yield return new WaitForSecondsRealtime(sim1210 != null && sim1210.dummy != null && sim1210.dummy.result_delay > 0 ? sim1210.dummy.result_delay / 1000f : 1f); HandleResult(SimResult(r)); yield break; } // dummy.result_delay (VSMatchInfoModel.DummyModel): espera al resultado del rival simulado (ShowDummyWaitingResultDialog sin portar; uso inferido del nombre). kill_delay/fever_delay sin consumidor encontrado en Ghidra.
+            GameObject waitDlg = null; if (sim1210 != null && sim1210.dummy != null && sim1210.dummy.result_delay > 0) waitDlg = RecoveredWaitForResultDialog.Show(fe, fe.transform, RecoveredLocalization.Text("vs_online_waiting_battle_result", "Waiting for the battle result...")); // ShowDummyWaitingResultDialog
+            if (sim) { yield return new WaitForSecondsRealtime(sim1210 != null && sim1210.dummy != null && sim1210.dummy.result_delay > 0 ? sim1210.dummy.result_delay / 1000f : 1f); if (waitDlg != null) Destroy(waitDlg); HandleResult(SimResult(r)); yield break; } // dummy.result_delay (VSMatchInfoModel.DummyModel): espera al resultado del rival simulado (ShowDummyWaitingResultDialog sin portar; uso inferido del nombre). kill_delay/fever_delay sin consumidor encontrado en Ghidra.
             if (fe.PlayRoom.UsedBotplay) { Debug.Log("[BBPC.RoomBattle] botplay: no se envia 1130 (sin reporte real)"); yield break; }
             var inv = CultureInfo.InvariantCulture; var sb = new StringBuilder();
             // score/interrupt_score = suma float de VSScoreHelper (TryCachePlayResult 0x29E8834: score=RoundToInt(f), interrupt_score=f, full_score=dificultad*1000); combos = nodeCount (= total_combo_count)

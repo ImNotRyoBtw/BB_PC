@@ -44,18 +44,19 @@ namespace BBPC.UnityRuntime
         }
         private IEnumerator PostCancel(string body) { string r = null; yield return fe.Services.PostVsMatch(RouteAction, body, v => r = v); Destroy(gameObject); }
         private void OnDestroy() { if (Current == this) Current = null; if (sock != null) { try { sock.Close(); } catch { } } }
-        private void Fail(string message) { Debug.LogWarning("[BBPC.VsMatch] fallo: " + message); Destroy(gameObject); }
+        private void Fail(string message) { Debug.LogWarning("[BBPC.VsMatch] fallo: " + message); if (RecoveredVsMatching.Current != null) RecoveredVsMatching.Current.Dispose(); Destroy(gameObject); }
         internal static void Save(string name, string text) { try { var d = Path.Combine(Application.persistentDataPath, "server_replies"); Directory.CreateDirectory(d); File.WriteAllText(Path.Combine(d, name), text); } catch { } }
 
         private IEnumerator Flow(string simDir)
         {
             var s = fe.Services; string json1210 = null, procJson = null;
             Debug.Log("[BBPC.VsMatch] Tracker battle_mode/home/click_battle");
+            RecoveredVsMatching.Show(fe, () => { if (!done) CancelNow(); });
             SimMode = simDir != null;
             if (simDir != null)
             {
                 string k = "1"; try { json1210 = File.ReadAllText(Path.Combine(simDir, "ws_1210_" + k + ".json")); procJson = File.ReadAllText(Path.Combine(simDir, "process_resource_v2_" + k + ".json")); } catch (Exception e) { Fail(e.Message); yield break; }
-                Debug.Log("[BBPC.VsMatch] SIM: 1210 y process/resource/v2 grabados (sin red)");
+                Debug.Log("[BBPC.VsMatch] SIM: 1210 y process/resource/v2 grabados (sin red)"); yield return new WaitForSecondsRealtime(9f); // solo sim: tiempo para ver la pantalla de matching
             }
             else
             {
@@ -83,7 +84,7 @@ namespace BBPC.UnityRuntime
                 if (procJson == null) { Fail("process/resource/v2 sin respuesta"); yield break; }
                 Save("process_resource_v2.json", procJson);
             }
-            var b = RecoveredRoomBattle.StartLoadingFrom1210(fe, json1210, procJson);
+            var b = RecoveredRoomBattle.StartLoadingFrom1210(fe, json1210, procJson); if (RecoveredVsMatching.Current != null) RecoveredVsMatching.Current.Dispose(); // la pantalla de carga VS sustituye a la de matching
             if (b == null) { Fail("no se pudo iniciar la partida"); yield break; }
             done = true; Debug.Log("[BBPC.VsMatch] partida iniciada (reportes battle/report y process/report NO enviados)");
         }

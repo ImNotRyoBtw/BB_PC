@@ -1,20 +1,9 @@
 {
   "md5": "d1e55fbac22230707a71cb97c6f71451",
   "scenes": [
-    "ChooseRoomDialog",
-    "JoinRoomDialog",
-    "ChooseSongsDialog",
-    "SongsLevelBar"
+    "WaitForResultDialog"
   ],
-  "sprites": 18,
-  "animators": [
-    {
-      "object": "CDImage",
-      "controller": "CDAnimation",
-      "clips": [
-        "CDAnimation"
-      ]
-    }
-  ],
+  "sprites": 5,
+  "animators": [],
   "warnings": []
 }

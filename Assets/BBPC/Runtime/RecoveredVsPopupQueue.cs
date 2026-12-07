@@ -11,7 +11,7 @@ namespace BBPC.UnityRuntime
     public static class RecoveredVsPopupQueue
     {
         private static bool running;
-        private const string PrefSeasonSaved = "BBPC_SeasonIDSaved", PrefWorldBoss = "BBPC_WorldBossPopupId";
+        private const string KeySeasonSaved = "__VS_SEASON_ID_SAVED__", KeyIsNew = "__VS_IS_NEW_SEASON_SAVED__", KeyLastShow = "__VS_NEW_SEASON_PANEL_LAST_SHOWTIME__", PrefWorldBoss = "BBPC_WorldBossPopupId";
         public static void Offer(RecoveredFrontend f) { if (f != null && !running) f.StartCoroutine(Run(f)); }
 
         private static IEnumerator Run(RecoveredFrontend f)
@@ -21,16 +21,23 @@ namespace BBPC.UnityRuntime
             {
                 float until = Time.unscaledTime + 25f; while (Time.unscaledTime < until && (f.Services.Season == null || f.Services.CurrentServerTimestamp == null)) yield return null;
                 var s = f.Services; if (s.Season == null || s.CurrentServerTimestamp == null) yield break;
-                // 0 SeasonDescription: ShouldShow = VSSeasonModel.Description (+0x50) no vacia; se carga con need_description=1 cuando SeasonIDSaved != temporada actual (VersusPanel.LoadData 0x274...).
-                // La tarea guarda Pref.VS.Season.Description(.Detail), abre SeasonDisplayDialog, NewSeasonPanelLastShowTime, SeasonIDSaved = temporada e IsNewSeason = false.
-                int saved = PlayerPrefs.GetInt(PrefSeasonSaved, -1);
-                if (saved != s.Season.season_id)
+                // 0 SeasonDescription. VersusPanel.LoadData (0x274...): si RankHelper.SeasonIDSaved (__VS_SEASON_ID_SAVED__) != temporada actual -> IsNewSeason (__VS_IS_NEW_SEASON_SAVED__) = true.
+                // VSGameManager.RefreshSeasonInfoAsync_d__89: GET battle/season con need_description=1 si NewSeasonPanelLastShowTime (__VS_NEW_SEASON_PANEL_LAST_SHOWTIME__) + 24 h < ahora,
+                // o IsNewSeason, o no existe Pref.VS.Season.Description. ShouldShow = VSSeasonModel.Description (+0x50, solo viene con need_description) no vacia.
+                // Tarea: guarda Pref.VS.Season.Description(.Detail), abre SeasonDisplayDialog, LastShowTime = ahora, SeasonIDSaved = temporada, IsNewSeason = false.
+                long nowTs = s.CurrentServerTimestamp.Value; long lastShow; long.TryParse(PlayerPrefs.GetString(KeyLastShow, "0"), out lastShow);
+                if (PlayerPrefs.GetInt(KeySeasonSaved, 0) != s.Season.season_id) PlayerPrefs.SetString(KeyIsNew, "true");
+                bool needDesc = lastShow + 86400000L < nowTs || PlayerPrefs.GetString(KeyIsNew, "false") == "true" || !PlayerPrefs.HasKey("Pref.VS.Season.Description");
+                if (needDesc)
                 {
+                    string body = null; yield return f.Services.FetchObserved(RecoveredReadContracts.Season, v => body = v, new Dictionary<string, string> { { "need_description", "1" } });
+                    string desc = null, detail = null;
+                    if (body != null) { try { var d = RecoveredConfiguration.Parse(body).Values; object o; if (d.TryGetValue("description", out o) && o is string) desc = (string)o; if (d.TryGetValue("description_detail", out o) && o is string) detail = (string)o; } catch (Exception) { } }
                     var dlg = UnityEngine.Object.FindObjectOfType<RecoveredSeasonDisplayDialog>();
-                    if (dlg != null)
+                    if (!string.IsNullOrEmpty(desc) && dlg != null)
                     {
-                        PlayerPrefs.DeleteKey("Pref.VS.Season.Description"); PlayerPrefs.DeleteKey("Pref.VS.Season.Description.Detail"); // el dialogo vuelve a pedirla (need_description=1)
-                        PlayerPrefs.SetInt(PrefSeasonSaved, s.Season.season_id); PlayerPrefs.Save();
+                        PlayerPrefs.SetString("Pref.VS.Season.Description", desc); PlayerPrefs.SetString("Pref.VS.Season.Description.Detail", detail ?? "");
+                        PlayerPrefs.SetString(KeyLastShow, nowTs.ToString()); PlayerPrefs.SetInt(KeySeasonSaved, s.Season.season_id); PlayerPrefs.SetString(KeyIsNew, "false"); PlayerPrefs.Save();
                         dlg.Open(); Debug.Log("[BBPC.VsPopup] SeasonDescription mostrado season=" + s.Season.season_id);
                         yield return null; while (dlg.IsOpen) yield return null;
                     }

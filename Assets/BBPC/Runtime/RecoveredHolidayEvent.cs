@@ -106,7 +106,7 @@ namespace BBPC.UnityRuntime
                 var r = (RectTransform)canvas.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one;
             }
             // RoleDisplay/DrawingMaskImage: vista previa 3D de la ruleta (RoleDisplay con camara propia), no portada.
-            foreach (var n in new[] { "RoleDisplay", "DrawingMaskImage", "CanvasWithNoEffect" }) { var g = dlg.Find(n); if (g != null) g.SetActive(false); }
+            foreach (var n in new[] { "RoleDisplay", "CanvasWithNoEffect" }) { var g = dlg.Find(n); if (g != null) g.SetActive(false); }
             var pt = dlg.Find("ActivePointText"); if (pt != null && pt.TryGetComponent<Text>(out var ptx)) ptx.text = "x" + activePoint;
             var close = dlg.Find("CloseButton"); if (close != null && close.TryGetComponent<Button>(out var cb)) { cb.interactable = true; cb.transition = Selectable.Transition.None; cb.onClick.RemoveAllListeners(); cb.onClick.AddListener(Close); }
             var add = dlg.Find("AddButton"); if (add != null && add.TryGetComponent<Button>(out var ab)) { ab.onClick.RemoveAllListeners(); ab.onClick.AddListener(() => ShowPage(1)); }
@@ -191,6 +191,10 @@ namespace BBPC.UnityRuntime
         public class RouletteLottery { public string id; public RoulettePay[] payments; public RouletteProb[] probabilities; }
         public class RouletteData { public RouletteLottery[] lotteries; }
         public class RouletteEnv { public int status; public RouletteData data; }
+        private RouletteProb[] probs; private Transform[] cells; private bool[] owned; private Transform halo, preview; private Text rewardName;
+        private RecoveredUiData rarityData; private RecoveredCoverCache covers;
+        private bool playing, winning; private float rewardTime, timing; private int haloIndex = -1, rewardIndex = -1; private GameObject drawingMask;
+
         private IEnumerator LoadRoulette()
         {
             string body = null;
@@ -198,36 +202,131 @@ namespace BBPC.UnityRuntime
             else { var prm = new Dictionary<string, string> { { "season_id", seasonId.ToString() }, { "activity_id", activityId }, { "type", "1" } }; yield return fe.Services.FetchObserved(RecoveredReadContracts.ActivityRewards, v => body = v, prm); }
             if (body == null || dlg == null) yield break;
             var env = SongCatalog.Read<RouletteEnv>(body); if (env == null || env.data == null || env.data.lotteries == null || env.data.lotteries.Length == 0) yield break;
-            lotteryId = env.data.lotteries[0].id; lotteryCost = env.data.lotteries[0].payments != null && env.data.lotteries[0].payments.Length > 0 ? env.data.lotteries[0].payments[0].quantity : -1;
-            var rs = Resources.Load<TextAsset>("RecoveredSkins606/skins"); var rarityData = rs != null ? JsonUtility.FromJson<RecoveredUiData>(rs.text) : null;
-            var covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
+            var lot = env.data.lotteries[0];
+            lotteryId = lot.id; lotteryCost = lot.payments != null && lot.payments.Length > 0 ? lot.payments[0].quantity : -1;
+            var rs = Resources.Load<TextAsset>("RecoveredSkins606/skins"); rarityData = rs != null ? JsonUtility.FromJson<RecoveredUiData>(rs.text) : null;
+            covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
             var page = dlg.Find("RoulettePage"); if (page == null) yield break;
-            foreach (var prob in env.data.lotteries[0].probabilities)
+            // probabilitiesModels ordenado por pos: indice de lista == indice de RouletteCell (rouletteCellArr) == SetHaloPos(index).
+            var list = new List<RouletteProb>(lot.probabilities); list.Sort((a, b) => a.pos.CompareTo(b.pos)); probs = list.ToArray();
+            cells = new Transform[probs.Length]; owned = new bool[probs.Length];
+            for (int k = 0; k < probs.Length; k++)
             {
-                Transform cell = null; foreach (var t in page.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("RouletteCell") && t.name.EndsWith("_" + prob.pos)) { cell = t; break; }
-                if (cell == null || prob.rewards == null || prob.rewards.Length == 0) continue; var r = prob.rewards[0];
-                Debug.Log("[BBPC.Holiday] celda pos=" + prob.pos + " -> " + cell.name + " tipo=" + r.type + " activeChildren=" + cell.childCount);
-                if (r.type == 1) { var dt = cell.Find("DiamondText"); if (dt != null) { dt.gameObject.SetActive(true); var tx = dt.GetComponent<Text>(); if (tx != null) tx.text = r.quantity.ToString(); } }
-                else if (r.type == 3 && r.name_box != null)
-                {   // RouletteCell: 3 -> NameBoxComponent (fore_box), mismo tratamiento que GetRewardView (sin nombre/ranking/amigo/gremio).
-                    var nb = cell.Find("NameBoxComponent"); if (nb == null) continue; nb.gameObject.SetActive(true);
-                    foreach (var pth in new[] { "NameParent/NameText", "rankingText", "FriendOrEmoji", "GuildParent", "NameParent/GuildParent" }) { var q = nb.Find(pth); if (q != null) q.gameObject.SetActive(false); }
-                    (nb.gameObject.GetComponent<RecoveredCoverBinding>() ?? nb.gameObject.AddComponent<RecoveredCoverBinding>()).BindLocalSprite(covers, r.name_box.fore_box, nb.GetComponent<Image>());
-                }
-                else if (r.type == 4 || r.type == 8)
-                {   // 4 StarShield -> KeepStar, 8 StarBooster -> StarBooster (*PresenterWithMultiplier): solo carta + cantidad "xN" (titulo/explicacion no se muestran en la celda).
-                    var st = cell.Find(r.type == 4 ? "KeepStar" : "StarBooster"); if (st == null) continue; st.gameObject.SetActive(true);
-                    foreach (var tn in new[] { "TitleText", "ShowText" }) { var q = st.Find(tn); if (q != null) q.gameObject.SetActive(false); }
-                    var cnt = st.Find("CountText"); if (cnt != null) cnt.GetComponent<Text>().text = "x" + r.quantity;
-                }
-                else if (r.type == 2 && r.role != null)
-                {
-                    var cv = cell.Find("BFCover"); if (cv == null) continue; cv.gameObject.SetActive(true);
-                    var ri = cv.Find("RarityIcon"); if (rarityData != null) RecoveredRarity.Apply(rarityData, cv.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, r.role);
-                    var icon = cv.Find("BFIcon"); if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && r.role.icon != null) { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, r.role.icon, raw, new Vector2(300f, 300f)); }
-                }
+                foreach (var t in page.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("RouletteCell") && t.name.EndsWith("_" + probs[k].pos)) { cells[k] = t; break; }
+                if (cells[k] == null || probs[k].rewards == null || probs[k].rewards.Length == 0) continue;
+                BindReward(cells[k], probs[k].rewards[0]);
             }
-            Debug.Log("[BBPC.Holiday] ruleta: " + env.data.lotteries[0].probabilities.Length + " celdas con datos");
+            halo = null; foreach (var t in page.GetComponentsInChildren<Transform>(true)) if (t.name == "HaloImage") { halo = t; break; }
+            foreach (var t in page.GetComponentsInChildren<Transform>(true)) if (t.name == "PreviewImage") { preview = t; break; }
+            if (preview != null) { var rn = preview.Find("RewardNameText"); rewardName = rn != null ? rn.GetComponent<Text>() : null; }
+            drawingMask = dlg.Find("DrawingMaskImage");
+            InitShowReward();
+            Debug.Log("[BBPC.Holiday] ruleta: " + probs.Length + " celdas con datos");
+        }
+
+        // RewardDisplay (vistas por tipo): 1 DiamondText, 2/7/10 BFCover, 3 NameBoxComponent, 4 KeepStar, 8 StarBooster. Mismo patron para RouletteCell y PreviewImage. Devuelve el titulo.
+        private string BindReward(Transform root, RecoveredTaskReward r)
+        {
+            foreach (var n in new[] { "DiamondText", "NameBoxComponent", "BFCover", "DecorCover", "KeepStar", "StarBooster", "GotMaskImage" }) { var c = root.Find(n); if (c != null) c.gameObject.SetActive(false); }
+            var rd = root.Find("RoleDisplay"); if (rd != null) rd.gameObject.SetActive(false);
+            string title = "";
+            if (r.type == 1) { var dt = root.Find("DiamondText"); if (dt != null) { dt.gameObject.SetActive(true); var tx = dt.GetComponent<Text>(); if (tx != null) tx.text = r.quantity.ToString(); } }
+            else if (r.type == 2 && r.role != null)
+            {
+                title = r.role.title ?? "";
+                var cv = root.Find("BFCover"); if (cv == null) return title; cv.gameObject.SetActive(true);
+                var ri = cv.Find("RarityIcon"); if (rarityData != null) RecoveredRarity.Apply(rarityData, cv.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, r.role);
+                var icon = cv.Find("BFIcon"); if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && r.role.icon != null) { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, r.role.icon, raw); } // caja = rect authored del BFIcon
+            }
+            else if (r.type == 3 && r.name_box != null)
+            {
+                title = r.name_box.box_title ?? "";
+                var nb = root.Find("NameBoxComponent"); if (nb == null) return title; nb.gameObject.SetActive(true);
+                foreach (var pth in new[] { "NameParent/NameText", "rankingText", "FriendOrEmoji", "GuildParent", "NameParent/GuildParent" }) { var q = nb.Find(pth); if (q != null) q.gameObject.SetActive(false); }
+                (nb.gameObject.GetComponent<RecoveredCoverBinding>() ?? nb.gameObject.AddComponent<RecoveredCoverBinding>()).BindLocalSprite(covers, r.name_box.fore_box, nb.GetComponent<Image>());
+            }
+            else if (r.type == 4 || r.type == 8)
+            {
+                var st = root.Find(r.type == 4 ? "KeepStar" : "StarBooster"); if (st == null) return title; st.gameObject.SetActive(true);
+                foreach (var tn in new[] { "TitleText", "ShowText" }) { var q = st.Find(tn); if (q != null) q.gameObject.SetActive(false); }
+                var cnt = st.Find("CountText"); if (cnt != null) cnt.GetComponent<Text>().text = "x" + r.quantity;
+            }
+            return title;
+        }
+
+        // RoulettePresenter.InitShowReward (0x2689F38): oculta RoleDecorContainer y RewardDisplay.InitGameObject(false); sin halo.
+        private void InitShowReward()
+        {
+            if (halo != null) halo.gameObject.SetActive(false);
+            if (preview != null) foreach (var n in new[] { "DiamondText", "NameBoxComponent", "BFCover", "KeepStar", "StarBooster", "RoleDisplay" }) { var c = preview.Find(n); if (c != null) c.gameObject.SetActive(false); }
+            if (rewardName != null) rewardName.text = "";
+        }
+
+        // ---- Animacion (RoulettePresenter, Ghidra _global/RoulettePresenter.c): Update 0x26890A8, StartDrawAni_d__40 0x268B68C, SetHaloPos_d__35 0x268AF30, GetTargetPos 0x26894B4, GetDistance 0x2689524.
+        private int NotOwnedCount() { int c = 0; for (int i = 0; i < owned.Length; i++) if (!owned[i]) c++; return c; }
+        private int GetTargetPos(int backIndex, int range)
+        {   // retrocede 'range' celdas no poseidas desde backIndex (cclico)
+            int n = owned.Length, found = 0; if (range <= 0) return backIndex;
+            do { backIndex--; if (backIndex < 0) backIndex = n - 1; if (!owned[backIndex] && ++found == range) break; } while (true);
+            return backIndex;
+        }
+        private int GetDistance(int start, int target)
+        {
+            if (start == target) return 0; int n = owned.Length, d = 0;
+            do { start = start + 1 < n ? start + 1 : 0; d += owned[start] ? 0 : 1; } while (start != target);
+            return d;
+        }
+        // SIM (Development): OnClickDrawFun sin POST: el destino lo elige el driver (`holidaydraw N`), en el original sale de la respuesta (pid -> GetRewardIndexByPid).
+        public void SimDraw(int pos)
+        {
+            if (!Debug.isDebugBuild || simTasks == null || probs == null || playing) return;
+            rewardIndex = Array.FindIndex(probs, p => p.pos == pos); if (rewardIndex < 0) return;
+            Debug.Log("[BBPC.Holiday] SIM OnClickDrawFun: Tracker holiday/click/draw; SE_Tap; sin POST; destino=" + pos);
+            RecoveredSoundManager.PlayOneShot("SE_Tap");
+            if (drawingMask != null) drawingMask.SetActive(true);
+            playing = true; winning = false; timing = 0; if (haloIndex < 0) haloIndex = 0; // haloIndex arranca en 0 (campo por defecto)
+            StartCoroutine(DrawAni());
+        }
+        private IEnumerator DrawAni()
+        {
+            int count = NotOwnedCount();
+            if (count != 1)
+            {
+                rewardTime = 0.8f; // 0x3f4ccccd
+                for (int i = 0; i < 8; i++) { yield return new WaitForSeconds(0.1f); rewardTime += -0.09f; }
+                int target = GetTargetPos(rewardIndex, 8); int dist = GetDistance(haloIndex, target);
+                yield return new WaitForSeconds((count + dist) * 0.08f);
+            }
+            else yield return new WaitForSeconds(0.4f);
+            for (int i = 0; i < 7; i++) { yield return new WaitForSeconds(0.2f); rewardTime += 0.06f; }
+            winning = true;
+        }
+        private void Update()
+        {
+            if (!playing || cells == null) return;
+            timing += Time.deltaTime; if (timing < rewardTime) return; timing = 0;
+            do { haloIndex++; if (haloIndex >= cells.Length) haloIndex = 0; } while (owned[haloIndex] && NotOwnedCount() > 0);
+            RecoveredSoundManager.PlayOneShot("SE_Click");
+            StartCoroutine(SetHaloPos(haloIndex));
+        }
+        private IEnumerator SetHaloPos(int index)
+        {
+            if (halo != null && cells[index] != null)
+            {
+                halo.gameObject.SetActive(true); halo.position = cells[index].position; ((RectTransform)halo).sizeDelta = ((RectTransform)cells[index]).sizeDelta;
+            }
+            if (index < probs.Length && probs[index].rewards != null && probs[index].rewards.Length > 0 && preview != null)
+            {   // ShowRewardByModel(probabilitiesModels[index]): PreviewImage con el premio bajo el halo. RoleDisplay (3D RoleDecorContainer) no portado: el BF se muestra con BFCover.
+                string t = BindReward(preview, probs[index].rewards[0]); if (rewardName != null) rewardName.text = t;
+            }
+            if (winning && index == rewardIndex)
+            {
+                playing = false; // original: Update sigue activo hasta que RefreshData limpia isOnClickPlaying; aqui se detiene en el premio.
+                yield return new WaitForSeconds(0.3f); // 0x3fd3333340000000
+                RecoveredSoundManager.PlayOneShot("SE_Up_Level");
+                if (drawingMask != null) drawingMask.SetActive(false);
+                Debug.Log("[BBPC.Holiday] SIM ruleta termina en pos=" + probs[index].pos + " (original: ShowRewardModels(getModels) + refresh, no portado)");
+            }
         }
 
         // ---- popup_window (VSPopupManager: SeasonDescription 0, WorldFaction 1, Holiday 2, WorldBoss 3, Trial* 4-5; solo Holiday portado). HolidayPopupRegistry.ShouldShow (0x2919D24):

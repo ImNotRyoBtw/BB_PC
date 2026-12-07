@@ -28,7 +28,7 @@ namespace BBPC.UnityRuntime
 
         // VSNormalPanel.GuildButton (<Start>b__7): Tracker click_clan + GuildManager.SafeShowGuildDialog.
         public void OpenGuild() { if (!GuildOpen) StartCoroutine(OpenGuildRoutine()); }
-        public void CloseGuild() { Kill(ref mgmtTree); Kill(ref pendInvTree); Kill(ref mainTree); Kill(ref joinTree); Kill(ref outsideTree); if (guildHolder != null) Destroy(guildHolder.gameObject); guildHolder = null; guildOpening = false; }
+        public void CloseGuild() { Kill(ref lvTree); Kill(ref chEligTree); Kill(ref chNameTree); Kill(ref newGuildTree); Kill(ref guildInvTree); Kill(ref applyTree); Kill(ref mgmtTree); Kill(ref pendInvTree); Kill(ref mainTree); Kill(ref joinTree); Kill(ref outsideTree); if (guildHolder != null) Destroy(guildHolder.gameObject); guildHolder = null; guildOpening = false; }
 
         private void GuildWheel(bool on)
         {
@@ -49,12 +49,12 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Guild] Tracker battle_mode/home/click_clan");
             GuildWheel(true);
             string simPath = System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/guild_detail.json");
-            string gid = null; string body = null;
+            string gid = null; string body = null; myDuty = 0;
             if (dryRunSocial && System.IO.File.Exists(simPath))
             {   // Cuenta de prueba sin clan: dry-run usa la respuesta real grabada de guild/detail (LOG_NET_v3) para la vista de miembro.
                 RecoveredGuildDetailData sd = null;
                 try { sd = RecoveredReadContracts.Data<RecoveredGuildDetailData>(System.IO.File.ReadAllText(simPath)); } catch (Exception e) { Debug.LogWarning("[BBPC.Guild] sim: " + e.Message); }
-                if (sd != null && sd.info != null) gid = sd.info.guild_id;
+                if (sd != null && sd.info != null) { gid = sd.info.guild_id; myDuty = 10; } // simulacion: cuenta sin clan, se asume lider para ver toda la UI
                 Debug.Log("[BBPC.Guild] guild/intro SIMULADO (dry-run): clan " + gid);
             }
             else
@@ -62,7 +62,7 @@ namespace BBPC.UnityRuntime
                 yield return frontend.Services.FetchObserved(RecoveredReadContracts.GuildIntro, b => body = b);
                 if (body == null) { Debug.LogWarning("[BBPC.Guild] guild/intro sin respuesta"); GuildWheel(false); guildOpening = false; yield break; }
                 try { System.IO.File.WriteAllText(System.IO.Path.Combine(GuildDir, "guild_intro.json"), body); } catch { }
-                try { var it = RecoveredReadContracts.Data<RecoveredGuildIntroData>(body); gid = it != null && it.guild != null ? it.guild.guild_id : null; Debug.Log("[BBPC.Guild] guild/intro status=" + (it != null ? it.status : -1) + " guild=" + (gid ?? "-")); }
+                try { var it = RecoveredReadContracts.Data<RecoveredGuildIntroData>(body); gid = it != null && it.guild != null ? it.guild.guild_id : null; myDuty = it != null && it.guild != null ? it.guild.guild_duty : 0; Debug.Log("[BBPC.Guild] guild/intro status=" + (it != null ? it.status : -1) + " guild=" + (gid ?? "-")); }
                 catch (Exception e) { Debug.LogWarning("[BBPC.Guild] guild/intro no parseado: " + e.Message); }
             }
             yield return null;
@@ -91,7 +91,7 @@ namespace BBPC.UnityRuntime
             outsideTree = GuildBuild("OutsideGuildOperationDialog", 1500);
             Action close = () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Kill(ref outsideTree); if (joinTree == null && mainTree == null && guildHolder != null) { Destroy(guildHolder.gameObject); guildHolder = null; } };
             Wire(outsideTree, "Close", close);
-            Wire(outsideTree, "Create", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/home/clan_click_create (CreateGuildDialog: pendiente de portar)"); });
+            Wire(outsideTree, "Create", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/home/clan_click_create"); ShowCreateGuild(); });
             Wire(outsideTree, "Join", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/home/clan_click_join"); if (joinTree == null) StartCoroutine(ShowJoin()); });
             Wire(outsideTree, "Invitations", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/home/clan_click_invitation"); if (pendInvTree == null) StartCoroutine(ShowPendingInvites()); });
             var rd = outsideTree.Find("RedIconImage"); if (rd != null) rd.SetActive(false); // RedDotComponent: GuildHintService (invitaciones pendientes), sin datos
@@ -258,9 +258,9 @@ namespace BBPC.UnityRuntime
             // RefreshDuty(ToAccessibility): el boton Edit (descripcion) solo para lider/vice (bit 8 de la accesibilidad); sin intro de rol aqui se deja segun guild_duty propio del perfil.
             var me = frontend.Services.Identity != null ? frontend.Services.Identity.Auid : null; int duty = 0;
             if (d.full != null && me != null) foreach (var r in d.full) if (r != null && r.player != null && r.player.user != null && r.player.user.auid == me && r.player.guild != null) duty = r.player.guild.guild_duty;
-            var eb = mainTree.Find("Edit"); if (eb != null) eb.SetActive(duty == 10 || duty == 8);
+            var eb = mainTree.Find("Edit"); if (eb != null) eb.SetActive((Acc(myDuty) & 256) != 0); TryLevelUp(d); // RefreshDuty: ToAccessibility bit EditDescription
             var members = new List<RecoveredFriendInfo>(); if (d.full != null) foreach (var r in d.full) if (r != null && r.player != null) members.Add(r.player);
-            mainMembers = SortByState(members); mainShown = 0;
+            mainMembers = GuildSort(members); mainShown = 0;
             var sr = mainTree.Find("Players") != null ? mainTree.Find("Players").GetComponentInChildren<ScrollRect>(true) : null;
             if (sr != null) { ConfigureScrollRect(sr); sr.onValueChanged.RemoveAllListeners(); sr.onValueChanged.AddListener(_ => { if (sr.verticalNormalizedPosition < .15f && mainShown < mainMembers.Count) AppendMainMembers(sr); }); AppendMainMembers(sr); }
             Debug.Log("[BBPC.Guild] GuildMainDialog abierto: " + info.guild_name + " Lv." + info.level + " miembros=" + mainMembers.Count + " " + info.current_player_count + "/" + info.max_player_count);
@@ -273,6 +273,30 @@ namespace BBPC.UnityRuntime
             RecoveredRenameDialog.SetText(Tx(mainTree, "Lv"), "Lv.<color=#F36D33>" + info.level.ToString(CultureInfo.InvariantCulture) + "</color>"); // InitPolling b__19_1
             var desc = mainTree.Find("Desc"); if (desc != null) RecoveredRenameDialog.SetText(desc.transform.Find("Text"), d.desc ?? "");
             RecoveredRenameDialog.SetText(Tx(mainTree, "MembersText"), RecoveredLocalization.Text("vs_clan_main_members", "_$$_ Players").Replace("_$$_", info.current_player_count + "/" + info.max_player_count)); // ShowMemberCount
+        }
+
+        // GuildPlayerStatusPollingService.RoomFirstStatusComparer (Ghidra 0x2BB3...; GuildMainDialog/MemberManagement): sala de clan primero (el JSON no trae status de sala: igual para todos), luego el tramo comun
+        // con FreeFirstStatusComparer: libres (game_state==1) primero, luego por GameState, offline por active_ts, mejor rango (VSRankModel.IsBetter) y nombre. Ghidra devuelve CompareTo directos; aqui se ordena en el sentido
+        // que da "Free first" / mejor rango primero (sentido ascendente/descendente del consumidor NO verificado).
+        private static List<RecoveredFriendInfo> GuildSort(List<RecoveredFriendInfo> l)
+        {
+            var arr = l.ToArray(); var idx = new int[arr.Length]; for (int i = 0; i < idx.Length; i++) idx[i] = i;
+            Array.Sort(idx, (a, b) =>
+            {
+                var x = arr[a]; var y = arr[b];
+                int c = (y.game_state == 1 ? 1 : 0).CompareTo(x.game_state == 1 ? 1 : 0); if (c != 0) return c;
+                c = y.game_state.CompareTo(x.game_state); if (c != 0) return c;
+                if (x.game_state == 0) { c = y.active_ts.CompareTo(x.active_ts); if (c != 0) return c; }
+                int rx = x.rank_info != null ? x.rank_info.rank : 0, ry = y.rank_info != null ? y.rank_info.rank : 0;
+                c = ry.CompareTo(rx); if (c != 0) return c;
+                int lx = x.rank_info != null ? x.rank_info.level : 0, ly = y.rank_info != null ? y.rank_info.level : 0;
+                c = ly.CompareTo(lx); if (c != 0) return c;
+                int sx = x.rank_info != null ? x.rank_info.star : 0, sy = y.rank_info != null ? y.rank_info.star : 0;
+                c = sy.CompareTo(sx); if (c != 0) return c;
+                c = string.CompareOrdinal(x.user != null ? x.user.screen_name : "", y.user != null ? y.user.screen_name : ""); if (c != 0) return c;
+                return a.CompareTo(b); // estable
+            });
+            var r = new List<RecoveredFriendInfo>(); foreach (var i in idx) r.Add(arr[i]); return r;
         }
 
         private static Transform Tx(RecoveredUiTree t, string name) { var g = t != null ? t.Find(name) : null; return g != null ? g.transform : null; }

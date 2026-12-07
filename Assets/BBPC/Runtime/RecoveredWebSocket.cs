@@ -45,6 +45,9 @@ namespace BBPC.UnityRuntime
         public static bool? PendingSignInReward { get; private set; }
         public static bool? PendingPeriodicTaskReward { get; private set; }
         public static event Action<bool?, bool?> ServerAppHint;
+        public static event Action SummonWaiting; // 973: RecoveredSummon muestra SummonInvitationDialog
+        // SummonHelper.SendSummonReply (WS 974 PlayerSendSummonReply, need_ack): payload {type: GodReply 1 Accept / 2 Reject / 3 Block}; log real v3_2 #129: {"type":2}
+        public string SendSummonReply(int reply) { Debug.Log("[BBPC.WS] 974 SummonReply type=" + reply); return Send(974, "{\"type\":" + reply + "}", true); }
         private static bool? BoolField(string json, string key)
         {
             int i = json.IndexOf("\"" + key + "\"", StringComparison.Ordinal); if (i < 0) return null;
@@ -216,7 +219,7 @@ namespace BBPC.UnityRuntime
                     }
                 case PlayerReceiveToSummonWaiting:
                     // AppManager._StartSubscribeWSAppFriendEvents_b__21_2: si CanShowPopup y CurrentAppLocation == -3 (pestana VS) -> DialogTool.CreateSummonInvitationDialog. Summon (invocacion) no esta portado: solo se registra.
-                    Debug.Log("[BBPC.WS] 973 PlayerReceiveToSummonWaiting (SummonInvitationDialog no portado) app_location=" + AppLocationValue); break;
+                    Debug.Log("[BBPC.WS] 973 PlayerReceiveToSummonWaiting app_location=" + AppLocationValue); main.Enqueue(() => { if (SummonWaiting != null) SummonWaiting(); }); break;
                 case CommonAck:
                     { // WSSendMessageWithWaitResp espera la respuesta con el mismo client_id (log real: ninguna tras 950/954).
                         string rid = StrField(PayloadObject(json), "client_id") ?? StrField(json, "client_id"), what; pendingAcks.TryRemove(rid ?? "", out what);

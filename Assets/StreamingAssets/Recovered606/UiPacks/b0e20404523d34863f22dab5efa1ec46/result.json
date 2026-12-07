@@ -3,10 +3,69 @@
   "scenes": [
     "GameInvitationDialog",
     "CreateFriendGameRoomDialog",
-    "GuildGameInvitationPlayerInfoCell"
+    "GuildGameInvitationPlayerInfoCell",
+    "OutsideGuildOperationDialog",
+    "JoinGuildDialog",
+    "JoinGuildInfoCell",
+    "GuildMainDialog",
+    "GuildMainPlayerInfoCell",
+    "CreateGuildDialog",
+    "GuildMemberManagementDialog",
+    "GuildManagementPlayerInfoCell",
+    "PendingGuildApplyDialog",
+    "GuildApplyInfoCell",
+    "PendingGuildInvitationDialog",
+    "GuildInvitationInfoCell",
+    "GuildLevelUpDialog",
+    "GuildChangeNameDialog",
+    "GuildChangeEligibilityDialog",
+    "GuildInvitationDialog",
+    "GuildInvitationMessageDialog"
   ],
-  "sprites": 49,
+  "sprites": 101,
   "animators": [
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
     {
       "object": "BallImage",
       "controller": "BallImage",

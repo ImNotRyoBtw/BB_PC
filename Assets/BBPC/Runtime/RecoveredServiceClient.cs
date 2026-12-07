@@ -828,6 +828,7 @@ namespace BBPC.UnityRuntime
             if (result == null) throw new ArgumentNullException(nameof(result));
             bool offline=RecoveredStorage.Isolated&&OfflinePost!=null;
             EnsureIdentity();
+            if (RecoveredAdventure.Pending) { string advBody = RecoveredAdventure.AdventureBody(BuildOwnReportBody(result), true); RecoveredAdventure.SaveReport(advBody, RecoveredResult606.ReportQueryValue(result.score, Identity.Udid, Identity.Auid, LastReportClientId, result.sid)); Status = "Adventure: reporte en dry-run (no enviado)"; receive(null); yield break; }
             if (!offline&&(!Identity.HasPair || !TimeSynced || !ProfileVerified)) { Status = "Report requiere identidad propia, hora y perfil verificados"; receive(null); yield break; }
             string body = null;
             if (RecoveredStorage.Isolated&&!offline) { Status = "API remota desactivada en validación aislada"; receive(null); yield break; }

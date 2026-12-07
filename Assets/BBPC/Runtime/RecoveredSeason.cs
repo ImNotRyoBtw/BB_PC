@@ -19,6 +19,7 @@ namespace BBPC.UnityRuntime
         public string teamvs_period_id; public long teamvs_close_ts, teamvs_refresh_ts; public int teamvs_next_start_season_id;
         public string activity_id; public long activity_close_ts;
         public string raw; // JSON crudo de la respuesta
+        public int rank_current_heart = -1, rank_max_heart = -1; // record.rank_info.current_heart/max_heart (VSRankModel Nullable<int>); -1 = ausente
 
         public static RecoveredSeasonData Parse(string body)
         {
@@ -31,7 +32,7 @@ namespace BBPC.UnityRuntime
             if (list != null) foreach (object o in list) { var e = o as Dictionary<string, object>; if (e == null) continue; s.world_boss_entry.Add(new RecoveredWorldBossEntry { id = S(e, "id"), period_id = S(e, "period_id"), start_ts = L(e, "start_ts"), close_ts = L(e, "close_ts"), remaining_plays = (int)L(e, "remaining_plays"), season_id = (int)L(e, "season_id"), min_rank = (int)L(e, "min_rank") }); }
             var tv = M(d, "team_vs_entry"); s.teamvs_period_id = S(tv, "period_id"); s.teamvs_close_ts = L(tv, "close_ts"); s.teamvs_refresh_ts = L(tv, "refresh_ts"); s.teamvs_next_start_season_id = (int)L(tv, "next_start_season_id"); s.teamvs_present = d.ContainsKey("team_vs_entry");
             var act = M(d, "activity"); s.activity_id = S(act, "activity_id"); s.activity_close_ts = L(act, "close_ts");
-            var ri = M(M(d, "record"), "rank_info"); if (ri.ContainsKey("rank")) s.player_rank = (int)L(ri, "rank");
+            var ri = M(M(d, "record"), "rank_info"); if (ri.ContainsKey("rank")) s.player_rank = (int)L(ri, "rank"); if (ri.ContainsKey("current_heart")) s.rank_current_heart = (int)L(ri, "current_heart"); if (ri.ContainsKey("max_heart")) s.rank_max_heart = (int)L(ri, "max_heart");
             // VSRankModel (RankBar.RefreshRankBar): rank 0x10, level 0x14, star 0x18, bonus_point 0x2c. Sin rank_info el original usa 100 / 3 / 0.
             s.has_rank_info = ri.ContainsKey("rank"); s.rank_level = ri.ContainsKey("level") ? (int)L(ri, "level") : 3; s.rank_star = (int)L(ri, "star"); s.rank_bonus = (int)L(ri, "bonus_point");
             s.star_shield = (int)L(d, "star_shield"); // VSSeasonModel.StarShield (0x60) -> DefendCardPresenter.Card

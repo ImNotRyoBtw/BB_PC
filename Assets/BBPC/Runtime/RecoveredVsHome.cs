@@ -113,6 +113,13 @@ namespace BBPC.UnityRuntime
             return id;
         }
 
+        private static float MasterEnd(RecoveredSeasonData se, int rank, int stars)
+        {
+            int m6 = Math.Max(1, se.GetMaxStars(600, 600)), m7 = Math.Max(1, se.GetMaxStars(700, 700));
+            if (rank == 600) return (float)stars / (m6 + 1f);
+            if (rank == 700) { float d = m7 - m6; return d == 0f ? 0f : (stars - d) / d; }
+            return rank == 800 ? 1f : 0f;
+        }
         private int prevStars = -1, prevRank = -1, prevLevel = -1;
         private void ApplyRank(RecoveredSeasonData se)
         {
@@ -124,10 +131,19 @@ namespace BBPC.UnityRuntime
                 { var sim = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_SIM_SAVED_STARS") : null; int ss; if (sim != null && int.TryParse(sim, out ss)) { prevStars = ss; prevRank = rank; prevLevel = level; pr = rank; pl = level; } } // solo Dev: simula estrellas guardadas distintas
                 if (se.has_rank_info) { PlayerPrefs.SetInt("__VS_CURRENT_RANK_SAVED__", rank); PlayerPrefs.SetInt("__VS_CURRENT_LEVEL_SAVED__", level); PlayerPrefs.SetInt("__VS_CURRENT_STARS_SAVED__", se.rank_star); }
                 if (se.has_rank_info && pr != -1 && (pr != rank || pl != level)) RecoveredRankChange.Show(frontend, pr, pl, rank, level);
+                // RankBar.IsHeartChanged + DisplayReviveSuccess/HeartDecrease: corazones guardados (__VS_CURRENT_HEART_SAVED__, defecto -1) vs actuales (rank_info.current_heart): suben -> RankReviveDialog.InitSuccess; bajan -> InitStatue(max, actual)
+                int ph = PlayerPrefs.GetInt("__VS_CURRENT_HEART_SAVED__", -1); var simh = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_SIM_SAVED_HEART") : null; int sh; if (simh != null && int.TryParse(simh, out sh)) ph = sh;
+                if (se.has_rank_info && se.rank_current_heart >= 0) { PlayerPrefs.SetInt("__VS_CURRENT_HEART_SAVED__", se.rank_current_heart); PlayerPrefs.SetInt("__VS_MAX_HEART_SAVED__", se.rank_max_heart); if (ph >= 0 && ph != se.rank_current_heart && (pr == -1 || pr == rank)) RecoveredRankRevive.Show(frontend, se.rank_current_heart > ph, se.rank_max_heart, se.rank_current_heart, null); }
+                else if (Debug.isDebugBuild && simh != null && ph >= 0) RecoveredRankRevive.Show(frontend, false, 3, Math.Max(0, ph - 1), null); // solo Dev: cuenta sin corazones
+
             }
             rankBar.gameObject.SetActive(true);
             foreach (var n in new[] { "DefendCardPresenter", "Rank/MasterSlider", "Rank/DeadLineImage", "Rank/BonusSlider/Fill Area/BoosterEffect" })
             { var t = rankBar.Find(n); if (t != null) t.gameObject.SetActive(false); }
+            { // RankBar.InitMasterSlider/GetEndValue: rango >= 600 y temporada > 4 -> MasterSlider activo con el valor del tramo (Master: stars/(max600+1); Legend: (stars-(max700-max600))/(max700-max600); BeatGod: 1)
+                var ms = rankBar.Find("Rank/MasterSlider");
+                if (ms != null && rank >= 600 && se.season_id > 4) { ms.gameObject.SetActive(true); var msl = ms.GetComponent<Slider>(); if (msl != null) msl.value = MasterEnd(se, rank, star); }
+            }
             ApplyStarBooster(se.star_boost_count); UpdateBoosterTime(se);
             ApplyDefendCard(se.star_shield);
             ApplyPassBar(se);

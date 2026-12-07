@@ -118,7 +118,7 @@ namespace BBPC.UnityRuntime
             BuildTasks();
             ShowPage(0);
             StartCoroutine(LoadRoulette());
-            var draw = dlg.Find("DrawButton"); if (draw != null && draw.TryGetComponent<Button>(out var db)) { db.onClick.RemoveAllListeners(); db.onClick.AddListener(() => Debug.Log("[BBPC.Holiday] DrawButton (dry-run: POST lottery no portado) activity=" + activityId)); }
+            var draw = dlg.Find("DrawButton"); if (draw != null && draw.TryGetComponent<Button>(out var db)) { db.onClick.RemoveAllListeners(); db.onClick.AddListener(() => Debug.Log("[BBPC.Holiday] DrawButton -> VSActivityManager.ObtainReward(LotteryModelV2) POST battle/activity/reward (dry-run, NO enviado; sin captura real de lotería: body inferido del de tareas) {client_id,season_id=" + seasonId + ",activity_id=" + activityId + ",type=2,id=<lottery id>,cost=<payments[0].quantity>,active_type=9}")); }
             { var cvx = dlg.Find("Canvas"); var bgx = dlg.Find("bg"); var cc = cvx != null ? cvx.GetComponent<Canvas>() : null; var c4 = new Vector3[4]; if (bgx != null) ((RectTransform)bgx.transform).GetWorldCorners(c4);
               Debug.Log("[BBPC.Holiday] diag root=" + dlg.Root.activeInHierarchy + " canvas=" + (cc != null ? cc.renderMode + " cam=" + (cc.worldCamera != null) + " order=" + cc.sortingOrder + " en=" + cc.enabled : "null") + " bgActive=" + (bgx != null && bgx.activeInHierarchy) + " corners=" + c4[0] + c4[2] + " scale=" + dlg.Root.transform.lossyScale + " layer=" + dlg.Root.layer + " parent=" + dlg.Root.transform.parent.name); }
             Debug.Log("[BBPC.Holiday] dialogo abierto " + activityId + " season=" + seasonId + " puntos=" + activePoint);
@@ -205,6 +205,18 @@ namespace BBPC.UnityRuntime
                 if (cell == null || prob.rewards == null || prob.rewards.Length == 0) continue; var r = prob.rewards[0];
                 Debug.Log("[BBPC.Holiday] celda pos=" + prob.pos + " -> " + cell.name + " tipo=" + r.type + " activeChildren=" + cell.childCount);
                 if (r.type == 1) { var dt = cell.Find("DiamondText"); if (dt != null) { dt.gameObject.SetActive(true); var tx = dt.GetComponent<Text>(); if (tx != null) tx.text = r.quantity.ToString(); } }
+                else if (r.type == 3 && r.name_box != null)
+                {   // RouletteCell: 3 -> NameBoxComponent (fore_box), mismo tratamiento que GetRewardView (sin nombre/ranking/amigo/gremio).
+                    var nb = cell.Find("NameBoxComponent"); if (nb == null) continue; nb.gameObject.SetActive(true);
+                    foreach (var pth in new[] { "NameParent/NameText", "rankingText", "FriendOrEmoji", "GuildParent", "NameParent/GuildParent" }) { var q = nb.Find(pth); if (q != null) q.gameObject.SetActive(false); }
+                    (nb.gameObject.GetComponent<RecoveredCoverBinding>() ?? nb.gameObject.AddComponent<RecoveredCoverBinding>()).BindLocalSprite(covers, r.name_box.fore_box, nb.GetComponent<Image>());
+                }
+                else if (r.type == 4 || r.type == 8)
+                {   // 4 StarShield -> KeepStar, 8 StarBooster -> StarBooster (*PresenterWithMultiplier): solo carta + cantidad "xN" (titulo/explicacion no se muestran en la celda).
+                    var st = cell.Find(r.type == 4 ? "KeepStar" : "StarBooster"); if (st == null) continue; st.gameObject.SetActive(true);
+                    foreach (var tn in new[] { "TitleText", "ShowText" }) { var q = st.Find(tn); if (q != null) q.gameObject.SetActive(false); }
+                    var cnt = st.Find("CountText"); if (cnt != null) cnt.GetComponent<Text>().text = "x" + r.quantity;
+                }
                 else if (r.type == 2 && r.role != null)
                 {
                     var cv = cell.Find("BFCover"); if (cv == null) continue; cv.gameObject.SetActive(true);
@@ -214,6 +226,51 @@ namespace BBPC.UnityRuntime
             }
             Debug.Log("[BBPC.Holiday] ruleta: " + env.data.lotteries[0].probabilities.Length + " celdas con datos");
         }
+
+        // ---- popup_window (VSPopupManager: SeasonDescription 0, WorldFaction 1, Holiday 2, WorldBoss 3, Trial* 4-5; solo Holiday portado). HolidayPopupRegistry.ShouldShow (0x2919D24):
+        // VSActivityModel.ShouldDisplayIntroduce (ahora < activity.introduce_close_ts) && (activity_id != ultimo mostrado || >24 h desde la ultima vez). Se evalua al abrir el panel VS.
+        // S8HolidayEventPopupDialog: CloseButton, FightBossButton (GotoBossFight -> BossFight), GetBFButton (GotoHolidayDialog -> dialogo del evento).
+        private const string PrefId = "BBPC_HolidayPopup_Id", PrefTs = "BBPC_HolidayPopup_Ts";
+        public static void OfferPopup(RecoveredFrontend frontend) { if (frontend != null) frontend.StartCoroutine(PopupRoutine(frontend, false)); }
+        public static void OfferPopupSim(RecoveredFrontend frontend) { if (Debug.isDebugBuild && frontend != null) frontend.StartCoroutine(PopupRoutine(frontend, true)); }
+        private static IEnumerator PopupRoutine(RecoveredFrontend fe, bool sim)
+        {
+            Dictionary<string, object> model; string id; long now, introduceClose = 0;
+            if (sim)
+            {
+                var m = RecoveredConfiguration.Parse(File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "Recovered606", "Sim", "holiday_model_halloween2026_LogReal606.json"))).Values; model = D(m, "model"); id = S(m, "activity_id"); now = 0; introduceClose = 1;
+            }
+            else
+            {
+                float until = Time.unscaledTime + 20f; while (Time.unscaledTime < until && (fe.Services.Season == null || fe.Services.CurrentServerTimestamp == null)) yield return null;
+                var s = fe.Services; if (s.Season == null || string.IsNullOrEmpty(s.Season.activity_id) || s.CurrentServerTimestamp == null) yield break;
+                id = s.Season.activity_id; now = s.CurrentServerTimestamp.Value; model = RecoveredSeasonData.HolidayModel(s.DynamicConfiguration, id);
+                introduceClose = L(D(RecoveredConfiguration.Parse(s.Season.raw).Values, "activity"), "introduce_close_ts");
+                if (!(now < introduceClose)) yield break;
+                long lastTs; long.TryParse(PlayerPrefs.GetString(PrefTs, "0"), out lastTs);
+                if (PlayerPrefs.GetString(PrefId, "") == id && (now - lastTs) / 3600000.0 <= 24.0) yield break;
+            }
+            var android = D(D(model, "popup_window"), "android"); string name = S(D(model, "popup_window"), "name"); if (android == null || name == null) yield break;
+            if (!sim) { PlayerPrefs.SetString(PrefId, id); PlayerPrefs.SetString(PrefTs, now.ToString()); PlayerPrefs.Save(); }
+            var pack = new RemoteSongFile { url = S(android, "url"), md5 = S(android, "md5") };
+            yield return RecoveredUiPacks.Ensure(pack, new[] { name });
+            var data = RecoveredUiPacks.Load(pack); var sc = data == null ? null : Array.Find(data.scenes, x => x.name == name); if (sc == null) { Debug.LogWarning("[BBPC.Holiday] popup pack: " + RecoveredUiPacks.LastError); yield break; }
+            var parent = fe.Navigation.Pages[MainPage.Versus].Root.transform;
+            var tree = RecoveredUiBuilder.Build(data, sc, parent, fe.PortraitCamera); tree.Root.transform.SetAsLastSibling();
+            var canvas = tree.Find("Canvas");
+            if (canvas != null)
+            {
+                canvas.transform.SetParent(tree.Root.transform, false);
+                if (canvas.TryGetComponent<Canvas>(out var cv)) { cv.overrideSorting = true; cv.sortingOrder = 65; }
+                var r = (RectTransform)canvas.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one;
+            }
+            Action dismiss = () => { if (tree.Root != null) { tree.Root.SetActive(false); Destroy(tree.Root); } };
+            Wire(tree, "CloseButton", dismiss);
+            Wire(tree, "FightBossButton", () => { dismiss(); RecoveredBossFight.Open(fe); });
+            Wire(tree, "GetBFButton", () => { dismiss(); if (sim) OpenSim(fe); else Open(fe); });
+            Debug.Log("[BBPC.Holiday] popup mostrado " + name + " sim=" + sim);
+        }
+        private static void Wire(RecoveredUiTree t, string n, Action a) { var g = t.Find(n); if (g != null && g.TryGetComponent<Button>(out var b)) { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => a()); } }
 
         public void Close() { if (dlg != null && dlg.Root != null) { dlg.Root.SetActive(false); Destroy(dlg.Root); } dlg = null; if (Current == this) Current = null; Destroy(gameObject); }
     }

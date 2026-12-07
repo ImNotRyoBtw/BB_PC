@@ -57,7 +57,7 @@ namespace BBPC.UnityRuntime
             open = value; if (loader != null) loader.SetPageOpen(value); if (home != null) home.SetOpen(value); if (!value) return; long bt=RecoveredBoot.Begin();
             // Navigation deja inactivo el SeasonPanel (lleva .SeasonPanelPresenter): se activa la cadena hasta la raiz de la pagina.
             ActivateChain();
-            refreshedThisOpen = false; frontend.Services.RefreshSeasonForVersusPanel(); RecoveredHolidayEvent.OfferPopup(frontend); nextTick = 0; RecoveredBoot.End("SeasonPanel.SetOpen",bt);
+            refreshedThisOpen = false; frontend.Services.RefreshSeasonForVersusPanel(); RecoveredVsPopupQueue.Offer(frontend); nextTick = 0; RecoveredBoot.End("SeasonPanel.SetOpen",bt);
         }
 
         private void ActivateChain()

@@ -84,7 +84,7 @@ namespace BBPC.UnityRuntime
                 if (procJson == null) { Fail("process/resource/v2 sin respuesta"); yield break; }
                 Save("process_resource_v2.json", procJson);
             }
-            var b = RecoveredRoomBattle.StartLoadingFrom1210(fe, json1210, procJson); if (RecoveredVsMatching.Current != null) RecoveredVsMatching.Current.Dispose(); // la pantalla de carga VS sustituye a la de matching
+            var b = RecoveredRoomBattle.StartLoadingFrom1210(fe, json1210, procJson); // la revelacion del rival continua en la misma pantalla (RecoveredVsMatching.Reveal, llamada desde RoomBattle.BeginLoading); se cierra al entrar a la partida (vsLoad.Dispose)
             if (b == null) { Fail("no se pudo iniciar la partida"); yield break; }
             done = true; Debug.Log("[BBPC.VsMatch] partida iniciada (reportes battle/report y process/report NO enviados)");
         }

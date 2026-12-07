@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
     // LoadSelfPrefabs(roles, 0x15), SetMirror solo en leftInfo, RefreshIsYou(propio), SetAsBoyFriendText: left = BossName, right = BFName con "vs_as_sb"); VSSongCell.RefreshData (titulo, artista, dificultad, portada).
     // LoadAssets: progreso propio -> slider del info propio; IN 1041 del rival -> slider del rival. Tras cargar espera 32 s y, si no empezo la partida, activa ReturnButton.
     // NO portado: MatchAudio (SE_Match_N en bucle), StopBGM, GodLoad1V1Panel (duelos), estilo de borde por dificultad del VSSongCell (queda el controller Omega del prefab), ArenaWins, rival offline (GetRivalOnline==3).
-    public sealed class RecoveredVsLoading : MonoBehaviour
+    public sealed class RecoveredVsLoading : MonoBehaviour, IVsLoadView
     {
         public const string Pack = "7c1d3e5a9b2f4d68a0e1c3b5d7f90a24";
         private const int Order20 = 150, Order30 = 160; // Canvas20 / Canvas30 del original (20/30) por encima del resto de la UI del port; los roles quedan entre ambos (RoleQueue rise 0x15)
@@ -101,6 +101,7 @@ namespace BBPC.UnityRuntime
                 if (clip != null) { var a = gameObject.AddComponent<AudioSource>(); a.clip = clip; a.loop = true; a.playOnAwake = false; a.Play(); Debug.Log("[BBPC.VsLoading] MatchAudio " + clip.name); }
                 else Debug.LogWarning("[BBPC.VsLoading] MatchAudio: clip no encontrado");
             }
+            Debug.Log("[BBPC.VsLoading] dificultad=" + (stage != null ? stage.CurrentDifficulty : 0));
             Debug.Log("[BBPC.VsLoading] pantalla montada: propio a la " + (selfLeft ? "izquierda" : "derecha") + " (play_type=" + (me != null ? me.play_type : 0) + ") rival=" + (rival != null && rival.user != null ? rival.user.screen_name : "?"));
         }
 

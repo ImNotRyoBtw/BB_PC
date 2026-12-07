@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,11 +10,13 @@ namespace BBPC.UnityRuntime
     // Ghidra VSLoadingPresenter.Start: Tracker battle_mode/matching_page/enter; roleQueue, enemyCell, nameInfo, whiteLight y songCell apagados; CancelButton activo (clic: Tracker click_cancel + CancelMatch -> SendCancelMatchActionRequest);
     // Update: VSGameManager.matchTime += deltaTime y timeText = TimeSpan.FromSeconds(t).ToString("mm\\:ss") (solo con textChange).
     // NO portado: el slot scroller (VSSlotController/EnhancedScroller de roles al azar, ScrollerSnapped/SetMove/Miss), RelicPart, MatchAudio y el flujo de arena; las animaciones del pack (MatchLine/RedLight...) se reproducen tal cual.
-    public sealed class RecoveredVsMatching : MonoBehaviour
+    public interface IVsLoadView { void SetOwnProgress(int pct); void SetRivalProgress(int pct); void OwnLoaded(); void Dispose(); }
+
+    public sealed class RecoveredVsMatching : MonoBehaviour, IVsLoadView
     {
         public const string Pack = "9a4f7c21d3e84b05a6c1f2d9e7b30815";
         public static RecoveredVsMatching Current;
-        private RecoveredFrontend fe; private RecoveredUiData pack; private UcData anim; private readonly List<RecoveredUiTree> trees = new List<RecoveredUiTree>(); private Text timeText; private float t0; private Action onCancel; private GameObject slotsRoot; private readonly List<RectTransform> cells = new List<RectTransform>(); private float slotStep;
+        private RecoveredFrontend fe; private RecoveredUiData pack; private UcData anim; private readonly List<RecoveredUiTree> trees = new List<RecoveredUiTree>(); private RecoveredUiTree tsT, t10T, t30T; private Text timeText; private float t0; private Action onCancel; private GameObject slotsRoot; private readonly List<RectTransform> cells = new List<RectTransform>(); private float slotStep;
         // Slot scroller (VSSlotController + VSSlotCellView + EnhancedScroller de 'Slots Scroller'): slotSprites del Presenter (16 roles), celdas de 256 con spacing 30 (scrollDirection horizontal), KeepUniformVelocityScroll = velocidad 1400 px/s
         // (0x44AF0000), Reload con indices al azar (UnityEngine.Random.Range) y en bucle. VSSlotCellView.SetData: sprite en 'Slot Image' (pivot abajo-centro) con alto 400 y ancho tex.w/tex.h*400; si el ancho pasa de 256 -> ancho 256 y alto 256/ancho*400.
         private static readonly string[] SlotNames = { "bf0_n_peekaboo__3", "bf_n_allgreen__0", "BF_N_amongusbf__0", "BF_N_aside__0", "bf_n_bluey", "bf_n_boyfriend2__1", "bf_n_boyfriend3__1", "bf_n_darkbf__0", "bf_n_mindgame_cover2", "bf_n_psychic", "bf_n_xdrip2__1", "boss0_n_catfight__6", "BOSS0_N_MySon", "impostor_red_kill__4", "metalsonic_giant_cover2", "takeover_finn_0__31" };
@@ -32,9 +35,10 @@ namespace BBPC.UnityRuntime
                 c.anchoredPosition = new Vector2(10f + 128f + i * slotStep, 0f);
             }
         }
+        private bool scrolling = true;
         private void LateUpdate()
         {
-            if (cells.Count == 0 || slotsRoot == null) return; float total = cells.Count * slotStep, dx = 1400f * Time.unscaledDeltaTime;
+            if (!scrolling || cells.Count == 0 || slotsRoot == null) return; float total = cells.Count * slotStep, dx = 1400f * Time.unscaledDeltaTime;
             foreach (var c in cells) { var p = c.anchoredPosition; p.x += dx; if (p.x > total - slotStep + 138f) p.x -= total; c.anchoredPosition = p; }
         }
 
@@ -65,7 +69,7 @@ namespace BBPC.UnityRuntime
             fe = frontend; onCancel = cancelled;
             pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack }); if (pack == null) throw new InvalidOperationException(RecoveredUiPacks.LastError);
             anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(Pack));
-            var ts = BuildCanvas("ScrollerCanvas", 155); var t10 = BuildCanvas("Canvas10", 160); var t30 = BuildCanvas("Canvas30", 170); // escena aparte en el original: tapa la pagina VS
+            var ts = BuildCanvas("ScrollerCanvas", 155); var t10 = BuildCanvas("Canvas10", 160); var t30 = BuildCanvas("Canvas30", 170); tsT = ts; t10T = t10; t30T = t30; // escena aparte en el original: tapa la pagina VS
             foreach (var t in new[] { ts, t10, t30 }) if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject go; if (t.Objects.TryGetValue(a.owner, out go)) RecoveredUiClipPlayer.Attach(go, anim, a, pack); }
             // Start: enemyCell, nameInfo, whiteLight, songCell apagados (roleQueue y MatchStatus ya vienen apagados en el prefab)
             Off(ts, "EnemyCell"); Off(t30, "NameInfo"); Off(t30, "WhiteLight"); Off(t30, "MatchStatus"); Off(t10, "VSSongCell"); Off(t30, "GodInfoCell"); Off(t30, "MortalInfoCell");
@@ -80,6 +84,69 @@ namespace BBPC.UnityRuntime
             }
             Debug.Log("[BBPC.VsMatching] Tracker battle_mode/matching_page/enter; pantalla montada (CancelButton=" + (cancel != null) + " TimeText=" + (timeText != null) + ")");
         }
+
+        // ---- Revelacion del rival (VSLoadingPresenter.MatchGame/ScrollerSnapped/Miss/<ScrollerSnapped>b__58_0, Ghidra) dentro de la misma escena (level7): sin pasar por OnlineVSLoading (level10) ----
+        // MatchGame: rellena RoleRankInfo izq/dcha (RefreshRankInfo/BoxData/LoadSelfPrefabs/SetAsBoyFriendText/RefreshIsYou, SetMirror solo en leftInfo; playType 2 -> propio a la izquierda) y VSSongCell.RefreshData; _MatchGame_b__54_0(delay): CancelButton se oculta tras delay ms (0 = ya).
+        // ScrollerSnapped en la celda objetivo: SetDoNotNeedScroll, redBgImage ON, ChangeMatchStateToEnterVSPanel, Miss (0,8 s -> Red ON), DOSizeDelta(redBgImage, y=5802, 1,2 s), EnemyCell ON + Animator.Play(EnemyLeft si PlayType==1, si no EnemyRight);
+        // OnComplete b__58_0: roleQueue ON, matchLine/scroller/redLightPart OFF, redLight.anchoredPosition=(0,80), whiteLight ON, nameInfo ON, redBgImage OFF, songCell ON, redObj OFF, Invoke LoadMatchAssets 1,2 s (sliders de carga).
+        // NO portado: el objeto enemigo (enemy_object del bundle "vs"/"roles", ChangeSprite(rid)+Reload con el rol real del rival), RelicPart, arena, GodLoad1V1Panel; el scroller se detiene a 1 s del match en vez del snap de EnhancedScroller sobre randomPos.
+        public bool Shown { get; private set; }
+        private RecoveredVsLoading helper; private Transform infoL, infoR; private Slider selfSlider, rivalSlider; private RecoveredBattlePlayer me, rival; private SongMetadata stage; private bool selfLeft;
+        public RecoveredVsMatching Reveal(RecoveredBattlePlayer self, RecoveredBattlePlayer rv, SongMetadata st, int delayMs)
+        {
+            me = self; rival = rv; stage = st; selfLeft = me != null && me.play_type == 2; helper = RecoveredVsLoading.Helper(fe, transform, stage, 165);
+            var ni = t30T.Find("NameInfo"); var infos = new List<Transform>(); if (ni != null) foreach (Transform c in ni.transform) if (c.name == "RoleRankInfo") infos.Add(c);
+            if (infos.Count >= 2) { infos.Sort((a, b) => ((RectTransform)a).anchoredPosition.x.CompareTo(((RectTransform)b).anchoredPosition.x)); infoL = infos[0]; infoR = infos[1]; }
+            if (infoL != null)
+            {
+                var selfInfo = selfLeft ? infoL : infoR; var rivalInfo = selfLeft ? infoR : infoL; selfSlider = SliderOf(selfInfo); rivalSlider = SliderOf(rivalInfo);
+                helper.FillInfo(infoL, selfLeft ? me : rival, selfLeft, true); helper.FillInfo(infoR, selfLeft ? rival : me, !selfLeft, false);
+                StartCoroutine(helper.LoadRoles(infoL.Find("RoleQueue"), RecoveredVsLoading.RolesOf(selfLeft ? me : rival), selfLeft ? infoL : null));
+                StartCoroutine(helper.LoadRoles(infoR.Find("RoleQueue"), RecoveredVsLoading.RolesOf(selfLeft ? rival : me), selfLeft ? null : infoR));
+                var q = infoL.Find("RoleQueue"); if (q != null) foreach (var n in new[] { "Single", "Couple", "Triple" }) { var t = q.Find(n); if (t != null) t.localScale = new Vector3(-1f, 1f, 1f); } // SetMirror solo en leftInfo
+            }
+            FillSong();
+            StartCoroutine(HideCancel(delayMs)); StartCoroutine(RevealFlow());
+            return this;
+        }
+        private static Slider SliderOf(Transform info) { var s = info != null ? info.Find("LoadingSlider") : null; return s != null ? s.GetComponent<Slider>() : null; }
+        private IEnumerator HideCancel(int delayMs) { if (delayMs > 0) yield return new WaitForSecondsRealtime(delayMs / 1000f); var c = t10T.Find("CancelButton") ?? t30T.Find("CancelButton"); if (c != null) c.SetActive(false); }
+        private IEnumerator RevealFlow()
+        {
+            yield return new WaitForSecondsRealtime(1f); scrolling = false; // SetDoNotNeedScroll
+            var red = t10T.Find("RedBgImg"); var redObj = t10T.Find("Red"); if (red != null) red.SetActive(true);
+            Debug.Log("[BBPC.VsMatching] ScrollerSnapped: redBgImage ON, EnterVSPanel"); StartCoroutine(Miss(redObj));
+            var ec = tsT.Find("EnemyCell"); if (ec != null) { ec.SetActive(true); var pl = ec.GetComponent<RecoveredUiClipPlayer>(); if (pl != null) pl.PlayState(me != null && me.play_type == 1 ? "EnemyLeft" : "EnemyRight"); }
+            if (red != null) { var rt = (RectTransform)red.transform; float y0 = rt.sizeDelta.y; for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime) { rt.sizeDelta = new Vector2(rt.sizeDelta.x, Mathf.Lerp(y0, 5802f, t / 1.2f)); yield return null; } rt.sizeDelta = new Vector2(rt.sizeDelta.x, 5802f); } else yield return new WaitForSecondsRealtime(1.2f);
+            // <ScrollerSnapped>b__58_0
+            var rq = ec != null ? ec.transform.Find("RoleQueue") : null; if (rq != null) rq.gameObject.SetActive(true);
+            Off(tsT, "MatchLine"); Off(tsT, "Slots Scroller"); Off(t10T, "RedLightPart"); var rl = t10T.Find("RedLight"); if (rl != null) ((RectTransform)rl.transform).anchoredPosition = new Vector2(0f, 80f);
+            var wl = t30T.Find("WhiteLight"); if (wl != null) wl.SetActive(true); var ni = t30T.Find("NameInfo"); if (ni != null) ni.SetActive(true); if (red != null) red.SetActive(false);
+            var sc = t10T.Find("VSSongCell"); if (sc != null) { sc.SetActive(true); BindCover(); } if (redObj != null) redObj.SetActive(false);
+            yield return new WaitForSecondsRealtime(1.2f); Shown = true; Debug.Log("[BBPC.VsMatching] reveal: LoadMatchAssets");
+        }
+        private IEnumerator Miss(GameObject redObj) { yield return new WaitForSecondsRealtime(0.8f); if (redObj != null) redObj.SetActive(true); }
+        private void FillSong()
+        {
+            var sc = t10T.Find("VSSongCell"); if (sc == null || stage == null) return; var t = sc.transform;
+            Action<string, string> txt = (n, v) => { var c = t.Find(n); if (c != null && c.TryGetComponent<Text>(out var x)) x.text = v ?? ""; };
+            txt("SongText", stage.title); txt("ArtistText", stage.artist);
+            var d = t.Find("DifficultyText"); if (d != null && d.TryGetComponent<Text>(out var dt)) { d.gameObject.SetActive(true); RecoveredDifficultyStyles.ApplyLabel(dt, stage.CurrentDifficulty); }
+            var bd = t.Find("BorderImage"); RecoveredDifficultyStyle ds;
+            if (bd != null && bd.TryGetComponent<Image>(out var bi) && RecoveredDifficultyStyles.TryGet(stage.CurrentDifficulty, out ds)) { var spr = RecoveredUiBuilder.Asset<Sprite>(RecoveredDifficultyStyles.Data, ds.resourceId); if (spr != null) bi.sprite = spr; }
+        }
+        private void BindCover()
+        {
+            var sc = t10T.Find("VSSongCell"); if (sc == null || stage == null || stage.cover == null) return; var cover = sc.transform.Find("CoverIcon"); if (cover == null) return;
+            var covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); covers.AllowRemote = Application.isPlaying;
+            var b = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); cover.gameObject.SetActive(true);
+            if (cover.TryGetComponent<RawImage>(out var ri)) b.Bind(covers, stage.cover, ri, null); else if (cover.TryGetComponent<Image>(out var ci)) b.BindSprite(covers, stage.cover, ci);
+        }
+        // LoadMatchAssets / LoadAssets: sliders de carga de los RoleRankInfo (SetSliderValue)
+        public void SetOwnProgress(int pct) { SetSlider(selfSlider, pct); }
+        public void SetRivalProgress(int pct) { SetSlider(rivalSlider, pct); }
+        public void OwnLoaded() { }
+        private static void SetSlider(Slider s, int pct) { if (s == null) return; if (!s.gameObject.activeSelf) s.gameObject.SetActive(true); s.value = Mathf.Clamp(pct, 0, 100); }
         private void Update() { if (timeText != null) timeText.text = TimeSpan.FromSeconds(Time.unscaledTime - t0).ToString("mm\\:ss"); }
         private void Cancel()
         {

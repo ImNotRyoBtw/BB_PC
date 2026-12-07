@@ -25,5 +25,10 @@ namespace BBPC.UnityRuntime
             var p = starLight != null ? starLight.GetComponent<RecoveredUiClipPlayer>() : null; if (p == null) return;
             starLight.SetActive(true); p.PlayState(promotion ? "Promotion" : "Demotion");
         }
+        // DisplayShieldDecreaseAnimation -> DefendCardPresenter.ShowDefendAnimationByIndex(i): clip DefendStar del Animator Defence<i> (escudo que protege la estrella i). Disparo real (escudos guardados vs actuales) sin portar: sin semantica evidenciada.
+        public static void PlayDefend(GameObject defence)
+        {
+            var p = defence != null ? defence.GetComponent<RecoveredUiClipPlayer>() : null; if (p == null) return; defence.SetActive(true); p.PlayState("DefendStar");
+        }
     }
 }

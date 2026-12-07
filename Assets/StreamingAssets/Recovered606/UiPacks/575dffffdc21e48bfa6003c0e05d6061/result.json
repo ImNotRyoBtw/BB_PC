@@ -1,0 +1,17 @@
+{
+  "md5": "575dffffdc21e48bfa6003c0e05d6061",
+  "scenes": [
+    "CareerDialog"
+  ],
+  "sprites": 18,
+  "animators": [
+    {
+      "object": "EffectBorder",
+      "controller": "healer",
+      "clips": [
+        "healer"
+      ]
+    }
+  ],
+  "warnings": []
+}

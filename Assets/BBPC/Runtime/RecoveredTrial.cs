@@ -77,7 +77,7 @@ namespace BBPC.UnityRuntime
             long now = fe.Services.CurrentServerTimestamp ?? 0;
             Text(dlg.Find("RemainingTime"), RecoveredLocalization.Text("ends_in", "Ends in") + " " + RecoveredTimeText.RemainingString(entry.end_ts - now));
             Debug.Log("[BBPC.Trial] Tracker battle_mode/god_trial_window/show; recompensas=" + (entry.remaining_rewards != null ? entry.remaining_rewards.Length : 0));
-            if (!prep) FillRewards(fe, dlg.Find("RewardParent"), entry.remaining_rewards, false);
+            if (!prep) FillRewards(fe, dlg.Find("RewardParent"), entry.remaining_rewards, false, true);
             Wire("Close", Dismiss);
             if (prep) { Wire("OK", () => { Debug.Log("[BBPC.Trial] TrialPreparePopup OK -> ShowGodPrepareRoom (flujo God no portado: sin evidencia de red)"); Dismiss(); }); return; }
             Wire("OK", () => { Debug.Log("[BBPC.Trial] Tracker battle_mode/god_trial_window/click_go -> ShowPlayerSongList"); Dismiss(); RecoveredTrialList.Open(fe, entry); });
@@ -86,9 +86,10 @@ namespace BBPC.UnityRuntime
         public const string CellPack = "7a1e0c3ad4f84b6a9e3d5c7b1f2a4d60", ListPack = "7a1e0c32d4f84b6a9e3d5c7b1f2a4d60", ResultPack = "7a1e0c37d4f84b6a9e3d5c7b1f2a4d60";
 
         // RewardDisplay del original = prefab TrialReward / TrialRewardSmall (sharedassets32): hijos diamond (tipo 1), shield (KeepStar, 4), booster (StarBooster, 8) con Image + Quantity "xN".
-        public static void FillRewards(RecoveredFrontend fe, GameObject parent, Reward[] rewards, bool small)
+        public static void FillRewards(RecoveredFrontend fe, GameObject parent, Reward[] rewards, bool small, bool display = false)
         {
             if (parent == null || rewards == null) return;
+            if (display) { foreach (var rw in rewards) RecoveredRewardDisplay.Create(fe, parent.transform, new RecoveredTaskReward { type = rw.type, quantity = rw.quantity }, small ? 80f : 95f, true); return; } // RewardDisplay original (componente reutilizable)
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = CellPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == (small ? "TrialRewardSmall" : "TrialReward")) : null; if (sc == null) { Debug.LogWarning("[BBPC.Trial] TrialReward ausente"); return; }
             foreach (var rw in rewards)
             {

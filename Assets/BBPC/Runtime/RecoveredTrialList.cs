@@ -72,7 +72,7 @@ namespace BBPC.UnityRuntime
             // TrialLevelCellHeaderView.Refresh: cabecera solo en la primera celda (premios restantes); UnlockInfo oculto.
             var hdr = RecoveredShopDialogs.Find(cell, "TrialLevelCellViewHeader"); if (hdr != null) hdr.gameObject.SetActive(top);
             var hb = RecoveredShopDialogs.Find(cell, "TrialLevelCellViewHeaderBottom"); if (hb != null) hb.gameObject.SetActive(false);
-            if (top && hdr != null) { var ui = hdr.Find("Parent/UnlockInfo"); if (ui != null) ui.gameObject.SetActive(false); var rp = hdr.Find("Parent/Rewards/RewardParent"); if (rp != null) RecoveredTrial.FillRewards(fe, rp.gameObject, entry.remaining_rewards, true); }
+            if (top && hdr != null) { var ui = hdr.Find("Parent/UnlockInfo"); if (ui != null) ui.gameObject.SetActive(false); var rp = hdr.Find("Parent/Rewards/RewardParent"); if (rp != null) RecoveredTrial.FillRewards(fe, rp.gameObject, entry.remaining_rewards, true, true); }
             bool passed = i < entry.finish, current = i == entry.finish, locked = i > entry.finish;
             foreach (var n in new[] { "Passed", "Locked", "Current" }) { var t = main != null ? main.Find(n) : null; if (t != null) t.gameObject.SetActive(n == "Passed" ? passed : n == "Locked" ? locked : current); }
             var lm = main != null ? main.Find("LockMask") : null; if (lm != null) lm.gameObject.SetActive(locked);

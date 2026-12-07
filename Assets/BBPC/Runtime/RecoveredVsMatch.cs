@@ -31,6 +31,18 @@ namespace BBPC.UnityRuntime
             var go = new GameObject("BBPC.VsMatch"); go.transform.SetParent(frontend.transform, false);
             var c = go.AddComponent<RecoveredVsMatch>(); c.fe = frontend; Current = c; c.StartCoroutine(c.Flow(simDir));
         }
+        // VSLoadingPresenter.CancelMatch -> SendCancelMatchActionRequest (Ghidra): POST match/action {client_id, type, action_type, match_id}; VSMatchState MatchStart(0)/WSMatchTransfer(2) -> action_type 1 (Cancel);
+        // Matched_Old/WSMatched_Non_RealTime/WillEnterVSPanel/EnterVSPanel (1,4,5,6) -> 3 (InvalidEnd); 3 y 7 no envian. Aqui: antes del 1210 = 0/2 (Cancel), despues = InvalidEnd. La pantalla de matching (boton Cancel) NO esta portada: se llama desde el driver (`vscancel`).
+        public static void Cancel() { if (Current != null) Current.CancelNow(); }
+        private void CancelNow()
+        {
+            if (done) return; string mid = null; if (got1210 != null) { try { mid = SongCatalog.Read<RecoveredVs1210Msg>(got1210).payload.event_detail.match.match_id; } catch { } }
+            int at = got1210 == null ? 1 : 3;
+            string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"type\":1,\"action_type\":" + at + ",\"match_id\":" + (mid == null ? "null" : "\"" + mid + "\"") + "}";
+            if (SimMode || (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_VS_REAL") != "1")) { Debug.Log("[BBPC.VsMatch] Cancel DRY-RUN body=" + body); Destroy(gameObject); return; }
+            StartCoroutine(PostCancel(body));
+        }
+        private IEnumerator PostCancel(string body) { string r = null; yield return fe.Services.PostVsMatch(RouteAction, body, v => r = v); Destroy(gameObject); }
         private void OnDestroy() { if (Current == this) Current = null; if (sock != null) { try { sock.Close(); } catch { } } }
         private void Fail(string message) { Debug.LogWarning("[BBPC.VsMatch] fallo: " + message); Destroy(gameObject); }
         internal static void Save(string name, string text) { try { var d = Path.Combine(Application.persistentDataPath, "server_replies"); Directory.CreateDirectory(d); File.WriteAllText(Path.Combine(d, name), text); } catch { } }

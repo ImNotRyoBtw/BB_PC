@@ -9,7 +9,7 @@ namespace BBPC.UnityRuntime
     // RankNameText = RankHelper.GetRankI18NText(old, level), RankDown y RankImage = sprite del rango viejo, RankUp = sprite del nuevo; Invoke("StarChange", 0,5 s). StarChange: sonido (8 sube / 10 baja), RankDown ON si baja, RankUp ON y Lighting ON si sube,
     // si sube RankImage = sprite nuevo; Invoke("AnimationFinish", 0,4 s sube / 0,8 s baja). AnimationFinish: RankEffectController.TryActivityEffect(new), TapButton ON, RankNameText = texto del rango nuevo.
     // Disparo: RankBar.CheckAndShowRankChangeInstantBySeasonAsync compara el rango guardado (SaveCurrRankData por temporada) con el actual (VSRankModel.GetRank) -> CreateRankChangerDialog(isUp). Aqui: PlayerPrefs BBPC_LastRank_<season> en RecoveredVsHome.
-    // Sin evidencia de logs (rank_change no aparece en ningun log); sonido sin portar.
+    // Sin evidencia de logs (rank_change no aparece en ningun log); sonido: SoundType 8/10 (SE_Up_Level / SE_Down_Level).
     public static class RecoveredRankChange
     {
         public const string Pack = "39519b47b63e42e85596126ad6534936";
@@ -38,6 +38,7 @@ namespace BBPC.UnityRuntime
             if (os != null) { if (rd != null && rd.TryGetComponent<Image>(out var a)) a.sprite = os; if (ri != null && ri.TryGetComponent<Image>(out var b)) b.sprite = os; }
             if (ns != null && ru != null && ru.TryGetComponent<Image>(out var c)) c.sprite = ns;
             yield return new WaitForSecondsRealtime(0.5f); // StarChange
+            RecoveredSoundManager.Play(up ? 8 : 10); // SoundManager.Play(8 sube / 10 baja) = SE_Up_Level / SE_Down_Level
             if (rd != null) rd.gameObject.SetActive(!up); if (ru != null) ru.gameObject.SetActive(up); if (light != null) light.gameObject.SetActive(up);
             if (up && ns != null && ri != null && ri.TryGetComponent<Image>(out var d)) d.sprite = ns;
             yield return new WaitForSecondsRealtime(up ? 0.4f : 0.8f); // AnimationFinish

@@ -77,7 +77,8 @@ namespace BBPC.UnityRuntime
                 if(action.action_flag!=0&&action.action_flag!=1)throw new NotSupportedException("Action flag "+action.action_flag+" (Fire/Shield) needs the RPG/RoleChallenge controller");
                 // Refresh 0x2D06F00 carries the most recent valid role to each action. Ambient-only entries do not create cells.
                 while(cursor<temporal.Length&&temporal[cursor].ts<=action.ts)
-                { var ambient=temporal[cursor++];int value=ambient.role_animation_type;if(value>=0&&value<=7)role=value;if(ambient.other_type!=null)otherTypes=ambient.other_type; }
+                { var ambient=temporal[cursor++];int value=ambient.role_animation_type;if(value>=0&&value<=7)role=value;// Refresh 0x2D06F00 reads other_type of ambient i only while i<count-1 (its loop breaks on count-1<=i before reading); the last ambient's other_type is only read by the initial scan (ts<first action ts).
+                  if(ambient.other_type!=null&&(cursor<temporal.Length||ambient.ts<chart.actions[0].ts))otherTypes=ambient.other_type; }
                 var note=new RecoveredStageNote(action,CellType(action,playType),role);note.OtherTypes=otherTypes;Notes.Add(note);
             }
         }

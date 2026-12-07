@@ -43,6 +43,10 @@ namespace BBPC.UnityRuntime
             var fbn = page.Find("FriendsButton");
             if (fbn != null && fbn.TryGetComponent<Button>(out var friendsButton)) { friendsButton.interactable = true; friendsButton.transition = Selectable.Transition.None; friendsButton.onClick.RemoveAllListeners(); friendsButton.onClick.AddListener(friendsDialog.Open); }
             else Debug.LogWarning("[BBPC.Friends] FriendsButton ausente en la pagina VS");
+            // VSNormalPanel.GuildButton (<Start>b__7): Tracker click_clan + GuildManager.SafeShowGuildDialog (RecoveredGuild.cs).
+            var gbn = page.Find("GuildButton");
+            if (gbn != null && gbn.TryGetComponent<Button>(out var guildButton)) { guildButton.interactable = true; guildButton.transition = Selectable.Transition.None; guildButton.onClick.RemoveAllListeners(); guildButton.onClick.AddListener(friendsDialog.OpenGuild); }
+            else Debug.LogWarning("[BBPC.Guild] GuildButton ausente en la pagina VS");
             // VSNormalPanel.recordButton (<Start>b__14_0): DialogTool.TryShowRecordDialog -> RecordDialog.RefreshData.
             recordDialog = gameObject.AddComponent<RecoveredRecordDialog>(); recordDialog.Initialize(host);
             var rb2 = page.Find("RecordButton");

@@ -399,9 +399,8 @@ namespace BBPC.UnityRuntime
         // battle/report + battle/process/report del matchmaking 1v1 (Logs_frida_v3 LOG_NET_uddp.txt:1178-1185; VSPlayerResultManager._ReportPlayResult/_TryReportHitRecord): ambos llevan el mismo VSPlayResultModel (process/report = gzip(JSON) con "process" y "room":null),
         // query rjm = RecoveredResult606.ReportQueryValue(score, udid, auid, client_id, sid). pk_results (sistema PK S14: PlayRoomPkManager/PkPhase) NO portado. Recorder = VSPlayerHitRecordManager.AddAction (Ghidra); role = VSMatchInfoModel.GetPlayerHitType (play_type 1->2 BF, 2->1 BOSS); pass_note_count = PlayedNoteCount; c_count = clickCount del resultado de la partida (TryCachePlayResult +0x90).
         // pk_results (VSResultBattleInfoModel.PkData: result, score, display_type, box_id): por fase de pk_phases_v2, score propio = suma de GetScore (3/4/5 -> 1/2/3) de los juicios con ts de sesion dentro de [start,end];
-        // result = PkResultType (Fail 0 / Draw 1 / Win 2) comparando con el score del rival (registro grabado, mismo GetScore sobre ts_hit_offset). Verificado con el log real v3: scores propios 90/213/237 = 3*combos de cada fase;
-        // los result reales (1,2,1) coinciden en las fases 1-2 pero no en la 3 (el real da Draw): en modo centralizado SyncPkScore recibe el score del rival del servidor (PkResult UDP), no derivable del registro.
-        private string PkResultsJson()
+        // result = PkResultType (Fail 0 / Draw 1 / Win 2), comparacion estricta (PlayRoomPkPresenter._ExecutePk_d__18, sin tolerancia) con el score del rival: GetScore del registro grabado ponderado por (1+hit_check_count). Verificado con el log real v3: propios 90/213/237 y rival 90/209/237 -> 1/2/1 = pk_results reales;
+                private string PkResultsJson()
         {
             if (sim1210 == null || sim1210.pk_phases_v2 == null || sim1210.pk_phases_v2.Length == 0) return "";
             var sb = new StringBuilder(",\"pk_results\":["); int n = 0;
@@ -409,7 +408,7 @@ namespace BBPC.UnityRuntime
             {
                 if (ph == null || ph.phase == null) continue; int mine = 0, rival = 0;
                 foreach (var h in pkHits) if (h[0] >= ph.phase.start && h[0] <= ph.phase.end) mine += h[1] >= 3 && h[1] <= 5 ? h[1] - 2 : 0;
-                if (simRecord != null && simRecord.actions != null) foreach (var a in simRecord.actions) if (a.ts_hit_offset >= ph.phase.start && a.ts_hit_offset <= ph.phase.end) rival += a.hit_result >= 3 && a.hit_result <= 5 ? a.hit_result - 2 : 0;
+                if (simRecord != null && simRecord.actions != null) foreach (var a in simRecord.actions) if (a.ts_hit_offset >= ph.phase.start && a.ts_hit_offset <= ph.phase.end) rival += (a.hit_result >= 3 && a.hit_result <= 5 ? a.hit_result - 2 : 0) * (1 + Math.Max(a.hit_check_count, 0)); // el replay CPU aplica CalculatePkScore tambien en cada checkpoint del hold (verificado con v3: fases 90/209/237 -> Draw/Win/Draw = pk_results reales)
                 var rs = ph.resolutions != null && ph.resolutions.Length > 0 ? ph.resolutions[0] : null;
                 if (n++ > 0) sb.Append(',');
                 sb.Append("{\"result\":").Append(mine > rival ? 2 : mine == rival ? 1 : 0).Append(",\"score\":").Append(mine);

@@ -67,10 +67,6 @@ namespace BBPC.UnityRuntime
             anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(Pack));
             var ts = BuildCanvas("ScrollerCanvas", 155); var t10 = BuildCanvas("Canvas10", 160); var t30 = BuildCanvas("Canvas30", 170); // escena aparte en el original: tapa la pagina VS
             foreach (var t in new[] { ts, t10, t30 }) if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject go; if (t.Objects.TryGetValue(a.owner, out go)) RecoveredUiClipPlayer.Attach(go, anim, a, pack); }
-            { // fondo negro: ScrollerCanvas/BgImage (RawImage 0,0,0,1 a pantalla completa) no se dibuja con el builder; canvas de camara propio y negro por debajo del resto (orden 150 < ScrollerCanvas 155)
-                var go = new GameObject("BlackBackdrop", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler)); go.transform.SetParent(transform, false); var cv = go.GetComponent<Canvas>(); cv.renderMode = RenderMode.ScreenSpaceCamera; cv.worldCamera = fe.PortraitCamera; cv.planeDistance = 100f; cv.overrideSorting = true; cv.sortingOrder = 150;
-                var im = new GameObject("Black", typeof(RectTransform), typeof(Image)); var r = (RectTransform)im.transform; r.SetParent(go.transform, false); r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; im.GetComponent<Image>().color = Color.black;
-            }
             // Start: enemyCell, nameInfo, whiteLight, songCell apagados (roleQueue y MatchStatus ya vienen apagados en el prefab)
             Off(ts, "EnemyCell"); Off(t30, "NameInfo"); Off(t30, "WhiteLight"); Off(t30, "MatchStatus"); Off(t10, "VSSongCell"); Off(t30, "GodInfoCell"); Off(t30, "MortalInfoCell");
             var cancel = t10.Find("CancelButton") ?? t30.Find("CancelButton"); var tt = t10.Find("TimeText") ?? t30.Find("TimeText"); if (tt != null) timeText = tt.GetComponent<Text>();

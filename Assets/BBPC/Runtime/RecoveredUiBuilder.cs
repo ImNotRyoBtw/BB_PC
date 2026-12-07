@@ -73,7 +73,7 @@ namespace BBPC.UnityRuntime
                 }
                 if (HasScript(item, "UnityEngine.UI.RawImage") && item.rawImage != null)
                 {
-                    var f=item.rawImage;if(f.color==null||f.color.Length!=4||f.uv==null||f.uv.Length!=4)throw new InvalidOperationException("Missing original RawImage projection: "+item.id);var im=go.AddComponent<RawImage>();im.texture=Asset<Texture2D>(data,f.texture);im.color=ColorOf(f.color);im.raycastTarget=f.raycast;im.enabled=f.enabled&&!string.IsNullOrEmpty(f.texture)&&string.IsNullOrEmpty(f.pending);im.uvRect=new Rect(f.uv[0],f.uv[1],f.uv[2],f.uv[3]);
+                    var f=item.rawImage;if(f.color==null||f.color.Length!=4||f.uv==null||f.uv.Length!=4)throw new InvalidOperationException("Missing original RawImage projection: "+item.id);var im=go.AddComponent<RawImage>();im.texture=Asset<Texture2D>(data,f.texture);im.color=ColorOf(f.color);im.raycastTarget=f.raycast;bool solidFill=string.IsNullOrEmpty(f.texture)&&string.IsNullOrEmpty(f.pending)&&f.color[3]>0f&&(f.color[0]<0.99f||f.color[1]<0.99f||f.color[2]<0.99f);/* RawImage activo sin textura = relleno solido del color (Unity usa Texture2D.whiteTexture): ScrollerCanvas/BgImage negro del matching; el placeholder blanco sin textura (se asigna en runtime) sigue desactivado */im.enabled=f.enabled&&(!string.IsNullOrEmpty(f.texture)||solidFill)&&string.IsNullOrEmpty(f.pending);im.uvRect=new Rect(f.uv[0],f.uv[1],f.uv[2],f.uv[3]);
                 }
                 if (HasScript(item, "UnityEngine.UI.Image"))
                 {

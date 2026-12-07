@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
@@ -25,7 +26,8 @@ namespace BBPC.UnityRuntime
         private readonly Dictionary<int, RecoveredAdvChapter> chapters = new Dictionary<int, RecoveredAdvChapter>();
         private int maxChapterIndex; // AdventureManager.maxChapterIndex = ultima clave + 1
         private int currentIndex;    // SectionDialog.currentIndex
-        private bool wired, fetching, expanded, moving; private RecoveredCoverCache covers; private float endValue = 1592f; private Shader grayShader;
+        private bool adventureOpen, wired, fetching, expanded, moving; private RecoveredCoverCache covers; private float endValue = 1592f; private Shader grayShader;
+        private RecoveredRolePresentation pres; private GameObject sceneHost; private string sceneKey; private int sceneToken;
         private const float GoValue = 300f, SliderOpenY = 586f; private float sliderAuthoredY;
 
         public void Initialize(RecoveredFrontend host)
@@ -40,7 +42,11 @@ namespace BBPC.UnityRuntime
 
         public void SetOpen(bool open)
         {
-            if (!open || panel == null) return;
+            if (panel == null) return;
+            // SoundManager.PlayAdvBGM: pausa la BGM del lobby (advAudioBGM sin clip ni advBGMPath en el SoundManager original); al salir se reanuda.
+            if (open) RecoveredSoundManager.StopBGM(); else if (adventureOpen) RecoveredSoundManager.ApplyBgmSetting();
+            adventureOpen = open;
+            if (!open) return;
             if (!wired) Wire();
             StartCoroutine(Open());
         }
@@ -130,8 +136,40 @@ namespace BBPC.UnityRuntime
             SetText(P(panel, "TitleBgImage/SubTitleText"), sec.stage != null ? sec.stage.artist : "");
             Active(tbc, false); Active(startBtn, true);
             RefreshUI(ChapterIndex);
+            StartCoroutine(LoadScene(sec));
             Debug.Log("[BBPC.Adventure] panel cap=" + ChapterIndex + " sec=" + SectionIndex + " titulo='" + (sec.stage != null ? sec.stage.title : "") + "' boton='" + label + "'");
         }
+
+        // AdventureManager.LoadCurrentChapterResources/LoadAdvRolesByMetaModel: bundle game_config.asset del stage (transport) -> pack del conversor -> BF_Default/GF_Default/boss + bg.
+        // Se reutiliza RecoveredRolePresentation (API publica de la PlayRoom) sobre un RecoveredUiTree propio; el CharacterPresenter/RoleDecorContainer original queda oculto.
+        private IEnumerator LoadScene(RecoveredAdvSection sec)
+        {
+            var asset = sec.stage != null && sec.stage.game_config != null ? sec.stage.game_config.asset : null;
+            if (asset == null || string.IsNullOrEmpty(asset.md5)) yield break;
+            string key = sec.stage.sid + "/" + sec.stage.aid; if (key == sceneKey && pres != null && pres.Available) yield break;
+            int token = ++sceneToken; byte[] bundle = null; string err = null;
+            yield return RecoveredStageContent.Fetch(asset, 64 * 1024 * 1024, b => bundle = b, e => err = e, () => token != sceneToken, true);
+            if (token != sceneToken) yield break;
+            if (bundle == null) { Debug.Log("[BBPC.Adventure] bundle del stage no disponible: " + err); yield break; }
+            string path = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/transport", asset.md5.ToLowerInvariant());
+            if (!File.Exists(path)) { Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllBytes(path, bundle); }
+            var item = new SongItem { stage = sec.stage };
+            yield return RecoveredDynamicRoles.Prepare(item, path, e => err = e, x => { }, () => token != sceneToken, true);
+            if (token != sceneToken) yield break;
+            if (err != null) { Debug.Log("[BBPC.Adventure] conversor de roles: " + err); yield break; }
+            if (pres == null)
+            {
+                sceneHost = new GameObject("AdventureScene", typeof(RectTransform)); sceneHost.layer = panel.gameObject.layer; sceneHost.transform.SetParent(panel, false);
+                var rt = (RectTransform)sceneHost.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.sizeDelta = Vector2.zero; sceneHost.transform.SetSiblingIndex(1);
+                var vt = new RecoveredUiTree { Root = panel.gameObject }; vt.Objects["adv-canvas"] = sceneHost;
+                sceneHost.name = "Canvas"; pres = new RecoveredRolePresentation(vt, fe.PortraitCamera);
+            }
+            pres.Open(sec.stage.sid, sec.stage.aid, sec.stage.bpm > 0 ? sec.stage.bpm : 120f); sceneKey = key;
+            Active(P(panel, "RawImage"), false);
+            Debug.Log("[BBPC.Adventure] escena del stage " + key + " bf=" + pres.BfName + " boss=" + pres.BossName + " gf=" + pres.GfName + " bg=" + pres.BackgroundIndex);
+        }
+
+        private void Update() { if (pres != null && pres.Available && panel != null && panel.gameObject.activeInHierarchy) pres.Sample(Time.unscaledTime * 1000f); }
 
         private static string WithArgs(string key, string[] words)
         {

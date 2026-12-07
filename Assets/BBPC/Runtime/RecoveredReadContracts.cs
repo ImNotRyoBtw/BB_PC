@@ -153,7 +153,7 @@ namespace BBPC.UnityRuntime
         // Routes recovered from the 6.0.6 APIConst table (end.txt / analysis/m0/dumps/6.0.6/dump.cs).
         // AppConfigManager stores one flat key->value dictionary; /common/init/config shares that shape.
         public const string InitConfig="/common/init/config";
-        public const string Season="/beatmusic/battle/season",Mailbox="/beatmusic/battle/mailbox/mail",KeepsakeTasks="/beatmusic/battle/keepsake/tasks",ItemOperation="/beatmusic/battle/item/operation";
+        public const string Season="/beatmusic/battle/season",Mailbox="/beatmusic/battle/mailbox/mail",ActivityTasks="/beatmusic/battle/activity/tasks",KeepsakeTasks="/beatmusic/battle/keepsake/tasks",ItemOperation="/beatmusic/battle/item/operation";
         public const string FavoriteList="/beatmusic/favorite/list";
         public const string LeaderboardRegion="/beatmusic/leaderboard/region",LeaderboardWorld="/beatmusic/leaderboard/world",LeaderboardRules="/beatmusic/leaderboard/rules",LeaderboardChallenge="/beatmusic/leaderboard/challenge";
         public const string TaskPeriodList="/beatmusic/task/period/list",TaskBattle="/beatmusic/task/battle",SignIn="/beatmusic/task/signin";
@@ -184,14 +184,14 @@ namespace BBPC.UnityRuntime
             WorldBossLeaderboard,WorldBossLeaderboardGuild,
             Identity,Time,Catalog,Profile,Wealth,StageInfo,Config,DynamicConfig,Advertise,OwnRoles,InitConfig,
             FavoriteList,LeaderboardRegion,LeaderboardWorld,LeaderboardRules,LeaderboardChallenge,TaskPeriodList,TaskBattle,SignIn,
-            ShopGoods,ShopEntryEffect,StageFree,UserBoxList,RoomConfig,RoleCollection,RoleConfig,EmoticonList,ShopGoodsEmoticon,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks,FriendList,FriendSearch,FriendPending,GuildDetail,GuildIntro,GuildRecommend,GuildSearch,GuildApplyPending,GuildInvitePending,Mailbox
+            ShopGoods,ShopEntryEffect,StageFree,UserBoxList,RoomConfig,RoleCollection,RoleConfig,EmoticonList,ShopGoodsEmoticon,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks,FriendList,FriendSearch,FriendPending,GuildDetail,GuildIntro,GuildRecommend,GuildSearch,GuildApplyPending,GuildInvitePending,Mailbox,ActivityTasks
         };
         public static bool IsAllowed(string route)=>route!=null&&ReadRoutes.Contains(route);
         // Player-initiated writes only. Every route here has a captured body; none is ever called
         // automatically and no reward/ownership is granted locally.
         public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==RolePreview||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile||route==StageUnlocking||route==LeaderboardPrize||route==FriendApply||route==FriendProcess||route==FriendRemove||route==RoomCreate||route==RoomJoin||route==RoomQuit||route==RoomConfig||route==RoleConfig||route==EmoticonSync; // Profile: POST (rename/nameframe) solo por clic del usuario
         // RankPanel.IntroduceButtonOnClick passes the selected leaderboard ID to rules.
-        public static bool AllowsParameter(string route,string key)=>(( route==WorldBossLeaderboard||route==WorldBossLeaderboardGuild)&&(key=="season_id"||key=="id"||key=="period_id"))||(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&(key=="season_id"||key=="need_description"))||(route==RoleCollection&&(key=="season_id"||key=="collection_id"))||(route==KeepsakeTasks&&key=="id")||(route==FriendList&&key=="vtag")||(route==FriendSearch&&key=="query")||(route==GuildSearch&&key=="query")||(route==GuildDetail&&(key=="guild_id"||key=="vtag"))||(route==RoomConfig&&key=="room_id");
+        public static bool AllowsParameter(string route,string key)=>(( route==WorldBossLeaderboard||route==WorldBossLeaderboardGuild)&&(key=="season_id"||key=="id"||key=="period_id"))||(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&(key=="season_id"||key=="need_description"))||(route==RoleCollection&&(key=="season_id"||key=="collection_id"))||(route==KeepsakeTasks&&key=="id")||(route==ActivityTasks&&(key=="season_id"||key=="activity_id"||key=="type"))||(route==FriendList&&key=="vtag")||(route==FriendSearch&&key=="query")||(route==GuildSearch&&key=="query")||(route==GuildDetail&&(key=="guild_id"||key=="vtag"))||(route==RoomConfig&&key=="room_id");
 
         // OBSERVED (user LogReport.txt 2026-10-30, two captures): POST /beatmusic/result/report body.
         // Field order, names and the decors/extra_blood constants below are byte-for-byte the captured body.

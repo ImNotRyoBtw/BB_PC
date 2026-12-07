@@ -223,6 +223,7 @@ namespace BBPC.UnityRuntime
                     yield return Services.RefreshOwnRoles(v => { });
                     Say("");
                     yield return RecoveredShopDialogs.ShowDrawResult(frontend, parent, Covers, null, result.rewards, rewards, () => changed?.Invoke());
+                    yield return RecoveredExBfLevelUp.ShowAll(frontend, parent, result.rewards); // LotteryPresenter.ShowEXBFUpgrades (unlocked_ex_level > 1)
                     changed?.Invoke();
                 }
                 else Say((Services.Status ?? "") + " No se reintenta: revisa inventario antes de otro giro.");

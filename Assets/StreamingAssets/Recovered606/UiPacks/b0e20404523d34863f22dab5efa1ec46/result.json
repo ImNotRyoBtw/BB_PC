@@ -20,10 +20,28 @@
     "GuildChangeNameDialog",
     "GuildChangeEligibilityDialog",
     "GuildInvitationDialog",
-    "GuildInvitationMessageDialog"
+    "GuildInvitationMessageDialog",
+    "GuildBuddyListCell",
+    "GuildAddFriendCell",
+    "GuildFriendsTitleCell",
+    "GuildFriendsExpandCell"
   ],
-  "sprites": 101,
+  "sprites": 109,
   "animators": [
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
     {
       "object": "BallImage",
       "controller": "BallImage",

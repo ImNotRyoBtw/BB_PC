@@ -130,6 +130,8 @@ namespace BBPC.UnityRuntime
                         case "btnsweep": { SweepButtons(s.Length > 1 ? s[1] : "x"); step = Wait(0.2f); break; }
                         case "guild": { var gb = GameObject.Find("GuildButton"); if (gb != null && gb.TryGetComponent<UnityEngine.UI.Button>(out var gbb)) gbb.onClick.Invoke(); Log(n + " guild " + (gb != null)); step = Wait(3f); break; }
                         case "guildjoin": { var gt = GameObject.Find("Join"); if (gt != null && gt.TryGetComponent<UnityEngine.UI.Button>(out var gtb)) gtb.onClick.Invoke(); Log(n + " guildjoin " + (gt != null)); step = Wait(4f); break; }
+                        case "guildinv": { var gi = GameObject.Find("Invitations"); if (gi != null && gi.TryGetComponent<UnityEngine.UI.Button>(out var gib)) gib.onClick.Invoke(); Log(n + " guildinv " + (gi != null)); step = Wait(4f); break; }
+                        case "guildmore": { var gm = GameObject.Find("MoreButton"); if (gm != null && gm.TryGetComponent<UnityEngine.UI.Button>(out var gmb)) gmb.onClick.Invoke(); Log(n + " guildmore " + (gm != null)); step = Wait(3f); break; }
                         case "guildclose": { var fdg = FindObjectOfType<RecoveredFriendsDialog>(); if (fdg != null) fdg.CloseGuild(); Log(n + " guildclose"); step = Wait(0.5f); break; }
                         case "dryrun": { RecoveredFriendsDialog.SetDryRun(true); Log(n + " dryrun on"); step = Wait(0.2f); break; }
                         case "gameinvite": { var fd6 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd6 != null) fd6.OpenGameInvitation(); Log(n + " gameinvite " + (fd6 != null)); step = Wait(8f); break; }

@@ -62,7 +62,24 @@ namespace BBPC.UnityRuntime
             try{Season=RecoveredSeasonData.Parse(body);SeasonRawJson=body;receive?.Invoke(Season);}
             catch(FormatException e){Status="Temporada rechazada: "+e.Message;}
         }
-        public void RefreshSeasonForVersusPanel(){StartCoroutine(FetchSeason(Season!=null?Season.season_id:0));}
+        public void RefreshSeasonForVersusPanel(){StartCoroutine(RefreshSeasonThenMailbox());}
+        private IEnumerator RefreshSeasonThenMailbox(){yield return FetchSeason(Season!=null?Season.season_id:0);yield return FetchMailbox();}
+        [Serializable] private sealed class MailItem{public string mail_id,description;public RecoveredTaskReward[] rewards;public int display_type;}
+        [Serializable] private sealed class MailData{public MailItem[] mails;}
+        [Serializable] private sealed class MailEnvelope{public int status;public MailData data;}
+        public int MailboxCount{get;private set;}
+        // Original VersusPanel.LoadData -> VSGameManager.RefreshMailboxAsync (GET battle/mailbox/mail; sin UI propia). MailboxManager.TryObtainAll hace POST {client_id,mail_id} por correo
+        // (Season=1 -> SeasonRewardsHandler, BeatGod=2 -> BeatGodHintHandler/ShowSummonRewardDialog). Ese POST cambia estado: NO se ejecuta; solo se registra. Todas las capturas reales traen mails=[].
+        public IEnumerator FetchMailbox()
+        {
+            string body=null;
+            yield return FetchObserved(RecoveredReadContracts.Mailbox,value=>body=value);
+            if(body==null)yield break;
+            MailEnvelope env=null;try{env=JsonUtility.FromJson<MailEnvelope>(body);}catch(Exception e){Debug.Log("[BBPC.Mailbox] parse: "+e.Message);}
+            var mails=env?.data?.mails??new MailItem[0];MailboxCount=mails.Length;
+            Debug.Log("[BBPC.Mailbox] GET ok mails="+mails.Length);
+            foreach(var m in mails)if(m!=null)Debug.Log("[BBPC.Mailbox] pendiente (POST obtain NO enviado) id="+m.mail_id+" display_type="+m.display_type+" rewards="+(m.rewards==null?0:m.rewards.Length)+" desc="+m.description);
+        }
         public PeriodResult GetPeriodState(SeasonButton button){long? now=CurrentServerTimestamp;return Season==null||now==null?new PeriodResult{State=PeriodState.NoIncoming}:Season.GetPeriodState(button,now.Value,DynamicConfiguration);}
         public bool ProfileVerified{get;private set;}
         public bool WealthVerified{get;private set;}

@@ -207,6 +207,7 @@ namespace BBPC.UnityRuntime
                 Close(); throw;
             }
         }
+        private bool periodicTabChosen;
         public void ShowPeriodicTasks()
         {
             OpenOriginal("PeriodicTaskDialog", "BgPanel/CloseButton");
@@ -223,6 +224,7 @@ namespace BBPC.UnityRuntime
             foreach(var text in root.GetComponentsInChildren<Text>(true))
                 if(text.name=="Title"||text.name=="ResetIn"||text.name=="TitleText"||text.name=="ProgressText"||text.name=="PtsText")text.text="";
             ClearPeriodicSignIn();
+            periodicTabChosen=false;
             SelectPeriodicTab("SignIn");
             StartCoroutine(PeriodicTasks(generation));
         }
@@ -347,6 +349,7 @@ namespace BBPC.UnityRuntime
         {
             if(data==null||!IsOpen||root.name!="PeriodicTaskDialog")return;
             cachedPeriodicData=data;
+            string firstRed=null;
             foreach(var tab in new[]{"SignIn","Daily","Weekly"})
             {
                 var tasks=tab=="SignIn"?data.signin?.tasks:tab=="Daily"?data.daily?.point:data.weekly?.point;
@@ -354,10 +357,13 @@ namespace BBPC.UnityRuntime
                 bool ready=Array.Exists(tasks??Array.Empty<RecoveredTaskPeriodItem>(),t=>t!=null&&t.status==1)
                     ||Array.Exists(rewards??Array.Empty<RecoveredTaskPeriodItem>(),t=>t!=null&&t.status==1);
                 RequirePath(root.transform,"BgPanel/Buttons/"+tab+"/NewImage").gameObject.SetActive(ready);
+                if(ready&&firstRed==null)firstRed=tab;
             }
             RenderPeriodicSignIn(data);
             RenderDailyTasks(data.daily);
             RenderWeeklyTasks(data.weekly);
+            // PeriodicTaskDialog.ActiveFirstRedDotPage VA 0x2929950: al abrir, tabGroup.index = max(0, primer indice con punto rojo [SignIn,Daily,Weekly]).
+            if(!periodicTabChosen){periodicTabChosen=true;SelectPeriodicTab(firstRed??"SignIn");}
         }
         private void ClearPeriodicSignIn()
         {

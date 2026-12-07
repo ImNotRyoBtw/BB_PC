@@ -27,11 +27,12 @@ namespace BBPC.UnityRuntime
             string[] imgs = { "PerfectImg", "GreatImg", "GoodImg" }; int[] vals = r != null ? new[] { r.perfect, r.great, r.good } : null;
             for (int i = 0; i < 3; i++) { var im = res.Find("SettlementParent/Result/" + imgs[i]); if (im == null) continue; im.gameObject.SetActive(vals != null); if (vals != null) { var t = im.GetComponentInChildren<Text>(true); if (t != null) t.text = vals[i].ToString(); } }
             var dia = res.Find("DiamondImage"); if (dia != null) dia.gameObject.SetActive(false); // basic_diamond viene en la respuesta del servidor (no portado en dry-run)
+            { var sx = res.Find("ScoreImage/ScoreText"); var tx = res.Find("TrialMakerInfo/TrialText"); foreach (var q in new[] { sx, tx }) if (q != null && q.TryGetComponent<Text>(out var d)) Debug.Log("[BBPC.Trial] diag " + q.name + " text='" + d.text + "' enabled=" + d.enabled + " active=" + q.gameObject.activeInHierarchy + " color=" + d.color + " rect=" + ((RectTransform)q).rect.size + " font=" + (d.font != null ? d.font.name : "null") + " size=" + d.fontSize); else Debug.Log("[BBPC.Trial] diag ausente"); }
             Debug.Log("[BBPC.Trial] TrialResult score=" + score + " estrellas(umbrales)=" + stars + " rating=" + rating);
             Action close = () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); if (root != null) { root.SetActive(false); UnityEngine.Object.Destroy(root); } };
             RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "ReturnButton"), () => { close(); fe.ShowMainRoom(); });
             RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "OKButton"), () => { close(); fe.ShowMainRoom(); });
-            RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "ReplayButton"), () => { close(); RecoveredTrial.Pending = lv; fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = lv.stage, restriction = new SongRestriction { unlock_status = true } }, true)); });
+            RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "ReplayButton"), () => { close(); RecoveredTrialBattle.Begin(fe, lv); });
         }
     }
 }

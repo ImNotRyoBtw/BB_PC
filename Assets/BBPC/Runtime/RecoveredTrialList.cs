@@ -101,10 +101,38 @@ namespace BBPC.UnityRuntime
         {
             Debug.Log("[BBPC.Trial] Tracker battle_mode/god_trial_list/click_trial level=" + lv.level_id + " sid=" + lv.stage.sid + " aid=" + lv.stage.aid + " process=" + (lv.record_info != null ? lv.record_info.process_id : "-"));
             RecoveredSoundManager.PlayOneShot("SE_Tap");
-            RecoveredTrial.Pending = lv; Close();
-            fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = lv.stage, restriction = new SongRestriction { unlock_status = true } }, true));
+            ShowInfo(lv);
         }
-        public void ReopenAfter() { }
+
+        // TrialSongInfoView (SongInfoCanvas): cancion, "Trial of X" + rating, premios por estrella, mejor puntuacion y PlayButton ("Accept Trial") -> TrialGameManager.
+        private RecoveredUiTree info; private Level infoLevel;
+        // Driver de pruebas: abrir la lista real, entrar a un nivel y aceptar.
+        public static void DebugOpenReal(RecoveredFrontend f) { var e = RecoveredTrial.FromSeason(f); if (e == null) { Debug.Log("[BBPC.Trial] sin trial en season"); return; } Open(f, e); }
+        public static void DebugEnter(int idx) { if (Current != null && Current.levels != null && idx >= 0 && idx < Current.levels.Length) Current.Play(Current.levels[idx]); else Debug.Log("[BBPC.Trial] DebugEnter sin lista"); }
+        public static void DebugAccept() { var c = Current; if (c != null && c.infoLevel != null) { var l = c.infoLevel; if (c.info != null && c.info.Root != null) Destroy(c.info.Root); var f = c.fe; c.Close(); RecoveredTrialBattle.Begin(f, l); } else Debug.Log("[BBPC.Trial] DebugAccept sin SongInfo"); }
+        private void ShowInfo(Level lv)
+        {
+            if (info != null && info.Root != null) Destroy(info.Root); infoLevel = lv;
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredTrial.ListPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "SongInfoCanvas") : null;
+            if (sc == null) { Debug.LogWarning("[BBPC.Trial] SongInfoCanvas ausente"); Close(); RecoveredTrialBattle.Begin(fe, lv); return; }
+            info = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); var root = info.Root; root.SetActive(true); root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one; RecoveredShopDialogs.Layer(root, 920);
+            long now = fe.Services.CurrentServerTimestamp ?? 0;
+            Action<string, string> txt = (n, v) => { var t = RecoveredShopDialogs.Find(info, n); if (t != null && t.TryGetComponent<Text>(out var x)) x.text = v ?? ""; };
+            txt("RemainingTime", RecoveredLocalization.Text("ends_in", "Ends in") + " " + RecoveredTimeText.RemainingString(entry.end_ts - now));
+            string pname = StripTags(lv.player != null && lv.player.user != null ? lv.player.user.screen_name : "");
+            txt("TrialNameText", RecoveredLocalization.Text("trial_of_sb", "Trial of _$$_").Replace("_$$_", pname));
+            int up = lv.upvote, down = lv.downvote; txt("RatingText", up + down < 1 ? "" : Mathf.RoundToInt(up * 100f / (up + down)) + "%");
+            var cell = RecoveredShopDialogs.Find(info, "VSSongCell");
+            if (cell != null) { Action<string, string> st = (n, v) => { var t = cell.Find(n); if (t != null && t.TryGetComponent<Text>(out var x)) x.text = v ?? ""; }; st("SongText", lv.stage.title); st("ArtistText", lv.stage.artist); st("DifficultyText", RecoveredDifficultyStyles.Label(lv.stage.CurrentDifficulty)); }
+            bool done = lv.stars > 0 || lv.high_score > 0; var comp = RecoveredShopDialogs.Find(info, "Completed"); var prog = RecoveredShopDialogs.Find(info, "Progressing"); if (comp != null) comp.gameObject.SetActive(done); if (prog != null) prog.gameObject.SetActive(!done);
+            txt("HighScore", RecoveredLocalization.Text("trial_info_current_high_score", "High Score: _$$_").Replace("_$$_", lv.high_score.ToString()));
+            var rw = RecoveredShopDialogs.Find(info, "Rewards"); if (rw != null && lv.progress_rewards != null) { var flat = new System.Collections.Generic.List<RecoveredTrial.Reward>(); foreach (var g in lv.progress_rewards) if (g != null) flat.AddRange(g); RecoveredTrial.FillRewards(fe, rw.gameObject, flat.ToArray(), true); }
+            var bp = RecoveredShopDialogs.Find(info, "BlessRewardParent"); if (bp != null) bp.gameObject.SetActive(false);
+            var lvc = lv;
+            RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(info, "PlayButton"), () => { Debug.Log("[BBPC.Trial] Tracker click_play (Accept Trial) level=" + lvc.level_id); RecoveredSoundManager.PlayOneShot("SE_Tap"); if (info != null && info.Root != null) Destroy(info.Root); Close(); RecoveredTrialBattle.Begin(fe, lvc); });
+            RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(info, "CloseButton"), () => { if (info != null && info.Root != null) Destroy(info.Root); });
+            Debug.Log("[BBPC.Trial] SongInfo level=" + lv.level_id + " done=" + done);
+        }
         private void Close() { if (tree != null && tree.Root != null) { tree.Root.SetActive(false); Destroy(tree.Root); } Current = null; Destroy(gameObject); }
     }
 }

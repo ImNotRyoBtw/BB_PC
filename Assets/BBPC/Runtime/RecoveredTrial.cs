@@ -91,7 +91,7 @@ namespace BBPC.UnityRuntime
                 var rr = (RectTransform)t.Root.transform; rr.sizeDelta = small ? new Vector2(124f, 32f) : new Vector2(124f, 93f);
                 var le = t.Root.AddComponent<LayoutElement>(); le.preferredWidth = rr.sizeDelta.x; le.preferredHeight = rr.sizeDelta.y;
                 if (rr.childCount > 0) { var inn = (RectTransform)rr.GetChild(0); inn.anchorMin = Vector2.zero; inn.anchorMax = Vector2.one; inn.offsetMin = inn.offsetMax = Vector2.zero; }
-                t.Root.SetActive(true);
+                t.Root.SetActive(true); Debug.Log("[BBPC.Trial] reward " + kind + " parentRect=" + ((RectTransform)parent.transform).rect.size + " root=" + rr.rect.size + " img=" + (k != null && k.Find("Image") != null ? ((RectTransform)k.Find("Image")).rect.size.ToString() : "-"));
             }
         }
 
@@ -115,7 +115,7 @@ namespace BBPC.UnityRuntime
         public static void OnPlayed(RecoveredFrontend fe, RecoveredStageResult r)
         {
             var lv = Pending; Pending = null; if (lv == null) return;
-            int full = lv.stage.CurrentDifficulty * 1000, score = VsScore(r, lv.stage.CurrentDifficulty);
+            int full = lv.stage.CurrentDifficulty * 1000, score = RecoveredTrialBattle.LiveScore >= 0 ? (int)Math.Round(RecoveredTrialBattle.LiveScore) : VsScore(r, lv.stage.CurrentDifficulty); // score = suma de HitVs juzgados (VSScoreHelper)
             string body = ReportBody(fe, lv, r, score, full);
             Debug.Log("[BBPC.Trial] POST /beatmusic/battle/trial/report (DRY-RUN, no enviado) body=" + body);
             try { System.IO.File.WriteAllText(System.IO.Path.Combine(Application.persistentDataPath, "trial_report_body_dryrun.json"), body); } catch (Exception) { }

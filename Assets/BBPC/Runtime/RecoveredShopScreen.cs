@@ -970,6 +970,8 @@ namespace BBPC.UnityRuntime
                     }
                     else if (legacyDialog != null && legacyDialog.Rewards != null) { int skipped = legacyDialog.Rewards.Show(result.rewards, null); Say(skipped > 0 ? skipped + " premio(s) no soportado(s) sin mostrar." : ""); }
                     else Say(names.Count > 0 ? "Premios: " + string.Join(", ", names) : "Ruleta respondida; revisa inventario.");
+                    // LotteryPresenter.ShowEXBFUpgrades: un EXBFLevelUpDialog por recompensa con unlocked_ex_level > 1
+                    yield return RecoveredExBfLevelUp.ShowAll(frontend, frontend.Navigation.Pages[MainPage.Shop].Root.transform, result.rewards);
         }
 
         private IEnumerator Reconcile()

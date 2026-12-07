@@ -83,7 +83,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredRewardResultData { public int? gain_diamond; }
     // OBSERVED (user purchase log): POST /beatmusic/shop/goods/purchase envelope.
     public sealed class RecoveredPurchaseResultData { public int? cost; public string[] rids; public RecoveredRewardModel[] rewards; }
-    public sealed class RecoveredRewardModel { public int type, quantity; public RecoveredServerRole role; public RecoveredServerDecor decor; }
+    public sealed class RecoveredRewardModel { public int type, quantity; public RecoveredServerRole role; public RecoveredServerDecor decor; public int? unlocked_ex_level; /* RewardModel.UnlockedEXLevel: >1 = subida de nivel EX (EXBFLevelUpDialog) */ }
     // OBSERVED (user own shop response 6.0.6): GET /beatmusic/shop/goods envelope.
     public sealed class RecoveredShopPayload
     {

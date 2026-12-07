@@ -117,6 +117,7 @@ namespace BBPC.UnityRuntime
             var rp0 = dlg.Find("RoulettePage"); if (rp0 != null) foreach (var t in rp0.GetComponentsInChildren<Transform>(true)) if (t.name == "NameBoxComponent") t.gameObject.SetActive(false);
             BuildTasks();
             ShowPage(0);
+            StartCoroutine(LoadRoulette());
             var draw = dlg.Find("DrawButton"); if (draw != null && draw.TryGetComponent<Button>(out var db)) { db.onClick.RemoveAllListeners(); db.onClick.AddListener(() => Debug.Log("[BBPC.Holiday] DrawButton (dry-run: POST lottery no portado) activity=" + activityId)); }
             { var cvx = dlg.Find("Canvas"); var bgx = dlg.Find("bg"); var cc = cvx != null ? cvx.GetComponent<Canvas>() : null; var c4 = new Vector3[4]; if (bgx != null) ((RectTransform)bgx.transform).GetWorldCorners(c4);
               Debug.Log("[BBPC.Holiday] diag root=" + dlg.Root.activeInHierarchy + " canvas=" + (cc != null ? cc.renderMode + " cam=" + (cc.worldCamera != null) + " order=" + cc.sortingOrder + " en=" + cc.enabled : "null") + " bgActive=" + (bgx != null && bgx.activeInHierarchy) + " corners=" + c4[0] + c4[2] + " scale=" + dlg.Root.transform.lossyScale + " layer=" + dlg.Root.layer + " parent=" + dlg.Root.transform.parent.name); }
@@ -152,13 +153,16 @@ namespace BBPC.UnityRuntime
                 var tree = RecoveredUiBuilder.Build(cellPack, scene, parent, fe.PortraitCamera); RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, scene.name, parent);
                 var cell = (RectTransform)tree.Root.transform; cell.anchorMin = new Vector2(.5f, 1); cell.anchorMax = cell.anchorMin; cell.pivot = new Vector2(.5f, 1); cell.anchoredPosition = new Vector2(0, -index * 150); index++;
                 var bg = cell.Find("MainBgImage"); if (bg == null) continue;
+                // HolidayTaskCell.bgSprites (typetree): [0]=tiaomu1 largo plazo, [1]=tiaowu2 corto plazo, [2]=tiaomu3 completada (TaskCellBase.RefreshUI).
+                { long sid = task.status == 2 ? -1803258880616120930L : task.shortTerm ? 1079451647511378940L : 8173646872781873648L; string nm = task.status == 2 ? "tiaomu3_" : task.shortTerm ? "tiaowu2_" : "tiaomu1_";
+                  var bsp = RecoveredUiBuilder.Asset<Sprite>(cellPack, "Sprite:" + nm + sid); if (bsp != null) bg.GetComponent<Image>().sprite = bsp; }
                 bg.Find("TaskNameText").GetComponent<Text>().text = task.desc ?? "";
                 var ap = bg.Find("ActiveImage"); if (ap != null) { var img = ap.GetComponent<Image>(); if (img != null && img.sprite == null && tokenSprite != null) img.sprite = tokenSprite; ap.Find("ActivePointText").GetComponent<Text>().text = "x" + task.rewardQty; }
                 var slider = bg.Find("ProgressSlider").GetComponent<Slider>(); slider.maxValue = Math.Max(1, task.target); slider.value = task.finish; slider.gameObject.SetActive(task.needProgress);
                 bg.Find("ProgressSlider/ProgressText").GetComponent<Text>().text = task.finish + "/" + task.target;
                 var timer = bg.Find("BottomRefreshTimeText"); if (timer != null) timer.gameObject.SetActive(!task.needProgress);
                 bg.Find("CompleteImage").gameObject.SetActive(task.status == 2);
-                var button = bg.Find("GetButton").GetComponent<Button>(); button.gameObject.SetActive(task.status == 1);
+                var button = bg.Find("GetButton").GetComponent<Button>(); button.gameObject.SetActive(task.status == 1); button.interactable = true; button.transition = Selectable.Transition.None;
                 var t2 = task; button.onClick.RemoveAllListeners(); button.onClick.AddListener(() => Claim(t2));
             }
             parent.anchorMin = new Vector2(0, 1); parent.anchorMax = Vector2.one; parent.pivot = new Vector2(.5f, 1); parent.sizeDelta = new Vector2(0, index * 150); parent.anchoredPosition = Vector2.zero;
@@ -168,6 +172,47 @@ namespace BBPC.UnityRuntime
         private void Claim(Task t)
         {
             Debug.Log("[BBPC.Holiday] POST /beatmusic/battle/activity/reward (dry-run, NO enviado) body={\"client_id\":\"<uuid>\",\"season_id\":" + seasonId + ",\"activity_id\":\"" + activityId + "\",\"type\":1,\"id\":\"" + t.tid + "\",\"cost\":0,\"active_type\":9}");
+            if (simTasks == null || t.status != 1) return;
+            // Solo simulacion (respuesta grabada LogReal606 id 349: data.rewards=[{type 9,quantity}]): VSActivityManager.ObtainReward -> TaskCenterHelper.IncreaseActivePoint + DealRewards,
+            // HolidayTaskScroller.OnReceiveButtonClick -> RefreshAll. type 9 no abre GetRewardDialog (ShowRewardModels omite los puntos de evento).
+            activePoint += t.rewardQty; t.status = 2;
+            var pt = dlg.Find("ActivePointText"); if (pt != null && pt.TryGetComponent<Text>(out var ptx)) ptx.text = "x" + activePoint;
+            var hint = dlg.Find("buttonR") != null ? dlg.Find("buttonR").transform.Find("Hint") : null; if (hint != null) hint.gameObject.SetActive(tasks.Exists(x => x.status == 1));
+            tasks.Sort((x, y) => Order(x.status).CompareTo(Order(y.status)));
+            BuildTasks();
+            Debug.Log("[BBPC.Holiday] sim: tarea " + t.tid + " reclamada, puntos=" + activePoint);
+        }
+        private static int Order(int status) { return status == 1 ? 0 : status == 0 ? 1 : 2; }
+
+        // ---- Ruleta: GET battle/activity/rewards {season_id,activity_id,type=1} (LogReal606 id 354). Celdas RouletteCell*_<pos> (probabilities[].pos). Solo diamante (1) y BF (2); tipos 3/4/8 sin vista portada.
+        public class RouletteProb { public int pos; public RecoveredTaskReward[] rewards; }
+        public class RouletteLottery { public string id; public RouletteProb[] probabilities; }
+        public class RouletteData { public RouletteLottery[] lotteries; }
+        public class RouletteEnv { public int status; public RouletteData data; }
+        private IEnumerator LoadRoulette()
+        {
+            string body = null;
+            if (simTasks != null) { try { body = File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "Recovered606", "Sim", "holiday_rewards_halloween2026_LogReal606.json")); } catch (Exception) { } }
+            else { var prm = new Dictionary<string, string> { { "season_id", seasonId.ToString() }, { "activity_id", activityId }, { "type", "1" } }; yield return fe.Services.FetchObserved(RecoveredReadContracts.ActivityRewards, v => body = v, prm); }
+            if (body == null || dlg == null) yield break;
+            var env = SongCatalog.Read<RouletteEnv>(body); if (env == null || env.data == null || env.data.lotteries == null || env.data.lotteries.Length == 0) yield break;
+            var rs = Resources.Load<TextAsset>("RecoveredSkins606/skins"); var rarityData = rs != null ? JsonUtility.FromJson<RecoveredUiData>(rs.text) : null;
+            var covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
+            var page = dlg.Find("RoulettePage"); if (page == null) yield break;
+            foreach (var prob in env.data.lotteries[0].probabilities)
+            {
+                Transform cell = null; foreach (var t in page.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("RouletteCell") && t.name.EndsWith("_" + prob.pos)) { cell = t; break; }
+                if (cell == null || prob.rewards == null || prob.rewards.Length == 0) continue; var r = prob.rewards[0];
+                Debug.Log("[BBPC.Holiday] celda pos=" + prob.pos + " -> " + cell.name + " tipo=" + r.type + " activeChildren=" + cell.childCount);
+                if (r.type == 1) { var dt = cell.Find("DiamondText"); if (dt != null) { dt.gameObject.SetActive(true); var tx = dt.GetComponent<Text>(); if (tx != null) tx.text = r.quantity.ToString(); } }
+                else if (r.type == 2 && r.role != null)
+                {
+                    var cv = cell.Find("BFCover"); if (cv == null) continue; cv.gameObject.SetActive(true);
+                    var ri = cv.Find("RarityIcon"); if (rarityData != null) RecoveredRarity.Apply(rarityData, cv.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, r.role);
+                    var icon = cv.Find("BFIcon"); if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && r.role.icon != null) { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, r.role.icon, raw, new Vector2(300f, 300f)); }
+                }
+            }
+            Debug.Log("[BBPC.Holiday] ruleta: " + env.data.lotteries[0].probabilities.Length + " celdas con datos");
         }
 
         public void Close() { if (dlg != null && dlg.Root != null) { dlg.Root.SetActive(false); Destroy(dlg.Root); } dlg = null; if (Current == this) Current = null; Destroy(gameObject); }

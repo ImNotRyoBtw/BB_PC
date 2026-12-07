@@ -23,7 +23,7 @@ namespace BBPC.UnityRuntime
 
         public void Initialize(RecoveredFrontend host)
         {
-            frontend = host; page = host.Navigation.Pages[MainPage.Versus];
+            frontend = host; page = host.Navigation.Pages[MainPage.Versus]; RecoveredRankBarAnim.Attach(page);
             var rb = page.Find("RankBar"); if (rb != null) { rankBar = rb.transform; rb.SetActive(false); } // hasta tener Season (el original oculta Rank sin season)
             // PersonalEditorButtons.TeamVS -> VSTeamRolesManager.PrepareChangeSelectedRoles -> BattleBFTeamEditDialog.
             teamDialog = gameObject.AddComponent<RecoveredBattleTeamDialog>(); teamDialog.Initialize(host);
@@ -152,8 +152,8 @@ namespace BBPC.UnityRuntime
                 {
                     var bg = byRank.Find("StarBg" + i); if (bg == null) continue; bg.gameObject.SetActive(i < max);
                     var light = bg.Find("StarLight" + i); if (light != null) light.gameObject.SetActive(i < star);
-                    // RankBar.ProStars/DeStars + DisplayStarIncrease/DecreaseAnimation: la estrella que cambia dispara el Animator (hash "promotion" al ganar, "demotion" al perder) si el rango/nivel no cambio
-                    if (light != null && prevRank == rank && prevLevel == level && prevStars >= 0 && prevStars != star && i == (star > prevStars ? star - 1 : star) && light.TryGetComponent<Animator>(out var sa)) { light.gameObject.SetActive(true); var hash = Animator.StringToHash(star > prevStars ? "promotion" : "demotion"); bool has = false; foreach (var pm in sa.parameters) if (pm.nameHash == hash) has = true; if (has) sa.SetTrigger(hash); Debug.Log("[BBPC.RankBar] estrella " + i + (star > prevStars ? " promotion" : " demotion") + " animator=" + (has ? "trigger" : "sin parametro")); }
+                    // RankBar.ProStars/DeStars + DisplayStarIncrease/DecreaseAnimation: la estrella que cambia reproduce el estado Promotion (gana) / Demotion (pierde) de su Animator StarsChange si el rango/nivel no cambio
+                    if (light != null && prevRank == rank && prevLevel == level && prevStars >= 0 && prevStars != star && i == (star > prevStars ? star - 1 : star)) { RecoveredRankBarAnim.PlayStar(light.gameObject, star > prevStars); Debug.Log("[BBPC.RankBar] estrella " + i + (star > prevStars ? " Promotion" : " Demotion")); }
                 }
             }
             else

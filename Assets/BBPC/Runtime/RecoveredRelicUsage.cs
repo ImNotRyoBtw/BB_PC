@@ -51,6 +51,13 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Relic] Tracker battle_mode/relic_window/enter");
             var tree = RecoveredRenameDialog.Build(fe, RecoveredSummon.Pack, "SummonIntroductionDialogForBattle", 95); if (tree == null) return; var root = tree.Root;
             Action<string, int> pick = (tracker, n) => { Debug.Log("[BBPC.Relic] Tracker battle_mode/relic_window/" + tracker); UseRelicCount = n; Apply(btn, n); UnityEngine.Object.Destroy(root); };
+            { // Refresh: rewardParent recibe una RewardDisplay por recompensa del SummonEntryModel (type/quantity)
+                var rp = tree.Find("RewardParent"); if (rp != null && entry.rewards != null)
+                {
+                    // rewardParent tiene HorizontalLayoutGroup: las RewardDisplay son hijos suyos (junto al texto "Possible Rewards:")
+                    for (int i = 0; i < entry.rewards.Length; i++) { var rw = new RecoveredTaskReward { type = entry.rewards[i].type, quantity = entry.rewards[i].quantity }; RecoveredRewardDisplay.Create(fe, rp.transform, rw, 110f); }
+                }
+            }
             var opts = entry.use_relics ?? new int[0];
             // SummonIntroductionDialogBase.Refresh: useRelicText/useMoreRelicText = String.Format("x{0}", use_relics[0/1]); godSlayingButtonParent activo si hay god_slaying (Use25 = "x{god.use_relics[0]}")
             Action<string, int> setX = (btnName, n) => { var bt = tree.Find(btnName); if (bt == null) return; foreach (var tx in bt.GetComponentsInChildren<Text>(true)) if (System.Text.RegularExpressions.Regex.IsMatch(tx.text ?? "", "^x[0-9]+$")) tx.text = "x" + n; };

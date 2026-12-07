@@ -230,7 +230,11 @@ namespace BBPC.UnityRuntime
             if(!IsCurrent(played)||clientId!=reportClientId)yield break;
             claimingReward=false;
             if(answer==null)
-            {rewardStatus="Recompensa sin confirmar. No se reintenta para evitar duplicados.";frontend.ShowUnavailable(rewardStatus+" "+frontend.Services.Status);Refresh();yield break;}
+            {
+                // ResultDiamondPart._LoadCombo 0x2878D70: sin gain_diamond valido -> DialogTool.CreateErrorDialog(I18N "loading_fail_retry","tips","ok", dialog=>dialog.Dismiss()); el boton sigue disponible (reintento = volver a pulsar).
+                rewardStatus=null;rewardAttempted=false;loading.Dispose();Refresh();
+                RecoveredErrorDialog.Show(frontend,frontend.transform,"loading_fail_retry","Server is busy. Load failed.Tap to retry");
+                yield break;}
             ConfirmedRewardGain=answer.gain_diamond;
             rewardStatus="Recompensa confirmada: "+(ConfirmedRewardGain?.ToString(CultureInfo.InvariantCulture)??"—")+" diamantes";Refresh();
             if(RecoveredStorage.Isolated)

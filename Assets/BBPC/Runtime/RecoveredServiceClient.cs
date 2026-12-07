@@ -799,8 +799,17 @@ namespace BBPC.UnityRuntime
                 actual_bf = string.IsNullOrEmpty(Account.Profile.bf) ? defBf : Account.Profile.bf,
                 actual_gf = string.IsNullOrEmpty(Account.Profile.gf) ? defGf : Account.Profile.gf,
                 rsids = rsids,
+                exbf_level = EquippedExLevel(),
                 wealth = Account.Wealth
             });
+        }
+        // OwnRolesManager.SaveSelectedRoles 0x28807xx: SelectedEXLevel = ConstructPreviewingBF(selectedRole).exLevel or -1 when the role has none; here the equipped BF's ex_level from role/own.
+        private int? EquippedExLevel()
+        {
+            string bf = Account.Profile.bf; var own = Account.ServerRoles;
+            if (string.IsNullOrEmpty(bf) || own == null || own.bfs == null) return null;
+            foreach (var it in own.bfs) if (it != null && it.role != null && it.role.rid == bf) return it.role.ex_level;
+            return null;
         }
         public IEnumerator ReportOwnResult(RecoveredStageResult result, Action<RecoveredReportResultData> receive)
         {

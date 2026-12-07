@@ -113,6 +113,7 @@ namespace BBPC.UnityRuntime
         public int progress, score, perfect, great, good, miss, blood, full_score, c_count;
         public bool has_full_combo;
         public string[] rsids;
+        public int? exbf_level; // OwnRolesManager.SelectedEXLevel (-1 / null = not sent)
         // OBSERVED (user LogReport.txt vs LogAll.txt 2026-10-31): extra_blood is entitlement-driven.
         // The account that owns +2/+5/+10 extra health sends all four keys; an account that owns none
         // sends only {"ab_extra_hp":0}. The map is rebuilt from Wealth.purchases, never hardcoded.
@@ -187,7 +188,7 @@ namespace BBPC.UnityRuntime
         // automatically and no reward/ownership is granted locally.
         public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile||route==StageUnlocking||route==LeaderboardPrize||route==FriendApply||route==FriendProcess||route==FriendRemove||route==RoomCreate||route==RoomJoin||route==RoomQuit||route==RoomConfig||route==RoleConfig||route==EmoticonSync; // Profile: POST (rename/nameframe) solo por clic del usuario
         // RankPanel.IntroduceButtonOnClick passes the selected leaderboard ID to rules.
-        public static bool AllowsParameter(string route,string key)=>(( route==WorldBossLeaderboard||route==WorldBossLeaderboardGuild)&&(key=="season_id"||key=="id"||key=="period_id"))||(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&(key=="season_id"||key=="need_description"))||(route==KeepsakeTasks&&key=="id")||(route==FriendList&&key=="vtag")||(route==FriendSearch&&key=="query")||(route==RoomConfig&&key=="room_id");
+        public static bool AllowsParameter(string route,string key)=>(( route==WorldBossLeaderboard||route==WorldBossLeaderboardGuild)&&(key=="season_id"||key=="id"||key=="period_id"))||(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&(key=="season_id"||key=="need_description"))||(route==RoleCollection&&(key=="season_id"||key=="collection_id"))||(route==KeepsakeTasks&&key=="id")||(route==FriendList&&key=="vtag")||(route==FriendSearch&&key=="query")||(route==RoomConfig&&key=="room_id");
 
         // OBSERVED (user LogReport.txt 2026-10-30, two captures): POST /beatmusic/result/report body.
         // Field order, names and the decors/extra_blood constants below are byte-for-byte the captured body.
@@ -217,6 +218,7 @@ namespace BBPC.UnityRuntime
             AppendString(sb,"bf",input.bf);
             AppendString(sb,"arrow",input.arrow);
             AppendString(sb,"click_effect",input.click_effect);
+            if(input.exbf_level.HasValue&&input.exbf_level.Value>=0)AppendInt(sb,"exbf_level",input.exbf_level.Value); // SingleplayerResultReporterBase.Init 0x2879830: only when SelectedEXLevel>=0
             AppendString(sb,"gf",input.gf);
             AppendString(sb,"actual_bf",input.actual_bf);
             AppendString(sb,"actual_gf",input.actual_gf);

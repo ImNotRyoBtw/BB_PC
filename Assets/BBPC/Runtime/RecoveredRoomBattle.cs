@@ -36,6 +36,7 @@ namespace BBPC.UnityRuntime
 
     public sealed class RecoveredRoomBattle : MonoBehaviour
     {
+        public static float DebugLoadHold; // solo driver (vsloadhold): retrasa el fin de la carga para capturar la pantalla de revelacion
         public enum Stage { Idle, Loading, Ready, Playing, Reporting, Done }
         public Stage State { get; private set; }
         public bool FailExit { get; private set; } // salida por fallo de carga: el llamador sale de la sala con ArenaTransition (b__24_0)
@@ -154,11 +155,13 @@ namespace BBPC.UnityRuntime
             { var rvp = Rival(); yield return RecoveredEntryEffectVs.Resolve(me.user != null ? me.user.entry_effects : null, "self", eeSelf, me.rank_info != null ? me.rank_info.rank : 0); yield return RecoveredEntryEffectVs.Resolve(rvp != null && rvp.user != null ? rvp.user.entry_effects : null, "rival", eeRival, rvp != null && rvp.rank_info != null ? rvp.rank_info.rank : 0); }
             { long off = RecoveredEntryEffectVs.OffsetMs(eeSelf, eeRival); eeShift = off > 0 ? off + 1800 : 0; Debug.Log("[BBPC.RoomBattle] EntryEffectTs=" + off + " ms -> desplazo countdown/inicio " + eeShift + " ms (OnlineVSGameManager.CalculateTs: EE + 0x708)"); }
             AttachSession();
+            if (DebugLoadHold > 0f) { Debug.Log("[BBPC.RoomBattle] vsloadhold " + DebugLoadHold + " s (solo driver)"); yield return new WaitForSecondsRealtime(DebugLoadHold); }
             SendProgress(100);
             if (vsLoad != null) { vsLoad.SetOwnProgress(100); vsLoad.OwnLoaded(); if (fe.Loading != null) fe.Loading.Root.SetActive(false); }
             State = Stage.Ready;
             Debug.Log("[BBPC.RoomBattle] cargado en " + (int)((Time.realtimeSinceStartup - loadStarted) * 1000) + " ms; esperando 1042 GameWillStart");
-            if (sim1210 != null && simRecord != null) StartCoroutine(RunMatch(ServerNow() + Math.Max(1000, sim1210.delay))); // simulacion: el inicio lo fija el delay del 1210 (sin 1042)
+            // VSLoadingPresenter.StartIfNonRealTime: CreateArenaTransitionDialog -> SceneHelper.ShowVSPlayRoom (directo desde la escena VSLoading; el inicio lo fija el delay del 1210, sin 1042)
+            if (sim1210 != null && simRecord != null) RecoveredArenaTransition.Play(fe, fe.transform, () => { if (State == Stage.Ready) StartCoroutine(RunMatch(ServerNow() + 1000)); });
         }
 
         // IN 1041 (UpdateRivalLoadProgress): loading_progress del jugador rival -> slider del rival.

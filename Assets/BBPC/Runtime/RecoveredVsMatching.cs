@@ -16,7 +16,7 @@ namespace BBPC.UnityRuntime
     {
         public const string Pack = "9a4f7c21d3e84b05a6c1f2d9e7b30815";
         public static RecoveredVsMatching Current;
-        private RecoveredFrontend fe; private RecoveredUiData pack; private UcData anim; private readonly List<RecoveredUiTree> trees = new List<RecoveredUiTree>(); private RecoveredUiTree tsT, t10T, t30T; private Text timeText; private float t0; private Action onCancel; private GameObject slotsRoot; private readonly List<RectTransform> cells = new List<RectTransform>(); private float slotStep;
+        private RecoveredFrontend fe; private RecoveredUiData pack; private UcData anim; private readonly List<RecoveredUiTree> trees = new List<RecoveredUiTree>(); private RecoveredUiTree tsT, t10T, t30T; private Text timeText; private float t0; private Action onCancel; private GameObject slotsRoot; private readonly List<RectTransform> cells = new List<RectTransform>(); private float slotStep; private float snapRemaining = -1f; private bool snapped; private int randomPos; private float slotWidth;
         // Slot scroller (VSSlotController + VSSlotCellView + EnhancedScroller de 'Slots Scroller'): slotSprites del Presenter (16 roles), celdas de 256 con spacing 30 (scrollDirection horizontal), KeepUniformVelocityScroll = velocidad 1400 px/s
         // (0x44AF0000), Reload con indices al azar (UnityEngine.Random.Range) y en bucle. VSSlotCellView.SetData: sprite en 'Slot Image' (pivot abajo-centro) con alto 400 y ancho tex.w/tex.h*400; si el ancho pasa de 256 -> ancho 256 y alto 256/ancho*400.
         private static readonly string[] SlotNames = { "bf0_n_peekaboo__3", "bf_n_allgreen__0", "BF_N_amongusbf__0", "BF_N_aside__0", "bf_n_bluey", "bf_n_boyfriend2__1", "bf_n_boyfriend3__1", "bf_n_darkbf__0", "bf_n_mindgame_cover2", "bf_n_psychic", "bf_n_xdrip2__1", "boss0_n_catfight__6", "BOSS0_N_MySon", "impostor_red_kill__4", "metalsonic_giant_cover2", "takeover_finn_0__31" };
@@ -25,7 +25,7 @@ namespace BBPC.UnityRuntime
             if (slotsRoot == null) return; var sprites = new List<Sprite>();
             foreach (var n in SlotNames) { try { var f = System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/VsSlots/" + n + ".png"); var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false); if (tex.LoadImage(System.IO.File.ReadAllBytes(f))) sprites.Add(Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0f))); } catch (Exception e) { Debug.LogWarning("[BBPC.VsMatching] slot " + n + ": " + e.Message); } }
             if (sprites.Count == 0) return;
-            var rt = (RectTransform)slotsRoot.transform; slotStep = 256f + 30f; int count = Mathf.CeilToInt(rt.rect.width / slotStep) + 3;
+            var rt = (RectTransform)slotsRoot.transform; slotWidth = rt.rect.width; slotStep = 256f + 30f; int count = Mathf.CeilToInt(rt.rect.width / slotStep) + 3;
             for (int i = 0; i < count; i++)
             {
                 var go = new GameObject("SlotCell" + i, typeof(RectTransform)); var c = (RectTransform)go.transform; c.SetParent(rt, false); c.anchorMin = c.anchorMax = new Vector2(0f, 0f); c.pivot = new Vector2(0.5f, 0f); c.sizeDelta = new Vector2(256f, 0f); cells.Add(c);
@@ -38,9 +38,18 @@ namespace BBPC.UnityRuntime
         private bool scrolling = true;
         private void LateUpdate()
         {
-            if (!scrolling || cells.Count == 0 || slotsRoot == null) return; float total = cells.Count * slotStep, dx = 1400f * Time.unscaledDeltaTime;
+            if (cells.Count == 0 || slotsRoot == null) return; float total = cells.Count * slotStep, dx = 1400f * Time.unscaledDeltaTime;
+            if (!scrolling) return;
+            if (snapRemaining >= 0f) { if (dx >= snapRemaining) { dx = snapRemaining; snapRemaining = -1f; snapped = true; scrolling = false; } else snapRemaining -= dx; }
             foreach (var c in cells) { var p = c.anchoredPosition; p.x += dx; if (p.x > total - slotStep + 138f) p.x -= total; c.anchoredPosition = p; }
         }
+        // ScrollerSnapped sobre randomPos: tras 'finish' la tira sigue a velocidad uniforme hasta que la celda objetivo (indice randomPos, al azar) queda centrada; ahi SetDoNotNeedScroll
+        private void BeginSnap()
+        {
+            if (cells.Count == 0) { snapped = true; scrolling = false; return; }
+            randomPos = UnityEngine.Random.Range(0, cells.Count); float total = cells.Count * slotStep; float d = (slotWidth * 0.5f - cells[randomPos].anchoredPosition.x) % total; if (d < 0f) d += total; snapRemaining = d; if (snapRemaining < 1f) snapRemaining = total;
+        }
+        private void HideSnappedCell() { if (cells.Count > randomPos) foreach (Transform c in cells[randomPos]) c.gameObject.SetActive(false); } // ScrollerSnapped: slotImage y roleTransform OFF
 
         public static RecoveredVsMatching Show(RecoveredFrontend frontend, Action cancelled)
         {
@@ -113,18 +122,19 @@ namespace BBPC.UnityRuntime
         private IEnumerator HideCancel(int delayMs) { if (delayMs > 0) yield return new WaitForSecondsRealtime(delayMs / 1000f); var c = t10T.Find("CancelButton") ?? t30T.Find("CancelButton"); if (c != null) c.SetActive(false); }
         private IEnumerator RevealFlow()
         {
-            yield return new WaitForSecondsRealtime(1f); scrolling = false; // SetDoNotNeedScroll
+            BeginSnap(); while (!snapped) yield return null; HideSnappedCell(); // SetDoNotNeedScroll
             var red = t10T.Find("RedBgImg"); var redObj = t10T.Find("Red"); if (red != null) red.SetActive(true);
             Debug.Log("[BBPC.VsMatching] ScrollerSnapped: redBgImage ON, EnterVSPanel"); StartCoroutine(Miss(redObj));
-            var ec = tsT.Find("EnemyCell"); if (ec != null) { ec.SetActive(true); var pl = ec.GetComponent<RecoveredUiClipPlayer>(); if (pl != null) pl.PlayState(me != null && me.play_type == 1 ? "EnemyLeft" : "EnemyRight"); }
+            var ec = tsT.Find("EnemyCell"); if (ec != null) { ec.SetActive(true); var erq = FindDeep(ec.transform, "RoleQueue"); if (erq != null) StartCoroutine(helper.LoadRoles(erq, RecoveredVsLoading.RolesOf(rival), null)); /* MatchGame: RoleQueue.RefreshAnimators(roleQueue, roles del rival) */ var pl = ec.GetComponent<RecoveredUiClipPlayer>(); if (pl != null) pl.PlayState(me != null && me.play_type == 1 ? "EnemyLeft" : "EnemyRight"); }
             if (red != null) { var rt = (RectTransform)red.transform; float y0 = rt.sizeDelta.y; for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime) { rt.sizeDelta = new Vector2(rt.sizeDelta.x, Mathf.Lerp(y0, 5802f, t / 1.2f)); yield return null; } rt.sizeDelta = new Vector2(rt.sizeDelta.x, 5802f); } else yield return new WaitForSecondsRealtime(1.2f);
             // <ScrollerSnapped>b__58_0
-            var rq = ec != null ? ec.transform.Find("RoleQueue") : null; if (rq != null) rq.gameObject.SetActive(true);
+            var rq = ec != null ? FindDeep(ec.transform, "RoleQueue") : null; if (rq != null) rq.gameObject.SetActive(true);
             Off(tsT, "MatchLine"); Off(tsT, "Slots Scroller"); Off(t10T, "RedLightPart"); var rl = t10T.Find("RedLight"); if (rl != null) ((RectTransform)rl.transform).anchoredPosition = new Vector2(0f, 80f);
             var wl = t30T.Find("WhiteLight"); if (wl != null) wl.SetActive(true); var ni = t30T.Find("NameInfo"); if (ni != null) ni.SetActive(true); if (red != null) red.SetActive(false);
             var sc = t10T.Find("VSSongCell"); if (sc != null) { sc.SetActive(true); BindCover(); } if (redObj != null) redObj.SetActive(false);
             yield return new WaitForSecondsRealtime(1.2f); Shown = true; Debug.Log("[BBPC.VsMatching] reveal: LoadMatchAssets");
         }
+        private static Transform FindDeep(Transform t, string n) { foreach (Transform c in t) { if (c.name == n) return c; var r = FindDeep(c, n); if (r != null) return r; } return null; }
         private IEnumerator Miss(GameObject redObj) { yield return new WaitForSecondsRealtime(0.8f); if (redObj != null) redObj.SetActive(true); }
         private void FillSong()
         {

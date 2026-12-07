@@ -1,0 +1,14 @@
+{
+ "md5": "7a1e0c3ad4f84b6a9e3d5c7b1f2a4d60",
+ "level": "sharedassets32.assets",
+ "scenes": [
+  "TrialLevelCellView",
+  "TrialLevelCellViewHeader",
+  "TrialLevelCellViewHeaderBottom",
+  "TrialReward",
+  "TrialRewardSmall",
+  "TrialScoreIndicatorView"
+ ],
+ "sprites": 19,
+ "warnings": []
+}

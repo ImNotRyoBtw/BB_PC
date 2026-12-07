@@ -1,0 +1,10 @@
+{
+ "md5": "7a1e0c32d4f84b6a9e3d5c7b1f2a4d60",
+ "level": "level32",
+ "scenes": [
+  "ChooseSong",
+  "SongInfoCanvas"
+ ],
+ "sprites": 22,
+ "warnings": []
+}

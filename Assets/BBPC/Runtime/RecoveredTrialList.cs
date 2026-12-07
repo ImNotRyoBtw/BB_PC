@@ -1,0 +1,110 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BBPC.UnityRuntime
+{
+    // Lista de niveles del Trial (TrialPlayerSongListView, escena TrialPrepare = level32: ChooseSong + TrialLevelCellView de sharedassets32).
+    // GET battle/trial/list?season_id&trial_id (LOG_NET_v3 #153). Cada celda: ID romano, "Trial of {player}", dificultad, covers de battle_bfs, estados Passed/Current/Locked, Enter/Retry.
+    // Original: clic en celda -> TrialSongInfoView (SongInfoCanvas, "Accept Trial") -> TrialGameManager; aqui Enter salta directo a la partida (SongInfo NO portado).
+    public sealed class RecoveredTrialList : MonoBehaviour
+    {
+        public class Rec { public string process_id; public int[] scores; public RecoveredServerRole[] battle_bfs; }
+        public class Level { public string level_id; public SongMetadata stage; public WbPlayerInner player; public Rec record_info; public int stars, high_score, upvote, downvote; public RecoveredTrial.Reward[][] progress_rewards; }
+        public class Data { public Level[] levels; }
+        public class Env { public int status; public Data data; }
+
+        public static RecoveredTrialList Current { get; private set; }
+        public static string SimFile;
+        private RecoveredFrontend fe; private RecoveredTrial.Entry entry; private RecoveredUiTree tree; private Level[] levels; private RecoveredCoverCache covers;
+
+        public static void Open(RecoveredFrontend f, RecoveredTrial.Entry e)
+        {
+            if (Current != null) return;
+            var go = new GameObject("BBPC.TrialList"); go.transform.SetParent(f.transform, false);
+            var c = go.AddComponent<RecoveredTrialList>(); c.fe = f; c.entry = e; Current = c; c.StartCoroutine(c.Run());
+        }
+
+        private IEnumerator Run()
+        {
+            string body = null;
+            if (!string.IsNullOrEmpty(SimFile)) body = System.IO.File.ReadAllText(SimFile);
+            else yield return fe.Services.FetchObserved(RecoveredReadContracts.TrialList, v => body = v, new System.Collections.Generic.Dictionary<string, string> { { "season_id", (fe.Services.Season != null ? fe.Services.Season.season_id : 0).ToString() }, { "trial_id", entry.trial_id } });
+            Env env = null; if (body != null) { try { env = SongCatalog.Read<Env>(body); } catch (Exception e) { Debug.LogWarning("[BBPC.Trial] list parse: " + e.Message); } }
+            if (env == null || env.data == null || env.data.levels == null) { Debug.LogWarning("[BBPC.Trial] trial/list sin datos"); Close(); yield break; }
+            levels = env.data.levels; Debug.Log("[BBPC.Trial] trial/list niveles=" + levels.Length + " finish=" + entry.finish + "/" + entry.target);
+            try { Build(); } catch (Exception e) { Debug.LogWarning("[BBPC.Trial] lista fallo: " + e); Close(); }
+        }
+
+        private static string Roman(int n) { string[] r = { "", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }; return n >= 0 && n < r.Length ? r[n] : n.ToString(); }
+        private static void Txt(Transform t, string v) { if (t != null && t.TryGetComponent<Text>(out var x)) x.text = v ?? ""; }
+
+        private void Build()
+        {
+            covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredTrial.ListPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "ChooseSong") : null; if (sc == null) throw new InvalidOperationException("ChooseSong ausente: " + RecoveredUiPacks.LastError);
+            tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); var root = tree.Root; root.SetActive(true); root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one; RecoveredShopDialogs.Layer(root, 900);
+            long now = fe.Services.CurrentServerTimestamp ?? 0;
+            // RemainingTime: "ends_in" + tiempo restante (TrialPlayerSongListView).
+            foreach (var kv in tree.Objects) if (kv.Value != null && kv.Value.name == "RemainingTime") Txt(kv.Value.transform, RecoveredLocalization.Text("ends_in", "Ends in") + " " + RecoveredTimeText.RemainingString(entry.end_ts - now));
+            RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "CloseButton"), Close);
+            var content = RecoveredShopDialogs.Find(tree, "Content"); if (content == null) throw new InvalidOperationException("Content ausente");
+            var cp = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredTrial.CellPack }); var cs = Array.Find(cp.scenes, x => x.name == "TrialLevelCellView");
+            float y = 0f; var rt = (RectTransform)content;
+            for (int i = 0; i < levels.Length; i++)
+            {
+                var cell = RecoveredUiBuilder.Build(cp, cs, content, fe.PortraitCamera); var cr = (RectTransform)cell.Root.transform; cell.Root.SetActive(true);
+                bool top = i == 0; float h = top ? 524f : 324f;
+                cr.anchorMin = new Vector2(0, 1); cr.anchorMax = new Vector2(1, 1); cr.pivot = new Vector2(0.5f, 1); cr.offsetMin = new Vector2(0, -(y + h)); cr.offsetMax = new Vector2(0, -y); cr.localScale = Vector3.one;
+                BindCell(cell, levels[i], i, top); y += h;
+            }
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x, y);
+            // CompletedParent (FinishAll + premios): solo con todos los niveles superados (finish >= target).
+            var done = RecoveredShopDialogs.Find(tree, "CompletedParent"); if (done != null) done.gameObject.SetActive(entry.finish >= entry.target);
+            Debug.Log("[BBPC.Trial] Tracker battle_mode/god_trial_list/show; lista construida");
+        }
+
+        private void BindCell(RecoveredUiTree cell, Level lv, int i, bool top)
+        {
+            var r = cell.Root.transform; var main = RecoveredShopDialogs.Find(cell, "Main"); var c = RecoveredShopDialogs.Find(cell, "Content"); // Build devuelve un contenedor; el prefab es su hijo
+            var inner = r.childCount > 0 ? (RectTransform)r.GetChild(0) : null; if (inner != null) { inner.anchorMin = Vector2.zero; inner.anchorMax = Vector2.one; inner.offsetMin = inner.offsetMax = Vector2.zero; }
+            // TrialLevelCellHeaderView.Refresh: cabecera solo en la primera celda (premios restantes); UnlockInfo oculto.
+            var hdr = RecoveredShopDialogs.Find(cell, "TrialLevelCellViewHeader"); if (hdr != null) hdr.gameObject.SetActive(top);
+            var hb = RecoveredShopDialogs.Find(cell, "TrialLevelCellViewHeaderBottom"); if (hb != null) hb.gameObject.SetActive(false);
+            if (top && hdr != null) { var ui = hdr.Find("Parent/UnlockInfo"); if (ui != null) ui.gameObject.SetActive(false); var rp = hdr.Find("Parent/Rewards/RewardParent"); if (rp != null) RecoveredTrial.FillRewards(fe, rp.gameObject, entry.remaining_rewards, true); }
+            bool passed = i < entry.finish, current = i == entry.finish, locked = i > entry.finish;
+            foreach (var n in new[] { "Passed", "Locked", "Current" }) { var t = main != null ? main.Find(n) : null; if (t != null) t.gameObject.SetActive(n == "Passed" ? passed : n == "Locked" ? locked : current); }
+            var lm = main != null ? main.Find("LockMask") : null; if (lm != null) lm.gameObject.SetActive(locked);
+            if (c == null) { Debug.LogWarning("[BBPC.Trial] celda sin Content"); return; }
+            Txt(c.Find("ID"), Roman(i + 1));
+            string pname = lv.player != null && lv.player.user != null ? lv.player.user.screen_name : ""; Txt(c.Find("Title"), RecoveredLocalization.Text("trial_of_sb", "Trial of _$$_").Replace("_$$_", StripTags(pname)));
+            Txt(c.Find("DifficultyText"), RecoveredDifficultyStyles.Label(lv.stage.CurrentDifficulty));
+            var play = c.Find("ButtonPlay"); var retry = c.Find("ButtonRetry");
+            if (play != null) play.gameObject.SetActive(current); if (retry != null) retry.gameObject.SetActive(passed);
+            var lvc = lv; if (play != null) RecoveredShopDialogs.Wire(play, () => Play(lvc)); if (retry != null) RecoveredShopDialogs.Wire(retry, () => Play(lvc));
+            // RoleCoverQueue: Single / Double / Triple segun el numero de BF de la grabacion.
+            var q = c.Find("RoleCoverQueue"); var bfs = lv.record_info != null ? lv.record_info.battle_bfs : null;
+            if (q != null && bfs != null)
+            {
+                string[] kinds = { "Single", "Double", "Triple" }; int idx = Math.Max(0, Math.Min(2, bfs.Length - 1)); int k = 0;
+                foreach (var kn in kinds) { var t = q.Find(kn); if (t != null) t.gameObject.SetActive(kn == kinds[idx]); }
+                var sel = q.Find(kinds[idx]); if (sel != null) foreach (Transform p in sel) { if (k >= bfs.Length) break; var img = p.Find("Image"); if (img != null && img.TryGetComponent<RawImage>(out var raw) && bfs[k] != null && bfs[k].icon != null) RecoveredVisibleBind.Defer(img.gameObject, covers, bfs[k].icon, raw); k++; }
+                var li = q.Find("LoadingIndicator"); if (li != null) li.gameObject.SetActive(false);
+            }
+            var rq = c.Find("RoleQueue"); if (rq != null) rq.gameObject.SetActive(false); // RoleQueue = BF animados (RoleQueue.RefreshAnimators): no portado
+        }
+
+        private static string StripTags(string s) { return System.Text.RegularExpressions.Regex.Replace(s ?? "", "<[^>]+>", ""); }
+
+        private void Play(Level lv)
+        {
+            Debug.Log("[BBPC.Trial] Tracker battle_mode/god_trial_list/click_trial level=" + lv.level_id + " sid=" + lv.stage.sid + " aid=" + lv.stage.aid + " process=" + (lv.record_info != null ? lv.record_info.process_id : "-"));
+            RecoveredSoundManager.PlayOneShot("SE_Tap");
+            RecoveredTrial.Pending = lv; Close();
+            fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = lv.stage, restriction = new SongRestriction { unlock_status = true } }, true));
+        }
+        public void ReopenAfter() { }
+        private void Close() { if (tree != null && tree.Root != null) { tree.Root.SetActive(false); Destroy(tree.Root); } Current = null; Destroy(gameObject); }
+    }
+}

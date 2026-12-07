@@ -24,10 +24,10 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend fe; private Entry entry; private RecoveredUiTree dlg;
 
         // Sim (Development): entrada grabada (season LOG_NET_v3 l.108, status 3) con end_ts = ahora + 2 dias; ignora las Pref de ultimo popup.
-        public static void OfferSim(RecoveredFrontend f)
+        public static void OfferSim(RecoveredFrontend f, bool toList = false)
         {
             var e = JsonUtility.FromJson<Entry>(System.IO.File.ReadAllText(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/trial_entry.json")));
-            e.end_ts = (f.Services.CurrentServerTimestamp ?? 0) + 172800000L; Open(f, e);
+            e.end_ts = (f.Services.CurrentServerTimestamp ?? 0) + 172800000L; if (toList) RecoveredTrialList.Open(f, e); else Open(f, e);
         }
 
         public static Entry FromSeason(RecoveredFrontend f)
@@ -70,17 +70,57 @@ namespace BBPC.UnityRuntime
             long now = fe.Services.CurrentServerTimestamp ?? 0;
             Text(dlg.Find("RemainingTime"), RecoveredLocalization.Text("ends_in", "Ends in") + " " + RecoveredTimeText.RemainingString(entry.end_ts - now));
             Debug.Log("[BBPC.Trial] Tracker battle_mode/god_trial_window/show; recompensas=" + (entry.remaining_rewards != null ? entry.remaining_rewards.Length : 0));
-            var rp = dlg.Find("RewardParent");
-            if (rp != null && entry.remaining_rewards != null)
-                foreach (var rw in entry.remaining_rewards)
-                {   // RewardDisplay (prefab base, no esta en el bundle trialdialog): solo diamante tiene sprite original en el port (RecoveredRewardSprites.Diamond).
-                    if (rw.type != 1) { Debug.Log("[BBPC.Trial] RewardDisplay tipo " + rw.type + " x" + rw.quantity + " sin prefab RewardDisplay portado"); continue; }
-                    var sp = RecoveredRewardSprites.Diamond(rw.quantity); var g = new GameObject("Reward" + rw.type, typeof(RectTransform)); g.transform.SetParent(rp.transform, false);
-                    var img = g.AddComponent<RawImage>(); if (sp != null) img.texture = sp.texture; ((RectTransform)g.transform).sizeDelta = new Vector2(100f, 100f);
-                    var t = new GameObject("Num", typeof(RectTransform)).AddComponent<Text>(); t.transform.SetParent(g.transform, false); t.text = "x " + rw.quantity; t.font = Font.CreateDynamicFontFromOSFont("Arial", 24); t.alignment = TextAnchor.LowerCenter; t.color = Color.white; t.rectTransform.anchorMin = Vector2.zero; t.rectTransform.anchorMax = Vector2.one; t.rectTransform.offsetMin = t.rectTransform.offsetMax = Vector2.zero;
-                }
+            FillRewards(fe, dlg.Find("RewardParent"), entry.remaining_rewards, false);
             Wire("Close", Dismiss);
             Wire("OK", () => { Debug.Log("[BBPC.Trial] Tracker battle_mode/god_trial_window/click_go -> ShowPlayerSongList"); Dismiss(); RecoveredTrialList.Open(fe, entry); });
+        }
+
+        public const string CellPack = "7a1e0c3ad4f84b6a9e3d5c7b1f2a4d60", ListPack = "7a1e0c32d4f84b6a9e3d5c7b1f2a4d60", ResultPack = "7a1e0c37d4f84b6a9e3d5c7b1f2a4d60";
+
+        // RewardDisplay del original = prefab TrialReward / TrialRewardSmall (sharedassets32): hijos diamond (tipo 1), shield (KeepStar, 4), booster (StarBooster, 8) con Image + Quantity "xN".
+        public static void FillRewards(RecoveredFrontend fe, GameObject parent, Reward[] rewards, bool small)
+        {
+            if (parent == null || rewards == null) return;
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = CellPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == (small ? "TrialRewardSmall" : "TrialReward")) : null; if (sc == null) { Debug.LogWarning("[BBPC.Trial] TrialReward ausente"); return; }
+            foreach (var rw in rewards)
+            {
+                string kind = rw.type == 1 ? "diamond" : rw.type == 4 ? "shield" : rw.type == 8 ? "booster" : null; if (kind == null) { Debug.Log("[BBPC.Trial] premio tipo " + rw.type + " sin vista en TrialReward"); continue; }
+                var t = RecoveredUiBuilder.Build(pack, sc, parent.transform, fe.PortraitCamera);
+                foreach (Transform c in t.Root.transform) c.gameObject.SetActive(c.name == kind);
+                var k = t.Root.transform.Find(kind); var q = k != null ? k.Find("Quantity") : null; if (q != null && q.TryGetComponent<Text>(out var qt)) qt.text = "x" + rw.quantity;
+                var rr = (RectTransform)t.Root.transform; rr.sizeDelta = small ? new Vector2(124f, 32f) : new Vector2(124f, 93f);
+                var le = t.Root.AddComponent<LayoutElement>(); le.preferredWidth = rr.sizeDelta.x; le.preferredHeight = rr.sizeDelta.y;
+                if (rr.childCount > 0) { var inn = (RectTransform)rr.GetChild(0); inn.anchorMin = Vector2.zero; inn.anchorMax = Vector2.one; inn.offsetMin = inn.offsetMax = Vector2.zero; }
+                t.Root.SetActive(true);
+            }
+        }
+
+        // ---- partida: estado pendiente entre "Enter" y el reporte. TrialGameManager.BackToTab(stars, score); report body = LOG_NET_v3 #220 (game_mode "trial").
+        public static RecoveredTrialList.Level Pending;
+        public static bool IsPending { get { return Pending != null; } }
+        // VSScoreHelper (full = dificultad*1000; Miss -100 %, Good 50 %, Great 75 %, Perfect 100 % de full/nodos).
+        public static int VsScore(RecoveredStageResult r, int difficulty)
+        {
+            int n = Math.Max(1, r.nodeCount); double f = difficulty * 1000.0; double v = (r.perfect + r.great * 0.75 + r.good * 0.5 - r.miss) / n * f; return (int)Math.Round(Math.Max(0, v));
+        }
+        public static string ReportBody(RecoveredFrontend fe, RecoveredTrialList.Level lv, RecoveredStageResult r, int score, int full)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append("{\"client_id\":\"").Append(Guid.NewGuid().ToString()).Append("\",\"season_id\":").Append(fe.Services.Season != null ? fe.Services.Season.season_id : 0).Append(",\"level_id\":\"").Append(lv.level_id).Append("\",\"sid\":\"").Append(lv.stage.sid).Append("\",\"aid\":\"").Append(lv.stage.aid)
+              .Append("\",\"progress\":").Append(r.progress).Append(",\"score\":").Append(score).Append(",\"perfect\":").Append(r.perfect).Append(",\"great\":").Append(r.great).Append(",\"good\":").Append(r.good).Append(",\"miss\":").Append(r.miss)
+              .Append(",\"has_full_combo\":").Append(r.allCombo ? "true" : "false").Append(",\"full_score\":").Append(full).Append(",\"game_mode\":\"trial\"}");
+            return sb.ToString(); // bfs/exbf_levels/arrow/click_effect: pendientes (el original los toma del equipo y efectos actuales)
+        }
+        // Enganchado en RecoveredFrontend (tras BeginResult): POST battle/trial/report en DRY-RUN (solo log + archivo), estrellas por umbrales record_info.scores (consistente con la unica captura real: 2947 >= [2640,2787,2934] -> 3).
+        public static void OnPlayed(RecoveredFrontend fe, RecoveredStageResult r)
+        {
+            var lv = Pending; Pending = null; if (lv == null) return;
+            int full = lv.stage.CurrentDifficulty * 1000, score = VsScore(r, lv.stage.CurrentDifficulty);
+            string body = ReportBody(fe, lv, r, score, full);
+            Debug.Log("[BBPC.Trial] POST /beatmusic/battle/trial/report (DRY-RUN, no enviado) body=" + body);
+            try { System.IO.File.WriteAllText(System.IO.Path.Combine(Application.persistentDataPath, "trial_report_body_dryrun.json"), body); } catch (Exception) { }
+            int stars = 0; if (lv.record_info != null && lv.record_info.scores != null) foreach (var t in lv.record_info.scores) if (score >= t) stars++;
+            RecoveredTrialResult.Show(fe, lv, score, stars, r);
         }
 
         private static void Text(GameObject go, string v) { if (go != null && go.TryGetComponent<Text>(out var t)) t.text = v; }
@@ -91,11 +131,5 @@ namespace BBPC.UnityRuntime
             else Debug.LogWarning("[BBPC.Trial] boton ausente: " + name);
         }
         private void Dismiss() { if (dlg != null && dlg.Root != null) { dlg.Root.SetActive(false); Destroy(dlg.Root); } dlg = null; Current = null; Destroy(gameObject); }
-    }
-
-    // Lista de niveles (escena TrialChallengeRoom / ShowPlayerSongList). Pendiente: ver ESTADO_PORT.
-    public static class RecoveredTrialList
-    {
-        public static void Open(RecoveredFrontend f, RecoveredTrial.Entry e) { Debug.Log("[BBPC.Trial] lista de niveles: no portada aun"); }
     }
 }

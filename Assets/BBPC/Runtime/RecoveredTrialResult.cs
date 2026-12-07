@@ -1,0 +1,37 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BBPC.UnityRuntime
+{
+    // TrialResult (level37: Canvas con TrialResultPanel + DownPanel). Rating = RatingUtils.GetRating(up, down) = round(up/(up+down)*100) (EvaluationText).
+    // Estrellas: en dry-run se derivan de record_info.scores (el servidor las devuelve en trial/report). NO portado: TrialPlayerProgressView, DiamondImage (basic_diamond), Evaluate/Comment dialogs.
+    public sealed class RecoveredTrialResult : MonoBehaviour
+    {
+        public static void Show(RecoveredFrontend fe, RecoveredTrialList.Level lv, int score, int stars, RecoveredStageResult r = null)
+        {
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredTrial.ResultPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "Canvas") : null;
+            if (sc == null) { Debug.LogWarning("[BBPC.Trial] TrialResult ausente: " + RecoveredUiPacks.LastError); return; }
+            var tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); var root = tree.Root; root.SetActive(true); root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one; RecoveredShopDialogs.Layer(root, 950);
+            
+            var rec = RecoveredShopDialogs.Find(tree, "TrialRecordPanel"); if (rec != null) rec.gameObject.SetActive(false);
+            var res = RecoveredShopDialogs.Find(tree, "TrialResultPanel"); if (res == null) return; res.gameObject.SetActive(true); // los nombres se repiten en TrialRecordPanel: todo se busca bajo TrialResultPanel
+            Action<string, string> txt = (path, v) => { var t = res.Find(path); if (t != null && t.TryGetComponent<Text>(out var x)) x.text = v ?? ""; };
+            int up = lv.upvote, down = lv.downvote; string rating = up + down < 1 ? "" : Mathf.RoundToInt(up * 100f / (up + down)) + "%";
+            txt("ScoreImage/ScoreText", score.ToString()); txt("EvaluationPart/EvaluationText", rating);
+            string pname = lv.player != null && lv.player.user != null ? System.Text.RegularExpressions.Regex.Replace(lv.player.user.screen_name ?? "", "<[^>]+>", "") : "";
+            txt("TrialMakerInfo/TrialText", RecoveredLocalization.Text("trial_of_sb", "Trial of _$$_").Replace("_$$_", pname));
+            var song = RecoveredShopDialogs.Find(tree, "VSSongCell");
+            if (song != null) { Action<string, string> st = (n, v) => { var t = song.Find(n); if (t != null && t.TryGetComponent<Text>(out var x)) x.text = v ?? ""; }; st("SongText", lv.stage.title); st("ArtistText", lv.stage.artist); st("DifficultyText", RecoveredDifficultyStyles.Label(lv.stage.CurrentDifficulty)); }
+            // Result: PerfectScoreText / GreatScoreText / GoodScoreText; sin partida se ocultan los 9999 del prefab.
+            string[] imgs = { "PerfectImg", "GreatImg", "GoodImg" }; int[] vals = r != null ? new[] { r.perfect, r.great, r.good } : null;
+            for (int i = 0; i < 3; i++) { var im = res.Find("SettlementParent/Result/" + imgs[i]); if (im == null) continue; im.gameObject.SetActive(vals != null); if (vals != null) { var t = im.GetComponentInChildren<Text>(true); if (t != null) t.text = vals[i].ToString(); } }
+            var dia = res.Find("DiamondImage"); if (dia != null) dia.gameObject.SetActive(false); // basic_diamond viene en la respuesta del servidor (no portado en dry-run)
+            Debug.Log("[BBPC.Trial] TrialResult score=" + score + " estrellas(umbrales)=" + stars + " rating=" + rating);
+            Action close = () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); if (root != null) { root.SetActive(false); UnityEngine.Object.Destroy(root); } };
+            RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "ReturnButton"), () => { close(); fe.ShowMainRoom(); });
+            RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "OKButton"), () => { close(); fe.ShowMainRoom(); });
+            RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "ReplayButton"), () => { close(); RecoveredTrial.Pending = lv; fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = lv.stage, restriction = new SongRestriction { unlock_status = true } }, true)); });
+        }
+    }
+}

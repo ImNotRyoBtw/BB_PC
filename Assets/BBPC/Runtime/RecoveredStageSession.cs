@@ -67,9 +67,7 @@ namespace BBPC.UnityRuntime
             if(playType<0||playType>2)throw new NotSupportedException("Unrecovered play type");
             Speed=chart.speed>0?chart.speed:1f;FinishDuration=duration;Ledger=new NormalScoreLedger(Score);
             temporal=(RecoveredAmbient[])chart.ambients.Clone();
-            // Stable input order is required by the native forward cursors; do not silently reorder node IDs.
-            for(int i=1;i<chart.actions.Length;i++)if(chart.actions[i].ts<chart.actions[i-1].ts)throw new FormatException("Unsorted actions");
-            for(int i=1;i<temporal.Length;i++)if(temporal[i].ts<temporal[i-1].ts)throw new FormatException("Unsorted ambients");
+            // The original does not validate order: spawn/ambient use forward cursors over the list as given (GameStageController ChangeCameraOrRoles takes the first ambient only), so the port keeps list order too.
             int cursor=0,role=3;int[] otherTypes=null;
             foreach(var action in chart.actions)
             {
@@ -119,7 +117,7 @@ namespace BBPC.UnityRuntime
             int endDelta=(int)((-373f+1100f)/Speed);
             foreach(var n in Notes)if(n.Spawned&&!n.Recycled&&n.Complete&&time>(float)(n.Action.ts+endDelta+(n.Hold?n.Action.duration:16)))
             { n.Recycled=true;RecycledCount++;Recycle?.Invoke(n); }
-            if(!Dead&&time>FinishDuration+1500f) { Finished=true;Ended?.Invoke(Summary()); }
+            if(!Dead&&time>FinishDuration+1500f) { Finished=true;UnityEngine.Debug.Log("[BBPC.Stage] fin spawned="+SpawnedCount+"/"+Notes.Count+" recycled="+RecycledCount+" ambient="+AmbientCursor+"/"+temporal.Length+" cam="+CameraEvents+" bgmStart="+BgmStartEvents+" bgmEnd="+BgmEndEvents);Ended?.Invoke(Summary()); }
         }
         public void LateUpdate(float time)
         {

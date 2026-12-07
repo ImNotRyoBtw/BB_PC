@@ -28,17 +28,16 @@ namespace BBPC.UnityRuntime
             for(int i=0;i<model.actions.Length;i++)
             {
                 var action=model.actions[i];
-                if(action==null || action.duration<0) throw new FormatException("Invalid beatmap action scalar");
+                if(action==null) throw new FormatException("Invalid beatmap action scalar"); // original has no scalar validation (negative duration/ts/overflow are used as-is, int32 wraparound)
                 // BeatmapActionModel::GetKey 0x2CC7E14 maps any value whose uint is >2 to lane 3; the original parser does not filter ts (StageJsonParser 0x2CC8168; docs/agent-reports/T5: YzZ_ERL has ts=int.MinValue).
                 if((uint)action.key>2)action.key=3;
-                checked { int end=action.ts+action.duration; if(end<action.ts) throw new FormatException("Invalid beatmap end"); }
                 action.NodeId=i; action.Bpm=model.bpm; // StageJsonParser 0x2CC8168, original list order.
             }
             if(model.ambients==null)model.ambients=Array.Empty<RecoveredAmbient>();
-            for(int i=0;i<model.ambients.Length;i++)if(model.ambients[i]==null||model.ambients[i].ts<0)throw new FormatException("Invalid ambient timestamp");
+            for(int i=0;i<model.ambients.Length;i++)if(model.ambients[i]==null)throw new FormatException("Invalid ambient timestamp");
             return model;
         }
-        public int LastEndMs { get { int end=0;foreach(var action in actions) end=Math.Max(end,checked(action.ts+action.duration));return end; } }
+        public int LastEndMs { get { int end=0;foreach(var action in actions) end=Math.Max(end,unchecked(action.ts+action.duration));return end; } }
         public void RequireNormalTutorialDomain()
         {
             foreach(var action in actions)

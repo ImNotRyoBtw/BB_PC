@@ -113,13 +113,15 @@ namespace BBPC.UnityRuntime
             return id;
         }
 
+        private int prevStars = -1, prevRank = -1, prevLevel = -1;
         private void ApplyRank(RecoveredSeasonData se)
         {
             // RefreshRankBar: sin rank_info -> newRanks 100, newLevels 3, newStars 0, newPoint 0 (valores por defecto del original).
             int rank = RecoveredParticleBuilder.ForcedRank(se.has_rank_info ? se.player_rank : 100), level = se.rank_level, star = se.rank_star, bonus = se.rank_bonus;
             { // RankBar.CheckAndShowRankChangeInstantBySeasonAsync: rango guardado (SaveCurrRankData por temporada) vs actual -> RankChangeDialog
                 // RankHelper.CurrentRankSaved/CurrentLevelSaved (PlayerPrefsSaveManager, claves reales __VS_CURRENT_RANK_SAVED__ / __VS_CURRENT_LEVEL_SAVED__, por defecto -1); RankBar.SaveCurrRankData las actualiza
-                int pr = PlayerPrefs.GetInt("__VS_CURRENT_RANK_SAVED__", -1), pl = PlayerPrefs.GetInt("__VS_CURRENT_LEVEL_SAVED__", -1);
+                int pr = PlayerPrefs.GetInt("__VS_CURRENT_RANK_SAVED__", -1), pl = PlayerPrefs.GetInt("__VS_CURRENT_LEVEL_SAVED__", -1); prevStars = PlayerPrefs.GetInt("__VS_CURRENT_STARS_SAVED__", -1); prevRank = pr; prevLevel = pl;
+                { var sim = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_SIM_SAVED_STARS") : null; int ss; if (sim != null && int.TryParse(sim, out ss)) { prevStars = ss; prevRank = rank; prevLevel = level; pr = rank; pl = level; } } // solo Dev: simula estrellas guardadas distintas
                 if (se.has_rank_info) { PlayerPrefs.SetInt("__VS_CURRENT_RANK_SAVED__", rank); PlayerPrefs.SetInt("__VS_CURRENT_LEVEL_SAVED__", level); PlayerPrefs.SetInt("__VS_CURRENT_STARS_SAVED__", se.rank_star); }
                 if (se.has_rank_info && pr != -1 && (pr != rank || pl != level)) RecoveredRankChange.Show(frontend, pr, pl, rank, level);
             }
@@ -150,6 +152,8 @@ namespace BBPC.UnityRuntime
                 {
                     var bg = byRank.Find("StarBg" + i); if (bg == null) continue; bg.gameObject.SetActive(i < max);
                     var light = bg.Find("StarLight" + i); if (light != null) light.gameObject.SetActive(i < star);
+                    // RankBar.ProStars/DeStars + DisplayStarIncrease/DecreaseAnimation: la estrella que cambia dispara el Animator (hash "promotion" al ganar, "demotion" al perder) si el rango/nivel no cambio
+                    if (light != null && prevRank == rank && prevLevel == level && prevStars >= 0 && prevStars != star && i == (star > prevStars ? star - 1 : star) && light.TryGetComponent<Animator>(out var sa)) { light.gameObject.SetActive(true); var hash = Animator.StringToHash(star > prevStars ? "promotion" : "demotion"); bool has = false; foreach (var pm in sa.parameters) if (pm.nameHash == hash) has = true; if (has) sa.SetTrigger(hash); Debug.Log("[BBPC.RankBar] estrella " + i + (star > prevStars ? " promotion" : " demotion") + " animator=" + (has ? "trigger" : "sin parametro")); }
                 }
             }
             else
@@ -157,6 +161,7 @@ namespace BBPC.UnityRuntime
                 if (byRank != null) byRank.gameObject.SetActive(false);
                 if (byNumber != null) { byNumber.gameObject.SetActive(true); var nt = byNumber.Find("NumberText"); if (nt != null) nt.GetComponent<Text>().text = star.ToString(); }
             }
+            if (prevStars >= 0 && prevStars != star) { var anis = rankBar.GetComponentsInChildren<Animator>(true); var nm = new List<string>(); foreach (var a in anis) nm.Add(a.transform.parent != null ? a.transform.parent.name + "/" + a.name : a.name); Debug.Log("[BBPC.RankBar] estrellas guardadas=" + prevStars + " actuales=" + star + " rank " + prevRank + "/" + rank + " nivel " + prevLevel + "/" + level + " animators=" + string.Join(",", nm.ToArray())); }
             var bonusSlider = rankBar.Find("Rank/BonusSlider"); if (bonusSlider != null) { bonusSlider.gameObject.SetActive(true); var bsl = bonusSlider.GetComponent<Slider>(); bsl.value = bonus; var bfx = bonusSlider.Find("Fill Area/BoosterEffect"); if (bfx != null && bfx.TryGetComponent<Image>(out var bfi)) bfi.fillAmount = Mathf.Max(0f, (bsl.value - bsl.minValue) / (bsl.maxValue - bsl.minValue)); /* BarLengthSetter.SetBar (0x271299C) */ }
             Debug.Log("[BBPC.VsHome] RankBar rank=" + rank + " level=" + level + " star=" + star + "/" + max + " bonus=" + bonus + " icon=RankIcon/" + RankIconName(rank, level) + " info=" + se.has_rank_info);
         }

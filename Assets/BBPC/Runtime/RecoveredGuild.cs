@@ -28,7 +28,7 @@ namespace BBPC.UnityRuntime
 
         // VSNormalPanel.GuildButton (<Start>b__7): Tracker click_clan + GuildManager.SafeShowGuildDialog.
         public void OpenGuild() { if (!GuildOpen) StartCoroutine(OpenGuildRoutine()); }
-        public void CloseGuild() { Kill(ref mainTree); Kill(ref joinTree); Kill(ref outsideTree); if (guildHolder != null) Destroy(guildHolder.gameObject); guildHolder = null; guildOpening = false; }
+        public void CloseGuild() { Kill(ref mgmtTree); Kill(ref pendInvTree); Kill(ref mainTree); Kill(ref joinTree); Kill(ref outsideTree); if (guildHolder != null) Destroy(guildHolder.gameObject); guildHolder = null; guildOpening = false; }
 
         private void GuildWheel(bool on)
         {
@@ -93,7 +93,7 @@ namespace BBPC.UnityRuntime
             Wire(outsideTree, "Close", close);
             Wire(outsideTree, "Create", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/home/clan_click_create (CreateGuildDialog: pendiente de portar)"); });
             Wire(outsideTree, "Join", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/home/clan_click_join"); if (joinTree == null) StartCoroutine(ShowJoin()); });
-            Wire(outsideTree, "Invitations", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/home/clan_click_invitation (PendingGuildInvitationDialog: pendiente de portar)"); });
+            Wire(outsideTree, "Invitations", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/home/clan_click_invitation"); if (pendInvTree == null) StartCoroutine(ShowPendingInvites()); });
             var rd = outsideTree.Find("RedIconImage"); if (rd != null) rd.SetActive(false); // RedDotComponent: GuildHintService (invitaciones pendientes), sin datos
             Debug.Log("[BBPC.Guild] OutsideGuildOperationDialog abierto");
         }
@@ -249,7 +249,7 @@ namespace BBPC.UnityRuntime
             Action close = () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Kill(ref mainTree); if (guildHolder != null && outsideTree == null && joinTree == null) { Destroy(guildHolder.gameObject); guildHolder = null; } };
             Wire(mainTree, "ReturnButton", close);
             var pr = mainTree.Find("MoreButton"); if (pr != null) { var rd = pr.transform.Find("RedIconImage"); if (rd != null) rd.gameObject.SetActive(d.pending_count > 0); }
-            Wire(mainTree, "MoreButton", () => Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_more (GuildMemberManagementDialog: pendiente de portar)"));
+            Wire(mainTree, "MoreButton", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_more"); ShowMemberManagement(); });
             Wire(mainTree, "Edit", () => Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_edit_notice (GuildChangeDescriptionDialog: pendiente de portar)"));
             Wire(mainTree, "CreateGame", () => Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_create_game (CreateGuildGameRoomDialog: pendiente de portar)"));
             Wire(mainTree, "JoinGame", () => Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_fast_enter_game (sin salas de clan en curso)"));

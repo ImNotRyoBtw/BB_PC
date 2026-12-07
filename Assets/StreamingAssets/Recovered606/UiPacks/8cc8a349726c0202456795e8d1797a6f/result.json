@@ -2,9 +2,10 @@
   "md5": "8cc8a349726c0202456795e8d1797a6f",
   "scenes": [
     "BattleBFTeamEditDialog",
-    "TeamTripleCell"
+    "TeamTripleCell",
+    "EditEXBFLevelDialog"
   ],
-  "sprites": 103,
+  "sprites": 107,
   "animators": [
     {
       "object": "Content",

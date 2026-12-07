@@ -52,7 +52,9 @@ namespace BBPC.UnityRuntime
     }
     // OwnRolesModel contains CustomBfModel in all three lists, never bare RoleModel.
     public sealed class RecoveredCustomRole
-    {public RecoveredServerRole role;public SongRestriction restriction;public RecoveredArrangeState arrange_state;}
+    {public RecoveredServerRole role;public SongRestriction restriction;public RecoveredArrangeState arrange_state;public RecoveredPreviewState preview;}
+    // RoleStatePreviewModel (JsonProperty bf_ex_lv / battle_bf_ex_lv): nivel EX elegido para el BF normal / para el equipo de batalla.
+    public sealed class RecoveredPreviewState {public int bf_ex_lv,battle_bf_ex_lv;}
     public sealed class RecoveredArrangeState {public int state;public long ts;}
     public sealed class RecoveredOwnedDecor {public RecoveredServerDecor decor;public SongRestriction restriction;}
     public sealed class RecoveredServerDecor {public string did,title;public int type,depth;public RecoveredDecorLocation[] locations;public SongImage icon;public RemoteSongFile animation;}

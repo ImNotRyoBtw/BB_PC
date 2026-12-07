@@ -28,7 +28,9 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredFriendItems { public RecoveredFriendRequest[] items; }
     public sealed class RecoveredFriendListData { public int pending_count,type;public string vtag;public RecoveredFriendInfo[] friends;public RecoveredFriendRequest[] recent_players; }
     public sealed class RecoveredServerRole
-    {public string rid,title;public int type,rarity;public int? rarity_v2,ex_level;public SongImage icon,head_icon,head_icon_dark;public RemoteSongFile animation;public Dictionary<string,RecoveredRoleDecorLocation> decor_info;}
+    {public string rid,title;public int type,rarity;public int? rarity_v2,ex_level;public SongImage icon,head_icon,head_icon_dark;public RemoteSongFile animation;public Dictionary<string,RecoveredRoleDecorLocation> decor_info;
+     public RecoveredServerRole[] ex_roles; // RoleModel.exRoles (JsonProperty ex_roles): niveles 2..N de un BF EX (el rol base es el nivel 1)
+     public RecoveredServerRole ShallowCopy(){return (RecoveredServerRole)MemberwiseClone();}}
     public sealed class RecoveredRoleDecorLocation {public long mflag;public float[] anchor;public RecoveredRoleDecorEquip decor;}
     // RoleLocationDecorInfo."decor" = RoleDecorModel {type (RoleDecorType: 1 decor, 2 role/GF), decor{did}, role{rid}}; present only when something is equipped at that location.
     public sealed class RecoveredRoleDecorEquip {public int type;public RecoveredDecorId decor;public RecoveredDecorRid role;}
@@ -169,7 +171,7 @@ namespace BBPC.UnityRuntime
         public const string ShopGoodsPurchase="/beatmusic/shop/goods/purchase",ShopGoodsLottery="/beatmusic/shop/goods/lottery";
         // OBSERVED (live capture RealLoguwu 2026-11): POST shop/goods/discount {"client_id"} -> {discount:{off,available,expiration,refresh_ts}};
         // POST role/action {"action":1,"state":0|1|2,"ids":[rid]} (no client_id; state 1 pinned, 2 hidden; verified against role/own.arrange_state).
-        public const string ShopGoodsDiscount="/beatmusic/shop/goods/discount",RoleAction="/beatmusic/role/action";
+        public const string ShopGoodsDiscount="/beatmusic/shop/goods/discount",RoleAction="/beatmusic/role/action",RolePreview="/beatmusic/role/preview";
         // POST /beatmusic/task/period/reward. Body {"client_id","tid","type"} is DEMONSTRATED by user
         // LogAll.txt 2026-10-31. The GET sibling TaskPeriodList is a read route; this is a write route.
         public const string TaskPeriodReward="/beatmusic/task/period/reward";
@@ -186,7 +188,7 @@ namespace BBPC.UnityRuntime
         public static bool IsAllowed(string route)=>route!=null&&ReadRoutes.Contains(route);
         // Player-initiated writes only. Every route here has a captured body; none is ever called
         // automatically and no reward/ownership is granted locally.
-        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile||route==StageUnlocking||route==LeaderboardPrize||route==FriendApply||route==FriendProcess||route==FriendRemove||route==RoomCreate||route==RoomJoin||route==RoomQuit||route==RoomConfig||route==RoleConfig||route==EmoticonSync; // Profile: POST (rename/nameframe) solo por clic del usuario
+        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==RolePreview||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile||route==StageUnlocking||route==LeaderboardPrize||route==FriendApply||route==FriendProcess||route==FriendRemove||route==RoomCreate||route==RoomJoin||route==RoomQuit||route==RoomConfig||route==RoleConfig||route==EmoticonSync; // Profile: POST (rename/nameframe) solo por clic del usuario
         // RankPanel.IntroduceButtonOnClick passes the selected leaderboard ID to rules.
         public static bool AllowsParameter(string route,string key)=>(( route==WorldBossLeaderboard||route==WorldBossLeaderboardGuild)&&(key=="season_id"||key=="id"||key=="period_id"))||(route==StageInfo&&(key=="sid"||key=="aid"||key=="game_mode"))||(route==LeaderboardRules&&key=="id")||(route==Season&&(key=="season_id"||key=="need_description"))||(route==RoleCollection&&(key=="season_id"||key=="collection_id"))||(route==KeepsakeTasks&&key=="id")||(route==FriendList&&key=="vtag")||(route==FriendSearch&&key=="query")||(route==RoomConfig&&key=="room_id");
 
@@ -280,6 +282,12 @@ public sealed class RecoveredDiscountResult { public RecoveredShopDiscount disco
             return "{\"client_id\":\""+clientId+"\"}";
         }
         public static RecoveredShopDiscount ReadDiscountResult(string body)=>Data<RecoveredDiscountResult>(body).discount;
+        // OwnRolesManager.PostBFPreviewStateAsync (0x2788328): POST /beatmusic/role/preview {"client_id":<Guid N>,"rid":..,"ex_level":N,"type":0 (BF) | 1 (battle BF)}. Sin captura de red real.
+        public static string PreviewBody(string clientId,string rid,int exLevel,int type)
+        {
+            RequireToken(rid);
+            return "{\"client_id\":\""+clientId+"\",\"rid\":\""+rid+"\",\"ex_level\":"+exLevel.ToString(System.Globalization.CultureInfo.InvariantCulture)+",\"type\":"+type.ToString(System.Globalization.CultureInfo.InvariantCulture)+"}";
+        }
         public static string ArrangeBody(int state,string rid)
         {
             if(state<0||state>2)throw new FormatException("Arrange state must be 0, 1 or 2");

@@ -1,0 +1,47 @@
+{
+  "md5": "cb2040981c85178dc96946922f1607f7",
+  "scenes": [
+    "EXBFLevelUpDialog"
+  ],
+  "sprites": 48,
+  "animators": [
+    {
+      "object": "EXBFLevelUpDialog",
+      "controller": "EXBFLevelUpDialog",
+      "clips": [
+        "BF"
+      ]
+    },
+    {
+      "object": "Lighting",
+      "controller": "Lighting",
+      "clips": [
+        "ResultLighting"
+      ]
+    },
+    {
+      "object": "TransposeEff",
+      "controller": "TransposeEff",
+      "clips": [
+        "TransposeEff"
+      ]
+    },
+    {
+      "object": "OverlayEff",
+      "controller": "OverlayEff",
+      "clips": [
+        "OverlayEff"
+      ]
+    }
+  ],
+  "warnings": [
+    "clip BF: binding sin mapa type=212 attr=1303350129",
+    "clip BF: binding sin mapa type=212 attr=1571785585",
+    "clip BF: binding sin mapa type=212 attr=1840221041",
+    "clip BF: binding sin mapa type=212 attr=1311275791",
+    "clip BF: binding sin mapa type=212 attr=1579711247",
+    "clip BF: binding sin mapa type=212 attr=2108656497",
+    "clip BF: binding sin mapa type=212 attr=1848146703",
+    "clip BF: binding sin mapa type=212 attr=2116582159"
+  ]
+}

@@ -21,6 +21,7 @@ namespace BBPC.UnityRuntime
         private readonly Button[] tabs = new Button[3]; private readonly List<GameObject> rows = new List<GameObject>();
         private string[] slots = new string[3], original = new string[3]; private string previewRid; private int active; private List<RecoveredServerRole> list = new List<RecoveredServerRole>(); // list[0] == null -> "No BF"
         private readonly Dictionary<string, int> roleState = new Dictionary<string, int>(); private Transform stateSet; private bool arranging;
+        private readonly Dictionary<string, RecoveredCustomRole> customs = new Dictionary<string, RecoveredCustomRole>(); private RecoveredExStateButton exButton; private bool choosingEx; // BF EX: CustomBfModel por rid + EXStateButton (levelShiftEXButton)
         private RecoveredServerRole defaultRole; private Text sortText; private GameObject help; private bool saving; private IDisposable wheel;
         public int OrderOffset; // 0 en el VS; la sala privada (HUD 46) lo sube para quedar encima
         public bool IsOpen => tree != null;
@@ -28,6 +29,9 @@ namespace BBPC.UnityRuntime
         public void Initialize(RecoveredFrontend host) { frontend = host; covers = host.GetComponent<RecoveredCoverCache>() ?? host.gameObject.AddComponent<RecoveredCoverCache>(); }
 
         private static string Rid(RecoveredServerRole r) => r != null ? r.rid : null;
+        // TeamIconButton.RefreshIconButton usa CustomBfModel.ConstructPreviewingBattleBF (nivel EX del equipo, PreviewState.BattleBFExLevel); roles no EX = el propio.
+        private RecoveredServerRole ShownB(RecoveredServerRole r) { RecoveredCustomRole c; return r != null && customs.TryGetValue(r.rid, out c) ? RecoveredExBf.Previewing(c, true) ?? r : r; }
+        private static string RoleKey(RecoveredServerRole r) { return r.rid + (r.ex_level.HasValue ? "#ex" + r.ex_level.Value : ""); }
 
         public void Open()
         {
@@ -82,6 +86,7 @@ namespace BBPC.UnityRuntime
             var intro = tree.Find("IntroduceButton");
             if (intro != null && intro.TryGetComponent<Button>(out var ib)) { ib.interactable = true; ib.transition = Selectable.Transition.None; ib.onClick.RemoveAllListeners(); ib.onClick.AddListener(OpenHelp); } // DialogTool.CreateQueueDescriptionDialog
             WireButtons();
+            { var exGo = tree.Find("EXStateButton"); exButton = exGo != null ? RecoveredExStateButton.Bind(exGo.transform, () => StartCoroutine(ChooseEx())) : null; } // BattleBFTeamEditDialog.levelShiftEXButton
             var thick = RecoveredUiBuilder.Asset<Font>(pack, "Font:chatlong-zrro3"); /* el original muestra Sort/Select con la fuente gruesa del boton Play (resources.assets_912); el prefab de este pack las referencia como CLASH (914) */
             foreach (var tx in tree.Root.GetComponentsInChildren<Text>(true)) if (tx.transform.parent != null && (tx.transform.parent.name == "SortButton" || tx.transform.parent.name == "SelectButton")) { if (thick != null) tx.font = thick; Debug.Log("[BBPC.Fonts] TeamEdit " + tx.transform.parent.name + " font=" + (tx.font != null ? tx.font.name : "null") + " size=" + tx.fontSize + " style=" + tx.fontStyle); }
             BuildPreviewHost();
@@ -94,7 +99,7 @@ namespace BBPC.UnityRuntime
         // fijados (1) primero (por ts asc en modos 0/3), defecto siempre en el indice 0 (index != 0 -> null = "No BF").
         private void BuildList(RecoveredOwnRolesPayload own)
         {
-            list = new List<RecoveredServerRole>(); roleState.Clear(); var seen = new HashSet<string>(); int mode = RecoveredSkinsScreen.RarityOrder;
+            list = new List<RecoveredServerRole>(); roleState.Clear(); customs.Clear(); var seen = new HashSet<string>(); int mode = RecoveredSkinsScreen.RarityOrder;
             var rest = new List<TeamEntry>(); int n = 0;
             if (defaultRole != null) seen.Add(defaultRole.rid);
             if (own.bfs != null) foreach (var it in own.bfs)
@@ -102,7 +107,7 @@ namespace BBPC.UnityRuntime
                 if (it?.role == null || string.IsNullOrWhiteSpace(it.role.rid) || !seen.Add(it.role.rid)) continue;
                 int st = it.arrange_state != null ? it.arrange_state.state : 0;
                 if (st == 2 && mode != 3) continue;
-                roleState[it.role.rid] = st;
+                roleState[it.role.rid] = st; customs[it.role.rid] = it;
                 rest.Add(new TeamEntry { Role = it.role, State = st, Ts = it.arrange_state != null ? it.arrange_state.ts : -1, Unlock = it.restriction != null ? it.restriction.unlock_ts : 0, Index = n++ });
             }
             if (mode == 1) rest.Sort((a, b) => { int c = RecoveredSkinsScreen.RarityKey(b.Role).CompareTo(RecoveredSkinsScreen.RarityKey(a.Role)); return c != 0 ? c : a.Index.CompareTo(b.Index); });
@@ -148,7 +153,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator Arrange(string rid, int state)
         {
             if (arranging) yield break; arranging = true; bool ok = false;
-            if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1") { Debug.Log("[BBPC.TeamEdit] DRYRUN ArrangeRole rid=" + rid + " state=" + state + " (sin POST)"); ok = false; }
+            if (RecoveredExBf.DryRun) { Debug.Log("[BBPC.TeamEdit] DRYRUN ArrangeRole rid=" + rid + " state=" + state + " (sin POST)"); ok = false; }
             else { Debug.Log("[BBPC.TeamEdit] POST role/action rid=" + rid + " state=" + state); yield return frontend.Services.ArrangeRole(rid, state, v => ok = v); }
             arranging = false;
             if (ok) BuildList(frontend.Account.ServerRoles);
@@ -215,6 +220,26 @@ namespace BBPC.UnityRuntime
             RefreshPreview();
             RefreshChoice();
             RefreshSetButtons();
+            RefreshExButton();
+        }
+
+        // EXStateButton.Refresh(ConstructPreviewingBattleBF(rol previsualizado).EXLevel) (BattleBFTeamEditDialog.RefreshAnimationList); oculto sin rol EX.
+        private void RefreshExButton()
+        {
+            if (exButton == null) return;
+            var r = previewRid != null ? list.Find(x => Rid(x) == previewRid) : null;
+            exButton.Refresh(RecoveredExBf.IsFullEx(r) ? ShownB(r).ex_level : null);
+        }
+
+        // BattleBFTeamEditDialog.ShowEXBFChooseDialog(rid): dialogo type 1 -> POST role/preview type 1 -> UpdateTeamEXLevel; refresca lista, boton y actor.
+        private IEnumerator ChooseEx()
+        {
+            if (choosingEx || saving || tree == null || previewRid == null) yield break;
+            choosingEx = true; int? lv = null;
+            try { yield return RecoveredExBf.Choose(frontend, tree.Root.transform.parent, previewRid, 1, v => lv = v); }
+            finally { choosingEx = false; }
+            if (tree == null) yield break;
+            if (lv.HasValue) Populate();
         }
 
         // RefreshAnimationList (0x28ACAF4): rol previsualizado ya en alguno de los 3 slots (FindIndex sobre previewRoleKeys) -> "Inuse_bf" y choiceImage oculta (no se puede elegir dos veces); si no "Choose_bf".
@@ -227,14 +252,14 @@ namespace BBPC.UnityRuntime
 
         private void BindCell(Transform cell, int idx)
         {
-            var role = Entry(idx); bool empty = role == null; string rid = Rid(role);
+            var role = Entry(idx); bool empty = role == null; string rid = Rid(role); var shown = empty ? null : ShownB(role);
             foreach (var h in new[] { "NewImage", "RoleChallenge", "UpgradeIcon", "Upgrade", "MAX" }) { var x = cell.Find(h); if (x == null) x = cell.Find("BFCover/" + h); if (x != null) x.gameObject.SetActive(false); }
             bool isDefault = !empty && defaultRole != null && rid == defaultRole.rid;
             // StateIconImage: topicon (pin) / hideicon (oculto, solo visible en orden "All") como en el panel de skins.
             var stIcon = cell.Find("StateIconImage") ?? cell.Find("BFCover/StateIconImage");
             if (stIcon != null) { int stv = 0; if (!empty && rid != null) roleState.TryGetValue(rid, out stv); var ss = stv == 1 ? RecoveredRarity.Find(rarityData, "topicon") : stv == 2 ? RecoveredRarity.Find(rarityData, "hideicon") : null; stIcon.gameObject.SetActive(ss != null); if (ss != null && stIcon.TryGetComponent<Image>(out var sim)) sim.sprite = ss; }
             // TeamIconButton: BfNameText = bf_initial_role para el BF por defecto (si no, el titulo); DefaultText ("No BF") solo con modelo nulo.
-            var nameT = cell.Find("BfNameText"); if (nameT != null) { nameT.gameObject.SetActive(!empty); if (!empty && nameT.TryGetComponent<Text>(out var nt)) nt.text = isDefault ? RecoveredLocalization.Text("bf_initial_role", nt.text) : (role.title ?? role.rid); }
+            var nameT = cell.Find("BfNameText"); if (nameT != null) { nameT.gameObject.SetActive(!empty); if (!empty && nameT.TryGetComponent<Text>(out var nt)) nt.text = isDefault ? RecoveredLocalization.Text("bf_initial_role", nt.text) : (shown.title ?? shown.rid); }
             var def = cell.Find("DefaultText"); if (def != null) def.gameObject.SetActive(empty);
             var cover = cell.Find("BFCover"); var icon = cell.Find("BFCover/BFIcon"); var ri = cell.Find("BFCover/RarityIcon");
             if (cover != null) cover.gameObject.SetActive(!empty); /* No BF: el original no pinta BFCover (rect blanco) */
@@ -242,9 +267,9 @@ namespace BBPC.UnityRuntime
             else
             {
                 if (cover != null && cover.TryGetComponent<Image>(out var coverOn)) coverOn.enabled = true;
-                RecoveredRarity.Apply(rarityData, cover != null ? cover.GetComponent<Image>() : null, ri != null ? ri.GetComponent<Image>() : null, role);
-                if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && role.icon != null)
-                { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, role.icon, raw, new Vector2(260f, 230f)); /* TeamIconButton: UpdateRole(260,230) */ }
+                RecoveredRarity.Apply(rarityData, cover != null ? cover.GetComponent<Image>() : null, ri != null ? ri.GetComponent<Image>() : null, shown);
+                if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && shown.icon != null)
+                { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, shown.icon, raw, new Vector2(260f, 230f)); /* TeamIconButton: UpdateRole(260,230) */ }
             }
             if (empty) foreach (var g in cell.GetComponentsInChildren<Graphic>(true)) Debug.Log("[BBPC.TeamEdit] NoBF graf " + g.transform.name + " (" + g.GetType().Name + ") en=" + g.enabled + " act=" + g.gameObject.activeInHierarchy + " sprite=" + (g is Image gi && gi.sprite != null ? gi.sprite.name : "-") + " col=" + g.color + " rect=" + ((RectTransform)g.transform).rect.size);
             int pos = -1; for (int i = 0; i < 3; i++) if (!empty && SlotRole(i) == rid) { pos = i; break; } else if (empty && i != 0 && slots[i] == null && i == active) { pos = i; break; }
@@ -262,7 +287,7 @@ namespace BBPC.UnityRuntime
 
         private void RefreshPreview()
         {
-            string rid = previewRid; var role = rid != null ? list.Find(r => Rid(r) == rid) : null;
+            string rid = previewRid; var role = rid != null ? list.Find(r => Rid(r) == rid) : null; var shownP = ShownB(role); string pkey = shownP != null ? "bf-" + RoleKey(shownP) : null;
             bool animated = false;
             if (skinPreview != null)
             {
@@ -278,8 +303,8 @@ namespace BBPC.UnityRuntime
                     var size = root != null ? root.rect.size : new Vector2(1080, 1920);
                     var sp = frontend.Splash != null ? frontend.Splash.Find("LoadingIndicator") : null; var cover = coverPreview; string myRid = role.rid;
                     // Misma caja y posicion que el Default; portada estatica hasta que el rol (bundle bajo demanda) este listo.
-                    skinPreview.LoadRole("bf-" + role.rid, role.rid, role.animation, false, new Vector2(size.x * .20f, size.y * .12f), PreviewOffset, sp != null ? sp.transform : null,
-                        ok => { if (cover == null || previewRid != myRid) return; if (ok) cover.enabled = false; else { var bd = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); bd.Bind(covers, role.icon, cover, null, true, true); } });
+                    skinPreview.LoadRole(pkey, role.rid, shownP.animation, false, new Vector2(size.x * .20f, size.y * .12f), PreviewOffset, sp != null ? sp.transform : null,
+                        ok => { if (cover == null || previewRid != myRid) return; if (ok) cover.enabled = false; else { var bd = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); bd.Bind(covers, shownP.icon, cover, null, true, true); } });
                 }
                 else if (!animated) skinPreview.Hide();
             }
@@ -287,8 +312,8 @@ namespace BBPC.UnityRuntime
             if (coverPreview != null)
             {
                 coverPreview.enabled = false;
-                if (!animated && role != null && role.icon != null && !(skinPreview != null && ((skinPreview.Active && skinPreview.Key == "bf-" + role.rid) || skinPreview.IsLoading("bf-" + role.rid))))
-                { var binding = coverPreview.GetComponent<RecoveredCoverBinding>() ?? coverPreview.gameObject.AddComponent<RecoveredCoverBinding>(); binding.Bind(covers, role.icon, coverPreview, null, true, true); }
+                if (!animated && role != null && shownP.icon != null && !(skinPreview != null && ((skinPreview.Active && skinPreview.Key == pkey) || skinPreview.IsLoading(pkey))))
+                { var binding = coverPreview.GetComponent<RecoveredCoverBinding>() ?? coverPreview.gameObject.AddComponent<RecoveredCoverBinding>(); binding.Bind(covers, shownP.icon, coverPreview, null, true, true); }
                 else if (coverPreview.TryGetComponent<RecoveredCoverBinding>(out var cb0)) cb0.Bind(covers, null, coverPreview, null, true, true);
             }
         }
@@ -352,13 +377,13 @@ namespace BBPC.UnityRuntime
             saving = true;
             try { wheel = RecoveredClaimLoading.Begin(tree.Root.transform, frontend.PortraitCamera); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamEdit] rueda: " + e.Message); }
             var exLevels = new int?[3];
-            for (int i = 0; i < 3; i++) { var r = slots[i] != null ? list.Find(x => Rid(x) == slots[i]) : null; exLevels[i] = r != null ? r.ex_level : null; }
+            exLevels = RecoveredExBf.BattleLevels(frontend.Account.ServerRoles, slots); // GetSelectedExLevels: ex_level del rol de batalla previsualizado (preview.battle_bf_ex_lv), no el del rol base
             RecoveredBattleTeamOperation op = null; bool ok = false;
             try { op = new RecoveredBattleTeamOperation(slots, exLevels, DecorSources()); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamEdit] " + e.Message); }
             if (op != null)
             {
                 Debug.Log("[BBPC.TeamEdit] POST /beatmusic/role/config body=" + op.Json);
-                if ((Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_DRYRUN_TEAM") == "1")) { Debug.Log("[BBPC.TeamEdit] DRYRUN no se envia; body=" + op.Json); { var nb = new RecoveredServerRole[3]; for (int i = 0; i < 3; i++) nb[i] = slots[i] != null ? list.Find(x => Rid(x) == slots[i]) : null; frontend.Account.ServerProfile.user.battle_bfs = nb; } if (wheel != null) { wheel.Dispose(); wheel = null; } saving = false; Destroy_(); yield break; }
+                if ((RecoveredExBf.DryRun)) { Debug.Log("[BBPC.TeamEdit] DRYRUN no se envia; body=" + op.Json); { var nb = new RecoveredServerRole[3]; for (int i = 0; i < 3; i++) nb[i] = slots[i] != null ? list.Find(x => Rid(x) == slots[i]) : null; frontend.Account.ServerProfile.user.battle_bfs = nb; } if (wheel != null) { wheel.Dispose(); wheel = null; } saving = false; Destroy_(); yield break; }
                 IEnumerator run = null; try { run = frontend.Services.ChangeBattleTeam(op, v => ok = v); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamEdit] " + e.Message); }
                 if (run != null) yield return StartCoroutine(Guard(run));
             }

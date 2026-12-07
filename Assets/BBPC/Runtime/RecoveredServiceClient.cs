@@ -436,7 +436,7 @@ namespace BBPC.UnityRuntime
             switch(operation.Flag)
             {
                 case RecoveredProfileFlag.BF:
-                    return Array.IndexOf(Account.Roles.own_bfs,operation.Rid)>=0||roles.default_bf?.rid==operation.Rid;
+                    return Array.IndexOf(Account.Roles.own_bfs,operation.Rid)>=0||roles.default_bf?.rid==operation.Rid||RecoveredExBf.SimOwns(operation.Rid);
                 case RecoveredProfileFlag.GF:
                     return Array.IndexOf(Account.Roles.own_gfs,operation.Rid)>=0||roles.default_gf?.rid==operation.Rid;
                 case RecoveredProfileFlag.Revive:
@@ -804,13 +804,7 @@ namespace BBPC.UnityRuntime
             });
         }
         // OwnRolesManager.SaveSelectedRoles 0x28807xx: SelectedEXLevel = ConstructPreviewingBF(selectedRole).exLevel or -1 when the role has none; here the equipped BF's ex_level from role/own.
-        private int? EquippedExLevel()
-        {
-            string bf = Account.Profile.bf; var own = Account.ServerRoles;
-            if (string.IsNullOrEmpty(bf) || own == null || own.bfs == null) return null;
-            foreach (var it in own.bfs) if (it != null && it.role != null && it.role.rid == bf) return it.role.ex_level;
-            return null;
-        }
+        private int? EquippedExLevel() { return RecoveredExBf.SelectedLevel(Account.ServerRoles, Account.Profile.bf); } // ConstructPreviewingBF(...).EXLevel (preview.bf_ex_lv), no el ex_level del rol base (siempre 1)
         public IEnumerator ReportOwnResult(RecoveredStageResult result, Action<RecoveredReportResultData> receive)
         {
             if (receive == null) throw new ArgumentNullException(nameof(receive));
@@ -988,6 +982,23 @@ namespace BBPC.UnityRuntime
             if (body == null) { receive(null); yield break; }
             try { receive(RecoveredReadContracts.ReadDiscountResult(body)); }
             catch (FormatException e) { Status = "Descuento rechazado: " + e.Message; receive(null); }
+        }
+        // OwnRolesManager.UpdateBFPreviewStateAsync / UpdateBattleBFPreviewStateAsync: POST /beatmusic/role/preview (type 0 BF, 1 equipo de batalla). receive(true) = aceptado (el llamador actualiza el preview local).
+        // Sin captura real de la peticion: con RecoveredExBf.DryRun (Development + BBPC_DRYRUN_TEAM=1 o simulacion EX) solo se registra el cuerpo.
+        public IEnumerator PostRolePreview(string rid, int exLevel, int type, Action<bool> receive)
+        {
+            if (receive == null) throw new ArgumentNullException(nameof(receive));
+            EnsureIdentity();
+            string body = RecoveredReadContracts.PreviewBody(RecoveredReadContracts.NewClientId(), rid, exLevel, type);
+            Debug.Log("[BBPC.ExBf] POST " + RecoveredReadContracts.RolePreview + " body=" + body);
+            if (RecoveredExBf.DryRun) { Debug.Log("[BBPC.ExBf] DRYRUN: no se envia"); receive(true); yield break; }
+            if (!Identity.HasPair || !TimeSynced || !ProfileVerified || !OwnRolesVerified) { Status = "Cambiar nivel EX requiere perfil y roles verificados"; receive(false); yield break; }
+            if (RecoveredStorage.Isolated) { Status = "API remota desactivada en validación aislada"; receive(false); yield break; }
+            if (!OwnsRole(new RecoveredBfOperation(rid))) { Status = "Rol no confirmado como propio"; receive(false); yield break; }
+            string resp = null;
+            yield return PostJson(RecoveredReadContracts.RolePreview, body, value => resp = value);
+            Debug.Log("[BBPC.ExBf] role/preview respuesta=" + (resp == null ? "(fallo) " + Status : resp.Length > 200 ? resp.Substring(0, 200) : resp));
+            receive(resp != null);
         }
         // Pin/hide a role in the own list (CustomBfPanel). OBSERVED: body {"action":1,"state":S,"ids":[rid]}, answer {}.
         // The own roles are re-read afterwards: arrange_state is only trusted from role/own.

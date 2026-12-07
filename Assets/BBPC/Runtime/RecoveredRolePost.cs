@@ -28,7 +28,7 @@ namespace BBPC.UnityRuntime
         public const string Route="/beatmusic/role/config";
         [DataContract] private sealed class EmptyDecor {}
         [DataContract] private sealed class Role
-        {[DataMember(Order=0)] public string rid;[DataMember(Order=1)] public EmptyDecor decors=new EmptyDecor();}
+        {[DataMember(Order=0)] public string rid;[DataMember(Order=1)] public EmptyDecor decors=new EmptyDecor();[DataMember(Order=2,EmitDefaultValue=false)] public int? ex_level;} // RoleModel.ConvertBFToPostInfo: "ex_level" solo si el rol previsualizado es EX
         [DataContract] private sealed class Payload
         {
             [DataMember(Order=0)] public string client_id;
@@ -44,7 +44,8 @@ namespace BBPC.UnityRuntime
         public string Rid {get;}
         public string Json {get;}
         public RecoveredBfOperation(string rid):this(RecoveredProfileFlag.BF,rid){}
-        public RecoveredBfOperation(RecoveredProfileFlag flag,string rid)
+        public RecoveredBfOperation(RecoveredProfileFlag flag,string rid):this(flag,rid,null){}
+        public RecoveredBfOperation(RecoveredProfileFlag flag,string rid,int? exLevel)
         {
             if(string.IsNullOrWhiteSpace(rid)||rid.Length>256)throw new ArgumentException("Role RID required");
             if(flag!=RecoveredProfileFlag.BF&&flag!=RecoveredProfileFlag.GF&&flag!=RecoveredProfileFlag.Revive)
@@ -54,7 +55,7 @@ namespace BBPC.UnityRuntime
             using(var stream=new MemoryStream())
             {
                 var payload=new Payload{client_id=ClientId,mflag=(long)flag};
-                var role=new Role{rid=rid};
+                var role=new Role{rid=rid,ex_level=flag==RecoveredProfileFlag.BF?exLevel:null};
                 if(flag==RecoveredProfileFlag.BF)payload.bf=role;
                 else if(flag==RecoveredProfileFlag.GF)payload.gf=role;
                 else payload.revive=role;

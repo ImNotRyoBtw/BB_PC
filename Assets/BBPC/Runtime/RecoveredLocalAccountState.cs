@@ -84,6 +84,8 @@ namespace BBPC.UnityRuntime
             HasPersistedServerWealth=true;write("BBPC.ServerWealth606.Envelope",body);
             Write(WealthKey,Wealth);save();WealthChanged?.Invoke(trigger);
         }
+        // Solo Development Build (simulacion EX BF): sustituye role/own EN MEMORIA, sin PlayerPrefs ni Roles.own_bfs (no toca la cuenta persistida).
+        public void SimSetServerRoles(RecoveredOwnRolesPayload payload){ServerRoles=payload;}
         public void ApplyOwnRoles(string body)
         {
             var next=RecoveredReadContracts.Data<RecoveredOwnRolesPayload>(body);

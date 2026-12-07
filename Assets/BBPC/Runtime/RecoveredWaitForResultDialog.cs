@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -25,10 +26,17 @@ namespace BBPC.UnityRuntime
                 var msg = tree.Find("MessageText"); if (msg != null && msg.TryGetComponent<Text>(out var mt)) mt.text = message;
                 var cancel = tree.Find("CancelButton"); if (cancel != null) { cancel.SetActive(false); if (cancel.TryGetComponent<Button>(out var cb)) cb.enabled = false; }
                 var li = tree.Find("LoadingIndicator"); if (li != null) li.SetActive(true);
+                var host = root.AddComponent<RefreshHost>(); host.Cancel = cancel; // Show: Invoke("RefreshButton", 10f) -> activa y habilita el boton cancel
+                if (cancel != null && cancel.TryGetComponent<Button>(out var cb2)) cb2.onClick.AddListener(() => { if (root != null) UnityEngine.Object.Destroy(root); });
                 Debug.Log("[BBPC.WaitResult] abierto: " + message);
                 return root;
             }
             catch (Exception e) { Debug.LogWarning("[BBPC.WaitResult] " + e.Message); return null; }
+        }
+        private sealed class RefreshHost : MonoBehaviour
+        {
+            public GameObject Cancel;
+            private IEnumerator Start() { yield return new WaitForSecondsRealtime(10f); if (Cancel != null) { Cancel.SetActive(true); if (Cancel.TryGetComponent<Button>(out var b)) b.enabled = true; Debug.Log("[BBPC.WaitResult] RefreshButton: cancel activo"); } }
         }
     }
 }

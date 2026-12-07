@@ -25,7 +25,10 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredVs1210Rival { public RecoveredServerUser user; public RecoveredBattleRank rank_info; }
     public sealed class RecoveredVs1210Dummy { public int result_delay, kill_delay, fever_delay; }
     public sealed class RecoveredVs1210Stats { public string id; public int match_type, battle_type, battle_times, process_score, round_index, relics; public bool is_degrade, is_arena; }
-    public sealed class RecoveredVs1210Match { public SongMetadata stage; public RecoveredServerUser player_info; public string match_id; public RecoveredVs1210Rival rival_info_v2; public int play_type, delay; public RecoveredVs1210Dummy dummy; public RecoveredVs1210Stats stats; }
+    public sealed class RecoveredVs1210PkPhase { public int type, start, end; }
+    public sealed class RecoveredVs1210PkResolution { public int display_type; public string box_id; }
+    public sealed class RecoveredVs1210Pk { public RecoveredVs1210PkPhase phase; public RecoveredVs1210PkResolution[] resolutions; }
+    public sealed class RecoveredVs1210Match { public RecoveredVs1210Pk[] pk_phases_v2; public SongMetadata stage; public RecoveredServerUser player_info; public string match_id; public RecoveredVs1210Rival rival_info_v2; public int play_type, delay; public RecoveredVs1210Dummy dummy; public RecoveredVs1210Stats stats; }
     public sealed class RecoveredVs1210Detail { public RecoveredVs1210Match match; }
     public sealed class RecoveredVs1210Payload { public RecoveredVs1210Detail event_detail; }
     public sealed class RecoveredVs1210Msg { public int type; public RecoveredVs1210Payload payload; }
@@ -43,7 +46,7 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend fe; private RecoveredRoomSocket sock; private string roomId; private int battleId;
         private RecoveredRoomUdp udp; private RecoveredBattleMsg start; private RecoveredBattlePlayer me;
         private int duty, totalMax = 1, ownScore, ownCombo; private float loadStarted; private bool sent1130, sent1132, gotOwn1130;
-        private RecoveredVsHud hud; private RecoveredVsLoading vsLoad; private bool returning; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1; private RecoveredVs1210Match sim1210; private WbProc simRecord; private readonly List<int[]> procAct = new List<int[]>(); private readonly Dictionary<RecoveredStageNote, int> procIdx = new Dictionary<RecoveredStageNote, int>(); private readonly Dictionary<int, int> procChk = new Dictionary<int, int>(); private readonly List<string> procCombo = new List<string>(), procMiss = new List<string>();
+        private RecoveredVsHud hud; private RecoveredVsLoading vsLoad; private bool returning; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1; private RecoveredVs1210Match sim1210; private WbProc simRecord; private readonly List<int[]> procAct = new List<int[]>(); private readonly Dictionary<RecoveredStageNote, int> procIdx = new Dictionary<RecoveredStageNote, int>(); private readonly Dictionary<int, int> procChk = new Dictionary<int, int>(); private readonly List<int[]> pkHits = new List<int[]>(); private readonly List<string> procCombo = new List<string>(), procMiss = new List<string>();
         private RecoveredStageResult ended; private int lastProgressSent; private int timesSent1130; private double vsScore; private int comboTotal = 1, fullScore = 5000; private bool awaitingNext, got1131; private long sent1180Ts;
 
         public static RecoveredRoomBattle Create(RecoveredFrontend frontend, RecoveredRoomSocket socket, string room, int battle)
@@ -347,6 +350,7 @@ namespace BBPC.UnityRuntime
             if (sim1210 != null) // registro de golpes propio (VSPlayerHitRecordModel, formato de process/resource/v2): accion al juzgar; los Miss van a miss_events; combo_events por cada combo
             {
                 int th = (int)s.TimeMs;
+                if (q != HitQuality.Miss) pkHits.Add(new[] { th, (int)q }); // PlayRoomPkPresenter.CalculatePkScore: cada juicio suma PlayRoomPkManager.GetScore (InnerHitResult 3/4/5 -> 1/2/3) a la fase actual
                 if (q == HitQuality.Miss) procMiss.Add("{\"ts\":" + th + ",\"key\":" + n.Action.key + "}");
                 else
                 {
@@ -394,6 +398,26 @@ namespace BBPC.UnityRuntime
 
         // battle/report + battle/process/report del matchmaking 1v1 (Logs_frida_v3 LOG_NET_uddp.txt:1178-1185; VSPlayerResultManager._ReportPlayResult/_TryReportHitRecord): ambos llevan el mismo VSPlayResultModel (process/report = gzip(JSON) con "process" y "room":null),
         // query rjm = RecoveredResult606.ReportQueryValue(score, udid, auid, client_id, sid). pk_results (sistema PK S14: PlayRoomPkManager/PkPhase) NO portado. Recorder = VSPlayerHitRecordManager.AddAction (Ghidra); role = VSMatchInfoModel.GetPlayerHitType (play_type 1->2 BF, 2->1 BOSS); pass_note_count = PlayedNoteCount; c_count = clickCount del resultado de la partida (TryCachePlayResult +0x90).
+        // pk_results (VSResultBattleInfoModel.PkData: result, score, display_type, box_id): por fase de pk_phases_v2, score propio = suma de GetScore (3/4/5 -> 1/2/3) de los juicios con ts de sesion dentro de [start,end];
+        // result = PkResultType (Fail 0 / Draw 1 / Win 2) comparando con el score del rival (registro grabado, mismo GetScore sobre ts_hit_offset). Verificado con el log real v3: scores propios 90/213/237 = 3*combos de cada fase;
+        // los result reales (1,2,1) coinciden en las fases 1-2 pero no en la 3 (el real da Draw): en modo centralizado SyncPkScore recibe el score del rival del servidor (PkResult UDP), no derivable del registro.
+        private string PkResultsJson()
+        {
+            if (sim1210 == null || sim1210.pk_phases_v2 == null || sim1210.pk_phases_v2.Length == 0) return "";
+            var sb = new StringBuilder(",\"pk_results\":["); int n = 0;
+            foreach (var ph in sim1210.pk_phases_v2)
+            {
+                if (ph == null || ph.phase == null) continue; int mine = 0, rival = 0;
+                foreach (var h in pkHits) if (h[0] >= ph.phase.start && h[0] <= ph.phase.end) mine += h[1] >= 3 && h[1] <= 5 ? h[1] - 2 : 0;
+                if (simRecord != null && simRecord.actions != null) foreach (var a in simRecord.actions) if (a.ts_hit_offset >= ph.phase.start && a.ts_hit_offset <= ph.phase.end) rival += a.hit_result >= 3 && a.hit_result <= 5 ? a.hit_result - 2 : 0;
+                var rs = ph.resolutions != null && ph.resolutions.Length > 0 ? ph.resolutions[0] : null;
+                if (n++ > 0) sb.Append(',');
+                sb.Append("{\"result\":").Append(mine > rival ? 2 : mine == rival ? 1 : 0).Append(",\"score\":").Append(mine);
+                if (rs != null) { sb.Append(",\"display_type\":").Append(rs.display_type); if (rs.box_id != null) sb.Append(",\"box_id\":").Append(Q(rs.box_id)); }
+                sb.Append('}');
+            }
+            return sb.Append(']').ToString();
+        }
         private IEnumerator ReportMatch(RecoveredStageResult r)
         {
             var inv = CultureInfo.InvariantCulture; double one = (double)fullScore / Math.Max(1, r.nodeCount);
@@ -414,7 +438,7 @@ namespace BBPC.UnityRuntime
                 if (withProcess) sb.Append(",\"room\":null");
                 sb.Append(",\"c_count\":0,\"arrow\":").Append(Q(string.IsNullOrEmpty(prof.arrow) ? "__DEFAULT__" : prof.arrow)).Append(",\"click_effect\":").Append(Q(string.IsNullOrEmpty(prof.click_effect) ? "__DEFAULT__" : prof.click_effect)).Append(",\"season_id\":").Append(fe.Services.Season != null ? fe.Services.Season.season_id : 0).Append(",\"match_id\":").Append(Q(sim1210.match_id));
                 if (rk != null) sb.Append(",\"rank_info\":").Append(RankJson(rk)); if (mrk != null) sb.Append(",\"max_rank_info\":").Append(RankJson(mrk));
-                sb.Append(",\"rival_auid\":").Append(Q(rvu.user.auid)); if (rvu.rank_info != null) sb.Append(",\"rival_rank_info\":").Append(RankJson(rvu.rank_info)); sb.Append(",\"rival_score\":").Append(rivalScore).Append("}");
+                sb.Append(",\"rival_auid\":").Append(Q(rvu.user.auid)); if (rvu.rank_info != null) sb.Append(",\"rival_rank_info\":").Append(RankJson(rvu.rank_info)); sb.Append(",\"rival_score\":").Append(rivalScore).Append(PkResultsJson()).Append("}");
                 if (withProcess) sb.Append(",\"process\":{\"client_version\":\"6.0.6\",\"miss_expire\":150,\"sid\":\"").Append(r.sid).Append("\",\"bm_md5\":").Append(Q(me.stage_info.stage.beatmap != null ? me.stage_info.stage.beatmap.md5 : null)).Append(",\"role\":").Append(me.play_type == 1 ? 2 : me.play_type == 2 ? 1 : 0).Append(",\"actions\":[").Append(string.Join(",", procAct.ConvertAll(x => "{\"ts\":" + x[0] + ",\"key\":" + x[1] + ",\"ts_hit_offset\":" + x[2] + ",\"ts_hit_end\":" + x[3] + ",\"hit_result\":" + x[4] + ",\"hit_check_count\":" + x[5] + "}").ToArray())).Append("],\"emoticon_info\":{},\"miss_events\":[").Append(string.Join(",", procMiss.ToArray())).Append("],\"combo_events\":[").Append(string.Join(",", procCombo.ToArray())).Append("]}");
                 sb.Append(",\"stats\":{\"id\":").Append(Q(st.id)).Append(",\"match_type\":").Append(st.match_type).Append(",\"battle_type\":").Append(st.battle_type).Append(",\"battle_times\":").Append(st.battle_times).Append(",\"process_score\":").Append(st.process_score).Append(",\"is_degrade\":").Append(st.is_degrade ? "true" : "false").Append(",\"is_arena\":").Append(st.is_arena ? "true" : "false").Append(",\"round_index\":").Append(st.round_index).Append(",\"relics\":").Append(st.relics).Append("},\"back_run\":0,\"net_unstable\":0,\"c_count\":").Append(r.clickCount).Append("}");
                 return sb.ToString();

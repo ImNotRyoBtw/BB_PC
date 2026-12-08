@@ -3,7 +3,7 @@
   "scenes": [
     "BossRewardDialog"
   ],
-  "sprites": 22,
+  "sprites": 32,
   "animators": [
     {
       "object": "Lighting",

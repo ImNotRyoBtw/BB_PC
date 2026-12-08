@@ -12,7 +12,7 @@ namespace BBPC.UnityRuntime
     public static class RecoveredTrialProgress
     {
         public const string Pack = "7a1e0c3dd4f84b6a9e3d5c7b1f2a4d60";
-        private static Texture2D starOn, starOff;
+        private static Texture2D starOn, starOff; private static int idx;
 
         private static Texture2D Tex(string file)
         {
@@ -43,6 +43,12 @@ namespace BBPC.UnityRuntime
             img.fillAmount = sl <= current ? 1f : fill;
         }
 
+        private static System.Collections.IEnumerator Report(RecoveredCoverCache covers, RawImage ri, string url)
+        {
+            yield return new WaitForSecondsRealtime(6f);
+            Debug.Log("[BBPC.TrialProgress] tras 6 s url=" + url + " tex=" + (ri != null && ri.texture != null ? ri.texture.name + " " + ri.texture.width + "x" + ri.texture.height : "null") + " attempts=" + covers.NetworkAttempts + " activos=" + covers.ActiveRequests + " lastError=" + covers.LastError);
+        }
+
         private static IEnumerable<Transform> Children(Transform t) { foreach (Transform c in t) yield return c; }
 
         private static void Indicator(RecoveredFrontend fe, Transform parent, RecoveredUiData pack, UcData anim, RecoveredCoverCache covers, int score, float prop, bool on, RecoveredServerRole role)
@@ -55,8 +61,10 @@ namespace BBPC.UnityRuntime
             if (star.TryGetComponent<RawImage>(out var ri))
             {
                 ri.texture = on ? starOn : starOff; ri.enabled = true; ri.color = new Color(1f, 1f, 1f, on ? 1f : 0.3f);
+                if (idx++ == 0) Debug.Log("[BBPC.TrialProgress] role=" + (role != null ? role.rid : "null") + " head_icon=" + (role != null && role.head_icon != null ? (role.head_icon.urls != null && role.head_icon.urls.Length > 0 ? role.head_icon.urls[0] : "sin urls") : "null") + " dark=" + (role != null && role.head_icon_dark != null ? "si" : "null"));
                 var ic = role != null ? (on ? role.head_icon : (role.head_icon_dark ?? role.head_icon)) : null; // RoleModel +0x30 HeadIcon / +0x38 HeadIconDark
-                if (ic != null) { var b = star.GetComponent<RecoveredCoverBinding>() ?? star.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, ic, ri, null); if (ri.texture == null) { ri.texture = on ? starOn : starOff; ri.enabled = true; ri.color = new Color(1f, 1f, 1f, on ? 1f : 0.3f); } } // la estrella queda hasta que llegue el HeadIcon
+                if (ic != null) { var b = star.GetComponent<RecoveredCoverBinding>() ?? star.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, ic, ri, null); string dbgUrl = RecoveredCoverCache.PublicUrl(ic); Debug.Log("[BBPC.TrialProgress] HeadIcon " + (on ? "on" : "off") + " url=" + (dbgUrl ?? "(null/no valido)") + " remote=" + covers.AllowRemote + " tex=" + (ri.texture != null ? ri.texture.name : "null") + " enabled=" + ri.enabled); covers.StartCoroutine(Report(covers, ri, dbgUrl));
+                if (ri.texture == null) { ri.texture = on ? starOn : starOff; ri.enabled = true; ri.color = new Color(1f, 1f, 1f, on ? 1f : 0.3f); } } // la estrella queda hasta que llegue el HeadIcon
             }
             if (anim != null && anim.animators != null) foreach (var a in anim.animators) { var p = RecoveredUiClipPlayer.Attach(star.gameObject, anim, a, pack); if (p != null) p.PlayState(on ? "Star_Active" : "Star_Inactive"); break; } // SetTrigger Active/Inactive
         }

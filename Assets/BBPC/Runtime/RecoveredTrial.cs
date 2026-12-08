@@ -89,10 +89,11 @@ namespace BBPC.UnityRuntime
         public static void FillRewards(RecoveredFrontend fe, GameObject parent, Reward[] rewards, bool small, bool display = false)
         {
             if (parent == null || rewards == null) return;
-            if (display)
+            bool onlyTrialTypes = true; foreach (var rw0 in rewards) if (rw0.type != 1 && rw0.type != 4 && rw0.type != 8) onlyTrialTypes = false;
+            // Popup (no small): el original instancia el prefab TrialReward (RewardDisplay con vistas diamond/shield/booster, 123,85 x 93 en el bundle trialdialog); solo si hay otros tipos se usa RewardDisplay generico con celda de 93.
+            if (display && !(onlyTrialTypes && !small))
             {
-                float cs = small ? 80f : 95f; var row = parent.transform.parent as RectTransform; // popup: la fila "Rewards" mide 52,66 (sizeDelta.y, anclas verticales iguales): las celdas deben caber o tapan el texto de arriba
-                if (!small && row != null && row.anchorMin.y == row.anchorMax.y && row.sizeDelta.y > 0f) cs = row.sizeDelta.y;
+                float cs = small ? 80f : 93f;
                 foreach (var rw in rewards) RecoveredRewardDisplay.Create(fe, parent.transform, new RecoveredTaskReward { type = rw.type, quantity = rw.quantity }, cs, true); return;
             } // RewardDisplay original (componente reutilizable)
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = CellPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == (small ? "TrialRewardSmall" : "TrialReward")) : null; if (sc == null) { Debug.LogWarning("[BBPC.Trial] TrialReward ausente"); return; }

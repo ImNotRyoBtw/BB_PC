@@ -154,7 +154,7 @@ namespace BBPC.UnityRuntime
 
         // BossFightPrepareRoomSeasonalPanelSelector.Init: se desactivan TODOS los paneles estacionales y queda uno: el prefab override de la season (S<id>_BOSSFIGHT_Remote del bundle main de season_hotfix_bundle), o si no hay,
         // el panel de la season actual o el de clave minima (S25). HolidayEventBossClearButton.Init: el boton Holiday solo si boss_fight_entry.extra_collection_id es valido (IsExtraCollectionValid), si no se desactiva.
-        private GameObject bossClearBtn; private bool clearOpen; private string createResp; private static bool weeklyShown; private RecoveredUiTree weeklyTree;
+        private GameObject bossClearBtn; private bool clearOpen; private string createResp; private static bool weeklyShown; private static readonly HashSet<string> failedBosses = new HashSet<string>(); private RecoveredUiTree weeklyTree;
         private IEnumerator SeasonalPanelRoutine()
         {
             var s = fe.Services; var seasonal = Find(hud, "Seasonal"); int sid = s.Season != null ? s.Season.season_id : 0;
@@ -296,17 +296,18 @@ namespace BBPC.UnityRuntime
             while (this != null && !leaving)
             {
                 var role = bosses[i % bosses.Length]; i++;
+                if (failedBosses.Contains(role.rid)) { if (failedBosses.Count >= bosses.Length) yield break; continue; } // un jefe que no convierte se salta en la rotacion (no se reintenta)
                 if (nameText != null) nameText.text = role.title ?? "";
                 if (actor != null) { Destroy(actor); actor = null; }
                 if (role.animation != null && !string.IsNullOrEmpty(role.animation.md5))
                 {
                     string err = null; yield return RecoveredDynamicRoles.PrepareRole(role.rid, role.animation.url, role.animation.md5, null, x => err = x, () => this == null || leaving, "BF");
                     if (this == null || leaving) yield break;
-                    if (err != null) Debug.LogWarning("[BBPC.Boss] jefe " + role.rid + " no cargado: " + err);
+                    if (err != null) { failedBosses.Add(role.rid); Debug.LogWarning("[BBPC.Boss] jefe " + role.rid + " no cargado: " + err); }
                     else
                     {
                         actor = RecoveredDynamicRoles.InstantiateRole(role.animation.md5, "bf_play", cont);
-                        if (actor != null) { SetLayer(actor, cont.gameObject.layer); var rp = RecoveredRolePlayer.Attach(actor); RecoveredIdleReplay.Attach(actor, rp); Debug.Log("[BBPC.Boss] BossDisplayCell " + role.rid); StartCoroutine(DiagBoss(actor, cont)); }
+                        if (actor != null) { SetLayer(actor, cont.gameObject.layer); var rp = RecoveredRolePlayer.Attach(actor); RecoveredIdleReplay.Attach(actor, rp); Debug.Log("[BBPC.Boss] BossDisplayCell " + role.rid); }
                     }
                 }
                 float until = Time.unscaledTime + 5f; while (Time.unscaledTime < until && this != null && !leaving) yield return null;
@@ -314,14 +315,6 @@ namespace BBPC.UnityRuntime
             if (actor != null) Destroy(actor);
         }
 
-        private IEnumerator DiagBoss(GameObject actor, Transform cont)
-        {
-            yield return new WaitForSecondsRealtime(1.5f); if (actor == null) yield break;
-            var srs = actor.GetComponentsInChildren<SpriteRenderer>(true); int vis = 0; foreach (var sr in srs) if (sr.isVisible) vis++;
-            var b = new Bounds(actor.transform.position, Vector3.zero); foreach (var sr in srs) b.Encapsulate(sr.bounds);
-            var vp = fe.PortraitCamera.WorldToViewportPoint(b.center); var sg = cont.GetComponent<SortingGroup>();
-            Debug.Log("[BBPC.Boss] DIAG boss sr=" + srs.Length + " visibles=" + vis + " boundsCentro=" + b.center + " size=" + b.size + " viewport=" + vp + " grp=" + (sg != null ? SortingLayer.IDToName(sg.sortingLayerID) + "/" + sg.sortingOrder : "-") + " layer=" + actor.layer + " camMask=" + fe.PortraitCamera.cullingMask + " lossy=" + cont.lossyScale + " pos=" + cont.position);
-        }
         private static void HideAll(RecoveredUiTree t, string name) { foreach (var go in t.Objects.Values) if (go != null && go.name == name) go.SetActive(false); }
 
         // FightPlayerInfo (celdas Cell1..3 / PlayerInfoN): NameBoxComponent, StateText, YouImage, InviteButton (solo ranura vacia), RoleQueue.

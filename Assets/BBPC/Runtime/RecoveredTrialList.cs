@@ -16,7 +16,7 @@ namespace BBPC.UnityRuntime
         public class Env { public int status; public Data data; }
 
         public static RecoveredTrialList Current { get; private set; }
-        public static string SimFile;
+        public static string SimFile; public static Level[] LastLevels; // niveles del ultimo trial/list (para OK = siguiente nivel en el resultado)
         private RecoveredFrontend fe; private RecoveredTrial.Entry entry; private RecoveredUiTree tree; private Level[] levels; private RecoveredCoverCache covers;
 
         public static void Open(RecoveredFrontend f, RecoveredTrial.Entry e)
@@ -33,7 +33,7 @@ namespace BBPC.UnityRuntime
             else yield return fe.Services.FetchObserved(RecoveredReadContracts.TrialList, v => body = v, new System.Collections.Generic.Dictionary<string, string> { { "season_id", (fe.Services.Season != null ? fe.Services.Season.season_id : 0).ToString() }, { "trial_id", entry.trial_id } });
             Env env = null; if (body != null) { try { env = SongCatalog.Read<Env>(body); } catch (Exception e) { Debug.LogWarning("[BBPC.Trial] list parse: " + e.Message); } }
             if (env == null || env.data == null || env.data.levels == null) { Debug.LogWarning("[BBPC.Trial] trial/list sin datos"); Close(); yield break; }
-            levels = env.data.levels; Debug.Log("[BBPC.Trial] trial/list niveles=" + levels.Length + " finish=" + entry.finish + "/" + entry.target);
+            levels = env.data.levels; LastLevels = levels; Debug.Log("[BBPC.Trial] trial/list niveles=" + levels.Length + " finish=" + entry.finish + "/" + entry.target);
             try { Build(); } catch (Exception e) { Debug.LogWarning("[BBPC.Trial] lista fallo: " + e); Close(); }
         }
 

@@ -16,24 +16,25 @@ namespace BBPC.UnityRuntime
         private int refScore, halfRef; private float durationMs, curTime; private GameObject[] hi = new GameObject[2], disc = new GameObject[2]; private int[] netState = { 99, 99 };
         private readonly Dictionary<int, RecoveredUiClipPlayer> keyFx = new Dictionary<int, RecoveredUiClipPlayer>();
         private int selfPlayType; private bool rivalLeft; public Action OnQuit;
+        private int[] condScores; private int condProgress, condPrev = -1; private GameObject condGo; private Text condText; // TrialConditionPresenter (escena TrialChallengeRoom, level36)
         private static readonly string[] KeyNames = { "Left", "Down", "Up", "Right" };
 
         private Transform P(string path) { return mc != null ? mc.Find(path) : null; }
         private T C<T>(string path) where T : Component { var t = P(path); return t != null ? t.GetComponent<T>() : null; }
         private void Off(string path) { var t = P(path); if (t != null) t.gameObject.SetActive(false); }
 
-        public static RecoveredVsHud Create(RecoveredFrontend fe, RecoveredPlayRoom pr, int playType, string rivalName, string selfGuild, string rivalGuild, int difficulty, float durationMs)
+        public static RecoveredVsHud Create(RecoveredFrontend fe, RecoveredPlayRoom pr, int playType, string rivalName, string selfGuild, string rivalGuild, int difficulty, float durationMs, string packId = null, int[] condition = null, int progress = 0)
         {
-            var h = pr.gameObject.AddComponent<RecoveredVsHud>();
-            try { h.Build(fe, pr, playType, rivalName, selfGuild, rivalGuild, difficulty, durationMs); }
+            var h = pr.gameObject.AddComponent<RecoveredVsHud>(); h.condScores = condition; h.condProgress = progress;
+            try { h.Build(fe, pr, playType, rivalName, selfGuild, rivalGuild, difficulty, durationMs, packId ?? Pack); }
             catch (Exception e) { Debug.LogWarning("[BBPC.VsHud] " + e); }
             return h;
         }
 
-        private void Build(RecoveredFrontend fe, RecoveredPlayRoom pr, int playType, string rivalName, string selfGuild, string rivalGuild, int difficulty, float dur)
+        private void Build(RecoveredFrontend fe, RecoveredPlayRoom pr, int playType, string rivalName, string selfGuild, string rivalGuild, int difficulty, float dur, string packId)
         {
-            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack }); if (pack == null) { Debug.LogWarning("[BBPC.VsHud] " + RecoveredUiPacks.LastError); return; }
-            var anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(Pack));
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = packId }); if (pack == null) { Debug.LogWarning("[BBPC.VsHud] " + RecoveredUiPacks.LastError); return; }
+            var anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(packId));
             tree = RecoveredUiBuilder.Build(pack, pack.scenes[0], pr.transform, fe.PortraitCamera); tree.Root.transform.SetAsLastSibling();
             var cgo = tree.Find("MainCanvas"); mc = cgo.transform; cgo.transform.SetParent(tree.Root.transform, false);
             var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 100;
@@ -53,6 +54,7 @@ namespace BBPC.UnityRuntime
             life = C<Slider>("UI/Stage/LifeBar/Slider"); refScore = difficulty * 250; halfRef = refScore / 2; // SetDifficulty
             timeBar = C<Slider>("UI/Stage/TimeBar/ProgressBar"); timeText = C<Text>("UI/Stage/TimeBar/TimeText"); durationMs = dur; if (timeBar != null) timeBar.value = 0; if (timeText != null) timeText.text = "00:00";
             SetInfo(0, "UI/Stage/BattlerInfo/PlayerBattlerInfo", "YOU", selfGuild); SetInfo(1, "UI/Stage/BattlerInfo/RivalBattlerInfo", rivalName, rivalGuild);
+            var ct = P("UI/Stage/TrialCondition"); if (ct != null) { condGo = ct.gameObject; condText = ct.GetComponentInChildren<Text>(true); if (condScores == null) condGo.SetActive(false); }
             SetScores(0, 0);
             if (anim != null && anim.animators != null)
                 for (int k = 0; k < 4; k++)
@@ -76,8 +78,20 @@ namespace BBPC.UnityRuntime
             var hl = info.Find("BattlerName/ConnectUI/HighLatency"); var dc = info.Find("BattlerName/ConnectUI/Disconnect"); hi[i] = hl != null ? hl.gameObject : null; disc[i] = dc != null ? dc.gameObject : null;
         }
 
+        // TrialConditionPresenter.UpdateCondition: id = max(umbrales alcanzados, progreso previo); fuera de rango oculta; id 0 -> trial_win_condition_0, resto -> _1 (arg = umbral[id]).
+        private void UpdateCondition(int score)
+        {
+            if (condScores == null || condGo == null) return;
+            int id = 0; for (int i = 0; i < condScores.Length; i++) if (condScores[i] <= score) id = i + 1;
+            id = Math.Max(id, Math.Max(0, condProgress)); if (id == condPrev) return; condPrev = id;
+            if (id < 0 || id >= condScores.Length) { condGo.SetActive(false); return; }
+            condGo.SetActive(true);
+            if (condText != null) condText.text = RecoveredLocalization.Text(id == 0 ? "trial_win_condition_0" : "trial_win_condition_1", id == 0 ? "Reach Score _$$_" : "Reach Score _$$_ For More Rewards").Replace("_$$_", condScores[id].ToString());
+        }
+
         public void SetScores(int own, int rival)
         {
+            UpdateCondition(own);
             if (ownScore != null) ownScore.text = own.ToString(); if (rivalScore != null) rivalScore.text = rival.ToString();
             if (life == null) return;
             if (own + rival == 0 || rival - own == 0) { life.maxValue = 1; life.value = 0.5f; } else { life.maxValue = refScore; life.value = (rival - own) + halfRef; } // UpdateLifeTypeA

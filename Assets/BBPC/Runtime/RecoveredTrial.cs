@@ -83,7 +83,7 @@ namespace BBPC.UnityRuntime
             Wire("OK", () => { Debug.Log("[BBPC.Trial] Tracker battle_mode/god_trial_window/click_go -> ShowPlayerSongList"); Dismiss(); RecoveredTrialList.Open(fe, entry); });
         }
 
-        public const string CellPack = "7a1e0c3ad4f84b6a9e3d5c7b1f2a4d60", ListPack = "7a1e0c32d4f84b6a9e3d5c7b1f2a4d60", ResultPack = "7a1e0c37d4f84b6a9e3d5c7b1f2a4d60";
+        public const string CellPack = "7a1e0c3ad4f84b6a9e3d5c7b1f2a4d60", ListPack = "7a1e0c32d4f84b6a9e3d5c7b1f2a4d60", ResultPack = "7a1e0c37d4f84b6a9e3d5c7b1f2a4d60", HudPack = "7a1e0c3bd4f84b6a9e3d5c7b1f2a4d60", LoadingPack = "7a1e0c3cd4f84b6a9e3d5c7b1f2a4d60";
 
         // RewardDisplay del original = prefab TrialReward / TrialRewardSmall (sharedassets32): hijos diamond (tipo 1), shield (KeepStar, 4), booster (StarBooster, 8) con Image + Quantity "xN".
         public static void FillRewards(RecoveredFrontend fe, GameObject parent, Reward[] rewards, bool small, bool display = false)

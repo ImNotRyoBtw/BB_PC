@@ -38,6 +38,11 @@ namespace BBPC.UnityRuntime
             // Result: PerfectScoreText / GreatScoreText / GoodScoreText; sin partida se ocultan los 9999 del prefab.
             string[] imgs = { "PerfectImg", "GreatImg", "GoodImg" }; int[] vals = r != null ? new[] { r.perfect, r.great, r.good } : null;
             for (int i = 0; i < 3; i++) { var im = res.Find("SettlementParent/Result/" + imgs[i]); if (im == null) continue; im.gameObject.SetActive(vals != null); if (vals != null) { var t = im.GetComponentInChildren<Text>(true); if (t != null) t.text = vals[i].ToString(); } }
+            // TrialPlayerProgressView.Refresh(record_info.scores, score, primer BF del maker)
+            var rbf = lv.record_info != null && lv.record_info.battle_bfs != null && lv.record_info.battle_bfs.Length > 0 ? lv.record_info.battle_bfs[0] : null;
+            try { RecoveredTrialProgress.Refresh(fe, res.Find("TrialPlayerProgressView"), lv.record_info != null ? lv.record_info.scores : null, score, rbf); } catch (Exception e) { Debug.LogWarning("[BBPC.Trial] progreso: " + e); }
+            var panim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(RecoveredTrial.ResultPack)); // animators del level37 (BorderImage solo en dificultad 8, como VSSongCell)
+            if (panim != null && panim.animators != null) foreach (var a in panim.animators) { GameObject ago; if (tree.Objects.TryGetValue(a.owner, out ago) && ago.name == "BorderImage" && lv.stage != null && lv.stage.CurrentDifficulty == 8) RecoveredUiClipPlayer.Attach(ago, panim, a, pack); }
             var dia = res.Find("DiamondImage"); if (dia != null) dia.gameObject.SetActive(false); // basic_diamond viene en la respuesta del servidor (no portado en dry-run)
             { var sx = res.Find("ScoreImage/ScoreText"); var tx = res.Find("TrialMakerInfo/TrialText"); foreach (var q in new[] { sx, tx }) if (q != null && q.TryGetComponent<Text>(out var d)) Debug.Log("[BBPC.Trial] diag " + q.name + " text='" + d.text + "' enabled=" + d.enabled + " active=" + q.gameObject.activeInHierarchy + " color=" + d.color + " rect=" + ((RectTransform)q).rect.size + " font=" + (d.font != null ? d.font.name : "null") + " size=" + d.fontSize); else Debug.Log("[BBPC.Trial] diag ausente"); }
             // ScoreImage lleva un Canvas anidado (modo World, orden 2): quitarlo (DestroyImmediate) emborrona la pantalla (probado 7-dic), asi que se deja; ScoreText sigue sin verse.
@@ -46,7 +51,11 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Trial] TrialResult score=" + score + " estrellas(umbrales)=" + stars + " rating=" + rating);
             Action close = () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); if (root != null) { root.SetActive(false); UnityEngine.Object.Destroy(root); } };
             RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "ReturnButton"), () => { close(); fe.ShowMainRoom(); });
-            RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "OKButton"), () => { close(); fe.ShowMainRoom(); });
+            // OKButton = siguiente nivel (b__14_1: TryUpdateStarsAndHighScore + GetNextLevelInfo); DisableOkButton (Button.enabled=false) si es el ultimo nivel o stars < 1.
+            RecoveredTrialList.Level next = null; var all = RecoveredTrialList.LastLevels; if (all != null) for (int i = 0; i + 1 < all.Length; i++) if (all[i] != null && all[i].level_id == lv.level_id) next = all[i + 1];
+            var okT = RecoveredShopDialogs.Find(tree, "OKButton"); bool okOff = next == null || stars < 1;
+            if (okOff && okT != null && okT.TryGetComponent<Button>(out var okB)) okB.enabled = false;
+            else RecoveredShopDialogs.Wire(okT, () => { close(); RecoveredTrialBattle.Begin(fe, next); });
             RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "ReplayButton"), () => { close(); RecoveredTrialBattle.Begin(fe, lv); });
         }
     }

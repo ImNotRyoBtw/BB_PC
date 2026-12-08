@@ -9,12 +9,12 @@ namespace BBPC.UnityRuntime
     // Partida de Trial contra el ghost: GET battle/trial/process/resource?process_id (data.process{actions[ts_hit_offset,hit_result], miss_events}) = grabacion del maker.
     // Se juega con la tuberia normal (PrepareRemoteStageFlow con el stage del level). El HUD VS (score propio / ghost, barra de vida, tiempo) sustituye al del port:
     // el ghost suma HitVs(hit_result) en su ts_hit_offset (como los registros CPU de WorldBoss), los miss_events restan. Score propio = suma HitVs de los golpes juzgados (VSScoreHelper, full = dificultad*1000).
-    // Original: escena TrialChallengeRoom (level36, HUD MainCanvas con TrialCondition) NO portada; se usa el HUD VS del port.
+    // HUD = MainCanvas de la escena TrialChallengeRoom (level36; pack HudPack) via RecoveredVsHud (mismos VSScoreGroup/VSLifeBar/VSPlayTimeBar) + TrialConditionPresenter (umbrales record_info.scores).
     public sealed class RecoveredTrialBattle : MonoBehaviour
     {
         public static string SimProcessFile; // Development: process grabado (LOG_NET_v3 #212)
         public static double LiveScore = -1; public static int LiveFull;
-        private RecoveredFrontend fe; private RecoveredTrialList.Level lv; private RecoveredVsHud hud; private WbProc proc; private List<KeyValuePair<int, float>> ghost; private int cursor; private double ghostScore, ownScore; private int comboTotal = 1, full = 3000; private bool attached, ended;
+        private RecoveredFrontend fe; private RecoveredTrialList.Level lv; private RecoveredVsHud hud; private WbProc proc; private List<KeyValuePair<int, float>> ghost; private int cursor; private double ghostScore, ownScore; private int comboTotal = 1, full = 3000; private bool attached, ended; private RecoveredTrialLoading loading;
         public class Env { public int status; public WbProcWrap data; }
 
         public static void Begin(RecoveredFrontend f, RecoveredTrialList.Level level)
@@ -29,7 +29,7 @@ namespace BBPC.UnityRuntime
             else if (!string.IsNullOrEmpty(pid)) yield return fe.Services.FetchObserved(RecoveredReadContracts.TrialProcessResource, v => body = v, new Dictionary<string, string> { { "season_id", (fe.Services.Season != null ? fe.Services.Season.season_id : 0).ToString() }, { "process_id", pid } });
             try { var env = body != null ? SongCatalog.Read<Env>(body) : null; proc = env != null && env.data != null ? env.data.process : null; } catch (Exception e) { Debug.LogWarning("[BBPC.TrialBattle] process ilegible: " + e.Message); }
             Debug.Log("[BBPC.TrialBattle] process " + pid + " acciones=" + (proc != null && proc.actions != null ? proc.actions.Length : 0) + " miss=" + (proc != null && proc.miss_events != null ? proc.miss_events.Length : 0));
-            RecoveredTrial.Pending = lv;
+            RecoveredTrial.Pending = lv; loading = RecoveredTrialLoading.Show(fe, lv); // escena TrialLoading (level34)
             fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = lv.stage, restriction = new SongRestriction { unlock_status = true } }, true));
             float t0 = Time.realtimeSinceStartup;
             while (!ended)
@@ -40,6 +40,7 @@ namespace BBPC.UnityRuntime
                 if (attached) { if (pr == null || pr.State == RecoveredPlayState.Closed || pr.State == RecoveredPlayState.Results) break; Tick(); }
                 yield return null;
             }
+            if (loading != null) { loading.Dispose(); loading = null; }
             if (hud != null) { hud.Dispose(); hud = null; }
             if (fe.PlayRoom != null) fe.PlayRoom.SetVsMode(false);
             Destroy(gameObject);
@@ -49,7 +50,7 @@ namespace BBPC.UnityRuntime
 
         private void Attach()
         {
-            attached = true; var pr = fe.PlayRoom; var s = pr.Session;
+            attached = true; if (loading != null) { loading.Dispose(); loading = null; } var pr = fe.PlayRoom; var s = pr.Session;
             comboTotal = Math.Max(1, s.Summary().nodeCount); full = lv.stage.CurrentDifficulty * 1000; ownScore = 0;
             var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore += Hit(q); LiveScore = ownScore; LiveFull = full; } };
             ghost = new List<KeyValuePair<int, float>>(); double one = (double)full / comboTotal;
@@ -58,7 +59,7 @@ namespace BBPC.UnityRuntime
             ghost.Sort((x, y) => x.Key.CompareTo(y.Key));
             pr.SetVsMode(true);
             string rival = lv.player != null && lv.player.user != null ? System.Text.RegularExpressions.Regex.Replace(lv.player.user.screen_name ?? "", "<[^>]+>", "") : "";
-            hud = RecoveredVsHud.Create(fe, pr, 1, rival, "", "", lv.stage.CurrentDifficulty, s.FinishDuration);
+            hud = RecoveredVsHud.Create(fe, pr, 1, rival, "", "", lv.stage.CurrentDifficulty, s.FinishDuration, RecoveredTrial.HudPack, lv.record_info != null ? lv.record_info.scores : null, lv.stars); // pack level36 MainCanvas (TrialChallengeRoom) con TrialCondition
             if (pr.State == RecoveredPlayState.Prepared) pr.StartPreparedPlayback(); // TrialChallengePresenter.StartGame: cuenta atras automatica (CountDownContainer) al terminar la carga
             Debug.Log("[BBPC.TrialBattle] HUD adjunto; nodos=" + comboTotal + " full=" + full + " ghost eventos=" + ghost.Count);
         }

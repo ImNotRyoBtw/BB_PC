@@ -46,6 +46,23 @@ namespace BBPC.UnityRuntime
             foreach (var t in new[] { few, more }) { var tx = t != null ? t.GetComponentInChildren<Text>(true) : null; if (tx != null) tx.text = n.ToString(); }
         }
 
+        // GodSlayingButton.<Start>b__9_0: Tracker use_25_relic_slay_god + SE_Tap -> GodSlayingIntroductionDialog.Refresh(model). Refresh: rewardParent = una RewardDisplay por recompensa (activo si hay).
+        // Go (<Start>b__3_1): Tracker use_25_go + sonido, MatchStartInfo.Versus.Match(UseRelicCount = model.UseRelics[0]) -> GameStartInfo.Versus.Match.GodSlaying -> OnlineGameHelper.CreateOnlineGame (matchmaking 1v1). Dry-run: no se inicia el emparejamiento.
+        // NO portado: sprites buttonValid/InvalidSprite del GodSlayingButton segun reliquias (<Refresh>b__10_0).
+        private static void ShowGodSlaying(RecoveredFrontend fe, SummonGodSlaying god)
+        {
+            Debug.Log("[BBPC.Relic] Tracker battle_mode/relic_window/use_25_relic_slay_god");
+            var tree = RecoveredRenameDialog.Build(fe, RecoveredSummon.Pack, "GodSlayingIntroductionDialog", 99); if (tree == null) return; var root = tree.Root;
+            var rp = tree.Find("RewardParent"); if (rp != null) { rp.SetActive(god.rewards != null && god.rewards.Length > 0); if (god.rewards != null) foreach (var r in god.rewards) RecoveredRewardDisplay.Create(fe, rp.transform, new RecoveredTaskReward { type = r.type, quantity = r.quantity }, 110f); }
+            RecoveredRenameDialog.Wire(tree.Find("Back"), () => UnityEngine.Object.Destroy(root));
+            RecoveredRenameDialog.Wire(tree.Find("Go"), () =>
+            {
+                Debug.Log("[BBPC.Relic] Tracker battle_mode/relic_window/use_25_go");
+                Debug.Log("[BBPC.Relic] CreateOnlineGame(GameStartInfo.Versus.Match.GodSlaying, MatchStartInfo.Versus.Match UseRelicCount=" + god.use_relics[0] + ") (dry-run: no se inicia el emparejamiento)");
+                UnityEngine.Object.Destroy(root);
+            });
+        }
+
         private static void ShowDialog(RecoveredFrontend fe, Transform btn, SeasonRelicData d, SummonEntryData entry)
         {
             Debug.Log("[BBPC.Relic] Tracker battle_mode/relic_window/enter");
@@ -65,6 +82,8 @@ namespace BBPC.UnityRuntime
             if (entry.god_slaying != null && entry.god_slaying.use_relics != null && entry.god_slaying.use_relics.Length > 0) setX("Use25", entry.god_slaying.use_relics[0]);
             RecoveredRenameDialog.Wire(tree.Find("Use1"), () => pick("use_" + (opts.Length > 0 ? opts[0] : 3) + "_relic", opts.Length > 0 ? opts[0] : 3));
             RecoveredRenameDialog.Wire(tree.Find("Use"), () => pick("use_" + (opts.Length > 1 ? opts[1] : 10) + "_relic", opts.Length > 1 ? opts[1] : 10));
+            { var gp25 = tree.Find("25Parent"); if (gp25 != null) gp25.SetActive(entry.god_slaying != null); } // godSlayingButtonParent activo si hay god_slaying (SummonIntroductionDialogBase.Refresh)
+            if (entry.god_slaying != null && entry.god_slaying.use_relics != null && entry.god_slaying.use_relics.Length > 0) RecoveredRenameDialog.Wire(tree.Find("Use25"), () => ShowGodSlaying(fe, entry.god_slaying));
             var dump = new List<string>(); foreach (var t in root.GetComponentsInChildren<Button>(true)) dump.Add(t.name); Debug.Log("[BBPC.Relic] dialogo abierto; botones=" + string.Join(",", dump.ToArray()) + " relics=" + (d != null ? d.relics : -1));
         }
     }

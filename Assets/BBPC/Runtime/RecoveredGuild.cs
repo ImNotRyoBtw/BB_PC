@@ -305,17 +305,17 @@ namespace BBPC.UnityRuntime
         private static Transform Tx(RecoveredUiTree t, string name) { var g = t != null ? t.Find(name) : null; return g != null ? g.transform : null; }
 
         // GuildPlayerStatusPollingService (ListDictPollingService): GET guild/detail {guild_id, vtag}; type 1 = Full (replace "full"), 2 = Dynamic ("incremental" por player_id -> OfNewStatus: status, game_state, active_ts del jugador). vtag = respuesta.vtag.
-        // Intervalo: GetPollInterval no esta sobreescrito (valor por defecto de PollingService<>, generico sin decompilar) -> 10 s SIN VERIFICAR (Dev: BBPC_GUILD_POLL_SECS).
+        // Intervalo: 5 s a ritmo fijo (inicio de peticion a inicio): LOG_NET_v3.txt (uploads\logs_frida_v2) GET guild/detail OUT a +46837/51858/56879/61899/66921 ms = 5020 ms con latencia 415-465 ms; vtag enviado = vtag de la respuesta anterior (se repite si no cambia) y respuesta type 2. (Dev: BBPC_GUILD_POLL_SECS).
         private string mainVtag;
         private IEnumerator PollMain()
         {
-            float secs = 10f; var es = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_GUILD_POLL_SECS") : null; float tmp; if (es != null && float.TryParse(es, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out tmp)) secs = tmp;
-            string simIncr = System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/guild_detail_incr.json");
+            float secs = 5f; var es = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_GUILD_POLL_SECS") : null; float tmp; if (es != null && float.TryParse(es, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out tmp)) secs = tmp;
+            float pollT0 = Time.unscaledTime; string simIncr = System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/guild_detail_incr.json");
             while (mainTree != null && mainGuildId != null)
             {
-                yield return new WaitForSeconds(secs);
+                yield return new WaitForSecondsRealtime(Mathf.Max(0f, secs - (Time.unscaledTime - pollT0)));
                 if (mainTree == null) yield break;
-                string body = null;
+                pollT0 = Time.unscaledTime; string body = null;
                 if (dryRunSocial) { if (System.IO.File.Exists(simIncr) && Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_SIM_GUILD_POLL") == "1") body = System.IO.File.ReadAllText(simIncr); else continue; }
                 else yield return frontend.Services.FetchObserved(RecoveredReadContracts.GuildDetail, b => body = b, new Dictionary<string, string> { { "guild_id", mainGuildId }, { "vtag", mainVtag ?? "" } });
                 if (body == null || mainTree == null) continue;

@@ -165,7 +165,7 @@ namespace BBPC.UnityRuntime
         public const string GuildIntro="/beatmusic/guild/intro",GuildRecommend="/beatmusic/guild/recommend",GuildSearch="/beatmusic/guild/search",GuildApplyPending="/beatmusic/guild/apply/pending",GuildInvitePending="/beatmusic/guild/invite/pending"; // lecturas de clan (GuildHelper._Get*Impl): intro sin parametros, search {query}, detail {guild_id,vtag}
         public const string GuildDetail="/beatmusic/guild/detail"; // lectura (GuildHelper.GetDetailImpl): miembros del clan para la pestana de invitacion
         public const string EmoticonList="/beatmusic/emoticon/list",EmoticonSync="/beatmusic/emoticon/sync",ShopGoodsEmoticon="/beatmusic/shop/goods/emoticon",GamepadList="/beatmusic/gamepad/list",AdventureInfo="/beatmusic/adventure/info";
-        public const string TrialList="/beatmusic/battle/trial/list",TrialProcessResource="/beatmusic/battle/trial/process/resource",TrialReport="/beatmusic/battle/trial/report"; // LOG_NET_v3 #153/#212: ?season_id&trial_id / ?season_id&process_id
+        public const string TrialList="/beatmusic/battle/trial/list",TrialProcessResource="/beatmusic/battle/trial/process/resource",TrialReport="/beatmusic/battle/trial/report",TeamVsInfo="/beatmusic/battle/teamvs/info"; // LOG_NET_v3 #153/#212: ?season_id&trial_id / ?season_id&process_id
         public const string StoryList="/beatmusic/story/list",StoryInfo="/beatmusic/story/info";
         // OBSERVED (user LogReport.txt / purchase log 2026-10-30): write routes. Each is user-initiated only.
         public const string ResultReport="/beatmusic/result/report",ResultReward="/beatmusic/result/reward";
@@ -184,7 +184,7 @@ namespace BBPC.UnityRuntime
         public const string FavoriteAdd="/beatmusic/favorite/add",FavoriteDelete="/beatmusic/favorite/delete";
         private static readonly HashSet<string> ReadRoutes=new HashSet<string>
         {
-            WorldBossLeaderboard,WorldBossLeaderboardGuild,TrialList,TrialProcessResource,VsMatchV2,VsProcessResourceV2,SummonLeaderboard,
+            WorldBossLeaderboard,WorldBossLeaderboardGuild,TeamVsInfo,TrialList,TrialProcessResource,VsMatchV2,VsProcessResourceV2,SummonLeaderboard,
             Identity,Time,Catalog,Profile,Wealth,StageInfo,Config,DynamicConfig,Advertise,OwnRoles,InitConfig,
             FavoriteList,LeaderboardRegion,LeaderboardWorld,LeaderboardRules,LeaderboardChallenge,TaskPeriodList,TaskBattle,SignIn,
             ShopGoods,ShopEntryEffect,StageFree,UserBoxList,RoomConfig,RoleCollection,RoleConfig,EmoticonList,ShopGoodsEmoticon,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks,FriendList,FriendSearch,FriendPending,GuildDetail,GuildIntro,GuildRecommend,GuildSearch,GuildApplyPending,GuildInvitePending,Mailbox,ActivityTasks,ActivityRewards

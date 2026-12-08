@@ -1,0 +1,46 @@
+{
+  "md5": "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c91",
+  "scenes": [
+    "S28_TEAMVS_PREPARE_Remote",
+    "FactionRewardBF_Remote",
+    "FactionRewardBoss_Remote",
+    "WeeklyRewardBF_Remote",
+    "WeeklyRewardBoss_Remote",
+    "MileStoneBF_Remote",
+    "MileStoneBoss_Remote",
+    "TeamVSMissionDiamondCell",
+    "Character"
+  ],
+  "sprites": 61,
+  "animators": [
+    {
+      "object": "AnimButtonFirst",
+      "controller": "AnimButtonFirst",
+      "clips": [
+        "AnimButtonFirst"
+      ]
+    },
+    {
+      "object": "Random Head",
+      "controller": "Random Head",
+      "clips": [
+        "Random Head"
+      ]
+    },
+    {
+      "object": "AnimButtonSecond",
+      "controller": "AnimButtonSecond",
+      "clips": [
+        "AnimButtonSecond"
+      ]
+    },
+    {
+      "object": "Title",
+      "controller": "Title",
+      "clips": [
+        "Title"
+      ]
+    }
+  ],
+  "warnings": []
+}

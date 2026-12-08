@@ -199,7 +199,7 @@ namespace BBPC.UnityRuntime
         private static int Order(int status) { return status == 1 ? 0 : status == 0 ? 1 : 2; }
 
         // ---- Ruleta: GET battle/activity/rewards {season_id,activity_id,type=1} (LogReal606 id 354). Celdas RouletteCell*_<pos> (probabilities[].pos). Solo diamante (1) y BF (2); tipos 3/4/8 sin vista portada.
-        public class RouletteProb { public int pos; public RecoveredTaskReward[] rewards; }
+        public class RouletteProb { public int pos, probability; public string title, display_probability; public RecoveredTaskReward[] rewards; }
         public class RoulettePay { public int guess, ptype, quantity; }
         public class RouletteLottery { public string id; public RoulettePay[] payments; public RouletteProb[] probabilities; }
         public class RouletteData { public RouletteLottery[] lotteries; }
@@ -234,6 +234,7 @@ namespace BBPC.UnityRuntime
             if (preview != null) { var rn = preview.Find("RewardNameText"); rewardName = rn != null ? rn.GetComponent<Text>() : null; }
             drawingMask = dlg.Find("DrawingMaskImage");
             InitShowReward();
+            { var ex = dlg.Find("ExplainButton"); if (ex != null && ex.TryGetComponent<Button>(out var eb)) { eb.onClick.RemoveAllListeners(); eb.onClick.AddListener(() => ShowPrizePool()); } }
             Debug.Log("[BBPC.Holiday] ruleta: " + probs.Length + " celdas con datos");
         }
 
@@ -266,6 +267,61 @@ namespace BBPC.UnityRuntime
             }
             return title;
         }
+
+        // RoulettePresenter.OnExplain (0x2689...) -> DialogTool.CreateShowDetailsDialog = PrizePoolDetailsDialog.RefreshList(probabilitiesModels) (bundle lightdialog28 f9945c71..., pack local por UiPackWorker con raices PrizePoolDetailsDialog + PoolGlPanel).
+        // RefreshList: Content.sizeDelta.y = n*123 + 15 + 450; una PoolGlPanel por modelo (Refresh: oculta si sin rewards; ProbabilityText = display_probability o "<probability>%"; RewardNameText = title si no vacio); al final ExplainText al final de Content.
+        private RecoveredUiTree prizeTree;
+        private void ShowPrizePool()
+        {
+            if (prizeTree != null || probs == null) return;
+            Debug.Log("[BBPC.Holiday] Tracker holiday/click/explain (PrizePoolDetailsDialog)");
+            var data = RecoveredUiPacks.Load(new RemoteSongFile { md5 = "f9945c717ae5fa942a6845184c706d4b" }); if (data == null) { Debug.LogWarning("[BBPC.Holiday] PrizePoolDetailsDialog: " + RecoveredUiPacks.LastError); return; }
+            var sc = Array.Find(data.scenes, x => x.name == "PrizePoolDetailsDialog"); var pc = Array.Find(data.scenes, x => x.name == "PoolGlPanel"); if (sc == null || pc == null) return;
+            // el prefab no trae Canvas: overlay propio (mismo patron que las salas de clan) y la raiz del prefab (escala 0 hasta que DialogManager la muestra) se estira a pantalla
+            var h = new GameObject("BBPC.PrizePool", typeof(RectTransform), typeof(Canvas), typeof(RecoveredCanvasScaler), typeof(GraphicRaycaster)); h.transform.SetParent(fe.transform, false);
+            var hc = h.GetComponent<Canvas>(); hc.renderMode = RenderMode.ScreenSpaceCamera; hc.worldCamera = fe.PortraitCamera; hc.planeDistance = 100; hc.overrideSorting = true; hc.sortingOrder = 1500;
+            var hs = h.GetComponent<RecoveredCanvasScaler>(); hs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; hs.referenceResolution = new Vector2(828, 1792); hs.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; hs.matchWidthOrHeight = 1f;
+            prizeTree = RecoveredUiBuilder.Build(data, sc, h.transform, fe.PortraitCamera); var root = h; prizeTree.Root.SetActive(true);
+            { var wr = (RectTransform)prizeTree.Root.transform; wr.anchorMin = Vector2.zero; wr.anchorMax = Vector2.one; wr.offsetMin = wr.offsetMax = Vector2.zero; wr.localScale = Vector3.one;
+              var innerGo = prizeTree.Find("PrizePoolDetailsDialog"); // objeto authored sin RectTransform y con escala 0 (como el resto de dialogos: RecoveredFriendsDialog.BuildDialog)
+              if (innerGo != null) { if (innerGo.transform as RectTransform == null) innerGo.AddComponent<RectTransform>(); var inner = (RectTransform)innerGo.transform; inner.anchorMin = Vector2.zero; inner.anchorMax = Vector2.one; inner.offsetMin = inner.offsetMax = Vector2.zero; inner.localScale = Vector3.one; inner.localPosition = new Vector3(inner.localPosition.x, inner.localPosition.y, 0); } }
+            var cl = prizeTree.Find("CloseButton"); if (cl != null && cl.TryGetComponent<Button>(out var cb)) { cb.interactable = true; cb.transition = Selectable.Transition.None; cb.onClick.AddListener(() => { UnityEngine.Object.Destroy(root); prizeTree = null; }); }
+            var content = prizeTree.Find("Content"); if (content == null) return;
+            var crt = (RectTransform)content.transform; crt.sizeDelta = new Vector2(crt.sizeDelta.x, probs.Length * 123f + 15f + 450f);
+            foreach (var pr in probs)
+            {
+                var cell = RecoveredUiBuilder.Build(data, pc, content.transform, fe.PortraitCamera); var cr = cell.Root.transform;
+                if (pr.rewards == null || pr.rewards.Length == 0) { cell.Root.SetActive(false); continue; }
+                var pt = cell.Find("ProbabilityText"); if (pt != null && pt.TryGetComponent<Text>(out var ptx)) ptx.text = !string.IsNullOrEmpty(pr.display_probability) ? pr.display_probability : pr.probability + "%";
+                string title = PoolBind(cr, pr.rewards[0]);
+                var rn = cell.Find("RewardNameText"); if (rn != null && rn.TryGetComponent<Text>(out var rnt)) rnt.text = !string.IsNullOrEmpty(pr.title) ? pr.title : (title ?? "");
+            }
+            var ex = prizeTree.Find("ExplainText"); if (ex != null) { ex.transform.SetAsLastSibling(); ex.SetActive(true); }
+            LayoutRebuilder.ForceRebuildLayoutImmediate(crt);
+            var bg = prizeTree.Find("BgPanel"); var c4 = new Vector3[4]; if (bg != null) ((RectTransform)bg.transform).GetWorldCorners(c4); Debug.Log("[BBPC.Holiday] prizepool listo cells=" + content.transform.childCount + " bg=" + c4[0] + c4[2] + " lossy=" + (bg != null ? bg.transform.lossyScale.ToString() : "null") + " canvasEnabled=" + h.GetComponent<Canvas>().enabled);
+        }
+        // PoolGlPanel: vistas por tipo de RewardDisplay (1 DiamondImage, 2/7/10 BFCover, 3 NameBoxComponent, 4 KeepStarImage, 8 StarBoosterImage).
+        private string PoolBind(Transform root, RecoveredTaskReward r)
+        {
+            foreach (var n in new[] { "DiamondImage", "NameBoxComponent", "BFCover", "DecorCover", "KeepStarImage", "StarBoosterImage", "BorderImage" }) { var c = FindDeep(root, n); if (c != null) c.gameObject.SetActive(false); }
+            string title = "";
+            if (r.type == 1) { var d = FindDeep(root, "DiamondImage"); if (d != null) d.gameObject.SetActive(true); }
+            else if (r.type == 2 && r.role != null)
+            {
+                title = r.role.title ?? ""; var cv = FindDeep(root, "BFCover"); if (cv == null) return title; cv.gameObject.SetActive(true);
+                var ri = cv.Find("RarityIcon"); if (rarityData != null) RecoveredRarity.Apply(rarityData, cv.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, r.role);
+                var icon = cv.Find("BFIcon"); if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && r.role.icon != null) { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, r.role.icon, raw); }
+            }
+            else if (r.type == 3 && r.name_box != null)
+            {
+                title = r.name_box.box_title ?? ""; var nb = FindDeep(root, "NameBoxComponent"); if (nb == null) return title; nb.gameObject.SetActive(true);
+                foreach (var pth in new[] { "NameParent/NameText", "rankingText", "FriendOrEmoji", "GuildParent", "NameParent/GuildParent" }) { var q = nb.Find(pth); if (q != null) q.gameObject.SetActive(false); }
+                (nb.gameObject.GetComponent<RecoveredCoverBinding>() ?? nb.gameObject.AddComponent<RecoveredCoverBinding>()).BindLocalSprite(covers, r.name_box.fore_box, nb.GetComponent<Image>());
+            }
+            else if (r.type == 4 || r.type == 8) { var st = FindDeep(root, r.type == 4 ? "KeepStarImage" : "StarBoosterImage"); if (st != null) st.gameObject.SetActive(true); }
+            return title;
+        }
+        private static Transform FindDeep(Transform t, string n) { foreach (var c in t.GetComponentsInChildren<Transform>(true)) if (c.name == n) return c; return null; }
 
         // RoulettePresenter.InitShowReward (0x2689F38): oculta RoleDecorContainer y RewardDisplay.InitGameObject(false); sin halo.
         private void InitShowReward()

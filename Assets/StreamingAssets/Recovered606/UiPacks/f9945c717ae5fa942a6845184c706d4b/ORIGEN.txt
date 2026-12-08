@@ -1,0 +1,1 @@
+Pack local de lightdialog28 (md5 real f9945c71...): UiPackWorker con BBPC_UI_DEPS=<toastmessage_assets_all_*.bundle> (los MonoScript Image/Text/ScrollRect viven en el CAB comun); raices PrizePoolDetailsDialog PoolGlPanel.

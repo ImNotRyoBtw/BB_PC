@@ -485,6 +485,10 @@ namespace BBPC.UnityRuntime
                 Rect r; if (TryScreenRect(t, out r)) sb.Append(" rect=" + RefRect(r));
                 try
                 {
+                    sb.Append(" active=" + t.gameObject.activeInHierarchy + " self=" + t.gameObject.activeSelf + " lossy=" + t.lossyScale.ToString("0.##") + " local=" + t.localScale.ToString("0.##"));
+                    var cvi = t.GetComponentInParent<Canvas>(); if (cvi != null) sb.Append(" canvas=" + cvi.name + "/" + cvi.renderMode + "/order=" + cvi.sortingOrder + "/override=" + cvi.overrideSorting + "/enabled=" + cvi.enabled + "/cam=" + (cvi.worldCamera != null ? cvi.worldCamera.name : "null") + "/root=" + cvi.rootCanvas.name);
+                    var rtI = t as RectTransform; if (rtI != null) sb.Append(" sd=" + rtI.sizeDelta + " ap=" + rtI.anchoredPosition + " am=" + rtI.anchorMin + " aM=" + rtI.anchorMax);
+                    var imI = t.GetComponent<Graphic>(); if (imI != null) sb.Append(" graphic=" + imI.GetType().Name + " en=" + imI.enabled + " a=" + imI.color.a.ToString("0.##"));
                     var an = t.GetComponent<Animator>();
                     if (an != null && an.runtimeAnimatorController != null)
                     {
@@ -496,7 +500,7 @@ namespace BBPC.UnityRuntime
                     var tx = t.GetComponent<Text>(); if (tx != null && !string.IsNullOrEmpty(tx.text)) sb.Append(" text=\"" + tx.text.Replace("\n", " ") + "\"");
                 }
                 catch (Exception e) { sb.Append(" (error leyendo componentes: " + e.GetType().Name + ")"); }
-                Log(sb.Length > 280 ? sb.ToString(0, 280) + "…" : sb.ToString());
+                Log(sb.Length > 700 ? sb.ToString(0, 700) + "…" : sb.ToString());
             }
             yield break;
         }

@@ -290,13 +290,16 @@ namespace BBPC.UnityRuntime
             var crt = (RectTransform)content.transform; crt.sizeDelta = new Vector2(crt.sizeDelta.x, probs.Length * 123f + 15f + 450f);
             foreach (var pr in probs)
             {
-                var cell = RecoveredUiBuilder.Build(data, pc, content.transform, fe.PortraitCamera); var cr = cell.Root.transform;
-                if (pr.rewards == null || pr.rewards.Length == 0) { cell.Root.SetActive(false); continue; }
+                var cell = RecoveredUiBuilder.Build(data, pc, content.transform, fe.PortraitCamera);
+                // el prefab PoolGlPanel (556x93, Content con layout vertical) se instancia directo bajo Content: se saca el objeto authored del envoltorio del builder
+                var authored = cell.Find("PoolGlPanel"); if (authored != null && authored.transform != cell.Root.transform) { authored.transform.SetParent(content.transform, false); if (authored.transform.localScale.x == 0f) authored.transform.localScale = Vector3.one; UnityEngine.Object.Destroy(cell.Root); }
+                var cr = authored != null ? authored.transform : cell.Root.transform;
+                if (pr.rewards == null || pr.rewards.Length == 0) { cr.gameObject.SetActive(false); continue; }
                 var pt = cell.Find("ProbabilityText"); if (pt != null && pt.TryGetComponent<Text>(out var ptx)) ptx.text = !string.IsNullOrEmpty(pr.display_probability) ? pr.display_probability : pr.probability + "%";
                 string title = PoolBind(cr, pr.rewards[0]);
                 var rn = cell.Find("RewardNameText"); if (rn != null && rn.TryGetComponent<Text>(out var rnt)) rnt.text = !string.IsNullOrEmpty(pr.title) ? pr.title : (title ?? "");
             }
-            var ex = prizeTree.Find("ExplainText"); if (ex != null) { ex.transform.SetAsLastSibling(); ex.SetActive(true); }
+            var ex = prizeTree.Find("Explain"); if (ex != null) { ex.transform.SetAsLastSibling(); ex.SetActive(true); } // expTextObj (contenedor Explain) al final de Content
             LayoutRebuilder.ForceRebuildLayoutImmediate(crt);
             var bg = prizeTree.Find("BgPanel"); var c4 = new Vector3[4]; if (bg != null) ((RectTransform)bg.transform).GetWorldCorners(c4); Debug.Log("[BBPC.Holiday] prizepool listo cells=" + content.transform.childCount + " bg=" + c4[0] + c4[2] + " lossy=" + (bg != null ? bg.transform.lossyScale.ToString() : "null") + " canvasEnabled=" + h.GetComponent<Canvas>().enabled);
         }

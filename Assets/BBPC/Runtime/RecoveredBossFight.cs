@@ -124,6 +124,7 @@ namespace BBPC.UnityRuntime
         public class ColData { public ColItem[] roles; } public class ColEnv { public int status; public ColData data; }
         private IEnumerator CollectionRoutine()
         {
+            yield return SeasonalPanelRoutine();
             var s = fe.Services; string cid = null;
             if (s.Season != null && !string.IsNullOrEmpty(s.Season.raw)) { try { object o; if (RecoveredConfiguration.Parse(s.Season.raw).Values.TryGetValue("bossfight_collection_id", out o)) cid = o as string; } catch (Exception) { } }
             string body = null; var sim = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_SIM_DIR") : null;
@@ -136,15 +137,108 @@ namespace BBPC.UnityRuntime
             foreach (var it in ce.data.roles) { if (it == null) continue; if (it.count > 0) owned++; if (it.reward != null && it.reward.status == 1) receive.Add(it); }
             if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_SIM_COLLECT_CLAIM") == "1" && receive.Count == 0) foreach (var it in ce.data.roles) if (it != null && it.reward != null && it.reward.reward != null) { receive.Add(it); break; } // solo Dev: forzar una entrada reclamable
             // Seasonal/S25/CollectButton = bossClearButton del panel estacional elegido (Init: season actual o, si no existe, la clave minima = S25); el CollectButton de Holiday (eventBossClearButton) usa otra coleccion, no grabada.
-            GameObject cb = null; foreach (var go in hud.Objects.Values) if (go != null && go.name == "CollectButton" && go.transform.parent != null && go.transform.parent.name == "S25") { cb = go; break; }
+            GameObject cb = bossClearBtn;
             var tx = cb != null ? cb.GetComponentInChildren<Text>(true) : null;
             if (tx != null) { string desc = (tx.text ?? "").Split('\n')[0]; tx.text = desc + " <color=#FFD015>" + (max > 0 ? owned + "/" + max : "") + "</color>"; } // RefreshCollectionButton: GetDescription() + " <color=#FFD015>owned/max</color>"
+            if (cb != null && cb.TryGetComponent<Button>(out var cbb)) { var itemsC = ce.data.roles; cbb.interactable = true; cbb.transition = Selectable.Transition.None; cbb.onClick.RemoveAllListeners(); cbb.onClick.AddListener(() => { if (!clearOpen) StartCoroutine(OpenBossClear(itemsC, cid, owned, max)); }); }
             Debug.Log("[BBPC.Boss] coleccion " + cid + ": " + owned + "/" + max + " reclamables=" + receive.Count);
             if (receive.Count == 0) yield break; // CheckAssaultUnLockIfNeed (sin portar)
             var m = receive[0];
             string rb = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + s.Season.season_id + ",\"type\":4,\"receive_id\":\"" + m.reward.receive_id + "\"}";
             Debug.Log("[BBPC.Boss] POST " + RouteReward + " (dry-run, NO enviado) body=" + rb);
             RecoveredBossReward.Show(fe, m.role, m.reward.reward);
+        }
+
+        // BossFightPrepareRoomSeasonalPanelSelector.Init: se desactivan TODOS los paneles estacionales y queda uno: el prefab override de la season (S<id>_BOSSFIGHT_Remote del bundle main de season_hotfix_bundle), o si no hay,
+        // el panel de la season actual o el de clave minima (S25). HolidayEventBossClearButton.Init: el boton Holiday solo si boss_fight_entry.extra_collection_id es valido (IsExtraCollectionValid), si no se desactiva.
+        private GameObject bossClearBtn; private bool clearOpen;
+        private IEnumerator SeasonalPanelRoutine()
+        {
+            var s = fe.Services; var seasonal = Find(hud, "Seasonal"); int sid = s.Season != null ? s.Season.season_id : 0;
+            if (seasonal != null) foreach (Transform c in seasonal.transform) c.gameObject.SetActive(false);
+            bool extra = false; if (s.Season != null && !string.IsNullOrEmpty(s.Season.raw)) { try { var bfe = RecoveredConfiguration.Parse(s.Season.raw).Values; object o; if (bfe.TryGetValue("boss_fight_entry", out o)) { var d = o as Dictionary<string, object>; object x; if (d != null && d.TryGetValue("extra_collection_id", out x) && x is string && ((string)x).Length > 0) extra = true; } } catch (Exception) { } }
+            var hol = Find(hud, "Holiday"); if (hol != null) hol.SetActive(extra);
+            var hf = s.SeasonHotfix; string name = "S" + sid + "_BOSSFIGHT_Remote";
+            if (seasonal != null && hf != null && hf.Main != null && hf.Main.Valid)
+            {
+                var rf = new RemoteSongFile { url = hf.Main.url, md5 = hf.Main.md5 };
+                yield return RecoveredUiPacks.Ensure(rf, new[] { name });
+                var data = RecoveredUiPacks.Load(rf); var sc = data != null ? Array.Find(data.scenes, x => x.name == name) : null;
+                if (sc != null && hud != null)
+                {
+                    var t = RecoveredUiBuilder.Build(data, sc, seasonal.transform, fe.PortraitCamera); RecoveredUiBuilder.UseAuthoredLayoutRoot(t, sc.name, seasonal.transform); t.Root.SetActive(true);
+                    bossClearBtn = t.Find("CollectButton"); Debug.Log("[BBPC.Boss] panel estacional override " + name + " CollectButton=" + (bossClearBtn != null));
+                }
+            }
+            if (bossClearBtn == null && seasonal != null)
+            {   // sin override: panel de la season o clave minima
+                Transform pick = null; int min = int.MaxValue; foreach (Transform c in seasonal.transform) { int k; if (c.name.Length > 1 && c.name[0] == 'S' && int.TryParse(c.name.Substring(1), out k)) { if (k == sid) { pick = c; break; } if (k < min) { min = k; pick = c; } } }
+                if (pick != null) { pick.gameObject.SetActive(true); var cbt = pick.Find("CollectButton"); bossClearBtn = cbt != null ? cbt.gameObject : null; }
+            }
+        }
+
+        // BossClearButton.GetEventHandler -> ShowRemoteBossClearDialogAsync: prefab remoto dynamic config collection_info.<bossfight_collection_id>.remote_prefab (S28BossClearDialogRemote + BossClearCellRemote).
+        // CellObjects/<rid>: sprite _s (derrotado, X roja) si count>0, si no _w (inferido de los sprites del bundle; sin Ghidra del generico BossClearDialog<T>). BossClearCell.Init: BFCover = jefe, BossNameText = titulo, KillTimesImage activo si count>0 + TimesText,
+        // ownedObject si reward.status==2, RewardDisplayCell = reward (BF). OwnedText = owned/max.
+        private IEnumerator OpenBossClear(ColItem[] items, string cid, int owned, int max)
+        {
+            clearOpen = true;
+            var dyn = fe.Services.DynamicConfiguration != null ? fe.Services.DynamicConfiguration.Values : null; Dictionary<string, object> info = null, rp = null;
+            { object o; var ci = dyn != null && dyn.TryGetValue("collection_info", out o) ? o as Dictionary<string, object> : null; if (ci != null && cid != null && ci.TryGetValue(cid, out o)) info = o as Dictionary<string, object>; }
+            if (info != null) { object o; if (info.TryGetValue("remote_prefab", out o)) rp = o as Dictionary<string, object>; }
+            Dictionary<string, object> an = null; string sceneName = null, md5 = null, url = null;
+            if (rp != null) { object o; if (rp.TryGetValue("android", out o)) an = o as Dictionary<string, object>; if (rp.TryGetValue("name", out o)) sceneName = o as string; if (an != null) { if (an.TryGetValue("md5", out o)) md5 = o as string; if (an.TryGetValue("url", out o)) url = o as string; } }
+            if (md5 == null || sceneName == null) { Debug.LogWarning("[BBPC.Boss] BossClear: sin remote_prefab en collection_info." + cid); clearOpen = false; yield break; }
+            yield return RecoveredUiPacks.Ensure(new RemoteSongFile { md5 = md5, url = url }, new[] { sceneName, "BossClearCellRemote" });
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = md5 }); if (pack == null) { Debug.LogWarning("[BBPC.Boss] BossClear pack: " + RecoveredUiPacks.LastError); clearOpen = false; yield break; }
+            var tree = RecoveredRenameDialog.Build(fe, md5, sceneName, 2000); if (tree == null) { clearOpen = false; yield break; }
+            var li = tree.Find("LoadingIndicator"); if (li != null) li.SetActive(false);
+            var rs = Resources.Load<TextAsset>("RecoveredSkins606/skins"); var rarity = rs != null ? JsonUtility.FromJson<RecoveredUiData>(rs.text) : null;
+            RecoveredRenameDialog.SetText(tree.Find("OwnedText") != null ? tree.Find("OwnedText").transform : null, owned + "/" + max);
+            var counts = new Dictionary<string, int>(); foreach (var it in items) if (it != null && it.role != null) counts[it.role.rid] = it.count;
+            foreach (var go in tree.Objects.Values)
+            {
+                if (go == null || go.transform.parent == null || go.transform.parent.name != "CellObjects" || !go.TryGetComponent<Image>(out var im)) continue;
+                int c; bool dead = counts.TryGetValue(go.name, out c) && c > 0; Sprite sp = null; string want = go.name + (dead ? "_s" : "_w");
+                foreach (var a in pack.assets) if (a.type == "Sprite" && a.name == want) { sp = RecoveredUiBuilder.Asset<Sprite>(pack, a.id); break; }
+                if (sp != null) im.sprite = sp;
+            }
+            RecoveredRenameDialog.Wire(tree.Find("CloseButton"), () => { RecoveredRenameDialog.Close(tree); clearOpen = false; });
+            var content = tree.Find("Content"); var cs = Array.Find(pack.scenes, x => x.name == "BossClearCellRemote"); var cov = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); int n = 0;
+            if (content != null && cs != null)
+            {
+                foreach (var it in items)
+                {
+                    if (it == null || it.role == null) continue;
+                    var cell = RecoveredUiBuilder.Build(pack, cs, content.transform, fe.PortraitCamera); RecoveredUiBuilder.UseAuthoredLayoutRoot(cell, cs.name, content.transform); cell.Root.SetActive(true);
+                    var le = cell.Root.GetComponent<LayoutElement>() ?? cell.Root.AddComponent<LayoutElement>(); le.ignoreLayout = true;
+                    var crt = (RectTransform)cell.Root.transform; crt.anchorMin = crt.anchorMax = new Vector2(0f, 1f); crt.pivot = new Vector2(0f, 1f); crt.sizeDelta = new Vector2(740f, 151f); crt.localScale = Vector3.one; crt.anchoredPosition = new Vector2(30f, -30f - n * (151f + 35f));
+                    FillClearCell(cell, it, cov, rarity); n++;
+                }
+                var rt = (RectTransform)content.transform; rt.sizeDelta = new Vector2(rt.sizeDelta.x, 30f + n * (151f + 35f));
+            }
+            Debug.Log("[BBPC.Boss] BossClearDialog abierto " + sceneName + " celdas=" + n + " " + owned + "/" + max);
+        }
+        private static void FillClearCell(RecoveredUiTree cell, ColItem it, RecoveredCoverCache cov, RecoveredUiData rarity)
+        {
+            Transform bossCover = null, rewardCover = null;
+            foreach (var t in cell.Root.GetComponentsInChildren<Transform>(true)) if (t.name == "BFCover") { if (t.parent != null && t.parent.name == "RewardDisplayCell") rewardCover = t; else if (bossCover == null) bossCover = t; }
+            if (bossCover != null) CoverFill(bossCover, it.role, cov, rarity);
+            var bn = cell.Find("BossNameText"); if (bn != null && bn.TryGetComponent<Text>(out var bnt)) bnt.text = it.role.title ?? "";
+            var kt = cell.Find("KillTimesImage"); if (kt != null) kt.SetActive(it.count > 0); var tt = cell.Find("TimesText"); if (tt != null && tt.TryGetComponent<Text>(out var ttx)) ttx.text = it.count.ToString();
+            bool got = it.reward != null && it.reward.status == 2; foreach (var n in new[] { "OwnedImage", "GetImage" }) { var o = cell.Find(n); if (o != null) o.SetActive(n == "OwnedImage" && got); }
+            if (it.reward != null && it.reward.reward != null && it.reward.reward.role != null)
+            {
+                var rd = cell.Find("RewardDisplayCell"); var rc = rewardCover != null ? rewardCover : (rd != null ? rd.transform.Find("BFCover") : null);
+                if (rc != null) CoverFill(rc, it.reward.reward.role, cov, rarity);
+                var nt = rd != null ? rd.transform.Find("NameText") : null; if (nt != null && nt.TryGetComponent<Text>(out var ntx)) ntx.text = it.reward.reward.role.title ?? "";
+            }
+        }
+        private static void CoverFill(Transform cover, RecoveredServerRole role, RecoveredCoverCache cov, RecoveredUiData rarity)
+        {
+            cover.gameObject.SetActive(true); var ri = cover.Find("RarityIcon"); if (rarity != null) RecoveredRarity.Apply(rarity, cover.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, role, true);
+            var icon = cover.Find("BFIcon"); if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && role.icon != null) { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, cov, role.icon, raw); }
+            var up = cover.Find("UpgradeIcon"); if (up != null) up.gameObject.SetActive(false);
         }
 
         private static void HideAll(RecoveredUiTree t, string name) { foreach (var go in t.Objects.Values) if (go != null && go.name == name) go.SetActive(false); }

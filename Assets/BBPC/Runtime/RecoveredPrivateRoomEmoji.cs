@@ -237,6 +237,8 @@ namespace BBPC.UnityRuntime
             for (int i = vp.childCount - 1; i >= 0; i--) Destroy(vp.GetChild(i).gameObject);
             var car = gb.GetComponent<EmoBannerCarousel>() ?? gb.AddComponent<EmoBannerCarousel>(); car.Init((RectTransform)vp);
             car.Items.Clear(); car.Dots.Clear(); if (table != null) for (int i = table.childCount - 1; i >= 1; i--) Destroy(table.GetChild(i).gameObject);
+            // IndexTableManager.ChangeLayoutGroup (Ghidra): HorizontalLayoutGroup con childAlignment=4 (MiddleCenter) y childControlWidth=false.
+            if (table != null && table.TryGetComponent<HorizontalLayoutGroup>(out var ihl)) { ihl.childAlignment = TextAnchor.MiddleCenter; ihl.childControlWidth = false; }
             foreach (var b in emoBanners)
             {
                 var ct = RecoveredUiBuilder.Build(pack, sc, vp, frontend.PortraitCamera); var cell = ct.Find("BannerCell"); if (cell == null) { Destroy(ct.Root); continue; }

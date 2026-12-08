@@ -54,7 +54,7 @@ namespace BBPC.UnityRuntime
             var star = go.transform.Find("Star"); if (star == null) return;
             if (star.TryGetComponent<RawImage>(out var ri))
             {
-                ri.texture = on ? starOn : starOff; ri.color = new Color(1f, 1f, 1f, on ? 1f : 0.3f);
+                ri.texture = on ? starOn : starOff; ri.enabled = true; ri.color = new Color(1f, 1f, 1f, on ? 1f : 0.3f);
                 var ic = role != null ? (on ? role.head_icon : (role.head_icon_dark ?? role.head_icon)) : null; // RoleModel +0x30 HeadIcon / +0x38 HeadIconDark
                 if (ic != null) { var b = star.GetComponent<RecoveredCoverBinding>() ?? star.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, ic, ri, null); if (ri.texture == null) { ri.texture = on ? starOn : starOff; ri.enabled = true; ri.color = new Color(1f, 1f, 1f, on ? 1f : 0.3f); } } // la estrella queda hasta que llegue el HeadIcon
             }

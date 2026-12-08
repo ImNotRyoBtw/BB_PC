@@ -23,7 +23,7 @@ namespace BBPC.UnityRuntime
 
         public static string SimFile; // Development: respuesta grabada
         public static RecoveredTeamVsPrepare Current { get; private set; }
-        private RecoveredFrontend fe; private RecoveredUiTree tree; private RecoveredUiData pack; private Data data;
+        private RecoveredFrontend fe; private RecoveredUiTree tree; private RecoveredUiData pack; private UcData anim; private Data data;
         private static readonly string[] FactionNames = { "Metal Sonic", "Sonic" }; // TeamVSUIConfig 28_TEAMVS.Factions: clave 0 = Metal Sonic (prefabs *Boss_Remote), 1 = Sonic (*BF_Remote)
 
         public static void Open(RecoveredFrontend f)
@@ -39,11 +39,19 @@ namespace BBPC.UnityRuntime
             if (!string.IsNullOrEmpty(SimFile)) body = System.IO.File.ReadAllText(SimFile);
             else yield return fe.Services.FetchObserved(RecoveredReadContracts.TeamVsInfo, v => body = v);
             Env env = null; if (body != null) { try { env = SongCatalog.Read<Env>(body); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVs] info ilegible: " + e.Message); } }
-            if (env == null || env.data == null) { Debug.LogWarning("[BBPC.TeamVs] teamvs/info sin datos"); Close(); yield break; }
+            if (env == null || env.data == null)
+            {
+                // TeamVSPrepareState.RequestInfo lanza ServerException si status != 1; ExceptionHelper.Handle -> CreateAlertDialog(message del servidor) -> DialogTool.CreateAlertDialog
+                var sv = fe.Services; string msg = sv.LastServerErrorRoute == RecoveredReadContracts.TeamVsInfo ? sv.LastServerErrorMessage : null;
+                Debug.LogWarning("[BBPC.TeamVs] teamvs/info rechazado err_code=" + sv.LastServerErrorCode + " message=" + msg);
+                Close(); RecoveredErrorDialog.Show(fe, UiParent, null, string.IsNullOrEmpty(msg) ? "Server is busy. Load failed.Tap to retry" : msg, null, "ok"); yield break;
+            }
             data = env.data;
             Debug.Log("[BBPC.TeamVs] teamvs/info period=" + (data.team_vs_entry != null ? data.team_vs_entry.period_id : "?") + " faction_tasks=" + Len(data.faction_tasks) + " round_tasks=" + Len(data.round_tasks));
             try { Build(); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVs] pantalla fallo: " + e); Close(); }
         }
+
+        private Transform UiParent { get { return fe.Navigation.Pages[MainPage.Versus].Root.transform; } } // el dialogo base exige un padre UI (RectTransform)
 
         private static string Len(Task[][] t) { if (t == null) return "0"; var s = ""; foreach (var a in t) s += (a != null ? a.Length : 0) + ","; return s; }
 
@@ -51,7 +59,8 @@ namespace BBPC.UnityRuntime
         {
             pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "S28_TEAMVS_PREPARE_Remote") : null;
             if (sc == null) throw new InvalidOperationException("pack TeamVS ausente: " + RecoveredUiPacks.LastError);
-            tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); var root = tree.Root; root.SetActive(true); root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one; RecoveredShopDialogs.Layer(root, 930);
+            anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(Pack));
+            tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); Anim(tree); var root = tree.Root; root.SetActive(true); root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one; RecoveredShopDialogs.Layer(root, 930);
             var top = tree.Find("S28_TEAMVS_PREPARE_Remote").transform; var bg = top.Find("Canvas/BG");
             var factionContent = bg.Find("Scroll View/Viewport/Content/Objects/Faction/Content"); var weeklyContent = bg.Find("Scroll View/Viewport/Content/Objects/Weekly/Content");
             // TeamVSUIConfig: Background = sprite "bg" (828x1792, sharedassets del bundle -> Sprites/config_bg.png), Header = prefab Character (Banner + Title animado) como primer hijo de Objects
@@ -74,16 +83,28 @@ namespace BBPC.UnityRuntime
             {
                 var b = bar != null ? bar.Find(btn[i]) : null; if (b == null) continue; int k = i == 0 ? 0 : i == 1 ? -1 : 1;
                 if (k >= 0) { var t = b.Find("Text"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = RecoveredLocalization.Text("3v3_fight_for_someone", "Fight For _$$_").Replace("_$$_", FactionNames[k]); }
-                RecoveredShopDialogs.Wire(b, () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Debug.Log("[BBPC.TeamVs] click match faction=" + k + " (matchmaking 3v3 no portado: sin WS grabado)"); });
+                RecoveredShopDialogs.Wire(b, () =>
+                {
+                    RecoveredSoundManager.PlayOneShot("SE_Tap"); long nw = fe.Services.CurrentServerTimestamp ?? 0;
+                    if (data.team_vs_entry != null && nw >= data.team_vs_entry.close_ts) { var ad = RecoveredErrorDialog.Show(fe, UiParent, "team_vs_closed", "3V3 Fight has not started yet", null, "ok"); if (ad != null) { var acv = ad.GetComponentInChildren<Canvas>(true); if (acv != null) acv.sortingOrder = 1000; } return; } // <Start>b__3: ahora >= cierre -> CreateAlertDialog(team_vs_closed)
+                    Debug.Log("[BBPC.TeamVs] Tracker battle_mode/multiplayer_battle_home/click_match_" + k + " (matchmaking 3v3 no portado: sin WS grabado)");
+                });
             }
-            var info = bg.Find("Overlay/Top/InfoButton"); RecoveredShopDialogs.Wire(info, () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Debug.Log("[BBPC.TeamVs] click info (dialogo de descripcion no portado): " + (data.description ?? "")); });
+            var info = bg.Find("Overlay/Top/InfoButton"); RecoveredShopDialogs.Wire(info, () => { Debug.Log("[BBPC.TeamVs] Tracker battle_mode/team_vs/show_introduction"); RecoveredDetailDialog.Show(fe, data.description, 960); }); // <Start>b__13_2: DialogTool.CreateDisplayDetailDialog(model.Description)
             RecoveredShopDialogs.Wire(bg.Find("Overlay/Top/ExitButton"), () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Close(); });
+        }
+
+        // Animators del prefab (Character/Title, botones AnimButtonFirst/Second, Random Head, Loading...) con RecoveredUiClipPlayer (anim.json del pack)
+        private void Anim(RecoveredUiTree t)
+        {
+            if (anim == null || anim.animators == null || t == null) return;
+            foreach (var a in anim.animators) { GameObject go; if (t.Objects.TryGetValue(a.owner, out go) && go != null) RecoveredUiClipPlayer.Attach(go, anim, a, pack); }
         }
 
         private GameObject Cell(string scene, Transform parent)
         {
             var sc = Array.Find(pack.scenes, x => x.name == scene); if (sc == null || parent == null) return null;
-            var t = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); var go = t.Find(scene); go.transform.SetParent(parent, false); go.SetActive(true); UnityEngine.Object.Destroy(t.Root); return go;
+            var t = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); var go = t.Find(scene); go.transform.SetParent(parent, false); go.SetActive(true); Anim(t); UnityEngine.Object.Destroy(t.Root); return go;
         }
 
         // FeaturedTaskShowcase.Refresh

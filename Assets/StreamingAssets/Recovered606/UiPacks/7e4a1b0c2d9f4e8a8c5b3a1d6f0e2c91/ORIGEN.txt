@@ -1,0 +1,6 @@
+Pack LOCAL de Team VS (el nombre NO es el md5 de un bundle del servidor: clave hex arbitraria exigida por ValidMd5).
+Origen: android_S28_config_teamvs_c3c6ba9df4.assetbundle (CDN beatmusic; copia en analysis\typetree_api\bundles; tambien S27: android_S27_config_teamvs_5f56e5acfc.assetbundle).
+Generado con: Assets\StreamingAssets\Recovered606\UiConverter\UiPackWorker.exe <bundle> <salida> 7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c91 S28_TEAMVS_PREPARE_Remote FactionRewardBF_Remote FactionRewardBoss_Remote WeeklyRewardBF_Remote WeeklyRewardBoss_Remote MileStoneBF_Remote MileStoneBoss_Remote TeamVSMissionDiamondCell Character
+  (BBPC_UI_DEPS=analysis\aa_android\toastmessage_assets_all_0a2378bc443c3786e119719266020a93.bundle)
+Sprites/config_bg.png = Sprite "bg" (828x1792) del MonoBehaviour 28_TEAMVS (TeamVSUIConfig.Background), exportado con UnityPy (analysis\typetree_api\scripts); no lo convierte el worker.
+Config: SeasonHotfixTeamVSSo S28_config_teamvs -> teamVSAppearanceOverrides {0 PREPARE, 1 LOADING, 2 END} + teamVSUIConfigOverride 28_TEAMVS (Factions 0 = Metal Sonic, 1 = Sonic; Header = prefab Character).

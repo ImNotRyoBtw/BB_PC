@@ -11,7 +11,7 @@ namespace BBPC.UnityRuntime
     {
         public const string PackMd5 = "1c0e8ef7e26673b17204bba4ebd71564";
 
-        public static GameObject Show(RecoveredFrontend frontend, Transform parent, string messageKey, string fallback, Action onDone = null)
+        public static GameObject Show(RecoveredFrontend frontend, Transform parent, string messageKey, string fallback, Action onDone = null, string doneKey = "retry")
         {
             try
             {
@@ -25,7 +25,7 @@ namespace BBPC.UnityRuntime
                 var rt = (RectTransform)root.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one; rt.localPosition = new Vector3(rt.localPosition.x, rt.localPosition.y, 0);
                 SetText(tree, "TitleText", RecoveredLocalization.Text("tips", "Tips"));
                 SetText(tree, "MessageText", RecoveredLocalization.Text(messageKey, fallback));
-                SetText(tree, "DoneText", RecoveredLocalization.Text("retry", "Retry"));
+                SetText(tree, "DoneText", RecoveredLocalization.Text(doneKey, doneKey == "ok" ? "OK" : "Retry"));
                 var cancel = tree.Find("CancelButton"); if (cancel != null) cancel.SetActive(false);
                 var done = tree.Find("DoneButton");
                 if (done != null && done.TryGetComponent<Button>(out var b)) { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { UnityEngine.Object.Destroy(root); if (onDone != null) onDone(); }); }

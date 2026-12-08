@@ -38,7 +38,8 @@ namespace BBPC.UnityRuntime
             public bool contractAccepted,cacheUsed,cookieSent,setCookieReceived,vipParameterPresent;
             public long http,responseBytes,atUtcMs;public int envelopeStatus=-999,errCode=-999;
         }
-        public sealed class ErrorStatus {public int? status,err_code;public long? retry_after;}
+        public sealed class ErrorStatus {public int? status,err_code;public long? retry_after;public string message;}
+        public string LastServerErrorRoute, LastServerErrorMessage; public int LastServerErrorCode; // ServerException(err_code,message) del ultimo GET rechazado (ExceptionHelper.CreateAlertDialog muestra el message)
         [Serializable] private sealed class ResponseStatus{public int status=0;}
         public readonly List<ReadAttempt> ReadAttempts=new List<ReadAttempt>();
         public bool Finished{get;private set;}
@@ -195,7 +196,7 @@ namespace BBPC.UnityRuntime
                 var bytes=request.downloadHandler.data??new byte[0];
                 var attempt=new ReadAttempt{route=route,http=request.responseCode,result=request.result.ToString(),requestId=Guid.NewGuid().ToString("N"),atUtcMs=lastResponseAt,contentType=request.GetResponseHeader("Content-Type"),responseBytes=(long)request.downloadedBytes,bodySha256=Sha(bytes),cookieSent=cookieSent,setCookieReceived=StoreCookie(request),vipParameterPresent=query.Contains("&vip=")||query.StartsWith("vip=",StringComparison.Ordinal)};attempt.request=RecoveredRequestEvidence.Capture(request);ReadAttempts.Add(attempt);
                 if(bytes.Length>0&&bytes.Length<65536&&attempt.contentType!=null&&attempt.contentType.IndexOf("json",StringComparison.OrdinalIgnoreCase)>=0)
-                {try{var error=SongCatalog.Read<ErrorStatus>(System.Text.Encoding.UTF8.GetString(bytes));if(error!=null){attempt.envelopeStatus=error.status??-999;attempt.errCode=error.err_code??-999;}}catch(FormatException){/* Raw error bodies are deliberately not logged. */}}
+                {try{var error=SongCatalog.Read<ErrorStatus>(System.Text.Encoding.UTF8.GetString(bytes));if(error!=null){attempt.envelopeStatus=error.status??-999;attempt.errCode=error.err_code??-999;if(attempt.errCode!=-999&&attempt.errCode!=0){LastServerErrorRoute=route;LastServerErrorCode=attempt.errCode;LastServerErrorMessage=error.message;}}}catch(FormatException){/* Raw error bodies are deliberately not logged. */}}
                 string body;
                 if(request.responseCode==304&&cache)
                 {

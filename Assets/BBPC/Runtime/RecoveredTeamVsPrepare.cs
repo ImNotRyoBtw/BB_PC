@@ -44,14 +44,21 @@ namespace BBPC.UnityRuntime
                 // TeamVSPrepareState.RequestInfo lanza ServerException si status != 1; ExceptionHelper.Handle -> CreateAlertDialog(message del servidor) -> DialogTool.CreateAlertDialog
                 var sv = fe.Services; string msg = sv.LastServerErrorRoute == RecoveredReadContracts.TeamVsInfo ? sv.LastServerErrorMessage : null;
                 Debug.LogWarning("[BBPC.TeamVs] teamvs/info rechazado err_code=" + sv.LastServerErrorCode + " message=" + msg);
-                Close(); RecoveredErrorDialog.Show(fe, UiParent, null, string.IsNullOrEmpty(msg) ? "Server is busy. Load failed.Tap to retry" : msg, null, "ok"); yield break;
+                Close(); Alert(null, string.IsNullOrEmpty(msg) ? "Server is busy. Load failed.Tap to retry" : msg); yield break;
             }
             data = env.data;
             Debug.Log("[BBPC.TeamVs] teamvs/info period=" + (data.team_vs_entry != null ? data.team_vs_entry.period_id : "?") + " faction_tasks=" + Len(data.faction_tasks) + " round_tasks=" + Len(data.round_tasks));
             try { Build(); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVs] pantalla fallo: " + e); Close(); }
         }
 
-        private Transform UiParent { get { return fe.Navigation.Pages[MainPage.Versus].Root.transform; } } // el dialogo base exige un padre UI (RectTransform)
+        // el dialogo base exige un padre RectTransform; la pagina VS puede estar inactiva (no se vería): contenedor propio bajo el frontend, el canvas del dialogo se ordena por encima de todo
+        private void Alert(string key, string fallback)
+        {
+            var holder = new GameObject("BBPC.TeamVsAlert", typeof(RectTransform)); holder.transform.SetParent(fe.transform, false);
+            var d = RecoveredErrorDialog.Show(fe, holder.transform, key, fallback, () => UnityEngine.Object.Destroy(holder), "ok");
+            if (d == null) { UnityEngine.Object.Destroy(holder); return; }
+            var cv = d.GetComponentInChildren<Canvas>(true); if (cv != null) cv.sortingOrder = 1000;
+        }
 
         private static string Len(Task[][] t) { if (t == null) return "0"; var s = ""; foreach (var a in t) s += (a != null ? a.Length : 0) + ","; return s; }
 
@@ -86,7 +93,7 @@ namespace BBPC.UnityRuntime
                 RecoveredShopDialogs.Wire(b, () =>
                 {
                     RecoveredSoundManager.PlayOneShot("SE_Tap"); long nw = fe.Services.CurrentServerTimestamp ?? 0;
-                    if (data.team_vs_entry != null && nw >= data.team_vs_entry.close_ts) { var ad = RecoveredErrorDialog.Show(fe, UiParent, "team_vs_closed", "3V3 Fight has not started yet", null, "ok"); if (ad != null) { var acv = ad.GetComponentInChildren<Canvas>(true); if (acv != null) acv.sortingOrder = 1000; } return; } // <Start>b__3: ahora >= cierre -> CreateAlertDialog(team_vs_closed)
+                    if (data.team_vs_entry != null && nw >= data.team_vs_entry.close_ts) { Alert("team_vs_closed", "3V3 Fight has not started yet"); return; } // <Start>b__3: ahora >= cierre -> CreateAlertDialog(team_vs_closed)
                     Debug.Log("[BBPC.TeamVs] Tracker battle_mode/multiplayer_battle_home/click_match_" + k + " (matchmaking 3v3 no portado: sin WS grabado)");
                 });
             }

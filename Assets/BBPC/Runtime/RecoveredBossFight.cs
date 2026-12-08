@@ -54,7 +54,10 @@ namespace BBPC.UnityRuntime
         {
             var s = fe.Services;
             string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + (s.Season != null ? s.Season.season_id : 0) + "}";
-            string resp = null; yield return s.PostBossAction(RouteCreate, body, v => resp = v);
+            string resp = null;
+            string simDir = Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_BOSS_SIM") == "1" ? Environment.GetEnvironmentVariable("BBPC_SIM_DIR") : null; // solo Dev: sala simulada con la respuesta grabada (sin POST ni WS)
+            if (!string.IsNullOrEmpty(simDir)) resp = File.ReadAllText(Path.Combine(simDir, "bossfight_create_real.json")); else
+            yield return s.PostBossAction(RouteCreate, body, v => resp = v);
             try { if (resp != null) env = JsonUtility.FromJson<Env>(resp); } catch (Exception e) { Debug.LogWarning("[BBPC.Boss] respuesta ilegible: " + e.Message); }
             if (resp != null) { try { File.WriteAllText(Path.Combine(Application.persistentDataPath, "bossfight_create.json"), resp); } catch { } }
             if (env == null || env.status != 1 || env.err_code != 0 || env.data == null || env.data.room == null || string.IsNullOrEmpty(env.data.room.id))
@@ -63,11 +66,11 @@ namespace BBPC.UnityRuntime
                 RecoveredTipsDialog.ShowServerError(fe, Parent, env != null ? env.message : null); Destroy(gameObject); yield break; // ServerException(err_code, message) -> ExceptionHelper.CreateAlertDialog(message); sin respuesta/ilegible -> vs_network_error
             }
             Debug.Log("[BBPC.Boss] sala " + env.data.room.id + " battle_id=" + env.data.room.battle_id + " bosses=" + (env.data.boss_fight != null && env.data.boss_fight.bosses != null ? env.data.boss_fight.bosses.Length : 0));
-            RecoveredWebSocket.SetLocation(5, 1, env.data.room.id);
+            if (string.IsNullOrEmpty(simDir)) RecoveredWebSocket.SetLocation(5, 1, env.data.room.id);
             if (onCreated != null) { try { onCreated(); } catch (Exception ex) { Debug.LogWarning("[BBPC.Boss] onCreated: " + ex.Message); } } // CreateWithInvitationHandler: tras crear la sala, GetInviteRequest -> WSSendFriendGameInvite
             var u = env.data.udp_servers != null && env.data.udp_servers.Length > 0 ? env.data.udp_servers[0] : null;
-            sock = RecoveredRoomSocket.Open(s, env.data.ws_url, env.data.room.id, env.data.room.battle_id, u != null ? u.ip : null, u != null ? u.port : 0);
-            if (sock != null) sock.Received += OnWs;
+            if (string.IsNullOrEmpty(simDir)) { sock = RecoveredRoomSocket.Open(s, env.data.ws_url, env.data.room.id, env.data.room.battle_id, u != null ? u.ip : null, u != null ? u.port : 0);
+            if (sock != null) sock.Received += OnWs; }
             RecoveredArenaTransition.Play(fe, Parent, () => { try { OpenPrepare(); } catch (Exception ex) { Debug.LogWarning("[BBPC.Boss] Prepare fallo: " + ex); StartCoroutine(Leave()); } });
         }
 
@@ -108,7 +111,40 @@ namespace BBPC.UnityRuntime
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
             foreach (var n in new[] { "LoadingIndicator", "SpriteLoadingIndicator" }) { HideAll(scene, n); HideAll(hud, n); }
             Debug.Log("[BBPC.Boss] Prepare abierto");
+            StartCoroutine(CollectionRoutine());
             if (lastPlayers != null) ShowSlots(lastPlayers);
+        }
+
+        // BosssfightModeInfoPresenter (Ghidra): RefreshCollectionText -> coleccion del jefe (GET role/collection {season_id, collection_id = season.bossfight_collection_id}; respuesta real LOG_NET_v3 #37 en server_replies/role_collection_bossfight_s28_LOG_NET_v3.json):
+        // max = n de entradas, owned = entradas con count>0; BossClearButton.RefreshCollectionButton(max, owned): texto + " <color=#FFD015>owned/max</color>". receiveModels = entradas con reward.status==1 (0 bloqueado, 2 recibido en lo grabado);
+        // GetRewardIfNeed -> GetReward(receiveModels[0]) = BossFightManager.GetReward {client_id, season_id, type=4 (RequireRewardType.BossFight), receive_id} (POST bossfight/reward, DRY-RUN: sin respuesta grabada) -> BossRewardDialog.Refresh(rewards[0], model.role).
+        // NO portado: BossDisplayCell (rotacion de jefes con RoleDecorContainer), seasonalSelector, AssaultPresenter, WeeklyBossesDialog, dialogo remoto S28BossClearDialogRemote del CollectButton.
+        public class ColRecv { public string receive_id; public RecoveredTaskReward reward; public int status; }
+        public class ColItem { public int type, count; public string desc, open_url; public RecoveredServerRole role; public ColRecv reward; }
+        public class ColData { public ColItem[] roles; } public class ColEnv { public int status; public ColData data; }
+        private IEnumerator CollectionRoutine()
+        {
+            var s = fe.Services; string cid = null;
+            if (s.Season != null && !string.IsNullOrEmpty(s.Season.raw)) { try { object o; if (RecoveredConfiguration.Parse(s.Season.raw).Values.TryGetValue("bossfight_collection_id", out o)) cid = o as string; } catch (Exception) { } }
+            string body = null; var sim = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_SIM_DIR") : null;
+            if (!string.IsNullOrEmpty(sim) && File.Exists(Path.Combine(sim, "role_collection_bossfight_s28_LOG_NET_v3.json"))) body = File.ReadAllText(Path.Combine(sim, "role_collection_bossfight_s28_LOG_NET_v3.json"));
+            else if (!string.IsNullOrEmpty(cid)) yield return s.FetchObserved(RecoveredReadContracts.RoleCollection, v => body = v, new Dictionary<string, string> { { "season_id", s.Season.season_id.ToString() }, { "collection_id", cid } });
+            if (body == null || hud == null) yield break;
+            ColEnv ce = null; try { ce = SongCatalog.Read<ColEnv>(body); } catch (Exception e) { Debug.LogWarning("[BBPC.Boss] coleccion ilegible: " + e.Message); }
+            if (ce == null || ce.data == null || ce.data.roles == null) yield break;
+            int max = ce.data.roles.Length, owned = 0; var receive = new List<ColItem>();
+            foreach (var it in ce.data.roles) { if (it == null) continue; if (it.count > 0) owned++; if (it.reward != null && it.reward.status == 1) receive.Add(it); }
+            if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_SIM_COLLECT_CLAIM") == "1" && receive.Count == 0) foreach (var it in ce.data.roles) if (it != null && it.reward != null && it.reward.reward != null) { receive.Add(it); break; } // solo Dev: forzar una entrada reclamable
+            // Seasonal/S25/CollectButton = bossClearButton del panel estacional elegido (Init: season actual o, si no existe, la clave minima = S25); el CollectButton de Holiday (eventBossClearButton) usa otra coleccion, no grabada.
+            GameObject cb = null; foreach (var go in hud.Objects.Values) if (go != null && go.name == "CollectButton" && go.transform.parent != null && go.transform.parent.name == "S25") { cb = go; break; }
+            var tx = cb != null ? cb.GetComponentInChildren<Text>(true) : null;
+            if (tx != null) { string desc = (tx.text ?? "").Split('\n')[0]; tx.text = desc + " <color=#FFD015>" + (max > 0 ? owned + "/" + max : "") + "</color>"; } // RefreshCollectionButton: GetDescription() + " <color=#FFD015>owned/max</color>"
+            Debug.Log("[BBPC.Boss] coleccion " + cid + ": " + owned + "/" + max + " reclamables=" + receive.Count);
+            if (receive.Count == 0) yield break; // CheckAssaultUnLockIfNeed (sin portar)
+            var m = receive[0];
+            string rb = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + s.Season.season_id + ",\"type\":4,\"receive_id\":\"" + m.reward.receive_id + "\"}";
+            Debug.Log("[BBPC.Boss] POST " + RouteReward + " (dry-run, NO enviado) body=" + rb);
+            RecoveredBossReward.Show(fe, m.role, m.reward.reward);
         }
 
         private static void HideAll(RecoveredUiTree t, string name) { foreach (var go in t.Objects.Values) if (go != null && go.name == name) go.SetActive(false); }

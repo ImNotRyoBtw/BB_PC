@@ -14,8 +14,8 @@ namespace BBPC.UnityRuntime
         public const string DialogPack = "e8e97c15714542e4d5ff6cb8c6aacf3e";
         public const string PrefId = "Pref.Trial.last.popup.trial.id", PrefTs = "Pref.Trial.last.popup.shown.timestamp";
         [Serializable] public class Reward { public int type, quantity; }
-        [Serializable] public class Entry { public string trial_id; public int status, target, finish; public long end_ts; public Reward[] remaining_rewards; }
-        public class Summon { public Entry trial; }
+        [Serializable] public class Entry { public string trial_id; public int status, target, finish; public long end_ts; public Reward[] remaining_rewards; [NonSerialized] public int min_rank = 800; }
+        public class Summon { public Entry trial; public int min_rank; }
         public class Battle { public Summon summon_entry; }
         public class Data { public Battle battle_1v1_entry; }
         public class Env { public int status; public Data data; }
@@ -40,7 +40,9 @@ namespace BBPC.UnityRuntime
         {
             var s = f.Services; if (s.Season == null || string.IsNullOrEmpty(s.Season.raw)) return null;
             var env = SongCatalog.Read<Env>(s.Season.raw); var d = env != null ? env.data : null;
-            return d != null && d.battle_1v1_entry != null && d.battle_1v1_entry.summon_entry != null ? d.battle_1v1_entry.summon_entry.trial : null;
+            var se0 = d != null && d.battle_1v1_entry != null ? d.battle_1v1_entry.summon_entry : null; var tr = se0 != null ? se0.trial : null;
+            if (tr != null) tr.min_rank = se0.min_rank; // TrialPopupRegistry.ShouldShow: umbral = VSSeasonModel.Battle1v1Entry.SummonEntry.MinRank (Ranks)
+            return tr;
         }
 
         // Enganche de VsPopupQueue (registry Trial, prioridad 5).
@@ -50,6 +52,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Trial] season trial id=" + e.trial_id + " status=" + e.status + " end=" + e.end_ts + " finish=" + e.finish + "/" + e.target);
             if (e.status == 2 && e.end_ts > now.Value) { Open(f, e); yield return null; while (Current != null) yield return null; yield break; } // TrialPreparePopupRegistry (prio 4): sin la comparacion de rango/pick_status del original
             if (e.status != 3 || e.end_ts <= now.Value || e.finish >= e.target) yield break;
+            { var sv = f.Services.Season; int myRank = sv != null && sv.player_rank >= 0 ? sv.player_rank : 100; if (myRank < e.min_rank) { Debug.Log("[BBPC.Trial] popup no mostrado: rango " + myRank + " < min_rank " + e.min_rank); yield break; } } // ShouldShow: rango del jugador (defecto 100) < MinRank (defecto 800) -> false
             long last; long.TryParse(PlayerPrefs.GetString(PrefTs, "0"), out last);
             if (PlayerPrefs.GetString(PrefId, "") == e.trial_id && now.Value - last < 86400001L) yield break;
             PlayerPrefs.SetString(PrefId, e.trial_id); PlayerPrefs.SetString(PrefTs, now.Value.ToString()); PlayerPrefs.Save();

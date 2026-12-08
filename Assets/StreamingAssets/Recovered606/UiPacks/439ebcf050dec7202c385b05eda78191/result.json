@@ -1,9 +1,10 @@
 {
   "md5": "439ebcf050dec7202c385b05eda78191",
   "scenes": [
-    "WeeklyBossesDialog"
+    "WeeklyBossesDialog",
+    "WeeklyBossCell"
   ],
-  "sprites": 7,
+  "sprites": 22,
   "animators": [],
   "warnings": []
 }

@@ -58,6 +58,7 @@ namespace BBPC.UnityRuntime
             string simDir = Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_BOSS_SIM") == "1" ? Environment.GetEnvironmentVariable("BBPC_SIM_DIR") : null; // solo Dev: sala simulada con la respuesta grabada (sin POST ni WS)
             if (!string.IsNullOrEmpty(simDir)) resp = File.ReadAllText(Path.Combine(simDir, "bossfight_create_real.json")); else
             yield return s.PostBossAction(RouteCreate, body, v => resp = v);
+            createResp = resp;
             try { if (resp != null) env = JsonUtility.FromJson<Env>(resp); } catch (Exception e) { Debug.LogWarning("[BBPC.Boss] respuesta ilegible: " + e.Message); }
             if (resp != null) { try { File.WriteAllText(Path.Combine(Application.persistentDataPath, "bossfight_create.json"), resp); } catch { } }
             if (env == null || env.status != 1 || env.err_code != 0 || env.data == null || env.data.room == null || string.IsNullOrEmpty(env.data.room.id))
@@ -107,7 +108,8 @@ namespace BBPC.UnityRuntime
             Wire(hud, "ReadyButton", () => { Debug.Log("[BBPC.Boss] guest_click_get_ready"); SendStatus(2); });
             Wire(hud, "CancelButton", () => { Debug.Log("[BBPC.Boss] guest_click_cancel_ready"); SendStatus(1); });
             Wire(hud, "BattleButton", StartMatch);
-            Wire(hud, "ExplainButton", () => Debug.Log("[BBPC.Boss] ExplainButton descripcion=" + (env.data.boss_fight != null ? env.data.boss_fight.description : "")));
+            Wire(hud, "ExplainButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); ShowWeeklyBosses(); }); // BosssfightModeInfoPresenter.<Awake>b__7_0: SE_Tap + WeeklyBossesDialog.RefreshData(bosses)
+            if (!weeklyShown) ShowWeeklyBosses(); // Start: si !HintTagHelper.IsWeeklyBossesShowed -> ShowWeeklyBossesDialog (flag estatico en memoria, HintTagHelper+0x61)
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
             foreach (var n in new[] { "LoadingIndicator", "SpriteLoadingIndicator" }) { HideAll(scene, n); HideAll(hud, n); }
             Debug.Log("[BBPC.Boss] Prepare abierto");
@@ -151,7 +153,7 @@ namespace BBPC.UnityRuntime
 
         // BossFightPrepareRoomSeasonalPanelSelector.Init: se desactivan TODOS los paneles estacionales y queda uno: el prefab override de la season (S<id>_BOSSFIGHT_Remote del bundle main de season_hotfix_bundle), o si no hay,
         // el panel de la season actual o el de clave minima (S25). HolidayEventBossClearButton.Init: el boton Holiday solo si boss_fight_entry.extra_collection_id es valido (IsExtraCollectionValid), si no se desactiva.
-        private GameObject bossClearBtn; private bool clearOpen;
+        private GameObject bossClearBtn; private bool clearOpen; private string createResp; private static bool weeklyShown; private RecoveredUiTree weeklyTree;
         private IEnumerator SeasonalPanelRoutine()
         {
             var s = fe.Services; var seasonal = Find(hud, "Seasonal"); int sid = s.Season != null ? s.Season.season_id : 0;
@@ -239,6 +241,34 @@ namespace BBPC.UnityRuntime
             cover.gameObject.SetActive(true); var ri = cover.Find("RarityIcon"); if (rarity != null) RecoveredRarity.Apply(rarity, cover.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, role, true);
             var icon = cover.Find("BFIcon"); if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && role.icon != null) { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, cov, role.icon, raw); }
             var up = cover.Find("UpgradeIcon"); if (up != null) up.gameObject.SetActive(false);
+        }
+
+        // WeeklyBossesDialog (lightdialog30 439ebcf0..., escenas WeeklyBossesDialog + WeeklyBossCell): Awake Tracker battle_mode/boss_fight_home/show_boss_introduction; RefreshData(bosses): una WeeklyBossCell por jefe (Init: BFCover del rol + BossNameText = titulo). Titulo = LocalizedText weekly_boss.
+        private const string WeeklyMd5 = "439ebcf050dec7202c385b05eda78191";
+        private void ShowWeeklyBosses()
+        {
+            if (weeklyTree != null || createResp == null) return;
+            RecoveredBossReward.BossInfoEnv e = null; try { e = SongCatalog.Read<RecoveredBossReward.BossInfoEnv>(createResp); } catch (Exception ex) { Debug.LogWarning("[BBPC.Boss] weekly bosses: " + ex.Message); }
+            if (e == null || e.data == null || e.data.boss_fight == null || e.data.boss_fight.bosses == null) return;
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = WeeklyMd5 }); if (pack == null) { Debug.LogWarning("[BBPC.Boss] WeeklyBossesDialog: " + RecoveredUiPacks.LastError); return; }
+            var tree = RecoveredRenameDialog.Build(fe, WeeklyMd5, "WeeklyBossesDialog", 2000); if (tree == null) return; weeklyTree = tree; weeklyShown = true;
+            Debug.Log("[BBPC.Boss] Tracker battle_mode/boss_fight_home/show_boss_introduction");
+            RecoveredRenameDialog.SetText(tree.Find("TitleText") != null ? tree.Find("TitleText").transform : null, RecoveredLocalization.Text("weekly_boss", "Bosses This Week"));
+            RecoveredRenameDialog.Wire(tree.Find("CloseButton"), () => { RecoveredRenameDialog.Close(tree); weeklyTree = null; });
+            var content = tree.Find("Content"); var cs = Array.Find(pack.scenes, x => x.name == "WeeklyBossCell");
+            var rs = Resources.Load<TextAsset>("RecoveredSkins606/skins"); var rarity = rs != null ? JsonUtility.FromJson<RecoveredUiData>(rs.text) : null; var cov = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); int n = 0;
+            if (content != null && cs != null)
+                foreach (var b in e.data.boss_fight.bosses)
+                {
+                    if (b == null) continue;
+                    var cell = RecoveredUiBuilder.Build(pack, cs, content.transform, fe.PortraitCamera); RecoveredUiBuilder.UseAuthoredLayoutRoot(cell, cs.name, content.transform); cell.Root.SetActive(true);
+                    var le = cell.Root.GetComponent<LayoutElement>() ?? cell.Root.AddComponent<LayoutElement>(); le.ignoreLayout = true;
+                    var crt = (RectTransform)cell.Root.transform; crt.anchorMin = crt.anchorMax = new Vector2(0f, 1f); crt.pivot = new Vector2(0f, 1f); crt.sizeDelta = new Vector2(600f, 130f); crt.localScale = Vector3.one; crt.anchoredPosition = new Vector2(40f, -90f - n * (130f + 175f));
+                    var cv = cell.Find("BFCover"); if (cv != null) CoverFill(cv.transform, b, cov, rarity);
+                    var bn = cell.Find("BossNameText"); if (bn != null && bn.TryGetComponent<Text>(out var bnt)) bnt.text = b.title ?? ""; n++;
+                }
+            if (content != null) { var rt = (RectTransform)content.transform; rt.sizeDelta = new Vector2(rt.sizeDelta.x, 90f + n * (130f + 175f) + 90f); }
+            Debug.Log("[BBPC.Boss] WeeklyBossesDialog abierto jefes=" + n);
         }
 
         private static void HideAll(RecoveredUiTree t, string name) { foreach (var go in t.Objects.Values) if (go != null && go.name == name) go.SetActive(false); }

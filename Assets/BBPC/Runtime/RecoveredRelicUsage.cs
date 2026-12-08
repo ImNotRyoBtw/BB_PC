@@ -83,6 +83,12 @@ namespace BBPC.UnityRuntime
             RecoveredRenameDialog.Wire(tree.Find("Use1"), () => pick("use_" + (opts.Length > 0 ? opts[0] : 3) + "_relic", opts.Length > 0 ? opts[0] : 3));
             RecoveredRenameDialog.Wire(tree.Find("Use"), () => pick("use_" + (opts.Length > 1 ? opts[1] : 10) + "_relic", opts.Length > 1 ? opts[1] : 10));
             { var gp25 = tree.Find("25Parent"); if (gp25 != null) gp25.SetActive(entry.god_slaying != null); } // godSlayingButtonParent activo si hay god_slaying (SummonIntroductionDialogBase.Refresh)
+            if (entry.god_slaying != null && entry.god_slaying.use_relics != null && entry.god_slaying.use_relics.Length > 0)
+            { // GodSlayingButton.<Refresh>b__10_0 (RelicCountObservable): Button.enabled = UseRelics[0] <= reliquias; imagen = buttonValidSprite (button01, el del prefab) o buttonInvalidSprite (button03). Valid ya es el sprite del nodo.
+                var u25 = tree.Find("Use25"); int need25 = entry.god_slaying.use_relics[0], have25 = d != null ? d.relics : 0;
+                if (u25 != null && u25.TryGetComponent<Button>(out var ub)) { ub.enabled = need25 <= have25; if (need25 > have25 && u25.TryGetComponent<Image>(out var ui)) foreach (var a3 in RecoveredSummon.PackData().assets) if (a3.name == "button03") { var sp3 = RecoveredUiBuilder.Asset<Sprite>(RecoveredSummon.PackData(), a3.id); if (sp3 != null) ui.sprite = sp3; break; } }
+                Debug.Log("[BBPC.Relic] Use25 reliquias " + have25 + "/" + need25 + (need25 <= have25 ? " valido" : " invalido"));
+            }
             if (entry.god_slaying != null && entry.god_slaying.use_relics != null && entry.god_slaying.use_relics.Length > 0) RecoveredRenameDialog.Wire(tree.Find("Use25"), () => ShowGodSlaying(fe, entry.god_slaying));
             var dump = new List<string>(); foreach (var t in root.GetComponentsInChildren<Button>(true)) dump.Add(t.name); Debug.Log("[BBPC.Relic] dialogo abierto; botones=" + string.Join(",", dump.ToArray()) + " relics=" + (d != null ? d.relics : -1));
         }

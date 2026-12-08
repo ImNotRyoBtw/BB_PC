@@ -155,7 +155,7 @@ namespace BBPC.UnityRuntime
         // Routes recovered from the 6.0.6 APIConst table (end.txt / analysis/m0/dumps/6.0.6/dump.cs).
         // AppConfigManager stores one flat key->value dictionary; /common/init/config shares that shape.
         public const string InitConfig="/common/init/config";
-        public const string Season="/beatmusic/battle/season",Mailbox="/beatmusic/battle/mailbox/mail",ActivityTasks="/beatmusic/battle/activity/tasks",ActivityRewards="/beatmusic/battle/activity/rewards",KeepsakeTasks="/beatmusic/battle/keepsake/tasks",ItemOperation="/beatmusic/battle/item/operation";
+        public const string Season="/beatmusic/battle/season",Mailbox="/beatmusic/battle/mailbox/mail",ActivityTasks="/beatmusic/battle/activity/tasks",ActivityRewards="/beatmusic/battle/activity/rewards",ActivityReward="/beatmusic/battle/activity/reward",KeepsakeTasks="/beatmusic/battle/keepsake/tasks",ItemOperation="/beatmusic/battle/item/operation";
         public const string FavoriteList="/beatmusic/favorite/list";
         public const string LeaderboardRegion="/beatmusic/leaderboard/region",LeaderboardWorld="/beatmusic/leaderboard/world",LeaderboardRules="/beatmusic/leaderboard/rules",LeaderboardChallenge="/beatmusic/leaderboard/challenge";
         public const string TaskPeriodList="/beatmusic/task/period/list",TaskBattle="/beatmusic/task/battle",SignIn="/beatmusic/task/signin";
@@ -192,7 +192,7 @@ namespace BBPC.UnityRuntime
         public static bool IsAllowed(string route)=>route!=null&&ReadRoutes.Contains(route);
         // Player-initiated writes only. Every route here has a captured body; none is ever called
         // automatically and no reward/ownership is granted locally.
-        public static bool IsAllowedWrite(string route)=>route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==RolePreview||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile||route==StageUnlocking||route==LeaderboardPrize||route==FriendApply||route==FriendProcess||route==FriendRemove||route==RoomCreate||route==RoomJoin||route==RoomQuit||route==RoomConfig||route==RoleConfig||route==EmoticonSync; // Profile: POST (rename/nameframe) solo por clic del usuario
+        public static bool IsAllowedWrite(string route)=>route==ActivityReward||route==FavoriteAdd||route==FavoriteDelete||route==ResultReport||route==ResultReward||route==ShopGoodsPurchase||route==ShopGoodsLottery||route==ShopGoodsDiscount||route==RoleAction||route==RolePreview||route==TaskPeriodReward||route==BattlePassReward||route==BattlePassExchange||route==Profile||route==StageUnlocking||route==LeaderboardPrize||route==FriendApply||route==FriendProcess||route==FriendRemove||route==RoomCreate||route==RoomJoin||route==RoomQuit||route==RoomConfig||route==RoleConfig||route==EmoticonSync; // Profile: POST (rename/nameframe) solo por clic del usuario
         // RankPanel.IntroduceButtonOnClick passes the selected leaderboard ID to rules.
         public const string SummonLeaderboard="/beatmusic/battle/summon/leaderboard"; // LOG_NET_uddp_2 #51: ?season_id&vtag=
         public const string VsMatchV2="/beatmusic/battle/match/v2",VsProcessResourceV2="/beatmusic/battle/process/resource/v2"; // LOG_NET_uddp (Logs_frida_v3) #104/#110: ?season_id&stoken= / ?process_ids&season_id

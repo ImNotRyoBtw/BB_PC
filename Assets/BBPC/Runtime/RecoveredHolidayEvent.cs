@@ -172,16 +172,29 @@ namespace BBPC.UnityRuntime
         // HolidayTaskScroller.OnReceiveButtonClick -> VSActivityManager.ObtainReward -> POST battle/activity/reward (LogReal606 id 349). DRY-RUN: no se envia.
         private void Claim(Task t)
         {
-            Debug.Log("[BBPC.Holiday] POST /beatmusic/battle/activity/reward (dry-run, NO enviado) body={\"client_id\":\"<uuid>\",\"season_id\":" + seasonId + ",\"activity_id\":\"" + activityId + "\",\"type\":1,\"id\":\"" + t.tid + "\",\"cost\":0,\"active_type\":9}");
+            string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + seasonId + ",\"activity_id\":\"" + activityId + "\",\"type\":1,\"id\":\"" + t.tid + "\",\"cost\":0,\"active_type\":9}";
+            // Politica de red (RecoveredNetPolicy): body y respuesta verificados con LogReal606 id 349 -> real en build normal; con driver solo BBPC_HOLIDAY_REAL=1 (Dev).
+            if (simTasks == null && t.status == 1 && RecoveredNetPolicy.SendVerified("BBPC_HOLIDAY_REAL")) { StartCoroutine(ClaimReal(t, body)); return; }
+            Debug.Log("[BBPC.Holiday] POST /beatmusic/battle/activity/reward (dry-run, NO enviado) body=" + body);
             if (simTasks == null || t.status != 1) return;
-            // Solo simulacion (respuesta grabada LogReal606 id 349: data.rewards=[{type 9,quantity}]): VSActivityManager.ObtainReward -> TaskCenterHelper.IncreaseActivePoint + DealRewards,
-            // HolidayTaskScroller.OnReceiveButtonClick -> RefreshAll. type 9 no abre GetRewardDialog (ShowRewardModels omite los puntos de evento).
+            ApplyClaimed(t);
+        }
+        private IEnumerator ClaimReal(Task t, string body)
+        {
+            string resp = null; yield return fe.Services.PostActivityReward(body, r => resp = r);
+            bool ok = false; try { var env = RecoveredConfiguration.Parse(resp ?? "{}").Values; ok = L(env, "status") == 1; } catch (Exception e) { Debug.LogWarning("[BBPC.Holiday] reward respuesta: " + e.Message); }
+            if (!ok) { Debug.LogWarning("[BBPC.Holiday] reward no aceptado por el servidor"); yield break; }
+            ApplyClaimed(t);
+        }
+        // Respuesta grabada LogReal606 id 349: data.rewards=[{type 9,quantity}]: VSActivityManager.ObtainReward -> TaskCenterHelper.IncreaseActivePoint + DealRewards, HolidayTaskScroller.OnReceiveButtonClick -> RefreshAll. type 9 no abre GetRewardDialog.
+        private void ApplyClaimed(Task t)
+        {
             activePoint += t.rewardQty; t.status = 2;
             var pt = dlg.Find("ActivePointText"); if (pt != null && pt.TryGetComponent<Text>(out var ptx)) ptx.text = "x" + activePoint;
             var hint = dlg.Find("buttonR") != null ? dlg.Find("buttonR").transform.Find("Hint") : null; if (hint != null) hint.gameObject.SetActive(tasks.Exists(x => x.status == 1));
             tasks.Sort((x, y) => Order(x.status).CompareTo(Order(y.status)));
             BuildTasks();
-            Debug.Log("[BBPC.Holiday] sim: tarea " + t.tid + " reclamada, puntos=" + activePoint);
+            Debug.Log("[BBPC.Holiday] tarea " + t.tid + " reclamada, puntos=" + activePoint);
         }
         private static int Order(int status) { return status == 1 ? 0 : status == 0 ? 1 : 2; }
 
@@ -332,7 +345,8 @@ namespace BBPC.UnityRuntime
         // ---- popup_window (VSPopupManager: SeasonDescription 0, WorldFaction 1, Holiday 2, WorldBoss 3, Trial* 4-5; solo Holiday portado). HolidayPopupRegistry.ShouldShow (0x2919D24):
         // VSActivityModel.ShouldDisplayIntroduce (ahora < activity.introduce_close_ts) && (activity_id != ultimo mostrado || >24 h desde la ultima vez). Se evalua al abrir el panel VS.
         // S8HolidayEventPopupDialog: CloseButton, FightBossButton (GotoBossFight -> BossFight), GetBFButton (GotoHolidayDialog -> dialogo del evento).
-        private const string PrefId = "BBPC_HolidayPopup_Id", PrefTs = "BBPC_HolidayPopup_Ts";
+        // HolidayPopupRegistry: campos ESTATICOS en memoria (no persisten entre ejecuciones, como el original)
+        private static string lastPopupId = ""; private static long lastPopupTs;
         public static IEnumerator PopupFlow(RecoveredFrontend frontend) { yield return PopupRoutine(frontend, false); while (popupTree != null && popupTree.Root != null && popupTree.Root.activeSelf) yield return null; }
         private static RecoveredUiTree popupTree;
         public static void OfferPopupSim(RecoveredFrontend frontend) { if (Debug.isDebugBuild && frontend != null) frontend.StartCoroutine(PopupRoutine(frontend, true)); }
@@ -350,11 +364,10 @@ namespace BBPC.UnityRuntime
                 id = s.Season.activity_id; now = s.CurrentServerTimestamp.Value; model = RecoveredSeasonData.HolidayModel(s.DynamicConfiguration, id);
                 introduceClose = L(D(RecoveredConfiguration.Parse(s.Season.raw).Values, "activity"), "introduce_close_ts");
                 if (!(now < introduceClose)) yield break;
-                long lastTs; long.TryParse(PlayerPrefs.GetString(PrefTs, "0"), out lastTs);
-                if (PlayerPrefs.GetString(PrefId, "") == id && (now - lastTs) / 3600000.0 <= 24.0) yield break;
+                if (lastPopupId == id && (now - lastPopupTs) / 3600000.0 <= 24.0) yield break;
             }
             var android = D(D(model, "popup_window"), "android"); string name = S(D(model, "popup_window"), "name"); if (android == null || name == null) yield break;
-            if (!sim) { PlayerPrefs.SetString(PrefId, id); PlayerPrefs.SetString(PrefTs, now.ToString()); PlayerPrefs.Save(); }
+            if (!sim) { lastPopupId = id; lastPopupTs = now; }
             var pack = new RemoteSongFile { url = S(android, "url"), md5 = S(android, "md5") };
             yield return RecoveredUiPacks.Ensure(pack, new[] { name });
             var data = RecoveredUiPacks.Load(pack); var sc = data == null ? null : Array.Find(data.scenes, x => x.name == name); if (sc == null) { Debug.LogWarning("[BBPC.Holiday] popup pack: " + RecoveredUiPacks.LastError); yield break; }

@@ -15,7 +15,8 @@ namespace BBPC.UnityRuntime
     // Sin token: alerta vs_clan_main_no_game_create_new (ok -> Tracker no_game_click_create + CreateGuildGameRoomDialog). Los POST NO se envian (dry-run): solo log "[BBPC.GuildRoom] POST ... body=". Dev: BBPC_GUILD_ROOMS_REAL=1 envia room/create (sala privada de clan).
     public sealed partial class RecoveredFriendsDialog
     {
-        public const string GuildRoomsMd5 = "c7a1e5d3b2f94a6d8e0c1f3a5b7d9e24"; // CreateGuildGameRoomDialog + ChooseGuildTeamVSFactionDialog (UiPackWorker sobre guilddialog_assets_all_b0e20404...)
+        // Pack LOCAL (no es md5 de bundle del servidor; clave hex arbitraria exigida por ValidMd5). Origen: UiPackWorker sobre guilddialog_assets_all_b0e20404... raices CreateGuildGameRoomDialog + ChooseGuildTeamVSFactionDialog; ver ORIGEN.txt en la carpeta.
+        public const string GuildRoomsMd5 = "c7a1e5d3b2f94a6d8e0c1f3a5b7d9e24";
         private RecoveredUiTree gcrTree, gcrFactionTree; private Transform gcrHolder;
 
         private void GuildPost(string route, string body) { Debug.Log("[BBPC.GuildRoom] POST " + route + " (dry-run, NO enviado) body=" + body); }

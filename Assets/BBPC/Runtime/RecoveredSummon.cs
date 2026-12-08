@@ -12,6 +12,7 @@ namespace BBPC.UnityRuntime
     public static class RecoveredSummon
     {
         public const string Pack = "d652b8af23c107ef70acee1af7e9fd8f";
+        public static RecoveredUiData PackData() { return RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack }); }
         private static GameObject current;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -38,7 +39,8 @@ namespace BBPC.UnityRuntime
                 Action<string, int> finish = (tracker, reply) =>
                 {
                     if (done) return; done = true; Debug.Log("[BBPC.Summon] Tracker battle_mode/god_summon_window/" + tracker);
-                    if (reply > 0 && Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_SUMMON_REAL") != "1") Debug.Log("[BBPC.Summon] DRY-RUN: OUT 974 {type:" + reply + "} no enviado (BBPC_SUMMON_REAL=1 para enviarlo)");
+                    // Ghidra SummonInvitationDialog.AutoClose: al acabar la cuenta atras el original SI envia SendSummonReply(2); politica de red: sin verificar -> dry-run salvo BBPC_SUMMON_REAL=1 en Dev
+                    if (reply > 0 && !RecoveredNetPolicy.SendUnverified("BBPC_SUMMON_REAL")) Debug.Log("[BBPC.Summon] DRY-RUN: OUT 974 {type:" + reply + "} no enviado (BBPC_SUMMON_REAL=1 para enviarlo)");
                     else if (reply > 0) { var ws = RecoveredWebSocket.Instance; if (ws != null) ws.SendSummonReply(reply); else Debug.Log("[BBPC.Summon] sin WS: reply " + reply + " no enviado"); }
                     if (root != null) UnityEngine.Object.Destroy(root); current = null;
                 };

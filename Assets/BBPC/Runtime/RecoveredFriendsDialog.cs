@@ -474,6 +474,7 @@ namespace BBPC.UnityRuntime
         // Prueba autorizada por el usuario (una sola vez): lee friend/pending; si hay EXACTAMENTE 1 y el perfil del port se llama RyoBtw, la acepta (process reply=1) y guarda request/respuesta.
         public IEnumerator TestAcceptSingle()
         {
+            if (!Debug.isDebugBuild) yield break;
             var me = frontend.Account.Profile != null ? frontend.Account.Profile.screen_name : null;
             RecoveredFriendRequest[] data = null; bool done = false;
             yield return frontend.Services.FetchFriendRequests(RecoveredReadContracts.FriendPending, null, d => { data = d; done = true; });
@@ -484,7 +485,7 @@ namespace BBPC.UnityRuntime
             yield return frontend.Services.PostFriendAction(RecoveredReadContracts.FriendProcess, body, r => resp = r);
             try
             {
-                string dir = Environment.GetEnvironmentVariable("BBPC_REPORT_DIR") ?? @"C:\Users\elpri\Downloads\BB_PC\unity\BB_PC\analysis\agent-reports";
+                string dir = Environment.GetEnvironmentVariable("BBPC_REPORT_DIR") ?? Application.persistentDataPath;
                 string esc = resp == null ? "null" : "\"" + resp.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
                 System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "friend-process-sample.json"), "{\"route\":\"/beatmusic/friend/process\",\"request\":" + body + ",\"response_raw\":" + esc + "}");
             }

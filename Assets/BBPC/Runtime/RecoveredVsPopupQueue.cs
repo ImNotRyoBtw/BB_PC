@@ -11,7 +11,8 @@ namespace BBPC.UnityRuntime
     public static class RecoveredVsPopupQueue
     {
         private static bool running;
-        private const string KeySeasonSaved = "__VS_SEASON_ID_SAVED__", KeyIsNew = "__VS_IS_NEW_SEASON_SAVED__", KeyLastShow = "__VS_NEW_SEASON_PANEL_LAST_SHOWTIME__", PrefWorldBoss = "BBPC_WorldBossPopupId";
+        private const string KeySeasonSaved = "__VS_SEASON_ID_SAVED__", KeyIsNew = "__VS_IS_NEW_SEASON_SAVED__", KeyLastShow = "__VS_NEW_SEASON_PANEL_LAST_SHOWTIME__";
+        private static string lastWorldBossPopupId = ""; // estatico en memoria (original: campo estatico, no persiste)
         public static void Offer(RecoveredFrontend f) { if (f != null && !running) f.StartCoroutine(Run(f)); }
 
         private static IEnumerator Run(RecoveredFrontend f)
@@ -48,7 +49,7 @@ namespace BBPC.UnityRuntime
                 var wb = WorldBossCandidate(f);
                 if (wb != null)
                 {
-                    PlayerPrefs.SetString(PrefWorldBoss, wb.id); PlayerPrefs.Save();
+                    lastWorldBossPopupId = wb.id;
                     Debug.Log("[BBPC.VsPopup] WorldBoss mostrado id=" + wb.id);
                     RecoveredWorldBoss.Open(f); yield return null;
                     while (RecoveredWorldBoss.Current != null) yield return null;
@@ -70,7 +71,7 @@ namespace BBPC.UnityRuntime
             if (cur == null && list.Length > 0) cur = list[list.Length - 1]; if (cur == null) return null;
             int rank = s.Season.player_rank >= 0 ? s.Season.player_rank : 100;
             bool opening = cur.start_ts <= now && now < cur.close_ts, canPlay = cur.remaining_plays >= 1, canReceive = cur.reward_receive != null && cur.reward_receive.current < cur.reward_receive.max;
-            if (!opening || !canPlay || !canReceive || cur.id == PlayerPrefs.GetString(PrefWorldBoss, "") || cur.min_rank > rank) return null;
+            if (!opening || !canPlay || !canReceive || cur.id == lastWorldBossPopupId || cur.min_rank > rank) return null;
             return cur;
         }
     }

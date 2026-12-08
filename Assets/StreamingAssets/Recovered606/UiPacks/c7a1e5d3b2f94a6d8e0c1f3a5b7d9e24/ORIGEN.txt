@@ -1,0 +1,3 @@
+Pack LOCAL del port (no es el md5 de ningun bundle del servidor; el nombre hex es solo la clave de carpeta que exige RecoveredUiPacks.ValidMd5).
+Origen: UiPackWorker.exe sobre guilddialog_assets_all_b0e20404523d34863f22dab5efa1ec46.bundle (analysis/aa_android), raices CreateGuildGameRoomDialog y ChooseGuildTeamVSFactionDialog (que el pack b0e20404... no incluye).
+Comando: UiPackWorker.exe <bundle> <dir> c7a1e5d3b2f94a6d8e0c1f3a5b7d9e24 CreateGuildGameRoomDialog ChooseGuildTeamVSFactionDialog

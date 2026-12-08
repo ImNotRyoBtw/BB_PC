@@ -566,6 +566,17 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Boss] respuesta " + route + " = " + (body == null ? "null" : body.Length > 400 ? body.Substring(0, 400) : body));
             receive(body);
         }
+        // Holiday activity/reward (HolidayTaskScroller.OnReceiveButtonClick -> VSActivityManager.ObtainReward; body y respuesta grabados LogReal606 id 349). Solo por clic del usuario.
+        public IEnumerator PostActivityReward(string payload, Action<string> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { Status = "Holiday reward requiere identidad propia y hora verificadas"; receive(null); yield break; }
+            Debug.Log("[BBPC.Holiday] POST " + RecoveredReadContracts.ActivityReward + " body=" + payload);
+            string body = null;
+            yield return PostJson(RecoveredReadContracts.ActivityReward, payload, v => body = v, null, true);
+            Debug.Log("[BBPC.Holiday] respuesta activity/reward = " + (body == null ? "null" : body.Length > 300 ? body.Substring(0, 300) : body));
+            receive(body);
+        }
         // POST de acciones del matchmaking 1v1 (RecoveredVsMatch): match/action. Solo con identidad propia y por accion del usuario.
         public IEnumerator PostVsMatch(string route, string payload, Action<string> receive)
         {
@@ -857,7 +868,7 @@ namespace BBPC.UnityRuntime
             {
                 string advBody = RecoveredAdventure.AdventureBody(BuildOwnReportBody(result), true);
                 string advRjm = RecoveredResult606.ReportQueryValue(result.score, Identity.Udid, Identity.Auid, LastReportClientId, result.sid);
-                if (Environment.GetEnvironmentVariable("BBPC_ADV_REAL") != "1") { RecoveredAdventure.SaveReport(advBody, advRjm); Status = "Adventure: reporte en dry-run (no enviado)"; receive(null); RecoveredAdventure.Instance?.OnReported(null); yield break; }
+                if (!RecoveredNetPolicy.SendVerified("BBPC_ADV_REAL")) { RecoveredAdventure.SaveReport(advBody, advRjm); Status = "Adventure: reporte en dry-run (no enviado)"; receive(null); RecoveredAdventure.Instance?.OnReported(null); yield break; }
                 // UNA prueba real autorizada por la directiva (5-dic): se guarda request+response en server_replies/adventure_report_real.json.
                 if (!Identity.HasPair || !TimeSynced || !ProfileVerified) { Status = "Report requiere identidad propia, hora y perfil verificados"; receive(null); yield break; }
                 string advResp = null;

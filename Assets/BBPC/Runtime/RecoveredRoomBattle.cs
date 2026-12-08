@@ -450,7 +450,7 @@ namespace BBPC.UnityRuntime
             try { rjm = RecoveredResult606.ReportQueryValue(own, fe.Services.Identity.Udid, fe.Services.Identity.Auid, clientId, r.sid); } catch (Exception e) { Debug.LogWarning("[BBPC.VsMatch] rjm: " + e.Message); }
             RecoveredVsMatch.SaveReport("vs_battle_report.json", rep); RecoveredVsMatch.SaveReport("vs_process_report.json", proc);
             Debug.Log("[BBPC.VsMatch] battle/report body=" + rep.Length + " B, process/report json=" + proc.Length + " B (acciones=" + procAct.Count + " miss=" + procMiss.Count + ") rjm=" + rjm + " score=" + own + " rival=" + rivalScore + " res=" + res);
-            if (Environment.GetEnvironmentVariable("BBPC_VS_REAL") != "1" || RecoveredVsMatch.SimMode) { Debug.Log("[BBPC.VsMatch] DRY-RUN: battle/report y process/report NO enviados"); yield break; }
+            if (!RecoveredNetPolicy.SendUnverified("BBPC_VS_REAL") || RecoveredVsMatch.SimMode) { Debug.Log("[BBPC.VsMatch] DRY-RUN: battle/report y process/report NO enviados"); yield break; }
             string back = null; yield return fe.Services.PostVsReport("/beatmusic/battle/report", Encoding.UTF8.GetBytes(rep), false, rjm, v => back = v); RecoveredVsMatch.SaveReport("vs_battle_report_reply.json", back ?? "null");
             string back2 = null; yield return fe.Services.PostVsReport("/beatmusic/battle/process/report", RecoveredVsMatch.Gzip(proc), true, rjm, v => back2 = v); RecoveredVsMatch.SaveReport("vs_process_report_reply.json", back2 ?? "null");
         }

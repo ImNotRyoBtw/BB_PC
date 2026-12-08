@@ -308,7 +308,7 @@ namespace BBPC.UnityRuntime
         private void StartClaim(RecoveredSeasonData se)
         {
             if (claiming || se.unreceived_rewards.Count == 0 || claimedSeason == se.season_id) return;
-            if (Environment.GetEnvironmentVariable("BBPC_CLAIM_RANK_REWARDS") != "1" || GetComponent<RecoveredTestDriver>() != null || frontend.GetComponent<RecoveredTestDriver>() != null)
+            if (!RecoveredNetPolicy.SendUnverified("BBPC_CLAIM_RANK_REWARDS") || GetComponent<RecoveredTestDriver>() != null || frontend.GetComponent<RecoveredTestDriver>() != null)
             { Debug.Log("[BBPC.VsHome] recompensas de rango sin cobrar=" + se.unreceived_rewards.Count + " (cobro automatico desactivado)"); return; }
             claimedSeason = se.season_id; StartCoroutine(Claim(se));
         }

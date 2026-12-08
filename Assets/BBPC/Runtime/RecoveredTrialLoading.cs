@@ -29,7 +29,7 @@ namespace BBPC.UnityRuntime
             var cgo = tree.Find("Canvas"); cgo.transform.SetParent(tree.Root.transform, false);
             var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 400;
             var r = (RectTransform)cgo.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one; r.localPosition = new Vector3(r.localPosition.x, r.localPosition.y, 0f);
-            if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject go; if (tree.Objects.TryGetValue(a.owner, out go)) { if (go.name == "BorderImage" && (lv.stage == null || lv.stage.CurrentDifficulty != 8)) continue; RecoveredUiClipPlayer.Attach(go, anim, a, pack); } }
+            if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject go; if (tree.Objects.TryGetValue(a.owner, out go)) { if (go.name == "BallImage") continue; /* ApplyGodSprites ya anima la bola (RecoveredBallFloat) */ if (go.name == "BorderImage" && (lv.stage == null || lv.stage.CurrentDifficulty != 8)) continue; RecoveredUiClipPlayer.Attach(go, anim, a, pack); } }
             helper = RecoveredVsLoading.Helper(fe, transform, lv.stage, 400);
             var stage = lv.stage;
             // VSSongCell.RefreshData

@@ -56,7 +56,7 @@ namespace BBPC.UnityRuntime
             {
                 ri.texture = on ? starOn : starOff; ri.color = new Color(1f, 1f, 1f, on ? 1f : 0.3f);
                 var ic = role != null ? (on ? role.head_icon : (role.head_icon_dark ?? role.head_icon)) : null; // RoleModel +0x30 HeadIcon / +0x38 HeadIconDark
-                if (ic != null) { var b = star.GetComponent<RecoveredCoverBinding>() ?? star.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, ic, ri, null); }
+                if (ic != null) { var b = star.GetComponent<RecoveredCoverBinding>() ?? star.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, ic, ri, null); if (ri.texture == null) { ri.texture = on ? starOn : starOff; ri.enabled = true; ri.color = new Color(1f, 1f, 1f, on ? 1f : 0.3f); } } // la estrella queda hasta que llegue el HeadIcon
             }
             if (anim != null && anim.animators != null) foreach (var a in anim.animators) { var p = RecoveredUiClipPlayer.Attach(star.gameObject, anim, a, pack); if (p != null) p.PlayState(on ? "Star_Active" : "Star_Inactive"); break; } // SetTrigger Active/Inactive
         }

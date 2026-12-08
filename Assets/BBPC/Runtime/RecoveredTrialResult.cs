@@ -53,7 +53,8 @@ namespace BBPC.UnityRuntime
             RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "ReturnButton"), () => { close(); fe.ShowMainRoom(); });
             // OKButton = siguiente nivel (b__14_1: TryUpdateStarsAndHighScore + GetNextLevelInfo); DisableOkButton (Button.enabled=false) si es el ultimo nivel o stars < 1.
             RecoveredTrialList.Level next = null; var all = RecoveredTrialList.LastLevels; if (all != null) for (int i = 0; i + 1 < all.Length; i++) if (all[i] != null && all[i].level_id == lv.level_id) next = all[i + 1];
-            var okT = RecoveredShopDialogs.Find(tree, "OKButton"); bool okOff = next == null || stars < 1;
+            var okT = RecoveredShopDialogs.Find(tree, "OKButton"); if (okT != null) { var okTx = okT.GetComponentInChildren<Text>(true); if (okTx != null) okTx.text = RecoveredLocalization.Text("back_to_challenge_mode", "Next"); } // TrialResultPanel.Refresh: texto del OK = back_to_challenge_mode ("Next") sin condicion (el decompilado lo deja tras DisableOkButton) bool okOff = next == null || stars < 1;
+            bool okOff = next == null || stars < 1;
             if (okOff && okT != null && okT.TryGetComponent<Button>(out var okB)) okB.enabled = false;
             else RecoveredShopDialogs.Wire(okT, () => { close(); RecoveredTrialBattle.Begin(fe, next); });
             RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "ReplayButton"), () => { close(); RecoveredTrialBattle.Begin(fe, lv); });

@@ -32,3 +32,13 @@ Capturas: 20261208_112058_1 (Grand Dash), 20261208_124106_1 (Team), 20261208_115
 - Observaciones del entorno: en las sesiones de captura aparece el popup/pagina "God Trial" (zona Trial) encima de lo demas; el paso nopopup cierra popups de la cola.
 ## Pendiente en siguientes tandas
 VS Pass (3 fotos), banner de stickers (valores del prefab), Private_room_y_emoji, Leaderboard, mi record, Team_edit_y_skin, Free Song/Freeplay, Stickers, Skin_Name_change_and_Season buttons, Comparacion_vip_shop_pass, Test_private_room.
+
+## Tanda 4 (VS Pass, Leaderboard, Stickers)
+- Pasos de driver `vspass` y `leaderboard` (RecoveredTestDriver.cs); `inspect` imprime fuente/size/estilo.
+- VS Pass (foto 06-15): estructura igual (cabecera, Activate Premium x0, barra de nivel, Free/Premium con tick/candado, popup LVS:Fuzz as BF). Recompensas concretas (Star Booster, +50) = estado de cuenta. Fotos 06-13 y 06-17 sin comparar.
+- Textos de celda en "mayuscula": typetree declara chatlong-zrro3 (TitleText/RoleName); el port carga la TTF original (resources.assets_912), de diseno en mayusculas (a y A de igual altura). Strings en mixto en en/es.json; titulos de rol vienen del servidor. Sin cambio.
+- Leaderboard (Clasificacion): sin diferencias de layout (tabs Desafio/Mexico, filas, fila propia magenta, separador de recompensa 300).
+- Stickers: puntos de pagina centrados (IndexTableManager.ChangeLayoutGroup: childAlignment=4, childControlWidth=false) -> commit.
+- PENDIENTE (aparcado) banner de stickers: en el port GiftBagBanner mide 828x714 en vez de 828x440; precios y puntos quedan bajo el marco (foto: dentro, abajo a la derecha). Prefab BannerCell: Background estirado sin ARF, precios anclados abajo-derecha dentro de la celda; GiftBagBanner tiene AspectRatioFitter modo 3 (ratio 1.8818) + MagneticScrollRect (elementsSize 828x440, resize FitToViewport). Intento con Bind(true,false) + VLG de Scaled sin force-expand + Shop flexible rompio el layout (Shop se comia el alto): revertido. Hay que replicar como el original dimensiona el banner (ARF + MagneticScrollRect), no con LayoutGroup manual.
+- Comparacion_vip_shop_pass (02-19-29): popup "Instruccion" de probabilidades del draw (porcentajes 1/3/5/5/10%) = datos del servidor; sin comparacion de layout hecha.
+- Sin comparar aun: Team_edit_y_skin, Freeplay/Free Song, mi record, Skin_Name_change_and_Season buttons, Test_private_room, Private_room_y_emoji.

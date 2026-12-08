@@ -114,6 +114,7 @@ namespace BBPC.UnityRuntime
             foreach (var n in new[] { "LoadingIndicator", "SpriteLoadingIndicator" }) { HideAll(scene, n); HideAll(hud, n); }
             Debug.Log("[BBPC.Boss] Prepare abierto");
             StartCoroutine(CollectionRoutine());
+            StartCoroutine(BossDisplayRoutine());
             if (lastPlayers != null) ShowSlots(lastPlayers);
         }
 
@@ -215,13 +216,13 @@ namespace BBPC.UnityRuntime
                     var cell = RecoveredUiBuilder.Build(pack, cs, content.transform, fe.PortraitCamera); RecoveredUiBuilder.UseAuthoredLayoutRoot(cell, cs.name, content.transform); cell.Root.SetActive(true);
                     var le = cell.Root.GetComponent<LayoutElement>() ?? cell.Root.AddComponent<LayoutElement>(); le.ignoreLayout = true;
                     var crt = (RectTransform)cell.Root.transform; crt.anchorMin = crt.anchorMax = new Vector2(0f, 1f); crt.pivot = new Vector2(0f, 1f); crt.sizeDelta = new Vector2(740f, 151f); crt.localScale = Vector3.one; crt.anchoredPosition = new Vector2(30f, -30f - n * (151f + 35f));
-                    FillClearCell(cell, it, cov, rarity); n++;
+                    FillClearCell(fe, cell, it, cov, rarity); n++;
                 }
                 var rt = (RectTransform)content.transform; rt.sizeDelta = new Vector2(rt.sizeDelta.x, 30f + n * (151f + 35f));
             }
             Debug.Log("[BBPC.Boss] BossClearDialog abierto " + sceneName + " celdas=" + n + " " + owned + "/" + max);
         }
-        private static void FillClearCell(RecoveredUiTree cell, ColItem it, RecoveredCoverCache cov, RecoveredUiData rarity)
+        private static void FillClearCell(RecoveredFrontend fe, RecoveredUiTree cell, ColItem it, RecoveredCoverCache cov, RecoveredUiData rarity)
         {
             Transform bossCover = null, rewardCover = null;
             foreach (var t in cell.Root.GetComponentsInChildren<Transform>(true)) if (t.name == "BFCover") { if (t.parent != null && t.parent.name == "RewardDisplayCell") rewardCover = t; else if (bossCover == null) bossCover = t; }
@@ -229,11 +230,20 @@ namespace BBPC.UnityRuntime
             var bn = cell.Find("BossNameText"); if (bn != null && bn.TryGetComponent<Text>(out var bnt)) bnt.text = it.role.title ?? "";
             var kt = cell.Find("KillTimesImage"); if (kt != null) kt.SetActive(it.count > 0); var tt = cell.Find("TimesText"); if (tt != null && tt.TryGetComponent<Text>(out var ttx)) ttx.text = it.count.ToString();
             bool got = it.reward != null && it.reward.status == 2; foreach (var n in new[] { "OwnedImage", "GetImage" }) { var o = cell.Find(n); if (o != null) o.SetActive(n == "OwnedImage" && got); }
-            if (it.reward != null && it.reward.reward != null && it.reward.reward.role != null)
-            {
-                var rd = cell.Find("RewardDisplayCell"); var rc = rewardCover != null ? rewardCover : (rd != null ? rd.transform.Find("BFCover") : null);
-                if (rc != null) CoverFill(rc, it.reward.reward.role, cov, rarity);
-                var nt = rd != null ? rd.transform.Find("NameText") : null; if (nt != null && nt.TryGetComponent<Text>(out var ntx)) ntx.text = it.reward.reward.role.title ?? "";
+            if (it.reward != null && it.reward.reward != null)
+            {   // RewardDisplayCell.RefreshUI: rol (BFCover + nombre) o, para gemas/otros, la vista por tipo (DiamondSpriteHelper.GetDiamondSpriteByQuantity: RecoveredRewardDisplay -> RecoveredGetRewardView)
+                var rd = cell.Find("RewardDisplayCell"); var rw = it.reward.reward;
+                if (rw.role != null)
+                {
+                    var rc = rewardCover != null ? rewardCover : (rd != null ? rd.transform.Find("BFCover") : null);
+                    if (rc != null) CoverFill(rc, rw.role, cov, rarity);
+                    var nt = rd != null ? rd.transform.Find("NameText") : null; if (nt != null && nt.TryGetComponent<Text>(out var ntx)) ntx.text = rw.role.title ?? "";
+                }
+                else if (rd != null)
+                {
+                    foreach (Transform ch in rd.transform) ch.gameObject.SetActive(false);
+                    var g = RecoveredRewardDisplay.Create(fe, rd.transform, rw, 120f); if (g != null) { var gr = (RectTransform)g.transform; gr.anchorMin = gr.anchorMax = new Vector2(0.5f, 0.5f); gr.anchoredPosition = Vector2.zero; }
+                }
             }
         }
         private static void CoverFill(Transform cover, RecoveredServerRole role, RecoveredCoverCache cov, RecoveredUiData rarity)
@@ -271,6 +281,47 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Boss] WeeklyBossesDialog abierto jefes=" + n);
         }
 
+        // BossDisplayCell (Ghidra _global/BossDisplayCell.c): RefreshData(bosses) -> RotateDisplay: cada 5 s (TimeSpan 5.0) maskObject apagado, RefreshBossCell(rotateRoles[i]) = RoleDecorContainer.LoadRoleWithDecor(rol) + bossNameText = titulo.
+        // Port: BossTransform/RoleDecorContainer de Main Canvas; el rol del jefe (bundle android_boss_*, raiz bf_play) con RecoveredDynamicRoles.PrepareRole/InstantiateRole + RecoveredRolePlayer, como los roles de los jugadores.
+        private IEnumerator BossDisplayRoutine()
+        {
+            if (createResp == null || scene == null) yield break;
+            RecoveredBossReward.BossInfoEnv e = null; try { e = SongCatalog.Read<RecoveredBossReward.BossInfoEnv>(createResp); } catch (Exception) { }
+            var bosses = e != null && e.data != null && e.data.boss_fight != null ? e.data.boss_fight.bosses : null; if (bosses == null || bosses.Length == 0) yield break;
+            Transform cont = null; foreach (var t in scene.Root.GetComponentsInChildren<Transform>(true)) if (t.name == "RoleDecorContainer" && t.parent != null && t.parent.name == "BossTransform") { cont = t; break; }
+            if (cont == null) { Debug.LogWarning("[BBPC.Boss] BossDisplayCell: sin BossTransform/RoleDecorContainer"); yield break; }
+            var sg = cont.GetComponent<SortingGroup>() ?? cont.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = SceneOrder + 2;
+            var nameTx = Find(bg, "BossNameText"); var nameText = nameTx != null ? nameTx.GetComponent<Text>() : null;
+            int i = 0; GameObject actor = null;
+            while (this != null && !leaving)
+            {
+                var role = bosses[i % bosses.Length]; i++;
+                if (nameText != null) nameText.text = role.title ?? "";
+                if (actor != null) { Destroy(actor); actor = null; }
+                if (role.animation != null && !string.IsNullOrEmpty(role.animation.md5))
+                {
+                    string err = null; yield return RecoveredDynamicRoles.PrepareRole(role.rid, role.animation.url, role.animation.md5, null, x => err = x, () => this == null || leaving, "BF");
+                    if (this == null || leaving) yield break;
+                    if (err != null) Debug.LogWarning("[BBPC.Boss] jefe " + role.rid + " no cargado: " + err);
+                    else
+                    {
+                        actor = RecoveredDynamicRoles.InstantiateRole(role.animation.md5, "bf_play", cont);
+                        if (actor != null) { SetLayer(actor, cont.gameObject.layer); var rp = RecoveredRolePlayer.Attach(actor); RecoveredIdleReplay.Attach(actor, rp); Debug.Log("[BBPC.Boss] BossDisplayCell " + role.rid); StartCoroutine(DiagBoss(actor, cont)); }
+                    }
+                }
+                float until = Time.unscaledTime + 5f; while (Time.unscaledTime < until && this != null && !leaving) yield return null;
+            }
+            if (actor != null) Destroy(actor);
+        }
+
+        private IEnumerator DiagBoss(GameObject actor, Transform cont)
+        {
+            yield return new WaitForSecondsRealtime(1.5f); if (actor == null) yield break;
+            var srs = actor.GetComponentsInChildren<SpriteRenderer>(true); int vis = 0; foreach (var sr in srs) if (sr.isVisible) vis++;
+            var b = new Bounds(actor.transform.position, Vector3.zero); foreach (var sr in srs) b.Encapsulate(sr.bounds);
+            var vp = fe.PortraitCamera.WorldToViewportPoint(b.center); var sg = cont.GetComponent<SortingGroup>();
+            Debug.Log("[BBPC.Boss] DIAG boss sr=" + srs.Length + " visibles=" + vis + " boundsCentro=" + b.center + " size=" + b.size + " viewport=" + vp + " grp=" + (sg != null ? SortingLayer.IDToName(sg.sortingLayerID) + "/" + sg.sortingOrder : "-") + " layer=" + actor.layer + " camMask=" + fe.PortraitCamera.cullingMask + " lossy=" + cont.lossyScale + " pos=" + cont.position);
+        }
         private static void HideAll(RecoveredUiTree t, string name) { foreach (var go in t.Objects.Values) if (go != null && go.name == name) go.SetActive(false); }
 
         // FightPlayerInfo (celdas Cell1..3 / PlayerInfoN): NameBoxComponent, StateText, YouImage, InviteButton (solo ranura vacia), RoleQueue.

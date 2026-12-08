@@ -1,9 +1,15 @@
 {
   "md5": "cb2040981c85178dc96946922f1607f7",
   "scenes": [
-    "EXBFLevelUpDialog"
+    "EXBFLevelUpDialog",
+    "EXLogo_1",
+    "EXLogo_2",
+    "EXLogo_3",
+    "EXLogo_4",
+    "EXLogo_5",
+    "EXLogo_6"
   ],
-  "sprites": 48,
+  "sprites": 76,
   "animators": [
     {
       "object": "EXBFLevelUpDialog",
@@ -31,6 +37,297 @@
       "controller": "OverlayEff",
       "clips": [
         "OverlayEff"
+      ]
+    },
+    {
+      "object": "EXLogo_1",
+      "controller": "EXLogo",
+      "clips": [
+        "EXLogo_idle_new",
+        "EXLogo_idle_old",
+        "EXLogo_new",
+        "EXLogo_old"
+      ]
+    },
+    {
+      "object": "1",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "EXLogo_2",
+      "controller": "EXLogo",
+      "clips": [
+        "EXLogo_idle_new",
+        "EXLogo_idle_old",
+        "EXLogo_new",
+        "EXLogo_old"
+      ]
+    },
+    {
+      "object": "1",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "2",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "EXLogo_3",
+      "controller": "EXLogo",
+      "clips": [
+        "EXLogo_idle_new",
+        "EXLogo_idle_old",
+        "EXLogo_new",
+        "EXLogo_old"
+      ]
+    },
+    {
+      "object": "1",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "3",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "2",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "EXLogo_4",
+      "controller": "EXLogo",
+      "clips": [
+        "EXLogo_idle_new",
+        "EXLogo_idle_old",
+        "EXLogo_new",
+        "EXLogo_old"
+      ]
+    },
+    {
+      "object": "1",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "2",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "4",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "3",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "EXLogo_5",
+      "controller": "EXLogo",
+      "clips": [
+        "EXLogo_idle_new",
+        "EXLogo_idle_old",
+        "EXLogo_new",
+        "EXLogo_old"
+      ]
+    },
+    {
+      "object": "1",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "2",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "5",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "4",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "3",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "EXLogo_6",
+      "controller": "EXLogo",
+      "clips": [
+        "EXLogo_idle_new",
+        "EXLogo_idle_old",
+        "EXLogo_new",
+        "EXLogo_old"
+      ]
+    },
+    {
+      "object": "1",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "2",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "3",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "6",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "5",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
+      ]
+    },
+    {
+      "object": "4",
+      "controller": "Star",
+      "clips": [
+        "star",
+        "star",
+        "star",
+        "star",
+        "star"
       ]
     }
   ],

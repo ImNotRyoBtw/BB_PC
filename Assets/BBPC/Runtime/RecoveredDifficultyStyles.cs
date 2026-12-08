@@ -27,8 +27,8 @@ namespace BBPC.UnityRuntime
         public static bool TryGet(int difficulty,bool selector,out RecoveredDifficultyStyle style)
         {
             style=default(RecoveredDifficultyStyle);
-            // Omega exists in the model; its animated presentation is explicitly deferred.
-            if(difficulty<1||difficulty>(selector?8:7))return false;
+            // Omega (8): style de DifficultyStyleConfig (sprite resources.assets:1631, colores); el controller animado del borde se enlaza donde el prefab trae Animator (VsLoading/TrialLoading).
+            if(difficulty<1||difficulty>8)return false;
             var source=Config.styles.Single(x=>x.level==difficulty);
             var entry=selector?Config.selector.Single(x=>x.level==difficulty):source;
             style=new RecoveredDifficultyStyle(difficulty,entry.sprite,source.key,ColorOf(entry.textColor),ColorOf(entry.borderColor));return true;

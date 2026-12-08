@@ -8,11 +8,23 @@ namespace BBPC.UnityRuntime
     // Estrellas: en dry-run se derivan de record_info.scores (el servidor las devuelve en trial/report). NO portado: TrialPlayerProgressView, DiamondImage (basic_diamond), Evaluate/Comment dialogs.
     public sealed class RecoveredTrialResult : MonoBehaviour
     {
+        private static void Stretch(Transform t) { var r = t as RectTransform; if (r == null) return; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }
+        private static void LayerTop(GameObject root, int sort)
+        {
+            Stretch(root.transform);
+            foreach (var cv in root.GetComponentsInChildren<Canvas>(true))
+            {
+                bool top = cv.gameObject == root || cv.transform.parent == root.transform; int authored = cv.sortingOrder;
+                cv.overrideSorting = true; cv.sortingOrder = top ? sort : sort + authored; if (cv.GetComponent<GraphicRaycaster>() == null) cv.gameObject.AddComponent<GraphicRaycaster>();
+                if (top) Stretch(cv.transform);
+            }
+        }
+
         public static void Show(RecoveredFrontend fe, RecoveredTrialList.Level lv, int score, int stars, RecoveredStageResult r = null)
         {
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredTrial.ResultPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "Canvas") : null;
             if (sc == null) { Debug.LogWarning("[BBPC.Trial] TrialResult ausente: " + RecoveredUiPacks.LastError); return; }
-            var tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); var root = tree.Root; root.SetActive(true); root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one; RecoveredShopDialogs.Layer(root, 950);
+            var tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); var root = tree.Root; root.SetActive(true); root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one; LayerTop(root, 950); // Layer() estira TODOS los canvas hijos (ScoreImage, 80x32 anclado, quedaba a pantalla completa y ScoreText fuera de pantalla): solo se estira el canvas raiz
             
             var rec = RecoveredShopDialogs.Find(tree, "TrialRecordPanel"); if (rec != null) rec.gameObject.SetActive(false);
             var res = RecoveredShopDialogs.Find(tree, "TrialResultPanel"); if (res == null) return; res.gameObject.SetActive(true); // los nombres se repiten en TrialRecordPanel: todo se busca bajo TrialResultPanel

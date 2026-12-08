@@ -9,7 +9,13 @@ namespace BBPC.UnityRuntime
     // Observed server data: rarity_v2 10 (rarity 3/4) and 20 (rarity 5). Old roles without rarity_v2 fall back to rarity >= 5 ? 20 : 10.
     public static class RecoveredRarity
     {
-        public static int V2(RecoveredServerRole role) => role == null ? 0 : role.rarity_v2 ?? (role.rarity >= 5 ? 20 : role.rarity > 0 ? 10 : 0);
+        // RoleModel.get_RarityV2 (Ghidra 0x28B363C): con EXLevel -> 100 + EXLevel (iconos ex1..ex6); sin EXLevel: rarity_v2 si es < 100, si es >= 100 -> 30; sin rarity_v2 -> null.
+        public static int StrictV2(RecoveredServerRole role)
+        {
+            if (role == null) return 0; if (role.ex_level.HasValue) return 100 + role.ex_level.Value;
+            if (!role.rarity_v2.HasValue) return 0; return role.rarity_v2.Value < 100 ? role.rarity_v2.Value : 30;
+        }
+        public static int V2(RecoveredServerRole role) => role == null ? 0 : role.ex_level.HasValue ? 100 + role.ex_level.Value : role.rarity_v2.HasValue ? StrictV2(role) : (role.rarity >= 5 ? 20 : role.rarity > 0 ? 10 : 0);
 
         public static Sprite Find(RecoveredUiData data, string name)
         {
@@ -29,7 +35,7 @@ namespace BBPC.UnityRuntime
         // strict=true: RoleModel.get_RarityV2 (0x28B363C) sin rarity_v2 devuelve null (sin caer a "rarity"): UpdateQualityIcon usa qualityBgDict[0], sin icono.
         public static void Apply(RecoveredUiData data, Image background, Image icon, RecoveredServerRole role, bool strict = false)
         {
-            int v2 = strict ? (role == null ? 0 : role.rarity_v2 ?? 0) : V2(role);
+            int v2 = strict ? StrictV2(role) : V2(role);
             string bg = v2 == 10 ? "1k" : v2 == 20 ? "2k" : v2 == 30 ? "3k" : v2 >= 101 && v2 <= 106 ? "3k" : "bk";
             string ic = v2 == 10 ? "r" : v2 == 20 ? "s" : v2 == 30 ? "u" : v2 >= 101 && v2 <= 106 ? "ex" + (v2 - 100) : null;
             if (background != null) { var s = Find(data, bg); if (s != null) background.sprite = s; }

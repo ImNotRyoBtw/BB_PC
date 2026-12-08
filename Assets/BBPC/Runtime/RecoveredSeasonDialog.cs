@@ -255,7 +255,7 @@ namespace BBPC.UnityRuntime
                 cover.gameObject.SetActive(true);
                 RecoveredRarity.Apply(pack, cover.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, rw.role);
                 if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && rw.role.icon != null)
-                { icon.gameObject.SetActive(true); var b = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); b.fitBox = new Vector2(210f, 210f); /* SeasonDisplayDialog: UpdateRole(210,210) */ b.Bind(covers, rw.role.icon, raw, null, false, true); }
+                { icon.gameObject.SetActive(true); var b = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); b.fitBox = new Vector2(120f, 120f); /* RewardDisplayCell.RefreshUI (Ghidra _global/RewardDisplayCell.c): BFCoverComponent.UpdateRole(120, 120, ...) (0x42f00000); 210 era SeasonDisplayDialog */ b.Bind(covers, rw.role.icon, raw, null, false, true); }
             }
             else if (rw.type == 3 && rw.name_box != null)
             {

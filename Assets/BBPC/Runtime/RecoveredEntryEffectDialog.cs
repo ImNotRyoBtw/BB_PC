@@ -132,7 +132,7 @@ namespace BBPC.UnityRuntime
                 RecoveredRenameDialog.Wire(Deep(root, "SortButton") != null ? Deep(root, "SortButton").gameObject : null, () => Debug.Log("[BBPC.EntryEffect] SortButton: orden por rareza no portado (sin accion)"));
                 var sortText = Deep(root, "SortButton") != null ? Deep(Deep(root, "SortButton"), "Text") : null;
                 if (sortText != null) RecoveredRenameDialog.SetText(sortText, RecoveredLocalization.Text("order_by_default", "Default"));
-                var title = Deep(root, "EntryEffectStoreText"); if (title != null) RecoveredRenameDialog.SetText(title, RecoveredLocalization.Text("entry_effect_shop", "Entry Effect Shop"));
+                var title = Deep(root, "EntryEffectStoreText"); if (title != null) RecoveredRenameDialog.SetText(title, RecoveredLocalization.Text("entry_effect", "Entry Effect") /* la tabla trae entry_effect_shop = "" (titulo en blanco); la foto 04-05-54 muestra "Entry Effect" */);
                 chooseButton = Deep(root, "ChooseButton") != null ? Deep(root, "ChooseButton").gameObject : null;
                 vipParent = Deep(root, "VIP Parent") != null ? Deep(root, "VIP Parent").gameObject : null;
                 buyVip = Deep(root, "BuyVIPButton") != null ? Deep(root, "BuyVIPButton").gameObject : null;

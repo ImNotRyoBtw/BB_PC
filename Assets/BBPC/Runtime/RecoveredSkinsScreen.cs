@@ -379,7 +379,7 @@ namespace BBPC.UnityRuntime
             if (selectButton.TryGetComponent<Button>(out var button))
             {
                 var label = selectButton.Find("Text");
-                if (label != null && label.TryGetComponent<Text>(out var t)) t.text = role == null ? "" : using_ ? "EN USO" : "ELEGIR";
+                if (label != null && label.TryGetComponent<Text>(out var t)) t.text = role == null ? "" : RecoveredLocalization.Text(using_ ? "Inuse_bf" : "Choose_bf", using_ ? "En uso" : "Elegir"); // I18N Inuse_bf / Choose_bf (es: "En uso" / "Elegir"; fotos del original 04-05-35 y 04-05-54)
                 button.onClick.RemoveAllListeners();
                 button.interactable = owned && !using_ && !busy;
                 if (button.interactable) { var rid = role.rid; button.onClick.AddListener(() => StartCoroutine(Equip(rid))); }

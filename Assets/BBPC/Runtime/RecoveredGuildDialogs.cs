@@ -49,6 +49,7 @@ namespace BBPC.UnityRuntime
         private void SetDiamonds(RecoveredUiTree t) { var dt = t.Find("DiamondsText"); if (dt != null) RecoveredRenameDialog.SetText(dt.transform, frontend.Account.Wealth != null ? frontend.Account.Wealth.diamond.ToString() : "0"); }
 
         // ---- CreateGuildDialog (Outside.Create): nombre (max 10, GuildManager.GuildNameMaxCharacters), metodo, rango minimo, coste 1000 diamantes (get_CreateGuildDiamondAmount) ----
+        public void TestCreateGuild() { ShowCreateGuild(); } // solo driver
         private void ShowCreateGuild()
         {
             if (newGuildTree != null) return;

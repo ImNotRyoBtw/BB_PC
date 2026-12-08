@@ -68,7 +68,7 @@ namespace BBPC.UnityRuntime
         }
 
         // CorruptInfoCell.RefreshUserData: RoleInfo/NameTextBgImage = {RankEffectController, RankImageComponent, NameBoxComponent}
-        private void Fill(Transform cell, RecoveredServerUser u, RecoveredBattleRank rk, RecoveredCoverCache covers, bool isYou)
+        internal static void Fill(Transform cell, RecoveredServerUser u, RecoveredBattleRank rk, RecoveredCoverCache covers, bool isYou)
         {
             if (cell == null) return;
             var bg = cell.Find("RoleInfo/NameTextBgImage"); if (bg != null)

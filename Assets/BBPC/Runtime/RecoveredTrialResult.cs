@@ -20,7 +20,7 @@ namespace BBPC.UnityRuntime
             }
         }
 
-        public static void Show(RecoveredFrontend fe, RecoveredTrialList.Level lv, int score, int stars, RecoveredStageResult r = null)
+        public static void Show(RecoveredFrontend fe, RecoveredTrialList.Level lv, int score, int stars, RecoveredStageResult r = null, int diamonds = -1)
         {
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredTrial.ResultPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "Canvas") : null;
             if (sc == null) { Debug.LogWarning("[BBPC.Trial] TrialResult ausente: " + RecoveredUiPacks.LastError); return; }
@@ -43,10 +43,18 @@ namespace BBPC.UnityRuntime
             try { RecoveredTrialProgress.Refresh(fe, res.Find("TrialPlayerProgressView"), lv.record_info != null ? lv.record_info.scores : null, score, rbf); } catch (Exception e) { Debug.LogWarning("[BBPC.Trial] progreso: " + e); }
             var panim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(RecoveredTrial.ResultPack)); // animators del level37 (BorderImage solo en dificultad 8, como VSSongCell)
             if (panim != null && panim.animators != null) foreach (var a in panim.animators) { GameObject ago; if (tree.Objects.TryGetValue(a.owner, out ago) && ago.name == "BorderImage" && lv.stage != null && lv.stage.CurrentDifficulty == 8) RecoveredUiClipPlayer.Attach(ago, panim, a, pack); }
-            var dia = res.Find("DiamondImage"); if (dia != null) dia.gameObject.SetActive(false); // basic_diamond viene en la respuesta del servidor (no portado en dry-run)
+            var dia = res.Find("DiamondImage"); if (dia != null) { dia.gameObject.SetActive(diamonds >= 0); if (diamonds >= 0) { var dt = dia.GetComponentInChildren<Text>(true); if (dt != null) dt.text = diamonds.ToString(); } } // basic_diamond del report real (TrialResultPanel.Refresh diamondText) // basic_diamond viene en la respuesta del servidor (no portado en dry-run)
             { var sx = res.Find("ScoreImage/ScoreText"); var tx = res.Find("TrialMakerInfo/TrialText"); foreach (var q in new[] { sx, tx }) if (q != null && q.TryGetComponent<Text>(out var d)) Debug.Log("[BBPC.Trial] diag " + q.name + " text='" + d.text + "' enabled=" + d.enabled + " active=" + q.gameObject.activeInHierarchy + " color=" + d.color + " rect=" + ((RectTransform)q).rect.size + " font=" + (d.font != null ? d.font.name : "null") + " size=" + d.fontSize); else Debug.Log("[BBPC.Trial] diag ausente"); }
             // ScoreImage lleva un Canvas anidado (modo World, orden 2): quitarlo (DestroyImmediate) emborrona la pantalla (probado 7-dic), asi que se deja; ScoreText sigue sin verse.
-            var mk = res.Find("TrialMakerInfo"); if (mk != null) foreach (var n in new[] { "CorruptInfoCell", "LoadingIndicator" }) { var q = mk.Find(n); if (q != null) q.gameObject.SetActive(false); } // dependen del estado de la grabacion / carga del rol del maker (TrialMakerInfo.RefreshRole no portado)
+            var mk = res.Find("TrialMakerInfo"); if (mk != null) foreach (var n in new[] { "LoadingIndicator" }) { var q = mk.Find(n); if (q != null) q.gameObject.SetActive(false); } // dependen del estado de la grabacion / carga del rol del maker (TrialMakerInfo.RefreshRole no portado)
+            // TrialMakerInfo.RefreshData + RefreshRole: rango (sprite+numero, RankEffect) y roles del maker (record_info.battle_bfs) en el RoleQueue del CorruptInfoCell
+            if (mk != null) { var cic = mk.Find("CorruptInfoCell"); if (cic != null)
+            {
+                cic.gameObject.SetActive(true); var covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); covers.AllowRemote = Application.isPlaying;
+                var mp = lv.player ?? new WbPlayerInner(); RecoveredTrialLoading.Fill(cic, mp.user, mp.rank_info, covers, false);
+                var mroles = lv.record_info != null && lv.record_info.battle_bfs != null && lv.record_info.battle_bfs.Length > 0 ? new System.Collections.Generic.List<RecoveredServerRole>(lv.record_info.battle_bfs) : RecoveredVsLoading.RolesOf(new RecoveredBattlePlayer { user = mp.user });
+                var rh = RecoveredVsLoading.Helper(fe, root.transform, lv.stage, 950); rh.StartCoroutine(rh.LoadRoles(cic.Find("RoleQueue"), mroles, null));
+            } }
             RecoveredTrialEvaluate.Show(fe, lv); // EvaluationPart.ShowRatingDialog
             Debug.Log("[BBPC.Trial] TrialResult score=" + score + " estrellas(umbrales)=" + stars + " rating=" + rating);
             Action close = () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); if (root != null) { root.SetActive(false); UnityEngine.Object.Destroy(root); } };

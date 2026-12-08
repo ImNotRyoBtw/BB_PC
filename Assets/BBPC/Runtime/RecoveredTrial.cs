@@ -119,24 +119,40 @@ namespace BBPC.UnityRuntime
         {
             int n = Math.Max(1, r.nodeCount); double f = difficulty * 1000.0; double v = (r.perfect + r.great * 0.75 + r.good * 0.5 - r.miss) / n * f; return (int)Math.Round(Math.Max(0, v));
         }
+        // TrialChallengeModel (dump.cs, orden de campos = request real LOG_NET_v3 #220): client_id, season_id, level_id, sid, aid, progress, score, perfect, great, good, miss, has_full_combo, full_score, game_mode, bfs[3], exbf_levels[3], arrow, click_effect.
+        private static string Q(string v) { return v == null ? "null" : "\"" + v.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""; }
         public static string ReportBody(RecoveredFrontend fe, RecoveredTrialList.Level lv, RecoveredStageResult r, int score, int full)
         {
+            var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null; var prof = fe.Services.Account.Profile;
+            var bfs = new string[3]; if (su != null && su.battle_bfs != null) for (int i = 0; i < 3 && i < su.battle_bfs.Length; i++) bfs[i] = su.battle_bfs[i] != null && !string.IsNullOrEmpty(su.battle_bfs[i].rid) ? su.battle_bfs[i].rid : null;
+            if (bfs[0] == null && bfs[1] == null && bfs[2] == null && su != null && su.bf != null && !string.IsNullOrEmpty(su.bf.rid)) bfs[0] = su.bf.rid;
             var sb = new System.Text.StringBuilder();
             sb.Append("{\"client_id\":\"").Append(Guid.NewGuid().ToString()).Append("\",\"season_id\":").Append(fe.Services.Season != null ? fe.Services.Season.season_id : 0).Append(",\"level_id\":\"").Append(lv.level_id).Append("\",\"sid\":\"").Append(lv.stage.sid).Append("\",\"aid\":\"").Append(lv.stage.aid)
-              .Append("\",\"progress\":").Append(r.progress).Append(",\"score\":").Append(score).Append(",\"perfect\":").Append(r.perfect).Append(",\"great\":").Append(r.great).Append(",\"good\":").Append(r.good).Append(",\"miss\":").Append(r.miss)
-              .Append(",\"has_full_combo\":").Append(r.allCombo ? "true" : "false").Append(",\"full_score\":").Append(full).Append(",\"game_mode\":\"trial\"}");
-            return sb.ToString(); // bfs/exbf_levels/arrow/click_effect: pendientes (el original los toma del equipo y efectos actuales)
+              .Append("\",\"progress\":").Append(Math.Min(100, r.progress)).Append(",\"score\":").Append(score).Append(",\"perfect\":").Append(r.perfect).Append(",\"great\":").Append(r.great).Append(",\"good\":").Append(r.good).Append(",\"miss\":").Append(r.miss)
+              .Append(",\"has_full_combo\":").Append(r.allCombo ? "true" : "false").Append(",\"full_score\":").Append(full).Append(",\"game_mode\":\"trial\",\"bfs\":[").Append(Q(bfs[0])).Append(',').Append(Q(bfs[1])).Append(',').Append(Q(bfs[2])).Append("],\"exbf_levels\":")
+              .Append(RecoveredExBf.BattleLevelsJson(fe.Account != null ? fe.Account.ServerRoles : null, bfs)).Append(",\"arrow\":").Append(Q(string.IsNullOrEmpty(prof.arrow) ? "__DEFAULT__" : prof.arrow)).Append(",\"click_effect\":").Append(Q(string.IsNullOrEmpty(prof.click_effect) ? "__DEFAULT__" : prof.click_effect)).Append("}");
+            return sb.ToString();
         }
+        public class ReportData { public int stars, basic_diamond; public Reward[] rewards; }
+        public class ReportEnv { public int status; public ReportData data; }
         // Enganchado en RecoveredFrontend (tras BeginResult): POST battle/trial/report en DRY-RUN (solo log + archivo), estrellas por umbrales record_info.scores (consistente con la unica captura real: 2947 >= [2640,2787,2934] -> 3).
         public static void OnPlayed(RecoveredFrontend fe, RecoveredStageResult r)
         {
             var lv = Pending; Pending = null; if (lv == null) return;
             int full = lv.stage.CurrentDifficulty * 1000, score = RecoveredTrialBattle.LiveScore >= 0 ? (int)Math.Round(RecoveredTrialBattle.LiveScore) : VsScore(r, lv.stage.CurrentDifficulty); // score = suma de HitVs juzgados (VSScoreHelper)
             string body = ReportBody(fe, lv, r, score, full);
+            int stars = 0; if (lv.record_info != null && lv.record_info.scores != null) foreach (var t in lv.record_info.scores) if (score >= t) stars++;
+            if (RecoveredNetPolicy.SendVerified("BBPC_TRIAL_REAL")) { fe.StartCoroutine(PostAndShow(fe, lv, r, score, stars, body)); return; } // build normal: envio real al terminar la partida (TrialChallengePresenter.ReportResult), como Adventure
             Debug.Log("[BBPC.Trial] POST /beatmusic/battle/trial/report (DRY-RUN, no enviado) body=" + body);
             try { System.IO.File.WriteAllText(System.IO.Path.Combine(Application.persistentDataPath, "trial_report_body_dryrun.json"), body); } catch (Exception) { }
-            int stars = 0; if (lv.record_info != null && lv.record_info.scores != null) foreach (var t in lv.record_info.scores) if (score >= t) stars++;
             RecoveredTrialResult.Show(fe, lv, score, stars, r);
+        }
+
+        private static System.Collections.IEnumerator PostAndShow(RecoveredFrontend fe, RecoveredTrialList.Level lv, RecoveredStageResult r, int score, int stars, string body)
+        {
+            string resp = null; yield return fe.Services.PostTrialReport(body, v => resp = v); int diamonds = -1;
+            try { var env = resp != null ? SongCatalog.Read<ReportEnv>(resp) : null; if (env != null && env.status == 1 && env.data != null) { stars = env.data.stars; diamonds = env.data.basic_diamond; } } catch (Exception e) { Debug.LogWarning("[BBPC.Trial] respuesta de report ilegible: " + e.Message); }
+            RecoveredTrialResult.Show(fe, lv, score, stars, r, diamonds);
         }
 
         private static void Text(GameObject go, string v) { if (go != null && go.TryGetComponent<Text>(out var t)) t.text = v; }

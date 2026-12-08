@@ -577,6 +577,17 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Holiday] respuesta activity/reward = " + (body == null ? "null" : body.Length > 300 ? body.Substring(0, 300) : body));
             receive(body);
         }
+        // POST battle/trial/report (TrialResultManager.PostSongChallengeDetailAsync; LOG_NET_v3 #220): sin rjm; respuesta {stars, rewards, summon_rewards, basic_diamond}.
+        public IEnumerator PostTrialReport(string payload, Action<string> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { Status = "Trial report requiere identidad propia y hora verificadas"; receive(null); yield break; }
+            Debug.Log("[BBPC.Trial] POST " + RecoveredReadContracts.TrialReport + " REAL body=" + payload);
+            string body = null;
+            yield return PostJson(RecoveredReadContracts.TrialReport, payload, v => body = v, null, true);
+            Debug.Log("[BBPC.Trial] respuesta trial/report = " + (body == null ? "null" : body.Length > 400 ? body.Substring(0, 400) : body));
+            receive(body);
+        }
         // POST de acciones del matchmaking 1v1 (RecoveredVsMatch): match/action. Solo con identidad propia y por accion del usuario.
         public IEnumerator PostVsMatch(string route, string payload, Action<string> receive)
         {

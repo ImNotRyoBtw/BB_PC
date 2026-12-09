@@ -211,7 +211,9 @@ namespace BBPC.UnityRuntime
                     yield return Services.RefreshOwnRoles(v => { });
                     Say("");
                     yield return PlayDraw(zone, payment, result.rewards);
+                    var giftMask = Deep("SkipDrawingMaskImage"); if (giftMask != null) giftMask.gameObject.SetActive(true); // giftPageMask: GameObjectActivationScope durante ShowRewards/ShowSummary (Ghidra ThemedLotteryPresenter +0x70)
                     yield return RecoveredShopDialogs.ShowDrawResult(frontend, parent, covers, null, result.rewards, rewards, () => changed?.Invoke());
+                    if (giftMask != null) giftMask.gameObject.SetActive(false);
                     yield return RecoveredExBfLevelUp.ShowAll(frontend, parent, result.rewards); // LotteryPresenter.ShowEXBFUpgrades (unlocked_ex_level > 1)
                     changed?.Invoke();
                 }

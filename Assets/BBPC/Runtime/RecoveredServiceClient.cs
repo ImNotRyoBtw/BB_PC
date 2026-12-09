@@ -1038,6 +1038,8 @@ namespace BBPC.UnityRuntime
             }
             yield return PostJson(RecoveredReadContracts.ShopGoodsLottery, RecoveredReadContracts.LotteryBody(LastLotteryClientId, id, guess, ptype), value => body = value);
             if (body == null) { receive(null); yield break; }
+            { string savePath = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_SAVE_LOTTERY") : null; // directiva: UN sorteo real guardando request+response
+              if (!string.IsNullOrEmpty(savePath)) { try { System.IO.File.WriteAllText(savePath, "{\"request\":{\"route\":\"" + RecoveredReadContracts.ShopGoodsLottery + "\",\"body\":" + RecoveredReadContracts.LotteryBody(LastLotteryClientId, id, guess, ptype) + "},\"response\":" + body + "}"); Debug.Log("[BBPC.Shop] sorteo real guardado en " + savePath); } catch (Exception e) { Debug.LogWarning("[BBPC.Shop] no se pudo guardar el sorteo: " + e.Message); } } }
             try { receive(RecoveredReadContracts.ReadLotteryResult(body)); }
             catch (FormatException e) { Status = "Ruleta rechazada: " + e.Message; receive(null); }
         }

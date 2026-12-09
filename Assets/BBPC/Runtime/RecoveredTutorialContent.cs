@@ -61,10 +61,13 @@ namespace BBPC.UnityRuntime
             // Local file only. No API/CDN request, Android bundle or captured identity is used here.
             using(var request=UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri,AudioType.MPEG))
             {
+                // Por defecto el clip queda comprimido en memoria (GetContent ya no decodifica el MP3 a PCM en el hilo principal: 954 ms -> <50 ms, sync verificada con botplay). BBPC_AUDIO=pcm vuelve al comportamiento anterior; =stream: streaming.
+                string am=Environment.GetEnvironmentVariable("BBPC_AUDIO");var dh=request.downloadHandler as DownloadHandlerAudioClip;
+                if(dh!=null){if(am=="stream")dh.streamAudio=true;else if(am!="pcm")dh.compressed=true;}
                 var operation=request.SendWebRequest();
                 while(!operation.isDone) { progress(Mathf.Clamp(request.downloadProgress,0,0.99f)); yield return null; }
                 if(request.result!=UnityWebRequest.Result.Success) { Debug.LogError(request.error);failed(request.error);yield break; }
-                var audio=DownloadHandlerAudioClip.GetContent(request);
+                long kg=RecoveredHitchDiag.Mark();var audio=DownloadHandlerAudioClip.GetContent(request);RecoveredHitchDiag.Cost("Audio.GetContent",kg);
                 if(audio==null || audio.samples<=0 || audio.channels<=0)
                 { Debug.LogError("Packaged audio is empty");failed("Packaged audio is empty");yield break; }
                 // The original never compares audio length with the chart end (StageJsonParser 0x2CC8168, PlayFinishDuration 0x2D18368; docs/agent-reports/T2,T5).

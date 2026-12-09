@@ -255,14 +255,7 @@ namespace BBPC.UnityRuntime
                 if (dotTpl != null) { var dot = Instantiate(dotTpl, table); dot.SetActive(true); car.Dots.Add(dot.transform); }
             }
             Show(emoDlg, "Banner", car.Items.Count > 0);
-            // GiftBagBanner nace con rect 0 (lo dimensiona MagneticScrollRect/AspectRatioFitter 828:440 = 1.8818 en el original): llena el Banner con alto = ancho / ratio.
-            var bn = emoDlg.Find("Banner"); var arf = gb.GetComponent<AspectRatioFitter>(); if (arf != null) Destroy(arf);
-            if (bn != null)
-            {
-                Canvas.ForceUpdateCanvases(); float w = ((RectTransform)bn.transform.parent).rect.width; var grt = (RectTransform)gb.transform;
-                grt.anchorMin = Vector2.zero; grt.anchorMax = Vector2.one; grt.offsetMin = grt.offsetMax = Vector2.zero;
-                var ble = bn.GetComponent<LayoutElement>() ?? bn.AddComponent<LayoutElement>(); ble.preferredHeight = w / 1.881818f; ble.flexibleHeight = 0;
-            }
+            // GiftBagBanner: AspectRatioFitter modo 3 (FitInParent) del prefab; Banner recibe su alto del VerticalLayoutGroup de Scaled (force expand, 1/3 del sobrante). El ancho/alto salen del ARF (el conversor ahora exporta AspectRatioFitter).
             Canvas.ForceUpdateCanvases(); Debug.Log("[BBPC.Room] emoji editor: banners=" + car.Items.Count + " gb=" + ((RectTransform)gb.transform).rect + " vp=" + ((RectTransform)vp).rect + " cell0=" + car.Items[0].rect + " act=" + car.Items[0].gameObject.activeInHierarchy + " pos=" + car.Items[0].anchoredPosition);
         }
         private static Transform FindUnder(GameObject root, string name) { if (root == null) return null; foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t; return null; }

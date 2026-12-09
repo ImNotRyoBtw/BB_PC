@@ -19,7 +19,7 @@ namespace BBPC.UnityRuntime
         public RecoveredExplainDialog Explain;
         // Animacion de sorteo (LotteryRewardsShowcase.PlayDrawAnimationAsync/SetCurrentPos, LotteryPresenter.GetAnimationParam, ThemedLotteryPresenter.GetAnimationParam/SequentiallyProcessAllResults).
         private readonly Dictionary<int, RectTransform> cellByPos = new Dictionary<int, RectTransform>();
-        private RecoveredRaffleZone zoneOpen; private RectTransform haloMom; private GameObject drawMask, skipButtonGo; private int curPos, cellCount; private bool skipRequested;
+        private RecoveredSkinPreview centerPreview; private Transform centerCover, centerName; private int centerGen; private RecoveredRaffleZone zoneOpen; private RectTransform haloMom; private GameObject drawMask, skipButtonGo; private int curPos, cellCount; private bool skipRequested;
         private RecoveredServiceClient Services => frontend.Services;
 
         public void Initialize(RecoveredFrontend host, Transform dialogParent, RecoveredRewardsDialog rewardsDialog, RecoveredCoverCache coverCache, RecoveredUiData rarityCells)
@@ -54,6 +54,9 @@ namespace BBPC.UnityRuntime
                     if (pr?.rewards == null || pr.rewards.Length == 0) continue;
                     var cell = FindCell(reward, pr.pos); if (cell != null) BindCell(cell, zone, pr);
                 }
+            // LotteryCentralDisplay: PreviewImage = RewardDisplay + RoleDisplay (RawImage con la camara RoleDisplayCamera). Aqui: la vista previa animada reutilizable (RecoveredSkinPreview) en el hueco del RawImage.
+            centerPreview = null; centerCover = null; centerName = null;
+            var pvi = Deep("PreviewImage"); if (pvi != null) { var rdn = pvi.Find("RoleDisplay"); if (rdn != null) rdn.gameObject.SetActive(false); centerPreview = RecoveredSkinPreview.Create(pvi); centerCover = pvi.Find("BFCover"); centerName = pvi.Find("RewardNameText"); if (centerCover != null) centerCover.gameObject.SetActive(false); foreach (var hn in new[] { "NameBoxComponent", "KeepStar", "StarBooster", "DiamondText" }) { var hx = pvi.Find(hn); if (hx != null) hx.gameObject.SetActive(false); } }
             cellByPos.Clear(); cellCount = 0; curPos = 0;
             if (reward != null) foreach (Transform c in reward) { int us = c.name.LastIndexOf('_'); int pp; if (us >= 0 && int.TryParse(c.name.Substring(us + 1), out pp) && c.gameObject.activeSelf) { cellByPos[pp] = (RectTransform)c; cellCount = Math.Max(cellCount, pp + 1); } }
             var hm = Deep("HaloMom"); haloMom = hm as RectTransform; drawMask = Deep("DrawingMaskImage")?.gameObject; skipButtonGo = Deep("SkipButton")?.gameObject;
@@ -70,7 +73,7 @@ namespace BBPC.UnityRuntime
             status = go.GetComponent<Text>(); status.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); status.fontSize = 26; status.alignment = TextAnchor.LowerCenter; status.color = Color.yellow; status.raycastTarget = false;
         }
 
-        public void Close() { if (tree != null && tree.Root != null) { tree.Root.SetActive(false); Destroy(tree.Root); } tree = null; armed = null; }
+        public void Close() { centerGen++; if (centerPreview != null) { centerPreview.Hide(); centerPreview = null; } if (tree != null && tree.Root != null) { tree.Root.SetActive(false); Destroy(tree.Root); } tree = null; armed = null; }
 
         private Transform Deep(string name) { if (tree == null) return null; foreach (var c in tree.Root.GetComponentsInChildren<Transform>(true)) if (c.name == name) return c; return null; }
         private Transform Find(string path) => tree?.Root.transform.Find(path);
@@ -131,7 +134,35 @@ namespace BBPC.UnityRuntime
             RectTransform t; if (!cellByPos.TryGetValue(id, out t)) return;
             foreach (var kv in cellByPos) { var click = Sub(kv.Value, "ClickState"); var normal = Sub(kv.Value, "NormalState"); bool sel = kv.Key == id; if (click != null) click.gameObject.SetActive(sel); if (normal != null) normal.gameObject.SetActive(!sel); }
             if (haloMom != null) { haloMom.gameObject.SetActive(true); haloMom.position = t.position; haloMom.sizeDelta = t.sizeDelta; }
-            curPos = id;
+            curPos = id; ShowCenter(id);
+        }
+
+        // LotteryCentralDisplay.ShowRewardByModel (InitShowReward + RewardDisplay.RefreshUI + AfterProcessRewardDisplay -> LoadRoleFinishAction): portada y nombre del rol de la celda bajo el halo y, al asentarse, el rol animado.
+        private void ShowCenter(int pos)
+        {
+            if (centerPreview == null || zoneOpen == null || zoneOpen.probabilities == null) return;
+            RecoveredRaffleZone z = zoneOpen; RecoveredRewardModel rw = null;
+            foreach (var p in z.probabilities) if (p != null && p.pos == pos && p.rewards != null && p.rewards.Length > 0) { rw = p.rewards[0]; break; }
+            int my = ++centerGen; centerPreview.Hide();
+            if (centerName != null && centerName.TryGetComponent<Text>(out var nt)) nt.text = rw != null && rw.role != null ? (rw.role.title ?? rw.role.rid) : "";
+            if (centerCover != null) centerCover.gameObject.SetActive(rw != null && rw.role != null);
+            if (rw == null || rw.role == null) return;
+            if (centerCover != null) BindCover(centerCover, rw.role);
+            StartCoroutine(CenterRoutine(my, rw.role));
+        }
+
+        private IEnumerator CenterRoutine(int my, RecoveredServerRole role)
+        {
+            yield return new WaitForSecondsRealtime(0.5f); // no cargar el rol de cada celda mientras corre la ruleta
+            if (my != centerGen || centerPreview == null) yield break;
+            centerPreview.LoadRole("themed:" + role.rid, role.rid, role.animation, false, new Vector2(230f, 345f), new Vector2(-2f, -8f), null, ok => { if (my == centerGen && ok && centerCover != null) centerCover.gameObject.SetActive(false); });
+        }
+
+        private void BindCover(Transform cover, RecoveredServerRole role)
+        {
+            var icon = cover.Find("BFIcon"); var rarity = cover.Find("RarityIcon");
+            if (icon != null) { icon.gameObject.SetActive(true); if (icon.TryGetComponent<RawImage>(out var raw) && role.icon != null) { var b = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, role.icon, raw, null, false, true); } }
+            RecoveredRarity.Apply(cells, cover.GetComponent<Image>(), rarity != null ? rarity.GetComponent<Image>() : null, role);
         }
 
         private bool IsOwnedCell(int pos) { RectTransform t; if (!cellByPos.TryGetValue(pos, out t)) return true; var g = Sub(t, "GotMaskImage"); return g != null && g.gameObject.activeSelf; }

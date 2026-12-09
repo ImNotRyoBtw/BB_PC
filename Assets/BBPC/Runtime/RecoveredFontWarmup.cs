@@ -9,6 +9,7 @@ namespace BBPC.UnityRuntime
     public static class RecoveredFontWarmup
     {
         private const string Chars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~áéíóúñÁÉÍÓÚÑ¿¡üÜ";
+        private static Font TryAsset(RecoveredUiData d, string id) { try { return RecoveredUiBuilder.Asset<Font>(d, id); } catch (Exception) { return null; } }
         public static IEnumerator Run(params RecoveredUiData[] sources)
         {
             long t0 = RecoveredHitchDiag.Mark(); int combos = 0; var seen = new HashSet<string>();
@@ -20,15 +21,28 @@ namespace BBPC.UnityRuntime
                 {
                     var t = o.text; if (t == null || string.IsNullOrEmpty(t.font) || t.size <= 0) continue;
                     string key = t.font + "|" + t.size + "|" + t.style; if (!seen.Add(key)) continue;
-                    Font f; if (!fonts.TryGetValue(t.font, out f)) { f = null; try { f = RecoveredUiBuilder.Asset<Font>(data, t.font); } catch (Exception) { } fonts[t.font] = f; }
+                    Font f;
+                    if (!fonts.TryGetValue(t.font, out f))
+                    {
+                        f = null; UiAsset fa = null; foreach (var a in data.assets) if (a.id == t.font) { fa = a; break; }
+                        long lf = System.Diagnostics.Stopwatch.GetTimestamp();
+                        if (fa != null && !string.IsNullOrEmpty(fa.resource) && !fa.resource.StartsWith("file:", StringComparison.Ordinal))
+                        { var rq = Resources.LoadAsync<Font>(fa.resource); while (!rq.isDone) yield return null; f = rq.asset as Font; } // carga de la fuente sin bloquear
+                        else if (fa != null) f = TryAsset(data, t.font);
+                        UnityEngine.Debug.Log("[BBPC.Boot] FontWarmup fuente " + (fa == null ? t.font : fa.resource) + " " + ((System.Diagnostics.Stopwatch.GetTimestamp() - lf) * 1000.0 / System.Diagnostics.Stopwatch.Frequency).ToString("F0") + " ms");
+                        fonts[t.font] = f;
+                    }
                     if (f == null || !f.dynamic) continue;
                     combos++;
                     // tramos de 12 caracteres, uno por frame: ninguna peticion reconstruye el atlas con todo el juego de caracteres a la vez
-                    for (int i = 0; i < Chars.Length; i += 12)
+                    int chunk = t.size >= 100 ? 2 : t.size >= 60 ? 4 : 12;
+                    for (int i = 0; i < Chars.Length; i += chunk)
                     {
+                        // pausa mientras el jugador interactua (el atlas se calienta solo en reposo)
+                        while (Input.anyKey || Input.GetMouseButton(0) || Input.mouseScrollDelta.sqrMagnitude > 0f || Time.unscaledDeltaTime > 0.05f) yield return null;
                         long s = System.Diagnostics.Stopwatch.GetTimestamp();
-                        f.RequestCharactersInTexture(Chars.Substring(i, Math.Min(12, Chars.Length - i)), t.size, (FontStyle)t.style);
-                        RecoveredHitchDiag.Cost("FontWarmup", s);
+                        f.RequestCharactersInTexture(Chars.Substring(i, Math.Min(chunk, Chars.Length - i)), t.size, (FontStyle)t.style);
+                        RecoveredHitchDiag.Cost("FontWarmup size=" + t.size + " style=" + t.style, s);
                         yield return null;
                     }
                 }

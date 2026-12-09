@@ -223,7 +223,7 @@ namespace BBPC.UnityRuntime
                 if (value != null)
                 {
                     store = value; loadedOnce = true; loadedAt = Time.unscaledTime; loadedAtMs = NowMs(); NeedRefresh = false;
-                    RecoveredPopupQueue.Offer(frontend, value, covers); // MainRoomPopupManager: Banner(2) y SBF(5), una vez por arranque
+                    long ko = RecoveredHitchDiag.Mark(); RecoveredPopupQueue.Offer(frontend, value, covers); RecoveredHitchDiag.Cost("Shop.PopupOffer", ko); // MainRoomPopupManager: Banner(2) y SBF(5), una vez por arranque
                     // Packs rotativos (cover_res_pack de lotería temática/Legacy) sin convertir: descarga + UiPackWorker una vez (RecoveredUiPacks.Ensure).
                     foreach (var zones in new[] { value.themed_lottery_zone, value.vs_legacy_zone, value.vs_legacy_premium_zone })
                         if (zones != null) foreach (var zone in zones) if (zone != null && zone.cover_res_pack != null) { yield return RecoveredUiPacks.Ensure(zone.cover_res_pack); var zpack = RecoveredUiPacks.Load(zone.cover_res_pack); yield return RecoveredUiPacks.Prewarm(zpack); yield return RecoveredFontWarmup.Run(zpack); }
@@ -342,21 +342,21 @@ namespace BBPC.UnityRuntime
         private void Populate()
         {
             var sr = content.GetComponentInParent<ScrollRect>(); float keepY = content.anchoredPosition.y; bool keep = loadedPopulated && sr != null;
-            Clear();
+            { long kk = RecoveredHitchDiag.Mark(); Clear(); RecoveredHitchDiag.Cost("Shop.Clear", kk); }
             if (store == null) return;
             // Bind into the authored slots of the original Content (GiftBagBanner, RafflePanel, BFStorePreviewPanel, ...).
             foreach (var name in new[] { "ThemeLotteryPanel", "VSLegacyPanel", "VSLegacyPremiumPanel", "RafflePanel" }) { var slot = content.Find(name); if (slot != null) FitHeight(slot); }
-            EnsureSlotHeights();
-            AddBanners();
-            AddZones("ThemedLotteryPanel", "ThemeLotteryPanel", store.themed_lottery_zone);
-            AddZones("VSLegacyPanel", "VSLegacyPanel", store.vs_legacy_zone);
-            AddZones("VSLegacyPremiumPanel", "VSLegacyPremiumPanel", store.vs_legacy_premium_zone);
-            AddZones("RafflePanel", "RafflePanel", store.lottery_zone_v2);
-            AddBfStore();
-            AddDiamonds();
-            RefreshWealthTexts();
-            LayoutRebuilder.ForceRebuildLayoutImmediate(content);
-            if (bfDialog != null) FillBfDialog();
+            { long kk = RecoveredHitchDiag.Mark(); EnsureSlotHeights(); RecoveredHitchDiag.Cost("Shop.EnsureSlotHeights", kk); }
+            { long kk = RecoveredHitchDiag.Mark(); AddBanners(); RecoveredHitchDiag.Cost("Shop.AddBanners", kk); }
+            { long kk = RecoveredHitchDiag.Mark(); AddZones("ThemedLotteryPanel", "ThemeLotteryPanel", store.themed_lottery_zone); RecoveredHitchDiag.Cost("Shop.AddZonesThemedLotteryPan", kk); }
+            { long kk = RecoveredHitchDiag.Mark(); AddZones("VSLegacyPanel", "VSLegacyPanel", store.vs_legacy_zone); RecoveredHitchDiag.Cost("Shop.AddZonesVSLegacyPanelVSL", kk); }
+            { long kk = RecoveredHitchDiag.Mark(); AddZones("VSLegacyPremiumPanel", "VSLegacyPremiumPanel", store.vs_legacy_premium_zone); RecoveredHitchDiag.Cost("Shop.AddZonesVSLegacyPremiumP", kk); }
+            { long kk = RecoveredHitchDiag.Mark(); AddZones("RafflePanel", "RafflePanel", store.lottery_zone_v2); RecoveredHitchDiag.Cost("Shop.AddZonesRafflePanelRaffl", kk); }
+            { long kk = RecoveredHitchDiag.Mark(); AddBfStore(); RecoveredHitchDiag.Cost("Shop.AddBfStore", kk); }
+            { long kk = RecoveredHitchDiag.Mark(); AddDiamonds(); RecoveredHitchDiag.Cost("Shop.AddDiamonds", kk); }
+            { long kk = RecoveredHitchDiag.Mark(); RefreshWealthTexts(); RecoveredHitchDiag.Cost("Shop.RefreshWealthTexts", kk); }
+            { long kk = RecoveredHitchDiag.Mark(); LayoutRebuilder.ForceRebuildLayoutImmediate(content); RecoveredHitchDiag.Cost("Shop.LayoutRebuilderForceRebu", kk); }
+            { long kk = RecoveredHitchDiag.Mark(); if (bfDialog != null) FillBfDialog(); RecoveredHitchDiag.Cost("Shop.ifbfDialognullFillBfDial", kk); }
             loadedPopulated = true;
             StartCoroutine(RelayoutNextFrames(keep ? keepY : (float?)null));
         }
@@ -365,7 +365,7 @@ namespace BBPC.UnityRuntime
         // Fonts, sprites and fitters settle a frame later; rebuilding again avoids the stacked/overlapping first paint.
         private IEnumerator RelayoutNextFrames(float? restoreY = null)
         {
-            for (int i = 0; i < 3; i++) { yield return null; if (content == null) yield break; Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate(content); if (restoreY.HasValue) content.anchoredPosition = new Vector2(content.anchoredPosition.x, restoreY.Value); }
+            for (int i = 0; i < 3; i++) { yield return null; if (content == null) yield break; long kr = RecoveredHitchDiag.Mark(); Canvas.ForceUpdateCanvases(); RecoveredHitchDiag.Cost("Shop.ForceUpdateCanvases", kr); kr = RecoveredHitchDiag.Mark(); LayoutRebuilder.ForceRebuildLayoutImmediate(content); RecoveredHitchDiag.Cost("Shop.Relayout", kr); if (restoreY.HasValue) content.anchoredPosition = new Vector2(content.anchoredPosition.x, restoreY.Value); }
         }
 
         // Content's VerticalLayoutGroup reads LayoutElement; slots authored with a fixed sizeDelta but no LayoutElement collapse to 0

@@ -498,7 +498,7 @@ namespace BBPC.UnityRuntime
         // ---- pruebas (RecoveredTestDriver "emoedit") ----
         // SOLO driver: abre el editor de decor / selector de canciones (pruebas de fotos).
         public void DebugOpenDecor() { if (Debug.isDebugBuild) OpenDecor(); }
-        public void DebugOpenSongs() { if (Debug.isDebugBuild) OpenSongPicker(); }
+        public void DebugOpenSongs() { if (!Debug.isDebugBuild) return; Debug.Log("[BBPC.Room] DebugOpenSongs isHost=" + isHost + " songs=" + (songs != null) + " inRoom=" + inRoom); OpenSongPicker(); if (songs != null) Debug.Log("[BBPC.Room] ChooseSongsDialog abierto"); else Debug.Log("[BBPC.Room] ChooseSongsDialog NO abierto (pack/estado)"); }
         public void DebugEmoEdit(string cmd)
         {
             if (emoDlg == null) { OpenEmojiEditor(); return; }

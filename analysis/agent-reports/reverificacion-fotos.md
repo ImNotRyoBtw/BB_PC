@@ -89,3 +89,16 @@ VS Pass (3 fotos), banner de stickers (valores del prefab), Private_room_y_emoji
 - Friends_y_namebox: Friend Requests (cinta, X, panel blanco, Delete All / Accept All) y Add Friends (Your ID, Search ID, lupa) coinciden con las fotos. Create Game / Delete friend no recapturados.
 - Private_room_y_emoji: editor de decor (pestanas Back/Front/Effect, items poseido/Comprar con precio) coincide; "Choose songs": `roomsongs` no abrio el dialogo en la sala creada (OpenSongPicker); sin capturar. VS: `roombattle left` muestra el aviso CONSEJOS "Other player left" (simulacion del lado anfitrion); las fotos muestran el aviso del lado invitado ("Room owner has left"); la pantalla VS/gameplay no se capturo.
 - freeplay pass (Battle Pass): cabecera BATTLE PASS + Ends in, OBTEN RECOMPENSAS, FREE / VIP PASS, EXTRA REWARD, RECLAMADAS 0/10, CERRAR: coincide.
+
+## Tanda 14 y RESUMEN FINAL de la reverificacion
+Cierre de tanda 14:
+- Choose songs: no abria porque el pack d1e55fba solo tenia convertida WaitForResultDialog (log "escena ChooseSongsDialog ausente"). Regenerado con ChooseSongsDialog y SongsLevelBar (WaitForResultDialog identica). Captura: lista Bronce..Crown con check, X, titulo: coincide con la foto (el rotulo "Crown Mic/Mix" del ultimo item viene de localizacion/servidor).
+- Create Game (CreateFriendGameRoomDialog via `friendcreate`): Invite + nombre, Boss Fight (Closed), Private Room: coincide con la foto.
+- Delete friend (`frienddelete`): "Delete friend?" con caja de nombre, Cancelar/Aceptar: coincide.
+- Pantalla VS de sala (`vs1040`): YOU / VS / Official, barras, tarjeta de cancion: coincide con las fotos.
+- Pasos de driver nuevos: frienddelete, friendcreate, raffledraw, roomdecor, roomsongs, vspass, leaderboard, freesongsim, openchoose, openframes, skinsinfo.
+
+RESUMEN FINAL
+- Coincide (estructura/layout; las diferencias son estado de cuenta/servidor): Team/Skins, VS Pass, Leaderboard, Freeplay, Free Song (ambos estados), mi record, Cambio / Instruccion / marcos, Private room (HUD, decor, Choose songs, emoji, VS), Friends (lista, Requests, Add, Create Game, Delete), Battle Pass, Shop (estructura y popups, revelado de draw, confirmacion de compra), Stickers (excepto banner).
+- Corregido en la reverificacion: fitBox 120 de RewardDisplayCell; En uso/Elegir; titulo Entry Effect; rareza EX (V2 con ex_level); fuente del Team; "?" y textos vacios de Free Song (estado Next) + exportador de RawImage.m_Texture en UiPackWorker; fila de marcos de nombre (wrapper); puntos de pagina de stickers centrados; pack de Choose songs regenerado; Index Table de stickers.
+- Queda: (1) banner de stickers (alto de Banner via VLG de Scaled + AspectRatioFitter FitInParent; precios/puntos bajo el marco); (2) marca T/estado pinned en celdas = estado, sin accion; (3) pack 387e8c sin textura "empty" (placeholder transparente, no aplicado); (4) fotos con solo comparacion estructural (sin medir) y diferencias de contenido que dependen del servidor (probabilidades, tiempos, IAP).

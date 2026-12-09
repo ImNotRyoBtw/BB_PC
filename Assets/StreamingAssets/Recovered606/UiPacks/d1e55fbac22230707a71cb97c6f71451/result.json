@@ -1,9 +1,19 @@
 {
   "md5": "d1e55fbac22230707a71cb97c6f71451",
   "scenes": [
-    "WaitForResultDialog"
+    "WaitForResultDialog",
+    "ChooseSongsDialog",
+    "SongsLevelBar"
   ],
-  "sprites": 5,
-  "animators": [],
+  "sprites": 15,
+  "animators": [
+    {
+      "object": "CDImage",
+      "controller": "CDAnimation",
+      "clips": [
+        "CDAnimation"
+      ]
+    }
+  ],
   "warnings": []
 }

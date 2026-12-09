@@ -239,6 +239,8 @@ namespace BBPC.UnityRuntime
         }
 
         // ---- ConfirmDeleteFriendDialog + friend/remove ----
+        // SOLO driver (Dev): abre ConfirmDeleteFriendDialog con el primer amigo de la lista.
+        public void TestAskDelete() { if (Debug.isDebugBuild && friends != null && friends.Count > 0) AskDelete(friends[0]); }
         private void AskDelete(RecoveredFriendInfo info)
         {
             if (confirmTree != null) return;

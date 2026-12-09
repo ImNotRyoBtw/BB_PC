@@ -173,6 +173,8 @@ namespace BBPC.UnityRuntime
 
         // ---- boton Invite (inviteGameButton): BuddyListCellEventHandler.<Awake>b__6_2 -> Tracker click_invite_and_create -> CreateFriendGameRoomDialog.Refresh(player, Friend) ----
         private RecoveredUiTree createTree; private Transform createHolder;
+        // SOLO driver (Dev): abre CreateFriendGameRoomDialog con el primer amigo.
+        public void TestInviteFirst() { if (Debug.isDebugBuild && friends != null && friends.Count > 0) InviteFriend(null, friends[0]); }
         private void InviteFriend(Transform cell, RecoveredFriendInfo info)
         {
             Debug.Log("[BBPC.Friends] Tracker battle_mode/friend_manage/click_invite_and_create");

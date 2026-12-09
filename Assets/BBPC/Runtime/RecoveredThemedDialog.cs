@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,6 +17,9 @@ namespace BBPC.UnityRuntime
         private RecoveredUiTree tree; private RecoveredUiData cells; public RecoveredUiData Sliders; private Text status; private bool busy; private Action changed;
         private Button armed; private Text armedLabel; private string armedText; private float armedAt;
         public RecoveredExplainDialog Explain;
+        // Animacion de sorteo (LotteryRewardsShowcase.PlayDrawAnimationAsync/SetCurrentPos, LotteryPresenter.GetAnimationParam, ThemedLotteryPresenter.GetAnimationParam/SequentiallyProcessAllResults).
+        private readonly Dictionary<int, RectTransform> cellByPos = new Dictionary<int, RectTransform>();
+        private RecoveredRaffleZone zoneOpen; private RectTransform haloMom; private GameObject drawMask, skipButtonGo; private int curPos, cellCount; private bool skipRequested;
         private RecoveredServiceClient Services => frontend.Services;
 
         public void Initialize(RecoveredFrontend host, Transform dialogParent, RecoveredRewardsDialog rewardsDialog, RecoveredCoverCache coverCache, RecoveredUiData rarityCells)
@@ -23,7 +27,7 @@ namespace BBPC.UnityRuntime
 
         public void Open(RecoveredRaffleZone zone, Action onChanged)
         {
-            Close(); changed = onChanged;
+            Close(); changed = onChanged; zoneOpen = zone;
             var pack = RecoveredUiPacks.Load(zone.resource_pack);
             if (pack == null) throw new InvalidOperationException("Themed pack unavailable: " + RecoveredUiPacks.LastError);
             var scene = Array.Find(pack.scenes, s => s.name == "MainDialog");
@@ -35,7 +39,7 @@ namespace BBPC.UnityRuntime
             foreach (var pair in tree.Objects)
             {
                 var n = pair.Value.name;
-                if (n == "RoleDisplay" || n == "DrawingMaskImage" || n == "SkipDrawingMaskImage" || n == "SkipButton" || n == "HaloMom") pair.Value.SetActive(false);
+                if (n == "RoleDisplay" || n == "DrawingMaskImage" || n == "SkipDrawingMaskImage" || n == "SkipButton") pair.Value.SetActive(false);
                 if (pair.Value.TryGetComponent<Button>(out var b)) b.interactable = false;
             }
             string main = "Dialog/MainPanel/";
@@ -50,6 +54,11 @@ namespace BBPC.UnityRuntime
                     if (pr?.rewards == null || pr.rewards.Length == 0) continue;
                     var cell = FindCell(reward, pr.pos); if (cell != null) BindCell(cell, zone, pr);
                 }
+            cellByPos.Clear(); cellCount = 0; curPos = 0;
+            if (reward != null) foreach (Transform c in reward) { int us = c.name.LastIndexOf('_'); int pp; if (us >= 0 && int.TryParse(c.name.Substring(us + 1), out pp) && c.gameObject.activeSelf) { cellByPos[pp] = (RectTransform)c; cellCount = Math.Max(cellCount, pp + 1); } }
+            var hm = Deep("HaloMom"); haloMom = hm as RectTransform; drawMask = Deep("DrawingMaskImage")?.gameObject; skipButtonGo = Deep("SkipButton")?.gameObject;
+            var sb = skipButtonGo != null ? skipButtonGo.GetComponent<Button>() : null; if (sb != null) { sb.interactable = true; sb.transition = Selectable.Transition.None; sb.onClick.RemoveAllListeners(); sb.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); skipRequested = true; }); }
+            if (cellCount > 0) SetCurrentPos(0); // ThemedLotteryShowCase.Start -> SetCurrentPos(0)
             var xb = Deep("ExplainButton"); if (xb != null && Explain != null && xb.TryGetComponent<Button>(out var eb)) { eb.interactable = true; eb.onClick.RemoveAllListeners(); eb.onClick.AddListener(() => { try { Explain.Open(zone); } catch (Exception e) { Debug.LogException(e); } }); }
             // ThemedLotteryPresenter.RefreshUI (Ghidra): one NormalSlider per progress under drawProgressParent (SliderScrollView/Content).
             var sliderContent = Deep("SliderScrollView"); sliderContent = sliderContent != null ? sliderContent.Find("Viewport/Content") : null;
@@ -116,6 +125,78 @@ namespace BBPC.UnityRuntime
         private void Update() { if (armed != null && Time.unscaledTime - armedAt >= 4f) Disarm(); }
         private void Say(string m) { Debug.Log("[BBPC.Themed] " + m); if (status != null) status.text = m ?? ""; }
 
+        // LotteryRewardsShowcase.SetCurrentPos(id): todas las celdas deseleccionadas, la elegida seleccionada (ClickState), halo a su posicion y tamano.
+        private void SetCurrentPos(int id)
+        {
+            RectTransform t; if (!cellByPos.TryGetValue(id, out t)) return;
+            foreach (var kv in cellByPos) { var click = Sub(kv.Value, "ClickState"); var normal = Sub(kv.Value, "NormalState"); bool sel = kv.Key == id; if (click != null) click.gameObject.SetActive(sel); if (normal != null) normal.gameObject.SetActive(!sel); }
+            if (haloMom != null) { haloMom.gameObject.SetActive(true); haloMom.position = t.position; haloMom.sizeDelta = t.sizeDelta; }
+            curPos = id;
+        }
+
+        private bool IsOwnedCell(int pos) { RectTransform t; if (!cellByPos.TryGetValue(pos, out t)) return true; var g = Sub(t, "GotMaskImage"); return g != null && g.gameObject.activeSelf; }
+
+        // GetNotOwnedPosListFromBase(basePos): posiciones a partir de basePos (con vuelta) sin las ya obtenidas.
+        private List<int> NotOwnedFrom(int basePos)
+        {
+            var l = new List<int>(); for (int i = 0; i < cellCount; i++) { int p = (basePos + i) % cellCount; if (cellByPos.ContainsKey(p) && !IsOwnedCell(p)) l.Add(p); } return l;
+        }
+
+        // LotteryPresenter.GetAnimationParam: TargetIndex = pos de la probabilidad cuyo premio coincide con el resultado.
+        private static int FindPos(RecoveredRaffleZone zone, RecoveredRewardModel r)
+        {
+            if (zone.probabilities == null || r == null) return -1;
+            foreach (var p in zone.probabilities)
+            {
+                var pr = p != null && p.rewards != null && p.rewards.Length > 0 ? p.rewards[0] : null; if (pr == null || pr.type != r.type) continue;
+                if (r.role != null || pr.role != null) { if (r.role != null && pr.role != null && r.role.rid == pr.role.rid) return p.pos; }
+                else if (pr.quantity == r.quantity) return p.pos;
+            }
+            return -1;
+        }
+
+        private IEnumerator PlayDraw(RecoveredRaffleZone zone, RecoveredPayment payment, RecoveredRewardModel[] rewards)
+        {
+            if (cellCount < 1 || rewards == null || rewards.Length == 0) yield break;
+            bool multi = payment.guess > 1; skipRequested = false;
+            // ThemedLotteryPresenter.SequentiallyProcessAllResults: con payment > 1 el SkipButton se activa mientras dura el proceso (cts enlazado); DrawingMaskImage bloquea toques.
+            if (drawMask != null) drawMask.SetActive(true); if (multi && skipButtonGo != null) skipButtonGo.SetActive(true);
+            float step = 0.15f / (multi ? 2f : 1f); // AnimationParam.StepTime 0.15; ThemedLotteryPresenter.GetAnimationParam lo divide por 2 si payment > 1
+            foreach (var r in rewards)
+            {
+                if (skipRequested) break;
+                int target = FindPos(zone, r);
+                if (target < 0 && Debug.isDebugBuild) { var l = NotOwnedFrom((curPos + 1) % cellCount); if (l.Count > 0) target = l[Math.Min(3, l.Count - 1)]; Debug.Log("[BBPC.Themed] DEV: premio sin celda, destino simulado pos=" + target); } // dry-run con respuesta ajena a la zona
+                if (target < 0) continue;
+                yield return Roll(target, step);
+            }
+            if (drawMask != null) drawMask.SetActive(false); if (skipButtonGo != null) skipButtonGo.SetActive(false);
+        }
+
+        // LotteryRewardsShowcase.PlayDrawAnimationAsync: length = idx(target en notOwned) + (celdas / notOwned.Count) * notOwned.Count; total = StepTime * length;
+        // cada frame avanza detectingPos mientras < interp(t/total) * length (interp = (sin((t-0,5)*pi)+1)/2), SetCurrentPos(notOwned[detectingPos % count]) + SE_Click; al final SetCurrentPos(target), SE_Click, Delay(StepTime).
+        private IEnumerator Roll(int target, float step)
+        {
+            var np = NotOwnedFrom(curPos); int idx = np.IndexOf(target);
+            if (idx < 0) { SetCurrentPos(target); RecoveredSoundManager.PlayOneShot("SE_Click"); yield break; }
+            int length = idx + (cellCount / np.Count) * np.Count; float total = step * length, time = 0f; int det = 0;
+            while (time < total && !skipRequested)
+            {
+                time += Time.unscaledDeltaTime; float t = Mathf.Min(1f, time / total); float v = (Mathf.Sin((t - 0.5f) * Mathf.PI) + 1f) * 0.5f * length;
+                while (det < v && det < length) { SetCurrentPos(np[det % np.Count]); RecoveredSoundManager.PlayOneShot("SE_Click"); det++; }
+                yield return null;
+            }
+            SetCurrentPos(target); RecoveredSoundManager.PlayOneShot("SE_Click");
+            if (!skipRequested) yield return new WaitForSecondsRealtime(step);
+        }
+
+        // Solo Development (driver): sorteo con el pago de ese guess (con BBPC_DRYRUN_LOTTERY = respuesta grabada, sin POST).
+        public void DebugDraw(int guess)
+        {
+            if (zoneOpen == null || zoneOpen.payments == null) return;
+            foreach (var p in zoneOpen.payments) if (p != null && p.guess == guess && p.ptype == 1) { StartCoroutine(Spin(zoneOpen, p)); return; }
+        }
+
         private IEnumerator Spin(RecoveredRaffleZone zone, RecoveredPayment payment)
         {
             if (busy) yield break; busy = true;
@@ -129,6 +210,7 @@ namespace BBPC.UnityRuntime
                     yield return Services.RefreshWealth(WealthRefreshTrigger.Payment, v => { });
                     yield return Services.RefreshOwnRoles(v => { });
                     Say("");
+                    yield return PlayDraw(zone, payment, result.rewards);
                     yield return RecoveredShopDialogs.ShowDrawResult(frontend, parent, covers, null, result.rewards, rewards, () => changed?.Invoke());
                     yield return RecoveredExBfLevelUp.ShowAll(frontend, parent, result.rewards); // LotteryPresenter.ShowEXBFUpgrades (unlocked_ex_level > 1)
                     changed?.Invoke();

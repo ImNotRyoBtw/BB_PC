@@ -44,6 +44,8 @@ namespace BBPC.UnityRuntime
             if(Application.isPlaying)UnityEngine.Object.Destroy(wrapper);else UnityEngine.Object.DestroyImmediate(wrapper);
         }
         public static RecoveredUiTree Build(RecoveredUiData data, UiScene source, Transform parent, Camera viewportCamera = null)
+        { long tkb = RecoveredHitchDiag.Mark(); try { return BuildInner(data, source, parent, viewportCamera); } finally { RecoveredHitchDiag.Cost("UiBuilder.Build " + (source == null ? "" : source.name), tkb); } }
+        private static RecoveredUiTree BuildInner(RecoveredUiData data, UiScene source, Transform parent, Camera viewportCamera)
         {
             var tree = new RecoveredUiTree { Root = parent is RectTransform ? new GameObject(source.name, typeof(RectTransform)) : new GameObject(source.name) };
             tree.Root.transform.SetParent(parent, false);

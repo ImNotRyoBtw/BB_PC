@@ -42,6 +42,7 @@ namespace BBPC.UnityRuntime
         private void Awake()
         {
             t0 = last = Stopwatch.GetTimestamp(); DelayCatalog();
+            if (System.Environment.GetEnvironmentVariable("BBPC_WARMUP") == "1") StartCoroutine(WarmShaders());
             UnityEngine.Debug.Log("[BBPC.Hitch] init runInBackground=" + Application.runInBackground + " focused=" + Application.isFocused + " dev=" + UnityEngine.Debug.isDebugBuild + " flagDelay=" + DelayCatalog());
             // Latido en hilo secundario: si tambien se retrasa, el proceso entero se detuvo (CPU/SO/antivirus); si no, bloqueo del hilo principal.
             var hb = new System.Threading.Thread(() => { long p = Stopwatch.GetTimestamp(); while (true) { System.Threading.Thread.Sleep(20); long n2 = Stopwatch.GetTimestamp(); double d = (n2 - p) * Ms; p = n2; if (d > 300) UnityEngine.Debug.Log("[BBPC.Hitch] hilo-latido parado " + d.ToString("F0") + " ms t=" + ((n2 - t0) * Ms).ToString("F0")); } }); hb.IsBackground = true; hb.Start();
@@ -63,6 +64,13 @@ namespace BBPC.UnityRuntime
                 UnityEngine.Debug.Log("[BBPC.Hitch] markers(" + n + "/" + all.Count + ") " + sb);
             }
             catch (System.Exception e) { UnityEngine.Debug.Log("[BBPC.Hitch] profiler no disponible: " + e.Message); }
+        }
+        // Experimento (BBPC_WARMUP=1): precalienta shaders durante el splash y mide cuanto cuesta.
+        private System.Collections.IEnumerator WarmShaders()
+        {
+            yield return new WaitForSeconds(2f);
+            long t = Stopwatch.GetTimestamp(); Shader.WarmupAllShaders();
+            UnityEngine.Debug.Log("[BBPC.Hitch] WarmupAllShaders " + ((Stopwatch.GetTimestamp() - t) * Ms).ToString("F0") + " ms");
         }
         private void Update()
         {

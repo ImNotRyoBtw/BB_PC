@@ -50,3 +50,11 @@ VS Pass (3 fotos), banner de stickers (valores del prefab), Private_room_y_emoji
 - Private room (Test_private_room): estructura igual (Room Number/Copy, Current Songs, Entry Effect, Edit Team, YOU, boton Battle/Ready). Diferencias de contenido: decor de fondo (foto Nightcord at 25:00, port fondo azul oscuro) y rol de la cuenta; Ready/Battle depende de host vs invitado. Sin cambios.
 - Stickers: ver tanda 4 (banner aparcado). Precios y puntos siguen bajo el marco.
 - `freesong` no abrio pantalla alguna en esta ejecucion (queda en el home): paso de driver por revisar. Freeplay/Free Song/mi record/Comparacion_vip_shop_pass restantes: sin comparar.
+
+## Tanda 6 (Freeplay, mi record, Team T, VS Pass 06-13/17)
+- Marca "T" de celdas (Team/Skins): TeamIconButton.RefreshStateType (Ghidra): stateIcon visible si state != 0 (Pinned=1 -> sprite 0 "T", Hidden=2 -> sprite 1); el state viene de CustomBfModel. El port aplica la misma logica; en las fotos todos los roles estan fijados = estado de cuenta. Sin cambios.
+- VS Pass 06-13/06-17: misma estructura; en foto sin reclamar (RECLAMAR) y en port reclamado (tick); popup STAR BOOSTER / GET STARS FASTER de la 06-17 no reproducido.
+- Freeplay (home): cabecera FREEPLAY/STORY MODE, tabs TODO/NUEVA/FAVORITOS/..., filas JUGAR/VERSIONES con dificultad y estrella: misma estructura que la foto. Diferencias de contenido (iconos ADS vs FREE, progreso "n/9") = estado.
+- Mi record (RecordDialog): titulo "Temporada N-nombre", avatar, caja de nombre, Juegos/Victorias/Derrotas, "Rango mas alto", X: coincide con la foto; "Divinity revealed to 2" y marco/N25 son estado.
+- `freesong` (ShowFreeStage) no abre dialogo en la cuenta de pruebas (FreePolicyProgressive/RecommendDialog segun politica); Free Song y menu Cambio / marcos de nombre sin capturar.
+- Build no copiada a Builds\claude-latest (lock ocupado).

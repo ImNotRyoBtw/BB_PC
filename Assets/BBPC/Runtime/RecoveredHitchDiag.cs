@@ -62,6 +62,16 @@ namespace BBPC.UnityRuntime
                     if (sb.Length > 1800) { UnityEngine.Debug.Log("[BBPC.Hitch] markers " + sb); sb.Length = 0; }
                 }
                 UnityEngine.Debug.Log("[BBPC.Hitch] markers(" + n + "/" + all.Count + ") " + sb);
+                // Marcadores explicitos del hilo principal (el filtro por palabras clave de arriba deja fuera los importantes).
+                string[] want = { "Update.ScriptRunBehaviourUpdate", "Update.ScriptRunDelayedStartupFrame", "PreLateUpdate.ScriptRunBehaviourLateUpdate", "PostLateUpdate.PlayerUpdateCanvases", "Canvas.SendWillRenderCanvases", "Canvas.BuildBatch", "Canvas.GeometryJob", "Layout", "PostLateUpdate.UpdateCanvasRectTransform", "GC.Collect", "Gfx.WaitForPresentOnGfxThread", "Gfx.WaitForGfxCommandsFromMainThread", "Gfx.WaitForRenderThread", "PostLateUpdate.FinishFrameRendering", "Camera.Render", "UpdateScreenManagerAndInput", "PostLateUpdate.PresentAfterDraw", "Loading.UpdatePreloading", "Loading.ReadObject", "Loading.AsyncRead", "Shader.CreateGPUProgram", "Shader.ParseThreaded", "Shader.Compile", "TextGenerator.Populate", "Font.CacheGlyph", "Font.RebuildAtlas", "Texture2D.Apply", "Texture2D.LoadImage", "Mesh.UploadMeshData", "Gfx.CreateTexture", "Gfx.UploadTexture", "Gfx.CreateBuffer", "Gfx.CreateGraphicsPipelineState", "Gfx.CreateShader", "Gfx.CreateProgram", "Application.UnloadUnusedAssets", "Resources.UnloadUnusedAssets", "GarbageCollector.Collect", "Rendering.CreateShaderVariant" };
+                var cats = new[] { ProfilerCategory.Internal, ProfilerCategory.Render, ProfilerCategory.Gui, ProfilerCategory.Scripts, ProfilerCategory.Loading, ProfilerCategory.Memory, ProfilerCategory.Animation, ProfilerCategory.Audio, ProfilerCategory.Lighting };
+                var got = new StringBuilder(); var have = new HashSet<string>(names);
+                foreach (var w in want) foreach (var c in cats)
+                {
+                    if (have.Contains(w)) break;
+                    var r = new ProfilerRecorder(c, w, 1); if (!r.Valid) { r.Dispose(); continue; } r.Start(); recs.Add(r); names.Add(w); have.Add(w); got.Append(w).Append('|'); break;
+                }
+                UnityEngine.Debug.Log("[BBPC.Hitch] markers explicitos " + got);
             }
             catch (System.Exception e) { UnityEngine.Debug.Log("[BBPC.Hitch] profiler no disponible: " + e.Message); }
         }
@@ -79,7 +89,7 @@ namespace BBPC.UnityRuntime
             if (gap <= 300 || frame < 3) return;
             vals.Clear(); for (int i = 0; i < recs.Count; i++) vals.Add(recs[i].Valid ? recs[i].LastValue : 0);
             var sb = new StringBuilder();
-            for (int k = 0; k < 5; k++)
+            for (int k = 0; k < 9; k++)
             {
                 int bi = -1; long bv = 0; for (int i = 0; i < vals.Count; i++) if (vals[i] > bv) { bv = vals[i]; bi = i; }
                 if (bi < 0) break; sb.Append(names[bi]).Append('=').Append(names[bi].EndsWith("]") ? bv.ToString() : (bv / 1000000.0).ToString("F1") + "ms").Append(' '); vals[bi] = 0;

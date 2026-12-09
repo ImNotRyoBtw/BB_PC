@@ -180,6 +180,18 @@ namespace BBPC.UnityRuntime
             var dialog=GetComponent<RecoveredChoiceLevelDialog>()??gameObject.AddComponent<RecoveredChoiceLevelDialog>();dialog.Open(frontend,this,item);
         }
         // OBSERVED (user LogF.txt): the server owns the favorite list; the Windows mirror is replaced by it.
+        private Coroutine persistFavorites;
+        private System.Collections.IEnumerator PersistFavorites(RecoveredCatalogIndex source)
+        {
+            long slice=System.Diagnostics.Stopwatch.GetTimestamp(),budget=System.Diagnostics.Stopwatch.Frequency/125;
+            foreach(var group in source.Entries.GroupBy(i=>i.stage.sid))
+            {
+                var song=group.First().stage;
+                RecoveredPreferences.SetInt(FavoriteKey(song),favorites.Contains(song.sid)?1:0);
+                if(System.Diagnostics.Stopwatch.GetTimestamp()-slice>budget){yield return null;slice=System.Diagnostics.Stopwatch.GetTimestamp();if(source!=index)yield break;}
+            }
+            RecoveredPreferences.Save();persistFavorites=null;
+        }
         public void ApplyServerFavorites(string[] sids)
         {
             if(sids==null)return;
@@ -187,12 +199,9 @@ namespace BBPC.UnityRuntime
             foreach(var sid in sids)if(!string.IsNullOrEmpty(sid))favorites.Add(sid);
             if(index!=null)
             {
-                foreach(var group in index.Entries.GroupBy(i=>i.stage.sid))
-                {
-                    var song=group.First().stage;
-                    RecoveredPreferences.SetInt(FavoriteKey(song),favorites.Contains(song.sid)?1:0);
-                }
-                RecoveredPreferences.Save();
+                // ~3300 SetInt en un frame costaban ~750 ms (registro de PlayerPrefs, medido con el Profiler): se persisten en trozos de 8 ms.
+                if(persistFavorites!=null)StopCoroutine(persistFavorites);
+                persistFavorites=StartCoroutine(PersistFavorites(index));
                 if(favoritesOnly)Filter(query,genre,difficulty,true);else{first=-1;Refresh();}
             }
             FavoritesChanged?.Invoke();

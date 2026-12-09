@@ -27,6 +27,21 @@ namespace BBPC.UnityRuntime
             // Preserve that authored placement and the bar's 500-unit artwork below it;
             // stretching the artwork into 324 visible units distorts the bottom navigation.
             Bar = RecoveredUiBuilder.Build(Data, Data.scenes[0], container, camera);
+            foreach (var page in new[] { MainPage.Adventure, MainPage.Versus, MainPage.Home, MainPage.Shop, MainPage.Character })
+            {
+                string name = page == MainPage.Character ? "CustomButton" : page + "Button";
+                var button = Bar.Find(name).GetComponent<Button>(); buttons.Add(page, button);
+                button.interactable = true; button.onClick.AddListener(() => {
+                    // NewNavigationBarController.JumpTo{Home,Versus,Shop}Page: ya activa -> return; si no SEPlayer.PlayOneShot("SE_Tap") y cambia.
+                    if ((page == MainPage.Home || page == MainPage.Versus || page == MainPage.Shop) && page != Current) RecoveredSoundManager.PlayOneShot("SE_Tap");
+                    Select(page);
+                });
+            }
+            Select(MainPage.Home);
+        }
+        // Construye las paginas Adventure/Versus/Shop/Character repartidas por frames (el ctor ya no las construye). Initialize() sincrono la drena.
+        public System.Collections.IEnumerator BuildPages(Camera camera)
+        {
             foreach (var page in new[] {MainPage.Adventure, MainPage.Versus, MainPage.Shop, MainPage.Character})
             {
                 UiScene scene = Array.Find(Data.scenes, x => x.name == page.ToString());
@@ -48,18 +63,8 @@ namespace BBPC.UnityRuntime
                     if (pair.Value.TryGetComponent<Button>(out var button)) button.interactable = false;
                 }
                 tree.Root.SetActive(false);
+                yield return null; // una pagina por frame (antes 240 ms en uno)
             }
-            foreach (var page in new[] { MainPage.Adventure, MainPage.Versus, MainPage.Home, MainPage.Shop, MainPage.Character })
-            {
-                string name = page == MainPage.Character ? "CustomButton" : page + "Button";
-                var button = Bar.Find(name).GetComponent<Button>(); buttons.Add(page, button);
-                button.interactable = true; button.onClick.AddListener(() => {
-                    // NewNavigationBarController.JumpTo{Home,Versus,Shop}Page: ya activa -> return; si no SEPlayer.PlayOneShot("SE_Tap") y cambia.
-                    if ((page == MainPage.Home || page == MainPage.Versus || page == MainPage.Shop) && page != Current) RecoveredSoundManager.PlayOneShot("SE_Tap");
-                    Select(page);
-                });
-            }
-            Select(MainPage.Home);
         }
         public void Select(MainPage page)
         {

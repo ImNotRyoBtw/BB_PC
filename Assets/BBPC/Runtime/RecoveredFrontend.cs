@@ -423,6 +423,7 @@ namespace BBPC.UnityRuntime
             PlayRoom = playHost.AddComponent<RecoveredPlayRoom>(); PlayRoom.Initialize(PortraitCamera);PlayRoom.ReturnToMenu=ShowMainRoom;PlayRoom.IsVip=()=>Services!=null&&Services.WealthVerified&&Account.Wealth.vip>0;PlayRoom.Replay=variant=>{if(variant.StartsWith("remote:",StringComparison.Ordinal)&&SelectedStageInfo!=null)StartCoroutine(PrepareRemoteStageFlow(SelectedStageInfo));else PrepareLocalTutorial(variant);};PlayRoom.StateChanged=state=>{if(state==RecoveredPlayState.Countdown)Phase=FrontendPhase.StageCountdown;else if(state==RecoveredPlayState.Dead)Phase=FrontendPhase.Defeat;else if(state==RecoveredPlayState.Playing||state==RecoveredPlayState.Paused)Phase=FrontendPhase.PlayRoom;};PlayRoom.ResultsShown=OnResultsShown;
             RecoveredBoot.End("PlayRoom init",bt);bt=RecoveredBoot.Begin();yield return null;bt=RecoveredBoot.Begin();
             Navigation = new RecoveredNavigation(MainRoom, PortraitCamera, OnMainPageChanged);
+            { var navPages = Navigation.BuildPages(PortraitCamera); while (navPages.MoveNext()) yield return null; }
             RecoveredBoot.End("Navigation",bt);bt=RecoveredBoot.Begin();
             // Exact native customNewHint/friendNewHint references; Awake hides both.
             MainRoom.Objects["level3:5"].SetActive(false); MainRoom.Objects["level3:24"].SetActive(false);

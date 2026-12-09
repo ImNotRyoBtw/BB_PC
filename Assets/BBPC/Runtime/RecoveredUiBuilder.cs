@@ -17,6 +17,21 @@ namespace BBPC.UnityRuntime
         private static Vector2 V2(float[] a, int offset = 0) => new Vector2(a[offset], a[offset + 1]);
         private static Vector3 V3(float[] a) => new Vector3(a[0], a[1], a[2]);
         private static Color ColorOf(float[] a) => new Color(a[0], a[1], a[2], a[3]);
+        // Lanza Resources.LoadAsync de todos los assets de Resources del pack (en paralelo) y espera por frames: los Resources.Load posteriores del Build ya no leen disco en el hilo principal.
+        public static System.Collections.IEnumerator PrewarmResources(RecoveredUiData data)
+        {
+            if (data == null || data.assets == null) yield break;
+            var ops = new List<ResourceRequest>(); long t0 = RecoveredHitchDiag.Mark();
+            foreach (var a in data.assets)
+            {
+                if (string.IsNullOrEmpty(a.resource) || a.resource.StartsWith("file:", StringComparison.Ordinal)) continue;
+                if (a.type == "Sprite") ops.Add(Resources.LoadAsync<Sprite>(a.resource));
+                else if (a.type == "Font") ops.Add(Resources.LoadAsync<Font>(a.resource));
+                else if (a.type == "Texture2D") ops.Add(Resources.LoadAsync<Texture2D>(a.resource));
+            }
+            foreach (var op in ops) while (!op.isDone) yield return null;
+            UnityEngine.Debug.Log("[BBPC.Boot] PrewarmResources " + ops.Count + " assets " + ((System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency).ToString("F0") + " ms (async)");
+        }
         public static T Asset<T>(RecoveredUiData data, string id) where T : UnityEngine.Object
         {
             if (string.IsNullOrEmpty(id)) return null;

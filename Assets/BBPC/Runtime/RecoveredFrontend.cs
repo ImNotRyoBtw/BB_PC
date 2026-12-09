@@ -300,6 +300,7 @@ namespace BBPC.UnityRuntime
             RecoveredBoot.End("Splash listo",st);
             yield return null; yield return null; // dibuja el Splash antes del trabajo pesado
             st=RecoveredBoot.Begin();if (initSteps == null) initSteps = InitializeSteps(); yield return initSteps;RecoveredBoot.End("Start/Initialize",st);
+            StartCoroutine(RecoveredFontWarmup.Run(Data, Navigation != null ? Navigation.Data : null));
             yield return BootstrapLocalFrontend();
             var args = Environment.GetCommandLineArgs(); int test = Array.IndexOf(args, "-bbpc-validate");
             int stages=Array.IndexOf(args,"-bbpc-stage-check");
@@ -418,6 +419,8 @@ namespace BBPC.UnityRuntime
                 Loading = RecoveredUiBuilder.Build(loadingData, loadingData.scenes[0], transform, PortraitCamera); Loading.Root.SetActive(false);
             }
             RecoveredBoot.End("loading.json build",bt);bt=RecoveredBoot.Begin();
+            foreach (var pre in new[] { "Recovered606/playroom", "Recovered606/gameplay" })
+            { var ta = Resources.Load<TextAsset>(pre); if (ta != null) { var pd = JsonUtility.FromJson<RecoveredUiData>(ta.text); var pe = RecoveredUiBuilder.PrewarmResources(pd); while (pe.MoveNext()) yield return null; } }
             var playHost = new GameObject("Recovered PlayRoom host"); playHost.transform.SetParent(transform,false);
             RecoveredStageContent.EnsureLocalBindings();
             PlayRoom = playHost.AddComponent<RecoveredPlayRoom>(); PlayRoom.Initialize(PortraitCamera);PlayRoom.ReturnToMenu=ShowMainRoom;PlayRoom.IsVip=()=>Services!=null&&Services.WealthVerified&&Account.Wealth.vip>0;PlayRoom.Replay=variant=>{if(variant.StartsWith("remote:",StringComparison.Ordinal)&&SelectedStageInfo!=null)StartCoroutine(PrepareRemoteStageFlow(SelectedStageInfo));else PrepareLocalTutorial(variant);};PlayRoom.StateChanged=state=>{if(state==RecoveredPlayState.Countdown)Phase=FrontendPhase.StageCountdown;else if(state==RecoveredPlayState.Dead)Phase=FrontendPhase.Defeat;else if(state==RecoveredPlayState.Playing||state==RecoveredPlayState.Paused)Phase=FrontendPhase.PlayRoom;};PlayRoom.ResultsShown=OnResultsShown;

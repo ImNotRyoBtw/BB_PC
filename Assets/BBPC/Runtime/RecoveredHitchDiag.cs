@@ -13,7 +13,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredHitchDiag : MonoBehaviour
     {
         private static readonly double Ms = 1000.0 / Stopwatch.Frequency;
-        private long last, t0; private int frame;
+        private long last, t0; private int frame; private static int fontRebuilds;
         private readonly List<ProfilerRecorder> recs = new List<ProfilerRecorder>();
         private readonly List<string> names = new List<string>();
         private readonly List<long> vals = new List<long>();
@@ -42,6 +42,7 @@ namespace BBPC.UnityRuntime
         private void Awake()
         {
             t0 = last = Stopwatch.GetTimestamp(); DelayCatalog();
+            Font.textureRebuilt += f => { fontRebuilds++; if (fontRebuilds <= 400) UnityEngine.Debug.Log("[BBPC.Hitch] Font.textureRebuilt " + (f == null ? "?" : f.name) + " t=" + ((Stopwatch.GetTimestamp() - t0) * Ms).ToString("F0") + " frame=" + Time.frameCount); };
             if (System.Environment.GetEnvironmentVariable("BBPC_WARMUP") == "1") StartCoroutine(WarmShaders());
             UnityEngine.Debug.Log("[BBPC.Hitch] init runInBackground=" + Application.runInBackground + " focused=" + Application.isFocused + " dev=" + UnityEngine.Debug.isDebugBuild + " flagDelay=" + DelayCatalog());
             // Latido en hilo secundario: si tambien se retrasa, el proceso entero se detuvo (CPU/SO/antivirus); si no, bloqueo del hilo principal.

@@ -82,3 +82,10 @@ VS Pass (3 fotos), banner de stickers (valores del prefab), Private_room_y_emoji
 - Private_room_y_emoji: sala privada con emoji (burbuja con corazon rosa) y Battle!!/Waiting another player: coincide; los pasos del editor de decor (Back/Front/Effect), Choose songs y la pantalla VS/gameplay no se recapturaron en esta tanda.
 - Revelado de draw (Continuar con premio): no capturado; los pasos disponibles (themeddraw, shopclick RafflePanel) no lo disparan (shopclick abre el "?" de probabilidades; themeddraw no tiene panel activo en la cuenta de pruebas).
 - Carpetas sin comparacion completa: Private_room_y_emoji (decor, Choose songs, VS), Friends_y_namebox (Create Game, Delete friend, Add Friends, Friend Requests), freeplay pass (2), Comparacion_vip_shop_pass (5 de 6). Logs_frida_* son logs, no fotos.
+
+## Tanda 13 (cierre de carpetas con pasos de driver por nombre)
+- Pasos nuevos: `raffledraw 1|10` (pulsa ButtonsContainer/1Button|10Button; con BBPC_DRYRUN_LOTTERY=<lottery_x10_response_body.json> sin POST), `roomdecor`, `roomsongs` (RecoveredPrivateRoom.DebugOpenDecor/DebugOpenSongs, solo Dev). Friends: `clickname HandleButton` (Friend Requests) y `clickname AddButton`.
+- Revelado de draw (Comparacion_vip_shop_pass / Shop): capturado con la respuesta grabada; fondo oscuro, caja, premio con "50", Saltar, Continuar: coincide con las fotos (premio 50/100 de diamante).
+- Friends_y_namebox: Friend Requests (cinta, X, panel blanco, Delete All / Accept All) y Add Friends (Your ID, Search ID, lupa) coinciden con las fotos. Create Game / Delete friend no recapturados.
+- Private_room_y_emoji: editor de decor (pestanas Back/Front/Effect, items poseido/Comprar con precio) coincide; "Choose songs": `roomsongs` no abrio el dialogo en la sala creada (OpenSongPicker); sin capturar. VS: `roombattle left` muestra el aviso CONSEJOS "Other player left" (simulacion del lado anfitrion); las fotos muestran el aviso del lado invitado ("Room owner has left"); la pantalla VS/gameplay no se capturo.
+- freeplay pass (Battle Pass): cabecera BATTLE PASS + Ends in, OBTEN RECOMPENSAS, FREE / VIP PASS, EXTRA REWARD, RECLAMADAS 0/10, CERRAR: coincide.

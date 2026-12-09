@@ -496,6 +496,9 @@ namespace BBPC.UnityRuntime
         }
 
         // ---- pruebas (RecoveredTestDriver "emoedit") ----
+        // SOLO driver: abre el editor de decor / selector de canciones (pruebas de fotos).
+        public void DebugOpenDecor() { if (Debug.isDebugBuild) OpenDecor(); }
+        public void DebugOpenSongs() { if (Debug.isDebugBuild) OpenSongPicker(); }
         public void DebugEmoEdit(string cmd)
         {
             if (emoDlg == null) { OpenEmojiEditor(); return; }

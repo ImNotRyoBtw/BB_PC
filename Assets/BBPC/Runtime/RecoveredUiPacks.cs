@@ -120,6 +120,17 @@ namespace BBPC.UnityRuntime
             catch (Exception e) { LastError = "pack.json ilegible: " + e.Message; return null; }
         }
 
+        // RawImage.m_Texture exportada por UiPackWorker (assets type Texture2D, resource "file:<md5>/Textures/x.png").
+        public static Texture2D LoadTexture(UiAsset asset)
+        {
+            string relative = asset.resource.Substring(5); int slash = relative.IndexOf('/');
+            if (slash <= 0) throw new InvalidDataException("Bad pack resource: " + asset.resource);
+            string dir = FindDirectory(relative.Substring(0, slash)); if (dir == null) throw new FileNotFoundException("Pack missing: " + asset.resource);
+            byte[] bytes = File.ReadAllBytes(RecoveredDynamicRoles.SafePath(dir, relative.Substring(slash + 1)));
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            if (!texture.LoadImage(bytes)) throw new InvalidDataException("Pack texture decode failed: " + asset.name);
+            return texture;
+        }
         public static Sprite LoadSprite(UiAsset asset)
         {
             // resource = "file:<md5>/Sprites/<name>.png"

@@ -27,6 +27,7 @@ namespace BBPC.UnityRuntime
             {
                 // Runtime packs (converted CDN bundles, see RecoveredUiPacks): "file:<md5>/Sprites/x.png" instead of a Resources path.
                 if(!string.IsNullOrEmpty(a.resource)&&a.resource.StartsWith("file:",StringComparison.Ordinal)&&typeof(T)==typeof(Sprite))return RecoveredUiPacks.LoadSprite(a) as T;
+                if(!string.IsNullOrEmpty(a.resource)&&a.resource.StartsWith("file:",StringComparison.Ordinal)&&typeof(T)==typeof(Texture2D))return RecoveredUiPacks.LoadTexture(a) as T;
                 var asset=Resources.Load<T>(a.resource);
                 // These PNGs are standalone atlas crops. Repeat can sample the opposite opaque edge,
                 // producing a straight seam outside bg_lives' transparent diagonal corner.

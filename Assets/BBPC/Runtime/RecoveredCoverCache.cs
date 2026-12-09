@@ -54,7 +54,7 @@ namespace BBPC.UnityRuntime
         {
             if(bytes.Length>4*1024*1024)return null;
             var texture=new Texture2D(2,2,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,name="Cover-"+key};
-            CanDecode();long t0=System.Diagnostics.Stopwatch.GetTimestamp();bool decoded=ImageConversion.LoadImage(texture,bytes,true);budgetTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-t0;
+            CanDecode();long t0=System.Diagnostics.Stopwatch.GetTimestamp();bool decoded=ImageConversion.LoadImage(texture,bytes,true);budgetTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-t0;RecoveredHitchDiag.Cost("Cover.LoadImage",t0);
             if(!decoded||texture.width>4096||texture.height>4096){DestroyTexture(texture);return null;}
             while(entries.Count>=MaxEntries)
             {

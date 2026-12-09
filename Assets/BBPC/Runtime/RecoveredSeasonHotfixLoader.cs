@@ -88,6 +88,7 @@ namespace BBPC.UnityRuntime
                         Debug.Log("[BBPC.Hotfix] conversion " + (Time.realtimeSinceStartup - c0).ToString("0.0") + " s " + (failure ?? "OK"));
                     }
                 }
+                if (failure == null) { var pre = RecoveredUiPacks.Load(remote); if (pre != null) yield return RecoveredUiPacks.Prewarm(pre); }
                 if (failure == null) failure = Apply(remote);
             }
             finally { Pending = false; RefreshWheel(); }

@@ -113,7 +113,9 @@ namespace BBPC.UnityRuntime
             if (dir == null) { LastError = "Pack " + key + " sin convertir (Tools/ui_pack_convert.py)"; return null; }
             try
             {
+                long tk = RecoveredHitchDiag.Mark();
                 var data = JsonUtility.FromJson<RecoveredUiData>(File.ReadAllText(Path.Combine(dir, "pack.json")));
+                RecoveredHitchDiag.Cost("UiPack.Load json", tk);
                 if (data == null || data.scenes == null || data.scenes.Length == 0 || data.sourceVersion != "6.0.6") { LastError = "pack.json inválido"; return null; }
                 packs[key] = data; return data;
             }
@@ -131,18 +133,60 @@ namespace BBPC.UnityRuntime
             if (!texture.LoadImage(bytes)) throw new InvalidDataException("Pack texture decode failed: " + asset.name);
             return texture;
         }
+        // Bytes ya leidos y verificados (sha256) en un hilo por Prewarm; LoadSprite solo decodifica.
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> prefetched = new System.Collections.Concurrent.ConcurrentDictionary<string, byte[]>();
+        // Carga los sprites del pack sin congelar: IO + sha256 en hilo, decodificacion en el hilo principal con ~6 ms por frame.
+        public static System.Collections.IEnumerator Prewarm(RecoveredUiData data)
+        {
+            if (data == null || data.assets == null) yield break;
+            var todo = new List<UiAsset>();
+            foreach (var a in data.assets) if (a.type == "Sprite" && !string.IsNullOrEmpty(a.resource) && a.resource.StartsWith("file:", StringComparison.Ordinal) && !sprites.ContainsKey(a.id + "|" + a.resource)) todo.Add(a);
+            if (todo.Count == 0) yield break;
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            var dirs = new Dictionary<string, string>();
+            foreach (var a in todo) { string rel0 = a.resource.Substring(5); int s0 = rel0.IndexOf('/'); if (s0 > 0) { string k0 = rel0.Substring(0, s0); if (!dirs.ContainsKey(k0)) dirs[k0] = FindDirectory(k0); } }
+            var io = System.Threading.Tasks.Task.Run(() =>
+            {
+                foreach (var a in todo)
+                {
+                    try
+                    {
+                        string rel = a.resource.Substring(5); int sl = rel.IndexOf('/'); if (sl <= 0) continue;
+                        string dir; if (!dirs.TryGetValue(rel.Substring(0, sl), out dir) || dir == null) continue;
+                        byte[] b = File.ReadAllBytes(RecoveredDynamicRoles.SafePath(dir, rel.Substring(sl + 1)));
+                        if (!string.IsNullOrEmpty(a.sha256) && RecoveredContentBytes.Hash(b) != a.sha256) continue;
+                        prefetched[a.id + "|" + a.resource] = b;
+                    }
+                    catch (Exception) { }
+                }
+            });
+            while (!io.IsCompleted) yield return null;
+            long ioEnd = System.Diagnostics.Stopwatch.GetTimestamp(); long slice = ioEnd; double decodeMs = 0;
+            foreach (var a in todo)
+            {
+                try { LoadSprite(a); } catch (Exception e) { UnityEngine.Debug.LogWarning("[BBPC.UiPack] prewarm " + a.name + ": " + e.Message); }
+                if ((System.Diagnostics.Stopwatch.GetTimestamp() - slice) * 1000.0 / System.Diagnostics.Stopwatch.Frequency > 6) { yield return null; slice = System.Diagnostics.Stopwatch.GetTimestamp(); }
+            }
+            prefetched.Clear();
+            UnityEngine.Debug.Log("[BBPC.UiPack] prewarm " + todo.Count + " sprites: io(hilo) " + ((ioEnd - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency).ToString("F0") + " ms, total " + ((System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency).ToString("F0") + " ms");
+        }
         public static Sprite LoadSprite(UiAsset asset)
         {
             // resource = "file:<md5>/Sprites/<name>.png"
             if (sprites.TryGetValue(asset.id + "|" + asset.resource, out var hit)) return hit;
+            long tk = RecoveredHitchDiag.Mark();
             string relative = asset.resource.Substring(5);
             int slash = relative.IndexOf('/');
             if (slash <= 0) throw new InvalidDataException("Bad pack resource: " + asset.resource);
             string dir = FindDirectory(relative.Substring(0, slash));
             if (dir == null) throw new FileNotFoundException("Pack missing: " + asset.resource);
             string path = RecoveredDynamicRoles.SafePath(dir, relative.Substring(slash + 1));
-            byte[] bytes = File.ReadAllBytes(path);
-            if (!string.IsNullOrEmpty(asset.sha256) && RecoveredContentBytes.Hash(bytes) != asset.sha256) throw new InvalidDataException("Pack sprite integrity failed: " + asset.name);
+            byte[] bytes;
+            if (!prefetched.TryRemove(asset.id + "|" + asset.resource, out bytes))
+            {
+                bytes = File.ReadAllBytes(path);
+                if (!string.IsNullOrEmpty(asset.sha256) && RecoveredContentBytes.Hash(bytes) != asset.sha256) throw new InvalidDataException("Pack sprite integrity failed: " + asset.name);
+            }
             var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             if (!texture.LoadImage(bytes, true)) throw new InvalidDataException("Pack sprite undecodable: " + asset.name);
             var pivot = asset.pivot != null && asset.pivot.Length == 2 ? new Vector2(asset.pivot[0], asset.pivot[1]) : new Vector2(.5f, .5f);
@@ -150,6 +194,7 @@ namespace BBPC.UnityRuntime
             var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), pivot, asset.ppu > 0 ? asset.ppu : 100f, 0, SpriteMeshType.FullRect, b);
             sprite.name = asset.name;
             sprites[asset.id + "|" + asset.resource] = sprite;
+            RecoveredHitchDiag.Cost("UiPack.LoadSprite", tk);
             return sprite;
         }
 

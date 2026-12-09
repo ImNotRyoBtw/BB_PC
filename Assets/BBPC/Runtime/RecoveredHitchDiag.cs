@@ -29,6 +29,15 @@ namespace BBPC.UnityRuntime
         }
         // Retrasa ~60 s el parse del catalogo en hilo (A/B del diagnostico).
         public static void MaybeDelayCatalog() { try { if (delayFlag == 1) { UnityEngine.Debug.Log("[BBPC.Hitch] parse de catalogo retrasado 60 s (flag)"); System.Threading.Thread.Sleep(60000); } } catch (System.Exception) { } }
+        // Costes propios por frame (tag -> ms), volcados junto al hueco: Cost(tag, ticksInicio).
+        private static readonly Dictionary<string, double> costs = new Dictionary<string, double>();
+        private static readonly Dictionary<string, int> costN = new Dictionary<string, int>();
+        public static long Mark() { return Stopwatch.GetTimestamp(); }
+        public static void Cost(string tag, long t0)
+        {
+            double ms = (Stopwatch.GetTimestamp() - t0) * Ms; double v; costs.TryGetValue(tag, out v); costs[tag] = v + ms; int n; costN.TryGetValue(tag, out n); costN[tag] = n + 1;
+            if (ms > 50) UnityEngine.Debug.Log("[BBPC.Slow] " + tag + " " + ms.ToString("F0") + " ms (main thread)");
+        }
         private static string T() { return (Stopwatch.GetTimestamp() * Ms).ToString("F0"); }
         private void Awake()
         {
@@ -58,6 +67,7 @@ namespace BBPC.UnityRuntime
         private void Update()
         {
             long now = Stopwatch.GetTimestamp(); double gap = (now - last) * Ms; last = now; frame++;
+            string cs = ""; if (costs.Count > 0) { var sc = new StringBuilder(" costes:"); foreach (var kv in costs) sc.Append(' ').Append(kv.Key).Append('=').Append(kv.Value.ToString("F0")).Append("ms/").Append(costN[kv.Key]); cs = sc.ToString(); costs.Clear(); costN.Clear(); }
             if (gap <= 300 || frame < 3) return;
             vals.Clear(); for (int i = 0; i < recs.Count; i++) vals.Add(recs[i].Valid ? recs[i].LastValue : 0);
             var sb = new StringBuilder();
@@ -66,7 +76,7 @@ namespace BBPC.UnityRuntime
                 int bi = -1; long bv = 0; for (int i = 0; i < vals.Count; i++) if (vals[i] > bv) { bv = vals[i]; bi = i; }
                 if (bi < 0) break; sb.Append(names[bi]).Append('=').Append(names[bi].EndsWith("]") ? bv.ToString() : (bv / 1000000.0).ToString("F1") + "ms").Append(' '); vals[bi] = 0;
             }
-            UnityEngine.Debug.Log("[BBPC.Hitch] gap=" + gap.ToString("F0") + " ms t=" + ((now - t0) * Ms).ToString("F0") + " frame=" + frame + " unscaledDt=" + (int)(Time.unscaledDeltaTime * 1000) + " rib=" + Application.runInBackground + " focus=" + Application.isFocused + " paso=" + RecoveredBoot.Last + " top: " + sb);
+            UnityEngine.Debug.Log("[BBPC.Hitch] gap=" + gap.ToString("F0") + " ms t=" + ((now - t0) * Ms).ToString("F0") + " frame=" + frame + " unscaledDt=" + (int)(Time.unscaledDeltaTime * 1000) + " rib=" + Application.runInBackground + " focus=" + Application.isFocused + " paso=" + RecoveredBoot.Last + " top: " + sb + cs);
         }
         private void OnApplicationFocus(bool f) { UnityEngine.Debug.Log("[BBPC.Hitch] focus=" + f + " tms=" + ((Stopwatch.GetTimestamp() - t0) * Ms).ToString("F0") + " rib=" + Application.runInBackground); }
         private void OnApplicationPause(bool p) { UnityEngine.Debug.Log("[BBPC.Hitch] pause=" + p + " tms=" + ((Stopwatch.GetTimestamp() - t0) * Ms).ToString("F0")); }

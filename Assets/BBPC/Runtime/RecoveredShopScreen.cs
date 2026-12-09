@@ -226,7 +226,7 @@ namespace BBPC.UnityRuntime
                     RecoveredPopupQueue.Offer(frontend, value, covers); // MainRoomPopupManager: Banner(2) y SBF(5), una vez por arranque
                     // Packs rotativos (cover_res_pack de lotería temática/Legacy) sin convertir: descarga + UiPackWorker una vez (RecoveredUiPacks.Ensure).
                     foreach (var zones in new[] { value.themed_lottery_zone, value.vs_legacy_zone, value.vs_legacy_premium_zone })
-                        if (zones != null) foreach (var zone in zones) if (zone != null && zone.cover_res_pack != null) yield return RecoveredUiPacks.Ensure(zone.cover_res_pack);
+                        if (zones != null) foreach (var zone in zones) if (zone != null && zone.cover_res_pack != null) { yield return RecoveredUiPacks.Ensure(zone.cover_res_pack); yield return RecoveredUiPacks.Prewarm(RecoveredUiPacks.Load(zone.cover_res_pack)); }
                     try
                     {
                         Populate();

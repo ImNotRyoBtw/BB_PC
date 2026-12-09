@@ -19,7 +19,7 @@ namespace BBPC.UnityRuntime
         public RecoveredExplainDialog Explain;
         // Animacion de sorteo (LotteryRewardsShowcase.PlayDrawAnimationAsync/SetCurrentPos, LotteryPresenter.GetAnimationParam, ThemedLotteryPresenter.GetAnimationParam/SequentiallyProcessAllResults).
         private readonly Dictionary<int, RectTransform> cellByPos = new Dictionary<int, RectTransform>();
-        private RecoveredSkinPreview centerPreview; private Transform centerCover, centerName; private int centerGen; private RecoveredRaffleZone zoneOpen; private RectTransform haloMom; private GameObject drawMask, skipButtonGo; private int curPos, cellCount; private bool skipRequested;
+        private GameObject centerExtra; private RecoveredSkinPreview centerPreview; private Transform centerCover, centerName; private int centerGen; private RecoveredRaffleZone zoneOpen; private RectTransform haloMom; private GameObject drawMask, skipButtonGo; private int curPos, cellCount; private bool skipRequested;
         private RecoveredServiceClient Services => frontend.Services;
 
         public void Initialize(RecoveredFrontend host, Transform dialogParent, RecoveredRewardsDialog rewardsDialog, RecoveredCoverCache coverCache, RecoveredUiData rarityCells)
@@ -45,7 +45,7 @@ namespace BBPC.UnityRuntime
             string main = "Dialog/MainPanel/";
             var close = Find(main + "CloseButton")?.GetComponent<Button>() ?? Deep("CloseButton")?.GetComponent<Button>();
             if (close != null) { close.interactable = true; close.onClick.RemoveAllListeners(); close.onClick.AddListener(Close); }
-            var rn = Deep("RewardNameText"); if (rn != null) rn.gameObject.SetActive(false);
+            // RewardNameText (PreviewImage) lo rellena ShowCenterReward: ya no se oculta
             var ends = Deep("EndsIn"); if (ends != null && ends.TryGetComponent<Text>(out var et)) et.text = RecoveredLegacyDialog.RemainingText(zone.expiration);
             var roulette = Deep("Roulette"); var reward = roulette != null ? roulette.Find("RewardParent") : null;
             if (reward != null && zone.probabilities != null)
@@ -141,14 +141,29 @@ namespace BBPC.UnityRuntime
         private void ShowCenter(int pos)
         {
             if (centerPreview == null || zoneOpen == null || zoneOpen.probabilities == null) return;
-            RecoveredRaffleZone z = zoneOpen; RecoveredRewardModel rw = null;
-            foreach (var p in z.probabilities) if (p != null && p.pos == pos && p.rewards != null && p.rewards.Length > 0) { rw = p.rewards[0]; break; }
+            RecoveredRewardModel rw = null;
+            foreach (var p in zoneOpen.probabilities) if (p != null && p.pos == pos && p.rewards != null && p.rewards.Length > 0) { rw = p.rewards[0]; break; }
+            ShowCenterReward(rw);
+        }
+
+        // InitShowReward (oculta lo anterior) + RewardDisplay.RefreshUI: rol -> portada + nombre (+ rol animado al asentarse); otros tipos -> la vista del premio (RewardDisplay) y "xN".
+        public void ShowCenterReward(RecoveredRewardModel rw)
+        {
             int my = ++centerGen; centerPreview.Hide();
-            if (centerName != null && centerName.TryGetComponent<Text>(out var nt)) nt.text = rw != null && rw.role != null ? (rw.role.title ?? rw.role.rid) : "";
-            if (centerCover != null) centerCover.gameObject.SetActive(rw != null && rw.role != null);
-            if (rw == null || rw.role == null) return;
-            if (centerCover != null) BindCover(centerCover, rw.role);
-            StartCoroutine(CenterRoutine(my, rw.role));
+            if (centerExtra != null) { Destroy(centerExtra); centerExtra = null; }
+            if (centerCover != null) centerCover.gameObject.SetActive(false); if (centerName != null) centerName.gameObject.SetActive(true);
+            Text nt = centerName != null ? centerName.GetComponent<Text>() : null;
+            if (rw == null) { if (nt != null) nt.text = ""; return; }
+            if (rw.role != null)
+            {
+                if (nt != null) nt.text = rw.role.title ?? rw.role.rid;
+                if (centerCover != null) { centerCover.gameObject.SetActive(true); BindCover(centerCover, rw.role); }
+                StartCoroutine(CenterRoutine(my, rw.role)); return;
+            }
+            if (nt != null) nt.text = "x" + rw.quantity;
+            var pv = centerCover != null ? centerCover.parent : null; if (pv == null) return;
+            centerExtra = RecoveredRewardDisplay.Create(frontend, pv, new RecoveredTaskReward { type = rw.type, quantity = rw.quantity, decor = rw.decor }, 280f, true);
+            if (centerExtra != null) { var cr = (RectTransform)centerExtra.transform; cr.anchorMin = cr.anchorMax = new Vector2(.5f, .5f); cr.anchoredPosition = new Vector2(-2f, -18f); }
         }
 
         private IEnumerator CenterRoutine(int my, RecoveredServerRole role)
@@ -222,6 +237,7 @@ namespace BBPC.UnityRuntime
         }
 
         // Solo Development (driver): sorteo con el pago de ese guess (con BBPC_DRYRUN_LOTTERY = respuesta grabada, sin POST).
+        public void DebugCenter(int type, int quantity) { if (centerPreview != null) ShowCenterReward(new RecoveredRewardModel { type = type, quantity = quantity }); }
         public void DebugDraw(int guess)
         {
             if (zoneOpen == null || zoneOpen.payments == null) return;

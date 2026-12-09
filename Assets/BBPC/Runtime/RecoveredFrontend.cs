@@ -300,7 +300,7 @@ namespace BBPC.UnityRuntime
             RecoveredBoot.End("Splash listo",st);
             yield return null; yield return null; // dibuja el Splash antes del trabajo pesado
             st=RecoveredBoot.Begin();if (initSteps == null) initSteps = InitializeSteps(); yield return initSteps;RecoveredBoot.End("Start/Initialize",st);
-            StartCoroutine(RecoveredFontWarmup.Run(Data, Navigation != null ? Navigation.Data : null));
+            StartCoroutine(RecoveredFontWarmup.RunAll(Data, Navigation != null ? Navigation.Data : null));
             yield return BootstrapLocalFrontend();
             var args = Environment.GetCommandLineArgs(); int test = Array.IndexOf(args, "-bbpc-validate");
             int stages=Array.IndexOf(args,"-bbpc-stage-check");

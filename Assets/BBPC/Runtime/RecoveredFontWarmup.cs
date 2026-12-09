@@ -10,6 +10,18 @@ namespace BBPC.UnityRuntime
     {
         private const string Chars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~áéíóúñÁÉÍÓÚÑ¿¡üÜ";
         private static Font TryAsset(RecoveredUiData d, string id) { try { return RecoveredUiBuilder.Asset<Font>(d, id); } catch (Exception) { return null; } }
+        // Packs de UI ya convertidos primero (fuentes de tienda/VS: tamanos 50/19 del pack de tienda reconstruian el atlas al abrirla), luego ui.json y navigation.
+        public static IEnumerator RunAll(params RecoveredUiData[] main)
+        {
+            yield return null; yield return null;
+            foreach (var key in RecoveredUiPacks.AllPackKeys())
+            {
+                var d = RecoveredUiPacks.Load(new RemoteSongFile { md5 = key }); // un pack por frame (el parse del pack.json es sincrono)
+                yield return null;
+                if (d != null) yield return Run(d);
+            }
+            yield return Run(main);
+        }
         public static IEnumerator Run(params RecoveredUiData[] sources)
         {
             long t0 = RecoveredHitchDiag.Mark(); int combos = 0; var seen = new HashSet<string>();

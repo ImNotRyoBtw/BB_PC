@@ -29,6 +29,14 @@ namespace BBPC.UnityRuntime
             yield return Path.Combine(Application.streamingAssetsPath, "Recovered606", "UiPacks");
         }
 
+        // Claves (md5) de los packs ya convertidos en disco (para precalentar sus fuentes).
+        public static List<string> AllPackKeys()
+        {
+            var r = new List<string>();
+            foreach (var root in Roots()) { try { if (Directory.Exists(root)) foreach (var d in Directory.GetDirectories(root)) if (File.Exists(Path.Combine(d, "pack.json"))) { string k = Path.GetFileName(d).ToLowerInvariant(); if (!r.Contains(k)) r.Add(k); } } catch (Exception) { } }
+            return r;
+        }
+
         private static bool ValidMd5(string md5)
         {
             if (string.IsNullOrEmpty(md5) || md5.Length < 8 || md5.Length > 64) return false;

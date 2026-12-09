@@ -37,7 +37,7 @@ namespace BBPC.UnityRuntime
                 if (RecoveredRenameDialog.Boxes != null) entries.AddRange(RecoveredRenameDialog.Boxes);
                 foreach (var model in entries)
                 {
-                    var cell = RecoveredUiBuilder.Build(pack, cellScene, content.transform, f.PortraitCamera); spawned.Add(cell.Root); cell.Root.SetActive(true);
+                    var cell = RecoveredUiBuilder.Build(pack, cellScene, content.transform, f.PortraitCamera); RecoveredUiBuilder.UseAuthoredLayoutRoot(cell, "BorderButton", content.transform); spawned.Add(cell.Root); cell.Root.SetActive(true);
                     string boxId = model == null ? DefaultBox : model.box_id;
                     var get = cell.Find("GetImage"); if (get != null) get.SetActive(boxId == useId);
                     var box = cell.Find("NameBoxComponent");

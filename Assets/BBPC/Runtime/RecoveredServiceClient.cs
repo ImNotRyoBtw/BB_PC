@@ -696,6 +696,8 @@ namespace BBPC.UnityRuntime
         // si falla espera UniTask.Delay(8 s) y reintenta; el modelo queda en memoria (FreePlayModel / IsFreePlayModelReady).
         private SongMetadata freeSong; private bool freeLoading;
         private IEnumerator PreloadFreeModel() { yield return FetchFreeStage(v => Debug.Log("[BBPC.FreeSong] precarga " + (v != null ? "ok " + v.sid : "fallida"))); }
+        // SOLO Dev (driver freesongsim): simula la etapa gratis de hoy (la cuenta de pruebas recibe data={} del servidor) para comparar el dialogo con las fotos.
+        public void SimFreeSong(SongMetadata song, bool unlocked) { if (!Debug.isDebugBuild || song == null) return; freeSong = song; FreeModelReady = true; FreeExpiration = (CurrentServerTimestamp ?? 0) + 3600000L; FreeUnlockType = 2; FreeUnlockStatus = unlocked; FreeHasProgress = false; try { FreeModelChanged?.Invoke(); } catch (Exception e) { Debug.LogException(e); } }
         public IEnumerator FetchFreeStage(Action<SongMetadata> receive, bool force = false)
         {
             while (freeLoading) yield return null;

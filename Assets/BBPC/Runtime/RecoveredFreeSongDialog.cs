@@ -62,6 +62,13 @@ namespace BBPC.UnityRuntime
             var current = tree.Find("Current");
             var binding = current.GetComponent<RecoveredCoverBinding>() ?? current.AddComponent<RecoveredCoverBinding>();
             binding.Bind(covers, song.cover, tree.Find("CoverIcon").GetComponent<RawImage>(), tree.Find("CoverBackground"), true, true);
+            // RecommendDialog.RefreshUI (Ghidra, rama Next): difficultText/songNAmeText/artistNameText = "" y nextObject activo; el "?" es el Texture2D original "wenhao" del bundle (el conversor no exporta texturas de RawImage).
+            if (unlocked)
+            {
+                tree.Find("SongText").GetComponent<Text>().text = ""; tree.Find("ArtistText").GetComponent<Text>().text = ""; diffText.text = "";
+                var qm = tree.Find("?"); var dir = RecoveredUiPacks.FindDirectory(Md5);
+                if (qm != null && dir != null && qm.TryGetComponent<RawImage>(out var qri)) { var wp = System.IO.Path.Combine(dir, "Textures", "wenhao.png"); if (System.IO.File.Exists(wp)) { var wt = new Texture2D(2, 2, TextureFormat.RGBA32, false); if (wt.LoadImage(System.IO.File.ReadAllBytes(wp))) { qri.texture = wt; qri.enabled = true; } } }
+            }
             tree.Find("Current").SetActive(!unlocked); tree.Find("Next").SetActive(unlocked);
             tree.Find("PlaySoonButton ").SetActive(unlocked); tree.Find("GetAndPlayButton").SetActive(!unlocked); tree.Find("FavoritesButton").SetActive(!unlocked);
             var fav = tree.Find("FavoritesButton");

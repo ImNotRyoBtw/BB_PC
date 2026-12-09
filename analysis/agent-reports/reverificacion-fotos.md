@@ -58,3 +58,9 @@ VS Pass (3 fotos), banner de stickers (valores del prefab), Private_room_y_emoji
 - Mi record (RecordDialog): titulo "Temporada N-nombre", avatar, caja de nombre, Juegos/Victorias/Derrotas, "Rango mas alto", X: coincide con la foto; "Divinity revealed to 2" y marco/N25 son estado.
 - `freesong` (ShowFreeStage) no abre dialogo en la cuenta de pruebas (FreePolicyProgressive/RecommendDialog segun politica); Free Song y menu Cambio / marcos de nombre sin capturar.
 - Build no copiada a Builds\claude-latest (lock ocupado).
+
+## Tanda 7 (Free Song, Cambio, marcos, Instruccion Skins)
+- Free Song no salia: stage/free devuelve data={} para la cuenta de pruebas (sin etapa hoy) = estado de servidor. Simulado en Dev (paso `freesongsim SID 0|1`, RecoveredServiceClient.SimFreeSong solo isDebugBuild) con Go To Sleep (nXD2).
+- Estado Current (Obtener&Jugar): coincide con la foto. Estado Next ("Vuelve pronto"): foto con textos vacios y "?" grande; el port mostraba titulo/artista/dificultad y no pintaba el "?". Ghidra RecommendDialog.RefreshUI (rama Next): difficultText/songNAmeText/artistNameText = "" y nextObject activo. El "?" es el Texture2D original "wenhao" (RawImage; el conversor no exporta texturas de RawImage): exportado a UiPacks/c2896.../Textures/wenhao.png y cargado en Bind. Corregido.
+- Cambio (ChooseChangeDialog): coincide con la foto (titulo Cambio, Nombre, Marco de nombre, X). Instruccion de Skins: coincide (titulo, texto, ACEPTAR).
+- Marcos de nombre (RecoveredNameFrameDialog): la lista del port muestra una fila "Sin Marco" recortada por la izquierda; la foto muestra 3 filas (Sin Marco, Funkin' Black Friday...). Marcos propios = estado de cuenta; el recorte izquierdo de la fila no esta verificado.

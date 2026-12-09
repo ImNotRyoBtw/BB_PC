@@ -46,7 +46,7 @@ namespace BBPC.UnityRuntime
             if(favoritesLoad!=null)StopCoroutine(favoritesLoad);
             favoritesLoad=StartCoroutine(LoadFavorites(index));
             scroll.onValueChanged.RemoveListener(Scrolled);scroll.onValueChanged.AddListener(Scrolled);
-            BindSearch();BindFilters();host.MainRoom.Find("DiffSelected")?.SetActive(false);host.MainRoom.Find("LoadingIndicator")?.SetActive(false);
+            {long kb=RecoveredHitchDiag.Mark();BindSearch();RecoveredHitchDiag.Cost("Catalog.BindSearch",kb);kb=RecoveredHitchDiag.Mark();BindFilters();RecoveredHitchDiag.Cost("Catalog.BindFilters",kb);}host.MainRoom.Find("DiffSelected")?.SetActive(false);host.MainRoom.Find("LoadingIndicator")?.SetActive(false);
             RecoveredBoot.End("Open:favorites+binds",ob);ob=RecoveredBoot.Begin();newOnly=false;Filter("",0,0,false);RecoveredBoot.End("Open:Filter",ob);
             // The server list wins over the local mirror when it was already read for this identity.
         }
@@ -71,10 +71,11 @@ namespace BBPC.UnityRuntime
         {
             query=text??"";genre=selectedGenre;difficulty=selectedDifficulty;favoritesOnly=onlyFavorites;
             RefreshSelectedDifficulty();
+            long kq=RecoveredHitchDiag.Mark();
             visible=index.Query(query,genre,difficulty,favoritesOnly?favorites:null,newOnly)
-                .OrderByDescending(i=>IsVerifiedLocal(i.stage)||(i.more!=null&&i.more.Any(v=>v?.stage!=null&&IsVerifiedLocal(v.stage)))).ToArray();
+                .OrderByDescending(i=>IsVerifiedLocal(i.stage)||(i.more!=null&&i.more.Any(v=>v?.stage!=null&&IsVerifiedLocal(v.stage)))).ToArray();RecoveredHitchDiag.Cost("Catalog.Filter.Query+Order",kq);
             scroll.StopMovement();scroll.content.anchoredPosition=Vector2.zero;scroll.content.sizeDelta=new Vector2(scroll.content.sizeDelta.x,header+height*visible.Length);ApplyHeader(0);
-            first=-1;Refresh();frontend.MainRoom.Find("NoSearchResultCellView")?.SetActive(visible.Length==0);
+            first=-1;kq=RecoveredHitchDiag.Mark();Refresh();RecoveredHitchDiag.Cost("Catalog.Refresh(rows)",kq);frontend.MainRoom.Find("NoSearchResultCellView")?.SetActive(visible.Length==0);
             frontend.MainRoom.Find("NoFavorite")?.SetActive(favoritesOnly&&visible.Length==0);
         }
         private void RefreshSelectedDifficulty()

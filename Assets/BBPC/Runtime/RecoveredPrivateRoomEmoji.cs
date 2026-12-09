@@ -256,7 +256,7 @@ namespace BBPC.UnityRuntime
             }
             Show(emoDlg, "Banner", car.Items.Count > 0);
             // GiftBagBanner: AspectRatioFitter modo 3 (FitInParent) del prefab; Banner recibe su alto del VerticalLayoutGroup de Scaled (force expand, 1/3 del sobrante). El ancho/alto salen del ARF (el conversor ahora exporta AspectRatioFitter).
-            Canvas.ForceUpdateCanvases(); Debug.Log("[BBPC.Room] emoji editor: banners=" + car.Items.Count + " gb=" + ((RectTransform)gb.transform).rect + " vp=" + ((RectTransform)vp).rect + " cell0=" + car.Items[0].rect + " act=" + car.Items[0].gameObject.activeInHierarchy + " pos=" + car.Items[0].anchoredPosition);
+            Canvas.ForceUpdateCanvases();
         }
         private static Transform FindUnder(GameObject root, string name) { if (root == null) return null; foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t; return null; }
         private static void ConfigHList(Transform content, GameObject root)

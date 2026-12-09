@@ -188,6 +188,13 @@ namespace BBPC.UnityRuntime
             var l = new List<int>(); for (int i = 0; i < cellCount; i++) { int p = (basePos + i) % cellCount; if (cellByPos.ContainsKey(p) && !IsOwnedCell(p)) l.Add(p); } return l;
         }
 
+        private static int PosOfPid(RecoveredRaffleZone zone, string pid)
+        {
+            if (zone.probabilities == null || pid == null) return -1;
+            foreach (var p in zone.probabilities) if (p != null && p.pid == pid) return p.pos;
+            return -1;
+        }
+
         // LotteryPresenter.GetAnimationParam: TargetIndex = pos de la probabilidad cuyo premio coincide con el resultado.
         private static int FindPos(RecoveredRaffleZone zone, RecoveredRewardModel r)
         {
@@ -201,18 +208,18 @@ namespace BBPC.UnityRuntime
             return -1;
         }
 
-        private IEnumerator PlayDraw(RecoveredRaffleZone zone, RecoveredPayment payment, RecoveredRewardModel[] rewards)
+        private IEnumerator PlayDraw(RecoveredRaffleZone zone, RecoveredPayment payment, RecoveredRewardModel[] rewards, string[] pids)
         {
             if (cellCount < 1 || rewards == null || rewards.Length == 0) yield break;
             bool multi = payment.guess > 1; skipRequested = false;
             // ThemedLotteryPresenter.SequentiallyProcessAllResults: con payment > 1 el SkipButton se activa mientras dura el proceso (cts enlazado); DrawingMaskImage bloquea toques.
             if (drawMask != null) drawMask.SetActive(true); if (multi && skipButtonGo != null) skipButtonGo.SetActive(true);
             float step = 0.15f / (multi ? 2f : 1f); // AnimationParam.StepTime 0.15; ThemedLotteryPresenter.GetAnimationParam lo divide por 2 si payment > 1
-            foreach (var r in rewards)
+            for (int ri = 0; ri < rewards.Length; ri++)
             {
-                if (skipRequested) break;
-                int target = FindPos(zone, r);
-                if (target < 0 && Debug.isDebugBuild) { var l = NotOwnedFrom((curPos + 1) % cellCount); if (l.Count > 0) target = l[Math.Min(3, l.Count - 1)]; Debug.Log("[BBPC.Themed] DEV: premio sin celda, destino simulado pos=" + target); } // dry-run con respuesta ajena a la zona
+                var r = rewards[ri]; if (skipRequested) break;
+                int target = pids != null && ri < pids.Length ? PosOfPid(zone, pids[ri]) : FindPos(zone, r); // respuesta real: pid_rewards[].pid -> probabilities[].pos (AnimationParam.TargetIndex); sin celda (p.ej. diamantes) -> TargetIndex -1: sin ruleta
+                if (target < 0 && pids == null && Debug.isDebugBuild) { var l = NotOwnedFrom((curPos + 1) % cellCount); if (l.Count > 0) target = l[Math.Min(3, l.Count - 1)]; Debug.Log("[BBPC.Themed] DEV: premio sin celda, destino simulado pos=" + target); } // dry-run con respuesta ajena a la zona
                 if (target < 0) continue;
                 yield return Roll(target, step);
             }
@@ -257,7 +264,7 @@ namespace BBPC.UnityRuntime
                     yield return Services.RefreshWealth(WealthRefreshTrigger.Payment, v => { });
                     yield return Services.RefreshOwnRoles(v => { });
                     Say("");
-                    yield return PlayDraw(zone, payment, result.rewards);
+                    yield return PlayDraw(zone, payment, result.rewards, result.pids);
                     var giftMask = Deep("SkipDrawingMaskImage"); if (giftMask != null) giftMask.gameObject.SetActive(true); // giftPageMask: GameObjectActivationScope durante ShowRewards/ShowSummary (Ghidra ThemedLotteryPresenter +0x70)
                     yield return RecoveredShopDialogs.ShowDrawResult(frontend, parent, covers, null, result.rewards, rewards, () => changed?.Invoke());
                     if (giftMask != null) giftMask.gameObject.SetActive(false);

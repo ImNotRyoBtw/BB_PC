@@ -125,7 +125,9 @@ namespace BBPC.UnityRuntime
     }
     // OBSERVED (user LogShopown.txt 2026-10-31): POST /beatmusic/shop/goods/lottery body and answer.
     // {"client_id":"<32hex>","id":"<lottery id>","guess":1,"ptype":1} -> {rewards[],progresses[],need_refresh}.
-    public sealed class RecoveredLotteryResultData { public RecoveredRewardModel[] rewards; public RecoveredProgressInfo[] progresses; public bool need_refresh; }
+    // OBSERVED (sorteo tematico real x1, themed_lottery_x1_real.json): data.pid_rewards[{pid, reward{type,quantity,...}}] (la loteria Legacy trae data.rewards), pid_wins{pid:{count,max}}, progresses, need_refresh.
+    public sealed class RecoveredPidReward { public string pid; public RecoveredRewardModel reward; }
+    public sealed class RecoveredLotteryResultData { public RecoveredRewardModel[] rewards; public RecoveredPidReward[] pid_rewards; public RecoveredProgressInfo[] progresses; public bool need_refresh; public string[] pids; }
     // OBSERVED (user LogAll.txt 2026-10-31): POST /beatmusic/task/period/reward body and answer.
     // {"client_id":"<32hex>","tid":"<task id>","type":"1"|"2"} -> {rewards:[{type,quantity}]}.
     // type "1" = sign-in task (reward type 1 = diamond). BattlePass has its own native claim route.
@@ -313,7 +315,13 @@ public sealed class RecoveredDiscountResult { public RecoveredShopDiscount disco
             sb.Append('}');
             return sb.ToString();
         }
-        public static RecoveredLotteryResultData ReadLotteryResult(string body)=>Data<RecoveredLotteryResultData>(body);
+        public static RecoveredLotteryResultData ReadLotteryResult(string body)
+        {
+            var r=Data<RecoveredLotteryResultData>(body);
+            if(r!=null&&(r.rewards==null||r.rewards.Length==0)&&r.pid_rewards!=null&&r.pid_rewards.Length>0)
+            { r.rewards=new RecoveredRewardModel[r.pid_rewards.Length]; r.pids=new string[r.pid_rewards.Length]; for(int i=0;i<r.pid_rewards.Length;i++){ r.rewards[i]=r.pid_rewards[i]!=null?r.pid_rewards[i].reward:null; r.pids[i]=r.pid_rewards[i]!=null?r.pid_rewards[i].pid:null; } }
+            return r;
+        }
         // OBSERVED (user LogAll.txt 2026-10-31): POST /beatmusic/task/period/reward body.
         // {"client_id":"<32hex>","tid":"<task id>","type":"1"|"2"}. type is a string, not an int.
         public static string TaskRewardBody(string clientId,string tid,string type)

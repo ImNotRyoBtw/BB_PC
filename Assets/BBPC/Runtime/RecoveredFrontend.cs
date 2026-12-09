@@ -569,9 +569,9 @@ namespace BBPC.UnityRuntime
         public float LoadingProgress { get; private set; }
         private void SetLoadingProgress(float progress)
         {
-            LoadingProgress=progress;
+            long kl=RecoveredHitchDiag.Mark();LoadingProgress=progress;
             var slider=Loading.Find("LoadingSlider").GetComponent<Slider>();slider.normalizedValue=progress;
-            var label=Loading.Find("LoadingLabel").GetComponent<Text>();label.text=RecoveredLocalization.Text("loading","loading")+" "+Mathf.RoundToInt(progress*100)+"%";
+            var label=Loading.Find("LoadingLabel").GetComponent<Text>();label.text=RecoveredLocalization.Text("loading","loading")+" "+Mathf.RoundToInt(progress*100)+"%";RecoveredHitchDiag.Cost("Frontend.SetLoadingProgress",kl);
         }
         public void PrepareLocalTutorial(string variant)
         {
@@ -667,9 +667,9 @@ namespace BBPC.UnityRuntime
             yield return RecoveredStageContent.Prepare(details,x=>content=x,e=>TutorialPreparationError=e,SetLoadingProgress,()=>Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation,allowNetwork,trace.Mark);
             if(Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation){preparingTutorial=false;if(content!=null)UnityEngine.Object.Destroy(content.Audio);yield break;}
             if(content==null)throw new InvalidDataException(TutorialPreparationError??"Preparación sin callback Ready");
-            trace.Mark("ActorCreation");PlayRoom.Open(content);trace.Mark("CameraAndLayout");Canvas.ForceUpdateCanvases();trace.Mark("PlayRoomReady");yield return null;
+            trace.Mark("ActorCreation");long kp=RecoveredHitchDiag.Mark();PlayRoom.Open(content);RecoveredHitchDiag.Cost("Frontend.PlayRoom.Open",kp);trace.Mark("CameraAndLayout");kp=RecoveredHitchDiag.Mark();Canvas.ForceUpdateCanvases();RecoveredHitchDiag.Cost("Frontend.ForceUpdateCanvases(PlayRoom)",kp);trace.Mark("PlayRoomReady");yield return null;
             if(Selection.Song?.Key!=selectedKey||Phase==FrontendPhase.MainRoom||Phase==FrontendPhase.Splash){preparingTutorial=false;yield break;}
-            preparingTutorial=false;Loading.Root.SetActive(false);Phase=FrontendPhase.PlayRoom;IsInspection=false;inspectionMode=false;diagnostics.SetActive(false);
+            kp=RecoveredHitchDiag.Mark();preparingTutorial=false;Loading.Root.SetActive(false);Phase=FrontendPhase.PlayRoom;IsInspection=false;inspectionMode=false;diagnostics.SetActive(false);RecoveredHitchDiag.Cost("Frontend.LoadingDismiss",kp);
             trace.Mark("LoadingDismissed");trace.Finish("ready");
             Report("Contenido verificado. D/F/J/K o mouse; Espacio pausa; Esc vuelve.");
         }

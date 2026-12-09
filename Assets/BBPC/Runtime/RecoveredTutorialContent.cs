@@ -72,7 +72,7 @@ namespace BBPC.UnityRuntime
                 { Debug.LogError("Packaged audio is empty");failed("Packaged audio is empty");yield break; }
                 // The original never compares audio length with the chart end (StageJsonParser 0x2CC8168, PlayFinishDuration 0x2D18368; docs/agent-reports/T2,T5).
                 RecoveredSoundManager.SaveLatest(path); // SoundManager.SaveLatestSongFilePath (0x2C72CB0)
-                progress(1);ready(new PreparedTutorial(definition,chart,audio));
+                progress(1);long kq=RecoveredHitchDiag.Mark();ready(new PreparedTutorial(definition,chart,audio));RecoveredHitchDiag.Cost("Prepare.ready callback (PlayRoom.Open+UI)",kq);
             }
         }
     }

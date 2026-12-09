@@ -119,20 +119,22 @@ namespace BBPC.UnityRuntime
         public void Open(PreparedTutorial content)
         {
             if(content==null||View==null)throw new InvalidOperationException("PlayRoom not prepared");
-            RecoveredSoundManager.StopBGM(); // LoadingPresenter.StopBGM (0x2C73230)
+            long kOpen=RecoveredHitchDiag.Mark(),kS=kOpen;RecoveredSoundManager.StopBGM(); // LoadingPresenter.StopBGM (0x2C73230)
             BeforeSessionUpdate=null;Content=content;Result=null;RoundId=Guid.NewGuid().ToString("D");UsedLocalRevive=false;vipRevives=0;
             StageDifficulty=content.Definition.variant=="elastic"?SongCatalog.Read<SongMetadata>(Resources.Load<TextAsset>("LocalStages606/stage").text).CurrentDifficulty:Math.Max(1,Math.Min(8,content.Definition.difficulty));ResultView.Root.SetActive(false);View.Root.SetActive(true);
             float duration=content.Definition.declaredDurationMs>0?content.Definition.declaredDurationMs:content.Chart.total_time>0?content.Chart.total_time:(long)(content.Audio.length*1000f);
             var health=NextSandboxExtra.HasValue?RecoveredHealth.LocalSandbox(content.Definition.hp,NextSandboxExtra.Value):RecoveredHealth.Stage(content.Definition.hp);NextSandboxExtra=null;
-            Session=new RecoveredStageSession(content.Chart,duration,content.Definition.playType,health);
+            RecoveredHitchDiag.Cost("PlayRoom.Open.setup(stage.json,views)",kS);kS=RecoveredHitchDiag.Mark();
+            Session=new RecoveredStageSession(content.Chart,duration,content.Definition.playType,health);RecoveredHitchDiag.Cost("PlayRoom.Open.new Session",kS);kS=RecoveredHitchDiag.Mark();
             UsedBotplay=BotplayEnabled;
             botplay=BotplayEnabled?new RecoveredStageReplay(Session,new PersistentLaneInput(),SampleInput):null;
             Session.Spawn=Spawn;Session.Position=Position;Session.Recycle=Recycle;Session.Judged=Judged;Session.Ended=ShowResult;Session.Died=ShowDeath;Session.ComboIncreased=Effects.ComboIncreased;Effects.Clear();Feedback.Reset();
-            Roles.Open(content.Definition.sid,content.Definition.aid,content.Chart.bpm);Session.Ambient=Roles.Apply;
-            PrewarmNoteViews();Session.ComponentsUpdate(0);Session.LateUpdate(0);Roles.Sample(0);
+            kS=RecoveredHitchDiag.Mark();Roles.Open(content.Definition.sid,content.Definition.aid,content.Chart.bpm);Session.Ambient=Roles.Apply;RecoveredHitchDiag.Cost("PlayRoom.Open.Roles.Open",kS);kS=RecoveredHitchDiag.Mark();
+            PrewarmNoteViews();RecoveredHitchDiag.Cost("PlayRoom.Open.PrewarmNoteViews",kS);kS=RecoveredHitchDiag.Mark();Session.ComponentsUpdate(0);Session.LateUpdate(0);Roles.Sample(0);RecoveredHitchDiag.Cost("PlayRoom.Open.firstUpdate+Roles.Sample",kS);kS=RecoveredHitchDiag.Mark();
             Text(View,"ScoreNumLabel","0");var scoreLabel=View.Find("ScoreNumLabel").GetComponent<Text>();if(scoreLabel.preferredHeight>scoreLabel.rectTransform.rect.height)scoreLabel.verticalOverflow=VerticalWrapMode.Overflow; // Windows reimported font metrics; keep original font, size and anchors.
             Text(View,"HPCountLabel",Session.Score.Blood+"/"+Session.Score.CurrentMaxBlood);View.Find("HPCountLabel")?.SetActive(true);
             Feedback.Reset();Hide(View,"DebugSpeedSlider");Hide(View,"TouchTracks");Hide(View,"FPS");Audio.Prepare(content.Audio);started=false;InputSource.Reading=false;Overlays.ShowStart();ResetProgress();SetState(RecoveredPlayState.Prepared);
+            RecoveredHitchDiag.Cost("PlayRoom.Open.tail(labels,ShowStart)",kS);RecoveredHitchDiag.Cost("PlayRoom.Open TOTAL",kOpen);
         }
         // Partida online (OnlineVSPlayRoomPresenter.UpdateCurrentReadyCountdown/CheckGameSyncStart): cuenta atras = (reloj servidor - CurrentCountDownStartTs)/periodo (CountdownMax 4, TotalDuration = periodo<<2, PlayRoomCenter 0x2CDxxxx),
         // audio en CurrentMatchStartTs = start_ts + TotalDuration + 16 (OnlineVSGameManager.CalculateTs sin entry effect) + PLAYER_PREHEAT_TIME 1 s (AudioPlayer.SetOnlineVSStartTime).

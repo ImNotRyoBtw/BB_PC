@@ -54,9 +54,20 @@ namespace BBPC.UnityRuntime
             float target=Source.time;
             if((target<=0 && State.PlayedDuration>0) || target>=Source.clip.length)target=Source.clip.length-0.1f;
             Source.time=target;State.PlayedDuration=(double)target;
-            if(pausing)Source.UnPause();else Source.Play();pausing=false;
+            if(pausing)Source.UnPause();else Source.Play();pausing=false;MarkResume();
         }
         public void StopPlayback() { Source.Stop();Playing=false;State.DspStartTime=-1;State.TimeStartTime=-1;State.PlayedDuration=0; }
+        // Diagnostico de sync: desfase entre la posicion real del AudioSource y el reloj del juego (PlayedDuration + dsp - DspStartTime), cada 2 s y 1 s tras reanudar.
+        private float nextSyncLog,resumeLogAt=-1;
+        private void Update()
+        {
+            if(!Playing||Source==null||Source.clip==null||State.DspStartTime<0||AudioSettings.dspTime<State.DspStartTime)return;
+            if(Time.unscaledTime<nextSyncLog&&!(resumeLogAt>0&&Time.unscaledTime>=resumeLogAt))return;
+            nextSyncLog=Time.unscaledTime+2f;resumeLogAt=-1;
+            double clock=State.PlayedDuration+AudioSettings.dspTime-State.DspStartTime,src=(double)Source.timeSamples/Source.clip.frequency;
+            Debug.Log("[BBPC.Sync] drift="+((src-clock)*1000).ToString("F1")+" ms src="+src.ToString("F3")+" clock="+clock.ToString("F3")+" loadType="+Source.clip.loadType);
+        }
+        private void MarkResume(){resumeLogAt=Time.unscaledTime+1f;}
         private void OnApplicationFocus(bool focus) { if(!focus && Playing && PauseOnFocusLoss)Pause(); }
     }
 }

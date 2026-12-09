@@ -209,6 +209,9 @@ namespace BBPC.UnityRuntime
                         case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;
                         case "play": step = PlaySong(s); break;
                         case "waitstate": step = WaitState(s); break;
+                        case "nofocuspause": { var nfe = FindObjectOfType<RecoveredFrontend>(); if (nfe != null && nfe.PlayRoom != null && nfe.PlayRoom.Audio != null) nfe.PlayRoom.Audio.PauseOnFocusLoss = false; Log(n + " PauseOnFocusLoss=false"); break; }
+                        case "pause": { var pfe0 = FindObjectOfType<RecoveredFrontend>(); if (pfe0 != null && pfe0.PlayRoom != null) pfe0.PlayRoom.Pause(); Log(n + " pause"); break; }
+                        case "resume": { var rfe0 = FindObjectOfType<RecoveredFrontend>(); if (rfe0 != null && rfe0.PlayRoom != null) rfe0.PlayRoom.Resume(); Log(n + " resume"); break; }
                         case "role": step = RoleTest(s); break;
                         case "audit": step = Audit(s); break;
                         case "unsafe": allowRisky = s.Length > 1 && s[1].ToLowerInvariant() == "on"; Log("unsafe=" + allowRisky); break;

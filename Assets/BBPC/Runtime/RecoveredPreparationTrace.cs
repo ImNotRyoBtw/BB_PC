@@ -12,13 +12,15 @@ namespace BBPC.UnityRuntime
         public string sid,aid,status="running",phase,error;public List<Step> steps=new List<Step>();
         private readonly Stopwatch watch=Stopwatch.StartNew();
         public RecoveredPreparationTrace(string sid,string aid){this.sid=sid;this.aid=aid;}
-        public void Mark(string value){phase=value;steps.Add(new Step{phase=value,seconds=watch.Elapsed.TotalSeconds});Save();}
+        public static string LastPhase="";
+        public void Mark(string value){LastPhase=value;phase=value;steps.Add(new Step{phase=value,seconds=watch.Elapsed.TotalSeconds});Save();}
         public void Finish(string value,Exception failure=null){status=value;error=failure?.ToString();Mark(value);}
         private void Save()
         {
-            string folder=Path.Combine(RecoveredStorage.Root,"BBPC.Content606/preparation");
+            long ks=RecoveredHitchDiag.Mark();string folder=Path.Combine(RecoveredStorage.Root,"BBPC.Content606/preparation");
             try{Directory.CreateDirectory(folder);File.WriteAllText(Path.Combine(folder,"last.json"),JsonUtility.ToJson(this,true));}
             catch(IOException failure){UnityEngine.Debug.LogException(failure);}
+            RecoveredHitchDiag.Cost("PrepTrace.Save(last.json)",ks);
         }
         // Unity doesn't propagate a nested coroutine exception to the caller. Drain nested enumerators
         // explicitly so a failed Open/Ready callback cannot abandon the loading overlay forever.
@@ -32,8 +34,10 @@ namespace BBPC.UnityRuntime
                     if(cancelled())yield break;
                     if(elapsed.Elapsed.TotalSeconds>=timeoutSeconds){failed(new TimeoutException("Content preparation exceeded "+timeoutSeconds+" seconds"));yield break;}
                     var top=pending.Peek();bool moved=false;object current=null;Exception error=null;
+                    long kg=RecoveredHitchDiag.Mark();
                     try{moved=top.MoveNext();if(moved)current=top.Current;}
                     catch(Exception failure){error=failure;}
+                    RecoveredHitchDiag.Cost("Guard.MoveNext "+top.GetType().Name+" (fase previa: "+LastPhase+")",kg);
                     if(error!=null){failed(error);yield break;}
                     if(!moved)
                     {

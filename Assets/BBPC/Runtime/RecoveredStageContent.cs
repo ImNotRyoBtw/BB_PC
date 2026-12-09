@@ -35,13 +35,15 @@ namespace BBPC.UnityRuntime
             if(!RoomBattleStage&&item.restriction?.unlock_status!=true)return "Etapa sin acceso remoto confirmado; no se simula recompensa publicitaria.";
             {var c=item.stage.game_config;if(c!=null&&c.asset==null&&Same(c.bfs,new[]{"BF_Default"})&&Same(c.gfs,new[]{"GF_Default"})&&Same(c.bosses,new[]{"Hex_all"})&&Same(c.bgs,new[]{"bg_Hex"})&&RecoveredRoleAssets.ForStage("lJY","MZm")!=null)RecoveredRoleAssets.AliasStage(item.stage.sid,item.stage.aid,"lJY","MZm");}
             if(!RecoveredReadContracts.ValidRemoteFile(item.stage.beatmap)||!RecoveredReadContracts.ValidRemoteFile(item.stage.beatmap_data))return "Faltan descriptores BPM/BPMD válidos";
-            var source=RecoveredRoleAssets.ForStage(item.stage.sid,item.stage.aid);
+            long kb=RecoveredHitchDiag.Mark();var source=RecoveredRoleAssets.ForStage(item.stage.sid,item.stage.aid);RecoveredHitchDiag.Cost("Blocker.ForStage",kb);
             if(source==null)return RecoveredReadContracts.ValidRemoteFile(item.stage.game_config?.asset)&&File.Exists(Path.Combine(Application.streamingAssetsPath,"Recovered606/StageConverter/StagePackWorker.exe"))?"":"Falta descriptor/conversor Windows de los actores/escenario: "+string.Join(", ",(item.stage.game_config?.bosses??new string[0]).Concat(item.stage.game_config?.bgs??new string[0]));
             var cfg=item.stage.game_config;
             if(cfg?.asset!=null&&!string.Equals(cfg.asset.md5,source.stage.bundleMd5,StringComparison.OrdinalIgnoreCase))return "El pack Windows no corresponde al MD5 del asset original";
             if(cfg==null||!Same(cfg.bfs,source.stage.bfs)||!Same(cfg.gfs,source.stage.gfs)||!Same(cfg.bosses,source.stage.bosses)||!Same(cfg.bgs,source.stage.bgs))return "El pack Windows no corresponde a game_config";
+            kb=RecoveredHitchDiag.Mark();
             foreach(var name in source.stage.bfs.Concat(source.stage.gfs).Concat(source.stage.bosses).Concat(source.stage.bgs))
                 if(name!="NoAnimation"&&!RecoveredDynamicRoles.HasPrefab(source.stage.bundleMd5,name)&&Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(source.stage.bundleMd5,name))==null)return "Prefab Windows no disponible: "+name;
+            RecoveredHitchDiag.Cost("Blocker.PrefabChecks(HasPrefab/Resources.Load)",kb);
             return "";
         }
         private static bool Same(string[] left,string[] right)=>(left??new string[0]).SequenceEqual(right??new string[0]);
@@ -119,8 +121,9 @@ namespace BBPC.UnityRuntime
         }
         private static IEnumerator PrepareCore(SongItem item,Action<PreparedTutorial> ready,Action<string> failed,Action<float> progress,Func<bool> cancelled,bool allowNetwork,Action<string> phase)
         {
-            string blocker=PreparationBlocker(item);if(blocker!=""){failed(blocker);yield break;}
-            if(RecoveredRoleAssets.ForStage(item.stage.sid,item.stage.aid)==null)
+            long kpb=RecoveredHitchDiag.Mark();string blocker=PreparationBlocker(item);RecoveredHitchDiag.Cost("Prepare.PreparationBlocker#1",kpb);if(blocker!=""){failed(blocker);yield break;}
+            long kf=RecoveredHitchDiag.Mark();bool noPack=RecoveredRoleAssets.ForStage(item.stage.sid,item.stage.aid)==null;RecoveredHitchDiag.Cost("Prepare.RoleAssets.ForStage",kf);
+            if(noPack)
             {
                 byte[] bundle=null;string packError=null;
                 phase?.Invoke("BundleTransport");
@@ -160,7 +163,7 @@ namespace BBPC.UnityRuntime
                 yield break;
             }
             if(cancelled())yield break;
-            RecordCachedSong(item,variant);
+            long kr=RecoveredHitchDiag.Mark();RecordCachedSong(item,variant);RecoveredHitchDiag.Cost("Prepare.RecordCachedSong",kr);
             RecoveredBeatmap chart=decode.Result.Chart;
             TutorialDefinition definition=decode.Result.Definition;
             progress(.9f);

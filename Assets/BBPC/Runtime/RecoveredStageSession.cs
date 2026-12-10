@@ -51,7 +51,7 @@ namespace BBPC.UnityRuntime
             if(!Dead||Finished)throw new InvalidOperationException("Revive requires a dead active session");
             Health.Initialize(Score);Dead=false;
         }
-        public Action<RecoveredStageResult> Died;
+        public Action<RecoveredStageResult> Died; public bool NoDeath; // partidas VS online: VSDealRecord (0x2CF855C) no toca la vida
         public float TimeMs,Progress;
         public Action<RecoveredStageNote> Spawn,Position,Recycle,ComboIncreased;
         public Action<RecoveredStageNote,HitQuality> Judged;
@@ -187,7 +187,7 @@ namespace BBPC.UnityRuntime
             if(role==4||role==5||role==6||role==7)AnimationGfRequests++;
             if(Score.CurrentCombo>previousCombo)ComboIncreased?.Invoke(note);
             Judged?.Invoke(note,outcome.NotificationQuality);
-            if(Score.Blood<=0&&!Dead){Dead=true;Died?.Invoke(Summary());}
+            if(Score.Blood<=0&&!Dead&&!NoDeath){Dead=true;Died?.Invoke(Summary());}
         }
         public RecoveredStageResult Summary()
         {

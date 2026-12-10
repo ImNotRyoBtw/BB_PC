@@ -216,7 +216,7 @@ namespace BBPC.UnityRuntime
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             pr.InputObserved = OnInput; pr.StateChanged += OnPlayState;
             RecoveredBattlePlayer rv = Rival(); string self = SelfAuid();
-            pr.SetVsMode(true);
+            pr.SetVsMode(true); s.NoDeath = true;
             hud = RecoveredVsHud.Create(fe, pr, me.play_type, rv != null && rv.user != null ? rv.user.screen_name ?? "" : "", GuildOf(me), GuildOf(rv), me.stage_info.stage.CurrentDifficulty, s.FinishDuration);
             if (hud != null) hud.OnQuit = QuitMatch;
             if (udp != null) udp.RivalKey = hud.RivalKey;
@@ -311,6 +311,8 @@ namespace BBPC.UnityRuntime
             State = Stage.Playing; RecoveredWebSocket.SetLocation(sim1210 != null ? 4 : 5, 3, roomId); // GameLocation.PlayRoom (match: app 4, Logs_frida_v3 #518)
             long wait = startTs - ServerNow(); Debug.Log("[BBPC.RoomBattle] 1042 GameWillStart start_ts en " + wait + " ms");
             if (wait < 0) { Debug.LogWarning("[BBPC.RoomBattle] start_ts ya pasado (OnlineLoadingPresenter.StartGame: vs_return_by_load_fail): aborto"); Abort(); yield break; } // original: dialogo de error y vuelta
+            // IN 1042 -> OnlineLoadingPresenter.StartGame 0x26EB4DC -> EnterPlayRoom 0x26EB7B4: CreateArenaTransitionDialog.Init(mid = SceneHelper.EnterOnlinePlayRoomWithUnloadLoading (b__19_0 0x26EC358), finish = inicio de partida con start_ts (b__1 0x26EC468)): animacion FIGHT al entrar.
+            if (!sim) RecoveredArenaTransition.Play(fe, fe.transform, () => { if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } });
             if (eeShift > 0) StartCoroutine(PlayEntryEffects());
             if (wait > 300) yield return new WaitForSecondsRealtime((wait - 300) / 1000f);
             if (sock != null) sock.Send(1160, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ServerNow() + ",\"sync_time_success\":true},\"status\":0}");
@@ -350,7 +352,7 @@ namespace BBPC.UnityRuntime
         private void OnJudged(RecoveredStageNote n, HitQuality q)
         {
             if (udp == null || !n.Human) return;
-            var s = fe.PlayRoom.Session; vsScore += HitVs(q); ownScore = Live5000(0); ownCombo = s.Score.CurrentCombo;
+            var s = fe.PlayRoom.Session; vsScore = Math.Min(fullScore, Math.Max(0.0, vsScore + HitVs(q))); // GameStageViewModel.VSAddPlayerScore 0x2CF8D3C: score<=0 -> 0 y tope TotalScore (VSScoreHelper+0x28) ownScore = Live5000(0); ownCombo = s.Score.CurrentCombo;
             if (sim1210 != null) // registro de golpes propio (VSPlayerHitRecordModel, formato de process/resource/v2): accion al juzgar; los Miss van a miss_events; combo_events por cada combo
             {
                 int th = (int)s.TimeMs;

@@ -1,0 +1,271 @@
+{
+ "lineSprites": [
+  {
+   "file": "line_00.png",
+   "name": "windCHASED_vroom_0",
+   "pid": 233,
+   "ppu": 100.0,
+   "pivot": [
+    0.5132394433021545,
+    0.5052034258842468
+   ]
+  },
+  {
+   "file": "line_01.png",
+   "name": "windCHASED_vroom_1",
+   "pid": 237,
+   "ppu": 100.0,
+   "pivot": [
+    0.5,
+    0.5052034258842468
+   ]
+  },
+  {
+   "file": "line_02.png",
+   "name": "windCHASED_vroom_2",
+   "pid": 296,
+   "ppu": 100.0,
+   "pivot": [
+    0.5,
+    0.5052034258842468
+   ]
+  },
+  {
+   "file": "line_03.png",
+   "name": "windCHASED_vroom_3",
+   "pid": 199,
+   "ppu": 100.0,
+   "pivot": [
+    0.5185595750808716,
+    0.5052034258842468
+   ]
+  },
+  {
+   "file": "line_04.png",
+   "name": "windCHASED_vroom_4",
+   "pid": 304,
+   "ppu": 100.0,
+   "pivot": [
+    0.5680473446846008,
+    0.5052034258842468
+   ]
+  },
+  {
+   "file": "line_05.png",
+   "name": "windCHASED_vroom_5",
+   "pid": 321,
+   "ppu": 100.0,
+   "pivot": [
+    0.5,
+    0.5052034258842468
+   ]
+  },
+  {
+   "file": "line_06.png",
+   "name": "windCHASED_vroom_6",
+   "pid": 208,
+   "ppu": 100.0,
+   "pivot": [
+    0.5,
+    0.5052034258842468
+   ]
+  },
+  {
+   "file": "line_07.png",
+   "name": "windCHASED_vroom_7",
+   "pid": 303,
+   "ppu": 100.0,
+   "pivot": [
+    0.4992067813873291,
+    0.45859214663505554
+   ]
+  },
+  {
+   "file": "line_08.png",
+   "name": "windCHASED_vroom_8",
+   "pid": 218,
+   "ppu": 100.0,
+   "pivot": [
+    0.5,
+    0.45859214663505554
+   ]
+  },
+  {
+   "file": "line_09.png",
+   "name": "windCHASED_vroom_9",
+   "pid": 205,
+   "ppu": 100.0,
+   "pivot": [
+    0.4359577000141144,
+    0.45859214663505554
+   ]
+  },
+  {
+   "file": "line_10.png",
+   "name": "windCHASED_vroom_10",
+   "pid": 306,
+   "ppu": 100.0,
+   "pivot": [
+    0.5137026309967041,
+    0.45859214663505554
+   ]
+  },
+  {
+   "file": "line_11.png",
+   "name": "windCHASED_vroom_11",
+   "pid": 300,
+   "ppu": 100.0,
+   "pivot": [
+    0.5,
+    0.45859214663505554
+   ]
+  },
+  {
+   "file": "line_12.png",
+   "name": "windCHASED_vroom_12",
+   "pid": 224,
+   "ppu": 100.0,
+   "pivot": [
+    0.5,
+    0.45859214663505554
+   ]
+  },
+  {
+   "file": "line_13.png",
+   "name": "windCHASED_vroom_13",
+   "pid": 314,
+   "ppu": 100.0,
+   "pivot": [
+    0.5109100341796875,
+    0.45859214663505554
+   ]
+  },
+  {
+   "file": "line_14.png",
+   "name": "windCHASED_vroom_14",
+   "pid": 327,
+   "ppu": 100.0,
+   "pivot": [
+    0.4849785268306732,
+    0.5245579481124878
+   ]
+  },
+  {
+   "file": "line_15.png",
+   "name": "windCHASED_vroom_15",
+   "pid": 203,
+   "ppu": 100.0,
+   "pivot": [
+    0.5,
+    0.5245579481124878
+   ]
+  },
+  {
+   "file": "line_16.png",
+   "name": "windCHASED_vroom_16",
+   "pid": 239,
+   "ppu": 100.0,
+   "pivot": [
+    0.5,
+    0.5448979735374451
+   ]
+  },
+  {
+   "file": "line_17.png",
+   "name": "windCHASED_vroom_17",
+   "pid": 202,
+   "ppu": 100.0,
+   "pivot": [
+    0.46518105268478394,
+    0.5324028134346008
+   ]
+  },
+  {
+   "file": "line_18.png",
+   "name": "windCHASED_vroom_18",
+   "pid": 320,
+   "ppu": 100.0,
+   "pivot": [
+    0.5,
+    0.5324028134346008
+   ]
+  },
+  {
+   "file": "line_19.png",
+   "name": "windCHASED_vroom_19",
+   "pid": 245,
+   "ppu": 100.0,
+   "pivot": [
+    0.535415530204773,
+    0.5324028134346008
+   ]
+  },
+  {
+   "file": "line_20.png",
+   "name": "windCHASED_vroom_20",
+   "pid": 297,
+   "ppu": 100.0,
+   "pivot": [
+    0.5800604224205017,
+    0.5324028134346008
+   ]
+  },
+  {
+   "file": "line_21.png",
+   "name": "windCHASED_vroom_21",
+   "pid": 329,
+   "ppu": 100.0,
+   "pivot": [
+    0.47512301802635193,
+    0.5052034258842468
+   ]
+  },
+  {
+   "file": "line_22.png",
+   "name": "windCHASED_vroom_22",
+   "pid": 330,
+   "ppu": 100.0,
+   "pivot": [
+    0.5,
+    0.5052034258842468
+   ]
+  },
+  {
+   "file": "line_23.png",
+   "name": "windCHASED_vroom_23",
+   "pid": 200,
+   "ppu": 100.0,
+   "pivot": [
+    0.45793336629867554,
+    0.5052034258842468
+   ]
+  }
+ ],
+ "fps": 30,
+ "chaseLength": 0.8,
+ "center": {
+  "file": "center.png",
+  "name": "center",
+  "wrapU": 1,
+  "filter": 1
+ },
+ "noise": {
+  "file": "noise.png",
+  "name": "Perlin 22 - 512x512",
+  "wrapU": 0,
+  "filter": 1
+ },
+ "voronoi": {
+  "file": "voronoi.png",
+  "name": "Perlin 9 - 512x512",
+  "wrapU": 0,
+  "filter": 1
+ },
+ "frameSprite": {
+  "ppu": 100.0,
+  "pivot": [
+   0.5,
+   0.5
+  ]
+ }
+}

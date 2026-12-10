@@ -16,7 +16,7 @@ namespace BBPC.UnityRuntime
     // Prefab: UI/Stage/PKSliders del pack del HUD (level11). El original ejecuta PrepareSlider/ShowSlider/UpdateProgress/RefreshScore/RefreshAnim/FinishSlider; aqui lo dispara RecoveredRoomBattle (VS 1v1 simulado con pk_phases_v2 del 1210).
     // Escala x1,3 del que va delante: confirmada en Ghidra PkSliders.RefreshScore 0x28153C4 (fVar*1.3; BOSS=players[0] si self<rival).
     // PkSliders.Init (rColor/sColor/playType/UIShadow/flip) y el SetHeadIcon(IconInfo) solo los llama TeamPkPresenter (TeamPkPresenter._Init_d__12); PlayRoomPkPresenter (1v1) no los usa -> no aplican aqui.
-    // NO portado: SendPkScore/SyncPkScore (red). Efectos de fase: S28 es theme 2 (RunSeason): sin settlement/coin (solo S20/21/23/24/25) y sin NPC (las fases no traen npc); lo unico que muestra es win_animation (S12MidEffectConfig sobre el rol perdedor, requiere RoleDecor/OffenseAndDefense, zona MCP). Evidencia: analysisgent-reportss-pk-effects.md
+    // NO portado: SendPkScore/SyncPkScore (red). Efectos de fase: S28 es theme 2 (RunSeason): sin settlement/coin (solo S20/21/23/24/25) y sin NPC (las fases no traen npc); S22 si aplica IntenseChasingEffectController (RecoveredIntenseChasing: StartPk en Show, FinishPk al pasar end, ExecutePk en Finish). VSRacePresenter.LockedPkRace/RefreshPkRace (0x280E1FC/0x280E208) NO portado: solo congela/ejecuta el cambio de lado de los RoleDecorContainer (RaceComponent.PrepareSwitch/DOLocalMoveX +-3,08), sin efecto en HUD (zona MCP: roles). Lo otro que muestra es win_animation (S12MidEffectConfig sobre el rol perdedor, requiere RoleDecor/OffenseAndDefense, zona MCP). Evidencia: analysisgent-reportss-pk-effects.md
     public sealed class RecoveredPkSliders : MonoBehaviour
     {
         private const int AdvancePrepareMs = 5000, FinishWaitMs = 2000; // PlayRoomPkPresenter (prefab: advancePrepareMsTime 5000, finishWaitMsTime 2000)
@@ -29,17 +29,19 @@ namespace BBPC.UnityRuntime
         private readonly List<RecoveredUiClipPlayer> bossAnims = new List<RecoveredUiClipPlayer>(), bfAnims = new List<RecoveredUiClipPlayer>();
         private RecoveredUiClipPlayer concurrentAnim; private Transform[] players = new Transform[2]; // [0] = BOSS, [1] = BF
         private List<Image> s15Images = new List<Image>(); private List<RectTransform> conS15Trans = new List<RectTransform>(); private RectTransform titleBgRect, titleFgRect;
-        private int idx = -1, cur, phaseType; private bool executing, isDown; private int lastRivalSeen = -1; private float selfAnimTimer, rivalAnimTimer; private long startMs, endMs;
+        private RecoveredIntenseChasing chasing; private int idx = -1, cur, phaseType; private bool executing, isDown; private int lastRivalSeen = -1; private float selfAnimTimer, rivalAnimTimer; private long startMs, endMs;
 
         public static RecoveredPkSliders Attach(RecoveredFrontend fe, RecoveredVsHud hud, RecoveredVs1210Pk[] pk, string selfName, string rivalName, IList<WbAct> rivalActions, IList<RecoveredStageNote> notes)
         {
             if (hud == null || hud.PkRoot == null || pk == null || pk.Length == 0) return null;
-            var c = hud.PkRoot.gameObject.AddComponent<RecoveredPkSliders>();
+            var c = hud.PkRoot.gameObject.AddComponent<RecoveredPkSliders>(); c.chasing = RecoveredIntenseChasing.Create(fe); // S22 (RunSeason): IntenseChasingEffectController
             try { c.Build(fe, hud, pk, selfName, rivalName, rivalActions, notes); } catch (Exception e) { Debug.LogWarning("[BBPC.PkSliders] " + e); }
             return c;
         }
 
         private T Find<T>(string path) where T : Component { var t = root.Find(path); return t != null ? t.GetComponent<T>() : null; }
+
+        private void OnDestroy() { if (chasing != null) Destroy(chasing.gameObject); }
 
         private void Build(RecoveredFrontend frontend, RecoveredVsHud hud, RecoveredVs1210Pk[] pk, string selfName, string rivalName, IList<WbAct> rivalActions, IList<RecoveredStageNote> notes)
         {
@@ -103,9 +105,9 @@ namespace BBPC.UnityRuntime
             var ph = phases[idx]; int s = ph.start, e = ph.end;
             if (t >= s - AdvancePrepareMs && t < s && cur != 1) { Prepare(ph); cur = 1; }
             if (t >= s && t <= e && cur != 2) { Show(); cur = 2; }
-            if (t > e && t <= e + FinishWaitMs && cur != 3) cur = 3; // FinishPk: efectos de fase del original no portados
+            if (t > e && t <= e + FinishWaitMs && cur != 3) { cur = 3; if (chasing != null) chasing.FinishPk(); } // FinishPk (_FinishPk_d__17 0x2918...): IntenseChasing.FinishPk; LockedPkRace/settlement: ver nota de cabecera
             if (t <= e + FinishWaitMs) { if (cur == 2) InPk(t, ph); return; }
-            if (!executing) { executing = true; Finish(ph); executing = false; }
+            if (!executing) { executing = true; Finish(ph); if (chasing != null) chasing.ExecutePk(); executing = false; }
             cur = 0;
         }
 
@@ -122,6 +124,7 @@ namespace BBPC.UnityRuntime
         {
             concurrentObj.SetActive(phaseType == 1); sequentialObj.SetActive(phaseType == 2); root.gameObject.SetActive(true);
             var ph = phases[idx]; Refresh(ph.selfScore, ph.rivalScore, ph);
+            if (chasing != null) chasing.StartPk(); // PlayRoomPkPresenter.StartPk: ShowSlider -> (NPC no-op S28) -> IsSeason22 -> IntenseChasing.StartPk
             Debug.Log("[BBPC.PkSliders] ShowSlider fase " + idx);
         }
         // PkSliders.FinishSlider (llamado desde ExecutePk tras la ventana de 2 s)

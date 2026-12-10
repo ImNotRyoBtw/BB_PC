@@ -42,3 +42,27 @@ Seguir porteando. BossFight abre en ~44 h (usuario lo loggeará).
 ## Estado seccion A (obreroA, 9-dic noche; sin verificar por el usuario)
 - 1/2/4/7: HECHO en codigo (commit 9a26b56 + posteriores). Causa: pagina VS inactiva -> ArenaTransition sin corrutina -> inRoom=true sin pantalla (952 aceptado sin room/join, create saltado y 950 con token viejo, ubicacion 930 atascada en app 5). EnsureVsPage + guard ArenaTransition + JoinInvited. Captura: crear sala desde pestana Home muestra la sala. Pendiente: ruta freeplay de 930 (app=1/game=4) no verificada.
 - 3: HECHO (pack d1e55fba habia perdido ChooseRoomDialog/JoinRoomDialog por reconversion parcial; regenerado con las 5 escenas). 5: spinner (.LoadingIndicator en UiBuilder) HECHO; nameframe del dialogo: PENDIENTE (typetree guildDisplayType=1 coincide, sin diferencia hallada). 6: PENDIENTE (sin traza; paso driver friendpending para repro).
+
+## G. Sala privada en partida (usuario 10-dic)
+20. Al aceptar invitación: la página Season se recarga y sale el popup "complete the worldwide and climb the ranks…" (SeasonDescription) encima de la sala privada.
+21. Icono de rango "maestro del ritmo" muestra el de legendary (solo en salas donde el port NO es owner; en sala creada por el port sale bien).
+22. Etiqueta "YOU" en medio en vez de sobre el personaje propio.
+23. Emojis en sala: no sale el globo al mandar uno.
+24. Al iniciar no sale la animación de "fight".
+25. Pantalla de carga: skins placeholder; fondo en movimiento sin las plataformas de los personajes.
+26. En sala en línea el jugador MUERE (no debería), puntos -11 (no puede bajar de 0), barra de vida sin iconos, congelado al morir.
+27. Nameframe toast: foto del original ya subida en C:\Users\elpri\Downloads\BB_PC\uploads (Private_room_y_emoji / Friends_y_namebox / Test_private_room).
+- Pending friends: ya no salen errores rojos (sin confirmar).
+
+## Estado G 20/21/22/23/27 (obreroF, 10-dic; sin verificar por el usuario)
+- 20: RecoveredVsPopupQueue no abre SeasonDescription/Holiday/WorldBoss si RecoveredPrivateRoom.Engaged (busy||inRoom) (espera 1 frame tras Offer). Sin probar con invitacion real (requiere 2.a cuenta).
+- 21: SongSelectionPresenter.OnRankChange / OnlinePreparePresenter: rank>=700 -> 600 antes de GetRankSpriteByRank (Ghidra). Corregido ApplySongRank; no probado con sala ajena de rango>=700.
+- 22: YouImage x = bounds.center.x del sprite (el transform del tag del port no coincide con el sprite, YouDiag). Captura en sala propia. Pantalla de carga (YouImage de RecoveredVsLoading) NO tocada (obreroG).
+- 23: el eco real 3020 trae el emoticon en payload.event_detail.emoticon (no payload.emoticon): FindEmoticon. Paso driver roomsend (envio real a sala propia).
+- 27: rank_info venia dentro de user en el 955 y no se leia: icono de rango en el toast. Marco/BgImage del toast: sin diferencia hallada en typetree (BgImage es padre de Name&Rank).
+
+## Estado seccion G 24-26 (obreroG, 10-dic; SIN compilar ni probar: el lock de build lo tuvo obreroF >50 min; sin verificar por el usuario)
+- 26: commits 5592f1a + e1adf62. Puntos: vsScore clamp 0..dificultad*1000 (VSAddPlayerScore 0x2CF8D3C). Muerte: Session.NoDeath en AttachSession (VSDealRecord 0x2CF855C no toca Blood). Iconos: RecoveredVsHud.SetHeadIcons (BFHeadIcon/BossHeadIcon = VSLifeBar.BFImage/BossImage; head_icon del primer rol). Falta: icono por defecto "VersusBattle/DefaultPlayerHeadIcon" (no encontrado en el export).
+- 24: RunMatch (IN 1042) lanza RecoveredArenaTransition (OnlineLoadingPresenter.EnterPlayRoom 0x26EB7B4, mid b__19_0 0x26EC358). Sin verificar.
+- 25: NO resuelto. En Ghidra (RoleQueue/OnlineVSLoadEffect/RoleRankInfo) y en el pack de level10 (Canvas20 LeftCell) no hay plataforma; no hay URL de plataforma en LOG_NET. Pendiente de pista (RankEffectController ya portado).
+- PKSlider: solo aparece con pk_phases del 1210 (matchmaking); en 1040 de sala no. No portado en salas.

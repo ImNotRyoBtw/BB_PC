@@ -232,6 +232,8 @@ namespace BBPC.UnityRuntime
         // RoleRankInfo.RefreshIsYou: YouImage en (x del primer rol, techo del primer SpriteRenderer + 0,35 u del original escalado a la ortho del port)
         private void PlaceYou(Transform info, GameObject tag)
         {
+            // RoleQueue.GetTagObject (0x2AF8A38) / AddAnimatorByObject (0x2AF8B60): con "_ugoku" en el nombre el tag es GetChild(0), no la raiz.
+            if (tag != null && tag.name.Contains("_ugoku") && tag.transform.childCount > 0) tag = tag.transform.GetChild(0).gameObject;
             var you = info.Find("YouImage"); var sr = tag != null ? tag.GetComponentInChildren<SpriteRenderer>() : null; if (you == null || sr == null) return;
             var b = sr.bounds; var tp = tag.transform.position; float k = fe.PortraitCamera.orthographicSize / 5f;
             you.position = new Vector3(tp.x, b.center.y + b.extents.y + 0.35f * k, tp.z);

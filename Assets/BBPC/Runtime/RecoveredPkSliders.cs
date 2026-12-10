@@ -14,7 +14,9 @@ namespace BBPC.UnityRuntime
 
     // PkSliders (PlayRoom.S14Effect, Ghidra PkSliders.c) + maquina de estados de PkPhase/PlayRoomPkPresenter (UpdatePkType 0x2812BF8: Prepare en [start-5000,start), Start en [start,end], Finish en (end,end+2000], Execute despues).
     // Prefab: UI/Stage/PKSliders del pack del HUD (level11). El original ejecuta PrepareSlider/ShowSlider/UpdateProgress/RefreshScore/RefreshAnim/FinishSlider; aqui lo dispara RecoveredRoomBattle (VS 1v1 simulado con pk_phases_v2 del 1210).
-    // NO portado: efectos de fase (VSPKAnimationController NPC, VSLegacyController settlement/coin tossing, win_animation), SendPkScore/SyncPkScore (red), colores rColor/sColor de Init (origen no hallado), tamano 0,9x de la textura del icono (SetHeadIcon), espejo por playType 2.
+    // Escala x1,3 del que va delante: confirmada en Ghidra PkSliders.RefreshScore 0x28153C4 (fVar*1.3; BOSS=players[0] si self<rival).
+    // PkSliders.Init (rColor/sColor/playType/UIShadow/flip) y el SetHeadIcon(IconInfo) solo los llama TeamPkPresenter (TeamPkPresenter._Init_d__12); PlayRoomPkPresenter (1v1) no los usa -> no aplican aqui.
+    // NO portado: efectos de fase (VSPKAnimationController NPC, VSLegacyController settlement/coin tossing, win_animation: prefabs/configs de escena VS S17-S25 no convertidos), SendPkScore/SyncPkScore (red).
     public sealed class RecoveredPkSliders : MonoBehaviour
     {
         private const int AdvancePrepareMs = 5000, FinishWaitMs = 2000; // PlayRoomPkPresenter (prefab: advancePrepareMsTime 5000, finishWaitMsTime 2000)

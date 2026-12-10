@@ -79,7 +79,7 @@ namespace BBPC.UnityRuntime
         public bool IsOpen { get { return choose != null || join != null || scene != null || busy; } }
         public void Initialize(RecoveredFrontend host) { frontend = host; }
         // La sala/dialogos cuelgan de la pagina VS: si esta inactiva (invitacion aceptada desde MainRoom/otra pestana) los StartCoroutine de ArenaTransition fallan ("arena transition is inactive") y nada se ve.
-        private void EnsureVsPage() { var pr = frontend.Navigation.Pages[MainPage.Versus].Root; if (!pr.activeInHierarchy) frontend.Navigation.Select(MainPage.Versus); }
+        private void EnsureVsPage() { var pr = frontend.Navigation.Pages[MainPage.Versus].Root; if (!pr.activeInHierarchy) { RecoveredSeasonPanel.QuietOpen = true; try { frontend.Navigation.Select(MainPage.Versus); } finally { RecoveredSeasonPanel.QuietOpen = false; } } }
         private Transform Parent { get { return frontend.Navigation.Pages[MainPage.Versus].Root.transform; } }
 
         // ---- ChooseRoomDialog ----
@@ -276,20 +276,21 @@ namespace BBPC.UnityRuntime
             }
         }
 
-        // RoleComponent.RefreshIsYou (Ghidra 0x26BFEF8): isYou en (x del 1er BoyAnimator, bounds.center.y + bounds.extents.y + 0.35, z) del primer SpriteRenderer activo del rol.
+        // RoleComponent.RefreshIsYou (Ghidra 0x26BFEF8): isYou en (x del tag = 1er BoyAnimator, bounds.center.y + bounds.extents.y + 0.35, z) del primer SpriteRenderer activo del rol.
         // 0.35 son unidades de mundo de la camara original (ortho 5, lienzo 1792); el port usa ortho PortraitCamera (1 unidad = 1 de lienzo) -> escala ortho/5.
         private void PlaceYou(int idx)
         {
             if (actors[idx].Count == 0 || actors[idx][0] == null || scene == null) return;
             string slot = idx == 0 ? "HostComponent" : "GuestComponent"; var tag = actors[idx][0];
+            // RoleQueue.AddAnimatorByObject (0x2AF8B60): si el nombre contiene "_ugoku" el BoyAnimator (= tag de GetTagObject 0x2AF8A38) va en GetChild(0), no en la raiz.
+            if (tag.name.Contains("_ugoku") && tag.transform.childCount > 0) tag = tag.transform.GetChild(0).gameObject;
             var sr = tag.GetComponentInChildren<SpriteRenderer>(); if (sr == null) return;
             foreach (var o in scene.Objects.Values)
             {
                 if (o == null || o.name != "YouImage" || o.transform.parent == null || o.transform.parent.name != slot || !o.activeSelf) continue;
                 var b = sr.bounds; var tp = tag.transform.position; float k = frontend.PortraitCamera.orthographicSize / 5f;
-                o.transform.position = new Vector3(b.center.x, b.center.y + b.extents.y + 0.35f * k, tp.z);
-                Debug.Log("[BBPC.Room] YouDiag tag=" + tag.name + " tagpos=" + tp + " sr=" + sr.name + " srpos=" + sr.transform.position + " bounds c=" + b.center + " e=" + b.extents + " k=" + k + " you.parent=" + o.transform.parent.name + " canvasMode=" + (o.GetComponentInParent<Canvas>() != null ? o.GetComponentInParent<Canvas>().renderMode.ToString() : "-") + " srs=" + tag.GetComponentsInChildren<SpriteRenderer>().Length);
-                Debug.Log("[BBPC.Room] YouImage " + slot + " x=" + tp.x + " y=" + o.transform.position.y + " (top sprite=" + (b.center.y + b.extents.y) + ")");
+                o.transform.position = new Vector3(tp.x, b.center.y + b.extents.y + 0.35f * k, tp.z);
+                Debug.Log("[BBPC.Room] YouImage " + slot + " x=" + tp.x + " sprX=" + b.center.x + " tag=" + tag.name + " y=" + o.transform.position.y + " (top sprite=" + (b.center.y + b.extents.y) + ")");
             }
         }
 
@@ -442,7 +443,6 @@ namespace BBPC.UnityRuntime
         {
             RecoveredRoomWsMsg w = null; try { w = SongCatalog.Read<RecoveredRoomWsMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.Room] WS ilegible: " + e.Message); }
             if (w == null) return;
-            if (w.type == 3020) { int ei = json.IndexOf("\"emoticon\"", StringComparison.Ordinal); Debug.Log("[BBPC.Room] IN 3020 len=" + json.Length + " emoticon@" + ei + " payload.emoticon=" + (w.payload != null && w.payload.emoticon != null) + " ctx=" + (ei >= 0 ? json.Substring(Math.Max(0, ei - 60), Math.Min(260, json.Length - Math.Max(0, ei - 60))) : "-")); }
             if (w.type == 3020 && inRoom && hud != null) { ShowRoomEmoji(w, json); } // IN 3020: burbuja ShowEmoticonComponent sobre quien lo envia (RoleQueue.ShowEmoji, needAutoHide=false->true en sala)
             if (w.type == 1040 || w.type == 1041 || w.type == 1110 || w.type == 1042 || w.type == 1130 || w.type == 1131 || w.type == 1170 || w.type == 1180) { if (w.type == 1040) EnsureBattle(); if (battle != null) battle.OnWs(w.type, json); return; }
             if ((w.type == 1050 || w.type == 1060) && battle != null && battle.Active) battle.OnWs(w.type, json); // PlayerExit durante la carga VS: OnlineLoadingPresenter (vs_return_by_player_exit)

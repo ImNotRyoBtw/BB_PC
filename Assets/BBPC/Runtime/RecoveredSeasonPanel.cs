@@ -17,7 +17,7 @@ namespace BBPC.UnityRuntime
         private readonly GameObject[] buttons = new GameObject[4];
         private readonly Text[] labels = new Text[4];
         private readonly PeriodState[] states = new PeriodState[4];
-        private bool open, refreshedThisOpen; private float nextTick;
+        private bool open, refreshedThisOpen, deferredOpen; private float nextTick; public static bool QuietOpen;
 
         private RecoveredSeasonHotfixLoader loader; private RecoveredVsHome home;
 
@@ -54,6 +54,9 @@ namespace BBPC.UnityRuntime
 
         public void SetOpen(bool value)
         {
+            // Bug 20: la sala privada cuelga de la pagina VS en el port; activar la pagina para ella solo refresca datos (OnlineGameHelper._JoinPrivateRoom -> VSGameManager.RefreshSeasonInfoAsync, sin reconstruir el panel). El resto (loader/home) se aplaza hasta salir de la sala.
+            if (value && QuietOpen) { open = true; deferredOpen = true; ActivateChain(); frontend.Services.RefreshSeasonForVersusPanel(); return; }
+            deferredOpen = false;
             open = value; if (loader != null) loader.SetPageOpen(value); if (home != null) home.SetOpen(value); if (!value) return; long bt=RecoveredBoot.Begin();
             // Navigation deja inactivo el SeasonPanel (lleva .SeasonPanelPresenter): se activa la cadena hasta la raiz de la pagina.
             ActivateChain();
@@ -117,6 +120,7 @@ namespace BBPC.UnityRuntime
 
         private void Update()
         {
+            if (deferredOpen && open) { var rm = RecoveredPrivateRoom.Current; if (rm == null || !rm.Engaged) { deferredOpen = false; if (loader != null) loader.SetPageOpen(true); if (home != null) home.SetOpen(true); } }
             if (!open || Time.unscaledTime < nextTick) return;
             nextTick = Time.unscaledTime + 1f;
             var s = frontend.Services; bool refresh = false;

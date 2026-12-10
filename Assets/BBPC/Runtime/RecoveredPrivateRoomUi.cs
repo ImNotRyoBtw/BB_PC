@@ -61,7 +61,6 @@ namespace BBPC.UnityRuntime
             for (int i = et.childCount - 1; i >= 0; i--) Destroy(et.GetChild(i).gameObject); // ShowLoadedEmoji: Destroy(emo) anterior
             comp.SetActive(true); // el prefab real del sticker (bundle android_sticker_*, tamano/escala propios + sonido) se instancia al terminar la descarga/conversion
             if (em.asset != null && em.asset.android != null) StartCoroutine(ShowStickerAsset(et, em.asset.android, comp, queue)); else Debug.LogWarning("[BBPC.Room] 3020 sin asset.android: " + em.eid);
-            { var bg = comp.transform.Find("BgImage"); var rr = comp.transform as RectTransform; var cs = new Vector3[4]; if (rr != null) rr.GetWorldCorners(cs); Debug.Log("[BBPC.Room] EmojiDiag activeH=" + comp.activeInHierarchy + " parent=" + comp.transform.parent.name + " parentActiveH=" + comp.transform.parent.gameObject.activeInHierarchy + " corners0=" + cs[0] + " corners2=" + cs[2] + " bgImg=" + (bg != null && bg.TryGetComponent<UnityEngine.UI.Image>(out var bi) ? bi.enabled + "/" + bi.color + "/" + (bi.sprite != null) : "-")); }
             Debug.Log("[BBPC.Room] 3020 emoji " + em.eid + " sobre " + queue + " (" + EmojiShowTime + " s)");
         }
         // ShowLoadedEmoji: emoShowTime (2 s) empieza al mostrar el prefab ya cargado.

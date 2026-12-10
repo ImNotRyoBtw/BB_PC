@@ -121,6 +121,7 @@ namespace BBPC.UnityRuntime
         private Texture localFallbackTexture;
         private RecoveredCoverCache cache;private string key;private int generation;private bool owns;private RawImage image;private GameObject fallback;
         public string BoundKey=>key;
+        public float NativeScale; // >0: sizeDelta = tamano nativo de la textura * escala (PkSliders.SetHeadIcon(IconInfo): 0.9)
         public bool Ready=>owns&&image!=null&&image.enabled&&image.gameObject.activeSelf;
         // StoragedSpritesManager.<LoadTexture>b__0 0x2CB6B1C; needBig=false for song cells.
         // Keep even the native wide-image clamp formula, rather than substituting a generic fitter.
@@ -217,6 +218,7 @@ namespace BBPC.UnityRuntime
                     rt.anchorMin=rt.anchorMax=new Vector2(.5f,.5f);rt.pivot=new Vector2(.5f,.5f);rt.sizeDelta=size;rt.anchoredPosition=Vector2.zero;
                 }
             }
+            else if(NativeScale>0f)image.rectTransform.sizeDelta=new Vector2(texture.width*NativeScale,texture.height*NativeScale);
             else if(!preserveLayout)image.rectTransform.sizeDelta=OriginalCellSize(texture.width,texture.height);
             image.gameObject.SetActive(true);image.enabled=true;if(fallback!=null)fallback.SetActive(false);
         }

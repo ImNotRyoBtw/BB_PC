@@ -102,7 +102,7 @@ namespace BBPC.UnityRuntime
         private void Bind1(RecoveredCoverCache covers, string name, RecoveredServerRole role)
         {
             var lb = P("UI/Stage/LifeBar"); if (lb == null || role == null || role.head_icon == null) return;
-            foreach (var ri in lb.GetComponentsInChildren<RawImage>(true)) if (ri.name == name) { var b = ri.GetComponent<RecoveredCoverBinding>() ?? ri.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, role.head_icon, ri, null); ri.enabled = true; ri.gameObject.SetActive(true); Debug.Log("[BBPC.VsHud] HeadIcon " + name + " rol=" + role.rid); return; }
+            foreach (var ri in lb.GetComponentsInChildren<RawImage>(true)) if (ri.name == name) { var b = ri.GetComponent<RecoveredCoverBinding>() ?? ri.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, role.head_icon, ri, null, true); ri.enabled = true; ri.gameObject.SetActive(true); Debug.Log("[BBPC.VsHud] HeadIcon " + name + " rol=" + role.rid); return; }
             Debug.LogWarning("[BBPC.VsHud] LifeBar sin RawImage " + name);
         }
 

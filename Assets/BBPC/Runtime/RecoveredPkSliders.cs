@@ -88,7 +88,7 @@ namespace BBPC.UnityRuntime
         // VSLifeBar.SetHeadIcon equivalente (PkSliders.SetHeadIcon(Texture, isBf) pone la misma textura en las dos RawImage de cada lado)
         public void SetHeadIcons(RecoveredCoverCache covers, RecoveredServerRole self, RecoveredServerRole rival)
         {
-            Action<List<RawImage>, RecoveredServerRole> bind = (list, role) => { if (role == null || role.head_icon == null) return; foreach (var ri in list) { var b = ri.GetComponent<RecoveredCoverBinding>() ?? ri.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, role.head_icon, ri, null); ri.enabled = true; ri.gameObject.SetActive(true); } };
+            Action<List<RawImage>, RecoveredServerRole> bind = (list, role) => { if (role == null || role.head_icon == null) return; foreach (var ri in list) { var b = ri.GetComponent<RecoveredCoverBinding>() ?? ri.gameObject.AddComponent<RecoveredCoverBinding>(); b.NativeScale = 0.9f; b.Bind(covers, role.head_icon, ri, null, true); ri.enabled = true; ri.gameObject.SetActive(true); } };
             bind(bfImages, self); bind(bossImages, rival);
         }
 

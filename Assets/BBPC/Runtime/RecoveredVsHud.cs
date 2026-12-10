@@ -89,6 +89,18 @@ namespace BBPC.UnityRuntime
             if (condText != null) condText.text = RecoveredLocalization.Text(id == 0 ? "trial_win_condition_0" : "trial_win_condition_1", id == 0 ? "Reach Score _$$_" : "Reach Score _$$_ For More Rewards").Replace("_$$_", condScores[id].ToString());
         }
 
+        // VSLifeBar.SetHeadIcon (0x27539E0): propio -> BFImage = RawImage "BFHeadIcon" del pack (SetRightHeadIcon), rival -> BossImage = "BossHeadIcon" (SetLeftHeadIcon); textura = HeadIcon del primer rol (OnlineVSGameManager roles[0], VSRoleAsset.LoadHeadIconTextures). Sin icono (rol sin head_icon): se deja vacio.
+        public void SetHeadIcons(RecoveredCoverCache covers, RecoveredServerRole self, RecoveredServerRole rivalRole)
+        {
+            Bind1(covers, "BFHeadIcon", self); Bind1(covers, "BossHeadIcon", rivalRole);
+        }
+        private void Bind1(RecoveredCoverCache covers, string name, RecoveredServerRole role)
+        {
+            var lb = P("UI/Stage/LifeBar"); if (lb == null || role == null || role.head_icon == null) return;
+            foreach (var ri in lb.GetComponentsInChildren<RawImage>(true)) if (ri.name == name) { var b = ri.GetComponent<RecoveredCoverBinding>() ?? ri.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, role.head_icon, ri, null); ri.enabled = true; ri.gameObject.SetActive(true); Debug.Log("[BBPC.VsHud] HeadIcon " + name + " rol=" + role.rid); return; }
+            Debug.LogWarning("[BBPC.VsHud] LifeBar sin RawImage " + name);
+        }
+
         public void SetScores(int own, int rival)
         {
             UpdateCondition(own);

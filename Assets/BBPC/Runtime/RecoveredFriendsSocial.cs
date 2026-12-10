@@ -368,6 +368,8 @@ namespace BBPC.UnityRuntime
             }
             catch (Exception e) { Debug.LogWarning("[BBPC.Friends] 955 ilegible: " + e.Message); yield break; }
             if (who == null || row == null) yield break;
+            // rank_info llega dentro del user del mensaje privado (muestra real: foto original con icono de rango 178 a la izquierda del marco); ReadFriendList solo lo lee hermano de user.
+            if (who.rank_info == null) { try { string rr; var rk = ObjectOf(user, "rank_info", out rr) ?? ObjectOf(src, "rank_info", out rr); if (rk != null) who.rank_info = JsonUtility.FromJson<RecoveredFriendRank>(rk); } catch (Exception) { } }
             string pid = who.user != null ? who.user.player_id : null;
             if (pid != null && ignoreList.Contains(pid)) { Debug.Log("[BBPC.Friends] 955 de " + pid + " ignorado (IgnoreList)"); yield break; }
             string replyId = RecoveredWebSocket.StrField(payloadRest ?? "", "reply_client_id");

@@ -66,6 +66,7 @@ namespace BBPC.UnityRuntime
 
         public static RecoveredPrivateRoom Current { get; private set; }
         public bool InRoom { get { return inRoom; } }
+        public bool Engaged { get { return inRoom || busy; } }
         private Action onEntered;
         private void Awake() { Current = this; }
         // Invite de amigo (BuddyListCellEventHandler inviteGameButton -> CreateFriendGameRoomDialog = room/create): crea la sala, entra y luego llama onEntered (envio del 950 con el token de la sala).
@@ -205,8 +206,8 @@ namespace BBPC.UnityRuntime
             switch (rank) { case 100: key = "rank_bronze"; break; case 200: key = "rank_silver"; break; case 300: key = "rank_gold"; break; case 400: key = "rank_Platinum"; break; case 500: key = "rank_Diamond"; break; case 550: key = "rank_Crown"; break; }
             string text = key != null ? RecoveredLocalization.Text(key, key) : "";
             if (rank == 600 || rank == 700 || rank == 800) text = RecoveredLocalization.Text("choose_songs_aboverank", "_$$_ and above").Replace("_$$_", RecoveredLocalization.Text("rank_Master", "Master"));
-            if (rank == 700) sprite = "RankIcon_8"; else if (rank == 800) sprite = "RankIcon_9";
-            else { int ri0 = Array.IndexOf(PickRanks, rank); if (ri0 >= 0) sprite = "RankMic_" + PickNames[ri0]; } // RankIconHelper.GetRankSpriteByRank: RankIcon/Ranks/<Nombre> (recursos originales extraidos)
+            // SongSelectionPresenter.OnRankChange (0x...OnRankChange; OnlinePreparePresenter igual): if (rank >= 700) rank = 600 antes de GetRankSpriteByRank -> 700/800 usan el sprite Master (bug 21).
+            { int spr = rank >= 700 ? 600 : rank; int ri0 = Array.IndexOf(PickRanks, spr); if (ri0 >= 0) sprite = "RankMic_" + PickNames[ri0]; } // RankIconHelper.GetRankSpriteByRank: RankIcon/Ranks/<Nombre> (recursos originales extraidos)
             SetText(hud, "RankText", text); var rtx = hud.Find("RankText"); if (rtx != null && rtx.TryGetComponent<Text>(out var rtc)) rtc.color = RankColor(rank >= 700 ? 600 : rank); // GetTextColorByRank
             var ri = hud.Find("RankImage");
             if (ri != null && ri.TryGetComponent<Image>(out var img))
@@ -286,7 +287,8 @@ namespace BBPC.UnityRuntime
             {
                 if (o == null || o.name != "YouImage" || o.transform.parent == null || o.transform.parent.name != slot || !o.activeSelf) continue;
                 var b = sr.bounds; var tp = tag.transform.position; float k = frontend.PortraitCamera.orthographicSize / 5f;
-                o.transform.position = new Vector3(tp.x, b.center.y + b.extents.y + 0.35f * k, tp.z);
+                o.transform.position = new Vector3(b.center.x, b.center.y + b.extents.y + 0.35f * k, tp.z);
+                Debug.Log("[BBPC.Room] YouDiag tag=" + tag.name + " tagpos=" + tp + " sr=" + sr.name + " srpos=" + sr.transform.position + " bounds c=" + b.center + " e=" + b.extents + " k=" + k + " you.parent=" + o.transform.parent.name + " canvasMode=" + (o.GetComponentInParent<Canvas>() != null ? o.GetComponentInParent<Canvas>().renderMode.ToString() : "-") + " srs=" + tag.GetComponentsInChildren<SpriteRenderer>().Length);
                 Debug.Log("[BBPC.Room] YouImage " + slot + " x=" + tp.x + " y=" + o.transform.position.y + " (top sprite=" + (b.center.y + b.extents.y) + ")");
             }
         }
@@ -440,7 +442,8 @@ namespace BBPC.UnityRuntime
         {
             RecoveredRoomWsMsg w = null; try { w = SongCatalog.Read<RecoveredRoomWsMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.Room] WS ilegible: " + e.Message); }
             if (w == null) return;
-            if (w.type == 3020 && inRoom && hud != null) { ShowRoomEmoji(w); } // IN 3020: burbuja ShowEmoticonComponent sobre quien lo envia (RoleQueue.ShowEmoji, needAutoHide=false->true en sala)
+            if (w.type == 3020) { int ei = json.IndexOf("\"emoticon\"", StringComparison.Ordinal); Debug.Log("[BBPC.Room] IN 3020 len=" + json.Length + " emoticon@" + ei + " payload.emoticon=" + (w.payload != null && w.payload.emoticon != null) + " ctx=" + (ei >= 0 ? json.Substring(Math.Max(0, ei - 60), Math.Min(260, json.Length - Math.Max(0, ei - 60))) : "-")); }
+            if (w.type == 3020 && inRoom && hud != null) { ShowRoomEmoji(w, json); } // IN 3020: burbuja ShowEmoticonComponent sobre quien lo envia (RoleQueue.ShowEmoji, needAutoHide=false->true en sala)
             if (w.type == 1040 || w.type == 1041 || w.type == 1110 || w.type == 1042 || w.type == 1130 || w.type == 1131 || w.type == 1170 || w.type == 1180) { if (w.type == 1040) EnsureBattle(); if (battle != null) battle.OnWs(w.type, json); return; }
             if ((w.type == 1050 || w.type == 1060) && battle != null && battle.Active) battle.OnWs(w.type, json); // PlayerExit durante la carga VS: OnlineLoadingPresenter (vs_return_by_player_exit)
             if (w.type == 1070) { Debug.Log("[BBPC.Room] 1070 RoomDismiss"); ShowRoomDismissed(); return; }

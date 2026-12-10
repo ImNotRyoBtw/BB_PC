@@ -32,9 +32,23 @@ namespace BBPC.UnityRuntime
         // ---- emoji recibido (IN 3020): RoleQueue.ShowEmoji -> RoleDecorContainer.ShowEmoji -> ShowEmoticonComponent (bajo HostRoleQueue / GuestRoleQueue del prefab, con BgImage + EmojiTransform + SpriteLoadingIndicator).
         // ShowLoadedEmoji: emoShowTime = 2.0 s (0x40000000), autoHide -> Update resta deltaTime y al llegar a 0 desactiva emojiObj; loadingObject se oculta. El original instancia el prefab animado del bundle asset.android (no portado: aqui se muestra la cover real del emoticono).
         private const float EmojiShowTime = 2f; private readonly Dictionary<string, Coroutine> emojiHide = new Dictionary<string, Coroutine>();
-        private void ShowRoomEmoji(RecoveredRoomWsMsg w)
+        // El eco real del servidor (log 10-dic) trae payload.room y NO payload.emoticon: el emoticono se busca en cualquier parte del JSON ("emoticon":{...}).
+        private static RecoveredRoomWsEmoticon FindEmoticon(string json)
         {
-            var em = w.payload != null ? w.payload.emoticon : null; if (em == null || scene == null) return;
+            if (string.IsNullOrEmpty(json)) return null;
+            int i = json.IndexOf("\"emoticon\"", StringComparison.Ordinal); if (i < 0) return null; int a = json.IndexOf('{', i); if (a < 0) return null;
+            int depth = 0; bool str = false;
+            for (int k = a; k < json.Length; k++)
+            {
+                char c = json[k];
+                if (str) { if (c == '\') k++; else if (c == '"') str = false; continue; }
+                if (c == '"') str = true; else if (c == '{') depth++; else if (c == '}' && --depth == 0) { try { return JsonUtility.FromJson<RecoveredRoomWsEmoticon>(json.Substring(a, k - a + 1)); } catch (Exception) { return null; } }
+            }
+            return null;
+        }
+        private void ShowRoomEmoji(RecoveredRoomWsMsg w, string raw)
+        {
+            var em = w.payload != null ? w.payload.emoticon : null; if (em == null) em = FindEmoticon(raw); if (em == null || scene == null) { Debug.LogWarning("[BBPC.Room] 3020 sin emoticon legible"); return; }
             string id = !string.IsNullOrEmpty(w.player_id) ? w.player_id : w.auid;
             string queue = SamePlayer(lastP1 != null ? lastP1.user : null, id) || SamePlayer(lastP1 != null ? lastP1.user : null, w.auid) ? "HostRoleQueue" : (SamePlayer(lastP2 != null ? lastP2.user : null, id) || SamePlayer(lastP2 != null ? lastP2.user : null, w.auid) ? "GuestRoleQueue" : null);
             if (queue == null) { Debug.LogWarning("[BBPC.Room] 3020 de un jugador desconocido: " + id); return; }
@@ -47,6 +61,7 @@ namespace BBPC.UnityRuntime
             for (int i = et.childCount - 1; i >= 0; i--) Destroy(et.GetChild(i).gameObject); // ShowLoadedEmoji: Destroy(emo) anterior
             comp.SetActive(true); // el prefab real del sticker (bundle android_sticker_*, tamano/escala propios + sonido) se instancia al terminar la descarga/conversion
             if (em.asset != null && em.asset.android != null) StartCoroutine(ShowStickerAsset(et, em.asset.android, comp, queue)); else Debug.LogWarning("[BBPC.Room] 3020 sin asset.android: " + em.eid);
+            { var bg = comp.transform.Find("BgImage"); var rr = comp.transform as RectTransform; var cs = new Vector3[4]; if (rr != null) rr.GetWorldCorners(cs); Debug.Log("[BBPC.Room] EmojiDiag activeH=" + comp.activeInHierarchy + " parent=" + comp.transform.parent.name + " parentActiveH=" + comp.transform.parent.gameObject.activeInHierarchy + " corners0=" + cs[0] + " corners2=" + cs[2] + " bgImg=" + (bg != null && bg.TryGetComponent<UnityEngine.UI.Image>(out var bi) ? bi.enabled + "/" + bi.color + "/" + (bi.sprite != null) : "-")); }
             Debug.Log("[BBPC.Room] 3020 emoji " + em.eid + " sobre " + queue + " (" + EmojiShowTime + " s)");
         }
         // ShowLoadedEmoji: emoShowTime (2 s) empieza al mostrar el prefab ya cargado.
@@ -82,6 +97,14 @@ namespace BBPC.UnityRuntime
             if (!Debug.isDebugBuild || !inRoom) return;
             string me = frontend.Services.Identity.Auid;
             OnWs("{\"type\":3020,\"auid\":\"" + me + "\",\"payload\":{\"emoticon\":{\"eid\":\"sticker_amy_love\",\"cover\":{\"uri\":\"mtools/beatmusic/image/sticker_amy_love.png\",\"urls\":[\"http://cdn.makeawesomeapps.com/mtools/beatmusic/image/sticker_amy_love.png\"]},\"asset\":{\"android\":{\"url\":\"http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/android_sticker_amy_love_1016\",\"md5\":\"291710a84a8235781f7dcb3c0cddc74a\"}},\"state\":0}}}");
+        }
+
+        // Solo pruebas (Development Build): envia de verdad un 3020 (primer emoticono de emoticon/list) a la sala propia para ver el eco real del servidor. Driver: "roomsend".
+        public void DebugSendEmoji() { if (Debug.isDebugBuild && inRoom) StartCoroutine(DebugSendEmojiRun()); }
+        private IEnumerator DebugSendEmojiRun()
+        {
+            if (emojiItems == null) { string body = null; yield return frontend.Services.FetchObserved(RecoveredReadContracts.EmoticonList, v => body = v); if (body == null) yield break; emojiItems = RecoveredFriendsDialog.ParseEmojis(body); }
+            if (emojiItems.Count > 0) SendEmoji(emojiItems[0]);
         }
 
         // Disco de Current Songs: CDImage gira con el clip CDAnimation (anim.json del ChooseSongsDialog, mismo controller del level12).

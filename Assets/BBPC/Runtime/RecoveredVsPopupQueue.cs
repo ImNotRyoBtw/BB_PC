@@ -13,6 +13,7 @@ namespace BBPC.UnityRuntime
         private static bool running;
         private const string KeySeasonSaved = "__VS_SEASON_ID_SAVED__", KeyIsNew = "__VS_IS_NEW_SEASON_SAVED__", KeyLastShow = "__VS_NEW_SEASON_PANEL_LAST_SHOWTIME__";
         private static string lastWorldBossPopupId = ""; // estatico en memoria (original: campo estatico, no persiste)
+        private static bool RoomBlocks() { var r = RecoveredPrivateRoom.Current; return r != null && r.Engaged; }
         public static void Offer(RecoveredFrontend f) { if (f != null && !running) f.StartCoroutine(Run(f)); }
 
         private static IEnumerator Run(RecoveredFrontend f)
@@ -20,6 +21,8 @@ namespace BBPC.UnityRuntime
             running = true;
             try
             {
+                // Bug 20: aceptar invitacion abre la pagina VS (EnsureVsPage) y SetOpen ofrece la cola; en sala/uniendose el original no muestra popups sobre la sala.
+                yield return null; if (RoomBlocks()) yield break;
                 float until = Time.unscaledTime + 25f; while (Time.unscaledTime < until && (f.Services.Season == null || f.Services.CurrentServerTimestamp == null)) yield return null;
                 var s = f.Services; if (s.Season == null || s.CurrentServerTimestamp == null) yield break;
                 // 0 SeasonDescription. VersusPanel.LoadData (0x274...): si RankHelper.SeasonIDSaved (__VS_SEASON_ID_SAVED__) != temporada actual -> IsNewSeason (__VS_IS_NEW_SEASON_SAVED__) = true.
@@ -35,6 +38,7 @@ namespace BBPC.UnityRuntime
                     string desc = null, detail = null;
                     if (body != null) { try { var d = RecoveredConfiguration.Parse(body).Values; object o; if (d.TryGetValue("description", out o) && o is string) desc = (string)o; if (d.TryGetValue("description_detail", out o) && o is string) detail = (string)o; } catch (Exception) { } }
                     var dlg = UnityEngine.Object.FindObjectOfType<RecoveredSeasonDisplayDialog>();
+                    if (RoomBlocks()) yield break;
                     if (!string.IsNullOrEmpty(desc) && dlg != null)
                     {
                         PlayerPrefs.SetString("Pref.VS.Season.Description", desc); PlayerPrefs.SetString("Pref.VS.Season.Description.Detail", detail ?? "");
@@ -43,10 +47,11 @@ namespace BBPC.UnityRuntime
                         yield return null; while (dlg.IsOpen) yield return null;
                     }
                 }
+                if (RoomBlocks()) yield break;
                 // 2 Holiday
                 yield return RecoveredHolidayEvent.PopupFlow(f);
                 // 3 WorldBoss
-                var wb = WorldBossCandidate(f);
+                var wb = RoomBlocks() ? null : WorldBossCandidate(f);
                 if (wb != null)
                 {
                     lastWorldBossPopupId = wb.id;

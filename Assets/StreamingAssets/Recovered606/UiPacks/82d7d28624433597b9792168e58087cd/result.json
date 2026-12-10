@@ -5,7 +5,7 @@
     "BuyEntryEffectInquiryDialog",
     "EntryEffectDisplayCellRow"
   ],
-  "sprites": 89,
+  "sprites": 92,
   "animators": [
     {
       "object": "Content",

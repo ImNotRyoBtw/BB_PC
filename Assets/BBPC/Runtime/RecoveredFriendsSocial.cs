@@ -490,7 +490,8 @@ namespace BBPC.UnityRuntime
         // Solo pruebas (driver, Development Build): simula un 955 con un payload real (anonimizado). No envia nada.
         public void TestShowPrivateEmoji()
         {
-            OnPrivateMessage("955", "{\"source\":{\"user\":{\"auid\":\"TEST0001\",\"screen_name\":\"Test Friend\",\"player_id\":\"TEST0001\",\"region\":\"pe\",\"rank_info\":{\"rank\":800,\"min_star\":25,\"star\":173,\"bonus_point\":63,\"rank_num\":178}},\"type\":1,\"emoticon\":{\"asset\":{\"android\":{\"url\":\"http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/android_sticker_amy_love_1016\",\"md5\":\"291710a84a8235781f7dcb3c0cddc74a\"}},\"cover\":{\"uri\":\"mtools/beatmusic/image/sticker_amy_love.png\",\"urls\":[\"http://cdn.makeawesomeapps.com/mtools/beatmusic/image/sticker_amy_love.png\"]},\"eid\":\"sticker_amy_love\",\"state\":0,\"used_ts\":1796200142540}}}");
+            string tnb = ""; try { var tp = System.IO.Path.Combine(Application.persistentDataPath, "test_namebox.json"); if (System.IO.File.Exists(tp)) tnb = ",\"name_box\":" + System.IO.File.ReadAllText(tp); } catch (Exception) { }
+            OnPrivateMessage("955", "{\"source\":{\"user\":{\"auid\":\"TEST0001\",\"screen_name\":\"Test Friend\",\"player_id\":\"TEST0001\",\"region\":\"pe\"" + tnb + ",\"rank_info\":{\"rank\":800,\"min_star\":25,\"star\":173,\"bonus_point\":63,\"rank_num\":178}},\"type\":1,\"emoticon\":{\"asset\":{\"android\":{\"url\":\"http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/android_sticker_amy_love_1016\",\"md5\":\"291710a84a8235781f7dcb3c0cddc74a\"}},\"cover\":{\"uri\":\"mtools/beatmusic/image/sticker_amy_love.png\",\"urls\":[\"http://cdn.makeawesomeapps.com/mtools/beatmusic/image/sticker_amy_love.png\"]},\"eid\":\"sticker_amy_love\",\"state\":0,\"used_ts\":1796200142540}}}");
         }
     }
 }

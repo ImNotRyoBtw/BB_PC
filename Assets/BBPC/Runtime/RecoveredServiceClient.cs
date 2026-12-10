@@ -521,6 +521,7 @@ namespace BBPC.UnityRuntime
         {
             string body = null;
             yield return FetchObserved(RecoveredReadContracts.FriendList, v => body = v, new Dictionary<string, string> { { "vtag", vtag ?? "" } });
+            if (body != null && Debug.isDebugBuild) { try { System.IO.File.WriteAllText(System.IO.Path.Combine(Application.persistentDataPath, "friend_list_raw.json"), body); } catch (Exception) { } } // solo Dev: muestra para extraer name_box
             RecoveredFriendListData r = null;
             if (body != null) { try { r = RecoveredReadContracts.ReadFriendList(body); } catch (FormatException e) { Status = "Amigos rechazado: " + e.Message; } }
             receive(r);

@@ -72,9 +72,13 @@ namespace BBPC.UnityRuntime
         public string GuildId; // sala de clan (GameStartInfo.Versus.GuildRoom): room/create con guild_id
         public void CreateThen(Action entered) { if (busy || inRoom) { if (inRoom && entered != null) entered(); return; } onEntered = entered; StartCoroutine(Create()); }
         // 951 aceptada: unirse a la sala por su token (room/join).
-        public void JoinByToken(string token) { if (!busy && !inRoom) StartCoroutine(Join(token)); }
+        public void JoinByToken(string token) { if (!busy) StartCoroutine(JoinInvited(token)); }
+        // FriendGameInviteDialog.OnApply: OnlineGameHelper.TryExitCurrentRoom antes de JoinOnlineGame (si ya hay sala, se sale primero).
+        private IEnumerator JoinInvited(string token) { if (inRoom) yield return Leave(true); yield return Join(token); }
         public bool IsOpen { get { return choose != null || join != null || scene != null || busy; } }
         public void Initialize(RecoveredFrontend host) { frontend = host; }
+        // La sala/dialogos cuelgan de la pagina VS: si esta inactiva (invitacion aceptada desde MainRoom/otra pestana) los StartCoroutine de ArenaTransition fallan ("arena transition is inactive") y nada se ve.
+        private void EnsureVsPage() { var pr = frontend.Navigation.Pages[MainPage.Versus].Root; if (!pr.activeInHierarchy) frontend.Navigation.Select(MainPage.Versus); }
         private Transform Parent { get { return frontend.Navigation.Pages[MainPage.Versus].Root.transform; } }
 
         // ---- ChooseRoomDialog ----
@@ -111,7 +115,7 @@ namespace BBPC.UnityRuntime
         // ---- red ----
         private IEnumerator Create()
         {
-            if (busy) yield break; busy = true; Spin(true);
+            if (busy) yield break; busy = true; EnsureVsPage(); Spin(true);
             var s = frontend.Services; string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + (s.Season != null ? s.Season.season_id : 0) + (string.IsNullOrEmpty(GuildId) ? "" : ",\"guild_id\":" + RecoveredRenameDialog.Quote(GuildId)) + "}"; GuildId = null; // OnlineVSGameManager.TryPostCreateGameRoomRequest: guild_id solo en salas de clan
             string resp = null; yield return s.PostRoomAction(RecoveredReadContracts.RoomCreate, body, v => resp = v);
             Spin(false); busy = false;
@@ -125,7 +129,7 @@ namespace BBPC.UnityRuntime
             if (busy) yield break;
             code = (code ?? "").ToUpperInvariant();
             if (code.Length != RoomIdLength) { ShowError("vs_room_number_invalid", "Invalid room number"); yield break; }
-            busy = true; Spin(true);
+            busy = true; EnsureVsPage(); Spin(true);
             var s = frontend.Services; string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + (s.Season != null ? s.Season.season_id : 0) + ",\"room_id\":\"" + code + "\"}";
             string resp = null; yield return s.PostRoomAction(RecoveredReadContracts.RoomJoin, body, v => resp = v);
             Spin(false); busy = false;

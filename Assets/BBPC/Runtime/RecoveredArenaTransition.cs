@@ -12,6 +12,7 @@ namespace BBPC.UnityRuntime
         public const string PackMd5 = "180d8d18557c1be29e75ad808dcde99a";
         public static void Play(RecoveredFrontend fe, Transform parent, Action onMid, Action onDone = null)
         {
+            if (parent == null || !parent.gameObject.activeInHierarchy) { Debug.LogWarning("[BBPC.Arena] padre inactivo: sin transicion, callbacks directos"); if (onMid != null) onMid(); if (onDone != null) onDone(); return; } // StartCoroutine falla en un GameObject inactivo y dejaria la sala a medias
             var host = new GameObject("ArenaTransition"); host.transform.SetParent(parent, false);
             host.AddComponent<RecoveredArenaTransition>().Run(fe, parent, host, onMid, onDone);
         }

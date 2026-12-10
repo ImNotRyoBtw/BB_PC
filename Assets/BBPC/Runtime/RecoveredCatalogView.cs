@@ -144,7 +144,7 @@ namespace BBPC.UnityRuntime
             play.gameObject.name="PlayButton";
             var adNode=row.Find("ADButton");
             play.gameObject.SetActive(!adGated);
-            if(adNode!=null){adNode.SetActive(adGated);if(adGated){var ad=adNode.GetComponent<Button>();if(ad!=null){ad.interactable=true;ad.onClick.RemoveAllListeners();ad.onClick.AddListener(()=>{if(item.restriction!=null)item.restriction.unlock_status=true;Populate(row,item);});}}}
+            if(adNode!=null){adNode.SetActive(adGated);if(adGated){var ad=adNode.GetComponent<Button>();if(ad!=null){ad.interactable=true;ad.onClick.RemoveAllListeners();ad.onClick.AddListener(()=>{if(item.restriction!=null)item.restriction.unlock_status=true;Populate(row,item,variant);});}}}
         }
         public static bool IsVerifiedLocal(SongMetadata song)=>SongSelection.HasVerifiedLocalContent(song);
         // SongCellView.Refresh (0x286C93C): playButton "JUGAR" iff isUnLocked == Restriction.unlock_status; RefreshUI toggles playButton(0xA0) vs adButton(0xA8).

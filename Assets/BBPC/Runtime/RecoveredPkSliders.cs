@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BBPC.UnityRuntime
+{
+    // SliderUIInfoConfig (bundle CDN "pk_bar" de pk_phases_v2[].pk_bar; ScriptableObject slider_config) convertido por tools\freeplay\pk_bar_convert.py a StreamingAssets\Recovered606\PkBars\<md5>\config.json + PNG.
+    [Serializable] public sealed class PkSpr { public string file, name; public float ppu; public float[] pivot, border; }
+    [Serializable] public sealed class PkSliderInfo { public Vector2 bgPos, bgSize; public PkSpr bgSprite; public int isBgLastIndex; public Vector2 sliderPos1, sliderSize1; public PkSpr bgSliderSprite1, fgSliderSprite1; public Vector2 sliderSize2; public PkSpr bgSliderSprite2, fgSliderSprite2; }
+    [Serializable] public sealed class PkTitleInfo { public Vector2 size, pos; public PkSpr bgSprite, fgSprite; }
+    [Serializable] public sealed class PkBarConfig { public PkSliderInfo sliderUIInfo; public PkTitleInfo titleUIInfo; }
+
+    // PkSliders (PlayRoom.S14Effect, Ghidra PkSliders.c) + maquina de estados de PkPhase/PlayRoomPkPresenter (UpdatePkType 0x2812BF8: Prepare en [start-5000,start), Start en [start,end], Finish en (end,end+2000], Execute despues).
+    // Prefab: UI/Stage/PKSliders del pack del HUD (level11). El original ejecuta PrepareSlider/ShowSlider/UpdateProgress/RefreshScore/RefreshAnim/FinishSlider; aqui lo dispara RecoveredRoomBattle (VS 1v1 simulado con pk_phases_v2 del 1210).
+    // NO portado: efectos de fase (VSPKAnimationController NPC, VSLegacyController settlement/coin tossing, win_animation), SendPkScore/SyncPkScore (red), colores rColor/sColor de Init (origen no hallado), tamano 0,9x de la textura del icono (SetHeadIcon), espejo por playType 2.
+    public sealed class RecoveredPkSliders : MonoBehaviour
+    {
+        private const int AdvancePrepareMs = 5000, FinishWaitMs = 2000; // PlayRoomPkPresenter (prefab: advancePrepareMsTime 5000, finishWaitMsTime 2000)
+        private sealed class Phase { public int type, start, end, selfScore, rivalScore, selfMax, rivalMax; public string barMd5; public List<int[]> rivalHits = new List<int[]>(); }
+        private readonly List<Phase> phases = new List<Phase>();
+        private RecoveredFrontend fe; private Transform root;
+        private Image progress, titleBg, titleFg, conFg, selfFg, rivalFg; private Slider conSlider, selfSlider, rivalSlider;
+        private GameObject concurrentObj, sequentialObj; private Text rivalText, selfText;
+        private readonly List<RawImage> bossImages = new List<RawImage>(), bfImages = new List<RawImage>();
+        private readonly List<RecoveredUiClipPlayer> bossAnims = new List<RecoveredUiClipPlayer>(), bfAnims = new List<RecoveredUiClipPlayer>();
+        private RecoveredUiClipPlayer concurrentAnim; private Transform[] players = new Transform[2]; // [0] = BOSS, [1] = BF
+        private List<Image> s15Images = new List<Image>(); private List<RectTransform> conS15Trans = new List<RectTransform>(); private RectTransform titleBgRect, titleFgRect;
+        private int idx = -1, cur, phaseType; private bool executing, isDown; private int lastRivalSeen = -1; private float selfAnimTimer, rivalAnimTimer; private long startMs, endMs;
+
+        public static RecoveredPkSliders Attach(RecoveredFrontend fe, RecoveredVsHud hud, RecoveredVs1210Pk[] pk, string selfName, string rivalName, IList<WbAct> rivalActions, IList<RecoveredStageNote> notes)
+        {
+            if (hud == null || hud.PkRoot == null || pk == null || pk.Length == 0) return null;
+            var c = hud.PkRoot.gameObject.AddComponent<RecoveredPkSliders>();
+            try { c.Build(fe, hud, pk, selfName, rivalName, rivalActions, notes); } catch (Exception e) { Debug.LogWarning("[BBPC.PkSliders] " + e); }
+            return c;
+        }
+
+        private T Find<T>(string path) where T : Component { var t = root.Find(path); return t != null ? t.GetComponent<T>() : null; }
+
+        private void Build(RecoveredFrontend frontend, RecoveredVsHud hud, RecoveredVs1210Pk[] pk, string selfName, string rivalName, IList<WbAct> rivalActions, IList<RecoveredStageNote> notes)
+        {
+            fe = frontend; root = hud.PkRoot;
+            progress = Find<Image>("PlayTimeImage"); titleBg = progress; titleBgRect = progress != null ? (RectTransform)progress.transform : null;
+            titleFg = Find<Image>("PlayTimeImage/PlayTimeImage2"); titleFgRect = titleFg != null ? (RectTransform)titleFg.transform : null;
+            concurrentObj = root.Find("Concurrent").gameObject; sequentialObj = root.Find("Sequential").gameObject;
+            var s15 = root.Find("Concurrent/S15Slider"); // s15Images / conS15Trans (prefab PkSliderUIPresenter, orden serializado): ver typetree level11
+            conSlider = Find<Slider>("Concurrent/ConcurrentSlider"); conFg = Find<Image>("Concurrent/S15Slider/FgImage");
+            var bgs = new List<Transform>(); foreach (Transform t in s15) if (t.name == "BgImage") bgs.Add(t);
+            var rivalBg = root.Find("Sequential/Rival/RivalBgImage"); var selfBg = root.Find("Sequential/Self/SelfBgImage");
+            rivalFg = Find<Image>("Sequential/Rival/RivalBgImage/RivalFgImage"); selfFg = Find<Image>("Sequential/Self/SelfBgImage/SelfFgImage");
+            rivalSlider = Find<Slider>("Sequential/Rival/RivalBgImage/RivalIconSlider"); selfSlider = Find<Slider>("Sequential/Self/SelfBgImage/SelfIconSlider");
+            Func<Transform, Image> im = t => t != null ? t.GetComponent<Image>() : null;
+            s15Images.Add(im(bgs[0])); s15Images.Add(im(rivalBg)); s15Images.Add(im(selfBg)); s15Images.Add(conFg); s15Images.Add(rivalFg); s15Images.Add(selfFg); s15Images.Add(im(bgs[1]));
+            conS15Trans.Add((RectTransform)s15); conS15Trans.Add((RectTransform)conSlider.transform); conS15Trans.Add((RectTransform)rivalBg); conS15Trans.Add((RectTransform)selfBg); conS15Trans.Add((RectTransform)bgs[1]);
+            players[0] = root.Find("Concurrent/ConcurrentSlider/Handle Slide Area/Handle/BOSS"); players[1] = root.Find("Concurrent/ConcurrentSlider/Handle Slide Area/Handle/BF");
+            rivalText = Find<Text>("Sequential/Rival/BattlerName/Text"); selfText = Find<Text>("Sequential/Self/BattlerName/Text");
+            foreach (var ri in root.GetComponentsInChildren<RawImage>(true)) { if (ri.name == "BossHeadIcon") bossImages.Add(ri); else if (ri.name == "BFHeadIcon") bfImages.Add(ri); }
+            // Animators (AC_VS_HeadIcon Play/Play_Reverse, AC_VS_Slider Play, AC_VS_Slider_ud Up/Down): el port los reproduce por nombre de estado (RecoveredUiClipPlayer)
+            var anim = hud.AnimData; var pack = hud.PackData;
+            if (anim != null && anim.animators != null)
+                foreach (var a in anim.animators)
+                {
+                    GameObject go; if (!hud.Tree.Objects.TryGetValue(a.owner, out go) || go == null || !go.transform.IsChildOf(root)) continue;
+                    var p = RecoveredUiClipPlayer.Attach(go, anim, a, pack);
+                    if (go.transform == root.Find("Concurrent")) concurrentAnim = p;
+                    else if (go.name == "BossHeadIcon" && go.transform.IsChildOf(root.Find("Concurrent"))) bossAnims.Insert(0, p);
+                    else if (go.name == "BFHeadIcon" && go.transform.IsChildOf(root.Find("Concurrent"))) bfAnims.Insert(0, p);
+                    else if (go == rivalBg.gameObject) bossAnims.Add(p);
+                    else if (go == selfBg.gameObject) bfAnims.Add(p);
+                }
+            // PkSliders.Init: textos de nombre
+            if (rivalText != null && !string.IsNullOrEmpty(rivalName)) rivalText.text = rivalName; if (selfText != null && !string.IsNullOrEmpty(selfName)) selfText.text = selfName;
+            // PkPhase.AddPhaseModel por cada fase; PrepareAction (sCount, rCount) = notas de la fase (ambos jugadores juegan la misma carta; los holds puntuan tambien en cada checkpoint)
+            foreach (var ph in pk)
+            {
+                if (ph == null || ph.phase == null) continue;
+                var p = new Phase { type = ph.phase.type, start = ph.phase.start, end = ph.phase.end, barMd5 = ph.pk_bar != null ? ph.pk_bar.md5 : null };
+                int count = 0; if (notes != null) foreach (var n in notes) if (n.Human && n.Action.ts >= p.start && n.Action.ts <= p.end) count += 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0);
+                p.selfMax = count * 3; p.rivalMax = count * 3;
+                if (rivalActions != null) foreach (var a in rivalActions) if (a.ts_hit_offset >= p.start && a.ts_hit_offset <= p.end && a.hit_result >= 3 && a.hit_result <= 5) p.rivalHits.Add(new[] { a.ts_hit_offset, (a.hit_result - 2) * (1 + Math.Max(a.hit_check_count, 0)) });
+                p.rivalHits.Sort((x, y) => x[0].CompareTo(y[0])); phases.Add(p);
+            }
+            Debug.Log("[BBPC.PkSliders] montado: " + phases.Count + " fases, iconos boss=" + bossImages.Count + " bf=" + bfImages.Count + " anims boss=" + bossAnims.Count + " bf=" + bfAnims.Count + " seesaw=" + (concurrentAnim != null));
+        }
+
+        // VSLifeBar.SetHeadIcon equivalente (PkSliders.SetHeadIcon(Texture, isBf) pone la misma textura en las dos RawImage de cada lado)
+        public void SetHeadIcons(RecoveredCoverCache covers, RecoveredServerRole self, RecoveredServerRole rival)
+        {
+            Action<List<RawImage>, RecoveredServerRole> bind = (list, role) => { if (role == null || role.head_icon == null) return; foreach (var ri in list) { var b = ri.GetComponent<RecoveredCoverBinding>() ?? ri.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, role.head_icon, ri, null); ri.enabled = true; ri.gameObject.SetActive(true); } };
+            bind(bfImages, self); bind(bossImages, rival);
+        }
+
+        // PkPhase.Update/UpdatePkType con el tiempo de la cancion (AudioPlayer.PlayingTimestamp = Session.TimeMs en el port)
+        public void Tick(float t)
+        {
+            if (selfAnimTimer > 0) selfAnimTimer -= Time.deltaTime; if (rivalAnimTimer > 0) rivalAnimTimer -= Time.deltaTime; // PkSliders.UpdateHitAni / InPk
+            if (cur == 0) { idx = -1; for (int i = 0; i < phases.Count; i++) if (phases[i].start > t) { idx = i; break; } } // FindUsefulPhase: primera fase que aun no empezo
+            if (idx < 0) return;
+            var ph = phases[idx]; int s = ph.start, e = ph.end;
+            if (t >= s - AdvancePrepareMs && t < s && cur != 1) { Prepare(ph); cur = 1; }
+            if (t >= s && t <= e && cur != 2) { Show(); cur = 2; }
+            if (t > e && t <= e + FinishWaitMs && cur != 3) cur = 3; // FinishPk: efectos de fase del original no portados
+            if (t <= e + FinishWaitMs) { if (cur == 2) InPk(t, ph); return; }
+            if (!executing) { executing = true; Finish(ph); executing = false; }
+            cur = 0;
+        }
+
+        // PkSliders.PrepareSlider: tipo, tiempos, maximos (count*3) y RefreshSliderUI(config); el objeto queda inactivo hasta ShowSlider
+        private void Prepare(Phase ph)
+        {
+            phaseType = ph.type; startMs = ph.start; endMs = ph.end;
+            var cfg = LoadConfig(ph.barMd5); if (cfg != null) RefreshSliderUI(cfg); else Debug.LogWarning("[BBPC.PkSliders] pk_bar " + ph.barMd5 + " sin config convertida: prefab por defecto");
+            root.gameObject.SetActive(false); ResetSlider();
+            Debug.Log("[BBPC.PkSliders] PrepareSlider fase " + idx + " tipo=" + ph.type + " [" + ph.start + "," + ph.end + "] max propio=" + ph.selfMax + " rival=" + ph.rivalMax);
+        }
+        // PkSliders.ShowSlider
+        private void Show()
+        {
+            concurrentObj.SetActive(phaseType == 1); sequentialObj.SetActive(phaseType == 2); root.gameObject.SetActive(true);
+            var ph = phases[idx]; Refresh(ph.selfScore, ph.rivalScore, ph);
+            Debug.Log("[BBPC.PkSliders] ShowSlider fase " + idx);
+        }
+        // PkSliders.FinishSlider (llamado desde ExecutePk tras la ventana de 2 s)
+        private void Finish(Phase ph) { root.gameObject.SetActive(false); ResetSlider(); lastRivalSeen = -1; Debug.Log("[BBPC.PkSliders] FinishSlider fase " + idx + " propio=" + ph.selfScore + " rival=" + ph.rivalScore); }
+
+        private void InPk(float t, Phase ph)
+        {
+            // PkSliders.UpdateProgress: fillAmount del PlayTimeImage = (t-start)/(end-start)
+            if (progress != null && startMs > 0 && endMs > 0 && t >= startMs && endMs >= startMs) progress.fillAmount = Mathf.Clamp01((t - startMs) / (float)(endMs - startMs));
+            int rs = 0, hits = 0; foreach (var h in ph.rivalHits) if (h[0] <= t) { rs += h[1]; hits++; }
+            if (hits != lastRivalSeen) { bool grew = lastRivalSeen >= 0 && hits > lastRivalSeen; lastRivalSeen = hits; ph.rivalScore = rs; Refresh(ph.selfScore, rs, ph); if (grew) RefreshAnim(false, true); }
+        }
+
+        // PlayRoomPkPresenter.CalculatePkScore (InnerHitResult 3/4/5 -> 1/2/3) + RefreshSliderScore + RefreshSliderAnim
+        public void SelfHit(float t, int quality)
+        {
+            if (idx < 0 || cur != 2) return; var ph = phases[idx]; if (t < ph.start || t > ph.end) return;
+            int pts = quality >= 3 && quality <= 5 ? quality - 2 : 0; if (pts == 0) return;
+            ph.selfScore += pts; Refresh(ph.selfScore, ph.rivalScore, ph); RefreshAnim(true, false);
+        }
+
+        // PkSliders.RefreshScore
+        private void Refresh(int self, int rival, Phase ph)
+        {
+            if (phaseType == 1)
+            {
+                int max = ph.rivalMax + ph.selfMax; conSlider.maxValue = max; conSlider.value = (rival - self) + (max >> 1);
+                conFg.fillAmount = conSlider.value / conSlider.maxValue;
+                // el que va por delante se agranda x1,3 (BOSS = players[0], BF = players[1])
+                if (players[0] != null) players[0].localScale = Vector3.one * (self < rival ? 1.3f : 1f);
+                if (players[1] != null) players[1].localScale = Vector3.one * (rival < self ? 1.3f : 1f);
+            }
+            else
+            {
+                float f = ph.selfMax > 0 ? (float)self / ph.selfMax : 0f; if (selfFg != null) selfFg.fillAmount = f; if (selfSlider != null) selfSlider.value = f;
+                f = ph.rivalMax > 0 ? (float)rival / ph.rivalMax : 0f; if (rivalFg != null) rivalFg.fillAmount = f; if (rivalSlider != null) rivalSlider.value = f;
+            }
+        }
+
+        private void ResetSlider()
+        {
+            if (selfFg != null) selfFg.fillAmount = 0; if (rivalFg != null) rivalFg.fillAmount = 0; if (selfSlider != null) selfSlider.value = 0; if (rivalSlider != null) rivalSlider.value = 0;
+            conSlider.maxValue = 1; conSlider.value = 0.5f; conFg.fillAmount = 0.5f; if (progress != null) progress.fillAmount = 0;
+        }
+
+        // PkSliders.RefreshAnim: triggers Play (Play_Reverse en concurrente para el BF 0) + PlaySeesawAni (Up/Down alternos); throttle 0,1 s
+        private void RefreshAnim(bool self, bool rival)
+        {
+            if (self && selfAnimTimer <= 0)
+            {
+                if (bfAnims.Count > 0 && bfAnims[0] != null && bfAnims[0].isActiveAndEnabled) bfAnims[0].PlayState(phaseType == 1 ? "Play_Reverse" : "Play");
+                if (bfAnims.Count > 1 && bfAnims[1] != null && bfAnims[1].isActiveAndEnabled) bfAnims[1].PlayState("Play");
+                Seesaw(); selfAnimTimer = 0.1f;
+            }
+            if (rival && rivalAnimTimer <= 0)
+            {
+                foreach (var a in bossAnims) if (a != null && a.isActiveAndEnabled) a.PlayState("Play");
+                Seesaw(); rivalAnimTimer = 0.1f;
+            }
+        }
+        private void Seesaw() { if (concurrentAnim != null && concurrentAnim.isActiveAndEnabled) concurrentAnim.PlayState(isDown ? "Down" : "Up"); isDown = !isDown; }
+
+        // ---- PkSliderUIPresenter.RefreshSliderUI (0x28109F8) / RefreshTitle / RefreshSlider con el SliderUIInfoConfig convertido ----
+        private static readonly Dictionary<string, PkBarConfig> cache = new Dictionary<string, PkBarConfig>();
+        private static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+        private static PkBarConfig LoadConfig(string md5)
+        {
+            if (string.IsNullOrEmpty(md5)) return null; PkBarConfig c; if (cache.TryGetValue(md5, out c)) return c;
+            string p = Path.Combine(Application.streamingAssetsPath, "Recovered606/PkBars/" + md5 + "/config.json");
+            c = File.Exists(p) ? JsonUtility.FromJson<PkBarConfig>(File.ReadAllText(p)) : null; cache[md5] = c; return c;
+        }
+        private static Sprite Spr(string md5, PkSpr s)
+        {
+            if (s == null || string.IsNullOrEmpty(s.file)) return null; string key = md5 + "/" + s.file; Sprite sp; if (sprites.TryGetValue(key, out sp)) return sp;
+            string p = Path.Combine(Application.streamingAssetsPath, "Recovered606/PkBars/" + md5 + "/" + s.file); if (!File.Exists(p)) return null;
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false); tex.LoadImage(File.ReadAllBytes(p));
+            var b = s.border != null && s.border.Length == 4 ? new Vector4(s.border[0], s.border[1], s.border[2], s.border[3]) : Vector4.zero;
+            sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(s.pivot[0], s.pivot[1]), s.ppu, 0, SpriteMeshType.FullRect, b); sp.name = s.name; sprites[key] = sp; return sp;
+        }
+        private void RefreshSliderUI(PkBarConfig cfg)
+        {
+            string md5 = null; foreach (var kv in cache) if (kv.Value == cfg) md5 = kv.Key;
+            var t = cfg.titleUIInfo; // RefreshTitle: ambos sprites no nulos -> sprite + sizeDelta; anchoredPosition del titleBgRect
+            if (t != null) { var bg = Spr(md5, t.bgSprite); var fg = Spr(md5, t.fgSprite); if (bg != null && fg != null && titleBg != null && titleFg != null) { titleBg.sprite = bg; titleBgRect.sizeDelta = t.size; titleFg.sprite = fg; titleFgRect.sizeDelta = t.size; titleBgRect.anchoredPosition = t.pos; } }
+            var i = cfg.sliderUIInfo; if (i == null) return; // RefreshSlider: los cuatro sprites no nulos
+            Sprite b1 = Spr(md5, i.bgSliderSprite1), f1 = Spr(md5, i.fgSliderSprite1), b2 = Spr(md5, i.bgSliderSprite2), f2 = Spr(md5, i.fgSliderSprite2), bgs = Spr(md5, i.bgSprite);
+            if (b1 == null || f1 == null || b2 == null || f2 == null) return;
+            s15Images[0].sprite = b1; s15Images[1].sprite = b2; s15Images[2].sprite = b2; s15Images[3].sprite = f1; s15Images[4].sprite = f2; s15Images[5].sprite = f2; s15Images[6].sprite = bgs;
+            for (int k = 0; k < 2; k++) { conS15Trans[k].sizeDelta = i.sliderSize1; conS15Trans[k].anchoredPosition = i.sliderPos1; }
+            conS15Trans[2].sizeDelta = i.sliderSize2; conS15Trans[3].sizeDelta = i.sliderSize2;
+            conS15Trans[4].sizeDelta = i.bgSize; conS15Trans[4].anchoredPosition = i.bgPos; if (i.isBgLastIndex != 0) conS15Trans[4].SetAsLastSibling(); else conS15Trans[4].SetAsFirstSibling();
+        }
+    }
+}

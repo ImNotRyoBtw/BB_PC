@@ -27,7 +27,8 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredVs1210Stats { public string id; public int match_type, battle_type, battle_times, process_score, round_index, relics; public bool is_degrade, is_arena; }
     public sealed class RecoveredVs1210PkPhase { public int type, start, end; }
     public sealed class RecoveredVs1210PkResolution { public int display_type; public string box_id; }
-    public sealed class RecoveredVs1210Pk { public RecoveredVs1210PkPhase phase; public RecoveredVs1210PkResolution[] resolutions; }
+    public sealed class RecoveredVs1210Remote { public string url, md5; }
+    public sealed class RecoveredVs1210Pk { public RecoveredVs1210Remote pk_bar; public RecoveredVs1210PkPhase phase; public RecoveredVs1210PkResolution[] resolutions; }
     public sealed class RecoveredVs1210Match { public RecoveredVs1210Pk[] pk_phases_v2; public SongMetadata stage; public RecoveredServerUser player_info; public string match_id; public RecoveredVs1210Rival rival_info_v2; public int play_type, delay; public RecoveredVs1210Dummy dummy; public RecoveredVs1210Stats stats; }
     public sealed class RecoveredVs1210Detail { public RecoveredVs1210Match match; }
     public sealed class RecoveredVs1210Payload { public RecoveredVs1210Detail event_detail; }
@@ -47,7 +48,7 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend fe; private RecoveredRoomSocket sock; private string roomId; private int battleId;
         private RecoveredRoomUdp udp; private RecoveredBattleMsg start; private RecoveredBattlePlayer me;
         private int duty, totalMax = 1, ownScore, ownCombo; private float loadStarted; private bool sent1130, sent1132, gotOwn1130;
-        private RecoveredVsHud hud; private IVsLoadView vsLoad; private bool returning; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1; private RecoveredVs1210Match sim1210; private WbProc simRecord; private readonly List<int[]> procAct = new List<int[]>(); private readonly Dictionary<RecoveredStageNote, int> procIdx = new Dictionary<RecoveredStageNote, int>(); private readonly Dictionary<int, int> procChk = new Dictionary<int, int>(); private readonly List<int[]> pkHits = new List<int[]>(); private readonly List<string> procCombo = new List<string>(), procMiss = new List<string>();
+        private RecoveredVsHud hud; private RecoveredPkSliders pk; private IVsLoadView vsLoad; private bool returning; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1; private RecoveredVs1210Match sim1210; private WbProc simRecord; private readonly List<int[]> procAct = new List<int[]>(); private readonly Dictionary<RecoveredStageNote, int> procIdx = new Dictionary<RecoveredStageNote, int>(); private readonly Dictionary<int, int> procChk = new Dictionary<int, int>(); private readonly List<int[]> pkHits = new List<int[]>(); private readonly List<string> procCombo = new List<string>(), procMiss = new List<string>();
         private RecoveredStageResult ended; private int lastProgressSent; private int timesSent1130; private double vsScore; private int comboTotal = 1, fullScore = 5000; private bool awaitingNext, got1131; private long sent1180Ts;
 
         public static RecoveredRoomBattle Create(RecoveredFrontend frontend, RecoveredRoomSocket socket, string room, int battle)
@@ -221,6 +222,13 @@ namespace BBPC.UnityRuntime
             if (hud != null) hud.OnQuit = QuitMatch;
             if (hud != null) { var cv = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); cv.AllowRemote = Application.isPlaying; var mr = RecoveredVsLoading.RolesOf(me); var rr = RecoveredVsLoading.RolesOf(rv); hud.SetHeadIcons(cv, mr.Count > 0 ? mr[0] : null, rr.Count > 0 ? rr[0] : null); }
             if (udp != null) udp.RivalKey = hud.RivalKey;
+            // PkSliders (UI/Stage/PKSliders): solo con pk_phases_v2 del 1210 (PlayRoomPkPresenter); la sala 1040 no trae fases
+            if (hud != null && sim1210 != null && sim1210.pk_phases_v2 != null && sim1210.pk_phases_v2.Length > 0)
+            {
+                string sn = "YOU", rn = rv != null && rv.user != null ? rv.user.screen_name ?? "" : ""; var mr2 = RecoveredVsLoading.RolesOf(me); var rr2 = RecoveredVsLoading.RolesOf(rv);
+                pk = RecoveredPkSliders.Attach(fe, hud, sim1210.pk_phases_v2, sn, rn, simRecord != null ? simRecord.actions : null, s.Notes);
+                if (pk != null) pk.SetHeadIcons(fe.GetComponent<RecoveredCoverCache>(), mr2.Count > 0 ? mr2[0] : null, rr2.Count > 0 ? rr2[0] : null);
+            }
         }
 
         private RecoveredBattlePlayer Rival() { string self = SelfAuid(); if (start != null && start.payload != null && start.payload.room != null && start.payload.room.players != null) foreach (var p in start.payload.room.players) if (p != null && p.user != null && p.user.auid != self) return p; return null; }
@@ -229,7 +237,7 @@ namespace BBPC.UnityRuntime
         private void Update()
         {
             if (hud == null || udp == null || fe.PlayRoom == null || fe.PlayRoom.Session == null || State != Stage.Playing) return;
-            hud.SetScores(Live5000(0), udp.RivalScore); hud.SetTime(fe.PlayRoom.Session.TimeMs); hud.SetNet(udp.SelfNetState, udp.RivalNetState);
+            hud.SetScores(Live5000(0), udp.RivalScore); hud.SetTime(fe.PlayRoom.Session.TimeMs); if (pk != null) pk.Tick(fe.PlayRoom.Session.TimeMs); hud.SetNet(udp.SelfNetState, udp.RivalNetState);
         }
 
         public void CleanupNow() { Cleanup(); }
@@ -357,7 +365,7 @@ namespace BBPC.UnityRuntime
             if (sim1210 != null) // registro de golpes propio (VSPlayerHitRecordModel, formato de process/resource/v2): accion al juzgar; los Miss van a miss_events; combo_events por cada combo
             {
                 int th = (int)s.TimeMs;
-                if (q != HitQuality.Miss) pkHits.Add(new[] { th, (int)q }); // PlayRoomPkPresenter.CalculatePkScore: cada juicio suma PlayRoomPkManager.GetScore (InnerHitResult 3/4/5 -> 1/2/3) a la fase actual
+                if (q != HitQuality.Miss) pkHits.Add(new[] { th, (int)q }); if (q != HitQuality.Miss && pk != null) pk.SelfHit(th, (int)q); // PlayRoomPkPresenter.CalculatePkScore: cada juicio suma PlayRoomPkManager.GetScore (InnerHitResult 3/4/5 -> 1/2/3) a la fase actual
                 if (q == HitQuality.Miss) procMiss.Add("{\"ts\":" + th + ",\"key\":" + n.Action.key + "}");
                 else
                 {

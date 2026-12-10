@@ -12,7 +12,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredVsHud : MonoBehaviour
     {
         public const string Pack = "3b5a1d0e7c2f4a96b8d1e0c4f7a29b13";
-        private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText, ownScore, rivalScore;
+        private RecoveredUiTree tree; private RecoveredUiData packData; private UcData animData; private Transform mc; private Slider life, timeBar; private Text timeText, ownScore, rivalScore;
         private int refScore, halfRef; private float durationMs, curTime; private GameObject[] hi = new GameObject[2], disc = new GameObject[2]; private int[] netState = { 99, 99 };
         private readonly Dictionary<int, RecoveredUiClipPlayer> keyFx = new Dictionary<int, RecoveredUiClipPlayer>();
         private int selfPlayType; private bool rivalLeft; public Action OnQuit;
@@ -35,6 +35,7 @@ namespace BBPC.UnityRuntime
         {
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = packId }); if (pack == null) { Debug.LogWarning("[BBPC.VsHud] " + RecoveredUiPacks.LastError); return; }
             var anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(packId));
+            packData = pack; animData = anim;
             tree = RecoveredUiBuilder.Build(pack, pack.scenes[0], pr.transform, fe.PortraitCamera); tree.Root.transform.SetAsLastSibling();
             var cgo = tree.Find("MainCanvas"); mc = cgo.transform; cgo.transform.SetParent(tree.Root.transform, false);
             var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 100;
@@ -65,6 +66,10 @@ namespace BBPC.UnityRuntime
                 }
             Debug.Log("[BBPC.VsHud] HUD montado playType=" + playType + " rival=" + rivalName + " dificultad=" + difficulty + " duracion=" + dur + " ms, efectos de tecla=" + keyFx.Count);
         }
+
+        // PkSliders (RecoveredPkSliders): raiz del prefab UI/Stage/PKSliders (apagado hasta ShowSlider) y datos del pack
+        public Transform PkRoot { get { return P("UI/Stage/PKSliders"); } }
+        public RecoveredUiTree Tree { get { return tree; } } public RecoveredUiData PackData { get { return packData; } } public UcData AnimData { get { return animData; } }
 
         private static void Flip(Transform t) { if (t != null) t.localScale = new Vector3(-1, 1, 1); }
 

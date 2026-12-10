@@ -80,6 +80,7 @@ namespace BBPC.UnityRuntime
             refresh();
             Wire(fav, () => { f.FullCatalog?.ToggleFavorite(song); refresh(); });
             Wire(tree.Find("GetAndPlayButton"), () => play(song));
+            Wire(tree.Find("PlaySoonButton "), () => { }); // boton "vuelve pronto": sin onClick en el original, pero Button interactable con ColorTint (pressed 0.784) -> se oscurece al pulsar
             var cd = tree.Find("CountdownText");
             if (unlocked && cd != null)
             {

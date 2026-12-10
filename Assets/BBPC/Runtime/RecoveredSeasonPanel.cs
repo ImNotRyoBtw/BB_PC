@@ -35,7 +35,7 @@ namespace BBPC.UnityRuntime
         public void UseOverride(RecoveredUiTree tree)
         {
             foreach (var b in buttons) if (b != null) b.SetActive(false);
-            Bind(tree.Find);
+            overridden = true; Array.Clear(defaultSprites, 0, defaultSprites.Length); Bind(tree.Find);
             if (open) ActivateChain();
         }
 
@@ -100,6 +100,21 @@ namespace BBPC.UnityRuntime
             r.urls = list.ToArray(); return r;
         }
 
+        // PeriodicGameModeButtonStyle.HandleResult (0x2907F50): IncomingNextSeason(2) -> unknownFightSprite (null => oculto); Incoming(1) -> buttonImage.color = closedTint (prefab base_seasonpanel:
+        // 3V3 y Boss 0.5 gris, WorldBoss blanco); resto blanco + defaultSprite (el Image del prefab). Sprites unknownFight originales exportados del UI base (BOSSfightrukou-tongyong, shijiebossg).
+        private bool overridden; private readonly Sprite[] defaultSprites = new Sprite[4];
+        private bool ApplyGameModeStyle(int i, PeriodState state)
+        {
+            var o = Order[i]; if (o == SeasonButton.Holiday) return false;
+            var img = buttons[i].GetComponent<Image>(); if (img == null) return false;
+            if (defaultSprites[i] == null) defaultSprites[i] = img.sprite;
+            Sprite unknown = overridden ? null : o == SeasonButton.BossFight ? Resources.Load<Sprite>("Recovered606/Sprites/BOSSfightrukou-tongyong") : o == SeasonButton.WorldBoss ? Resources.Load<Sprite>("Recovered606/Sprites/shijiebossg") : null;
+            if (state == PeriodState.IncomingNextSeason && unknown == null && !overridden) return true;
+            img.sprite = state == PeriodState.IncomingNextSeason && unknown != null ? unknown : defaultSprites[i];
+            img.color = state == PeriodState.Incoming && o != SeasonButton.WorldBoss ? new Color(.5f, .5f, .5f, 1f) : Color.white;
+            return false;
+        }
+
         private void Update()
         {
             if (!open || Time.unscaledTime < nextTick) return;
@@ -110,7 +125,7 @@ namespace BBPC.UnityRuntime
                 var r = s.GetPeriodState(Order[i]); states[i] = r.State;
                 if (r.State == PeriodState.NeedRefresh) { refresh = true; buttons[i].SetActive(false); continue; }
                 if (r.State == PeriodState.NoIncoming) { buttons[i].SetActive(false); continue; }
-                buttons[i].SetActive(true);
+                bool hide = ApplyGameModeStyle(i, r.State); buttons[i].SetActive(!hide); if (hide) continue;
                 if (Order[i] == SeasonButton.Holiday) ApplyHoliday(buttons[i], r.State);
                 if (labels[i] == null) continue;
                 string color = "#FEC53D";

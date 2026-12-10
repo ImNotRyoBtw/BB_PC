@@ -103,35 +103,17 @@ namespace BBPC.UnityRuntime
                 if (selectedIdx >= 0) vms[selectedIdx].selected = true;
                 // Contenido
                 var scroll = Deep(root, "ShopScrollView"); var sr = scroll != null ? scroll.GetComponent<ScrollRect>() : null; content = sr != null ? sr.content : null;
-                var rowScene = Array.Find(pack.scenes, s => s.name == "EntryEffectDisplayCellRow");
+                rowScene = Array.Find(pack.scenes, sc => sc.name == "EntryEffectDisplayCellRow");
                 if (content == null || rowScene == null) { Debug.LogWarning("[BBPC.EntryEffect] falta ShopScrollView/EntryEffectDisplayCellRow"); }
-                else
-                {
-                    for (int start = 0; start < vms.Count; start += 4)
-                    {
-                        var row = RecoveredUiBuilder.Build(pack, rowScene, content, f.PortraitCamera); row.Root.SetActive(true); rows.Add(row.Root);
-                        var rrt = (RectTransform)row.Root.transform; rrt.anchorMin = new Vector2(0f, 1f); rrt.anchorMax = new Vector2(1f, 1f); rrt.sizeDelta = new Vector2(0f, 212f); rrt.anchoredPosition = new Vector2(0f, -106f); // fila a todo el ancho del scroll (el prefab trae 1233 fijo)
-                        var le = row.Root.GetComponent<LayoutElement>() ?? row.Root.AddComponent<LayoutElement>(); le.preferredHeight = 212f; le.minHeight = 212f; // rect authored del prefab de fila (alto 212)
-                        for (int c = 0; c < 4; c++)
-                        {
-                            var cell = Deep(row.Root.transform, "Cell" + (c + 1)); if (cell == null) continue;
-                            int idx = start + c; if (idx >= vms.Count) { cell.gameObject.SetActive(false); continue; }
-                            cells.Add(cell.gameObject); int captured = idx; InitCell(cell.gameObject, vms[idx]);
-                            RecoveredRenameDialog.Wire(cell.gameObject, () => OnCell(captured));
-                        }
-                    }
-                    LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)content);
-                    f.StartCoroutine(FixLayout());
-                }
+                else BuildRows();
                 // Cabecera / botones
                 var dp = Deep(root, "DiamondsText"); diamondsText = dp != null ? dp.GetComponent<Text>() : null;
                 if (diamondsText != null) diamondsText.text = f.Account.Wealth != null ? f.Account.Wealth.diamond.ToString() : "0";
                 RecoveredRenameDialog.Wire(Deep(root, "CloseButton") != null ? Deep(root, "CloseButton").gameObject : null, Dismiss);
                 RecoveredRenameDialog.Wire(Deep(root, "AddButton") != null ? Deep(root, "AddButton").gameObject : null, () => Debug.Log("[BBPC.EntryEffect] AddButton: DiamondPurchase no portado (sin accion)"));
                 RecoveredRenameDialog.Wire(Deep(root, "ExplainButton") != null ? Deep(root, "ExplainButton").gameObject : null, () => { Debug.Log("[BBPC.EntryEffect] ExplainButton: SeasonDisplayDetailDialog (description=" + description.Length + " chars)"); RecoveredDetailDialog.Show(f, description, 950); }); // EntryEffectShopDialog.<Start>b__29_1: Tracker show_introduction + CreateDisplayDetailDialog(description)
-                RecoveredRenameDialog.Wire(Deep(root, "SortButton") != null ? Deep(root, "SortButton").gameObject : null, () => Debug.Log("[BBPC.EntryEffect] SortButton: orden por rareza no portado (sin accion)"));
-                var sortText = Deep(root, "SortButton") != null ? Deep(Deep(root, "SortButton"), "Text") : null;
-                if (sortText != null) RecoveredRenameDialog.SetText(sortText, RecoveredLocalization.Text("order_by_default", "Default"));
+                RecoveredRenameDialog.Wire(Deep(root, "SortButton") != null ? Deep(root, "SortButton").gameObject : null, () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); sortMethod = (sortMethod + 1) % 2; SetSortText(); SortAndRebuild(); }); // <Start>b__29_0: SE_Tap, sortMethod+1 % n, SortViewModels, SetSortButtonDisplay
+                SetSortText();
                 var title = Deep(root, "EntryEffectStoreText"); if (title != null) RecoveredRenameDialog.SetText(title, RecoveredLocalization.Text("entry_effect", "Entry Effect") /* la tabla trae entry_effect_shop = "" (titulo en blanco); la foto 04-05-54 muestra "Entry Effect" */);
                 chooseButton = Deep(root, "ChooseButton") != null ? Deep(root, "ChooseButton").gameObject : null;
                 vipParent = Deep(root, "VIP Parent") != null ? Deep(root, "VIP Parent").gameObject : null;
@@ -140,12 +122,47 @@ namespace BBPC.UnityRuntime
                 var inUseT = Deep(root, "InUse"); inUse = inUseT != null ? inUseT.GetComponent<Text>() : null;
                 var evt = equipVip != null ? Deep(equipVip.transform, "Text") : null; vipEquipText = evt != null ? evt.GetComponent<Text>() : null;
                 RecoveredRenameDialog.Wire(chooseButton, UseSelected);
-                RecoveredRenameDialog.Wire(buyVip, () => Debug.Log("[BBPC.EntryEffect] BuyVIPButton: VIPDialog no portado (sin accion)"));
+                RecoveredRenameDialog.Wire(buyVip, () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); RecoveredBattlePassVipDialog.Open(f, f.transform); }); // <Start>b__29_3: CreateVIPDialog("entry_effect_shop")
                 RecoveredRenameDialog.Wire(equipVip, FlipVip);
                 // Preview (BackCanvas/.../Preview): el original instancia RoleDecorContainer con el rol y el efecto animado; aqui la portada del efecto.
                 var rdc = Deep(root, "RoleDecorContainer"); if (rdc != null) rdc.gameObject.SetActive(false);
                 preview = Deep(root, "Preview");
                 RefreshAll();
+            }
+
+            private UiScene rowScene; private int sortMethod; private List<VM> vmsDefault;
+            // SortViewModels: vmFixed (VIP, quitar, rango) + vmCanBeSorted ordenado; metodo 0 = order_by_default, 1 = order_by_rarity (OrderByDescending(rarity), estable).
+            private void SortAndRebuild()
+            {
+                if (vmsDefault == null) vmsDefault = new List<VM>(vms);
+                VM sel = selectedIdx >= 0 ? vms[selectedIdx] : null, cho = chosenIdx >= 0 ? vms[chosenIdx] : null;
+                var fixedPart = vmsDefault.FindAll(v => v.kind != 3); var tail = vmsDefault.FindAll(v => v.kind == 3);
+                if (sortMethod == 1) { var idx = new List<int>(); for (int i = 0; i < tail.Count; i++) idx.Add(i); idx.Sort((x, y) => tail[x].rarity != tail[y].rarity ? tail[y].rarity.CompareTo(tail[x].rarity) : x.CompareTo(y)); var t2 = new List<VM>(); foreach (var i in idx) t2.Add(tail[i]); tail = t2; }
+                vms.Clear(); vms.AddRange(fixedPart); vms.AddRange(tail);
+                selectedIdx = sel != null ? vms.IndexOf(sel) : -1; chosenIdx = cho != null ? vms.IndexOf(cho) : -1;
+                foreach (var rw in rows) if (rw != null) UnityEngine.Object.Destroy(rw);
+                rows.Clear(); cells.Clear();
+                if (content != null && rowScene != null) BuildRows();
+                RefreshAll();
+            }
+
+            private void BuildRows()
+            {
+                for (int start = 0; start < vms.Count; start += 4)
+                {
+                    var row = RecoveredUiBuilder.Build(pack, rowScene, content, f.PortraitCamera); row.Root.SetActive(true); rows.Add(row.Root);
+                    var rrt = (RectTransform)row.Root.transform; rrt.anchorMin = new Vector2(0f, 1f); rrt.anchorMax = new Vector2(1f, 1f); rrt.sizeDelta = new Vector2(0f, 212f); rrt.anchoredPosition = new Vector2(0f, -106f); // fila a todo el ancho del scroll (el prefab trae 1233 fijo)
+                    var le = row.Root.GetComponent<LayoutElement>() ?? row.Root.AddComponent<LayoutElement>(); le.preferredHeight = 212f; le.minHeight = 212f; // rect authored del prefab de fila (alto 212)
+                    for (int c = 0; c < 4; c++)
+                    {
+                        var cell = Deep(row.Root.transform, "Cell" + (c + 1)); if (cell == null) continue;
+                        int idx = start + c; if (idx >= vms.Count) { cell.gameObject.SetActive(false); continue; }
+                        cells.Add(cell.gameObject); int captured = idx; InitCell(cell.gameObject, vms[idx]);
+                        RecoveredRenameDialog.Wire(cell.gameObject, () => OnCell(captured));
+                    }
+                }
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)content);
+                f.StartCoroutine(FixLayout());
             }
 
             // Tras el primer layout el "parent" de cada fila (HorizontalLayoutGroup de 4 celdas, ancla centro) queda 202.5 u a la derecha: el prefab de fila trae 1233 de ancho
@@ -224,6 +241,12 @@ namespace BBPC.UnityRuntime
                 var dt = C(cell, "DiamondText"); if (dt != null) RecoveredRenameDialog.SetText(dt, vm.diamond);
             }
 
+            private void SetSortText()
+            {
+                var sb = Deep(root, "SortButton"); var sortText = sb != null ? Deep(sb, "Text") : null;
+                if (sortText != null) RecoveredRenameDialog.SetText(sortText, sortMethod == 0 ? RecoveredLocalization.Text("order_by_default", "Default") : RecoveredLocalization.Text("order_by_rarity", "Rarity"));
+            }
+
             private void RefreshAll()
             {
                 for (int i = 0; i < cells.Count && i < vms.Count; i++) RefreshCell(cells[i], vms[i]);
@@ -260,6 +283,8 @@ namespace BBPC.UnityRuntime
             private void OnCell(int idx)
             {
                 var vm = vms[idx];
+                RecoveredSoundManager.PlayOneShot("SE_Tap"); // EntryEffectDisplayCell.<Awake>b__22_0
+                previewKey = ""; // SelectAsPreviewHandler: CancelLoadAllEntryEffects + replay aunque sea el mismo slot
                 if (vm.isVip) { Select(idx); return; }
                 if (vm.owned) { Select(idx); return; }
                 if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_EE_TEST") == "1") { Debug.Log("[BBPC.EntryEffect] BBPC_EE_TEST: previsualiza sin comprar " + vm.model.efid); Select(idx); return; }

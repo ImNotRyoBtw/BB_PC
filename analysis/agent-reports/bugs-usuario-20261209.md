@@ -11,15 +11,15 @@
 
 ## B. Página VS
 8. Iconos 3v3 y Boss: falta variante gris/cerrada cuando está pendiente de abrir (el texto "open in 44 hours" sí sale). Investigar Ghidra/typetree. **[HECHO en codigo (obreroB): PeriodicGameModeButtonStyle (Ghidra 0x2907F50): Incoming = tinte closedTint 0.5 (3V3, Boss); IncomingNextSeason = unknownFightSprite (Boss BOSSfightrukou-tongyong; 3V3 null = oculto). RecoveredSeasonPanel.cs. Captura: 3V3/Boss oscurecidos con "Open in 44 Hour(s)"; pendiente confirmacion del usuario]**
-9. Falta botón SuperBoss/WorldBoss.
+9. Falta botón SuperBoss/WorldBoss. **[obreroC: el boton existe; sin ventana abierta es correcto que se oculte. Click: SE_Tap + RecoveredWorldBoss.Open solo si world_boss_entry != null (WorldBossButtonEventHandler 0x29097D8, no comprueba Opening). Paso de driver `wbwin` (solo driver) inyecta ventana abierta+rango; pendiente confirmacion usuario]**
 
 ## C. Tienda
-10. Hay lotteries con nombres que no deberían tener (pista del usuario).
-11. Ruleta EX Matt: falta Matt animado encima (hueco vacío).
+10. Hay lotteries con nombres que no deberían tener (pista del usuario). **[obreroC: RafflePanel.RefreshUI 0x28E3E6C: titulo = zone.title (JSON `title`, p.ej. 'More as BF'); si vacio, primer premio con rarity_v2 20/30 -> role.title o I18N SBF. Antes el port mostraba el titulo del primer rol. JSON real en _mcp_data/server_replies/shop_lottery_real.json (del LogReal606 de la tienda real); pendiente confirmacion]**
+11. Ruleta EX Matt: falta Matt animado encima (hueco vacío). **[obreroC: el cover_res_pack tiene SpriteRenderer+Animator(BoyAnimator, 29 clips) y 13 ParticleSystem. UiPackWorker no exportaba SpriteRenderer en escenas UI: ahora emite renderer/sortingGroup; builder crea SpriteRenderer/SortingGroup; shop adjunta RecoveredUiClipPlayer (idle en bucle). Particulas: sin runtime, no portadas]**
 12. "Cosas incoherentes" en la tienda: auditar contra original.
 
 ## D. Pases / misiones
-13. Falta puntito rojo de "algo por reclamar" en Freeplay Pass (¿y VS Pass?). **[PENDIENTE: el punto ya existe (RecoveredBattlePassBar ClaimTip = BattlePassAnimBar.redIcon; RecoveredVsPassBar ClaimTip); sin evidencia en Ghidra de otro punto en las paginas de pase. Falta foto del original donde aparece]**
+13. (obreroC: paso driver `passredsim`) Falta puntito rojo de "algo por reclamar" en Freeplay Pass (¿y VS Pass?). **[PENDIENTE: el punto ya existe (RecoveredBattlePassBar ClaimTip = BattlePassAnimBar.redIcon; RecoveredVsPassBar ClaimTip); sin evidencia en Ghidra de otro punto en las paginas de pase. Falta foto del original donde aparece]**
 14. Misiones: posible bug al reclamar día 7. **[PENDIENTE: revisados RecoveredSignIn/ClaimPeriod, sin fallo concreto; hace falta sintoma exacto/log]**
 
 ## E. Free song / canciones

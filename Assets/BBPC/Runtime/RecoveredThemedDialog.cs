@@ -96,7 +96,7 @@ namespace BBPC.UnityRuntime
             if (count != null) { bool show = info != null && !info.IsUnlimited; count.gameObject.SetActive(show); if (show && count.TryGetComponent<Text>(out var ct)) ct.text = info.count + "/" + info.max; }
             var click = Sub(cell, "ClickState"); var normal = Sub(cell, "NormalState");
             if (normal != null) normal.gameObject.SetActive(true); if (click != null) click.gameObject.SetActive(false);
-            var name = Sub(cell, "NameText"); if (name != null && name.TryGetComponent<Text>(out var nt)) nt.text = role != null ? (role.title ?? role.rid) : "";
+            var name = Sub(cell, "NameText"); if (name != null && name.TryGetComponent<Text>(out var nt)) nt.text = role != null ? (role.title ?? "") : "";
             foreach (var n in new[] { "DiamondsImage", "DiamondText", "DecorCover", "KeepStar", "StarBooster", "Upgrade", "MAX", "UpgradeIcon", "CountText" }) { var x = Sub(cell, n); if (x != null) x.gameObject.SetActive(false); }
             if (role == null) return;
             var cover = Sub(cell, "BFCover"); if (cover == null) return;
@@ -156,7 +156,7 @@ namespace BBPC.UnityRuntime
             if (rw == null) { if (nt != null) nt.text = ""; return; }
             if (rw.role != null)
             {
-                if (nt != null) nt.text = rw.role.title ?? rw.role.rid;
+                if (nt != null) nt.text = rw.role.title ?? "";
                 if (centerCover != null) { centerCover.gameObject.SetActive(true); BindCover(centerCover, rw.role); }
                 StartCoroutine(CenterRoutine(my, rw.role)); return;
             }

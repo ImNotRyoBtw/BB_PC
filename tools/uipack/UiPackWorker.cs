@@ -256,6 +256,8 @@ class UiConv
     try{ExportAnimator(go,(Animator)c,"go"+go.m_PathID,ctl);}catch(Exception e){Warn("animacion "+go.m_Name+": "+e);}
     animators.Add(new JObject{{"object",go.m_Name},{"controller",ctl is NamedObject?((NamedObject)ctl).m_Name:""},{"clips",clips}});scripts.Add("Animator");continue;
    }
+   if(c.type==ClassIDType.SpriteRenderer){var sr=Data(c);item["renderer"]=new JObject{{"sprite",SpriteRef(c,sr["m_Sprite"])},{"color",A(sr["m_Color"],"rgba")},{"flipX",Flag(sr["m_FlipX"])},{"flipY",Flag(sr["m_FlipY"])},{"enabled",Flag(sr["m_Enabled"])},{"sortingOrder",(int)sr["m_SortingOrder"]},{"drawMode",(int)sr["m_DrawMode"]},{"size",A(sr["m_Size"],"xy")}};scripts.Add("SpriteRenderer");continue;}
+   if(c.type==ClassIDType.SortingGroup){var sg=Data(c);item["sortingGroup"]=(int)sg["m_SortingOrder"];scripts.Add("SortingGroup");continue;}
    if(!(c is MonoBehaviour)){scripts.Add(c.type.ToString());continue;}
    var md=Data(c);
    switch(cls)
@@ -355,6 +357,10 @@ class UiConv
   manager=new AssetsManager();var load=new List<string>{bundle};var deps=Environment.GetEnvironmentVariable("BBPC_UI_DEPS");if(!string.IsNullOrEmpty(deps))foreach(var dp in deps.Split(new char[]{';'}))if(dp.Length>0)load.Add(dp);manager.LoadFiles(load.ToArray()); // BBPC_UI_DEPS: bundles con los MonoScript externos (toastmessage...)
   Console.WriteLine("Files="+manager.assetsFileList.Count+" Objects="+manager.assetsFileList.Sum(f=>f.Objects.Count));
   var info=new JObject();if(roots.Count==0)roots=RootsFromHotfix(info);
+  if(roots.Count==0) // paquetes sueltos (cover_res_pack de la tienda): prefabs sin padre del bundle
+  {
+   foreach(var f in manager.assetsFileList)foreach(var o in f.Objects.OfType<GameObject>()){Transform t=o.m_Transform,up;if(t!=null&&!t.m_Father.TryGet(out up))roots.Add(o.m_Name);}
+  }
   if(roots.Count==0)throw new InvalidDataException("No UI roots (SeasonHotfixSo missing and none given)");
   var scenes=new JArray();
   foreach(var name in roots.Distinct())

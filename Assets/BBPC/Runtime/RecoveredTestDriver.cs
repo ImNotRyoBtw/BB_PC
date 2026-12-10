@@ -50,6 +50,22 @@ namespace BBPC.UnityRuntime
         private Vector2 ToScreen(float x, float y) => new Vector2(x * Screen.width / refW, Screen.height - y * Screen.height / refH);
         private static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
+        private IEnumerator WbSimLoop(RecoveredServiceClient svc)
+        {
+            for (float t = 0; t < 90f; t += 0.5f)
+            {
+                var se = svc.Season; long? nw = svc.CurrentServerTimestamp;
+                if (se != null && nw.HasValue)
+                {
+                    long now = nw.Value;
+                    if (se.world_boss_entry == null) se.world_boss_entry = new List<RecoveredWorldBossEntry>();
+                    if (se.world_boss_entry.Count == 0) se.world_boss_entry.Add(new RecoveredWorldBossEntry { id = "sim", period_id = "sim", season_id = se.season_id });
+                    var e = se.world_boss_entry[0]; e.start_ts = now - 60000; e.close_ts = now + 3600000; e.remaining_plays = 3; e.min_rank = 1;
+                    se.player_rank = Math.Max(se.player_rank, 100); if (se.season_id < e.season_id) se.season_id = e.season_id;
+                }
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+        }
         private IEnumerator Run()
         {
             Status("RUNNING"); pointer = new Vector2(Screen.width * .5f, Screen.height * .5f);
@@ -175,6 +191,14 @@ namespace BBPC.UnityRuntime
                         case "guildtv": { var gb5 = GameObject.Find("TeamVS"); if (gb5 != null && gb5.TryGetComponent<UnityEngine.UI.Button>(out var gbb5)) gbb5.onClick.Invoke(); Log(n + " guildtv " + (gb5 != null)); step = Wait(1.0f); break; }
                         case "bossrewardsim": { if (!Debug.isDebugBuild) { Log(n + " solo Dev"); break; } var brf = FindObjectOfType<RecoveredFrontend>(); var bpath = Environment.GetEnvironmentVariable("BBPC_SIM_DIR"); if (brf != null && !string.IsNullOrEmpty(bpath)) RecoveredBossReward.ShowSim(brf, File.ReadAllText(Path.Combine(bpath, "bossfight_info_LogReal606.json"))); Log(n + " bossrewardsim"); step = Wait(3f); break; }
                         case "nopopup": { int np = 0; foreach (var go in Resources.FindObjectsOfTypeAll<GameObject>()) if (go.scene.IsValid() && (go.name == "TrialPopupDialog" || go.name.EndsWith("PopupDialog")) && go.transform.parent != null && go.transform.parent.parent == null) { Destroy(go); np++; } Log(n + " nopopup " + np); step = Wait(1f); break; } // cierra popups de la cola (Trial, Holiday...) para las capturas
+                        // Simulacion SOLO bajo driver (memoria, sin peticiones): marca recompensas reclamables para ver el ClaimTip de Freeplay Pass / VS Pass.
+                        case "passredsim": { var pfe2 = FindObjectOfType<RecoveredFrontend>(); var svc = pfe2 != null ? pfe2.Services : null; if (svc == null) { Log(n + " passredsim sin servicios"); break; }
+                            if (svc.BattlePass != null) { svc.SetBattlePassPoint(1000000); Log(n + " passredsim freeplay haveComplete=" + RecoveredBattlePassHelpers.HaveCompleteTask(svc.BattlePass)); } else Log(n + " passredsim freeplay sin BattlePass");
+                            var vpm = RecoveredVsPassState.Get(svc.Season); if (vpm != null && vpm.level_tasks.Length > 0) { RecoveredVsPassState.ApplyExchange(vpm, vpm.exp + 1000000); RecoveredVsPassState.Touch(); Log(n + " passredsim vs any=" + RecoveredVsPassState.HasAnyCompleteReward(vpm)); } else Log(n + " passredsim vs sin vs_pass");
+                            step = Wait(3f); break; }
+                        // Simulacion SOLO bajo driver: ventana abierta de world_boss_entry (la grabada trial_season_LOG_NET_v3 ya caduco) + rango/season suficientes; se repite 90 s porque el panel refresca /season al abrirse.
+                        case "wbwin": { var wfe = FindObjectOfType<RecoveredFrontend>(); if (wfe == null || wfe.Services == null) { Log(n + " wbwin sin servicios"); break; } StartCoroutine(WbSimLoop(wfe.Services)); Log(n + " wbwin"); step = Wait(2f); break; }
+                        case "wbclick": { Button wb = null; foreach (var b in FindObjectsOfType<Button>()) if (b.name == "WorldBossButton" && b.gameObject.activeInHierarchy) wb = b; Log(n + " wbclick " + (wb != null)); if (wb != null) wb.onClick.Invoke(); step = Wait(4f); break; }
                         case "vspass": { var vpd = FindObjectOfType<RecoveredVsPassDialog>(); if (vpd != null) vpd.Open(); Log(n + " vspass " + (vpd != null)); step = Wait(6f); break; } // VS Pass (VSPassBar), distinto de openpass (Battle Pass)
                         case "leaderboard": { var lfe = FindObjectOfType<RecoveredFrontend>(); if (lfe != null && lfe.HomeDialogs != null) lfe.HomeDialogs.ShowLeaderboard(); Log(n + " leaderboard " + (lfe != null)); step = Wait(8f); break; }
                         case "grand": { var rcd = FindObjectOfType<RecoveredRoleCollectDialog>(); if (rcd != null) rcd.Open(); Log(n + " grand " + (rcd != null)); step = Wait(8f); break; } // Grand Dash / Companions (RoleCollectionButton)
@@ -188,6 +212,9 @@ namespace BBPC.UnityRuntime
                         case "guildclose": { var fdg = FindObjectOfType<RecoveredFriendsDialog>(); if (fdg != null) fdg.CloseGuild(); Log(n + " guildclose"); step = Wait(0.5f); break; }
                         case "dryrun": { if (!Debug.isDebugBuild) { Log(n + " dryrun solo Development Build"); break; } RecoveredFriendsDialog.SetDryRun(true); Log(n + " dryrun on"); step = Wait(0.2f); break; }
                         case "gameinvite": { var fd6 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd6 != null) fd6.OpenGameInvitation(); Log(n + " gameinvite " + (fd6 != null)); step = Wait(8f); break; }
+                        case "friendpending": { var fdp = FindObjectOfType<RecoveredFriendsDialog>(); if (fdp != null) fdp.TestPending(); Log(n + " friendpending " + (fdp != null)); step = Wait(3f); break; }
+                        case "roomcreate": { if (!Debug.isDebugBuild) { Log(n + " roomcreate solo Development Build"); break; } var rcr = RecoveredPrivateRoom.Current; if (rcr != null) rcr.CreateThen(null); Log(n + " roomcreate " + (rcr != null)); step = Wait(2f); break; }
+                        case "roomleave": { var rlv = RecoveredPrivateRoom.Current; if (rlv != null && rlv.InRoom) rlv.LeaveWithArena(true); Log(n + " roomleave"); step = Wait(2f); break; }
                         case "friendinvite": { var fd4 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd4 != null) fd4.TestShowInvite(); Log(n + " friendinvite " + (fd4 != null)); step = Wait(4f); break; }
                         case "friendaccept1": { if (!Debug.isDebugBuild) { Log(n + " friendaccept1 solo Development Build"); break; } var fd2 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd2 != null) fd2.StartCoroutine(fd2.TestAcceptSingle()); Log(n + " friendaccept1 " + (fd2 != null)); step = Wait(8f); break; }
                         case "openskins": { var sfe = FindObjectOfType<RecoveredFrontend>(); if (sfe != null && sfe.Navigation != null) sfe.Navigation.Select(MainPage.Character); Log(n + " openskins " + (sfe != null)); step = Wait(2f); break; }

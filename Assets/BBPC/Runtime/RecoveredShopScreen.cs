@@ -795,6 +795,15 @@ namespace BBPC.UnityRuntime
             var sub = RecoveredUiBuilder.Build(pack, pack.scenes[0], slot, frontend.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(sub, pack.scenes[0].name, slot);
             foreach (var pair in sub.Objects) if (pair.Value.TryGetComponent<Graphic>(out var g)) g.raycastTarget = false;
+            // Matt/BF animado del cover (Animator + SpriteRenderer con BoyAnimator): clips de anim.json; BoyAnimator.PlayIdleIfNeed (0x28545AC) dispara el trigger idle desde el estado vacio y lo repite al acabar.
+            var anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(zone.cover_res_pack.md5));
+            if (anim != null && anim.animators != null)
+                foreach (var a in anim.animators)
+                {
+                    GameObject ago; if (!sub.Objects.TryGetValue(a.owner, out ago)) continue;
+                    var cp = RecoveredUiClipPlayer.Attach(ago, anim, a, pack);
+                    if (cp.HasState("idle") && ago.GetComponentInChildren<SpriteRenderer>(true) != null) { cp.restartWhenDone = true; cp.startState = "idle"; cp.PlayState("idle"); }
+                }
         }
 
         private void BindLegacyPanel(RecoveredUiTree t, RecoveredRaffleZone zone, bool premium)
@@ -824,6 +833,15 @@ namespace BBPC.UnityRuntime
             return null;
         }
 
+        // RafflePanel.RefreshUI (0x28E3E6C): titleText = LotteryModelV2.Title (JSON "title"); if empty, first reward role with RarityV2 20/30 -> its Title, or I18N "SBF" when that role has no title.
+        private static string RaffleTitle(RecoveredRaffleZone zone)
+        {
+            if (!string.IsNullOrEmpty(zone.title)) return zone.title;
+            if (zone.probabilities != null) foreach (var p in zone.probabilities) if (p?.rewards != null) foreach (var r in p.rewards)
+                if (r?.role != null && r.role.rarity_v2.HasValue && (r.role.rarity_v2.Value == 20 || r.role.rarity_v2.Value == 30)) return r.role.title ?? RecoveredLocalization.Text("SBF", "SBF");
+            return "";
+        }
+
         private void BindRaffle(RecoveredUiTree t, RecoveredRaffleZone zone)
         {
             var z = zone;
@@ -831,7 +849,7 @@ namespace BBPC.UnityRuntime
             var edge = P(t, "EdgeImage"); if (edge != null && edge.TryGetComponent<Image>(out var ei)) { /* original: solo set_color; el GO sigue inactivo como en el prefab */ ei.color = Hex(zone.config?.edge_color, ei.color); }
             var featured = Featured(zone);
             var title = P(t, "TitleText")?.GetComponent<Text>();
-            if (title != null) { title.text = featured?.title ?? ""; title.color = Hex(zone.config?.title_color, title.color); }
+            if (title != null) { title.text = RaffleTitle(zone); title.color = Hex(zone.config?.title_color, title.color); }
             SetText(t, "SubTitleText", Remaining(zone.expiration).ToUpperInvariant());
             if (featured != null)
             {

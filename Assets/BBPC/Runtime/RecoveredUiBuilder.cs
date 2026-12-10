@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Rendering;
 namespace BBPC.UnityRuntime
 {
     public sealed class RecoveredUiTree
@@ -88,6 +89,12 @@ namespace BBPC.UnityRuntime
                     canvas.overrideSorting = item.canvasSettings.overrideSorting; canvas.sortingOrder = item.canvasSettings.sortingOrder; canvas.enabled = item.canvasSettings.enabled;
                     go.AddComponent<GraphicRaycaster>();
                     if (HasScript(item, "UnityEngine.UI.CanvasScaler") && item.scaler != null) { var s = go.AddComponent<RecoveredCanvasScaler>(); s.uiScaleMode = (CanvasScaler.ScaleMode)item.scaler.mode; s.referenceResolution = V2(item.scaler.resolution); s.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; s.matchWidthOrHeight = item.scaler.match; s.referencePixelsPerUnit = item.scaler.ppu; }
+                }
+                if (HasScript(item, "SortingGroup")) go.AddComponent<SortingGroup>().sortingOrder = item.sortingGroup;
+                if (HasScript(item, "SpriteRenderer") && item.renderer != null && !string.IsNullOrEmpty(item.renderer.sprite) && item.renderer.color != null && item.renderer.color.Length == 4)
+                {   // SpriteRenderer dentro de un prefab UI (p.ej. Matt animado del cover_res_pack): sprite/color/orden originales; el RecoveredUiClipPlayer cambia los frames.
+                    var r = item.renderer; var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = Asset<Sprite>(data, r.sprite); sr.color = new Color(r.color[0], r.color[1], r.color[2], r.color[3]);
+                    sr.flipX = r.flipX; sr.flipY = r.flipY; sr.enabled = r.enabled; sr.sortingOrder = r.sortingOrder;
                 }
                 if (HasScript(item, "UnityEngine.UI.RawImage") && item.rawImage != null)
                 {

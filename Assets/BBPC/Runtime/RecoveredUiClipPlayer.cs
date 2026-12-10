@@ -41,6 +41,8 @@ namespace BBPC.UnityRuntime
         private readonly Dictionary<UcClip, List<SBound>> sbounds = new Dictionary<UcClip, List<SBound>>();
         private readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
         private int state; private float time; private bool ready;
+        public bool restartWhenDone; // BoyAnimator.PlayIdleIfNeed: al terminar un estado no loop vuelve a disparar el trigger idle
+        public bool HasState(string stateName) { if (ctl == null || ctl.states == null) return false; foreach (var st in ctl.states) if (st.name == stateName) return true; return false; }
 
         public static RecoveredUiClipPlayer Attach(GameObject host, UcData anim, UcAnimator controller, RecoveredUiData ui)
         {
@@ -51,7 +53,8 @@ namespace BBPC.UnityRuntime
             return p;
         }
 
-        private void OnEnable() { if (!ready) return; state = ctl.defaultState; time = 0; Apply(); }
+        public string startState; // estado tras OnEnable (trigger idle de BoyAnimator) en vez del estado por defecto vacio
+        private void OnEnable() { if (!ready) return; state = ctl.defaultState; if (!string.IsNullOrEmpty(startState)) for (int i = 0; i < ctl.states.Length; i++) if (ctl.states[i].name == startState) { state = i; break; } time = 0; Apply(); }
         // Equivale al trigger del Animator original (p.ej. RewardAnimationDialog.ControlAni -> "get"): salta al estado por nombre.
         public void PlayState(string stateName) { if (!ready) return; for (int i = 0; i < ctl.states.Length; i++) if (ctl.states[i].name == stateName) { state = i; time = 0; Apply(); return; } }
         private void Update() { if (ready) { Step(Time.deltaTime); Apply(); } }
@@ -71,7 +74,7 @@ namespace BBPC.UnityRuntime
                 if (!moved) break;
                 c = Clip(); if (c == null) return; len = c.duration - c.start; if (len <= 1e-4f) return;
             }
-            if (time >= len) time = c.loop ? time % len : len;
+            if (time >= len) time = (c.loop || restartWhenDone) ? time % len : len;
         }
 
         private void Apply()

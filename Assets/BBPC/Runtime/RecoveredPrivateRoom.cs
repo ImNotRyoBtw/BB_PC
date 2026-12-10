@@ -74,7 +74,7 @@ namespace BBPC.UnityRuntime
         // 951 aceptada: unirse a la sala por su token (room/join).
         public void JoinByToken(string token) { if (!busy) StartCoroutine(JoinInvited(token)); }
         // FriendGameInviteDialog.OnApply: OnlineGameHelper.TryExitCurrentRoom antes de JoinOnlineGame (si ya hay sala, se sale primero).
-        private IEnumerator JoinInvited(string token) { if (inRoom) yield return Leave(true); yield return Join(token); }
+        private IEnumerator JoinInvited(string token) { EnsureVsPage(); if (inRoom) yield return Leave(true); yield return Join(token); }
         public bool IsOpen { get { return choose != null || join != null || scene != null || busy; } }
         public void Initialize(RecoveredFrontend host) { frontend = host; }
         // La sala/dialogos cuelgan de la pagina VS: si esta inactiva (invitacion aceptada desde MainRoom/otra pestana) los StartCoroutine de ArenaTransition fallan ("arena transition is inactive") y nada se ve.
@@ -647,6 +647,6 @@ namespace BBPC.UnityRuntime
             if (on && wheel == null) { try { wheel = RecoveredClaimLoading.Begin(Parent, frontend.PortraitCamera); } catch (Exception e) { Debug.LogWarning("[BBPC.Room] rueda: " + e.Message); } }
             else if (!on && wheel != null) { wheel.Dispose(); wheel = null; }
         }
-        private void ShowError(string key, string fallback) { RecoveredErrorDialog.Show(frontend, Parent, key, fallback); }
+        private void ShowError(string key, string fallback) { EnsureVsPage(); RecoveredErrorDialog.Show(frontend, Parent, key, fallback); }
     }
 }

@@ -296,6 +296,16 @@ namespace BBPC.UnityRuntime
             catch (Exception e) { Debug.LogWarning("[BBPC.Friends] HandleFriendsDialog fallo: " + e); Kill(ref handleTree); }
         }
 
+        // SOLO driver (Dev): HandleFriendsDialog con solicitudes sinteticas (los primeros amigos) para ver celdas/errores sin tocar el servidor.
+        public void TestPending()
+        {
+            if (!Debug.isDebugBuild || handleTree != null) return; if (friends == null) friends = new List<RecoveredFriendInfo>(); if (pack == null) pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = PackMd5 });
+            handleTree = BuildDialog(pack, "HandleFriendsDialog", frontend.Navigation.Pages[MainPage.Versus].Root.transform, 50);
+            Wire(handleTree, "CloseButton", () => Kill(ref handleTree)); ConfigureScroll(handleTree);
+            pending = new List<RecoveredFriendRequest>(); for (int i = 0; i < friends.Count && i < 3; i++) pending.Add(new RecoveredFriendRequest { player = friends[i] });
+            var syn = RecoveredReadContracts.ReadFriendList("{\"status\":1,\"data\":{\"friends\":[{\"user\":{\"auid\":\"TEST0001\",\"screen_name\":\"Test Friend\",\"player_id\":\"TEST0001\",\"region\":\"pe\"},\"rank_info\":{\"rank\":800,\"min_star\":25,\"star\":173,\"bonus_point\":63,\"rank_num\":178}}]}}"); if (syn != null && syn.friends != null && syn.friends.Length > 0) pending.Add(new RecoveredFriendRequest { player = syn.friends[0] });
+            RefreshPending();
+        }
         private List<RecoveredFriendRequest> pending = new List<RecoveredFriendRequest>();
         private IEnumerator LoadPending()
         {

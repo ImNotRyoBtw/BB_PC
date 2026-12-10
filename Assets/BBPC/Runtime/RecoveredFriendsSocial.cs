@@ -307,6 +307,7 @@ namespace BBPC.UnityRuntime
         private void ReplyInvite(string inviter, string guildId, string token, int refer, int reply)
         {
             var ws = RecoveredWebSocket.Instance; CloseInvite();
+            if (dryRunSocial) { Debug.Log("[BBPC.Friends] 952 reply=" + reply + " (dry-run, no enviada)"); ws = null; }
             if (ws != null) ws.SendFriendInviteReply(inviter, guildId, token, refer, reply);
             if (reply == 1) CloseAll(); // OnApply: JoinOnlineGame(..., onSuccess=DialogManager.DismissAllDialog): no quedan paneles (amigos/busqueda/solicitudes) bajo la sala
             if (reply == 1 && RecoveredPrivateRoom.Current != null) RecoveredPrivateRoom.Current.JoinByToken(token); // aceptar -> room/join

@@ -1,0 +1,44 @@
+# Bugs reportados por el usuario — 9-dic-2026 (build claude-latest 13:45)
+
+## A. Sala privada / amigos (obrero A)
+1. Invitación a sala privada recibida en MainRoom: aparece, pero al aceptar → consola "arena transition is inactive" y no entra.
+2. En Season panel (página VS) aceptar invitación no hace nada y el popup se va.
+3. Botón de Private Room: posiblemente tampoco funciona (verificar).
+4. Invitar desde lista de amigos: el otro (original) acepta y le sale "room owner left"; el port vuelve al lobby al instante (ni se ve la sala).
+5. Emojis recibidos: el LoadingIndicator "cargando" no gira; el nameframe mal puesto en ese mismo diálogo.
+6. Click en Pending friends → muchos errores rojos en consola.
+7. La cuenta del port sale "GAMING" en la lista de amigos aunque no esté en partida.
+
+## B. Página VS
+8. Iconos 3v3 y Boss: falta variante gris/cerrada cuando está pendiente de abrir (el texto "open in 44 hours" sí sale). Investigar Ghidra/typetree. **[HECHO en codigo (obreroB): PeriodicGameModeButtonStyle (Ghidra 0x2907F50): Incoming = tinte closedTint 0.5 (3V3, Boss); IncomingNextSeason = unknownFightSprite (Boss BOSSfightrukou-tongyong; 3V3 null = oculto). RecoveredSeasonPanel.cs. Captura: 3V3/Boss oscurecidos con "Open in 44 Hour(s)"; pendiente confirmacion del usuario]**
+9. Falta botón SuperBoss/WorldBoss.
+
+## C. Tienda
+10. Hay lotteries con nombres que no deberían tener (pista del usuario).
+11. Ruleta EX Matt: falta Matt animado encima (hueco vacío).
+12. "Cosas incoherentes" en la tienda: auditar contra original.
+
+## D. Pases / misiones
+13. Falta puntito rojo de "algo por reclamar" en Freeplay Pass (¿y VS Pass?). **[PENDIENTE: el punto ya existe (RecoveredBattlePassBar ClaimTip = BattlePassAnimBar.redIcon; RecoveredVsPassBar ClaimTip); sin evidencia en Ghidra de otro punto en las paginas de pase. Falta foto del original donde aparece]**
+14. Misiones: posible bug al reclamar día 7. **[PENDIENTE: revisados RecoveredSignIn/ClaimPeriod, sin fallo concreto; hace falta sintoma exacto/log]**
+
+## E. Free song / canciones
+15. Free song sin arreglar. Canción diaria gratis: contador y geometría OK; botón "vuelve pronto" en el original se oscurece al pulsar (sin acción); en el port no se oscurece. Verificar flujo claim = stage free original. **[HECHO en codigo: PlaySoonButton interactable (ColorTint pressed 0.784 del prefab); no verificable con clic sintetico instantaneo. Flujo claim (PostFreeUnlock + FetchFreeStage) coincide con lo anotado de Ghidra 0x2D9FDCC, no re-verificado]**
+16. Canciones "hardcodeadas" como Elastic Destruction → NullReference al iniciar. **[HECHO (causa hallada): RecoveredCatalogView.cs:147 boton AD de fila variante llamaba Populate(row,item) sin variant -> row.Find("SongText") null (NRE). Ahora Populate(row,item,variant). Via driver K2M/23z entra a PlayRoom sin NRE (el fallo es del clic AD en la UI)]**
+
+## F. Entry effect
+17. Elegir uno bloqueado (VIP) en el original abre VIP dialog (el port tiene VipDialog que no hace nada, como premium en VS pass): enlazarlo. **[HECHO: BuyVIPButton abre RecoveredBattlePassVipDialog (captura: VIP Pass)]**
+18. Pulsar de nuevo el mismo slot: original reinicia la animación de preview + SE; port no. **[HECHO en codigo: OnCell reinicia el preview y suena SE_Tap (cell b__22_0); no verificado visualmente]**
+19. Botón Default / ordenar por: original alterna Default ↔ ordenar por rareza; port no hace nada. **[HECHO: alterna Default/rareza (OrderByDescending rarity estable), reconstruye filas; captura muestra "Ordenar por rareza" y S antes que R]**
+
+## Después
+Seguir porteando. BossFight abre en ~44 h (usuario lo loggeará).
+
+## Explorador (tienda/WorldBoss) — pistas para el próximo obrero
+- 10: RecoveredShopScreen.cs:817-834 pone title = role.title del premio. Original (RafflePanel.RefreshUI 0x28E3E6C): LotteryModelV2.Title (+0x30), si vacío ProbabilitiesModel.Title (+0x28), si vacío I18N "SBF". RecoveredRaffleZone (ReadContracts.cs:103) no tiene title. ThemedDialog.cs:99/:159 usa role.title ?? rid (rid crudo). Falta JSON real con el campo title (GET de shop real permitido).
+- 11: Matt viene del prefab zone.cover_res_pack (RecoveredShopScreen.cs:785-797); el pack solo exporta lo estático. Listar hijos del prefab con UnityPy para ver si es Animator/partículas/Spine.
+- 9: WorldBossButton existe (RecoveredSeasonPanel.cs:15, lógica RecoveredSeason.cs:84-95 = GetPeriodState 0x2909D40). Se oculta si rango < min_rank o no hay world boss vigente → puede ser correcto. El click no comprueba Opening (SeasonPanel.cs:50), revisar contra WorldBossButtonEventHandler.
+
+## Estado seccion A (obreroA, 9-dic noche; sin verificar por el usuario)
+- 1/2/4/7: HECHO en codigo (commit 9a26b56 + posteriores). Causa: pagina VS inactiva -> ArenaTransition sin corrutina -> inRoom=true sin pantalla (952 aceptado sin room/join, create saltado y 950 con token viejo, ubicacion 930 atascada en app 5). EnsureVsPage + guard ArenaTransition + JoinInvited. Captura: crear sala desde pestana Home muestra la sala. Pendiente: ruta freeplay de 930 (app=1/game=4) no verificada.
+- 3: HECHO (pack d1e55fba habia perdido ChooseRoomDialog/JoinRoomDialog por reconversion parcial; regenerado con las 5 escenas). 5: spinner (.LoadingIndicator en UiBuilder) HECHO; nameframe del dialogo: PENDIENTE (typetree guildDisplayType=1 coincide, sin diferencia hallada). 6: PENDIENTE (sin traza; paso driver friendpending para repro).

@@ -41,8 +41,8 @@ namespace BBPC.UnityRuntime
             for (int k = a; k < json.Length; k++)
             {
                 char c = json[k];
-                if (str) { if (c == '\') k++; else if (c == '"') str = false; continue; }
-                if (c == '"') str = true; else if (c == '{') depth++; else if (c == '}' && --depth == 0) { try { return JsonUtility.FromJson<RecoveredRoomWsEmoticon>(json.Substring(a, k - a + 1)); } catch (Exception) { return null; } }
+                if (str) { if (c == (char)92) k++; else if (c == '"') str = false; continue; }
+                if (c == '"') str = true; else if (c == '{') depth++; else if (c == '}' && --depth == 0) { try { return SongCatalog.Read<RecoveredRoomWsEmoticon>(json.Substring(a, k - a + 1)); } catch (Exception) { return null; } }
             }
             return null;
         }

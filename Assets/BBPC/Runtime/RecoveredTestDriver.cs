@@ -52,6 +52,7 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator WbSimLoop(RecoveredServiceClient svc)
         {
+            string rawDone = null;
             for (float t = 0; t < 90f; t += 0.5f)
             {
                 var se = svc.Season; long? nw = svc.CurrentServerTimestamp;
@@ -61,6 +62,8 @@ namespace BBPC.UnityRuntime
                     if (se.world_boss_entry == null) se.world_boss_entry = new List<RecoveredWorldBossEntry>();
                     if (se.world_boss_entry.Count == 0) se.world_boss_entry.Add(new RecoveredWorldBossEntry { id = "sim", period_id = "sim", season_id = se.season_id });
                     var e = se.world_boss_entry[0]; e.start_ts = now - 60000; e.close_ts = now + 3600000; e.remaining_plays = 3; e.min_rank = 1;
+                    // El dialogo WorldBossDisplay relee se.raw (como el original lee su modelo): parchear tambien el JSON crudo, solo driver.
+                    if (!string.IsNullOrEmpty(se.raw) && !ReferenceEquals(se.raw, rawDone)) { int wi = se.raw.IndexOf("\"world_boss_entry\"", StringComparison.Ordinal); if (wi >= 0) { string head = se.raw.Substring(0, wi), tail = se.raw.Substring(wi); tail = Regex.Replace(tail, @"""start_ts""\s*:\s*\d+", "\"start_ts\":" + (now - 60000)); tail = Regex.Replace(tail, @"""close_ts""\s*:\s*\d+", "\"close_ts\":" + (now + 3600000)); tail = Regex.Replace(tail, @"""remaining_plays""\s*:\s*\d+", "\"remaining_plays\":3"); se.raw = head + tail; } rawDone = se.raw; }
                     se.player_rank = Math.Max(se.player_rank, 100); if (se.season_id < e.season_id) se.season_id = e.season_id;
                 }
                 yield return new WaitForSecondsRealtime(0.5f);

@@ -257,7 +257,7 @@ namespace BBPC.UnityRuntime
                 Require(bar.transform.Find("Content/Slider/Text").GetComponent<Text>().text=="50 / 100","Battle pass local progress label mismatch");
                 Capture(f,output,"battle-pass-bar-original",r);
                 f.BattlePassBar.Apply(pass,true);
-                Require(!slider.gameObject.activeSelf&&bar.transform.Find("ClaimTip").gameObject.activeSelf,"Battle pass complete-task signal ignored");
+                Require(!slider.gameObject.activeSelf&&bar.transform.Find("ClaimTip/RedIcon").gameObject.activeSelf,"Battle pass complete-task signal ignored");
                 Require(bar.transform.Find("Content/RevText").GetComponent<Text>().fontSize==42,"Battle pass claim font mismatch");
                 Require(f.Services.ReadAttempts.Count==0,"Battle pass timer attempted a remote read");
                 RecoveredBattlePassBar.ResetMark();

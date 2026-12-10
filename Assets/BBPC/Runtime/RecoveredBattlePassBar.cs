@@ -43,7 +43,10 @@ namespace BBPC.UnityRuntime
             if (revText == null) throw new InvalidOperationException("Original BattlePassBar RevText missing");
             var tip = root.transform.Find("ClaimTip");
             if (tip == null) throw new InvalidOperationException("Original BattlePassBar/ClaimTip missing");
-            claimTip = tip.gameObject;
+            // BattlePassAnimBar.redIcon (typetree level3: MonoBehaviour redIcon -> GameObject "RedIcon", hijo de ClaimTip, inactivo en el prefab); ClaimTip es solo el contenedor.
+            var red = tip.Find("RedIcon");
+            if (red == null) throw new InvalidOperationException("Original BattlePassBar/ClaimTip/RedIcon missing");
+            claimTip = red.gameObject;
             originalRevText = revText.text;
             button = root.GetComponent<Button>();
             // One owned listener, released on destroy. Native InitValueSubscriber attaches lifetime
@@ -210,6 +213,7 @@ namespace BBPC.UnityRuntime
         {
             Render(progress.Point, progress.Target, progress.DisplayLevel);
             if (haveCompleteTask.HasValue) claimTip.SetActive(haveCompleteTask.Value);
+            Debug.Log("[BBPC.Pass] barra claimTip=" + claimTip.activeSelf + " haveComplete=" + haveCompleteTask);
         }
         private void Render(int point, int target, int level)
         {

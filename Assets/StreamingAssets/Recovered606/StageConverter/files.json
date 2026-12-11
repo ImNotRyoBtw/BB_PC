@@ -47,10 +47,18 @@
                   },
                   {
                       "path":  "StagePackWorker.exe",
-                      "sha256":  "dc22216e8eeb32b1314bde0a7f7ecf5ccc7879a66b4885e98abea3679b8f85f4"
+                      "sha256":  "c446303dc7a846c677d5d010d291d0b06d46ca426c9bb2db5fc2bae5afc5465d"
                   },
                   {
                       "path":  "StagePackWorker.exe.config",
+                      "sha256":  "ef2fd8bcf23ec6095ca731f85583042b3dc14061f718997d4c74c9958e21bbd4"
+                  },
+                  {
+                      "path":  "StickerWorker.exe",
+                      "sha256":  "cfb1d4f1bb00fb6bfc94918b9b2c1e3863067d6659d0a7a0341dc636c5e61774"
+                  },
+                  {
+                      "path":  "StickerWorker.exe.config",
                       "sha256":  "ef2fd8bcf23ec6095ca731f85583042b3dc14061f718997d4c74c9958e21bbd4"
                   },
                   {

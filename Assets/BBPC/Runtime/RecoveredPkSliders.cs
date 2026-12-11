@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace BBPC.UnityRuntime
 {
-    // SliderUIInfoConfig (bundle CDN "pk_bar" de pk_phases_v2[].pk_bar; ScriptableObject slider_config) convertido por tools\freeplay\pk_bar_convert.py a StreamingAssets\Recovered606\PkBars\<md5>\config.json + PNG.
+    // SliderUIInfoConfig (bundle CDN descargado y convertido en runtime, ver EnsureBar; antes: offline "pk_bar" de pk_phases_v2[].pk_bar; ScriptableObject slider_config) convertido por tools\freeplay\pk_bar_convert.py a StreamingAssets\Recovered606\PkBars\<md5>\config.json + PNG.
     [Serializable] public sealed class PkSpr { public string file, name; public float ppu; public float[] pivot, border; }
     [Serializable] public sealed class PkSliderInfo { public Vector2 bgPos, bgSize; public PkSpr bgSprite; public int isBgLastIndex; public Vector2 sliderPos1, sliderSize1; public PkSpr bgSliderSprite1, fgSliderSprite1; public Vector2 sliderSize2; public PkSpr bgSliderSprite2, fgSliderSprite2; }
     [Serializable] public sealed class PkTitleInfo { public Vector2 size, pos; public PkSpr bgSprite, fgSprite; }
@@ -21,7 +21,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredPkSliders : MonoBehaviour
     {
         private const int AdvancePrepareMs = 5000, FinishWaitMs = 2000; // PlayRoomPkPresenter (prefab: advancePrepareMsTime 5000, finishWaitMsTime 2000)
-        private sealed class Phase { public int type, start, end, selfScore, rivalScore, selfMax, rivalMax; public string barMd5; public RecoveredVs1210PkResolution res; public RecoveredEntryEffectPlayer.Pack pack; public bool loading; public List<int[]> rivalHits = new List<int[]>(); }
+        private sealed class Phase { public int type, start, end, selfScore, rivalScore, selfMax, rivalMax; public string barMd5, barUrl; public RecoveredVs1210PkResolution res; public RecoveredEntryEffectPlayer.Pack pack; public bool loading; public List<int[]> rivalHits = new List<int[]>(); }
         private readonly List<Phase> phases = new List<Phase>();
         private RecoveredFrontend fe; private Transform root;
         private Image progress, titleBg, titleFg, conFg, selfFg, rivalFg; private Slider conSlider, selfSlider, rivalSlider;
@@ -83,11 +83,12 @@ namespace BBPC.UnityRuntime
             foreach (var ph in pk)
             {
                 if (ph == null || ph.phase == null) continue;
-                var p = new Phase { type = ph.phase.type, start = ph.phase.start, end = ph.phase.end, barMd5 = ph.pk_bar != null ? ph.pk_bar.md5 : null, res = ph.resolutions != null && ph.resolutions.Length > 0 ? ph.resolutions[0] : null };
+                var p = new Phase { type = ph.phase.type, start = ph.phase.start, end = ph.phase.end, barMd5 = ph.pk_bar != null ? ph.pk_bar.md5 : null, barUrl = ph.pk_bar != null ? ph.pk_bar.url : null, res = ph.resolutions != null && ph.resolutions.Length > 0 ? ph.resolutions[0] : null };
                 if (p.res != null && p.res.action_type == 3 && p.res.win_animation != null && !string.IsNullOrEmpty(p.res.win_animation.md5)) { p.loading = true; var pp = p; fe.StartCoroutine(RecoveredEntryEffectPlayer.Prepare(new RemoteSongFile { url = pp.res.win_animation.url, md5 = pp.res.win_animation.md5 }, pk0 => { pp.pack = pk0; pp.loading = false; }, err => { pp.loading = false; Debug.LogWarning("[BBPC.PkSliders] win_animation " + pp.res.win_animation.md5 + ": " + err); })); } // GetMidConfig (S12MidEffectConfig) del win_animation de la resolucion: precarga como los efectos de entrada
                 int count = 0; if (notes != null) foreach (var n in notes) if (n.Human && n.Action.ts >= p.start && n.Action.ts <= p.end) count += 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0);
                 p.selfMax = count * 3; p.rivalMax = count * 3;
                 if (rivalActions != null) foreach (var a in rivalActions) if (a.ts_hit_offset >= p.start && a.ts_hit_offset <= p.end && a.hit_result >= 3 && a.hit_result <= 5) p.rivalHits.Add(new[] { a.ts_hit_offset, (a.hit_result - 2) * (1 + Math.Max(a.hit_check_count, 0)) });
+                if (!string.IsNullOrEmpty(p.barMd5) && !string.IsNullOrEmpty(p.barUrl)) fe.StartCoroutine(EnsureBar(p.barUrl, p.barMd5));
                 p.rivalHits.Sort((x, y) => x[0].CompareTo(y[0])); phases.Add(p);
             }
             Debug.Log("[BBPC.PkSliders] montado: " + phases.Count + " fases, iconos boss=" + bossImages.Count + " bf=" + bfImages.Count + " anims boss=" + bossAnims.Count + " bf=" + bfAnims.Count + " seesaw=" + (concurrentAnim != null));
@@ -149,7 +150,7 @@ namespace BBPC.UnityRuntime
         private void Prepare(Phase ph)
         {
             phaseType = ph.type; startMs = ph.start; endMs = ph.end;
-            var cfg = LoadConfig(ph.barMd5); if (cfg != null) RefreshSliderUI(cfg); else Debug.LogWarning("[BBPC.PkSliders] pk_bar " + ph.barMd5 + " sin config convertida: prefab por defecto");
+            var cfg = LoadConfig(ph.barMd5); if (cfg != null) RefreshSliderUI(cfg); else Debug.LogWarning("[BBPC.PkSliders] pk_bar " + ph.barMd5 + " sin config (descarga/conversion pendiente o fallida): prefab por defecto");
             root.gameObject.SetActive(false); ResetSlider();
             Debug.Log("[BBPC.PkSliders] PrepareSlider fase " + idx + " tipo=" + ph.type + " [" + ph.start + "," + ph.end + "] max propio=" + ph.selfMax + " rival=" + ph.rivalMax);
         }
@@ -224,16 +225,61 @@ namespace BBPC.UnityRuntime
         // ---- PkSliderUIPresenter.RefreshSliderUI (0x28109F8) / RefreshTitle / RefreshSlider con el SliderUIInfoConfig convertido ----
         private static readonly Dictionary<string, PkBarConfig> cache = new Dictionary<string, PkBarConfig>();
         private static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+        private static string BarDir(string md5) { return Path.Combine(RecoveredStorage.Root, "BBPC.Content606/pk-bars/" + md5.ToLowerInvariant() + "-v1"); }
+        private static readonly HashSet<string> barPending = new HashSet<string>();
+        // PKSliderResourceManager.LoadEffectConfigAsync (0x2813E40): RemoteBundleRequest(model url/md5) + GetItem<SliderUIInfoConfig>("slider_config") + Cache(MemoryCacher<string,...>, clave = URL).
+        // Fallo: ExceptionHelper.Handle (solo log) y el prefab queda con su config por defecto. Aqui: descarga GET -> transport/<md5> (md5 verificado) -> EntryEffectWorker.exe (job mode=pkbar) -> pk-bars/<md5>-v1/config.json + PNG.
+        private IEnumerator EnsureBar(string url, string md5)
+        {
+            md5 = md5.ToLowerInvariant(); string dir = BarDir(md5);
+            if (File.Exists(Path.Combine(dir, "result.json")) || !barPending.Add(md5)) { yield break; }
+            string converter = Path.Combine(Application.streamingAssetsPath, "Recovered606/StageConverter"), exe = Path.Combine(converter, "EntryEffectWorker.exe");
+            string transport = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/transport"), bundle = Path.Combine(transport, md5);
+            bool valid = File.Exists(bundle) && RecoveredContentBytes.Hash(File.ReadAllBytes(bundle), true) == md5;
+            if (!valid)
+            {
+                Debug.Log("[BBPC.PkSliders] pk_bar descarga " + url);
+                using (var req = UnityEngine.Networking.UnityWebRequest.Get(url))
+                {
+                    req.timeout = 30; var op = req.SendWebRequest(); while (!op.isDone) yield return null;
+                    if (req.result != UnityEngine.Networking.UnityWebRequest.Result.Success || req.responseCode != 200) { Debug.LogWarning("[BBPC.PkSliders] pk_bar " + md5 + " descarga fallida " + req.responseCode + " " + req.error); barPending.Remove(md5); yield break; }
+                    var bytes = req.downloadHandler.data;
+                    if (RecoveredContentBytes.Hash(bytes, true) != md5) { Debug.LogWarning("[BBPC.PkSliders] pk_bar " + md5 + " md5 del bundle no coincide"); barPending.Remove(md5); yield break; }
+                    Directory.CreateDirectory(transport); string tmp = bundle + ".part"; File.WriteAllBytes(tmp, bytes); if (File.Exists(bundle)) File.Delete(bundle); File.Move(tmp, bundle);
+                }
+            }
+            string err = null;
+            var task = System.Threading.Tasks.Task.Run(() => { try { RunBarWorker(converter, exe, bundle, md5, dir); } catch (Exception e) { err = e.GetType().Name + ": " + e.Message; } });
+            while (!task.IsCompleted) yield return null;
+            barPending.Remove(md5);
+            if (err != null) { Debug.LogWarning("[BBPC.PkSliders] pk_bar " + md5 + " conversion fallida: " + err); yield break; }
+            Debug.Log("[BBPC.PkSliders] pk_bar " + md5 + " convertido -> " + dir);
+            if (idx >= 0 && idx < phases.Count && phases[idx].barMd5 == md5 && root != null) { var c = LoadConfig(md5); if (c != null) RefreshSliderUI(c); }
+        }
+        private static void RunBarWorker(string converter, string exe, string bundle, string md5, string dir)
+        {
+            if (!File.Exists(exe)) throw new FileNotFoundException("EntryEffectWorker.exe no incluido");
+            Directory.CreateDirectory(dir); string job = Path.Combine(dir, "job.json");
+            File.WriteAllText(job, "{\"bundle\":\"" + bundle.Replace("\\", "/") + "\",\"md5\":\"" + md5 + "\",\"mode\":\"pkbar\"}");
+            var start = new System.Diagnostics.ProcessStartInfo(exe, "\"" + job + "\" \"" + dir + "\" \"" + Path.Combine(converter, "schema.bundle") + "\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = converter, RedirectStandardError = true, RedirectStandardOutput = true };
+            using (var p = System.Diagnostics.Process.Start(start))
+            {
+                var o = p.StandardOutput.ReadToEndAsync(); var e = p.StandardError.ReadToEndAsync();
+                if (!p.WaitForExit(120000)) { p.Kill(); throw new TimeoutException("EntryEffectWorker pkbar > 120 s"); }
+                System.Threading.Tasks.Task.WaitAll(o, e);
+                if (p.ExitCode != 0) { string r = Path.Combine(dir, "result.json"); throw new NotSupportedException(File.Exists(r) ? File.ReadAllText(r) : e.Result); }
+            }
+        }
         private static PkBarConfig LoadConfig(string md5)
         {
             if (string.IsNullOrEmpty(md5)) return null; PkBarConfig c; if (cache.TryGetValue(md5, out c)) return c;
-            string p = Path.Combine(Application.streamingAssetsPath, "Recovered606/PkBars/" + md5 + "/config.json");
-            c = File.Exists(p) ? JsonUtility.FromJson<PkBarConfig>(File.ReadAllText(p)) : null; cache[md5] = c; return c;
+            string p = Path.Combine(BarDir(md5), "config.json"); if (!File.Exists(p)) return null; // no cachear el fallo: la descarga puede terminar despues
+            c = JsonUtility.FromJson<PkBarConfig>(File.ReadAllText(p)); cache[md5] = c; return c;
         }
         private static Sprite Spr(string md5, PkSpr s)
         {
             if (s == null || string.IsNullOrEmpty(s.file)) return null; string key = md5 + "/" + s.file; Sprite sp; if (sprites.TryGetValue(key, out sp)) return sp;
-            string p = Path.Combine(Application.streamingAssetsPath, "Recovered606/PkBars/" + md5 + "/" + s.file); if (!File.Exists(p)) return null;
+            string p = Path.Combine(BarDir(md5), s.file); if (!File.Exists(p)) return null;
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false); tex.LoadImage(File.ReadAllBytes(p));
             var b = s.border != null && s.border.Length == 4 ? new Vector4(s.border[0], s.border[1], s.border[2], s.border[3]) : Vector4.zero;
             sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(s.pivot[0], s.pivot[1]), s.ppu, 0, SpriteMeshType.FullRect, b); sp.name = s.name; sprites[key] = sp; return sp;

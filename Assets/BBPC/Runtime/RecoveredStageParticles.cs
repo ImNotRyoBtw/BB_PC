@@ -23,7 +23,9 @@ namespace BBPC.UnityRuntime
             try
             {
                 string receipt = Path.Combine(directory, "result.json"), done = Path.Combine(directory, "particles-result.json");
-                if (File.Exists(done) || !File.Exists(receipt) || !File.ReadAllText(receipt).Contains("ParticleSystem")) return;
+                if (!File.Exists(receipt) || !File.ReadAllText(receipt).Contains("ParticleSystem")) return;
+                // Exportaciones anteriores a las mallas del bundle (pmeshes/) y a sub-emisores (psId/emitterId): se rehacen una vez si las necesitan.
+                if (File.Exists(done) && !NeedsReexport(directory)) return;
                 string exe = Path.Combine(converter, "StageParticleWorker.exe"), job = Path.Combine(directory, "job.json"), schema = Path.Combine(converter, "schema.bundle");
                 if (!File.Exists(exe) || !File.Exists(job)) return;
                 var start = new ProcessStartInfo(exe, "\"" + job + "\" \"" + directory + "\" \"" + schema + "\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = converter, RedirectStandardError = true, RedirectStandardOutput = true };
@@ -35,6 +37,17 @@ namespace BBPC.UnityRuntime
                 }
             }
             catch (Exception ex) { Debug.LogWarning("[BBPC.StageParticles] " + ex.Message); }
+        }
+
+
+        static bool NeedsReexport(string directory)
+        {
+            try
+            {
+                string f = Path.Combine(directory, "particles.json"); if (!File.Exists(f) || File.ReadAllText(f).Contains("\"psId\"")) return false;
+                string t = File.ReadAllText(f); return t.Contains("\"m_RenderMode\":4") || t.Contains("\"SubModule\":{\"enabled\":true");
+            }
+            catch (Exception) { return false; }
         }
 
         static object Parse(string t)
@@ -68,7 +81,7 @@ namespace BBPC.UnityRuntime
         // Shader original -> equivalente. Builtins del player (fuera de bundle): shaderPid 10753 = Sprites/Default (siempre incluido en GraphicsSettings).
         static Material MakeMaterial(Dictionary<string, object> m, string dir)
         {
-            string sn = Str(m, "shader"); long pid = (long)Num(m, "shaderPid"); Shader sh; float src = 5, dst = 10, mul = 1; string tintProp = null;
+            string sn = Str(m, "shader"); long pid = (long)Num(m, "shaderPid"); Shader sh; float src = 5, dst = 10, mul = 1; string tintProp = null; bool ex = false;
             if (sn == "?" && pid == 10753) sh = Shader.Find("Sprites/Default");
             else
             {
@@ -79,6 +92,8 @@ namespace BBPC.UnityRuntime
                     case "Mobile/Particles/Alpha Blended": break;                            // Blend SrcAlpha OneMinusSrcAlpha
                     case "Legacy Shaders/Particles/Alpha Blended": mul = 2; tintProp = "_TintColor"; break; // 2 * vertex * _TintColor * tex
                     case "Particles/Standard Unlit": tintProp = "_Color"; break;             // blend por _SrcBlend/_DstBlend del material
+                    case "EX20261012/ReferenceMorph": sh = Shader.Find("BBPC/EXReferenceMorph"); ex = true; break;   // traduccion 1:1 del GLSL del bundle (BBPCReferenceMorph.shader)
+                    case "EX20261012/LocalMeshFlow": sh = Shader.Find("BBPC/EXLocalMeshFlow"); ex = true; break;     // idem (BBPCLocalMeshFlow.shader)
                     default: Debug.LogWarning("[BBPC.StageParticles] shader sin mapear: " + sn + " (" + Str(m, "name") + ")"); break;
                 }
             }
@@ -88,6 +103,11 @@ namespace BBPC.UnityRuntime
             var fl = Dic(m, "floats");
             if (sn == "Particles/Standard Unlit" && fl != null) { if (fl.ContainsKey("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)Num(fl, "_SrcBlend")); if (fl.ContainsKey("_DstBlend")) mat.SetFloat("_DstBlend", (float)Num(fl, "_DstBlend")); }
             var cols = Dic(m, "colors");
+            if (ex) // propiedades del material tal cual (vectores _Cell/_Frames/_Crop/_Flow/..., floats _Hue/_Pair/...); sin conversion
+            {
+                if (cols != null) foreach (var kv in cols) { var l = kv.Value as List<object>; if (l != null && l.Count == 4 && mat.HasProperty(kv.Key)) mat.SetVector(kv.Key, new Vector4((float)(double)l[0], (float)(double)l[1], (float)(double)l[2], (float)(double)l[3])); }
+                if (fl != null) foreach (var kv in fl) if (mat.HasProperty(kv.Key) && kv.Value is double) mat.SetFloat(kv.Key, (float)(double)kv.Value);
+            }
             if (tintProp != null && cols != null && cols.ContainsKey(tintProp) && mat.HasProperty("_Tint")) { var l = (List<object>)cols[tintProp]; mat.SetColor("_Tint", new Color((float)(double)l[0], (float)(double)l[1], (float)(double)l[2], (float)(double)l[3])); }
             foreach (var o in Lst(m, "textures"))
             {
@@ -99,6 +119,57 @@ namespace BBPC.UnityRuntime
             return mat;
         }
 
+
+        // ---- Mallas del bundle (pmeshes/<pathid>.json, exportadas por StageParticleWorker/UiPackWorker) -------------------------------
+        static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
+        static Mesh LoadMesh(string dir, string file)
+        {
+            if (string.IsNullOrEmpty(file)) return null;
+            string key = dir + "|" + file; Mesh m; if (meshes.TryGetValue(key, out m)) return m;
+            try
+            {
+                string f = Path.Combine(dir, file); if (!File.Exists(f)) { meshes[key] = null; return null; }
+                var d = (Dictionary<string, object>)Parse(File.ReadAllText(f)); var v = Lst(d, "vertices"); var uv = Lst(d, "uv0"); var col = Lst(d, "colors"); var idx = Lst(d, "indices");
+                var verts = new Vector3[v.Count / 3]; for (int i = 0; i < verts.Length; i++) verts[i] = new Vector3((float)(double)v[i * 3], (float)(double)v[i * 3 + 1], (float)(double)v[i * 3 + 2]);
+                m = new Mesh { name = Str(d, "name") ?? file, vertices = verts };
+                if (uv != null && uv.Count == verts.Length * 2) { var uvs = new Vector2[verts.Length]; for (int i = 0; i < uvs.Length; i++) uvs[i] = new Vector2((float)(double)uv[i * 2], (float)(double)uv[i * 2 + 1]); m.uv = uvs; }
+                if (col != null && col.Count == verts.Length * 4) { var cs = new Color[verts.Length]; for (int i = 0; i < cs.Length; i++) cs[i] = new Color((float)(double)col[i * 4], (float)(double)col[i * 4 + 1], (float)(double)col[i * 4 + 2], (float)(double)col[i * 4 + 3]); m.colors = cs; }
+                var tri = new int[idx.Count]; for (int i = 0; i < tri.Length; i++) tri[i] = (int)(double)idx[i];
+                m.triangles = tri; m.RecalculateBounds(); m.RecalculateNormals();
+            }
+            catch (Exception ex) { Debug.LogWarning("[BBPC.StageParticles] malla " + file + ": " + ex.Message); m = null; }
+            meshes[key] = m; return m;
+        }
+
+        // ---- SubModule: emisores secundarios (psId / emitterId en particles.json). El emisor hijo cuelga del GameObject del padre: se enlaza al crearse el segundo de los dos. ----
+
+        static void LinkSubEmitters(GameObject go, ParticleSystem sys, Dictionary<string, object> n, Dictionary<string, object> ps)
+        {
+            string id = Str(n, "psId"); if (id == null) return;
+            var sm = Dic(ps, "SubModule"); var subs = sm != null && Bool(sm, "enabled", false) ? Lst(sm, "subEmitters") : null;
+            var link = go.GetComponent<RecoveredStageSubLink>() ?? go.AddComponent<RecoveredStageSubLink>(); link.psId = id; link.ps = sys;
+            if (subs != null) foreach (var o in subs) { var e = o as Dictionary<string, object>; if (e != null && Str(e, "emitterId") != null) link.pending.Add(e); }
+            // (a) mis emisores secundarios ya creados (hijos); (b) soy el hijo de algun padre pendiente.
+            if (link.pending.Count > 0) foreach (var c in go.GetComponentsInChildren<RecoveredStageSubLink>(true)) if (c != link) Resolve(link, c);
+            for (var t = go.transform.parent; t != null; t = t.parent) { var pl = t.GetComponent<RecoveredStageSubLink>(); if (pl != null && pl.pending.Count > 0) Resolve(pl, link); }
+        }
+
+        static void Resolve(RecoveredStageSubLink parent, RecoveredStageSubLink child)
+        {
+            for (int i = parent.pending.Count - 1; i >= 0; i--)
+            {
+                var e = parent.pending[i]; if (Str(e, "emitterId") != child.psId) continue;
+                try
+                {
+                    var sub = parent.ps.subEmitters; sub.enabled = true;
+                    sub.AddSubEmitter(child.ps, (ParticleSystemSubEmitterType)(int)Num(e, "type"), (ParticleSystemSubEmitterProperties)(int)Num(e, "properties"), (float)Num(e, "emitProbability"));
+                    Debug.Log("[BBPC.StageParticles] sub-emisor " + child.gameObject.name + " -> " + parent.gameObject.name + " tipo=" + (int)Num(e, "type") + " props=" + (int)Num(e, "properties"));
+                }
+                catch (Exception ex) { Debug.LogWarning("[BBPC.StageParticles] sub-emisor " + child.gameObject.name + ": " + ex.Message); }
+                parent.pending.RemoveAt(i);
+            }
+        }
+
         // Llamado por RecoveredDynamicRoles.Node tras crear el GameObject (antes de SetActive: playOnAwake arranca al activarse).
         public static void Attach(GameObject go, string nodeId, string directory)
         {
@@ -108,25 +179,52 @@ namespace BBPC.UnityRuntime
             var n = (Dictionary<string, object>)o; var ps = Dic(n, "particleSystem"); if (ps == null) return;
             string pm0 = Str(n, "particleMaterial"); if (pm0 != null && !set.mats.ContainsKey(pm0)) { if (warned.Add(directory + "|" + pm0)) Debug.LogWarning("[BBPC.StageParticles] sin material soportado, sistemas omitidos: " + pm0 + " (" + Str(n, "name") + ")"); return; }
             var rd = Dic(n, "particleRenderer"); if (rd != null && (int)Num(rd, "m_RenderMode") == 5) return; // ParticleSystemRenderMode.None
-            if (rd != null && (int)Num(rd, "m_RenderMode") == 4) { var mr = Dic(rd, "m_Mesh"); long mp = (long)Num(mr, "pid"); if (Num(mr, "m_FileID") == 0 || (mp != 10210 && mp != 10207)) { if (warned.Add(directory + "|mesh" + mp)) Debug.LogWarning("[BBPC.StageParticles] malla del bundle no exportada (pid " + mp + "), sistema omitido: " + Str(n, "name")); return; } }
+            Mesh bundleMesh = null;
+            if (rd != null && (int)Num(rd, "m_RenderMode") == 4)
+            {
+                var mr = Dic(rd, "m_Mesh"); long mp = (long)Num(mr, "pid"); string mf = Str(mr, "file");
+                if (Num(mr, "m_FileID") == 0) { bundleMesh = LoadMesh(directory, mf); if (bundleMesh == null) { if (warned.Add(directory + "|mesh" + mf)) Debug.LogWarning("[BBPC.StageParticles] malla del bundle no exportada (" + (mf ?? "pid " + mp) + "), sistema omitido: " + Str(n, "name")); return; } }
+                else if (mp != 10210 && mp != 10207) { if (warned.Add(directory + "|mesh" + mp)) Debug.LogWarning("[BBPC.StageParticles] malla externa no soportada (pid " + mp + "), sistema omitido: " + Str(n, "name")); return; }
+            }
             bool wasActive = go.activeSelf; go.SetActive(false); // Awake/playOnAwake deben ocurrir con la config final: se aplica inactivo y se restaura
             try
             {
                 if (applySystem == null) { applySystem = typeof(RecoveredParticleBuilder).GetMethod("ApplySystem", BindingFlags.NonPublic | BindingFlags.Static); applyRenderer = typeof(RecoveredParticleBuilder).GetMethod("ApplyRenderer", BindingFlags.NonPublic | BindingFlags.Static); }
                 var sys = go.GetComponent<ParticleSystem>() ?? go.AddComponent<ParticleSystem>(); var psr = go.GetComponent<ParticleSystemRenderer>();
                 sys.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                applySystem.Invoke(null, new object[] { sys, ps, "stage/" + Str(n, "name") });
+                RecoveredParticleBuilder.subExternal = true;
+                try { applySystem.Invoke(null, new object[] { sys, ps, "stage/" + Str(n, "name") }); } finally { RecoveredParticleBuilder.subExternal = false; }
                 var pr = Dic(n, "particleRenderer");
                 if (pr != null)
                 {
                     applyRenderer.Invoke(null, new object[] { psr, pr }); psr.enabled = Bool(pr, "m_Enabled", true);
+                    if (bundleMesh != null) psr.mesh = bundleMesh;
                     var so = Dic(n, "particleSorting"); if (so != null) { psr.sortingOrder = (int)Num(so, "order"); psr.sortingLayerID = (int)Num(so, "layer"); }
                 }
                 string pm = Str(n, "particleMaterial"); Material mat; if (pm != null && set.mats.TryGetValue(pm, out mat)) psr.sharedMaterial = mat;
+                string tm = Str(n, "particleTrailMaterial"); Material tmat; if (tm != null && psr != null && set.mats.TryGetValue(tm, out tmat)) psr.trailMaterial = tmat;
+                LinkSubEmitters(go, sys, n, ps);
+                if (Debug.isDebugBuild) { var pb = go.AddComponent<RecoveredStageParticleProbe>(); pb.ps = sys; pb.psr = psr; pb.label = Str(n, "name") + " mode=" + (rd != null ? (int)Num(rd, "m_RenderMode") : -1) + " shader=" + (psr != null && psr.sharedMaterial != null ? psr.sharedMaterial.shader.name : "-") + (bundleMesh != null ? " mesh=" + bundleMesh.name + "/" + bundleMesh.vertexCount : ""); }
                 var main = sys.main; main.playOnAwake = Bool(ps, "playOnAwake", true); main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
             }
             catch (Exception ex) { Debug.LogWarning("[BBPC.StageParticles] " + Str(n, "name") + ": " + (ex.InnerException ?? ex).Message); }
             finally { go.SetActive(wasActive); }
+        }
+    }
+
+    sealed class RecoveredStageSubLink : MonoBehaviour
+    {
+        public string psId; public ParticleSystem ps; public List<Dictionary<string, object>> pending = new List<Dictionary<string, object>>();
+    }
+
+    // Diagnostico (solo Development Build): a los 3 s de estar activo registra particulas vivas / visibilidad por camara.
+    sealed class RecoveredStageParticleProbe : MonoBehaviour
+    {
+        public ParticleSystem ps; public ParticleSystemRenderer psr; public string label; float t;
+        void Update()
+        {
+            t += Time.unscaledDeltaTime; if (t < 3f) return; enabled = false;
+            if (ps != null) Debug.Log("[BBPC.StageParticles] probe " + label + " n=" + ps.particleCount + " playing=" + ps.isPlaying + " visible=" + (psr != null && psr.isVisible) + " order=" + (psr != null ? psr.sortingOrder : 0) + " activeInH=" + gameObject.activeInHierarchy);
         }
     }
 }

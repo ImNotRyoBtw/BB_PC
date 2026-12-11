@@ -210,7 +210,9 @@ namespace BBPC.UnityRuntime
         }
 
         // ---- ParticleSystem (typetree -> API) -----------------------------------------------------------------------------------
-        static readonly HashSet<string> mapped = new HashSet<string> { "InitialModule", "EmissionModule", "ShapeModule", "SizeModule", "RotationModule", "ColorModule", "UVModule", "ClampVelocityModule" };
+        static readonly HashSet<string> mapped = new HashSet<string> { "InitialModule", "EmissionModule", "ShapeModule", "SizeModule", "RotationModule", "ColorModule", "UVModule", "ClampVelocityModule", "VelocityModule", "NoiseModule", "TrailModule" };
+        // SubModule necesita la jerarquia (emisor hijo): lo aplica RecoveredStageParticles.Attach (sub = true mientras llama); otros consumidores lo siguen avisando.
+        internal static bool subExternal;
 
         static void ApplySystem(ParticleSystem ps, Dictionary<string, object> d, string path)
         {
@@ -291,11 +293,60 @@ namespace BBPC.UnityRuntime
                 lvm.space = B(cv, "inWorldSpace") ? ParticleSystemSimulationSpace.World : ParticleSystemSimulationSpace.Local;
             }
 
+            // VelocityModule = VelocityOverLifetime (x/y/z, orbital*, radial, speedModifier; inWorldSpace). La API exige el mismo modo en x/y/z y en orbitales.
+            var ve = D(d, "VelocityModule");
+            if (B(ve, "enabled"))
+            {
+                try
+                {
+                    var vom = ps.velocityOverLifetime; vom.enabled = true;
+                    vom.x = Curve(D(ve, "x")); vom.y = Curve(D(ve, "y")); vom.z = Curve(D(ve, "z"));
+                    vom.orbitalX = Curve(D(ve, "orbitalX")); vom.orbitalY = Curve(D(ve, "orbitalY")); vom.orbitalZ = Curve(D(ve, "orbitalZ"));
+                    vom.orbitalOffsetX = Curve(D(ve, "orbitalOffsetX")); vom.orbitalOffsetY = Curve(D(ve, "orbitalOffsetY")); vom.orbitalOffsetZ = Curve(D(ve, "orbitalOffsetZ"));
+                    vom.radial = Curve(D(ve, "radial")); vom.speedModifier = Curve(D(ve, "speedModifier"));
+                    vom.space = B(ve, "inWorldSpace") ? ParticleSystemSimulationSpace.World : ParticleSystemSimulationSpace.Local;
+                }
+                catch (Exception ex) { Debug.LogWarning("[BBPC.RankFx] " + path + ": VelocityModule " + ex.Message); }
+            }
+
+            // NoiseModule = NoiseModule de la API (strength por eje si separateAxes; remap por eje; octaves -> octaveCount).
+            var nz = D(d, "NoiseModule");
+            if (B(nz, "enabled"))
+            {
+                try
+                {
+                    var nm = ps.noise; nm.enabled = true; nm.separateAxes = B(nz, "separateAxes");
+                    if (nm.separateAxes) { nm.strengthX = Curve(D(nz, "strength")); nm.strengthY = Curve(D(nz, "strengthY")); nm.strengthZ = Curve(D(nz, "strengthZ")); nm.remapX = Curve(D(nz, "remap")); nm.remapY = Curve(D(nz, "remapY")); nm.remapZ = Curve(D(nz, "remapZ")); }
+                    else { nm.strength = Curve(D(nz, "strength")); nm.remap = Curve(D(nz, "remap")); }
+                    nm.frequency = F(nz, "frequency"); nm.damping = B(nz, "damping"); nm.octaveCount = Mathf.Clamp(I(nz, "octaves"), 1, 4);
+                    nm.octaveMultiplier = F(nz, "octaveMultiplier"); nm.octaveScale = F(nz, "octaveScale"); nm.quality = (ParticleSystemNoiseQuality)I(nz, "quality");
+                    nm.scrollSpeed = Curve(D(nz, "scrollSpeed")); nm.remapEnabled = B(nz, "remapEnabled");
+                    nm.positionAmount = Curve(D(nz, "positionAmount")); nm.rotationAmount = Curve(D(nz, "rotationAmount")); nm.sizeAmount = Curve(D(nz, "sizeAmount"));
+                }
+                catch (Exception ex) { Debug.LogWarning("[BBPC.RankFx] " + path + ": NoiseModule " + ex.Message); }
+            }
+
+            // TrailModule = TrailModule de la API (el material de la estela es m_Materials[1] del renderer: lo pone el consumidor).
+            var tm0 = D(d, "TrailModule");
+            if (B(tm0, "enabled"))
+            {
+                try
+                {
+                    var tm = ps.trails; tm.enabled = true; tm.mode = (ParticleSystemTrailMode)I(tm0, "mode"); tm.ratio = F(tm0, "ratio"); tm.lifetime = Curve(D(tm0, "lifetime"));
+                    tm.minVertexDistance = F(tm0, "minVertexDistance"); tm.textureMode = (ParticleSystemTrailTextureMode)I(tm0, "textureMode"); tm.ribbonCount = Mathf.Max(1, I(tm0, "ribbonCount"));
+                    tm.shadowBias = F(tm0, "shadowBias"); tm.worldSpace = B(tm0, "worldSpace"); tm.dieWithParticles = B(tm0, "dieWithParticles");
+                    tm.sizeAffectsWidth = B(tm0, "sizeAffectsWidth"); tm.sizeAffectsLifetime = B(tm0, "sizeAffectsLifetime"); tm.inheritParticleColor = B(tm0, "inheritParticleColor");
+                    tm.generateLightingData = B(tm0, "generateLightingData"); tm.splitSubEmitterRibbons = B(tm0, "splitSubEmitterRibbons"); tm.attachRibbonsToTransform = B(tm0, "attachRibbonsToTransform");
+                    tm.colorOverLifetime = Grad(D(tm0, "colorOverLifetime")); tm.widthOverTrail = Curve(D(tm0, "widthOverTrail")); tm.colorOverTrail = Grad(D(tm0, "colorOverTrail"));
+                }
+                catch (Exception ex) { Debug.LogWarning("[BBPC.RankFx] " + path + ": TrailModule " + ex.Message); }
+            }
+
             // Modulos que existen en el typetree y estan activos pero este builder no mapea: avisar (no inventar).
             foreach (var kv in d)
             {
                 var md = kv.Value as Dictionary<string, object>;
-                if (md != null && kv.Key.EndsWith("Module") && !mapped.Contains(kv.Key) && md.ContainsKey("enabled") && B(md, "enabled"))
+                if (md != null && kv.Key.EndsWith("Module") && !mapped.Contains(kv.Key) && !(subExternal && kv.Key == "SubModule") && md.ContainsKey("enabled") && B(md, "enabled"))
                     Debug.LogWarning("[BBPC.RankFx] " + path + ": modulo activo sin mapear " + kv.Key);
             }
         }

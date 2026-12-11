@@ -35,13 +35,35 @@ class UiConv
   partMats[id]=new JObject{{"id",id},{"name",m.m_Name},{"shader",shader},{"shaderPid",m.m_Shader.m_PathID},{"colors",colors},{"floats",floats},{"textures",texs}};
   return id;
  }
+
+ // Malla del bundle (ParticleSystemRenderer render mode Mesh con m_Mesh.m_FileID==0): vertices/uv0/colors/indices a pmeshes/<pathid>.json (RecoveredStageParticles la carga).
+ static void PartMesh(AssetStudio.Object owner,JToken ptr)
+ {
+  try
+  {
+   var mesh=Resolve(owner,ptr) as Mesh;if(mesh==null){Warn("malla no resuelta: "+ptr.ToString(Newtonsoft.Json.Formatting.None));return;}
+   string dir=Path.Combine(output,"pmeshes");Directory.CreateDirectory(dir);
+   int vc=(int)mesh.m_VertexCount;
+   var o=new JObject{{"name",mesh.m_Name},{"vertexCount",vc},{"vertices",new JArray((object)((mesh.m_Vertices??new float[0]).Cast<object>()))},{"uv0",new JArray((object)((mesh.m_UV0??new float[0]).Cast<object>()))},{"colors",new JArray((object)((mesh.m_Colors??new float[0]).Cast<object>()))},{"indices",new JArray(mesh.m_Indices.Select(i=>(long)i))}};
+   var sm=new JArray();foreach(var s in mesh.m_SubMeshes)sm.Add(new JArray(s.firstByte,s.indexCount,s.topology,s.firstVertex,s.vertexCount));o["subMeshes"]=sm;
+   File.WriteAllText(Path.Combine(dir,mesh.m_PathID+".json"),o.ToString(Newtonsoft.Json.Formatting.None));
+  }
+  catch(Exception e){Warn("malla "+ptr.ToString(Newtonsoft.Json.Formatting.None)+": "+e.Message);}
+ }
+
+ // SubModule: el PPtr del emisor es un ParticleSystem (PathID > 2^53 pierde precision en JSON->double): se anade emitterId = "<archivo>:<pathid>" (comparable con psId).
+ static void SubIds(JObject sys,string psId)
+ {
+  var sm=sys["SubModule"] as JObject;if(sm==null||sm["subEmitters"]==null)return;string pre=psId.Substring(0,psId.LastIndexOf(':')+1);
+  foreach(JObject e in sm["subEmitters"]){var em=e["emitter"];if(em!=null&&(int)em["m_FileID"]==0&&(long)em["m_PathID"]!=0)e["emitterId"]=pre+(long)em["m_PathID"];}
+ }
  static void PartComponent(AssetStudio.Object c,GameObject go)
  {
   string key="go"+go.m_PathID;var n=partNodes[key] as JObject;if(n==null){n=new JObject{{"name",go.m_Name}};partNodes[key]=n;}
   try
   {
-   if(c.type==ClassIDType.ParticleSystem)n["particleSystem"]=Data(c);
-   else{var d=Data(c);var m=d["m_Mesh"] as JObject;if(m!=null)m["pid"]=m["m_PathID"];n["particleRenderer"]=d;n["particleMaterial"]=d["m_Materials"].Count()>0?PartMaterial(c,d["m_Materials"][0]):null;n["particleSorting"]=new JObject{{"order",d["m_SortingOrder"]},{"layer",d["m_SortingLayerID"]}};}
+   if(c.type==ClassIDType.ParticleSystem){n["particleSystem"]=Data(c);n["psId"]=c.assetsFile.fileName+":"+c.m_PathID;SubIds((JObject)n["particleSystem"],(string)n["psId"]);}
+   else{var d=Data(c);var m=d["m_Mesh"] as JObject;if(m!=null){m["pid"]=m["m_PathID"];if((int)m["m_FileID"]==0&&(long)m["m_PathID"]!=0){m["file"]="pmeshes/"+(long)m["m_PathID"]+".json";PartMesh(c,m);}}n["particleRenderer"]=d;n["particleMaterial"]=d["m_Materials"].Count()>0?PartMaterial(c,d["m_Materials"][0]):null;n["particleTrailMaterial"]=d["m_Materials"].Count()>1?PartMaterial(c,d["m_Materials"][1]):null;n["particleSorting"]=new JObject{{"order",d["m_SortingOrder"]},{"layer",d["m_SortingLayerID"]}};}
   }
   catch(InvalidDataException e){Warn("particulas "+go.m_Name+": "+e.Message);}
  }
@@ -405,7 +427,7 @@ class UiConv
   }
   foreach(var g in bgRoots)bgList.Add(new JObject{{"name",g.m_Name},{"root",BgNode(g)}});
   File.WriteAllText(Path.Combine(output,"pad.v5"),"1");
-  File.WriteAllText(Path.Combine(output,"particles.v1"),partNodes.Count>0?"1":"none");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"particles.json"),new JObject{{"version",1},{"nodes",partNodes},{"materials",new JArray(partMats.Values)}}.ToString(Formatting.None),new UTF8Encoding(false));
+  if(partNodes.Count>0)Directory.CreateDirectory(Path.Combine(output,"pmeshes"));File.WriteAllText(Path.Combine(output,"particles.v1"),partNodes.Count>0?"1":"none");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"particles.json"),new JObject{{"version",1},{"nodes",partNodes},{"materials",new JArray(partMats.Values)}}.ToString(Formatting.None),new UTF8Encoding(false));
   File.WriteAllText(Path.Combine(output,"anim.json"),new JObject{{"clips",clipList},{"animators",animList},{"bgs",bgList}}.ToString(Formatting.None),new UTF8Encoding(false));
   var pack=new JObject{{"sourceVersion","6.0.6"},{"scenes",scenes},{"assets",new JArray(assets.Values)}};
   File.WriteAllText(Path.Combine(output,"pack.json"),pack.ToString(Formatting.None),new UTF8Encoding(false));

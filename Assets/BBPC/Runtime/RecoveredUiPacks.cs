@@ -63,6 +63,9 @@ namespace BBPC.UnityRuntime
                 // particles.v1 = pack con ParticleSystem exportados (UiPackWorker); un pack persistente sin marca que los tenga se regenera una vez ("none" = sin particulas, no se repite).
                 if (old != null && File.Exists(Path.Combine(old, "pad.v5")) && !File.Exists(Path.Combine(old, "particles.v1")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
                 { try { if (File.ReadAllText(Path.Combine(old, "pack.json")).Contains("\"ParticleSystem\"")) { Directory.Delete(old, true); old = null; } else File.WriteAllText(Path.Combine(old, "particles.v1"), "none"); } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] particles.v1: " + e.Message); } }
+                // Packs con particles.json de mallas del bundle (render mode Mesh) exportados antes de pmeshes/: se regeneran una vez (ruleta EX Void Matt).
+                if (old != null && File.Exists(Path.Combine(old, "particles.json")) && !Directory.Exists(Path.Combine(old, "pmeshes")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
+                { try { if (File.ReadAllText(Path.Combine(old, "particles.json")).Contains("\"m_RenderMode\":4")) { Directory.Delete(old, true); old = null; } } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] pack sin mallas: " + e.Message); } }
                 if (old != null && !File.Exists(Path.Combine(old, "pad.v5")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
                 { try { Directory.Delete(old, true); } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] pack antiguo: " + e.Message); } }
             }

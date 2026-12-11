@@ -212,6 +212,7 @@ namespace BBPC.UnityRuntime
 
         private void AttachSession()
         {
+            Debug.Log("[BBPC.RoomBattle] AttachSession (carga completada: pk_bar precargados)");
             var pr = fe.PlayRoom; var s = pr.Session;
             comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = me.stage_info.stage.CurrentDifficulty * 1000; vsScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000; cada combo vale full/total_combo_count (Ghidra VSScoreHelper..ctor 0x2A21E30)
             var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); OnJudged(n, q); };

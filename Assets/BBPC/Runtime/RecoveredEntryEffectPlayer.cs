@@ -73,7 +73,7 @@ namespace BBPC.UnityRuntime
             string converter = Path.Combine(Application.streamingAssetsPath, "Recovered606/StageConverter"), exe = Path.Combine(converter, "EntryEffectWorker.exe");
             if (!File.Exists(exe)) { failed("EntryEffectWorker.exe no incluido en esta build"); yield break; }
             string transport = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/transport"), bundle = Path.Combine(transport, md5);
-            string dir = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/entry-effects/" + md5 + "-v3");
+            string dir = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/entry-effects/" + md5 + "-v4");
             bool haveSource = File.Exists(Path.Combine(dir, "ee.json")) && File.Exists(Path.Combine(dir, "result.json"));
             if (!haveSource)
             {
@@ -188,7 +188,7 @@ namespace BBPC.UnityRuntime
         {
             string shader = Str(m, "shader"); Shader sh = null;
             if (shader == "?" || shader == null) return null; // Sprites-Default (builtin): material por defecto del SpriteRenderer
-            sh = Shader.Find(shader == "Unlit/Blooming2D" ? "BBPC/Blooming2D" : shader);
+            sh = Shader.Find(shader == "Unlit/Blooming2D" ? "BBPC/Blooming2D" : shader == "Sprites/Color" ? "BBPC/SpritesColor" : shader);
             if (sh == null) { Debug.LogWarning("[BBPC.EntryEffect] shader no disponible: " + shader + " (material " + Str(m, "name") + "); se usa el material por defecto"); return null; }
             var mat = new Material(sh) { name = Str(m, "name") };
             var cols = Dic(m, "colors"); if (cols != null) foreach (var kv in cols) { var l = kv.Value as List<object>; if (l != null && l.Count == 4 && mat.HasProperty(kv.Key)) mat.SetColor(kv.Key, new Color(Fl(l[0]), Fl(l[1]), Fl(l[2]), Fl(l[3]))); }
@@ -215,7 +215,7 @@ namespace BBPC.UnityRuntime
 
         int layer = EffectLayer; Pack pack; Action onFinished; readonly List<Anim> anims = new List<Anim>(); readonly List<AudioSource> sources = new List<AudioSource>(); readonly List<ParticleSystem> systems = new List<ParticleSystem>();
         readonly Dictionary<Renderer, MaterialPropertyBlock> blocks = new Dictionary<Renderer, MaterialPropertyBlock>(); readonly Dictionary<string, Color> matColors = new Dictionary<string, Color>(); readonly Dictionary<Transform, Vector3> eulers = new Dictionary<Transform, Vector3>(); readonly List<AudioSource> autoPlay = new List<AudioSource>(); readonly HashSet<AudioSource> animatedAudio = new HashSet<AudioSource>();
-        Anim roleAnim; Transform roleDummy; GameObject role; Vector3 roleOrigScale, roleOrigPos, roleOrigEuler; SpriteRenderer[] roleSrs; Material[] roleOrigMats; readonly Dictionary<string, Color> roleProps = new Dictionary<string, Color>(); bool roleMatApplied;
+        Anim roleAnim; Transform roleDummy; GameObject role; Vector3 roleOrigScale, roleOrigPos, roleOrigEuler; SpriteRenderer[] roleSrs; Material[] roleOrigMats; Material roleSwapMat; string roleSwapId; bool hidDbg; readonly Dictionary<string, Color> roleProps = new Dictionary<string, Color>(); bool roleMatApplied;
         float elapsed, duration; bool done; public bool Finished { get { return done; } }
 
         // parent: contentContainer (el prefab del efecto se instancia en su origen, como RoleDecorEntryEffectPart.LoadContent). left: usa prefabOnLeftSide si existe.
@@ -370,12 +370,17 @@ namespace BBPC.UnityRuntime
                 if (conT) { if ((ct & 1) != 0) pos += exPos; if ((ct & 4) != 0) scl = Vector3.Scale(scl, exScl); if ((ct & 2) != 0) eul += exEul; }
                 role.transform.localPosition = pos; role.transform.localScale = scl; role.transform.localEulerAngles = eul;
             }
-            if (!Bool(cfg, "disableSpriteMaterialTransfer") && pack.bloom != null)
+            // Material del helper (selfSpriteRenderer.sharedMaterial): lo anima el clip (curva m_Material -> clip.matSwaps, p.ej. "corrupt" = Sprites/Color en S28 fase 0); sin swap, el material del efecto (Blooming2D).
+            // Original (DealTransfer 0x263EF04): new Material(helperMaterial) cacheado mientras no cambie, set_material en cada SpriteRenderer del rol y propiedades de transferredShaderParams desde el property block del helper.
+            Material want = pack.bloom; string swapId = null;
+            if (roleAnim != null) { var sw = Lst(roleAnim.clip, "matSwaps"); if (sw != null) foreach (var o in sw) { var keys = Lst((Dictionary<string, object>)o, "keys"); if (keys == null) continue; foreach (var k in keys) { var kd = (Dictionary<string, object>)k; if (Num(kd, "t") <= roleAnim.time + 1e-5) swapId = Str(kd, "material"); } } }
+            if (swapId != null) { Material pm; if (pack.materials.TryGetValue(swapId, out pm)) { if (roleSwapId != swapId) { roleSwapMat = new Material(pm); roleSwapId = swapId; roleMatApplied = false; Debug.Log("[BBPC.EntryEffect] rol: material del helper " + pm.name + " (shader " + pm.shader.name + ") -> " + roleSrs.Length + " SpriteRenderer"); } want = roleSwapMat; } }
+            if (!Bool(cfg, "disableSpriteMaterialTransfer") && want != null)
             {
                 var mpb = new MaterialPropertyBlock();
                 for (int i = 0; i < roleSrs.Length; i++)
                 {
-                    var sr = roleSrs[i]; if (sr == null) continue; if (!roleMatApplied) sr.sharedMaterial = pack.bloom;
+                    var sr = roleSrs[i]; if (sr == null) continue; if (!roleMatApplied) sr.sharedMaterial = want;
                     sr.GetPropertyBlock(mpb); foreach (var kv in roleProps) mpb.SetColor(kv.Key, kv.Value); sr.SetPropertyBlock(mpb);
                 }
                 roleMatApplied = true;
@@ -386,7 +391,7 @@ namespace BBPC.UnityRuntime
         {
             if (role == null || roleSrs == null) return;
             for (int i = 0; i < roleSrs.Length; i++) if (roleSrs[i] != null) { roleSrs[i].sharedMaterial = roleOrigMats[i]; roleSrs[i].SetPropertyBlock(null); }
-            role.transform.localScale = roleOrigScale; role.transform.localPosition = roleOrigPos; role.transform.localEulerAngles = roleOrigEuler; roleMatApplied = false; role = null;
+            role.transform.localScale = roleOrigScale; role.transform.localPosition = roleOrigPos; role.transform.localEulerAngles = roleOrigEuler; roleMatApplied = false; roleSwapId = null; if (roleSwapMat != null) Destroy(roleSwapMat); roleSwapMat = null; role = null;
         }
 
         void Update()
@@ -402,6 +407,7 @@ namespace BBPC.UnityRuntime
                 Evaluate(a, a.time); if (!a.finished) allDone = false;
             }
             ApplyRoleTransfer();
+            if (Debug.isDebugBuild && !hidDbg && Environment.GetEnvironmentVariable("BBPC_EE_HIDE_PREFAB") == "1") { hidDbg = true; foreach (var rr in GetComponentsInChildren<Renderer>(true)) rr.enabled = false; } // solo pruebas: ver el rol sin los popups del prefab
             if (allDone && elapsed >= Mathf.Max(duration, 0f)) { done = true; RestoreRole(); if (onFinished != null) onFinished(); }
         }
 

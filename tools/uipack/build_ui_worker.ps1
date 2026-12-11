@@ -14,5 +14,7 @@ Copy-Item -LiteralPath (Join-Path $studio 'AssetStudioGUI.exe.config') -Destinat
 New-Item -ItemType Directory -Force -Path (Join-Path $target 'x64') | Out-Null
 Copy-Item -LiteralPath (Join-Path $studio 'x64/Texture2DDecoderNative.dll') -Destination (Join-Path $target 'x64') -Force
 $cfg=Join-Path $target 'UiPackWorker.exe.config';$x=Get-Content -Raw -LiteralPath $cfg
+if($x -notmatch 'legacyCorruptedStateExceptionsPolicy'){$x=$x -replace '<runtime>','<runtime><legacyCorruptedStateExceptionsPolicy enabled="true"/>';Set-Content -LiteralPath $cfg -Value $x -Encoding UTF8}
+$x=Get-Content -Raw -LiteralPath $cfg
 if($x -notmatch 'loadFromRemoteSources'){$x=$x -replace '<runtime>','<runtime><loadFromRemoteSources enabled="true"/>';Set-Content -LiteralPath $cfg -Value $x -Encoding UTF8}
 Write-Output 'UiPackWorker built'

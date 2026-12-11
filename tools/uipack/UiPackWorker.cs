@@ -105,11 +105,43 @@ class UiConv
  static JArray A(JToken v,string keys){var r=new JArray();foreach(var k in keys)r.Add(v[k.ToString()]!=null?(float)v[k.ToString()]:0f);return r;}
  static string Pack(string name){return name;}
  static string SpriteId(Sprite s){return "Sprite:"+Safe(s.m_Name)+"_"+s.m_PathID;}
+ // Texture2DDecoderNative.DecodeETC2A8 lanza AccessViolation con ciertos atlas ETC2 (logo S28): con legacyCorruptedStateExceptionsPolicy se captura y se decodifica en gestionado (EtcDec).
+ static readonly Dictionary<Texture2D,byte[]> etcCache=new Dictionary<Texture2D,byte[]>();
+ [System.Runtime.ExceptionServices.HandleProcessCorruptedStateExceptions][System.Security.SecurityCritical]
+ static Image<SixLabors.ImageSharp.PixelFormats.Bgra32> GetImageSafe(Sprite s)
+ {
+  if(TruncatedEtc2(s))return ManagedImage(s);
+  try{return s.GetImage();}
+  catch(AccessViolationException){Console.Error.WriteLine("WARN native ETC2 decode crashed; managed fallback: "+s.m_Name);return ManagedImage(s);}
+ }
+ // AssetStudio 0.16.47 lee mal algunos Texture2D de 2022.3 (image_data de 1 byte): el decodificador nativo lee fuera de rango y devuelve basura o crashea.
+ static bool TruncatedEtc2(Sprite s)
+ {
+  Texture2D tex=null;SpriteAtlas atlas;SpriteAtlasData ad;
+  if(s.m_SpriteAtlas!=null&&s.m_SpriteAtlas.TryGet(out atlas)&&atlas.m_RenderDataMap.TryGetValue(s.m_RenderDataKey,out ad))ad.texture.TryGet(out tex);else s.m_RD.texture.TryGet(out tex);
+  return tex!=null&&tex.m_TextureFormat==TextureFormat.ETC2_RGBA8&&(tex.image_data==null||tex.image_data.Size<((tex.m_Width+3)/4)*((tex.m_Height+3)/4)*16);
+ }
+ static Image<SixLabors.ImageSharp.PixelFormats.Bgra32> ManagedImage(Sprite s)
+ {
+  Texture2D tex=null;Rectf rect=s.m_RD.textureRect;
+  SpriteAtlas atlas;SpriteAtlasData ad;
+  if(s.m_SpriteAtlas!=null&&s.m_SpriteAtlas.TryGet(out atlas)&&atlas.m_RenderDataMap.TryGetValue(s.m_RenderDataKey,out ad)){ad.texture.TryGet(out tex);rect=ad.textureRect;}
+  else s.m_RD.texture.TryGet(out tex);
+  if(tex==null||tex.m_TextureFormat!=TextureFormat.ETC2_RGBA8)throw new NotSupportedException("managed fallback only ETC2_RGBA8: "+s.m_Name);
+  byte[] px;if(!etcCache.TryGetValue(tex,out px)){var raw=tex.image_data.GetData();int need=((tex.m_Width+3)/4)*((tex.m_Height+3)/4)*16;
+  // AssetStudio 0.16.47 lee mal el Texture2D de este atlas (image_data de 1 byte, sin m_StreamData): se toma el .resS del bundle desde el offset 0 (heuristica: solo se llega aqui cuando la lectura normal dejaba datos truncados y antes crasheaba el decodificador nativo).
+  if(raw==null||raw.Length<need){raw=null;var rfr=(System.Collections.IDictionary)typeof(AssetsManager).GetField("resourceFileReaders",BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance).GetValue(manager);foreach(System.Collections.DictionaryEntry kv in rfr){var rr=kv.Value as BinaryReader;if(rr!=null&&rr.BaseStream.Length>=need){rr.BaseStream.Position=0;raw=rr.ReadBytes(need);Console.Error.WriteLine("WARN texture data from resS "+kv.Key);break;}}if(raw==null){var sb=new StringBuilder();foreach(System.Collections.DictionaryEntry kv in rfr){var rr=kv.Value as BinaryReader;sb.Append(kv.Key+":"+(rr!=null?rr.BaseStream.Length:-1)+";");}throw new InvalidDataException("texture data not found for "+s.m_Name+" need="+need+" readers="+sb);}}
+  px=EtcDec.DecodeRgba8(raw,tex.m_Width,tex.m_Height);etcCache[tex]=px;}
+  int W=tex.m_Width,H=tex.m_Height,x0=(int)Math.Floor(rect.x),w=(int)Math.Ceiling(rect.width),h=(int)Math.Ceiling(rect.height),top=(int)Math.Floor(H-rect.y-rect.height);
+  var img=new Image<SixLabors.ImageSharp.PixelFormats.Bgra32>(w,h);
+  for(int oy=0;oy<h;oy++){int row=H-1-(top+oy);if(row<0||row>=H)continue;for(int ox=0;ox<w;ox++){int xx=x0+ox;if(xx<0||xx>=W)continue;int i=(row*W+xx)*4;img[ox,oy]=new SixLabors.ImageSharp.PixelFormats.Bgra32(px[i+2],px[i+1],px[i],px[i+3]);}}
+  return img;
+ }
  static string Export(Sprite s)
  {
   string id=SpriteId(s);if(assets.ContainsKey(id))return id;
   string file="Sprites/"+Safe(s.m_Name)+"__"+s.m_PathID.ToString("x")+".png";Directory.CreateDirectory(Path.Combine(output,"Sprites"));
-  using(var img=s.GetImage())
+  using(var img=GetImageSafe(s))
   {
    if(img==null)throw new InvalidDataException("Sprite decode failed: "+s.m_Name);
    // GetImage returns the alpha-trimmed textureRect; pad it to the full m_Rect at textureRectOffset (as StagePackWorker does) so Image stretches the original frame, not the trimmed one.
@@ -455,4 +487,86 @@ class UiPackWorker
   try{return Go(args);}catch(Exception e){Console.Error.WriteLine("FAIL "+e);return 1;}
  }
  static int Go(string[] args){return UiConv.Run(args);}
+}
+
+// Decodificador gestionado ETC2 RGBA8 (EAC alpha + ETC2 RGB: individual/diferencial/T/H/planar). Salida BGRA; fila 0 = primera fila de datos (inferior en Unity).
+static class EtcDec
+{
+ static readonly int[][] EacT=new int[][]{new int[]{-3,-6,-9,-15,2,5,8,14},new int[]{-3,-7,-10,-13,2,6,9,12},new int[]{-2,-5,-8,-13,1,4,7,12},new int[]{-2,-4,-6,-13,1,3,5,12},new int[]{-3,-6,-8,-12,2,5,7,11},new int[]{-3,-7,-9,-11,2,6,8,10},new int[]{-4,-7,-8,-11,3,6,7,10},new int[]{-3,-5,-8,-11,2,4,7,10},new int[]{-2,-6,-8,-10,1,5,7,9},new int[]{-2,-5,-8,-10,1,4,7,9},new int[]{-2,-4,-8,-10,1,3,7,9},new int[]{-2,-5,-7,-10,1,4,6,9},new int[]{-3,-4,-7,-10,2,3,6,9},new int[]{-1,-2,-3,-10,0,1,2,9},new int[]{-4,-6,-8,-9,3,5,7,8},new int[]{-3,-5,-7,-9,2,4,6,8}};
+ static readonly int[][] EtcT=new int[][]{new int[]{2,8},new int[]{5,17},new int[]{9,29},new int[]{13,42},new int[]{18,60},new int[]{24,80},new int[]{33,106},new int[]{47,183}};
+ static readonly int[] Dist=new int[]{3,6,11,16,23,32,41,64};
+ static int Cl(int v){return v<0?0:(v>255?255:v);}
+ static int E4(int v){return (v<<4)|v;}
+ static int E5(int v){return (v<<3)|(v>>2);}
+ public static byte[] DecodeRgba8(byte[] d,int w,int h)
+ {
+  var o=new byte[w*h*4];int bw=(w+3)/4,bh=(h+3)/4;
+  var rgb=new int[16*3];
+  for(int by=0;by<bh;by++)for(int bx=0;bx<bw;bx++)
+  {
+   int off=(by*bw+bx)*16;if(off+16>d.Length)return o;
+   DecodeRgb(d,off+8,rgb);
+   int b0=d[off],mult=d[off+1]>>4,tbl=d[off+1]&15;ulong bits=0;for(int i=2;i<8;i++)bits=(bits<<8)|d[off+i];
+   for(int i=0;i<16;i++)
+   {
+    int x=i>>2,y=i&3;int idx=(int)((bits>>(45-3*(x*4+y)))&7);int a=Cl(b0+EacT[tbl][idx]*mult);
+    int px=bx*4+x,py=by*4+y;if(px>=w||py>=h)continue;int q=(py*w+px)*4;
+    int k=(x*4+y)*3;
+    o[q]=(byte)rgb[k];o[q+1]=(byte)rgb[k+1];o[q+2]=(byte)rgb[k+2];o[q+3]=(byte)a;
+   }
+  }
+  return o;
+ }
+ // outc: 16 pixeles (indice x*4+y) como B,G,R.
+ static void DecodeRgb(byte[] d,int p,int[] outc)
+ {
+  int b0=d[p],b1=d[p+1],b2=d[p+2],b3=d[p+3];
+  int msbw=(d[p+4]<<8)|d[p+5],lsbw=(d[p+6]<<8)|d[p+7];
+  bool diff=(b3&2)!=0,flip=(b3&1)!=0;
+  int r1,g1,bl1,r2,g2,bl2;
+  if(!diff){r1=E4(b0>>4);r2=E4(b0&15);g1=E4(b1>>4);g2=E4(b1&15);bl1=E4(b2>>4);bl2=E4(b2&15);}
+  else
+  {
+   int R=b0>>3,G=b1>>3,B=b2>>3,dr=b0&7,dg=b1&7,db=b2&7;if(dr>3)dr-=8;if(dg>3)dg-=8;if(db>3)db-=8;
+   int R2=R+dr,G2=G+dg,B2=B+db;
+   if(R2<0||R2>31){TMode(b0,b1,b2,b3,msbw,lsbw,outc);return;}
+   if(G2<0||G2>31){HMode(b0,b1,b2,b3,msbw,lsbw,outc);return;}
+   if(B2<0||B2>31){Planar(d,p,outc);return;}
+   r1=E5(R);g1=E5(G);bl1=E5(B);r2=E5(R2);g2=E5(G2);bl2=E5(B2);
+  }
+  int t1=b3>>5,t2=(b3>>2)&7;
+  for(int i=0;i<16;i++)
+  {
+   int x=i>>2,y=i&3;bool sub2=flip?(y>=2):(x>=2);int[] tb=EtcT[sub2?t2:t1];
+   int idx=(((msbw>>i)&1)<<1)|((lsbw>>i)&1);int m=(idx&2)!=0?-tb[idx&1]:tb[idx&1];
+   int rr=sub2?r2:r1,gg=sub2?g2:g1,bb=sub2?bl2:bl1;
+   outc[i*3]=Cl(bb+m);outc[i*3+1]=Cl(gg+m);outc[i*3+2]=Cl(rr+m);
+  }
+ }
+ static void Paint(int[] cr,int[] cg,int[] cb,int msbw,int lsbw,int[] outc)
+ {
+  for(int i=0;i<16;i++){int idx=(((msbw>>i)&1)<<1)|((lsbw>>i)&1);outc[i*3]=cb[idx];outc[i*3+1]=cg[idx];outc[i*3+2]=cr[idx];}
+ }
+ static void TMode(int b0,int b1,int b2,int b3,int msbw,int lsbw,int[] outc)
+ {
+  int r1=E4(((b0>>3)&3)<<2|(b0&3)),g1=E4(b1>>4),bl1=E4(b1&15),r2=E4(b2>>4),g2=E4(b2&15),bl2=E4(b3>>4);
+  int dd=Dist[(((b3>>2)&3)<<1)|(b3&1)];
+  Paint(new int[]{r1,Cl(r2+dd),r2,Cl(r2-dd)},new int[]{g1,Cl(g2+dd),g2,Cl(g2-dd)},new int[]{bl1,Cl(bl2+dd),bl2,Cl(bl2-dd)},msbw,lsbw,outc);
+ }
+ static void HMode(int b0,int b1,int b2,int b3,int msbw,int lsbw,int[] outc)
+ {
+  int R1=(b0>>3)&15,G1=((b0&7)<<1)|((b1>>4)&1),B1=(b1&8)|((b1&3)<<1)|((b2>>7)&1),R2=(b2>>3)&15,G2=((b2&7)<<1)|((b3>>7)&1),B2=(b3>>3)&15;
+  int da=((b3&4)|((b3&1)<<1))|(((R1<<8|G1<<4|B1)>=(R2<<8|G2<<4|B2))?1:0);int dd=Dist[da];
+  int r1=E4(R1),g1=E4(G1),bl1=E4(B1),r2=E4(R2),g2=E4(G2),bl2=E4(B2);
+  Paint(new int[]{Cl(r1+dd),Cl(r1-dd),Cl(r2+dd),Cl(r2-dd)},new int[]{Cl(g1+dd),Cl(g1-dd),Cl(g2+dd),Cl(g2-dd)},new int[]{Cl(bl1+dd),Cl(bl1-dd),Cl(bl2+dd),Cl(bl2-dd)},msbw,lsbw,outc);
+ }
+ static void Planar(byte[] d,int p,int[] outc)
+ {
+  int b0=d[p],b1=d[p+1],b2=d[p+2],b3=d[p+3],b4=d[p+4],b5=d[p+5],b6=d[p+6],b7=d[p+7];
+  int ro=(b0&0x7E)>>1,go=((b0&1)<<6)|((b1&0x7E)>>1),bo=((b1&1)<<5)|(b2&0x18)|((b2&3)<<1)|((b3>>7)&1);
+  int rh=((b3&0x7C)>>1)|(b3&1),gh=(b4>>1)&0x7F,bh=((b4&1)<<5)|((b5>>3)&0x1F);
+  int rv=((b5&7)<<3)|(b6>>5),gv=((b6&0x1F)<<2)|(b7>>6),bv=b7&0x3F;
+  ro=(ro<<2)|(ro>>4);rh=(rh<<2)|(rh>>4);rv=(rv<<2)|(rv>>4);go=(go<<1)|(go>>6);gh=(gh<<1)|(gh>>6);gv=(gv<<1)|(gv>>6);bo=(bo<<2)|(bo>>4);bh=(bh<<2)|(bh>>4);bv=(bv<<2)|(bv>>4);
+  for(int i=0;i<16;i++){int x=i>>2,y=i&3;outc[i*3]=Cl((x*(bh-bo)+y*(bv-bo)+4*bo+2)>>2);outc[i*3+1]=Cl((x*(gh-go)+y*(gv-go)+4*go+2)>>2);outc[i*3+2]=Cl((x*(rh-ro)+y*(rv-ro)+4*ro+2)>>2);}
+ }
 }

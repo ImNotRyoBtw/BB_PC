@@ -347,7 +347,7 @@ class UiConv
    }
    if(c.type==ClassIDType.SpriteRenderer){var sr=Data(c);item["renderer"]=new JObject{{"sprite",SpriteRef(c,sr["m_Sprite"])},{"color",A(sr["m_Color"],"rgba")},{"flipX",Flag(sr["m_FlipX"])},{"flipY",Flag(sr["m_FlipY"])},{"enabled",Flag(sr["m_Enabled"])},{"sortingOrder",(int)sr["m_SortingOrder"]},{"drawMode",(int)sr["m_DrawMode"]},{"size",A(sr["m_Size"],"xy")}};scripts.Add("SpriteRenderer");continue;}
    if(c.type==ClassIDType.SortingGroup){var sg=Data(c);item["sortingGroup"]=(int)sg["m_SortingOrder"];scripts.Add("SortingGroup");continue;}
-   if(c.type==ClassIDType.ParticleSystem||c.type==ClassIDType.ParticleSystemRenderer){PartComponent(c,go);scripts.Add(c.type.ToString());continue;}
+   if(c.type==ClassIDType.ParticleSystem||c.type==ClassIDType.ParticleSystemRenderer){try{PartComponent(c,go);}catch(Exception pe){warnings.Add("particle omitido "+go.m_Name+": "+pe.Message);}scripts.Add(c.type.ToString());continue;}
    if(!(c is MonoBehaviour)){scripts.Add(c.type.ToString());continue;}
    var md=Data(c);
    switch(cls)

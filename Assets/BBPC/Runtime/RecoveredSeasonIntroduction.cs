@@ -40,6 +40,7 @@ namespace BBPC.UnityRuntime
         {
             public GPage info; public int index; public RecoveredUiTree tree; public UiScene scene; public RecoveredUiData pack; public string packDir;
             public GameObject root, nextButton; public CanvasGroup cg; public RenderTexture rt; public VideoPlayer vp; public string videoPath;
+            public readonly List<Action> onVisible = new List<Action>(); public GameObject nbWorld; public RenderTexture nbRt;
             public readonly List<GameObject> enableAfterVisible = new List<GameObject>(); public UcData animData; public readonly List<KeyValuePair<GameObject, UcAnimator>> animList = new List<KeyValuePair<GameObject, UcAnimator>>();
         }
 
@@ -116,8 +117,8 @@ namespace BBPC.UnityRuntime
             foreach (var b in wanted)
             {
                 if (!seen.Add(b.md5)) continue;
-                { string old = RecoveredUiPacks.FindDirectory(b.md5); if (old != null && b == g.bg && !File.Exists(Path.Combine(old, "bg_flat.json")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase)) { try { Directory.Delete(old, true); } catch (Exception) { } } }
-                string[] roots = b.name != null && b.name.Contains("PageTitlePreset") ? new[] { b.name, "LogoS" + g.season + "?" } : new[] { b.name };
+                { string old = RecoveredUiPacks.FindDirectory(b.md5); bool nbStale = false; if (old != null && b.name != null && b.name.Contains("PageNameBoxPreset")) { try { nbStale = !File.ReadAllText(Path.Combine(old, "pack.json")).Contains("SeasonIntroductionNameboxCamera"); } catch (Exception) { } } if (old != null && ((b == g.bg && !File.Exists(Path.Combine(old, "bg_flat.json"))) || nbStale) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase)) { try { Directory.Delete(old, true); } catch (Exception) { } } }
+                string[] roots = b.name != null && b.name.Contains("PageTitlePreset") ? new[] { b.name, "LogoS" + g.season + "?" } : b.name != null && b.name.Contains("PageNameBoxPreset") ? new[] { b.name, "SeasonIntroductionNameboxCameraS" + g.season + "?" } : new[] { b.name };
                 yield return RecoveredUiPacks.Ensure(new RemoteSongFile { url = b.url, md5 = b.md5 }, roots);
                 if (RecoveredUiPacks.FindDirectory(b.md5) == null) { Debug.LogWarning("[BBPC.SeasonIntro] pack no disponible " + b.name + ": " + RecoveredUiPacks.LastError); }
             }
@@ -266,7 +267,9 @@ namespace BBPC.UnityRuntime
                         case "IntroductionPageHeroImage": SelectHero(go, g.season); break;
                         case "IntroductionPageElementEnableAfterVisible": p.enableAfterVisible.Add(go); break;
                         case "IntroductionPageVideoLocator": SetupVideo(p, go, videos); break;
-                        case "SeasonIntroductionPageNameboxEffectSelector": Debug.LogWarning("[BBPC.SeasonIntro] NameBox showcase (BFNamebox/Capture camera) no portado"); break;
+                        case "IntroductionPageBFNameboxContainerS8": SetupNamebox(p, go, anim); break;
+                        case "AudioSource": if (go.name == "SE1" || go.name == "SE2") SetupHeroSe(p, go, anim); break; // AudioSource SE1/SE2 del Hero: clip SE_Intro_Namebox (typetree), playOnAwake
+                        case "SeasonIntroductionPageNameboxEffectSelector": break; // seasonalNameBoxes[28] -> ShowcaseS28 (unico hijo del pack)
                     }
                 }
             }
@@ -289,6 +292,114 @@ namespace BBPC.UnityRuntime
             var rt = lt.Root.transform as RectTransform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one;
             if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject go; if (lt.Objects.TryGetValue(a.owner, out go) && go != null && go.GetComponent<RecoveredUiClipPlayer>() == null) RecoveredUiClipPlayer.Attach(go, anim, a, p.pack); }
             foreach (var kv in lt.Objects) p.tree.Objects[kv.Key] = kv.Value;
+        }
+
+        // ---- Hero: SE1/SE2 (AudioSource sin clip en el pack; typetree: ambos m_audioClip=SE_Intro_Namebox, playOnAwake). El clip RolePageS16 anima AudioSource.m_Enabled
+        // (SE1: 0->1 a 2.0 s, SE2: 0->1 a 3.5 s); al habilitarse suena (playOnAwake): se reproduce en cada flanco 0->1 del track, contado desde que arrancan los animators.
+        private void SetupHeroSe(IntroPage p, GameObject go, UcData anim)
+        {
+            var a = go.AddComponent<AudioSource>(); a.playOnAwake = false; a.clip = LoadSeWav("SE_Intro_Namebox");
+            if (a.clip == null) { Debug.LogWarning("[BBPC.SeasonIntro] sin clip SE_Intro_Namebox"); return; }
+            var times = new List<float>();
+            if (anim != null && anim.clips != null) foreach (var c in anim.clips) if (c.tracks != null) foreach (var tr in c.tracks)
+                        if (tr.type == 82 && tr.path == go.name && tr.prop == "m_Enabled" && tr.t != null && tr.v != null)
+                            for (int j = 0; j < tr.t.Length && j < tr.v.Length; j++) if (tr.v[j] > 0.5f && (j == 0 || tr.v[j - 1] <= 0.5f)) times.Add(tr.t[j]);
+            p.onVisible.Add(() => StartCoroutine(PlayAt(a, times, go.name)));
+        }
+
+        private IEnumerator PlayAt(AudioSource a, List<float> times, string label)
+        {
+            float t = 0; foreach (float at in times) { while (t < at) { t += Time.unscaledDeltaTime; yield return null; } if (a == null) yield break; a.Play(); Debug.Log("[BBPC.SeasonIntro] SE " + label + " @" + at.ToString("0.0")); }
+        }
+
+        // WAV PCM16 extraido del bundle original (UnityPy) a StreamingAssets/Recovered606/SeasonIntro.
+        private static AudioClip LoadSeWav(string name)
+        {
+            try
+            {
+                string path = Path.Combine(Application.streamingAssetsPath, "Recovered606", "SeasonIntro", name + ".wav"); if (!File.Exists(path)) return null;
+                var b = File.ReadAllBytes(path); int ch = 0, hz = 0, bits = 0, off = -1, len = 0;
+                for (int i = 12; i + 8 <= b.Length;)
+                {
+                    string id = System.Text.Encoding.ASCII.GetString(b, i, 4); int size = BitConverter.ToInt32(b, i + 4);
+                    if (id == "fmt ") { ch = BitConverter.ToInt16(b, i + 10); hz = BitConverter.ToInt32(b, i + 12); bits = BitConverter.ToInt16(b, i + 22); }
+                    else if (id == "data") { off = i + 8; len = Math.Min(size, b.Length - off); break; }
+                    i += 8 + size + (size & 1);
+                }
+                if (off < 0 || bits != 16 || ch < 1) return null;
+                var f = new float[len / 2]; for (int i = 0; i < f.Length; i++) f[i] = BitConverter.ToInt16(b, off + i * 2) / 32768f;
+                var clip = AudioClip.Create(name, f.Length / ch, ch, hz, false); clip.SetData(f, 0); return clip;
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.SeasonIntro] wav " + name + ": " + e.Message); return null; }
+        }
+
+        // ---- NameBox showcase: IntroductionPageBFNameboxContainerS8 (Ghidra 0x2A00DD8..) + IntroductionPageNameboxCaptureCamera + IntroductionPageBFNamebox.Set ----
+        // PreInit: instancia compositePrefab (camara de captura ortografica 7.2 -> RenderTexture 1440x1440 en el RawImage 2048) y por cada rol i: BFNamebox.Set(name_boxes[i]).
+        // roles (typetree CaptureCamera.roles) = [3, 2, 1]. AfterBecomeVisible: rol i -> x=-12 (.cctor 0xc1400000), activo, espera 0.7*i+0.4 (.cctor 0x3f333333), SE audioClips[i], DOMoveX(x original, 0.7).
+        private const float NbSlideX = -12f, NbSlideTime = 0.7f, NbDelayBase = 0.4f, NbHostX = 45000f;
+        private static readonly string[] NbRoleNames = { "3", "2", "1" };
+        private static readonly string[] NbClipNames = { "master", "legendarymaster", "beatgod", "beatgod" }; // audioClips (typetree)
+
+        private static RecoveredServerBox NbBox(Dictionary<string, object> d)
+        {
+            if (d == null || d.Count == 0) return null;
+            var box = new RecoveredServerBox { box_id = Str(d, "box_id"), box_title = Str(d, "box_title"), color = Str(d, "color") };
+            var di = Map(d, "draw_info"); box.draw_info = new RecoveredDrawInfo { type = (int)Num(di, "type") };
+            var fb = Map(d, "fore_box"); if (fb.Count > 0) { var si = new SongImage { uri = Str(fb, "uri") }; object us; if (fb.TryGetValue("urls", out us) && us is List<object>) { var l = new List<string>(); foreach (var u in (List<object>)us) if (u is string) l.Add((string)u); si.urls = l.ToArray(); } box.fore_box = si; }
+            return box;
+        }
+
+        private void SetupNamebox(IntroPage p, GameObject go, UcData anim)
+        {
+            var camScene = Array.Find(p.pack.scenes, s => s.name.StartsWith("SeasonIntroductionNameboxCamera")); var raw = go.GetComponent<RawImage>();
+            if (camScene == null || raw == null) { Debug.LogWarning("[BBPC.SeasonIntro] NameBox: sin escena de camara de captura (" + (camScene == null) + ") o RawImage (" + (raw == null) + ")"); return; }
+            var host = new GameObject("SeasonIntroNameboxWorld", typeof(RectTransform), typeof(Canvas)); host.transform.position = new Vector3(NbHostX, 0f, 0f);
+            var hc = host.GetComponent<Canvas>(); hc.renderMode = RenderMode.WorldSpace; p.nbWorld = host;
+            var tree = RecoveredUiBuilder.Build(p.pack, camScene, host.transform, null);
+            var rootItem = Array.Find(camScene.objects, o => o.name == camScene.name); GameObject camGo;
+            if (rootItem == null || !tree.Objects.TryGetValue(rootItem.id, out camGo) || camGo == null) { Debug.LogWarning("[BBPC.SeasonIntro] NameBox: sin raiz de camara"); return; }
+            p.nbRt = new RenderTexture(1440, 1440, 24, RenderTextureFormat.ARGB32); p.nbRt.name = "SeasonIntroductionNameboxTexture";
+            var cam = camGo.AddComponent<Camera>(); cam.orthographic = true; cam.orthographicSize = 7.2f; cam.nearClipPlane = 0.3f; cam.farClipPlane = 50f; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(1, 1, 1, 0);
+            cam.targetTexture = p.nbRt; cam.depth = -49; cam.allowHDR = false; hc.worldCamera = cam;
+            raw.texture = p.nbRt; raw.enabled = true;
+            var covers = frontend.GetComponent<RecoveredCoverCache>() ?? frontend.gameObject.AddComponent<RecoveredCoverCache>();
+            var roles = new Transform[NbRoleNames.Length];
+            for (int i = 0; i < roles.Length; i++)
+            {
+                var role = camGo.transform.Find(NbRoleNames[i]); roles[i] = role; if (role == null) continue;
+                var list = p.info.nameBoxes; var e = list != null && i < list.Count ? list[i] as Dictionary<string, object> : null;
+                if (e != null)
+                {
+                    var user = Map(e, "user"); var ri = Map(e, "rank_info");
+                    RecoveredNameBox.Bind(role.Find("Name&Rank/NameBoxComponent"), covers, NbBox(Map(user, "name_box")), Str(user, "screen_name"), null, false);
+                    RecoveredNameBox.ApplyRank(role.Find("Name&Rank/RankImageComponent"), (int)Num(ri, "rank"), (int)Num(ri, "level"), (int)Num(ri, "rank_num"));
+                }
+                role.gameObject.SetActive(false); // PreInit: GameObject.SetActive(false) hasta AfterBecomeVisible
+            }
+            if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject ago; if (tree.Objects.TryGetValue(a.owner, out ago) && ago != null && ago.GetComponent<RecoveredUiClipPlayer>() == null) RecoveredUiClipPlayer.Attach(ago, anim, a, p.pack); }
+            var clips = new AudioClip[NbClipNames.Length]; for (int i = 0; i < clips.Length; i++) clips[i] = LoadSeWav(NbClipNames[i]);
+            var src = go.AddComponent<AudioSource>(); src.playOnAwake = false;
+            p.onVisible.Add(() => StartCoroutine(NbSlide(roles, clips, src)));
+            Debug.Log("[BBPC.SeasonIntro] NameBox showcase construido (roles=" + roles.Length + ")");
+        }
+
+        private IEnumerator NbSlide(Transform[] roles, AudioClip[] clips, AudioSource src)
+        {
+            int n = roles.Length; var x0 = new float[n]; var played = new bool[n];
+            for (int i = 0; i < n; i++) { if (roles[i] == null) continue; var pos = roles[i].position; x0[i] = pos.x; pos.x = NbHostX + NbSlideX; roles[i].position = pos; roles[i].gameObject.SetActive(true); }
+            float total = NbSlideTime * (n - 1) + NbDelayBase + NbSlideTime, t = 0;
+            while (t < total + 0.05f)
+            {
+                t += Time.unscaledDeltaTime;
+                for (int i = 0; i < n; i++)
+                {
+                    if (roles[i] == null) continue; float start = NbSlideTime * i + NbDelayBase; if (t < start) continue;
+                    if (!played[i]) { played[i] = true; if (i < clips.Length && clips[i] != null && src != null) src.PlayOneShot(clips[i]); }
+                    float k = Mathf.Clamp01((t - start) / NbSlideTime), e = 1f - (1f - k) * (1f - k); // DOTween por defecto: OutQuad
+                    var pos = roles[i].position; pos.x = Mathf.Lerp(NbHostX + NbSlideX, x0[i], e); roles[i].position = pos;
+                }
+                yield return null;
+            }
         }
 
         // HeroImage.Start: seasonalHeroImages.TryGetValue(season) -> activa ese; si no existe, el resto se desactiva y se activa el ultimo (S28 solo trae la entrada 27).
@@ -318,6 +429,7 @@ namespace BBPC.UnityRuntime
             if (p.vp != null) StartCoroutine(PlayWhenReady(p));
             yield return Fade(p.cg, 0, 1, PageFade);
             if (p.animList != null) foreach (var kv in p.animList) if (kv.Key != null && kv.Key.GetComponent<RecoveredUiClipPlayer>() == null) RecoveredUiClipPlayer.Attach(kv.Key, p.animData, kv.Value, p.pack);
+            foreach (var act in p.onVisible) { try { act(); } catch (Exception e) { Debug.LogWarning("[BBPC.SeasonIntro] onVisible: " + e.Message); } }
             if (p.nextButton != null) StartCoroutine(ShowButton(p));
         }
 
@@ -343,6 +455,8 @@ namespace BBPC.UnityRuntime
             if (p == null) return;
             if (p.vp != null) { p.vp.Stop(); p.vp.targetTexture = null; }
             if (p.rt != null) { p.rt.Release(); Destroy(p.rt); }
+            if (p.nbRt != null) { p.nbRt.Release(); Destroy(p.nbRt); }
+            if (p.nbWorld != null) Destroy(p.nbWorld);
             if (p.root != null) Destroy(p.root);
         }
 

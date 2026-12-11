@@ -112,6 +112,8 @@ namespace BBPC.UnityRuntime
         public string BossSprite=>actors[1]?.Sprite?.name;
         public int BfIndex {get;private set;}=-1;public int BossIndex {get;private set;}=-1;public int BackgroundIndex {get;private set;}=-1;
         public int CameraChanges {get;private set;}public int RoleChanges {get;private set;}public int BfRequests=>actors[0]?.requests??0;public int BossRequests=>actors[1]?.requests??0;public int BfFrames=>actors[0]?.frames??0;public int BossFrames=>actors[1]?.frames??0;
+        // BBPC (VSRacePresenter.Awake 0x280DB6C, S22): Camera.set_orthographicSize(6.5) sobre las camaras de la escena VS; el tamano base queda fijado (sin tween activo).
+        public void SetCameraSize(float size){if(stage==null)return;camera.orthographicSize=size;if(cameraDuration<=0)cameraSizeFrom=cameraSizeTo=size;}
         public bool Available=>stage!=null;public string BundleMd5=>stage?.bundleMd5;public string BfName=>actors[0]?.root.name;public string BossName=>actors[1]?.root.name;
         public GameObject BfRoot=>actors[0]?.root;public GameObject BossRoot=>actors[1]?.root;public string BfState=>actors[0]?.state;public string BossState=>actors[1]?.state;public Camera SceneCamera=>camera;
         public string GfName=>actors[2]?.root.name;public string GfState=>actors[2]?.state;public int GfRequests=>actors[2]?.requests??0;public int GfFrames=>actors[2]?.frames??0;
@@ -229,7 +231,7 @@ namespace BBPC.UnityRuntime
         {
             if(stage==null)return;time=Mathf.Max(0,timestamp/1000f);
             foreach(var actor in actors)actor?.Sample(time,actor.girlDance?60/bpm:idleInterval,true);foreach(var actor in decorations)actor.Sample(time,idleInterval,false);foreach(var actor in others)actor?.Sample(time,idleInterval,true);
-            if(cameraDuration>0){float t=Mathf.Clamp01((time-cameraStart)/cameraDuration);camera.transform.localPosition=Vector3.LerpUnclamped(cameraFrom,cameraTo,t*(2-t));camera.orthographicSize=Mathf.LerpUnclamped(cameraSizeFrom,cameraSizeTo,t*(2-t));}
+            if(cameraDuration>0){float t=Mathf.Clamp01((time-cameraStart)/cameraDuration);camera.transform.localPosition=Vector3.LerpUnclamped(cameraFrom,cameraTo,t*(2-t));camera.orthographicSize=Mathf.LerpUnclamped(cameraSizeFrom,cameraSizeTo,t*(2-t));if(t>=1)cameraDuration=0;} // BBPC: GameCameraPresenter.ChangeCamera es un DOMove/DOOrthoSize de un solo disparo (0x2D0E400): al terminar no sigue escribiendo el tamano (antes pisaba el pulso de IntenseChasing).
             camera.scene=ui.scene;if(render)camera.Render();
         }
         private static void DestroyOwned(UnityEngine.Object instance)

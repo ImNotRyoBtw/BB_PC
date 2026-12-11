@@ -12,7 +12,7 @@ namespace BBPC.UnityRuntime
     //  FinishPk: mata el tween de camara. ExecutePk: Animator.SetBool(Toggle,false) + mata el tween.
     // Animator IntenseChasingEffect (controller sharedassets8 #151): estados Idle (clip 1 s, alfa 0 en Frame y Line) y chase (0,8 s, alfa 1; Line cicla 24 sprites windCHASED_vroom a 30 fps en el orden de pptrCurveMapping);
     //   AnyState->chase (Toggle true) y AnyState->Idle (Toggle false), ambas con duracion fija 0,5 s. Hijos del GO (level11 #451): Frame (SpriteRenderer, material Unlit/Flame -> BBPC/Flame, orden 15) y Line (Sprites/Default, orden 14).
-    // NO portado (zona MCP): BGSpeedUpAnimatorCapture (x4 la velocidad de los Animator del fondo, ChangeBackground) y VSRacePresenter (mueve los RoleDecorContainer; ver RecoveredPkSliders).
+    // BGSpeedUpAnimatorCapture (StartPk 0x27D7440: x4 en los Animator de capturedAnimators del fondo que da TourPhase.GetCurrentShowingBg, solo si ese GameObject tiene el componente): NO aplica a S28; los tres fondos tour (android_bg_s28_fallguy/neonpassage/happy) no contienen ningun MonoBehaviour (UnityPy), asi que TryGetComponent falla y es no-op. VSRacePresenter: RecoveredVsRace.
     public sealed class RecoveredIntenseChasing : MonoBehaviour
     {
         private const float LowSize = 5f, HighSize = 6.5f, FadeSec = 0.5f, ClipFps = 30f, ClipLen = 0.8f; // 0x40a00000 / 0x40d00000 (Ghidra), duracion de transicion y clip (typetree)
@@ -90,9 +90,10 @@ namespace BBPC.UnityRuntime
         {
             KillTween(false); toggle = true; chaseT = 0f; var c = Cam();
             if (c != null && transform.parent == null && c.transform.parent != null) { transform.SetParent(c.transform.parent, false); transform.localPosition = Vector3.zero; }
+            // bpm: PlayRoomCenter+0x50 (ResourceWrapper) -> +0x10 (BeatmapModel) -> +0x14 = BeatmapModel.<Bpm> (dump.cs 186141/186508/182446); sin dato 120, <100 se duplica (Ghidra 0x27D77A0)
             float bpm = 120f; try { var ch = fe.PlayRoom.Content.Chart; if (ch != null && ch.bpm > 0) { bpm = ch.bpm; if (bpm < 100f) bpm *= 2f; } } catch { }
             tweenDur = 60f / bpm + 60f / bpm; tweenT = 0f;
-            if (c != null) { prevSize = c.orthographicSize; hasPrev = true; c.orthographicSize = LowSize; tweening = true; }
+            if (c != null) { prevSize = c.orthographicSize; c.orthographicSize = LowSize; tweening = true; } // DOOrthoSize(5, 0) del Sequence
             Debug.Log("[BBPC.IntenseChasing] StartPk bpm=" + bpm + " dur=" + tweenDur + " cam=" + (c != null ? prevSize.ToString("F2") : "null"));
         }
         public void FinishPk() { KillTween(true); }
@@ -100,7 +101,7 @@ namespace BBPC.UnityRuntime
 
         private void KillTween(bool restore)
         {
-            tweening = false; if (restore && hasPrev && Cam() != null) { cam.orthographicSize = prevSize; } if (restore) hasPrev = false;
+            tweening = false; // Ghidra (FinishPk 0x27D79D0 / ExecutePk 0x27D79E8): solo Kill del tween (+ SetBool Toggle=false en ExecutePk); ninguna clase llama set_orthographicSize para restaurar: la camara se queda en el valor del instante del Kill.
         }
 
         private void Update()

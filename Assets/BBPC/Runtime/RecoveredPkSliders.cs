@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections;
 using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,7 +21,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredPkSliders : MonoBehaviour
     {
         private const int AdvancePrepareMs = 5000, FinishWaitMs = 2000; // PlayRoomPkPresenter (prefab: advancePrepareMsTime 5000, finishWaitMsTime 2000)
-        private sealed class Phase { public int type, start, end, selfScore, rivalScore, selfMax, rivalMax; public string barMd5; public List<int[]> rivalHits = new List<int[]>(); }
+        private sealed class Phase { public int type, start, end, selfScore, rivalScore, selfMax, rivalMax; public string barMd5; public RecoveredVs1210PkResolution res; public RecoveredEntryEffectPlayer.Pack pack; public bool loading; public List<int[]> rivalHits = new List<int[]>(); }
         private readonly List<Phase> phases = new List<Phase>();
         private RecoveredFrontend fe; private Transform root;
         private Image progress, titleBg, titleFg, conFg, selfFg, rivalFg; private Slider conSlider, selfSlider, rivalSlider;
@@ -29,7 +30,7 @@ namespace BBPC.UnityRuntime
         private readonly List<RecoveredUiClipPlayer> bossAnims = new List<RecoveredUiClipPlayer>(), bfAnims = new List<RecoveredUiClipPlayer>();
         private RecoveredUiClipPlayer concurrentAnim; private Transform[] players = new Transform[2]; // [0] = BOSS, [1] = BF
         private List<Image> s15Images = new List<Image>(); private List<RectTransform> conS15Trans = new List<RectTransform>(); private RectTransform titleBgRect, titleFgRect;
-        private RecoveredIntenseChasing chasing; private int idx = -1, cur, phaseType; private bool executing, isDown; private int lastRivalSeen = -1; private float selfAnimTimer, rivalAnimTimer; private long startMs, endMs;
+        private RecoveredVsRace race; private bool selfBoss; private RecoveredIntenseChasing chasing; private int idx = -1, cur, phaseType; private bool executing, isDown; private int lastRivalSeen = -1; private float selfAnimTimer, rivalAnimTimer; private long startMs, endMs;
 
         public static RecoveredPkSliders Attach(RecoveredFrontend fe, RecoveredVsHud hud, RecoveredVs1210Pk[] pk, string selfName, string rivalName, IList<WbAct> rivalActions, IList<RecoveredStageNote> notes)
         {
@@ -38,6 +39,8 @@ namespace BBPC.UnityRuntime
             try { c.Build(fe, hud, pk, selfName, rivalName, rivalActions, notes); } catch (Exception e) { Debug.LogWarning("[BBPC.PkSliders] " + e); }
             return c;
         }
+
+        public void SetRace(RecoveredVsRace r, bool selfIsBoss) { race = r; selfBoss = selfIsBoss; }
 
         private T Find<T>(string path) where T : Component { var t = root.Find(path); return t != null ? t.GetComponent<T>() : null; }
 
@@ -80,7 +83,8 @@ namespace BBPC.UnityRuntime
             foreach (var ph in pk)
             {
                 if (ph == null || ph.phase == null) continue;
-                var p = new Phase { type = ph.phase.type, start = ph.phase.start, end = ph.phase.end, barMd5 = ph.pk_bar != null ? ph.pk_bar.md5 : null };
+                var p = new Phase { type = ph.phase.type, start = ph.phase.start, end = ph.phase.end, barMd5 = ph.pk_bar != null ? ph.pk_bar.md5 : null, res = ph.resolutions != null && ph.resolutions.Length > 0 ? ph.resolutions[0] : null };
+                if (p.res != null && p.res.action_type == 3 && p.res.win_animation != null && !string.IsNullOrEmpty(p.res.win_animation.md5)) { p.loading = true; var pp = p; fe.StartCoroutine(RecoveredEntryEffectPlayer.Prepare(new RemoteSongFile { url = pp.res.win_animation.url, md5 = pp.res.win_animation.md5 }, pk0 => { pp.pack = pk0; pp.loading = false; }, err => { pp.loading = false; Debug.LogWarning("[BBPC.PkSliders] win_animation " + pp.res.win_animation.md5 + ": " + err); })); } // GetMidConfig (S12MidEffectConfig) del win_animation de la resolucion: precarga como los efectos de entrada
                 int count = 0; if (notes != null) foreach (var n in notes) if (n.Human && n.Action.ts >= p.start && n.Action.ts <= p.end) count += 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0);
                 p.selfMax = count * 3; p.rivalMax = count * 3;
                 if (rivalActions != null) foreach (var a in rivalActions) if (a.ts_hit_offset >= p.start && a.ts_hit_offset <= p.end && a.hit_result >= 3 && a.hit_result <= 5) p.rivalHits.Add(new[] { a.ts_hit_offset, (a.hit_result - 2) * (1 + Math.Max(a.hit_check_count, 0)) });
@@ -105,10 +109,40 @@ namespace BBPC.UnityRuntime
             var ph = phases[idx]; int s = ph.start, e = ph.end;
             if (t >= s - AdvancePrepareMs && t < s && cur != 1) { Prepare(ph); cur = 1; }
             if (t >= s && t <= e && cur != 2) { Show(); cur = 2; }
-            if (t > e && t <= e + FinishWaitMs && cur != 3) { cur = 3; if (chasing != null) chasing.FinishPk(); } // FinishPk (_FinishPk_d__17 0x2918...): IntenseChasing.FinishPk; LockedPkRace/settlement: ver nota de cabecera
+            if (t > e && t <= e + FinishWaitMs && cur != 3) { cur = 3; if (chasing != null) chasing.FinishPk(); if (race != null) race.LockedPkRace(); } // FinishPk (_FinishPk_d__17): S22 -> IntenseChasing.FinishPk + VSRacePresenter.LockedPkRace (sin settlement/coin en theme 2)
             if (t <= e + FinishWaitMs) { if (cur == 2) InPk(t, ph); return; }
-            if (!executing) { executing = true; Finish(ph); if (chasing != null) chasing.ExecutePk(); executing = false; }
+            if (!executing) { executing = true; Finish(ph); fe.StartCoroutine(ExecuteRoutine(ph)); }
             cur = 0;
+        }
+
+        // PlayRoomPkPresenter.ExecutePk (_ExecutePk_d__18 0x2918108): FinishSlider; resultado propio por puntos de la fase (rival<propio -> Win 2, propio<rival -> Fail 0, igual -> Draw 1);
+        // VSLegacyController.ShowEffectByWorldFaction (solo Fail/Win; action_type 3 = DealS21MidEffect -> MidEffectController.GeneralKillEffectByMidConfig(config, selfWin = result==2)):
+        // en el PERDEDOR (OffenseAndDefenseComponent.ShowUnderAttackEffectWithDuration) instancia el prefab del config y aplica el roleAnimatorController; espera animDurationMs. S22: despues
+        // VSRacePresenter.RefreshPkRace(result) + IntenseChasing.ExecutePk (+ Delay 1000).
+        private IEnumerator ExecuteRoutine(Phase ph)
+        {
+            int result = ph.selfScore > ph.rivalScore ? 2 : ph.selfScore < ph.rivalScore ? 0 : 1;
+            Debug.Log("[BBPC.PkSliders] ExecutePk fase " + idx + " resultado=" + result + " (" + ph.selfScore + " vs " + ph.rivalScore + ")");
+            if (result != 1 && ph.res != null && ph.res.action_type == 3)
+            {
+                float w = 0f; while (ph.loading && w < 15f) { w += Time.deltaTime; yield return null; }
+                var roles = fe != null && fe.PlayRoom != null ? fe.PlayRoom.Roles : null;
+                bool loserBoss = result == 2 ? !selfBoss : selfBoss; // perdedor = rival si gano el propio; el lado boss es el del play_type 2
+                var go = roles != null ? (loserBoss ? roles.BossRoot : roles.BfRoot) : null;
+                if (ph.pack == null) Debug.LogWarning("[BBPC.PkSliders] win_animation sin pack: sin efecto de victoria");
+                else if (go == null) Debug.LogWarning("[BBPC.PkSliders] rol perdedor no disponible");
+                else
+                {
+                    bool fin = false; var parent = go.transform.parent != null ? go.transform.parent : go.transform; bool left = race != null ? race.OnLeft(loserBoss) : loserBoss;
+                    var pl = RecoveredEntryEffectPlayer.Play(ph.pack, parent, left, () => fin = true, go.layer); pl.transform.position = go.transform.position; pl.AttachRole(go);
+                    Debug.Log("[BBPC.PkSliders] kill effect sobre " + (loserBoss ? "boss" : "bf") + " dur=" + ph.pack.DurationSec + " s");
+                    float lim = ph.pack.DurationSec + 5f; while (!fin && lim > 0f) { lim -= Time.deltaTime; yield return null; }
+                }
+            }
+            if (race != null) race.RefreshPkRace(result);
+            if (chasing != null) chasing.ExecutePk();
+            yield return new WaitForSeconds(1f);
+            executing = false;
         }
 
         // PkSliders.PrepareSlider: tipo, tiempos, maximos (count*3) y RefreshSliderUI(config); el objeto queda inactivo hasta ShowSlider

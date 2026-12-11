@@ -44,7 +44,9 @@ namespace BBPC.UnityRuntime
 
         private T Find<T>(string path) where T : Component { var t = root.Find(path); return t != null ? t.GetComponent<T>() : null; }
 
-        private void OnDestroy() { if (chasing != null) Destroy(chasing.gameObject); }
+        private void OnDestroy() { if (chasing != null) Destroy(chasing.gameObject); ReleaseSprites(); }
+        // Cache estatica de sprites de pk_bar (acotada a las barras de la partida): se libera al terminar la partida; la proxima los recarga del PNG.
+        private static void ReleaseSprites() { foreach (var sp in sprites.Values) if (sp != null) { var tx = sp.texture; Destroy(sp); if (tx != null) Destroy(tx); } sprites.Clear(); }
 
         private void Build(RecoveredFrontend frontend, RecoveredVsHud hud, RecoveredVs1210Pk[] pk, string selfName, string rivalName, IList<WbAct> rivalActions, IList<RecoveredStageNote> notes)
         {
@@ -91,7 +93,7 @@ namespace BBPC.UnityRuntime
                 if (!string.IsNullOrEmpty(p.barMd5) && !string.IsNullOrEmpty(p.barUrl) && !barTried.Contains(p.barMd5.ToLowerInvariant())) fe.StartCoroutine(EnsureBar(p.barUrl, p.barMd5));
                 p.rivalHits.Sort((x, y) => x[0].CompareTo(y[0])); phases.Add(p);
             }
-            Debug.Log("[BBPC.PkSliders] montado: " + phases.Count + " fases, iconos boss=" + bossImages.Count + " bf=" + bfImages.Count + " anims boss=" + bossAnims.Count + " bf=" + bfAnims.Count + " seesaw=" + (concurrentAnim != null));
+            if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] montado: " + phases.Count + " fases, iconos boss=" + bossImages.Count + " bf=" + bfImages.Count + " anims boss=" + bossAnims.Count + " bf=" + bfAnims.Count + " seesaw=" + (concurrentAnim != null));
         }
 
         // VSLifeBar.SetHeadIcon equivalente (PkSliders.SetHeadIcon(Texture, isBf) pone la misma textura en las dos RawImage de cada lado)
@@ -123,7 +125,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator ExecuteRoutine(Phase ph)
         {
             int result = ph.selfScore > ph.rivalScore ? 2 : ph.selfScore < ph.rivalScore ? 0 : 1;
-            Debug.Log("[BBPC.PkSliders] ExecutePk fase " + idx + " resultado=" + result + " (" + ph.selfScore + " vs " + ph.rivalScore + ")");
+            if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] ExecutePk fase " + idx + " resultado=" + result + " (" + ph.selfScore + " vs " + ph.rivalScore + ")");
             if (result != 1 && ph.res != null && ph.res.action_type == 3)
             {
                 float w = 0f; while (ph.loading && w < 15f) { w += Time.deltaTime; yield return null; }
@@ -136,7 +138,7 @@ namespace BBPC.UnityRuntime
                 {
                     bool fin = false; var parent = go.transform.parent != null ? go.transform.parent : go.transform; bool left = race != null ? race.OnLeft(loserBoss) : loserBoss;
                     var pl = RecoveredEntryEffectPlayer.Play(ph.pack, parent, left, () => fin = true, go.layer); pl.transform.localPosition = new Vector3(race != null ? race.MoveOffset(loserBoss) : 0f, 0f, 0f); pl.AttachRole(go); // ShowUnderAttackEffectWithDuration 0x282FC6C: Instantiate(prefab, eTransform) y SetObjPosition solo mueve con BasedOnRolePosition (0): eTransform=UnderAttack local 0 bajo BF/Boss (origen del contenedor + desplazamiento de carrera), no la posicion del rol
-                    Debug.Log("[BBPC.PkSliders] kill effect sobre " + (loserBoss ? "boss" : "bf") + " dur=" + ph.pack.DurationSec + " s");
+                    if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] kill effect sobre " + (loserBoss ? "boss" : "bf") + " dur=" + ph.pack.DurationSec + " s");
                     float lim = ph.pack.DurationSec + 5f; while (!fin && lim > 0f) { lim -= Time.deltaTime; yield return null; }
                 }
             }
@@ -152,7 +154,7 @@ namespace BBPC.UnityRuntime
             phaseType = ph.type; startMs = ph.start; endMs = ph.end;
             var cfg = LoadConfig(ph.barMd5); if (cfg != null) RefreshSliderUI(cfg); else Debug.LogWarning("[BBPC.PkSliders] pk_bar " + ph.barMd5 + " sin config (descarga/conversion pendiente o fallida): prefab por defecto");
             root.gameObject.SetActive(false); ResetSlider();
-            Debug.Log("[BBPC.PkSliders] PrepareSlider fase " + idx + " tipo=" + ph.type + " [" + ph.start + "," + ph.end + "] max propio=" + ph.selfMax + " rival=" + ph.rivalMax);
+            if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] PrepareSlider fase " + idx + " tipo=" + ph.type + " [" + ph.start + "," + ph.end + "] max propio=" + ph.selfMax + " rival=" + ph.rivalMax);
         }
         // PkSliders.ShowSlider
         private void Show()
@@ -160,10 +162,10 @@ namespace BBPC.UnityRuntime
             concurrentObj.SetActive(phaseType == 1); sequentialObj.SetActive(phaseType == 2); root.gameObject.SetActive(true);
             var ph = phases[idx]; Refresh(ph.selfScore, ph.rivalScore, ph);
             if (chasing != null) chasing.StartPk(); // PlayRoomPkPresenter.StartPk: ShowSlider -> (NPC no-op S28) -> IsSeason22 -> IntenseChasing.StartPk
-            Debug.Log("[BBPC.PkSliders] ShowSlider fase " + idx);
+            if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] ShowSlider fase " + idx);
         }
         // PkSliders.FinishSlider (llamado desde ExecutePk tras la ventana de 2 s)
-        private void Finish(Phase ph) { root.gameObject.SetActive(false); ResetSlider(); lastRivalSeen = -1; Debug.Log("[BBPC.PkSliders] FinishSlider fase " + idx + " propio=" + ph.selfScore + " rival=" + ph.rivalScore); }
+        private void Finish(Phase ph) { root.gameObject.SetActive(false); ResetSlider(); lastRivalSeen = -1; if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] FinishSlider fase " + idx + " propio=" + ph.selfScore + " rival=" + ph.rivalScore); }
 
         private void InPk(float t, Phase ph)
         {
@@ -249,9 +251,9 @@ namespace BBPC.UnityRuntime
                 using (var req = UnityEngine.Networking.UnityWebRequest.Get(url))
                 {
                     req.timeout = 30; var op = req.SendWebRequest(); while (!op.isDone) yield return null;
-                    if (req.result != UnityEngine.Networking.UnityWebRequest.Result.Success || req.responseCode != 200) { Debug.LogWarning("[BBPC.PkSliders] pk_bar " + md5 + " descarga fallida " + req.responseCode + " " + req.error); barPending.Remove(md5); yield break; }
+                    if (req.result != UnityEngine.Networking.UnityWebRequest.Result.Success || req.responseCode != 200) { Debug.LogWarning("[BBPC.PkSliders] pk_bar " + md5 + " descarga fallida " + req.responseCode + " " + req.error); barPending.Remove(md5); barTried.Remove(md5); yield break; }
                     var bytes = req.downloadHandler.data;
-                    if (RecoveredContentBytes.Hash(bytes, true) != md5) { Debug.LogWarning("[BBPC.PkSliders] pk_bar " + md5 + " md5 del bundle no coincide"); barPending.Remove(md5); yield break; }
+                    if (RecoveredContentBytes.Hash(bytes, true) != md5) { Debug.LogWarning("[BBPC.PkSliders] pk_bar " + md5 + " md5 del bundle no coincide"); barPending.Remove(md5); barTried.Remove(md5); yield break; }
                     Directory.CreateDirectory(transport); string tmp = bundle + ".part"; File.WriteAllBytes(tmp, bytes); if (File.Exists(bundle)) File.Delete(bundle); File.Move(tmp, bundle);
                 }
             }
@@ -259,7 +261,7 @@ namespace BBPC.UnityRuntime
             var task = System.Threading.Tasks.Task.Run(() => { try { RunBarWorker(converter, exe, bundle, md5, dir); } catch (Exception e) { err = e.GetType().Name + ": " + e.Message; } });
             while (!task.IsCompleted) yield return null;
             barPending.Remove(md5);
-            if (err != null) { Debug.LogWarning("[BBPC.PkSliders] pk_bar " + md5 + " conversion fallida: " + err); yield break; }
+            if (err != null) { Debug.LogWarning("[BBPC.PkSliders] pk_bar " + md5 + " conversion fallida: " + err); barTried.Remove(md5); yield break; }
             Debug.Log("[BBPC.PkSliders] pk_bar " + md5 + " convertido -> " + dir);
             // Original: PreparePk (0x281718C) solo consulta VSRoleAssets.<IReadOnlyDictionary<string,SliderUIInfoConfig>>.TryGetValue; la config se carga (await) en VSRoleAssets.TryLoadCommonModeAssets al montar. Sin refresco tardio si llega despues de PreparePk.
         }

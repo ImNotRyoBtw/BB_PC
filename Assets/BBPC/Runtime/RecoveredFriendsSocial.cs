@@ -164,8 +164,8 @@ namespace BBPC.UnityRuntime
             if (owner != null) owner.Resume(); // StatusReset(false): ResetInvoke(true)
             if (ws == null || string.IsNullOrEmpty(target)) { Debug.LogWarning("[BBPC.Friends] emoji: sin WS o sin player_id"); return; }
             string emo = System.Text.RegularExpressions.Regex.Replace(it.raw, "\"used_ts\"\\s*:\\s*-?\\d+", "\"used_ts\":" + ws.ServerNowMs());
-            Debug.Log("[BBPC.Friends] emoji " + it.eid + " -> " + target + " reply_client_id=" + (rid ?? "") + (dryRunSocial ? " (dry-run, WS 954 no enviado)" : " (WS 954)"));
-            if (!dryRunSocial) ws.SendPrivateEmoticon(target, emo, 0, rid);
+            Debug.Log("[BBPC.Friends] emoji " + it.eid + " -> " + target + " reply_client_id=" + (rid ?? "") + ((dryRunSocial || !RecoveredNetPolicy.SendVerified("BBPC_SOCIAL_REAL")) ? " (dry-run, WS 954 no enviado)" : " (WS 954)"));
+            if (!dryRunSocial && RecoveredNetPolicy.SendVerified("BBPC_SOCIAL_REAL")) ws.SendPrivateEmoticon(target, emo, 0, rid);
             // SendPrivateMessage -> ShowPrivateReplyMessage -> PrivateMessageManager.ShowReplyMessage (ReplyMessageCell)
             EmoRow row = null; try { row = JsonUtility.FromJson<EmoRow>(emo); } catch { }
             if (row != null) StartCoroutine(ShowToast(true, info, row, null));
@@ -307,7 +307,7 @@ namespace BBPC.UnityRuntime
         private void ReplyInvite(string inviter, string guildId, string token, int refer, int reply)
         {
             var ws = RecoveredWebSocket.Instance; CloseInvite();
-            if (dryRunSocial) { Debug.Log("[BBPC.Friends] 952 reply=" + reply + " (dry-run, no enviada)"); ws = null; }
+            if (dryRunSocial || !RecoveredNetPolicy.SendVerified("BBPC_SOCIAL_REAL")) { Debug.Log("[BBPC.Friends] 952 reply=" + reply + " (dry-run, no enviada)"); ws = null; }
             if (ws != null) ws.SendFriendInviteReply(inviter, guildId, token, refer, reply);
             if (reply == 1) CloseAll(); // OnApply: JoinOnlineGame(..., onSuccess=DialogManager.DismissAllDialog): no quedan paneles (amigos/busqueda/solicitudes) bajo la sala
             if (reply == 1 && RecoveredPrivateRoom.Current != null) RecoveredPrivateRoom.Current.JoinByToken(token); // aceptar -> room/join

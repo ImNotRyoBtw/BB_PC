@@ -47,7 +47,7 @@ namespace BBPC.UnityRuntime
             if (currentStatue == status || isChanging) return;
             isChanging = true; HideLabels(true);
             bfFrom = bfApplied; bossFrom = bossApplied; bfTo = status ? -Shift : 0f; bossTo = status ? Shift : 0f; t = 0f; pendingStatus = status;
-            Debug.Log("[BBPC.VsRace] SwitchPosition status=" + status + " p=" + pScore + " r=" + rScore);
+            if (Debug.isDebugBuild) Debug.Log("[BBPC.VsRace] SwitchPosition status=" + status + " p=" + pScore + " r=" + rScore);
         }
         private bool pendingStatus;
 

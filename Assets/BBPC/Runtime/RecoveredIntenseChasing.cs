@@ -47,10 +47,11 @@ namespace BBPC.UnityRuntime
         }
         private static Keyframe SetW(Keyframe k, WeightedMode m) { k.weightedMode = m; return k; }
 
-        private static Texture2D Png(string dir, string file, bool repeat)
+        private readonly System.Collections.Generic.List<Object> owned = new System.Collections.Generic.List<Object>();
+        private Texture2D Png(string dir, string file, bool repeat)
         {
             var t = new Texture2D(2, 2, TextureFormat.RGBA32, false); t.LoadImage(File.ReadAllBytes(Path.Combine(dir, file)));
-            t.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear; return t;
+            t.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear; owned.Add(t); return t;
         }
 
         // Precarga repartida (un PNG por frame) para no congelar al montar el VS
@@ -65,7 +66,7 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < lineSprites.Length; i++)
             {
                 var s = meta.lineSprites[i]; var t = Png(dir, s.file, false);
-                lineSprites[i] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(s.pivot[0], s.pivot[1]), s.ppu, 0, SpriteMeshType.FullRect); lineSprites[i].name = s.name; yield return null;
+                lineSprites[i] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(s.pivot[0], s.pivot[1]), s.ppu, 0, SpriteMeshType.FullRect); lineSprites[i].name = s.name; owned.Add(lineSprites[i]); yield return null;
             }
             // Frame: transform (0,01,0,0) escala (5,2158713; 5,2158713; 1,2828); Line: escala 1,197 (level11 #785/#1001); ambos con color blanco alfa 0 (Idle)
             var fgo = new GameObject("Frame") { layer = Layer }; fgo.transform.SetParent(transform, false); fgo.transform.localPosition = new Vector3(0.01f, 0, 0); fgo.transform.localScale = new Vector3(5.215871334075928f, 5.215871334075928f, 1.2827999591827393f);
@@ -114,6 +115,6 @@ namespace BBPC.UnityRuntime
             var col = new Color(1, 1, 1, alpha); frame.color = col; line.color = col;
         }
 
-        private void OnDestroy() { KillTween(true); }
+        private void OnDestroy() { KillTween(true); foreach (var o in owned) if (o != null) Destroy(o); owned.Clear(); if (flameMat != null) Destroy(flameMat); }
     }
 }

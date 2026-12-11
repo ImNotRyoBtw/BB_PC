@@ -365,7 +365,8 @@ namespace BBPC.UnityRuntime
         private void OnJudged(RecoveredStageNote n, HitQuality q)
         {
             if (udp == null || !n.Human) return;
-            var s = fe.PlayRoom.Session; vsScore = Math.Min(fullScore, Math.Max(0.0, vsScore + HitVs(q))); // GameStageViewModel.VSAddPlayerScore 0x2CF8D3C: score<=0 -> 0 y tope TotalScore (VSScoreHelper+0x28) ownScore = Live5000(0); ownCombo = s.Score.CurrentCombo;
+            var s = fe.PlayRoom.Session; vsScore = Math.Min(fullScore, Math.Max(0.0, vsScore + HitVs(q))); // GameStageViewModel.VSAddPlayerScore 0x2CF8D3C: score<=0 -> 0 y tope TotalScore (VSScoreHelper+0x28)
+            ownScore = Live5000(0); ownCombo = s.Score.CurrentCombo;
             if (sim1210 != null) // registro de golpes propio (VSPlayerHitRecordModel, formato de process/resource/v2): accion al juzgar; los Miss van a miss_events; combo_events por cada combo
             {
                 int th = (int)s.TimeMs;

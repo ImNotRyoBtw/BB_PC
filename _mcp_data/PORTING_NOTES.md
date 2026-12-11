@@ -419,3 +419,8 @@ S28 = season_theme 2 (RunSeason): sin settlement/coin/NPC; solo win_animation (k
 - Shader nuevo Assets/BBPC/Resources/Shaders/BBPCSpritesColor.shader (BBPC/SpritesColor), transcrito del GLES3 hw_tier00 del bundle (UnityPy: compressedBlob lz4 + m_ParsedForm.m_State). Pass 0 sprite premultiplicado, pass 1 overlay _OverlayColor*(tex.a).
 - RecoveredEntryEffectPlayer.ApplyRoleTransfer: material del helper segun clip.matSwaps (DealTransfer 0x263EF04, EnableSpriteMaterialTransfer), clon por swap, _OverlayColor por MPB, restaura al acabar. Debug: BBPC_EE_HIDE_PREFAB=1 (solo Development Build) oculta los renderers del prefab para ver el rol.
 - RecoveredRoomBattle: log "AttachSession" para comprobar que PreloadBars (3 pk_bar) termina antes. Falta: FlipFixer sin exportar; fases 1/2 no usan matSwaps (no verificado).
+
+## 2026-12-11 correcciones post-auditoria (obreroX)
+- RoomBattle: ownScore/ownCombo tras el clamp de vsScore estaban dentro de un comentario `//` (UDP hit con score obsoleto): arreglado. RecoveredNetPolicy documenta envios reales (WS 952/954/3020 con BBPC_SOCIAL_REAL bajo driver).
+- PrivateRoom.JoinByToken pone busy sincrono; IntenseChasing/PkSliders liberan texturas/sprites/material; barTried se limpia en fallo; logs por fase solo en Development Build.
+- Fuentes de workers copiadas a tools\freeplay\ (EntryEffect/StagePack/StageParticle/Sticker + build_*.ps1). RecoveredStageParticles.sets (Material/Texture2D estaticos) NO se libera: sin hook seguro de fin de cancion; acotado a los packs de la sesion.

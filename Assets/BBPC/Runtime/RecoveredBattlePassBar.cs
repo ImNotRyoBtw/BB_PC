@@ -213,7 +213,7 @@ namespace BBPC.UnityRuntime
         {
             Render(progress.Point, progress.Target, progress.DisplayLevel);
             if (haveCompleteTask.HasValue) claimTip.SetActive(haveCompleteTask.Value);
-            Debug.Log("[BBPC.Pass] barra claimTip=" + claimTip.activeSelf + " haveComplete=" + haveCompleteTask);
+            if (Debug.isDebugBuild) Debug.Log("[BBPC.Pass] barra claimTip=" + claimTip.activeSelf + " haveComplete=" + haveCompleteTask);
         }
         private void Render(int point, int target, int level)
         {

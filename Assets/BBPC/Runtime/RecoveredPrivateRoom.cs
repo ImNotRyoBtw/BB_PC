@@ -73,9 +73,9 @@ namespace BBPC.UnityRuntime
         public string GuildId; // sala de clan (GameStartInfo.Versus.GuildRoom): room/create con guild_id
         public void CreateThen(Action entered) { if (busy || inRoom) { if (inRoom && entered != null) entered(); return; } onEntered = entered; StartCoroutine(Create()); }
         // 951 aceptada: unirse a la sala por su token (room/join).
-        public void JoinByToken(string token) { if (!busy) StartCoroutine(JoinInvited(token)); }
+        public void JoinByToken(string token) { if (!busy) { busy = true; StartCoroutine(JoinInvited(token)); } }
         // FriendGameInviteDialog.OnApply: OnlineGameHelper.TryExitCurrentRoom antes de JoinOnlineGame (si ya hay sala, se sale primero).
-        private IEnumerator JoinInvited(string token) { EnsureVsPage(); if (inRoom) yield return Leave(true); yield return Join(token); }
+        private IEnumerator JoinInvited(string token) { EnsureVsPage(); if (inRoom) yield return Leave(true); busy = false; yield return Join(token); } // busy=true sincrono en JoinByToken evita dos Join; se libera justo antes de Join (que lo retoma sin yield)
         public bool IsOpen { get { return choose != null || join != null || scene != null || busy; } }
         public void Initialize(RecoveredFrontend host) { frontend = host; }
         // La sala/dialogos cuelgan de la pagina VS: si esta inactiva (invitacion aceptada desde MainRoom/otra pestana) los StartCoroutine de ArenaTransition fallan ("arena transition is inactive") y nada se ve.
@@ -290,7 +290,7 @@ namespace BBPC.UnityRuntime
                 if (o == null || o.name != "YouImage" || o.transform.parent == null || o.transform.parent.name != slot || !o.activeSelf) continue;
                 var b = sr.bounds; var tp = tag.transform.position; float k = frontend.PortraitCamera.orthographicSize / 5f;
                 o.transform.position = new Vector3(tp.x, b.center.y + b.extents.y + 0.35f * k, tp.z);
-                Debug.Log("[BBPC.Room] YouImage " + slot + " x=" + tp.x + " sprX=" + b.center.x + " tag=" + tag.name + " y=" + o.transform.position.y + " (top sprite=" + (b.center.y + b.extents.y) + ")");
+                if (Debug.isDebugBuild) Debug.Log("[BBPC.Room] YouImage " + slot + " x=" + tp.x + " sprX=" + b.center.x + " tag=" + tag.name + " y=" + o.transform.position.y + " (top sprite=" + (b.center.y + b.extents.y) + ")");
             }
         }
 
@@ -367,6 +367,7 @@ namespace BBPC.UnityRuntime
         {
             if (emojiPopup != null) { TweenEmoji(emojiPopup, false); emojiPopup = null; }
             if (sock == null || !inRoom) { Debug.LogWarning("[BBPC.Room] emoji: sin WS de sala"); return; }
+            if (!RecoveredNetPolicy.SendVerified("BBPC_SOCIAL_REAL")) { Debug.Log("[BBPC.Room] WS 3020 SendEmoticon " + it.eid + " (dry-run, no enviado)"); return; }
             Debug.Log("[BBPC.Room] WS 3020 SendEmoticon " + it.eid + " battle_id=" + battleId);
             sock.Send(3020, "{\"emoticon\":" + it.raw + ",\"battle_id\":" + battleId + ",\"play_mode\":5,\"location\":1}");
         }

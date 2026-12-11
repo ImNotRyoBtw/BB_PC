@@ -234,8 +234,11 @@ namespace BBPC.UnityRuntime
             var root = BuildNode(node, parent, null);
             // arranca el Animator del prefab en el estado por defecto (RoleDecorEntryEffectPart.PlayAll activa el contenido y su Animator)
             foreach (var a in anims) StartAnim(a);
-            foreach (var au in autoPlay) if (au != null && au.clip != null && !animatedAudio.Contains(au)) au.Play();
+            foreach (var au in autoPlay) PlayAuto(au);
         }
+        // playOnAwake: Unity solo reproduce al habilitarse (GO activo + componente habilitado); Play() sobre uno inactivo no suena ("Can not play a disabled audio source").
+        int audioStarted;
+        void PlayAuto(AudioSource au) { if (au == null || au.clip == null || animatedAudio.Contains(au) || au.isPlaying || !au.isActiveAndEnabled) return; au.Play(); if (audioStarted++ == 0) Debug.Log("[BBPC.EntryEffect] audio: Play clip=" + au.clip.name + " mute=" + au.mute + " (1ª de " + autoPlay.Count + " AudioSource playOnAwake)"); }
 
         Transform BuildNode(Dictionary<string, object> n, Transform parent, string path)
         {
@@ -416,7 +419,7 @@ namespace BBPC.UnityRuntime
                 switch (t.comp)
                 {
                     case "Transform": ApplyTransform(t, v); break;
-                    case "GameObject": { bool on = v > 0.5f; if (t.target.gameObject.activeSelf != on) { t.target.gameObject.SetActive(on); } break; }
+                    case "GameObject": { bool on = v > 0.5f; if (t.target.gameObject.activeSelf != on) { t.target.gameObject.SetActive(on); if (on) foreach (var au in t.target.GetComponentsInChildren<AudioSource>()) if (autoPlay.Contains(au)) PlayAuto(au); } break; }
                     case "SpriteRenderer": ApplySprite(t, v); break;
                     case "RoleEntryAnimExtra": { int ax = t.prop[t.prop.Length - 1] - 'x'; if (t.prop.StartsWith("containerPosition")) exPos[ax] = v; else if (t.prop.StartsWith("containerScale")) exScl[ax] = v; else exEul[ax] = v; break; }
                     case "Material": ApplyMaterial(t, v); break;

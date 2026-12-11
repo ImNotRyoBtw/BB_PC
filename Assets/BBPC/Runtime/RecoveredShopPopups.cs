@@ -60,6 +60,7 @@ namespace BBPC.UnityRuntime
             Canvas.ForceUpdateCanvases();
             var maskT = Deep(rt, "MaskImage") as RectTransform;
             if (maskT != null && maskT.rect.width < 1f) { maskT.anchorMin = maskT.anchorMax = new Vector2(0.5f, 0.5f); maskT.sizeDelta = new Vector2(4000f, 8000f); Debug.Log("[BBPC.Popup] MaskImage sin tamano: cubierta fija"); }
+            if (maskT != null && maskT.TryGetComponent<Graphic>(out var mg)) { mg.SetAllDirty(); if (Debug.isDebugBuild) f.StartCoroutine(DiagMask(mg, rt)); }
             Action close = () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); if (root != null) { root.SetActive(false); UnityEngine.Object.Destroy(root); } };
             string goName = popType == 2 ? "GoButton" : "Button";
             Transform go = Deep(rt, goName); if (go == null) go = Deep(rt, "Button");
@@ -74,6 +75,15 @@ namespace BBPC.UnityRuntime
                 }
             Debug.Log("[BBPC.Popup] " + sceneName + " abierto zona=" + zone.id);
             return tree;
+        }
+
+        // Solo Development Build: estado real del CanvasRenderer del MaskImage tras 2 frames (dim 0,0,0,0.6 del prefab).
+        private static System.Collections.IEnumerator DiagMask(Graphic g, Transform rt)
+        {
+            yield return null; yield return null;
+            if (g == null) yield break;
+            var cr = g.canvasRenderer; var cv = g.canvas; var wc = new Vector3[4]; g.rectTransform.GetWorldCorners(wc);
+            Debug.Log("[BBPC.Popup] maskdiag cull=" + cr.cull + " alpha=" + cr.GetAlpha() + " color=" + cr.GetColor() + " mats=" + cr.materialCount + " depth=" + cr.absoluteDepth + " clip=" + cr.hasRectClipping + " cullTransparent=" + cr.cullTransparentMesh + " rect=" + g.rectTransform.rect + " canvas=" + (cv != null ? cv.name + "/" + cv.renderMode + "/" + cv.sortingOrder + "/" + cv.rootCanvas.name : "-") + " esq0=" + wc[0] + " scale=" + g.transform.lossyScale + " mat=" + (g.material != null ? g.material.name : "null"));
         }
 
         private static Transform Deep(Transform root, string name) { foreach (var c in root.GetComponentsInChildren<Transform>(true)) if (c.name == name) return c; return null; }

@@ -43,6 +43,7 @@ namespace BBPC.UnityRuntime
         private static void Set(RecoveredUiTree page, string name, bool on) { var g = page.Find(name); if (g != null && g.activeSelf != on) g.SetActive(on); }
         private static Text TextAt(RecoveredUiTree page, string panel, string path) { var g = page.Find(panel); var t = g != null ? g.transform.Find(path) : null; return t != null ? t.GetComponent<Text>() : null; }
 
+        private static bool testDone; // solo pruebas: el panel sintetico/forzado se muestra una vez
         public static void Apply(RecoveredUiTree page, RecoveredSeasonData se, int result, Action<int> retry)
         {
             if (page == null) return;
@@ -53,7 +54,8 @@ namespace BBPC.UnityRuntime
             // VersusPanel.LoadData (0x274C6A0, tras la temporada OK): VSGameManager.CurrentSeasonModel.prev (VSPrevSeason) y RankHelper.GetShowPrevRank(prev.season_id) != 1 -> PreSeasonRankPanel.RefreshData(prev) + SetActive(true) y NO se llama VSNormalPanel.LoadData.
             int psId, psRank, psStar, psLevel; string psTitle; bool hasPrev = PrevSeason(se, out psId, out psTitle, out psRank, out psStar, out psLevel);
             bool testPrev = Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_TEST_PREVSEASON") == "1"; // solo pruebas: ignora/no escribe __SHOW_PREV_SEASON_RANK__
-            bool showPrev = hasPrev && (testPrev || PlayerPrefs.GetInt("__SHOW_PREV_SEASON_RANK__" + psId, -1) != 1);
+            if (!hasPrev && testPrev) { psId = Math.Max(1, se.season_id - 1); psRank = 300; psLevel = 2; psStar = 3; psTitle = ""; hasPrev = true; Debug.Log("[BBPC.VsPanel] TEST: prev_season sintetico (la cuenta no tiene)"); } // solo pruebas
+            bool showPrev = hasPrev && (testPrev ? !testDone : PlayerPrefs.GetInt("__SHOW_PREV_SEASON_RANK__" + psId, -1) != 1);
             string sig = result + "|" + (result == 0 && cond ? need + "/" + current : "-") + "|" + sim + "|" + (showPrev ? "prev" + psId : "-");
             if (sig == lastSig) return; lastSig = sig;
             bool error = result != 0, needPlay = !error && cond && need > current, wait = !error && !needPlay && sim == "wait";
@@ -118,11 +120,11 @@ namespace BBPC.UnityRuntime
             var cb = Sub(root, "ContinueButton"); var b = cb != null ? cb.GetComponent<Button>() : null;
             if (b != null)
             {
-                b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners();
+                b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners();
                 b.onClick.AddListener(() =>
                 {
                     RecoveredSoundManager.PlayOneShot("SE_Tap");
-                    g.SetActive(false); if (!testOnly) { PlayerPrefs.SetInt("__SHOW_PREV_SEASON_RANK__" + sid, 1); PlayerPrefs.Save(); } else lastSig = null;
+                    g.SetActive(false); if (!testOnly) { PlayerPrefs.SetInt("__SHOW_PREV_SEASON_RANK__" + sid, 1); PlayerPrefs.Save(); } else { testDone = true; lastSig = null; }
                     Set(page, "NormalPanel", true); Debug.Log("[BBPC.VsPanel] PreSeasonRankPanel continuar season=" + sid);
                 });
             }

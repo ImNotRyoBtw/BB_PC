@@ -113,16 +113,45 @@ namespace BBPC.UnityRuntime
             if(task.IsFaulted){var error=task.Exception.GetBaseException();DebugException(error);if(!cancelled())failed("Conversión Windows: "+error.GetType().Name+": "+error.Message);yield break;}
             if(cancelled())yield break;
             var pack=new Pack{source=task.Result};string errorText=null;
+            // Hitch fix (carga-20261208): the PNG files are read AND decoded on a worker thread (RecoveredPngRaw; was ImageConversion.LoadImage = 125-500 ms per atlas on the main thread);
+            // the main thread only uploads the raw RGBA (LoadRawTextureData+Apply). Unsupported PNG flavours fall back to LoadImage. The loop yields only after a ~8 ms frame budget.
+            var order=new List<string>();var pngs=new Dictionary<string,PngJob>();
+            foreach(var a0 in pack.source.assets){if(a0.resource==null||pngs.ContainsKey(a0.resource))continue;string rp=null;try{rp=SafePath(directory,a0.resource);}catch{}if(rp==null)continue;pngs[a0.resource]=new PngJob{path=rp};order.Add(a0.resource);}
+            var gate=new int[2];// [0]=textures consumed, [1]=stop flag (producer runs at most 2 textures ahead to bound memory)
+            var producer=Task.Run(()=>{for(int k=0;k<order.Count;k++){while(Volatile.Read(ref gate[0])+2<=k&&Volatile.Read(ref gate[1])==0)Thread.Sleep(4);if(Volatile.Read(ref gate[1])!=0)return;var pj=pngs[order[k]];try{pj.file=File.ReadAllBytes(pj.path);pj.rgba=RecoveredPngRaw.Decode(pj.file,out pj.w,out pj.h);}catch{pj.rgba=null;}pj.done=true;}});
+            long sliceStart=RecoveredHitchDiag.Mark();int pngChecks=0;
+            try
+            {
             for(int i=0;i<pack.source.assets.Length;i++)
             {
                 if(cancelled()){Release(pack);yield break;}
                 var asset=pack.source.assets[i];
+                PngJob job2=null;
+                if(!pack.textureFiles.ContainsKey(asset.resource)&&pngs.TryGetValue(asset.resource,out job2)){while(!job2.done){if(cancelled()){Release(pack);yield break;}yield return null;}sliceStart=RecoveredHitchDiag.Mark();}
                 try
                 {
                     if(!pack.textureFiles.TryGetValue(asset.resource,out var texture))
                     {
-                        texture=new Texture2D(2,2,TextureFormat.RGBA32,false){name=asset.id,wrapMode=TextureWrapMode.Clamp};pack.textures.Add(texture);
-                        if(!ImageConversion.LoadImage(texture,File.ReadAllBytes(SafePath(directory,asset.resource)),true))throw new InvalidDataException("Original sprite PNG failed to decode");
+                        long tDecode=RecoveredHitchDiag.Mark();
+                        if(job2!=null&&job2.rgba!=null)
+                        {
+                            texture=new Texture2D(job2.w,job2.h,TextureFormat.RGBA32,false){name=asset.id,wrapMode=TextureWrapMode.Clamp};pack.textures.Add(texture);
+                            texture.LoadRawTextureData(job2.rgba);
+                            if(pngChecks<3&&Environment.GetEnvironmentVariable("BBPC_PNGCHECK")=="1")
+                            {// A/B against Unity's own decoder (diagnostic only)
+                                pngChecks++;var t2=new Texture2D(2,2,TextureFormat.RGBA32,false);t2.LoadImage(job2.file,false);var px=t2.GetPixels32();int bad=0;
+                                if(t2.width!=job2.w||t2.height!=job2.h)bad=-1;else for(int q=0;q<px.Length;q++){int o=q*4;if(px[q].r!=job2.rgba[o]||px[q].g!=job2.rgba[o+1]||px[q].b!=job2.rgba[o+2]||px[q].a!=job2.rgba[o+3])bad++;}
+                                UnityEngine.Debug.Log("[BBPC.PngCheck] "+asset.resource+" "+job2.w+"x"+job2.h+" pixelesDistintos="+bad);UnityEngine.Object.Destroy(t2);
+                            }
+                            texture.Apply(false,true);
+                        }
+                        else
+                        {
+                            texture=new Texture2D(2,2,TextureFormat.RGBA32,false){name=asset.id,wrapMode=TextureWrapMode.Clamp};pack.textures.Add(texture);
+                            if(!ImageConversion.LoadImage(texture,job2!=null&&job2.file!=null?job2.file:File.ReadAllBytes(SafePath(directory,asset.resource)),true))throw new InvalidDataException("Original sprite PNG failed to decode");
+                        }
+                        RecoveredHitchDiag.Cost("PackPng "+asset.resource,tDecode);
+                        if(job2!=null){job2.rgba=null;job2.file=null;Interlocked.Increment(ref gate[0]);}
                         pack.textureFiles.Add(asset.resource,texture);
                     }
                     var rect=asset.rect==null?new Rect(0,0,texture.width,texture.height):new Rect(asset.rect[0],asset.rect[1],asset.rect[2],asset.rect[3]);
@@ -142,8 +171,11 @@ namespace BBPC.UnityRuntime
                 }
                 catch(Exception e){errorText=e.GetType().Name+": "+e.Message;}
                 if(errorText!=null){Release(pack);failed(errorText);yield break;}
-                progress((i+1f)/pack.source.assets.Length);yield return null;
+                progress((i+1f)/pack.source.assets.Length);
+                if(RecoveredHitchDiag.Mark()-sliceStart>8*System.Diagnostics.Stopwatch.Frequency/1000){RecoveredHitchDiag.Cost("PackSlice",sliceStart);yield return null;sliceStart=RecoveredHitchDiag.Mark();}
             }
+            }
+            finally{Volatile.Write(ref gate[1],1);}
             var icons=new GameObject("Original stage progress artwork");pack.icons=icons.AddComponent<RecoveredCoverCache>();pack.icons.AllowRemote=allowNetwork;
             foreach(bool light in asRole?new bool[0]:new[]{false,true})
             {
@@ -260,7 +292,9 @@ namespace BBPC.UnityRuntime
                 if(r.drawMode>0&&r.size!=null&&r.size.Length==2){sr.drawMode=(SpriteDrawMode)r.drawMode;sr.size=new Vector2(r.size[0],r.size[1]);if(r.drawMode==2)sr.tileMode=(SpriteTileMode)r.tileMode;}}
             if(node.bossExtra!=null){var config=go.AddComponent<RecoveredBossExtraConfig>();config.orderInLayer=node.bossExtra.orderInLayer;config.enabled=node.bossExtra.enabled;}
             foreach(var child in node.children)Node(child,pack,go.transform);
-            if(!string.IsNullOrEmpty(node.controller)){var animation=go.AddComponent<RecoveredSpriteAnimator>();animation.Initialize(pack.source,node.controller,pack.sprites);animation.KeepStateOnDisable=node.keepAnimatorState;if(node.hasAnimatorSettings)animation.enabled=node.animatorEnabled;}
+            if(!string.IsNullOrEmpty(node.controller)){var animation=go.AddComponent<RecoveredSpriteAnimator>();animation.Initialize(pack.source,node.controller,pack.sprites);animation.KeepStateOnDisable=node.keepAnimatorState;if(node.hasAnimatorSettings)animation.enabled=node.animatorEnabled;
+                // Extra Animator layers (converter exports them as "<id>#L<n>", e.g. the legs layer of bossfight skins): one more animator per layer on the same object, all layers play in parallel as in Unity.
+                foreach(var layer in pack.source.controllers.Where(c=>c.id.StartsWith(node.controller+"#L",StringComparison.Ordinal))){var extra=go.AddComponent<RecoveredSpriteAnimator>();extra.Initialize(pack.source,layer.id,pack.sprites);extra.KeepStateOnDisable=node.keepAnimatorState;if(node.hasAnimatorSettings)extra.enabled=node.animatorEnabled;}}
             go.SetActive(node.active);return go;
         }
     }
@@ -268,6 +302,67 @@ namespace BBPC.UnityRuntime
     // Normal prefabs retain their serialized renderer orders. RoleDecorContainer consumers may read this metadata;
     // this is not a shooting callback and must not override every child layer arbitrarily.
     public sealed class RecoveredBossExtraConfig : MonoBehaviour {public int orderInLayer=10;}
+    internal sealed class PngJob{public string path;public byte[] file,rgba;public int w,h;public volatile bool done;}
+    // Managed PNG decoder for worker threads: 8-bit gray/gray+alpha/RGB/RGBA/palette, non-interlaced, no tRNS on gray/RGB (anything else returns null -> caller uses ImageConversion.LoadImage).
+    // Output = Unity RGBA32 raw layout (rows bottom-up), identical pixels to LoadImage (verifiable with BBPC_PNGCHECK=1).
+    internal static class RecoveredPngRaw
+    {
+        private static int BE(byte[] f,int o){return (f[o]<<24)|(f[o+1]<<16)|(f[o+2]<<8)|f[o+3];}
+        public static byte[] Decode(byte[] f,out int w,out int h)
+        {
+            w=h=0;if(f==null||f.Length<33||f[0]!=0x89||f[1]!=0x50||f[2]!=0x4E||f[3]!=0x47)return null;
+            int pos=8,depth=0,ctype=-1,inter=0;byte[] plte=null,trns=null;var idat=new MemoryStream();
+            while(pos+12<=f.Length)
+            {
+                int len=BE(f,pos);if(len<0||(long)pos+12+len>f.Length)return null;string t=Encoding.ASCII.GetString(f,pos+4,4);int d=pos+8;
+                if(t=="IHDR"){w=BE(f,d);h=BE(f,d+4);depth=f[d+8];ctype=f[d+9];inter=f[d+12];}
+                else if(t=="PLTE"){plte=new byte[len];Buffer.BlockCopy(f,d,plte,0,len);}
+                else if(t=="tRNS"){trns=new byte[len];Buffer.BlockCopy(f,d,trns,0,len);}
+                else if(t=="IDAT")idat.Write(f,d,len);
+                else if(t=="IEND")break;
+                pos+=12+len;
+            }
+            if(depth!=8||inter!=0||w<=0||h<=0||(long)w*h>64L*1024*1024)return null;
+            int bpp=ctype==6?4:ctype==2?3:ctype==0?1:ctype==4?2:ctype==3?1:0;if(bpp==0)return null;
+            if((ctype==0||ctype==2)&&trns!=null)return null;if(ctype==3&&plte==null)return null;
+            int stride=w*bpp,rowLen=stride+1;long need=(long)h*rowLen;if(need>int.MaxValue)return null;
+            var raw=new byte[need];idat.Position=2;
+            using(var z=new System.IO.Compression.DeflateStream(idat,System.IO.Compression.CompressionMode.Decompress))
+            {int got=0;while(got<raw.Length){int n=z.Read(raw,got,raw.Length-got);if(n<=0)return null;got+=n;}}
+            for(int y=0;y<h;y++)
+            {
+                int ro=y*rowLen,ft=raw[ro],po=ro-rowLen;
+                for(int i=0;i<stride;i++)
+                {
+                    int x=raw[ro+1+i],a=i>=bpp?raw[ro+1+i-bpp]:0,b=y>0?raw[po+1+i]:0,c=(y>0&&i>=bpp)?raw[po+1+i-bpp]:0,v;
+                    switch(ft)
+                    {
+                        case 0:v=x;break;case 1:v=x+a;break;case 2:v=x+b;break;case 3:v=x+((a+b)>>1);break;
+                        case 4:{int p=a+b-c,pa=Math.Abs(p-a),pb=Math.Abs(p-b),pc=Math.Abs(p-c);v=x+((pa<=pb&&pa<=pc)?a:(pb<=pc?b:c));break;}
+                        default:return null;
+                    }
+                    raw[ro+1+i]=(byte)v;
+                }
+            }
+            var o2=new byte[(long)w*h*4];
+            for(int y=0;y<h;y++)
+            {
+                int src=y*rowLen+1,dst=(h-1-y)*w*4;
+                for(int x=0;x<w;x++,dst+=4)
+                {
+                    switch(ctype)
+                    {
+                        case 6:o2[dst]=raw[src];o2[dst+1]=raw[src+1];o2[dst+2]=raw[src+2];o2[dst+3]=raw[src+3];src+=4;break;
+                        case 2:o2[dst]=raw[src];o2[dst+1]=raw[src+1];o2[dst+2]=raw[src+2];o2[dst+3]=255;src+=3;break;
+                        case 0:o2[dst]=o2[dst+1]=o2[dst+2]=raw[src];o2[dst+3]=255;src+=1;break;
+                        case 4:o2[dst]=o2[dst+1]=o2[dst+2]=raw[src];o2[dst+3]=raw[src+1];src+=2;break;
+                        default:{int ix=raw[src++];if(ix*3+2>=plte.Length)return null;o2[dst]=plte[ix*3];o2[dst+1]=plte[ix*3+1];o2[dst+2]=plte[ix*3+2];o2[dst+3]=(trns!=null&&ix<trns.Length)?trns[ix]:(byte)255;break;}
+                    }
+                }
+            }
+            return o2;
+        }
+    }
     // Samples the recovered paths and original curves explicitly; no fabricated state transitions.
     public sealed class RecoveredSpriteAnimator : MonoBehaviour
     {

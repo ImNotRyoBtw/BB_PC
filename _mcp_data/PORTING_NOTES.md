@@ -388,3 +388,16 @@ S28 = season_theme 2 (RunSeason): sin settlement/coin/NPC; solo win_animation (k
 ## pk_bar S28 descargado en runtime (obreroQ, 11-dic)
 - Original: PKSliderResourceManager.LoadEffectConfigAsync(0x2813E40) = RemoteBundleRequest(url/md5 del pk_bar) + GetItem<SliderUIInfoConfig>("slider_config"), MemoryCacher(5) clave URL; fallo -> ExceptionHelper.Handle (log) y prefab por defecto.
 - Port: RecoveredPkSliders.EnsureBar (GET CDN -> transport/<md5> verificado -> EntryEffectWorker.exe job mode=pkbar -> LocalLow/BBPC.Content606/pk-bars/<md5>-v1). Rama nueva `PkBar()` en tools\freeplay\EntryEffectWorker.cs (porta pk_bar_convert.py; StagePackWorker intacto). Packs offline quitados de StreamingAssets (backup en BB_PC\_backup_uipacks\PkBars).
+
+## 2026-12-11 obreroS: pk_bar timing + avisos EntryEffect (SIN COMPILAR/PROBAR, lock ocupado por obreroR)
+- RecoveredPkSliders.EnsureBar: quitado el refresco tardio (RefreshSliderUI al terminar la descarga). Original: PlayRoomPkPresenter.PreparePk (0x281718C) solo hace TryGetValue en VSRoleAssets.<IReadOnlyDictionary<string,SliderUIInfoConfig>>; la config se carga con await en VSRoleAssets.TryLoadCommonModeAssets (_d__31, Select PKPhaseModelV2->RemoteLocationModel) al montar. El port ya arranca la descarga al montar (Build).
+- RecoveredEntryEffectPlayer.Load: los avisos de conversion se agrupan en 1 Debug.Log (antes uno por aviso; el "Prepare ~98" eran Debug.Log con stack, no excepciones).
+
+## 11-dic obreroT: pk_bar en la carga del VS + EntryEffectWorker (win_animation)
+- RecoveredPkSliders.PreloadBars (static, EnsureBar ahora static + barTried): RecoveredRoomBattle.LoadFlow espera la descarga/conversion de cada pk_bar antes de AttachSession (original VSRoleAssets.TryLoadCommonModeAssets d__31 await LoadEffectConfigAsync 0x2813E40). Fallo = log, sin reintento en Attach (prefab por defecto). Solo ruta sim1210 (no hay otro origen de pk_phases_v2).
+- EntryEffectWorker: GroupedAudio se exporta como node.mixerGroupType (Awake 0x2C6DB5C solo asigna AudioMixerGroup; en S28 = 17500 SFX_PlayRoom_MidEffect x12); player lo mapea a los interruptores BGM/SE. victim_bf: el "sprite pptr" (customType 21) era un pptr a MATERIAL "corrupt" (shader Sprites/Color propio con _OverlayColor/_CostumeColor/_UVRect) -> clip.matSwaps; binding _OverlayColor.rgba (crc32 low28 0xb680ecc) ya resuelto. Cache de EE sube a -v3.
+- NO portado: la transferencia del material "corrupt" al rol (shader custom del bundle sin traducir); sigue FlipFixer sin exportar.
+
+## 11-dic obreroR: PrepareCore sin hitch + capas extra de Animator
+- RecoveredDynamicRoles.PrepareCore: los PNG del pack se leen Y decodifican en un hilo (RecoveredPngRaw, 8-bit gray/ga/rgb/rgba/paleta, sin entrelazado; si no, cae a LoadImage) y el hilo principal solo sube RGBA crudo (LoadRawTextureData+Apply); bucle con presupuesto 8 ms/frame. Verificado pixel a pixel (BBPC_PNGCHECK=1 -> 0 distintos). Slices 279/126/271/490 -> max 90 ms. Metricas [BBPC.Slow] PackPng/PackSlice.
+- StagePackWorker.cs: controllers con varias capas ya no fallan ("Multiple animator layers"): capa n>0 se exporta como controller "<id>#L<n>"; RecoveredDynamicRoles.InstantiateRole anade un RecoveredSpriteAnimator extra por capa (bf_s28_3v3_sonic, bossfight_s28_blackimpostor, capa de piernas). No se emula peso/mascara de capa (override puro, sin transiciones entre capas).

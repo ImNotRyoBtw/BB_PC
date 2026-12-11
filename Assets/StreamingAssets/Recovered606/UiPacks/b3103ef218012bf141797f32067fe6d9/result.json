@@ -1,0 +1,20 @@
+{
+  "md5": "b3103ef218012bf141797f32067fe6d9",
+  "scenes": [
+    "GamePadListDialog",
+    "GamePadBundleCell",
+    "PadCellTop",
+    "GamePadUnlockedPopupHintDialog"
+  ],
+  "sprites": 17,
+  "animators": [
+    {
+      "object": "Lighting",
+      "controller": "Lighting",
+      "clips": [
+        "ResultLighting"
+      ]
+    }
+  ],
+  "warnings": []
+}

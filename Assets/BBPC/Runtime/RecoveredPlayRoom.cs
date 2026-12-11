@@ -51,7 +51,7 @@ namespace BBPC.UnityRuntime
         public LaneInputPhase LastInputPhase {get;private set;}
         public int CreatedViews {get;private set;}
         private RecoveredUiData gameplay;
-        private RecoveredNoteBindings bindings;
+        private RecoveredNoteBindings bindings;private RecoveredGamePad.Skin skin;
         private bool started;private RecoveredUiTree resultHeader;private UnityEngine.UI.Text localSummary;
         private readonly List<Coroutine> resultStarPulses=new List<Coroutine>();
         private readonly Dictionary<RecoveredStageNote,RecoveredUiTree> live=new Dictionary<RecoveredStageNote,RecoveredUiTree>();
@@ -128,7 +128,7 @@ namespace BBPC.UnityRuntime
             Session=new RecoveredStageSession(content.Chart,duration,content.Definition.playType,health);RecoveredHitchDiag.Cost("PlayRoom.Open.new Session",kS);kS=RecoveredHitchDiag.Mark();
             UsedBotplay=BotplayEnabled;
             botplay=BotplayEnabled?new RecoveredStageReplay(Session,new PersistentLaneInput(),SampleInput):null;
-            Session.Spawn=Spawn;Session.Position=Position;Session.Recycle=Recycle;Session.Judged=Judged;Session.Ended=ShowResult;Session.Died=ShowDeath;Session.ComboIncreased=Effects.ComboIncreased;Effects.Clear();Feedback.Reset();
+            Session.Spawn=Spawn;Session.Position=Position;Session.Recycle=Recycle;Session.Judged=Judged;Session.Ended=ShowResult;Session.Died=ShowDeath;Session.ComboIncreased=Effects.ComboIncreased;Effects.Clear();skin=RecoveredGamePad.Current;Effects.ApplySkin(skin);Feedback.Reset();
             kS=RecoveredHitchDiag.Mark();Roles.Open(content.Definition.sid,content.Definition.aid,content.Chart.bpm);Session.Ambient=Roles.Apply;RecoveredHitchDiag.Cost("PlayRoom.Open.Roles.Open",kS);kS=RecoveredHitchDiag.Mark();
             PrewarmNoteViews();RecoveredHitchDiag.Cost("PlayRoom.Open.PrewarmNoteViews",kS);kS=RecoveredHitchDiag.Mark();Session.ComponentsUpdate(0);Session.LateUpdate(0);Roles.Sample(0);RecoveredHitchDiag.Cost("PlayRoom.Open.firstUpdate+Roles.Sample",kS);kS=RecoveredHitchDiag.Mark();
             Text(View,"ScoreNumLabel","0");var scoreLabel=View.Find("ScoreNumLabel").GetComponent<Text>();if(scoreLabel.preferredHeight>scoreLabel.rectTransform.rect.height)scoreLabel.verticalOverflow=VerticalWrapMode.Overflow; // Windows reimported font metrics; keep original font, size and anchors.
@@ -194,13 +194,16 @@ namespace BBPC.UnityRuntime
             // BaseBeatmapCell.RefreshUISprite -> KeyNoteUIManager.GetUISprite(key,type,light=isPlayerCell 0x28427F8): CPU cells (CellType 2/3) read KeyNoteInfo.transparency
             // (boss_*_arrow head, boss_trail line, boss_trail_end tail; resources.assets 5873) instead of KeyNoteInfo.normal. The CPU lane never judges those notes.
             var rival=!n.Human;
-            tree.Find("HeadNode").GetComponent<Image>().sprite=rival?RivalSprite(RivalHeads[n.Action.key]):RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.heads[n.Action.key]);
+            // Skin GamePad (KeyNoteUIManager.GetUISprite): jugador = normal, CPU = transparency; sin skin o sin sprite -> aspecto original del port.
+            Sprite skinHead=null,skinLine=null,skinTail=null;int skinType=-1;bool useSkin=skin!=null&&skin.Notes(n.Action.key,rival,out skinHead,out skinLine,out skinTail,out skinType);
+            tree.Find("HeadNode").GetComponent<Image>().sprite=useSkin&&skinHead!=null?skinHead:rival?RivalSprite(RivalHeads[n.Action.key]):RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.heads[n.Action.key]);
             tree.Find("HeadNode").SetActive(true);
             if(n.Hold)
             {
                 Hide(tree,"HeadShapeChangeNode");Hide(tree,"ShapeChangeLine");Hide(tree,"Line");
-                tree.Find("TailNode").GetComponent<Image>().sprite=rival?RivalSprite("boss_trail_end"):RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.tails[n.Action.key]);
-                tree.Find("Line2D").GetComponent<Image>().sprite=rival?RivalSprite("boss_trail"):RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.trails[n.Action.key]);
+                tree.Find("TailNode").GetComponent<Image>().sprite=useSkin&&skinTail!=null?skinTail:rival?RivalSprite("boss_trail_end"):RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.tails[n.Action.key]);
+                var lineImage=tree.Find("Line2D").GetComponent<Image>();lineImage.sprite=useSkin&&skinLine!=null?skinLine:rival?RivalSprite("boss_trail"):RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.trails[n.Action.key]);
+                if(useSkin&&skinLine!=null&&skinType>=0)lineImage.type=(Image.Type)skinType; // KeyNoteInfo.imgType (GetUISprite devuelve (Sprite, Image.Type))
             }
         }
         private void Position(RecoveredStageNote n)

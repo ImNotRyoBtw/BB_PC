@@ -65,6 +65,9 @@ namespace BBPC.UnityRuntime
             getMoreButton = panel.transform.Find("MainPanel/GetMoreButton");
             if (getMoreButton != null && getMoreButton.TryGetComponent<Button>(out var gmb)) { gmb.interactable = true; gmb.onClick.RemoveAllListeners(); gmb.onClick.AddListener(() => frontend.Navigation.Select(MainPage.Shop)); }
             // CustomBfPanel: introduceButton "?" -> DialogTool.CreateDialog (titulo percentage_notify, mensaje bf_/gf_/bf_revive_introduction segun AniTypes, alineado a la izquierda).
+            // GamePadListButton.Start 0x2852AFC: onClick -> RequestAndShowGamePadList (GetInfoAsync + GamePadListDialog).
+            var gamePadButton = panel.transform.Find("MainPanel/ShowBF/GamePadButton");
+            if (gamePadButton != null && gamePadButton.TryGetComponent<Button>(out var gpb)) { gpb.interactable = true; gpb.onClick.RemoveAllListeners(); gpb.onClick.AddListener(() => RecoveredGamePadDialog.Open(frontend)); }
             introButton = panel.transform.Find("MainPanel/IntroduceButton");
             if (introButton != null && introButton.TryGetComponent<Button>(out var ib)) { ib.interactable = true; ib.onClick.RemoveAllListeners(); ib.onClick.AddListener(OpenIntro); }
             // UserNameZone: NameBoxComponent (nombre + marco equipado) + ChangeNameButton (activado en Start, b__50_0 = ChooseChange/ChangeName).

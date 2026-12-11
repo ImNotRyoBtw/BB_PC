@@ -450,6 +450,22 @@ namespace BBPC.UnityRuntime
             }
             receive(result);
         }
+        // GamePadApperanceInfos.PostUpdateSelected 0x2849CBC: POST /beatmusic/gamepad/config {type:3,arr_id,ceff_id} (accion de usuario; ver RecoveredNetPolicy). Si el servidor acepta se relee el perfil
+        // (UserModel.Arrow/ClickEffect -> LoadConfig). Bajo -bbpc-driver es dry-run (recibe true sin enviar) salvo BBPC_GAMEPAD_REAL en Development Build.
+        [Serializable] private sealed class GamePadStatus { public int status; }
+        public IEnumerator PostGamePadConfig(string arrId,string ceffId,Action<bool> receive)
+        {
+            EnsureIdentity();
+            string body=RecoveredGamePad.ConfigBody(arrId,ceffId);
+            if(!RecoveredNetPolicy.SendVerified("BBPC_GAMEPAD_REAL")){Debug.Log("[BBPC.GamePad] POST "+RecoveredReadContracts.GamepadConfig+" (dry-run, no enviado) body="+body);receive(true);yield break;}
+            if(!Identity.HasPair||!TimeSynced||!ProfileVerified){Status="Skins de notas: requiere identidad propia, hora y perfil verificados";receive(false);yield break;}
+            Debug.Log("[BBPC.GamePad] POST "+RecoveredReadContracts.GamepadConfig+" body="+body);
+            string resp=null;yield return PostJson(RecoveredReadContracts.GamepadConfig,body,r=>resp=r);
+            bool ok=false;try{var st=resp!=null?JsonUtility.FromJson<GamePadStatus>(resp):null;ok=st!=null&&st.status==1;}catch(ArgumentException){}
+            Debug.Log("[BBPC.GamePad] POST gamepad/config -> "+(ok?"aceptado":"rechazado"));
+            if(ok)yield return Get(RecoveredReadContracts.Profile,pb=>{Account.ApplyServerProfile(pb,Identity.Auid);ProfileVerified=true;AccountChanged?.Invoke();});
+            receive(ok);
+        }
         public bool OwnsRole(RecoveredBfOperation operation)
         {
             if(operation==null)return false;

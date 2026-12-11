@@ -485,7 +485,7 @@ namespace BBPC.UnityRuntime
             RecoveredBoot.End("AddComponent Services",bt);bt=RecoveredBoot.Begin();
             Account = Services.Account;
             RecoveredBoot.End("Services.Account",bt);bt=RecoveredBoot.Begin();
-            Services.AccountChanged = RefreshOwnAccountHud;
+            Services.AccountChanged = () => { RefreshOwnAccountHud(); RecoveredGamePad.OnAccountChanged(this); };
             Services.FavoritesChanged = () => FullCatalog?.ApplyServerFavorites(Services.ServerFavorites);
             Services.Completed = () => { long ct=RecoveredBoot.Begin();ApplyCatalogArrival(Services.Catalog);RecoveredBoot.End("ApplyCatalogArrival",ct); LogOnlineOutcome(); };
             // Navigation already builds the recovered Shop/Character pages. Do not cover them
@@ -505,7 +505,7 @@ namespace BBPC.UnityRuntime
             try{SkinsScreen=gameObject.AddComponent<RecoveredSkinsScreen>();SkinsScreen.Initialize(this);}catch(Exception e){Debug.LogException(e);if(SkinsScreen!=null)Destroy(SkinsScreen);SkinsScreen=null;}
             if(BattlePassBar!=null)BattlePassBar.OnClickAction=HomeDialogs.ShowBattlePass;
             RecoveredBoot.End("SkinsScreen",bt);bt=RecoveredBoot.Begin();
-            CreateDiagnostics(); Initialized = true; RefreshOwnAccountHud(); ConfigureViewport(Screen.width, Screen.height);
+            CreateDiagnostics(); Initialized = true; StartCoroutine(RecoveredGamePad.LoadSelected(this)); RefreshOwnAccountHud(); ConfigureViewport(Screen.width, Screen.height);
             Report("Recursos 6.0.6 recuperados. Inicialización remota pendiente. Usa MainRoom para inspeccionar el menú.");
             RecoveredBoot.End("Initialize fin",bt);
         }

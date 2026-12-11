@@ -13,8 +13,8 @@ namespace BBPC.UnityRuntime
     // KeyReward estatico (primer rol no recibido), compra de VIP no portada (la tip abre y registra).
     public sealed class RecoveredVsPassDialog : MonoBehaviour
     {
-        private const string PackMd5 = "50d67efdf2dd1ab9584c0cdd93504b65", TipMd5 = "a7860e0bdf141021f992a086d57061c1";
-        private RecoveredFrontend frontend; private RecoveredUiTree tree, tip; private RecoveredUiData pack; private RecoveredVsPassModel pass;
+        private const string PackMd5 = "50d67efdf2dd1ab9584c0cdd93504b65", TipMd5 = "a7860e0bdf141021f992a086d57061c1", TicketMd5 = "4ac850663e5ff3ccd1d596e6f4e77957";
+        private RecoveredFrontend frontend; private RecoveredUiTree tree, tip, ticket; public static bool SimTicket; /* solo -bbpc-driver: fuerza la ventana del ticket sin escribir la pref */ private RecoveredUiData pack; private RecoveredVsPassModel pass;
         private RecoveredUiData cellsData; private RectTransform content, viewport; private readonly List<GameObject> rows = new List<GameObject>();
         private List<Row> rowData = new List<Row>(); private int lastKeyEnd = -2; private GameObject popup, alert; private bool busy; private int version = -1; private float nextTick; private Font font; private int unlockedRows;
         private struct Row { public int level; public bool hide, end, unlocked; public RecoveredVsPassTask free, prem; }
@@ -55,6 +55,7 @@ namespace BBPC.UnityRuntime
             Wire(Path("BottomPanel/CloseBtn"), CloseDialog);
             Wire(Path("TopPanel/FreePanel/PremiumPassBtn"), OpenVipDialog);
             Refresh(true); version = RecoveredVsPassState.Version;
+            ShowActivatePremiumTicketDialogIfNeed();
             Debug.Log("[BBPC.VsPass] dialogo abierto filas=" + rows.Count + " nivel=" + RecoveredVsPassState.CurrentLevel(pass) + " exp=" + pass.exp + " premium=" + pass.CanReceivePremium + " objetos=" + tree.Objects.Count);
         }
 
@@ -373,11 +374,47 @@ namespace BBPC.UnityRuntime
             catch (Exception e) { Debug.LogWarning("[BBPC.VsPass] VipTip fallo: " + e.Message); CloseTip(); }
         }
 
+
+        // ---- VSPassTicketDialog (pack 4ac850..., "You get a premium Ticket for VS PASS by VIP" + GetButton "Activate Premium") ----------
+        // VSPassDialog.ShowActivatePremiumTicketDialogIfNeed (0x273E850; el decompilado perdio la guarda, se infiere de IsPremiumTicketShownInCurrentSeason en Refresh/InitPassData:
+        // isPremium (CanReceivePremiumReward) y pref "Pref.VSPass.VS_PASS_SHOW_ACTIVATE_PREMIUM_TICKET_<season>" sin marcar). Activar (DisplayClass69_0.b__0): Tracker premium_ticket_window_click_activate,
+        // MarkPremiumTicketShownInCurrentSeason (SetBool pref), Refresh(modelo, true), cierra. Sin POST.
+        private string TicketKey() { var se = frontend.Services != null ? frontend.Services.Season : null; return "Pref.VSPass.VS_PASS_SHOW_ACTIVATE_PREMIUM_TICKET_" + (se != null ? se.season_id : 0); }
+        private void ShowActivatePremiumTicketDialogIfNeed()
+        {
+            if (ticket != null || pass == null) return;
+            if (!SimTicket && (!pass.CanReceivePremium || PlayerPrefs.GetInt(TicketKey(), 0) == 1)) return;
+            try
+            {
+                var tp = RecoveredUiPacks.Load(new RemoteSongFile { md5 = TicketMd5 });
+                if (tp == null) { Debug.LogWarning("[BBPC.VsPass] " + RecoveredUiPacks.LastError); return; }
+                var scene = Array.Find(tp.scenes, s => s.name == "VSPassTicketDialog"); if (scene == null) return;
+                ticket = RecoveredUiBuilder.Build(tp, scene, tree.Root.transform, frontend.PortraitCamera); ticket.Root.transform.SetAsLastSibling();
+                var cgo = ticket.Find("VSPassTicketDialog");
+                if (cgo != null)
+                {
+                    cgo.transform.SetParent(ticket.Root.transform, false);
+                    if (cgo.TryGetComponent<Canvas>(out var cv)) { cv.overrideSorting = true; cv.sortingOrder = 60; }
+                    var r = (RectTransform)cgo.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one; r.localPosition = new Vector3(r.localPosition.x, r.localPosition.y, 0);
+                }
+                var gb = ticket.Find("GetButton");
+                if (gb != null) Wire(gb.transform, () =>
+                {
+                    Debug.Log("[BBPC.VsPass] premium_ticket_window_click_activate (sin POST; pref " + (SimTicket ? "NO escrita, simulacion" : "marcada") + ")");
+                    if (!SimTicket) { PlayerPrefs.SetInt(TicketKey(), 1); PlayerPrefs.Save(); }
+                    CloseTicket(); Refresh(false);
+                });
+                Debug.Log("[BBPC.VsPass] VSPassTicketDialog abierto objetos=" + ticket.Objects.Count);
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.VsPass] Ticket fallo: " + e.Message); CloseTicket(); }
+        }
+        private void CloseTicket() { if (ticket != null && ticket.Root != null) { ticket.Root.SetActive(false); Destroy(ticket.Root); } ticket = null; }
+
         private void CloseTip() { if (tip != null && tip.Root != null) { tip.Root.SetActive(false); Destroy(tip.Root); } tip = null; }
 
         public void CloseDialog()
         {
-            ClosePopup(); CloseTip(); if (alert != null) Destroy(alert);
+            ClosePopup(); CloseTip(); CloseTicket(); if (alert != null) Destroy(alert);
             if (tree != null && tree.Root != null) { tree.Root.SetActive(false); Destroy(tree.Root); }
             tree = null; rows.Clear(); busy = false;
         }

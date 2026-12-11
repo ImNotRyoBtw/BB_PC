@@ -87,6 +87,7 @@ namespace BBPC.UnityRuntime
             if (!open || Time.unscaledTime < nextTick) return;
             nextTick = Time.unscaledTime + .5f;
             var s = frontend.Services; if (s == null) return;
+            RecoveredVsPanelStates.Apply(page, s.Season, s.SeasonRequestResult, r => s.RefreshSeasonForVersusPanel()); // VersusPanel.LoadData: Normal / NeedPlay / Error
             if (s.Season != null && rankBar != null)
             {
                 var sim = Environment.GetEnvironmentVariable("BBPC_SIM_DEAL"); if (!string.IsNullOrEmpty(sim) && !simDone) { simDone = true; var pp = sim.Split(':'); int st, q; if (pp.Length == 2 && int.TryParse(pp[0], out st) && int.TryParse(pp[1], out q)) RecoveredVsPassState.DealRewards(s.Season, new[] { new RecoveredTaskReward { type = st, quantity = q } }); } // solo pruebas: simula la respuesta de /battle/reward sin POST

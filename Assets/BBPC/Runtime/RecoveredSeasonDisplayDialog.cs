@@ -82,7 +82,7 @@ namespace BBPC.UnityRuntime
             RecoveredFrontend.ApplyProfileName(tree, frontend.Account.Profile != null ? frontend.Account.Profile.screen_name : "", previewBox ?? (pu != null ? pu.name_box : null), covers, pu != null && pu.guild != null ? pu.guild.guild_name : null, false);
             foreach (var go in tree.Objects.Values) if (go != null && (go.name == "EmoticonComponent" || go.name == "FriendButton")) go.SetActive(false);
             var db = tree.Find("DetailDialogButton"); if (db != null) { db.SetActive(!string.IsNullOrEmpty(detail)); RecoveredRenameDialog.Wire(db, () => RecoveredDetailDialog.Show(frontend, detail, 42)); }
-            var dd = tree.Find("DetailDisplayButton"); if (dd != null) dd.SetActive(false); // sin campo en SeasonDisplayDialog (Ghidra): no se usa
+            var dd = tree.Find("DetailDisplayButton"); if (dd != null) dd.SetActive(false); // SÍ existe en el original (campo detailDisplayButton 0xB8): Start lo activa si AppDynamicConfigManager.TryGetSeasonGuideModel(season actual) != null y su click = IntroduceVideoManager.LoadVideoWithLoadingDialog(SeasonIntroductionLoader.TryShowCurrentSeasonIntroduction). SeasonIntroduction NO portado (ver _mcp_data/PORTING_NOTES.md, obreroZ 11-dic): se mantiene oculto
             Action close = () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Close(); };
             RecoveredRenameDialog.Wire(tree.Find("OKButton"), close); RecoveredRenameDialog.Wire(tree.Find("Close"), close);
             Debug.Log("[BBPC.SeasonDisplay] abierto season=" + se.season_id + " desc=" + desc.Length + " detail=" + detail.Length);

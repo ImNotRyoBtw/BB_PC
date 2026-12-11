@@ -54,11 +54,14 @@ namespace BBPC.UnityRuntime
         public string SeasonRawJson{get;private set;}
         public RecoveredSeasonHotfix SeasonHotfix=>Season==null?null:RecoveredSeasonData.ReadHotfix(DynamicConfiguration,Season.season_id);
         // Original: al arrancar GET battle/season; al abrir VersusPanel GET battle/season?season_id=<actual> (LogReal606 ids 19/271).
+        public int SeasonRequestResult;
         public IEnumerator FetchSeason(int seasonId=0,Action<RecoveredSeasonData> receive=null)
         {
             var parameters=seasonId>0?new Dictionary<string,string>{{"season_id",seasonId.ToString(CultureInfo.InvariantCulture)}}:null;
             string body=null;
             yield return FetchObserved(RecoveredReadContracts.Season,value=>body=value,parameters);
+            // VSRequestResult para VersusPanel.LoadData: NO_NETWORK(2) sin red, HTTP_ERROR(3) si falla la peticion; 0 = SUCCESS.
+            SeasonRequestResult=body==null?(Application.internetReachability==NetworkReachability.NotReachable?2:3):0;
             if(body==null)yield break;
             try{Season=RecoveredSeasonData.Parse(body);SeasonRawJson=body;receive?.Invoke(Season);}
             catch(FormatException e){Status="Temporada rechazada: "+e.Message;}
@@ -544,6 +547,17 @@ namespace BBPC.UnityRuntime
             string body = null;
             yield return PostJson(route, payload, v => body = v);
             Debug.Log("[BBPC.Friends] respuesta " + route + " = " + (body == null ? "null" : body.Length > 300 ? body.Substring(0, 300) : body));
+            receive(body);
+        }
+        // FeedbackHelper.PostFeedbackRequest: SOLO por clic del usuario; log del body antes del POST (el llamador decide dry-run).
+        public IEnumerator PostFeedback(string payload, Action<string> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { Status = "Feedback requiere identidad propia y hora verificadas"; receive(null); yield break; }
+            Debug.Log("[BBPC.Feedback] POST " + RecoveredReadContracts.Feedback + " body=" + payload);
+            string body = null;
+            yield return PostJson(RecoveredReadContracts.Feedback, payload, v => body = v);
+            Debug.Log("[BBPC.Feedback] respuesta = " + (body == null ? "null" : body.Length > 300 ? body.Substring(0, 300) : body));
             receive(body);
         }
         // Sala privada: SOLO por clic del usuario. Log del body antes del POST; receive(null) si falla la red.

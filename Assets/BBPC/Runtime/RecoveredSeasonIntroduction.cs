@@ -20,7 +20,15 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredSeasonIntroduction : MonoBehaviour
     {
         public const string DialogPack = "22eadc200c64fa8db6d11656792b68dc", SharedPack = "ab45d97be11860767b4e29af8ffd1496";
-        private const string PrefShowed = "BBPC.SeasonIntro.VideoShowedSeason"; // HintTagHelper.IsIntroduceVideoShowed(season): ultima temporada mostrada
+        private const string HintKey = "BM.HTH.HTM"; // HintTagHelper.Save: PlayerPrefs.SetString("BM.HTH.HTM", JSON(HintTagModel)); campo csiv (0x64) = ShowedIntroduceVideo, csid (0x68) = ShowedIntroduceDialog
+        // IsIntroduceVideoShowed(season) = model.csiv == season; SetShowedVideoSeason(id) escribe csiv. Se edita solo ese campo del JSON para no tocar el resto del modelo.
+        private static bool IsVideoShowed(int season) { var m = System.Text.RegularExpressions.Regex.Match(PlayerPrefs.GetString(HintKey, "{}"), "\"csiv\"\\s*:\\s*(-?\\d+)"); return m.Success && m.Groups[1].Value == season.ToString(); }
+        private static void SetVideoShowed(int season)
+        {
+            string j = PlayerPrefs.GetString(HintKey, ""); if (string.IsNullOrEmpty(j)) j = "{}"; var re = new System.Text.RegularExpressions.Regex("\"csiv\"\\s*:\\s*-?\\d+");
+            j = re.IsMatch(j) ? re.Replace(j, "\"csiv\":" + season, 1) : (j.Trim() == "{}" ? "{\"csiv\":" + season + "}" : "{\"csiv\":" + season + "," + j.Substring(j.IndexOf('{') + 1));
+            PlayerPrefs.SetString(HintKey, j); PlayerPrefs.Save();
+        }
         private const float DialogFade = 1f, PageFade = 0.4f, BgmFade = 0.5f; // Loader.FadeIn/FadeOut(1.0), DissoveIn/Out(0.4), BGMPlayer.fadeTime (prefab)
         private const float BgOrtho = 7.2f; // Camera.orthographic size de BGS<season> (typetree)
 
@@ -52,7 +60,7 @@ namespace BBPC.UnityRuntime
         // VersusPanel.LoadData: guia de la temporada y !IsIntroduceVideoShowed -> LoadVideoWithLoadingDialog(TryShowCurrentSeasonIntroduction).
         public static void TryAutoShow(RecoveredFrontend f, int season)
         {
-            if (f == null || season <= 0 || PlayerPrefs.GetInt(PrefShowed, 0) == season) return;
+            if (f == null || season <= 0 || IsVideoShowed(season)) return;
             var s = Get(f); if (s.running) return;
             if (Parse(f, season) == null) return;
             s.Open(season, true);
@@ -99,7 +107,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator Run(Guide g, bool markShown)
         {
             IDisposable wheel = null; try { wheel = RecoveredClaimLoading.Begin(frontend.transform, frontend.PortraitCamera); } catch (Exception e) { Debug.LogWarning("[BBPC.SeasonIntro] rueda: " + e.Message); }
-            if (markShown) { PlayerPrefs.SetInt(PrefShowed, g.season); PlayerPrefs.Save(); } // SetShowedVideoSeason/SetShowedDialogSeason al abrir
+            if (markShown) SetVideoShowed(g.season); // SetShowedVideoSeason/SetShowedDialogSeason al abrir
             Debug.Log("[BBPC.SeasonIntro] abrir season=" + g.season + " paginas=" + g.pages.Count);
             // 1) bundles remotos (fondo + presets de pagina) -> packs
             var wanted = new List<Bundle>(); var seen = new HashSet<string>();
@@ -122,7 +130,7 @@ namespace BBPC.UnityRuntime
             if (wheel != null) wheel.Dispose();
             yield return null;
             yield return Fade(content, 0, 1, DialogFade);
-            if (bgm != null && clip != null) { bgm.volume = 1; bgm.Play(); }
+            if (bgm != null && clip != null) { bgm.volume = 1; bgm.Play(); Debug.Log("[BBPC.SeasonIntro] bgm clip=" + clip.name + " len=" + clip.length.ToString("F1") + " playing=" + bgm.isPlaying + " mute=" + bgm.mute + " listenerPause=" + AudioListener.pause); } else Debug.LogWarning("[BBPC.SeasonIntro] sin bgm clip=" + (clip != null));
             // 4) paginas
             int index = 0, last = g.pages.Count - 1; IntroPage cur = CreatePage(g, index, videoFiles); if (cur == null) { yield return Finish(null, g); yield break; }
             UpdateSkip(index, last);
@@ -177,10 +185,10 @@ namespace BBPC.UnityRuntime
         private void BuildBackground(Guide g)
         {
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = g.bg.md5 }); if (pack == null) { Debug.LogWarning("[BBPC.SeasonIntro] fondo sin pack"); return; }
-            var scene = Array.Find(pack.scenes, s => s.name == g.bg.name); if (scene == null) return;
+            var scene = Array.Find(pack.scenes, s => s.name == g.bg.name); if (scene == null) { Debug.LogWarning("[BBPC.SeasonIntro] fondo sin escena " + g.bg.name + " en " + string.Join(",", Array.ConvertAll(pack.scenes, x => x.name))); return; }
             var tree = RecoveredUiBuilder.Build(pack, scene, bgParent, frontend.PortraitCamera); tree.Root.SetActive(true);
             bgRt = new RenderTexture(1536, 2048, 24, RenderTextureFormat.ARGB32); bgRt.name = "SeasonIntroductionBackgroundTexture";
-            var raw = tree.Root.GetComponent<RawImage>(); if (raw != null) { raw.texture = bgRt; raw.color = Color.white; }
+            var raw = tree.Root.GetComponentInChildren<RawImage>(true); if (raw == null) { var gr = tree.Find(g.bg.name); if (gr != null) raw = gr.GetComponent<RawImage>() ?? gr.AddComponent<RawImage>(); } Debug.Log("[BBPC.SeasonIntro] fondo root=" + tree.Root.name + " raw=" + (raw != null)); if (raw != null) { raw.texture = bgRt; raw.color = Color.white; raw.enabled = true; FitHeight(raw.gameObject, 1536f / 2048f); StartCoroutine(LogRect(raw, "bg")); } else Debug.LogWarning("[BBPC.SeasonIntro] fondo sin RawImage"); // el builder deja desactivado el RawImage sin textura (se asigna en runtime)
             string dir = RecoveredUiPacks.FindDirectory(g.bg.md5); var anim = RecoveredUiAnim.Load(dir); string flatFile = dir != null ? Path.Combine(dir, "bg_flat.json") : null;
             if (anim == null || flatFile == null || !File.Exists(flatFile)) { Debug.LogWarning("[BBPC.SeasonIntro] fondo sin bg_flat.json"); return; }
             var flat = JsonUtility.FromJson<FlatBg>(File.ReadAllText(flatFile));
@@ -299,7 +307,7 @@ namespace BBPC.UnityRuntime
         {
             string path; if (!videos.TryGetValue(p.info, out path)) { Debug.LogWarning("[BBPC.SeasonIntro] pagina " + p.index + " sin video"); return; }
             p.rt = new RenderTexture(768, 1024, 0, RenderTextureFormat.ARGB32); p.rt.name = "IntroductionVideo" + (p.index % 2 + 1); // RenderTextureSwapChain: 768x1024
-            var raw = go.GetComponent<RawImage>(); if (raw != null) raw.texture = p.rt;
+            var raw = go.GetComponent<RawImage>(); if (raw != null) { raw.texture = p.rt; raw.enabled = true; FitHeight(go, 768f / 1024f); StartCoroutine(LogRect(raw, "video" + p.index)); }
             var vp = go.GetComponent<VideoPlayer>() ?? go.AddComponent<VideoPlayer>(); vp.playOnAwake = false; vp.source = VideoSource.Url; vp.url = new Uri(path).AbsoluteUri;
             vp.renderMode = VideoRenderMode.RenderTexture; vp.targetTexture = p.rt; vp.isLooping = p.info.loop; vp.audioOutputMode = VideoAudioOutputMode.Direct; vp.Prepare(); p.vp = vp; p.videoPath = path;
         }
@@ -337,6 +345,11 @@ namespace BBPC.UnityRuntime
             if (p.rt != null) { p.rt.Release(); Destroy(p.rt); }
             if (p.root != null) Destroy(p.root);
         }
+
+        // El AspectRatioFitter del prefab llega sin datos en el pack (mode None): HeightControlsWidth con la proporcion de la RenderTexture original (video 768x1024, fondo 1536x2048).
+        private static void FitHeight(GameObject go, float ratio) { var a = go.GetComponent<AspectRatioFitter>() ?? go.AddComponent<AspectRatioFitter>(); a.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; a.aspectRatio = ratio; a.enabled = true; }
+
+        private static IEnumerator LogRect(RawImage r, string tag) { yield return null; yield return null; if (r != null) Debug.Log("[BBPC.SeasonIntro] rect " + tag + " " + ((RectTransform)r.transform).rect + " tex=" + (r.texture != null ? r.texture.width + "x" + r.texture.height : "null") + " enabled=" + r.enabled + " active=" + r.gameObject.activeInHierarchy); }
 
         private static IEnumerator Fade(CanvasGroup cg, float from, float to, float time)
         {

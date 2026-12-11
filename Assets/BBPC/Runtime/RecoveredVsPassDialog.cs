@@ -56,6 +56,7 @@ namespace BBPC.UnityRuntime
             Wire(Path("TopPanel/FreePanel/PremiumPassBtn"), OpenVipDialog);
             Refresh(true); version = RecoveredVsPassState.Version;
             ShowActivatePremiumTicketDialogIfNeed();
+            ShowVipTipDialogIfNeed(); MarkFirstEnter();
             Debug.Log("[BBPC.VsPass] dialogo abierto filas=" + rows.Count + " nivel=" + RecoveredVsPassState.CurrentLevel(pass) + " exp=" + pass.exp + " premium=" + pass.CanReceivePremium + " objetos=" + tree.Objects.Count);
         }
 
@@ -349,6 +350,19 @@ namespace BBPC.UnityRuntime
         // ---- VIP tip (VSPassVipTipDialog): ConfirmButton = comprar VIP (no portado), CancelButton = cerrar ----------------------
         // VSPassDialog.ShowVipDialog(refer) 0x273F3D4 -> BattlePassProductHelper.ShowBuyPassDialog("vip_pass") -> CreateVIPDialog = SubscribeDialog.
         private void OpenVipDialog() { RecoveredBattlePassVipDialog.Open(frontend, frontend.transform); }
+
+        // VSPassDialog.ShowVipTipDialogIfNeed (0x273D9CC): si IsFirstEnterInCurrentSeason (pref Pref.VSPass.VS_PASS_NOT_FIRST_ENTER_<season> sin marcar) && !isVip && !isPremium -> VSPassVipTipDialog;
+        // MarkFirstEnterInCurrentSeason (0x273DAEC) marca la pref tras mostrarlo. isVip = UserInfoManager VIP (wealth.vip>0, como EntryEffectDialog). SimVipTip (solo driver): fuerza la ventana y NO escribe la pref.
+        public static bool SimVipTip;
+        private string FirstEnterKey() { var se = frontend.Services != null ? frontend.Services.Season : null; return "Pref.VSPass.VS_PASS_NOT_FIRST_ENTER_" + (se != null ? se.season_id : 0); }
+        private void ShowVipTipDialogIfNeed()
+        {
+            if (pass == null || tip != null) return;
+            bool isVip = frontend.Services != null && frontend.Services.WealthVerified && frontend.Account != null && frontend.Account.Wealth != null && frontend.Account.Wealth.vip > 0;
+            bool first = SimVipTip || PlayerPrefs.GetInt(FirstEnterKey(), 0) != 1;
+            if (first && !isVip && !pass.CanReceivePremium) OpenVipTip();
+        }
+        private void MarkFirstEnter() { if (SimVipTip) return; PlayerPrefs.SetInt(FirstEnterKey(), 1); PlayerPrefs.Save(); }
 
         private void OpenVipTip()
         {

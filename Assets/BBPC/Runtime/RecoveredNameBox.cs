@@ -36,6 +36,9 @@ namespace BBPC.UnityRuntime
         public static void Bind(Transform box, RecoveredCoverCache covers, RecoveredServerBox nb, string screenName, string guild, bool inside)
         {
             if (box == null) return;
+            // FriendOrEmojiComponent.Awake (Ghidra 0x2D884F0): friendButton y emoticonComponent se desactivan al instanciar; solo RefreshFriendOrEmoji (no llamado en intro/BFNamebox) los reactiva.
+            var foe = box.Find("FriendOrEmoji");
+            if (foe != null) { var fbt = foe.Find("FriendButton"); if (fbt != null) fbt.gameObject.SetActive(false); var emo = foe.Find("EmoticonComponent"); if (emo != null) emo.gameObject.SetActive(false); }
             var nameT = box.Find("NameParent/NameText");
             // RefreshNameText: el texto se activa solo si el nombre no esta vacio; color = GetColorByText (blanco sin modelo).
             if (nameT != null && nameT.TryGetComponent<Text>(out var nt)) { nt.text = screenName ?? ""; nt.gameObject.SetActive(!string.IsNullOrEmpty(screenName)); nt.color = nb == null ? Color.white : nb.NameColor(); }

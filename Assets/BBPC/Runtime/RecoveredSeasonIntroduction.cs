@@ -344,7 +344,7 @@ namespace BBPC.UnityRuntime
         {
             if (d == null || d.Count == 0) return null;
             var box = new RecoveredServerBox { box_id = Str(d, "box_id"), box_title = Str(d, "box_title"), color = Str(d, "color") };
-            var di = Map(d, "draw_info"); box.draw_info = new RecoveredDrawInfo { type = (int)Num(di, "type") };
+            var di = Map(d, "draw_info"); var dinfo = new RecoveredDrawInfo { type = (int)Num(di, "type") }; object bo; if (di.TryGetValue("border", out bo) && bo is List<object> && ((List<object>)bo).Count >= 4) { var bl = (List<object>)bo; dinfo.border = new float[4]; for (int bi = 0; bi < 4; bi++) dinfo.border[bi] = Convert.ToSingle(bl[bi], System.Globalization.CultureInfo.InvariantCulture); } box.draw_info = dinfo; // BoxModel.GetBorderWithDefault: draw_info.border [l,b,r,t]
             var fb = Map(d, "fore_box"); if (fb.Count > 0) { var si = new SongImage { uri = Str(fb, "uri") }; object us; if (fb.TryGetValue("urls", out us) && us is List<object>) { var l = new List<string>(); foreach (var u in (List<object>)us) if (u is string) l.Add((string)u); si.urls = l.ToArray(); } box.fore_box = si; }
             return box;
         }

@@ -120,7 +120,7 @@ namespace BBPC.UnityRuntime
         }
 
         // DialogTool.CreateLoadingMaskDialog -> LoadingDialog.prefab (lightdialog 1431501a..., igual que la tienda): se muestra durante UpdateScreenNameAsync.
-        private static GameObject ShowMask(RecoveredFrontend f)
+        internal static GameObject ShowMask(RecoveredFrontend f)
         {
             try
             {

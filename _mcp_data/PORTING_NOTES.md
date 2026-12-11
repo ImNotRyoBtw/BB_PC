@@ -469,3 +469,7 @@ S28 = season_theme 2 (RunSeason): sin settlement/coin/NPC; solo win_animation (k
 - Enganches: RecoveredWebSocket case 939 (clave gamepad_bundle_tid), RecoveredShopScreen.Buy (tras PurchaseBanner), RecoveredSkinsScreen (BindRedDot), RecoveredGamePadDialog (New + ClearRedDot al usar), RecoveredHintTag (GetStrings/SetStrings).
 - OJO: el original solo encola/muestra el boton si ProfileModel.user_ts es IMPAR (MatchUserTs 0x2CC090C; GamePadListButton.Start hace SetActive(MatchUserTs)). Puerta de la feature; el port aun no oculta el boton con user_ts par.
 - Driver: `gpunlock [tid]` (939 sintetico, fuerza MatchUserTs, sin escribir prefs), `gppopup`. No portado: TryShowPopup desde PopoverPresenter/MainViewController/HomePageTopView.
+
+## 2026-12-11 fallos de canciones (obreroAP)
+- StagePackWorker.cs (ambas copias, exe recompilado): material con shader no estandar ya no falla, hace Skip("Material:shader:nombre"). Cambia la clave packs-v2 (reconversion total).
+- Verificado lzkY/Vp8z, EZzl/lBrz, 4mbk/moDE, 6qbg/j0Ab: llegan a PlayRoom. Falta aplicar Blooming2D/SnowOnTexture en runtime. Informe: analysis/agent-reports/fallos-canciones-20261211.md

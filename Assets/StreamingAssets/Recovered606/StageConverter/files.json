@@ -18,6 +18,14 @@
                       "sha256":  "e34ed295475cf0dfce1a825379accb05ec7567ef397f63b3e88e9388c1206790"
                   },
                   {
+                      "path":  "GamePadWorker.exe",
+                      "sha256":  "04e9e25fc74d3112b2519e923a6e37091b753ed8d9d98d97104d4a1b4ccfd287"
+                  },
+                  {
+                      "path":  "GamePadWorker.exe.config",
+                      "sha256":  "ef2fd8bcf23ec6095ca731f85583042b3dc14061f718997d4c74c9958e21bbd4"
+                  },
+                  {
                       "path":  "K4os.Compression.LZ4.dll",
                       "sha256":  "899b76dcdc1b4f0dc6de8edeaf6b15fe78e29d2a8e24dc150e7b252cafcc38b8"
                   },
@@ -47,7 +55,7 @@
                   },
                   {
                       "path":  "StagePackWorker.exe",
-                      "sha256":  "c446303dc7a846c677d5d010d291d0b06d46ca426c9bb2db5fc2bae5afc5465d"
+                      "sha256":  "e802dea3727fde0190686f783699649c622ae1cd395a0559eb29c35be2001764"
                   },
                   {
                       "path":  "StagePackWorker.exe.config",

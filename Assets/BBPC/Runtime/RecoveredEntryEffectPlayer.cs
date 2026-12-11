@@ -73,7 +73,7 @@ namespace BBPC.UnityRuntime
             string converter = Path.Combine(Application.streamingAssetsPath, "Recovered606/StageConverter"), exe = Path.Combine(converter, "EntryEffectWorker.exe");
             if (!File.Exists(exe)) { failed("EntryEffectWorker.exe no incluido en esta build"); yield break; }
             string transport = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/transport"), bundle = Path.Combine(transport, md5);
-            string dir = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/entry-effects/" + md5 + "-v1");
+            string dir = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/entry-effects/" + md5 + "-v2");
             bool haveSource = File.Exists(Path.Combine(dir, "ee.json")) && File.Exists(Path.Combine(dir, "result.json"));
             if (!haveSource)
             {
@@ -350,13 +350,20 @@ namespace BBPC.UnityRuntime
         }
 
         // RoleEntryAnim.DealTransfer (config: disableSpriteMaterialTransfer / disableSpriteRendererColorTransfer / transform transfer flags).
+        Vector3 exPos = Vector3.zero, exEul = Vector3.zero, exScl = Vector3.one; // RoleEntryAnimExtra.ResetValues (0x2640210): pos 0, euler 0, escala 1
         void ApplyRoleTransfer()
         {
             if (role == null || roleDummy == null) return; var cfg = Dic(pack.root, "config");
-            if (!Bool(cfg, "disableSpriteRendererTransformTransfer"))
+            // RoleEntryAnim.DealTransfer (0x263EF04): transferencia del helper al pivote del rol segun TransformType (bit0 pos, bit1 euler, bit2 escala; tipo = ~disabledType) y, con
+            // EnableContainerTransformTransfer, RoleEntryAnimExtra.containerPosition/EulerAngles/Scale al contentContainer (set local*, tipo ~disabledContainerTransformTransferType).
+            int st = ~(int)Num(cfg, "disabledSpriteRendererTransformTransferType") & 7, ct = ~(int)Num(cfg, "disabledContainerTransformTransferType") & 7;
+            bool sprT = !Bool(cfg, "disableSpriteRendererTransformTransfer"), conT = !Bool(cfg, "disableContainerTransformTransfer");
+            if (sprT || conT)
             {
-                var d = roleDummy; role.transform.localScale = Vector3.Scale(roleOrigScale, d.localScale); role.transform.localPosition = roleOrigPos + d.localPosition;
-                if (eulers.ContainsKey(d)) role.transform.localEulerAngles = roleOrigEuler + eulers[d];
+                var d = roleDummy; Vector3 pos = roleOrigPos, scl = roleOrigScale, eul = roleOrigEuler; Vector3 de; bool hasE = eulers.TryGetValue(d, out de);
+                if (sprT) { if ((st & 1) != 0) pos += d.localPosition; if ((st & 4) != 0) scl = Vector3.Scale(scl, d.localScale); if ((st & 2) != 0 && hasE) eul += de; }
+                if (conT) { if ((ct & 1) != 0) pos += exPos; if ((ct & 4) != 0) scl = Vector3.Scale(scl, exScl); if ((ct & 2) != 0) eul += exEul; }
+                role.transform.localPosition = pos; role.transform.localScale = scl; role.transform.localEulerAngles = eul;
             }
             if (!Bool(cfg, "disableSpriteMaterialTransfer") && pack.bloom != null)
             {
@@ -409,6 +416,7 @@ namespace BBPC.UnityRuntime
                     case "Transform": ApplyTransform(t, v); break;
                     case "GameObject": { bool on = v > 0.5f; if (t.target.gameObject.activeSelf != on) { t.target.gameObject.SetActive(on); } break; }
                     case "SpriteRenderer": ApplySprite(t, v); break;
+                    case "RoleEntryAnimExtra": { int ax = t.prop[t.prop.Length - 1] - 'x'; if (t.prop.StartsWith("containerPosition")) exPos[ax] = v; else if (t.prop.StartsWith("containerScale")) exScl[ax] = v; else exEul[ax] = v; break; }
                     case "Material": ApplyMaterial(t, v); break;
                     case "AudioSource": { var au = t.target.GetComponent<AudioSource>(); if (au == null) break; if (t.prop == "m_Enabled") { bool on = v > 0.5f; if (on && !t.renderer) { if (au.clip != null) au.Play(); t.renderer = au; } } else if (t.prop == "m_Volume") au.volume = v; else if (t.prop == "m_Pitch") au.pitch = v; break; }
                     case "SpriteMask": { var sm = t.target.GetComponent<SpriteMask>(); if (sm == null) break; if (t.prop == "m_Enabled") sm.enabled = v > 0.5f; else if (t.prop == "m_AlphaCutoff") sm.alphaCutoff = v; break; }

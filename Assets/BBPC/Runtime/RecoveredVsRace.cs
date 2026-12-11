@@ -38,6 +38,8 @@ namespace BBPC.UnityRuntime
         public void LockedPkRace() { lockPk = true; }
         public void RefreshPkRace(int result) { if (result == 2) Switch(!isRight); else if (result == 0) Switch(isRight); }
         // true si el rol (boss/bf) esta ahora en el lado izquierdo (boss por defecto; con currentStatue intercambiados)
+        // desplazamiento X actual del moveTransform (BF/Boss) = origen de eTransform (UnderAttack, local 0 bajo RoleDecorContainer/BF; typetree level11 OffenseAndDefense #2450/#2451)
+        public float MoveOffset(bool boss) { return boss ? bossApplied : bfApplied; }
         public bool OnLeft(bool boss) { return boss != currentStatue; }
 
         private void Switch(bool status)

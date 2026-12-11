@@ -27,3 +27,8 @@
 - El alfa 0 es solo el valor serializado inicial: el clip Victim lo anima a 1 (Fire: t=0.1 s; Text1: t=1.6 s...), escala 0.7->1.08->1->0.62 y activa los AudioSource. victim_bf solo tiene una curva m_Sprite (null,null) sobre el SpriteRenderer auxiliar de RoleEntryAnim: no tiene efecto visible sobre el rol.
 - Ghidra: GeneralKillEffectByMidConfig (0x27E52F0) -> OffenseAndDefenseComponent.ShowUnderAttackEffectWithDuration (0x282FC6C) -> AnimationPart.ShowEffect (Instantiate(config.prefab, eTransform)) + SetSelfAnim (InitRoleEntryAnim con roleAnimatorController + SetTrigger) + WaitConfigFinish. SetObjPosition solo mueve si BasedOnRolePosition (0 aqui).
 - Port: ya funcionaba (RecoveredPkSliders.ExecuteRoutine -> RecoveredEntryEffectPlayer). Captura: _mcp_data\shots61210_230911_3.jpg / _6.jpg (popups TIPS sobre el rol YOU, ~43,4-46 s de cancion).
+
+## Fases 1/2 y posicion (11-dic)
+- eTransform (UnderAttack) esta en local 0 bajo BF/Boss (typetree level11 OffenseAndDefenseComponent #2450/#2451, underAttackPart #821/#820): el efecto va en el origen del contenedor + desplazamiento de carrera (no en el rol). Corregido (RecoveredVsRace.MoveOffset).
+- Bindings 114/212 de victim_bf: RoleEntryAnimExtra.containerPosition/containerScale (xyz) + SpriteRenderer m_Color.* del helper; transfieren al contentContainer del rol (RoleEntryAnim.DealTransfer, flags ~disabledContainerTransformTransferType=7). Implementado en EntryEffectWorker/Player.
+- Capturas: _mcp_data\shots\20261210_235017_{2,3,4}.jpg (fase 1: agujero negro Universe en el boss, parcialmente recortado a la derecha), 20261211_000051_{2,3}.jpg (fase 2 sonic: monedas/aro sobre BF, BF desplazado/girado).

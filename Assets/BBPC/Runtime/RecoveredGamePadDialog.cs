@@ -14,7 +14,7 @@ namespace BBPC.UnityRuntime
     public static class RecoveredGamePadDialog
     {
         public const string PackMd5 = "b3103ef218012bf141797f32067fe6d9";
-        private const float TopPad = 114.163f, CellH = 533.72f, Spacing = 20f; // PadCellTop y GamePadBundleCell (RectTransform del prefab), EnhancedScroller.spacing 20
+        private const float TopPad = 100f, CellH = 533.72f, Spacing = 20f; // TopPad = alto del paddingCell: AddCellToTop con SizeCalculator __c._Start_b__6_2 0x2851AD0 devuelve 100f (no el 114.163 del prefab PadCellTop); CellH = RectTransform de GamePadBundleCell; EnhancedScroller.spacing 20
 
         public static void Open(RecoveredFrontend f) { if (f != null) f.StartCoroutine(Run(f)); }
 
@@ -49,6 +49,15 @@ namespace BBPC.UnityRuntime
                 var cell = RecoveredUiBuilder.Build(pack, cellScene, content, f.PortraitCamera);
                 var rt = cell.Root.GetComponent<RectTransform>();
                 rt.anchorMin = rt.anchorMax = new Vector2(.5f, 1); rt.pivot = new Vector2(.5f, 1); rt.anchoredPosition = new Vector2(0, -y); rt.localScale = Vector3.one;
+                // UiBuilder envuelve la escena en una raiz: el nodo real "GamePadBundleCell" conserva su ancla centrada y pos y=40.58 del prefab (EnhancedScroller le impone el rect de la celda).
+                var inner = cell.Find("GamePadBundleCell");
+                if (inner != null && inner != cell.Root)
+                {
+                    rt.sizeDelta = new Vector2(828f, CellH);
+                    var irt = (RectTransform)inner.transform; irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one; irt.offsetMin = irt.offsetMax = Vector2.zero; irt.pivot = new Vector2(.5f, .5f);
+                    rt.anchoredPosition = new Vector2(0, -y);
+                }
+                if (y == TopPad) Debug.Log("[BBPC.GamePad] cell root=" + cell.Root.name + " inner=" + (inner != null ? inner.name : "null") + " size=" + rt.sizeDelta);
                 cell.Root.SetActive(true); y += CellH + Spacing;
                 cells.Add(Bind(f, cell, b, covers, close, () => { foreach (var r in cells) r(); }));
             }
@@ -56,7 +65,6 @@ namespace BBPC.UnityRuntime
             foreach (var r in cells) r();
             Canvas.ForceUpdateCanvases(); yield return null; yield return null;
             content.anchoredPosition = Vector2.zero; if (sr != null) { sr.StopMovement(); sr.verticalNormalizedPosition = 1f; }
-            { var c4 = new Vector3[4]; content.GetWorldCorners(c4); var v4 = new Vector3[4]; if (viewport != null) viewport.GetWorldCorners(v4); Debug.Log("[BBPC.GamePad] diag content.pos=" + content.anchoredPosition + " size=" + content.rect.size + " cornersTopY=" + c4[1].y + " viewportTopY=" + v4[1].y + " viewportBottomY=" + v4[0].y + " norm=" + (sr != null ? sr.verticalNormalizedPosition : -1f)); }
             Debug.Log("[BBPC.GamePad] GamePadListDialog abierto: " + env.data.bundles.Length + " bundles, en uso arrow=" + RecoveredGamePad.CurrentArrowId + " click_effect=" + RecoveredGamePad.CurrentClickEffectId);
         }
 

@@ -41,7 +41,9 @@ namespace BBPC.UnityRuntime
 
         // ---- datos convertidos ----
         [Serializable] public sealed class GpSprite { public string id, name, file; public int w, h; public float[] pivot, border; public float ppu; }
-        [Serializable] public sealed class GpPiece { public string name, sprite; public float[] aMin, aMax, pos, size, pivot, scale, color; public int imageType; public RecoveredEffectClip clip; public bool Valid { get { return !string.IsNullOrEmpty(name); } } }
+        // Hijo del prefab de una pieza (descendientes UI con ruta relativa "A/B"): los clips con bindings de hijos (GamePadWorker v2) los animan por path.
+        [Serializable] public sealed class GpChild { public string name, path, sprite; public bool active; public float[] aMin, aMax, pos, size, pivot, scale, color; public int imageType, enabled; }
+        [Serializable] public sealed class GpPiece { public string name, sprite; public float[] aMin, aMax, pos, size, pivot, scale, color; public int imageType; public RecoveredEffectClip clip; public GpChild[] children; public bool Valid { get { return !string.IsNullOrEmpty(name); } } }
         [Serializable] public sealed class GpSub { public string head, line, tail; public float[] effect; public GpPiece hit, hold; }
         [Serializable] public sealed class GpNoteLane { public int key, imgType; public GpPiece keyObject; public GpSub normal, transparency; }
         [Serializable] public sealed class GpEffectLane { public int key; public GpPiece hit, hold, transparency; }
@@ -155,6 +157,7 @@ namespace BBPC.UnityRuntime
             }
             loading = false;
             if (!ok || skin.note == null) { Debug.LogWarning("[BBPC.GamePad] skin " + arrId + " no disponible: aspecto por defecto"); SetDefault(); yield break; }
+            ReleaseUnused((noteAsset != null && noteAsset.md5 != null ? noteAsset.md5.ToLowerInvariant() : ""), (effectAsset != null && effectAsset.md5 != null ? effectAsset.md5.ToLowerInvariant() : ""));
             Current = skin; CurrentArrowId = skin.arrId; CurrentClickEffectId = skin.ceffId;
             Debug.Log("[BBPC.GamePad] skin activa arr_id=" + skin.arrId + " ceff_id=" + skin.ceffId + " sprites=" + skin.sprites.Count + " efecto=" + (skin.effect != null));
         }
@@ -167,9 +170,10 @@ namespace BBPC.UnityRuntime
             if (failed.Contains(md5) || string.IsNullOrEmpty(asset.url)) { done(null, null); yield break; }
             string converter = Path.Combine(Application.streamingAssetsPath, "Recovered606/StageConverter"), exe = Path.Combine(converter, "GamePadWorker.exe");
             string transport = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/transport"), bundle = Path.Combine(transport, md5);
-            string dir = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/gamepad/" + md5 + "-v1");
+            string dir = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/gamepad/" + md5 + "-v2");
             if (!File.Exists(Path.Combine(dir, "gamepad.json")))
             {
+                try { string old = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/gamepad/" + md5 + "-v1"); if (Directory.Exists(old)) Directory.Delete(old, true); } catch (Exception) { }
                 if (!File.Exists(exe)) { failed.Add(md5); Debug.LogWarning("[BBPC.GamePad] GamePadWorker.exe no incluido en esta build"); done(null, null); yield break; }
                 if (!(File.Exists(bundle) && RecoveredContentBytes.Hash(File.ReadAllBytes(bundle), true) == md5))
                 {
@@ -199,10 +203,23 @@ namespace BBPC.UnityRuntime
                     sprites[s.id] = UnityEngine.Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), pv, s.ppu <= 0 ? 100f : s.ppu, 0, SpriteMeshType.FullRect, bd);
                 }
             }
-            catch (Exception e) { why = e.Message; file = null; }
+            catch (Exception e) { why = e.Message; file = null; DestroySprites(sprites); }
             if (file == null) { failed.Add(md5); Debug.LogWarning("[BBPC.GamePad] carga " + md5 + ": " + why); done(null, null); yield break; }
             cache[md5] = file; spriteCache[md5] = sprites;
             done(file, sprites);
+        }
+
+        private static void DestroySprites(Dictionary<string, Sprite> d)
+        {
+            foreach (var sp in d.Values) if (sp != null) { if (sp.texture != null) UnityEngine.Object.Destroy(sp.texture); UnityEngine.Object.Destroy(sp); }
+            d.Clear();
+        }
+        // Libera texturas/sprites de skins que ya no estan en uso (la cache por md5 solo conserva la seleccion actual).
+        private static void ReleaseUnused(params string[] keep)
+        {
+            var drop = new List<string>();
+            foreach (var k in spriteCache.Keys) if (Array.IndexOf(keep, k) < 0) drop.Add(k);
+            foreach (var k in drop) { DestroySprites(spriteCache[k]); spriteCache.Remove(k); noteCache.Remove(k); effectCache.Remove(k); }
         }
 
         private static void Run(string converter, string exe, string bundle, string md5, string dir)
@@ -220,14 +237,16 @@ namespace BBPC.UnityRuntime
             }
         }
 
-        public static void ApplyRect(RectTransform rt, GpPiece p)
+        public static void ApplyRect(RectTransform rt, GpChild p) { ApplyRect(rt, p.aMin, p.aMax, p.pivot, p.size, p.pos, p.scale); }
+        public static void ApplyRect(RectTransform rt, GpPiece p) { ApplyRect(rt, p.aMin, p.aMax, p.pivot, p.size, p.pos, p.scale); }
+        private static void ApplyRect(RectTransform rt, float[] aMin, float[] aMax, float[] pivot, float[] size, float[] pos, float[] scale)
         {
-            if (p.aMin != null && p.aMin.Length == 2) rt.anchorMin = new Vector2(p.aMin[0], p.aMin[1]);
-            if (p.aMax != null && p.aMax.Length == 2) rt.anchorMax = new Vector2(p.aMax[0], p.aMax[1]);
-            if (p.pivot != null && p.pivot.Length == 2) rt.pivot = new Vector2(p.pivot[0], p.pivot[1]);
-            if (p.size != null && p.size.Length == 2) rt.sizeDelta = new Vector2(p.size[0], p.size[1]);
-            if (p.pos != null && p.pos.Length == 2) rt.anchoredPosition = new Vector2(p.pos[0], p.pos[1]);
-            if (p.scale != null && p.scale.Length >= 2) rt.localScale = new Vector3(p.scale[0], p.scale[1], 1f);
+            if (aMin != null && aMin.Length == 2) rt.anchorMin = new Vector2(aMin[0], aMin[1]);
+            if (aMax != null && aMax.Length == 2) rt.anchorMax = new Vector2(aMax[0], aMax[1]);
+            if (pivot != null && pivot.Length == 2) rt.pivot = new Vector2(pivot[0], pivot[1]);
+            if (size != null && size.Length == 2) rt.sizeDelta = new Vector2(size[0], size[1]);
+            if (pos != null && pos.Length == 2) rt.anchoredPosition = new Vector2(pos[0], pos[1]);
+            if (scale != null && scale.Length >= 2) rt.localScale = new Vector3(scale[0], scale[1], 1f);
         }
 
         // ---- seleccion: POST /beatmusic/gamepad/config {type:3, arr_id, ceff_id} (GamePadApperanceInfos.PostUpdateSelected 0x2849CBC) ----

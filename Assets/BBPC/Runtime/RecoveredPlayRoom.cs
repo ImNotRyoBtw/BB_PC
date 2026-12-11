@@ -51,7 +51,7 @@ namespace BBPC.UnityRuntime
         public LaneInputPhase LastInputPhase {get;private set;}
         public int CreatedViews {get;private set;}
         private RecoveredUiData gameplay;
-        private RecoveredNoteBindings bindings;private RecoveredGamePad.Skin skin;
+        private readonly HashSet<RecoveredStageNote> holdFx=new HashSet<RecoveredStageNote>();private RecoveredNoteBindings bindings;private RecoveredGamePad.Skin skin;
         private bool started;private RecoveredUiTree resultHeader;private UnityEngine.UI.Text localSummary;
         private readonly List<Coroutine> resultStarPulses=new List<Coroutine>();
         private readonly Dictionary<RecoveredStageNote,RecoveredUiTree> live=new Dictionary<RecoveredStageNote,RecoveredUiTree>();
@@ -197,6 +197,9 @@ namespace BBPC.UnityRuntime
             // Skin GamePad (KeyNoteUIManager.GetUISprite): jugador = normal, CPU = transparency; sin skin o sin sprite -> aspecto original del port.
             Sprite skinHead=null,skinLine=null,skinTail=null;int skinType=-1;bool useSkin=skin!=null&&skin.Notes(n.Action.key,rival,out skinHead,out skinLine,out skinTail,out skinType);
             tree.Find("HeadNode").GetComponent<Image>().sprite=useSkin&&skinHead!=null?skinHead:rival?RivalSprite(RivalHeads[n.Action.key]):RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.heads[n.Action.key]);
+            // KeyBoardNoteConfig.headNoteSize (+0x20): SingleHitBeatmapCell.Refresh lo aplica a headNodeImage.sizeDelta solo si GetUISprite dio sprite; SingleHoldBeatmapCell.Refresh 0x2D0C55C siempre.
+            var hns=skin!=null&&skin.note!=null?skin.note.headNoteSize:null;
+            if(hns!=null&&hns.Length==2&&hns[0]>0&&hns[1]>0&&(n.Hold||(useSkin&&skinHead!=null)))((RectTransform)tree.Find("HeadNode").transform).sizeDelta=new Vector2(hns[0],hns[1]);
             tree.Find("HeadNode").SetActive(true);
             if(n.Hold)
             {
@@ -218,6 +221,7 @@ namespace BBPC.UnityRuntime
                 // RefreshCurrentNode 0x2D0BB24 replaces HeadNode with the original looping node.
                 // The scored head must not remain as a frozen arrow at the receptor.
                 head.gameObject.SetActive(!holding);
+                if(holding){if(holdFx.Add(n))Effects.HoldBegin(n.Action.key,n.Human);}else if(holdFx.Remove(n))Effects.HoldEnd(n.Action.key,n.Human);
                 var changed=tree.Find("HeadShapeChangeNode").GetComponent<Image>();changed.gameObject.SetActive(holding);
                 if(holding){changed.rectTransform.localPosition=new Vector3(0,held,0);Effects.SampleHold(changed,n.Action.key,(Session.TimeMs-n.HeadTimeMs)/1000f);}
                 var tail=tree.Find("TailNode").GetComponent<RectTransform>();tail.localPosition=new Vector3(0,length+(holding?0:25),0);
@@ -228,7 +232,7 @@ namespace BBPC.UnityRuntime
             root.gameObject.SetActive(!n.Complete);
         }
         private void Recycle(RecoveredStageNote n)
-        {if(live.TryGetValue(n,out var tree)){tree.Root.SetActive(false);(n.Hold?holds:taps).Enqueue(tree);live.Remove(n);}}
+        {if(holdFx.Remove(n))Effects.HoldEnd(n.Action.key,n.Human);if(live.TryGetValue(n,out var tree)){tree.Root.SetActive(false);(n.Hold?holds:taps).Enqueue(tree);live.Remove(n);}}
         private void Judged(RecoveredStageNote n,HitQuality quality)
         {
             Text(View,"ScoreNumLabel",Session.Score.Score.ToString());Text(View,"HPCountLabel",Session.Score.Blood+"/"+Session.Score.CurrentMaxBlood);

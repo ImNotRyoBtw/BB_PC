@@ -247,6 +247,12 @@ namespace BBPC.UnityRuntime
                         case "revive": { var rfe = FindObjectOfType<RecoveredFrontend>(); if (rfe != null && rfe.PlayRoom != null) foreach (var rn in new[] { "CountinueVipButton", "CountinueTimesButton", "CountinuePlayButton" }) { var rb = rfe.PlayRoom.Overlays.DeathView.Find(rn); if (rb != null && rb.activeInHierarchy) { rb.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); Log(n + " revive via " + rn); break; } } break; }
                         case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;
                         case "play": step = PlaySong(s); break;
+                        case "gamepad": step = GamePadStep(s); break;
+                        case "page": { var pfe = FindObjectOfType<RecoveredFrontend>(); if (pfe != null && Enum.TryParse<MainPage>(s.Length > 1 ? s[1] : "Home", true, out var mp)) pfe.Navigation.Select(mp); Log(n + " page " + (s.Length > 1 ? s[1] : "Home")); step = Wait(3f); break; }
+                        case "gpbtn": { Button gb = null; foreach (var b in FindObjectsOfType<Button>()) if (b.name == "GamePadButton" && b.gameObject.activeInHierarchy) gb = b; Log(n + " gpbtn " + (gb != null)); if (gb != null) gb.onClick.Invoke(); step = Wait(5f); break; }
+                        case "gpuse": { int want = s.Length > 1 ? (int)F(s[1]) : 0, seen = 0; var dlg = GameObject.Find("GamePadListDialog"); if (dlg != null) foreach (var b in dlg.GetComponentsInChildren<Button>()) if (b.name == "Use" && b.gameObject.activeInHierarchy && seen++ == want) { b.onClick.Invoke(); Log(n + " gpuse " + want); break; } step = Wait(3f); break; }
+                        case "gpclose": { var dlg3 = GameObject.Find("GamePadListDialog"); Button cb = null; if (dlg3 != null) foreach (var b in dlg3.GetComponentsInChildren<Button>()) if (b.name == "Close") cb = b; Log(n + " gpclose " + (cb != null)); if (cb != null) cb.onClick.Invoke(); step = Wait(1f); break; }
+                        case "gpscroll": { var dlg2 = GameObject.Find("GamePadListDialog"); var gsr = dlg2 != null ? dlg2.GetComponentInChildren<ScrollRect>() : null; if (gsr != null) gsr.verticalNormalizedPosition = Mathf.Clamp01(F(s[1])); Log(n + " gpscroll " + (gsr != null)); step = Wait(1f); break; }
                         case "waitstate": step = WaitState(s); break;
                         case "waitsong": step = WaitSong(s); break;
                         case "nofocuspause": { var nfe = FindObjectOfType<RecoveredFrontend>(); if (nfe != null && nfe.PlayRoom != null && nfe.PlayRoom.Audio != null) nfe.PlayRoom.Audio.PauseOnFocusLoss = false; Log(n + " PauseOnFocusLoss=false"); break; }
@@ -307,6 +313,14 @@ namespace BBPC.UnityRuntime
         // (ServerReportsRequested=false is the default; nothing here enables it), so a bot run never reports a result.
         private IEnumerator Botplay(bool on)
         {
+        // gamepad <arr_id|default|list>: fuerza una skin del gamepad/list (solo pruebas) o abre GamePadListDialog.
+        private IEnumerator GamePadStep(string[] s)
+        {
+            var fe = FindObjectOfType<RecoveredFrontend>(); if (fe == null) yield break;
+            if (s.Length > 1 && s[1] == "list") { RecoveredGamePadDialog.Open(fe); yield return new WaitForSeconds(2f); yield break; }
+            yield return RecoveredGamePad.ForceById(fe, s.Length > 1 ? s[1] : "default");
+            Log("gamepad arrow=" + RecoveredGamePad.CurrentArrowId + " click_effect=" + RecoveredGamePad.CurrentClickEffectId);
+        }
             var fe = FindObjectOfType<RecoveredFrontend>();
             if (fe == null || fe.PlayRoom == null) { Log("botplay: sin PlayRoom"); yield break; }
             fe.PlayRoom.BotplayEnabled = on;

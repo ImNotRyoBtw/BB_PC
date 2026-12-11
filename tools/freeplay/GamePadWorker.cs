@@ -149,20 +149,22 @@ class GamePadWorker
  static readonly string[] Props={"m_SizeDelta.x","m_SizeDelta.y","m_Pivot.x","m_Pivot.y","m_AnchoredPosition.x","m_AnchoredPosition.y","m_Color.a","m_Color.r","m_Color.g","m_Color.b","m_Sprite"};
  static readonly string[] KnownProps={"m_SizeDelta.x","m_SizeDelta.y","m_Pivot.x","m_Pivot.y","m_AnchoredPosition.x","m_AnchoredPosition.y","m_LocalScale.x","m_LocalScale.y","m_LocalScale.z","m_Color.r","m_Color.g","m_Color.b","m_Color.a","m_Sprite"};
  // Clip -> {name,duration,loop,sprites[ids],channels[{property,keys[{time,coeff}]}]} (esquema de note-effects.json). Solo path 0 (el Animator cuelga del propio objeto UI).
- static JObject ExportClip(AnimationClip c)
+ static JObject ExportClip(AnimationClip c,Dictionary<uint,string> pathMap)
  {
   var raw=JObject.FromObject(new {muscle=c.m_MuscleClip,frames=c.m_MuscleClip.m_Clip.m_StreamedClip.ReadData(),bindings=c.m_ClipBindingConstant});
   var clip=raw["muscle"]["m_Clip"];int packed=(int)clip["m_StreamedClip"]["curveCount"];int streamed=(packed&0xffff)+(packed>>16);
   if((int)clip["m_DenseClip"]["m_CurveCount"]!=0)throw new NotSupportedException("Dense curves: "+c.m_Name);
-  var names=new List<string>();var constant=clip["m_ConstantClip"]["data"];
+  var names=new List<string>();var chPaths=new List<string>();var constant=clip["m_ConstantClip"]["data"];
   foreach(var b in raw["bindings"]["genericBindings"])
   {
    int type=(int)b["typeID"];uint attr=(uint)b["attribute"];
-   if((uint)b["path"]!=0){int slots=type==4?(attr==2?4:3):1;for(int q=0;q<slots;q++)names.Add(null);warnings.Add("clip "+c.m_Name+": binding de hijo (path "+(uint)b["path"]+") ignorado");continue;}
-   if(type==4&&attr==3){names.Add("m_LocalScale.x");names.Add("m_LocalScale.y");names.Add("m_LocalScale.z");continue;}
+   uint bpath=(uint)b["path"];string childPath=null;
+   if(bpath!=0&&!pathMap.TryGetValue(bpath,out childPath)){int slots=type==4?(attr==2?4:3):1;for(int q=0;q<slots;q++){names.Add(null);chPaths.Add(null);}warnings.Add("clip "+c.m_Name+": binding de hijo (path "+bpath+") sin objeto en el prefab, ignorado");continue;}
+   if(type==4&&attr==3){names.Add("m_LocalScale.x");names.Add("m_LocalScale.y");names.Add("m_LocalScale.z");chPaths.Add(childPath);chPaths.Add(childPath);chPaths.Add(childPath);continue;}
+   if(type==4){int slots=attr==2?4:3;for(int q=0;q<slots;q++){names.Add(null);chPaths.Add(null);}warnings.Add("clip "+c.m_Name+": binding de Transform attr "+attr+" ignorado");continue;}
    string found=null;foreach(var p in Props)if(Crc(p)==attr)found=p;
    if(found==null)throw new NotSupportedException("clip "+c.m_Name+": propiedad no mapeada type="+type+" attr="+attr);
-   names.Add(found);
+   names.Add(found);chPaths.Add(childPath);
   }
   var channels=new JArray();
   for(int i=0;i<names.Count;i++)
@@ -172,7 +174,7 @@ class GamePadWorker
    if(i>=streamed)keys.Add(new JObject{["time"]=0,["coeff"]=new JArray(0,0,0,constant[i-streamed])});
    else foreach(var f in raw["frames"]){double t=(double)f["time"];if(double.IsInfinity(t)||double.IsNaN(t)||t>1e20)continue;foreach(var k in f["keyList"])if((int)k["index"]==i)keys.Add(new JObject{["time"]=Math.Max(0,t),["coeff"]=k["coeff"]});}
    if(keys.Count==0)throw new InvalidDataException("clip "+c.m_Name+": canal sin keys "+names[i]);
-   channels.Add(new JObject{["property"]=names[i],["keys"]=keys});
+   var chn=new JObject{["property"]=names[i],["keys"]=keys};if(chPaths[i]!=null)chn["path"]=chPaths[i];channels.Add(chn);
   }
   var sprites=new JArray();
   foreach(var p in c.m_ClipBindingConstant.pptrCurveMapping){Sprite sp;if(p.m_PathID==0&&p.m_FileID==0){sprites.Add(null);continue;}if(p.TryGet(out sp))sprites.Add(ExportSprite(sp));else sprites.Add(null);}
@@ -180,12 +182,10 @@ class GamePadWorker
  }
  // Prefab UI de una pieza (keyObject / hit / hold / transparency): rect + Image inicial + clip del primer Animator.
  // laneName: para controladores con varios clips (HoldNode: leftHold/DownHold/UpHold/RightHold) elige el del carril.
- static JObject Piece(AssetStudio.Object owner,JToken ptr,string[] laneNames)
+ // Datos de un GameObject UI: rect + Image (sprite/color/enabled) + Animator (si lo hay).
+ static JObject Base(AssetStudio.Object owner,GameObject go,out Animator anim)
  {
-  var o=Resolve(owner,ptr);if(o==null)return null;
-  GameObject go=o as GameObject;if(go==null){var comp=o as Component;if(comp!=null&&comp.m_GameObject.TryGet(out go)){}}
-  if(go==null)throw new InvalidDataException("pieza sin GameObject: "+Id(o));
-  var res=new JObject{["name"]=go.m_Name};Animator anim=null;
+  var res=new JObject{["name"]=go.m_Name};anim=null;
   foreach(var cp in go.m_Components)
   {
    AssetStudio.Object comp;if(!cp.TryGet(out comp))continue;
@@ -193,13 +193,41 @@ class GamePadWorker
    else if(comp.type==ClassIDType.RectTransform){var d=Data(comp);if(d["m_AnchorMin"]==null){warnings.Add("pieza "+go.m_Name+": RectTransform sin campos");continue;}res["aMin"]=V2(d["m_AnchorMin"]);res["aMax"]=V2(d["m_AnchorMax"]);res["pos"]=V2(d["m_AnchoredPosition"]);res["size"]=V2(d["m_SizeDelta"]);res["pivot"]=V2(d["m_Pivot"]);res["scale"]=new JArray(d["m_LocalScale"]["x"]??d["m_LocalScale"]["X"],d["m_LocalScale"]["y"]??d["m_LocalScale"]["Y"]);}
    else if(comp.type==ClassIDType.MonoBehaviour){var d=Data(comp);if(d["m_Sprite"]!=null&&d["m_Color"]!=null){res["sprite"]=SpriteOf(comp,d["m_Sprite"]);res["color"]=Col(d["m_Color"]);res["imageType"]=d["m_Type"];res["enabled"]=d["m_Enabled"];}}
   }
+  return res;
+ }
+ // Descendientes (preorden) con su ruta relativa ("A/B"): Unity identifica los bindings de hijos por CRC32 de esa ruta.
+ static void Kids(AssetStudio.Object owner,GameObject go,string prefix,JArray list,Dictionary<uint,string> map,int depth)
+ {
+  if(depth>8)return;
+  foreach(var cp in go.m_Components)
+  {
+   AssetStudio.Object comp;if(!cp.TryGet(out comp)||comp.type!=ClassIDType.RectTransform)continue;
+   var d=Data(comp);var ch=d["m_Children"];if(ch==null)continue;
+   foreach(var ptr in ch)
+   {
+    var tr=Resolve(comp,ptr);if(tr==null)continue;var td=Data(tr);var cgo=Resolve(tr,td["m_GameObject"]) as GameObject;if(cgo==null)continue;
+    Animator an2;var cj=Base(tr,cgo,out an2);string path=prefix.Length==0?cgo.m_Name:prefix+"/"+cgo.m_Name;
+    cj["path"]=path;var gd=Data(cgo);cj["active"]=gd["m_IsActive"]!=null?(JToken)gd["m_IsActive"]:(JToken)1;
+    map[Crc(path)]=path;list.Add(cj);Kids(tr,cgo,path,list,map,depth+1);
+   }
+  }
+ }
+ // Prefab UI de una pieza (keyObject / hit / hold / transparency): rect + Image inicial + clip del primer Animator + hijos.
+ // laneName: para controladores con varios clips (HoldNode: leftHold/DownHold/UpHold/RightHold) elige el del carril.
+ static JObject Piece(AssetStudio.Object owner,JToken ptr,string[] laneNames)
+ {
+  var o=Resolve(owner,ptr);if(o==null)return null;
+  GameObject go=o as GameObject;if(go==null){var comp=o as Component;if(comp!=null&&comp.m_GameObject.TryGet(out go)){}}
+  if(go==null)throw new InvalidDataException("pieza sin GameObject: "+Id(o));
+  Animator anim;var res=Base(owner,go,out anim);
+  var kids=new JArray();var map=new Dictionary<uint,string>();Kids(owner,go,"",kids,map,0);if(kids.Count>0)res["children"]=kids;
   if(anim!=null)
   {
    AssetStudio.Object ctlObj;if(anim.m_Controller.TryGet(out ctlObj)){
     var cd=Data(ctlObj);var list=new List<AnimationClip>();
     foreach(var cptr in cd["m_AnimationClips"]){var ac=Resolve(ctlObj,cptr) as AnimationClip;if(ac!=null)list.Add(ac);}
-    AnimationClip pick=null;if(list.Count==1)pick=list[0];else if(laneNames!=null)foreach(var n in laneNames){pick=list.FirstOrDefault(x=>x.m_Name==n);if(pick!=null)break;}
-    if(pick!=null)res["clip"]=ExportClip(pick);else if(list.Count>0)warnings.Add("controller "+ctlObj.m_PathID+": "+list.Count+" clips y ninguno coincide con el carril");
+    AnimationClip pick=null;if(list.Count==1)pick=list[0];else if(laneNames!=null)foreach(var n in laneNames){pick=list.FirstOrDefault(x=>string.Equals(x.m_Name,n,StringComparison.OrdinalIgnoreCase));if(pick!=null)break;}
+    if(pick!=null)res["clip"]=ExportClip(pick,map);else if(list.Count>0)warnings.Add("controller "+ctlObj.m_PathID+": "+list.Count+" clips ("+string.Join(",",list.Select(x=>x.m_Name))+") y ninguno coincide con el carril");
    }
   }
   return res;
@@ -221,7 +249,7 @@ class GamePadWorker
    MonoBehaviour cfgObj=null;JObject cfg=null;string kind=null;
    foreach(var mb in all.OfType<MonoBehaviour>()){if(mb.m_Name!="keyboard_note"&&mb.m_Name!="keyboard_effect")continue;var d=Data(mb);if(d["keyUIDict"]!=null){cfgObj=mb;cfg=d;kind="note";}else if(d["keyEffectDict"]!=null){cfgObj=mb;cfg=d;kind="effect";}}
    if(cfgObj==null)throw new InvalidDataException("KeyBoardNoteConfig/KeyBoardEffectConfig no encontrado");
-   var result=new JObject{["version"]="6.0.6",["kind"]=kind,["converterVersion"]=1,["bundleMd5"]=string.IsNullOrEmpty(expected)?"":expected};
+   var result=new JObject{["version"]="6.0.6",["kind"]=kind,["converterVersion"]=2,["bundleMd5"]=string.IsNullOrEmpty(expected)?"":expected};
    string[] holdNames={"leftHold","DownHold","UpHold","RightHold"};
    var lanes=new JArray();
    if(kind=="note")
@@ -231,7 +259,7 @@ class GamePadWorker
     {
      var v=vs[i];var lane=new JObject{["key"]=ks[i],["imgType"]=v["imgType"]};
      lane["keyObject"]=Piece(cfgObj,v["keyObject"],null);
-     lane["normal"]=Sub(cfgObj,v["normal"],new[]{holdNames[(int)ks[i]%4]});lane["transparency"]=Sub(cfgObj,v["transparency"],new[]{holdNames[(int)ks[i]%4]});
+     lane["normal"]=Sub(cfgObj,v["normal"],new[]{holdNames[(int)ks[i]%4],holdNames[(int)ks[i]%4]+"_Copy"});lane["transparency"]=Sub(cfgObj,v["transparency"],new[]{holdNames[(int)ks[i]%4],holdNames[(int)ks[i]%4]+"_Copy"});
      lanes.Add(lane);
     }
     result["headNoteSize"]=V2(cfg["headNoteSize"]);

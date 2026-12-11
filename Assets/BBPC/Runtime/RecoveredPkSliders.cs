@@ -88,7 +88,7 @@ namespace BBPC.UnityRuntime
                 int count = 0; if (notes != null) foreach (var n in notes) if (n.Human && n.Action.ts >= p.start && n.Action.ts <= p.end) count += 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0);
                 p.selfMax = count * 3; p.rivalMax = count * 3;
                 if (rivalActions != null) foreach (var a in rivalActions) if (a.ts_hit_offset >= p.start && a.ts_hit_offset <= p.end && a.hit_result >= 3 && a.hit_result <= 5) p.rivalHits.Add(new[] { a.ts_hit_offset, (a.hit_result - 2) * (1 + Math.Max(a.hit_check_count, 0)) });
-                if (!string.IsNullOrEmpty(p.barMd5) && !string.IsNullOrEmpty(p.barUrl)) fe.StartCoroutine(EnsureBar(p.barUrl, p.barMd5));
+                if (!string.IsNullOrEmpty(p.barMd5) && !string.IsNullOrEmpty(p.barUrl) && !barTried.Contains(p.barMd5.ToLowerInvariant())) fe.StartCoroutine(EnsureBar(p.barUrl, p.barMd5));
                 p.rivalHits.Sort((x, y) => x[0].CompareTo(y[0])); phases.Add(p);
             }
             Debug.Log("[BBPC.PkSliders] montado: " + phases.Count + " fases, iconos boss=" + bossImages.Count + " bf=" + bfImages.Count + " anims boss=" + bossAnims.Count + " bf=" + bfAnims.Count + " seesaw=" + (concurrentAnim != null));
@@ -227,11 +227,18 @@ namespace BBPC.UnityRuntime
         private static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
         private static string BarDir(string md5) { return Path.Combine(RecoveredStorage.Root, "BBPC.Content606/pk-bars/" + md5.ToLowerInvariant() + "-v1"); }
         private static readonly HashSet<string> barPending = new HashSet<string>();
+        private static readonly HashSet<string> barTried = new HashSet<string>();
+        // VSRoleAssets.<TryLoadCommonModeAssets>d__31 (_global l.1614): await LoadEffectConfigAsync (0x2813E40) de cada pk_bar DENTRO de la carga de la partida (la pantalla de carga espera). Fallo: log + prefab por defecto (sin reintento posterior).
+        public static IEnumerator PreloadBars(RecoveredVs1210Pk[] phases)
+        {
+            if (phases == null) yield break;
+            foreach (var ph in phases) { if (ph == null || ph.pk_bar == null || string.IsNullOrEmpty(ph.pk_bar.md5) || string.IsNullOrEmpty(ph.pk_bar.url)) continue; yield return EnsureBar(ph.pk_bar.url, ph.pk_bar.md5); }
+        }
         // PKSliderResourceManager.LoadEffectConfigAsync (0x2813E40): RemoteBundleRequest(model url/md5) + GetItem<SliderUIInfoConfig>("slider_config") + Cache(MemoryCacher<string,...>, clave = URL).
         // Fallo: ExceptionHelper.Handle (solo log) y el prefab queda con su config por defecto. Aqui: descarga GET -> transport/<md5> (md5 verificado) -> EntryEffectWorker.exe (job mode=pkbar) -> pk-bars/<md5>-v1/config.json + PNG.
-        private IEnumerator EnsureBar(string url, string md5)
+        private static IEnumerator EnsureBar(string url, string md5)
         {
-            md5 = md5.ToLowerInvariant(); string dir = BarDir(md5);
+            md5 = md5.ToLowerInvariant(); barTried.Add(md5); string dir = BarDir(md5);
             if (File.Exists(Path.Combine(dir, "result.json")) || !barPending.Add(md5)) { yield break; }
             string converter = Path.Combine(Application.streamingAssetsPath, "Recovered606/StageConverter"), exe = Path.Combine(converter, "EntryEffectWorker.exe");
             string transport = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/transport"), bundle = Path.Combine(transport, md5);
@@ -254,7 +261,7 @@ namespace BBPC.UnityRuntime
             barPending.Remove(md5);
             if (err != null) { Debug.LogWarning("[BBPC.PkSliders] pk_bar " + md5 + " conversion fallida: " + err); yield break; }
             Debug.Log("[BBPC.PkSliders] pk_bar " + md5 + " convertido -> " + dir);
-            if (idx >= 0 && idx < phases.Count && phases[idx].barMd5 == md5 && root != null) { var c = LoadConfig(md5); if (c != null) RefreshSliderUI(c); }
+            // Original: PreparePk (0x281718C) solo consulta VSRoleAssets.<IReadOnlyDictionary<string,SliderUIInfoConfig>>.TryGetValue; la config se carga (await) en VSRoleAssets.TryLoadCommonModeAssets al montar. Sin refresco tardio si llega despues de PreparePk.
         }
         private static void RunBarWorker(string converter, string exe, string bundle, string md5, string dir)
         {

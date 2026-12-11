@@ -73,7 +73,7 @@ namespace BBPC.UnityRuntime
             string converter = Path.Combine(Application.streamingAssetsPath, "Recovered606/StageConverter"), exe = Path.Combine(converter, "EntryEffectWorker.exe");
             if (!File.Exists(exe)) { failed("EntryEffectWorker.exe no incluido en esta build"); yield break; }
             string transport = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/transport"), bundle = Path.Combine(transport, md5);
-            string dir = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/entry-effects/" + md5 + "-v2");
+            string dir = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/entry-effects/" + md5 + "-v3");
             bool haveSource = File.Exists(Path.Combine(dir, "ee.json")) && File.Exists(Path.Combine(dir, "result.json"));
             if (!haveSource)
             {
@@ -154,7 +154,7 @@ namespace BBPC.UnityRuntime
             }
             foreach (var o in Lst(p.root, "clips")) { var c = (Dictionary<string, object>)o; p.clips[Str(c, "id")] = c; }
             foreach (var o in Lst(p.root, "controllers")) { var c = (Dictionary<string, object>)o; p.controllers[Str(c, "id")] = c; }
-            var warn = Lst(p.root, "warnings"); if (warn != null && warn.Count > 0) foreach (var w in warn) Debug.Log("[BBPC.EntryEffect] aviso conversion " + md5 + ": " + w);
+            var warn = Lst(p.root, "warnings"); if (warn != null && warn.Count > 0) { var sb = new System.Text.StringBuilder(); foreach (var w in warn) sb.Append("\n  ").Append(w); Debug.Log("[BBPC.EntryEffect] " + warn.Count + " avisos de conversion " + md5 + ":" + sb); } // una sola entrada (antes 1 Debug.Log con stack por aviso: parecian excepciones)
             return p;
         }
 
@@ -263,6 +263,8 @@ namespace BBPC.UnityRuntime
             {
                 var a = go.AddComponent<AudioSource>(); a.playOnAwake = false; a.spatialBlend = 0; a.volume = (float)Num(au, "volume"); a.pitch = (float)Num(au, "pitch"); a.loop = Bool(au, "loop"); a.mute = Bool(au, "mute");
                 string cid = Str(au, "clip"); AudioClip ac; if (cid != null && pack.audio.TryGetValue(cid, out ac)) a.clip = ac;
+                // GroupedAudio.Awake (0x2C6DB5C): AudioSource.outputAudioMixerGroup = AudioManager.MixerGroup[mixerGroupType] (BGM=0, SFX=10000, SFX_PlayRoom=15000, MidEffect=17500). El port no tiene AudioMixer: el grupo solo equivale a los interruptores BGM/SE de ajustes.
+                if (n.ContainsKey("mixerGroupType")) { int mg = (int)Num(n, "mixerGroupType"); if (mg == 0 ? !RecoveredSoundManager.BgmOn : !RecoveredSoundManager.EffectOn) a.mute = true; }
                 // El original lo anima con m_Enabled: playOnAwake arranca al habilitarse. Aqui: bandera 'enabled' inicial; Play lo dispara la curva o, sin curva, al activarse.
                 sources.Add(a); if (Bool(au, "enabled", true) && Bool(au, "playOnAwake", true)) autoPlay.Add(a);
             }

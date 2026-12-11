@@ -155,6 +155,7 @@ namespace BBPC.UnityRuntime
             RecoveredEntryEffectVs.Managed = true; eeSelf.Clear(); eeRival.Clear();
             { var rvp = Rival(); yield return RecoveredEntryEffectVs.Resolve(me.user != null ? me.user.entry_effects : null, "self", eeSelf, me.rank_info != null ? me.rank_info.rank : 0); yield return RecoveredEntryEffectVs.Resolve(rvp != null && rvp.user != null ? rvp.user.entry_effects : null, "rival", eeRival, rvp != null && rvp.rank_info != null ? rvp.rank_info.rank : 0); }
             { long off = RecoveredEntryEffectVs.OffsetMs(eeSelf, eeRival); eeShift = off > 0 ? off + 1800 : 0; Debug.Log("[BBPC.RoomBattle] EntryEffectTs=" + off + " ms -> desplazo countdown/inicio " + eeShift + " ms (OnlineVSGameManager.CalculateTs: EE + 0x708)"); }
+            if (sim1210 != null && sim1210.pk_phases_v2 != null) yield return RecoveredPkSliders.PreloadBars(sim1210.pk_phases_v2); // TryLoadCommonModeAssets: pk_bar dentro de la carga
             AttachSession();
             if (DebugLoadHold > 0f) { Debug.Log("[BBPC.RoomBattle] vsloadhold " + DebugLoadHold + " s (solo driver)"); yield return new WaitForSecondsRealtime(DebugLoadHold); }
             SendProgress(100);

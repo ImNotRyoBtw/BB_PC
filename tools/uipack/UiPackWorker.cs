@@ -68,7 +68,7 @@ class UiConv
   catch(InvalidDataException e){Warn("particulas "+go.m_Name+": "+e.Message);}
  }
  // Font name -> Resources path of the original font already extracted for the port (navigation.json assets).
- static readonly Dictionary<string,string> fonts=new Dictionary<string,string>{{"chatlong-zrro3","Recovered606/Fonts/resources.assets_912"},{"FORTE","Recovered606/Fonts/resources.assets_913"},{"CLASH FONT_CN_REGULAR FINAL","Recovered606/Fonts/resources.assets_914"}};
+ static readonly Dictionary<string,string> fonts=new Dictionary<string,string>{{"chatlong-zrro3","Recovered606/Fonts/resources.assets_912"},{"FORTE","Recovered606/Fonts/resources.assets_913"},{"CLASH FONT_CN_REGULAR FINAL","Recovered606/Fonts/resources.assets_914"},{"321PERFECT","Recovered606/Fonts/font_321PERFECT"}};
  static string Hash(byte[] b){using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(b)).Replace("-","").ToLowerInvariant();}
  static string Safe(string n){return System.Text.RegularExpressions.Regex.Replace(n??"","[^A-Za-z0-9_.-]","_");}
  static void Warn(string s){Console.Error.WriteLine("WARN "+s);warnings.Add(s);}
@@ -167,7 +167,8 @@ class UiConv
   {8205276534984544055L,new[]{"CLASH FONT_CN_REGULAR FINAL","Recovered606/Fonts/resources.assets_914"}},
   {-8002349129444488859L,new[]{"BAUHS93","Recovered606/Fonts/sharedassets1.assets_9"}},
   {-4022992263703020938L,new[]{"28 DAYS LATER","Recovered606/Fonts/sharedassets2.assets_146"}},
-  {-2267543893878553763L,new[]{"ARLRDBD","Recovered606/Fonts/sharedassets3.assets_407"}}};
+  {-4485258429237736660L,new[]{"321PERFECT","Recovered606/Fonts/font_321PERFECT"}},
+ {-2267543893878553763L,new[]{"ARLRDBD","Recovered606/Fonts/sharedassets3.assets_407"}}};
  static string FontRef(AssetStudio.Object owner,JToken ptr)
  {
   if(ptr!=null&&ptr.Type!=JTokenType.Null&&(int)ptr["m_FileID"]!=0)
@@ -439,6 +440,15 @@ class UiConv
   }
   return names;
  }
+ // SeasonIntroductionBackgroundRenderTexture.prefab: mundo de sprites (camara ortografica -> RenderTexture) que el runtime reconstruye desde anim.json bgs[].
+ static void IntroBackgrounds(JObject info)
+ {
+  foreach(var f in manager.assetsFileList)foreach(var mb in f.Objects.OfType<MonoBehaviour>())
+  {
+   MonoScript s;if(!mb.m_Script.TryGet(out s)||s.m_ClassName!="SeasonIntroductionBackgroundRenderTexture")continue;
+   var bd=Data(mb);var bg=Resolve(mb,bd["prefab"]) as GameObject;if(bg!=null&&!bgRoots.Contains(bg)){bgRoots.Add(bg);info["introBgPrefab"]=bg.m_Name;}
+  }
+ }
  public static int Run(string[] args)
  {
   string bundle=args[0];output=Path.GetFullPath(args[1]);md5=args[2].ToLowerInvariant();Directory.CreateDirectory(output);
@@ -452,11 +462,14 @@ class UiConv
   }
   if(roots.Count==0)throw new InvalidDataException("No UI roots (SeasonHotfixSo missing and none given)");
   var scenes=new JArray();
-  foreach(var name in roots.Distinct())
+  foreach(var rawName in roots.Distinct())
   {
-   var go=FindRoot(name);if(go==null)throw new InvalidDataException("Root prefab not found: "+name);
+   // sufijo "?" = raiz opcional (p.ej. LogoS<n> del titulo de temporada): si no existe se omite.
+   bool optional=rawName.EndsWith("?");string name=rawName.TrimEnd(new char[]{'?'});
+   var go=FindRoot(name);if(go==null&&optional)continue;if(go==null)throw new InvalidDataException("Root prefab not found: "+name);
    var list=new JArray();Convert(go,"",list);scenes.Add(new JObject{{"name",name},{"objects",list}});Console.WriteLine("Scene "+name+" objects="+list.Count);
   }
+  IntroBackgrounds(info);
   foreach(var g in bgRoots)bgList.Add(new JObject{{"name",g.m_Name},{"root",BgNode(g)}});
   File.WriteAllText(Path.Combine(output,"pad.v5"),"1");
   if(partNodes.Count>0)Directory.CreateDirectory(Path.Combine(output,"pmeshes"));File.WriteAllText(Path.Combine(output,"particles.v1"),partNodes.Count>0?"1":"none");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"particles.json"),new JObject{{"version",1},{"nodes",partNodes},{"materials",new JArray(partMats.Values)}}.ToString(Formatting.None),new UTF8Encoding(false));

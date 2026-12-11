@@ -1,0 +1,28 @@
+{
+  "md5": "ab45d97be11860767b4e29af8ffd1496",
+  "scenes": [
+    "SeasonIntroductionPageVideoUpPreset",
+    "SeasonIntroductionPageVideoDownPreset",
+    "SeasonIntroductionPageTitlePreset",
+    "SeasonIntroductionPageHeroImagePreset",
+    "SeasonIntroductionPageNameBoxPreset"
+  ],
+  "sprites": 6,
+  "animators": [
+    {
+      "object": "S24",
+      "controller": "S16",
+      "clips": [
+        "RolePageS16"
+      ]
+    },
+    {
+      "object": "S25",
+      "controller": "S16",
+      "clips": [
+        "RolePageS16"
+      ]
+    }
+  ],
+  "warnings": []
+}

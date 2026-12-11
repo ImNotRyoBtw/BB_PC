@@ -353,3 +353,29 @@ Friends VS: RecoveredFriendsDialog.cs (pack lightdialog23 6bc38bc5, UiPackWorker
 ## 6-dic auditoria gameplay (agente bpm) - ver analysis/agent-reports/auditoria-gameplay.md
 - RecoveredStageSession: reciclaje = RecycleTime original (tap no usa duration); LateUpdate procesa 1 ambient (>, time>0). RecoveredRolePresentation.Apply: roles solo si bf/gf/boss>=0. RecoveredContentBytes: suma XOR sobre ASCII.
 - Probado: 6qbg/j0Ab, xmn/YG7 (192 sick, 576), OKz/Yb5 (430 sick, 1290) con botplay; sin excepciones nuevas. Pendiente: Refresh vs lista de ambients compartida (T5 pto 3).
+
+## Clan (6-dic, guild)
+- RecoveredGuild.cs / RecoveredGuildMore.cs (partial RecoveredFriendsDialog): GuildButton -> intro -> Outside/Join/Main; pack b0e20404 con 20 escenas. Zona libre, no toca archivos MCP.
+- Falta: Create, PendingApply, Change*, LevelUp, operaciones de miembro; todos los POST en dry-run (log).
+- Adventure (7-dic): RecoveredAdventure.cs (panel+datos reales adventure/info), shader BBPCGrayscaleUI, driver openadv/advtoggle/advstep. Falta CharacterPresenter (roles/fondo del stage), result/report Adventure, cinematicas .bpma. Ver ESTADO_PORT.md.
+
+## 2026-12-08 carga (Claude Code)
+- RecoveredUiPacks.Prewarm (sprites de pack con IO/sha en hilo y decode troceado) + RecoveredHitchDiag.Cost. Hotfix.Apply 262->62 ms. Falta: hitches de motor (Render) y al iniciar cancion. Ver analysis/agent-reports/carga-20261208.md
+
+## 10-dic PK effects VS S28
+S28 = season_theme 2 (RunSeason): sin settlement/coin/NPC; solo win_animation (kill effect sobre rol perdedor, bundles android_game/universe/sonic_s28_effect_*). No portado: requiere RoleDecor (zona MCP). Ver analysisgent-reportss-pk-effects.md.
+
+- S28 IntenseChasing (10-dic): RecoveredIntenseChasing.cs + shader BBPC/Flame + StreamingAssets/Recovered606/IntenseChasing (export_intense_chasing.py). VSRacePresenter no portado (solo mueve roles). Falta: BGSpeedUp x4 del fondo, win_animation.
+
+## 2026-12-10 (obrero vsfx) VS S28: win_animation PK, VSRacePresenter, camara S22 (cambios en zona MCP documentados)
+- RecoveredRolePresentation.cs (zona MCP): (1) Sample dejaba `cameraDuration>0` para siempre y reescribia orthographicSize cada frame (pisaba el pulso DOOrthoSize de IntenseChasing); ahora al llegar t>=1 pone cameraDuration=0. Evidencia: GameCameraPresenter.ChangeCamera(ambient) 0x2D0E400 es DOMove/DOOrthoSize de un disparo. Visual identico en Freeplay (el valor final queda). (2) Nuevo SetCameraSize(float) (VSRacePresenter.Awake 0x280DB6C fija ortho 6,5 en Main+UI camera si IsSeason22).
+- Otros archivos zona MCP: ninguno tocado (StagePackWorker/RoleAssets/DynamicRoles/BgVideo intactos). Se reutiliza EntryEffectWorker.exe (tools\freeplay\EntryEffectWorker.cs): ahora acepta tambien el config `s12_mid_effect_config` (S12MidEffectConfig : BaseKillConfig : BaseEffectConfig, mismos campos 0x18..0x58). No toca files.json ni el cache de canciones.
+- win_animation: RecoveredPkSliders.ExecuteRoutine (ExecutePk -> ShowEffectByWorldFaction -> DealS21MidEffect -> MidEffectController.GeneralKillEffectByMidConfig): Prepare del bundle (RecoveredEntryEffectPlayer.Prepare), Play sobre el rol PERDEDOR (+AttachRole = roleAnimatorController/RoleEntryAnim.DealTransfer), espera animDurationMs; luego VSRacePresenter.RefreshPkRace + IntenseChasing.ExecutePk (+1 s). Resultado por puntos de fase (_ExecutePk_d__18: rival<propio -> Win 2, propio<rival -> Fail 0, igual -> Draw 1, sin efecto).
+- RecoveredVsRace.cs (nuevo): VSRacePresenter S22 (CheckLead/SwitchPosition/LockedPkRace/RefreshPkRace): roles +-3,08 en X en 0,5 s OutQuad; el lider queda a la derecha; lockPkRace tras la primera fase (FinishPkRace sin llamadores en VS).
+- RecoveredIntenseChasing: ya no restaura orthographicSize al matar el tween (Ghidra FinishPk/ExecutePk solo hacen Kill). BGSpeedUpAnimatorCapture: no-op en S28 (los 3 bg tour no tienen MonoBehaviour). bpm = BeatmapModel.Bpm (+0x14) confirmado en dump.cs.
+- Falta: containers de skin (RaceComponent.SetScaleAndPosition +-0,5/-0,5/0,75), emojis/SetDecorMirror, `switches` (fondos tour VSTourPresenter), clips de roleAnimatorController con bindings tipo 114/212 sin resolver.
+
+## 2026-12-10 (obrero O) win_animation PK S28: verificado, ya se ve
+- Premisa corregida: "BaseDialogScreenshot" es el popup real TIPS/Network Error, no un placeholder; alfa 0 = valor inicial, el clip Victim lo anima a 1. No hay copia de sprites del rol (config disableSpriteRendererTransformTransfer=1, BasedOnRolePosition=0; victim_bf solo anima un m_Sprite null). Detalle en analysisgent-reportss-pk-effects.md (seccion Correccion).
+- Captura con DIAG temporal (retirado): alfa 0->1, vis=True, capa 30, ord 20-31. Archivos tocados: RecoveredTestDriver.cs (nuevo paso `waitsong MS [timeout=S]`: espera Session.TimeMs). Zona MCP: ninguna tocada.
+- Falta: posicion exacta bajo eTransform del OffenseAndDefenseComponent (el port lo coloca en el rol); universe (fase 1, 72 sprites + scripts 114) y sonic (fase 2) sin verificar.

@@ -240,6 +240,7 @@ namespace BBPC.UnityRuntime
                         case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;
                         case "play": step = PlaySong(s); break;
                         case "waitstate": step = WaitState(s); break;
+                        case "waitsong": step = WaitSong(s); break;
                         case "nofocuspause": { var nfe = FindObjectOfType<RecoveredFrontend>(); if (nfe != null && nfe.PlayRoom != null && nfe.PlayRoom.Audio != null) nfe.PlayRoom.Audio.PauseOnFocusLoss = false; Log(n + " PauseOnFocusLoss=false"); break; }
                         case "pause": { var pfe0 = FindObjectOfType<RecoveredFrontend>(); if (pfe0 != null && pfe0.PlayRoom != null) pfe0.PlayRoom.Pause(); Log(n + " pause"); break; }
                         case "resume": { var rfe0 = FindObjectOfType<RecoveredFrontend>(); if (rfe0 != null && rfe0.PlayRoom != null) rfe0.PlayRoom.Resume(); Log(n + " resume"); break; }
@@ -438,6 +439,17 @@ namespace BBPC.UnityRuntime
                 sb.Append("]}\n"); System.IO.File.AppendAllText(file, sb.ToString());
             }
             catch { }
+        }
+
+        // waitsong MS [timeout=SECONDS]: espera a que Session.TimeMs >= MS (tiempo de cancion).
+        private IEnumerator WaitSong(string[] s)
+        {
+            var fe = FindObjectOfType<RecoveredFrontend>();
+            if (fe == null || fe.PlayRoom == null || fe.PlayRoom.Session == null || s.Length < 2) { Log("waitsong: sin sesion"); yield break; }
+            float target = F(s[1]), timeout = 120f; for (int i = 2; i < s.Length; i++) if (s[i].StartsWith("timeout=", StringComparison.OrdinalIgnoreCase)) timeout = Mathf.Clamp(F(s[i].Substring(8)), 1f, 1800f);
+            float t0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - t0 < timeout) { if (fe.PlayRoom.Session != null && fe.PlayRoom.Session.TimeMs >= target) { Log("waitsong: alcanzado " + fe.PlayRoom.Session.TimeMs); yield break; } yield return null; }
+            Log("waitsong: tiempo agotado");
         }
 
         // waitstate NAME [timeout=SECONDS]: waits until RecoveredPlayRoom.State == NAME (Closed|Prepared|Countdown|Playing|Paused|Dead|Results), logging each change.

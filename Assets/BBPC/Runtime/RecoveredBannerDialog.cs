@@ -111,9 +111,13 @@ namespace BBPC.UnityRuntime
             // Tarea (<CreateTaskFactory>b__6_0): GetTasks -> DialogTool.TryShowSignInDialog(data) (PeriodicTaskDialog en la primera pestana con punto rojo), Expiration = data.RefreshTs, WaitForDismiss.
             RecoveredTaskPeriodList pd = null;
             if (f.Services != null) yield return f.Services.FetchPeriodicTasks(v => pd = v);
-            if (PeriodicShouldShow(f, pd, false)) { long refresh = pd.refresh_ts; tasks.Add(() => { PeriodicExpiration = refresh; f.HomeDialogs.ShowDailyTasks(); return f.HomeDialogs.DialogRoot; }); }
-            var banner = RecoveredBannerDialog.Pick(f, store, covers, force); if (banner != null) tasks.Add(() => { var t = banner(); return t != null ? t.Root : null; });
-            var sbf = RecoveredSbfDialog.Pick(f, store, covers, force); if (sbf != null) tasks.Add(() => { var t = sbf(); return t != null ? t.Root : null; });
+            bool onlyShop = Debug.isDebugBuild && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BBPC_TEST_SHOPPOP"));
+            if (!onlyShop && PeriodicShouldShow(f, pd, false)) { long refresh = pd.refresh_ts; tasks.Add(() => { PeriodicExpiration = refresh; f.HomeDialogs.ShowDailyTasks(); return f.HomeDialogs.DialogRoot; }); }
+            var themedPop = RecoveredShopPopups.Pick(f, store, covers, 2, force); if (themedPop != null) tasks.Add(() => { var t = themedPop(); return t != null ? t.Root : null; });
+            var banner = onlyShop ? null : RecoveredBannerDialog.Pick(f, store, covers, force); if (banner != null) tasks.Add(() => { var t = banner(); return t != null ? t.Root : null; });
+            var legacyPop = RecoveredShopPopups.Pick(f, store, covers, 3, force); if (legacyPop != null) tasks.Add(() => { var t = legacyPop(); return t != null ? t.Root : null; });
+            var premiumPop = RecoveredShopPopups.Pick(f, store, covers, 4, force); if (premiumPop != null) tasks.Add(() => { var t = premiumPop(); return t != null ? t.Root : null; });
+            var sbf = onlyShop ? null : RecoveredSbfDialog.Pick(f, store, covers, force); if (sbf != null) tasks.Add(() => { var t = sbf(); return t != null ? t.Root : null; });
             if (tasks.Count == 0) yield break;
             // La sala principal debe estar visible (Home).
             float give = Time.unscaledTime + 240f;

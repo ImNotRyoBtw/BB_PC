@@ -96,6 +96,14 @@ namespace BBPC.UnityRuntime
 
         // NewNavigationBarController.JumpToShopLuckyDrawArea 0x28CCB1C (b__0 0x28CE2DC): selecciona Tienda, ForceRebuild y content.y = |y zona sorteos| + indice*451 (alto de panel del original).
         // En el port los paneles RafflePanel miden otra cosa: se usa la posicion real (borde superior) del panel numero `index` del slot de sorteos.
+        public RecoveredLegacyDialog LegacyDlg => legacyDialog;
+        // JumpToShop{ThemedLottery,VSLegacy,VSLegacyPremium}AreaAndOpen (popups de tienda): abre el dialogo de la loteria con pop_type 2/3/4.
+        public void OpenPopupTarget(RecoveredRaffleZone z, int popType)
+        {
+            Action done = () => { NeedRefresh = true; Reload(); };
+            if (popType == 2 && themedDialog != null) themedDialog.Open(z, done);
+            else if (popType != 2 && legacyDialog != null) legacyDialog.Open(z, popType == 4, done);
+        }
         public void JumpToLuckyDrawArea(int index) { StartCoroutine(JumpLucky(index)); }
         private IEnumerator JumpLucky(int index)
         {

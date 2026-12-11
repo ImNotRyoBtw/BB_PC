@@ -436,3 +436,14 @@ S28 = season_theme 2 (RunSeason): sin settlement/coin/NPC; solo win_animation (k
 - SIN PORTAR SeasonIntroduction (VersusBattle/SeasonIntroduction): evidencia = app_config/dynamic.season_guides (27/28: dialog.background_music .bpmd, remote_background_prefab_override, pages[display_type 0 title,2 video,3 namebox,4 hero] con remote_prefab_override por bundle android S27_/S28_SeasonIntroduction*Preset, resource mp4, name_boxes), bundle local seasonintroductionpresetshared. Se abre: (a) VersusPanel.LoadData si TryGetSeasonGuideModel(season) y !HintTagHelper.IsIntroduceVideoShowed, (b) SeasonDisplayDialog.detailDisplayButton (0xB8), (c) AttractDialog. Falta: Builder/Loader/Dialog(1638 lineas)/~25 PageElements, video, dissolve, BGM, IntroduceVideoManager.
 - ChooseBattlePassProductDialog: solo si ABManager.GetCanBuyPass||SHMS; la cuenta real manda can_buy_pass=False -> abre SubscribeDialog (ya portado). Sin prefab en aa_android. HolidayBossClearDialog: sin prefab ni coleccion grabados (extra_collection_id=halloween_2026 solo como id).
 - Falta VSPassVipTipDialog.ShowVipTipDialogIfNeed (Pref.VSPass.VS_PASS_NOT_FIRST_ENTER_<season>, !isVip && !isPremium): el port tiene OpenVipTip pero nadie lo llama.
+
+## 11-dic obreroAB: Feedback / FriendApply / Periodic popup
+- RecoveredFeedbackDialog.cs (pack ac397d08; sort 960; POST /common/feedback dry-run en TODOS los builds salvo BBPC_FEEDBACK_REAL=1 Dev; exito = dialogo commit_success como Ghidra, no toast). Enganchado a Feedback de ajustes.
+- RecoveredFriendApply.cs (WS 943 -> FriendRelationApplyDialog; aceptar = friend/process reply 1, dry-run bajo driver salvo BBPC_SOCIAL_REAL). Driver: friendapply, feedback, fbtext, periodicpopup.
+- RecoveredPopupQueue: PeriodicTaskRegistry (prio 1; redDot && ahora>expiracion estatica = refresh_ts) abre PeriodicTaskDialog. Falta: Attract/Themed/VSLegacy/LoginTips.
+
+## 11-dic obreroAD: popups de tienda (Themed/VSLegacy/VSLegacyPremium LotteryPopupDialog)
+- Nuevo Assets/BBPC/Runtime/RecoveredShopPopups.cs, enganchado en RecoveredPopupQueue (RecoveredBannerDialog.cs) con ShouldShow original (pop_type 2/3/4, >24 h desde LatestShowPanelTs, >12 h instalacion). Boton Get -> pestana Tienda + dialogo de la loteria (RecoveredShopScreen.OpenPopupTarget).
+- Prefabs: escenas anadidas al pack UiPacks/90699001... (lightdialog32) con UiPackWorker (fusion de pack.json/anim.json/Sprites). UiPackWorker.cs (tools/uipack): Export ya no aborta si un sprite no decodifica (aviso). Zona MCP no tocada salvo esto no.
+- Falta: el dim MaskImage (0,0,0,0.6) no se ve en captura; el 3D/RawImage animado del original no se porta (solo cover/exhibicion estaticos). Prueba: BBPC_TEST_SHOPPOP=2|3|4 (Dev Build) fuerza ese popup.
+- Sin portar por falta de caller/evidencia: JumpscareHintDialog (solo season 14), DecideFateDialog (sin caller), PrizeBox/PrizeWheel (PK de S17), Legend/Huge/CorruptedRoleDialog (sin caller; cubiertos por RecoveredRoleCollectDialog).

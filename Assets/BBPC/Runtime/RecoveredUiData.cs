@@ -2,7 +2,7 @@ using System;
 namespace BBPC.UnityRuntime
 {
     // Portable projection of decoded serialized data; field provenance lives in analysis/p2.
-    [Serializable] public sealed class RecoveredUiData { public string sourceVersion; public UiScene[] scenes; public UiScene row; public UiAsset[] assets;public UiFilterStyle filterStyle; }
+    [Serializable] public sealed class RecoveredUiData { public string sourceVersion; public UiScene[] scenes; public UiScene row; public UiAsset[] assets;public UiFilterStyle filterStyle; [NonSerialized] public string directory; }
     [Serializable] public sealed class UiFilterStyle {public string upChoiceSprite,downChoiceSprite,upNormalSprite,downNormalSprite;}
     [Serializable] public sealed class UiScene { public string name; public UiObject[] objects; }
     [Serializable] public sealed class UiAsset { public string id, name, type, resource, sha256; public float ppu; public float[] border, pivot; }

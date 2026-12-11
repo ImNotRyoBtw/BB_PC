@@ -286,7 +286,13 @@ namespace BBPC.UnityRuntime
             watch.Restart(); bool again = false; yield return RecoveredDynamicRoles.PrepareRole(rid, url, md5, null, e => again = true, () => false, type);
             Log("role segunda llamada " + (again ? "FALLÓ" : "ok") + " en " + watch.Elapsed.TotalMilliseconds.ToString("0") + " ms");
             { string hold = Environment.GetEnvironmentVariable("BBPC_ROLE_HOLD"); float hs; if (!string.IsNullOrEmpty(hold) && float.TryParse(hold, out hs)) yield return new WaitForSecondsRealtime(hs); } // test: mantener el rol vivo para los logs BBPC_ROLE_TRACE
-            Destroy(root);
+            if (Environment.GetEnvironmentVariable("BBPC_ROLE_KEEP") == "1")
+            {   // test: oculta los Canvas del frontend y centra la camara en el rol para verlo (particulas)
+                foreach (var cv in FindObjectsOfType<Canvas>()) cv.enabled = false;
+                var cam = Camera.main; if (cam == null) { var cg = new GameObject("RoleTestCamera"); cam = cg.AddComponent<Camera>(); cam.depth = 100; cam.cullingMask = ~0; } if (cam != null) { cam.orthographic = true; cam.orthographicSize = 5f; var rb = new Bounds(root.transform.position, Vector3.zero); foreach (var rr in root.GetComponentsInChildren<SpriteRenderer>()) rb.Encapsulate(rr.bounds); cam.transform.position = new Vector3(rb.center.x, rb.center.y, -10f);
+                foreach (var pss in root.GetComponentsInChildren<ParticleSystem>(true)) { var pr2 = pss.GetComponent<ParticleSystemRenderer>(); Log("role particulas " + pss.name + " playing=" + pss.isPlaying + " n=" + pss.particleCount + " activeInH=" + pss.gameObject.activeInHierarchy + " mat=" + (pr2.sharedMaterial != null ? pr2.sharedMaterial.shader.name : "null") + " enabled=" + pr2.enabled + " pos=" + pss.transform.position); } cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.1f, 0.1f, 0.15f); Log("role: camara " + cam.name); } else Log("role: sin Camera.main");
+            }
+            if (Environment.GetEnvironmentVariable("BBPC_ROLE_KEEP") != "1") Destroy(root); // BBPC_ROLE_KEEP=1: deja el rol en escena para los pasos siguientes (shot)
         }
 
         // botplay on|off: RecoveredPlayRoom.BotplayEnabled for the NEXT match (same switch as the P2 diagnostic panel). Server reports stay blocked

@@ -60,6 +60,9 @@ namespace BBPC.UnityRuntime
             string md5 = pack.md5.ToLowerInvariant();
             {   // pad.v5 = packs convertidos con fuente builtin/externa corregida (UiPackWorker); los cacheados sin marca se regeneran.
                 string old = FindDirectory(md5);
+                // particles.v1 = pack con ParticleSystem exportados (UiPackWorker); un pack persistente sin marca que los tenga se regenera una vez ("none" = sin particulas, no se repite).
+                if (old != null && File.Exists(Path.Combine(old, "pad.v5")) && !File.Exists(Path.Combine(old, "particles.v1")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
+                { try { if (File.ReadAllText(Path.Combine(old, "pack.json")).Contains("\"ParticleSystem\"")) { Directory.Delete(old, true); old = null; } else File.WriteAllText(Path.Combine(old, "particles.v1"), "none"); } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] particles.v1: " + e.Message); } }
                 if (old != null && !File.Exists(Path.Combine(old, "pad.v5")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
                 { try { Directory.Delete(old, true); } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] pack antiguo: " + e.Message); } }
             }
@@ -125,7 +128,7 @@ namespace BBPC.UnityRuntime
                 var data = JsonUtility.FromJson<RecoveredUiData>(File.ReadAllText(Path.Combine(dir, "pack.json")));
                 RecoveredHitchDiag.Cost("UiPack.Load json", tk);
                 if (data == null || data.scenes == null || data.scenes.Length == 0 || data.sourceVersion != "6.0.6") { LastError = "pack.json inválido"; return null; }
-                packs[key] = data; return data;
+                data.directory = dir; packs[key] = data; return data;
             }
             catch (Exception e) { LastError = "pack.json ilegible: " + e.Message; return null; }
         }

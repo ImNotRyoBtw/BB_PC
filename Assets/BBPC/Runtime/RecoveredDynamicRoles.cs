@@ -60,6 +60,7 @@ namespace BBPC.UnityRuntime
                     if(process.ExitCode!=0)throw new NotSupportedException(File.Exists(receiptPath)?ReadReceipt(File.ReadAllText(receiptPath)).error:"Stage converter failed without receipt");
                 }
             }
+            RecoveredStageParticles.EnsureExport(converter,directory);
             var receipt=ReadReceipt(File.ReadAllText(receiptPath));byte[] bytes=File.ReadAllBytes(sourcePath);
             if(!receipt.success||RecoveredContentBytes.Hash(bytes)!=receipt.sourceSha256)throw new InvalidDataException("Converted manifest integrity failed");
             var source=RecoveredRoleAssets.ReadSource(Encoding.UTF8.GetString(bytes));
@@ -290,6 +291,7 @@ namespace BBPC.UnityRuntime
             if(node.hasRenderer){var r=node.renderer;var sr=go.AddComponent<SpriteRenderer>();if(!string.IsNullOrEmpty(r.sprite))sr.sprite=pack.sprites[r.sprite];sr.color=new Color(r.color[0],r.color[1],r.color[2],r.color[3]);sr.flipX=r.flipX;sr.flipY=r.flipY;sr.enabled=r.enabled;sr.sortingLayerID=r.sortingLayer;sr.sortingOrder=r.sortingOrder;
                 // SpriteDrawMode Simple=0/Sliced=1/Tiled=2 with the authored size (SpriteRenderer.m_Size / m_SpriteTileMode).
                 if(r.drawMode>0&&r.size!=null&&r.size.Length==2){sr.drawMode=(SpriteDrawMode)r.drawMode;sr.size=new Vector2(r.size[0],r.size[1]);if(r.drawMode==2)sr.tileMode=(SpriteTileMode)r.tileMode;}}
+            RecoveredStageParticles.Attach(go,node.id,pack.source.directory); // ParticleSystem del prefab (StageParticleWorker): RecoveredStageParticles
             if(node.bossExtra!=null){var config=go.AddComponent<RecoveredBossExtraConfig>();config.orderInLayer=node.bossExtra.orderInLayer;config.enabled=node.bossExtra.enabled;}
             foreach(var child in node.children)Node(child,pack,go.transform);
             if(!string.IsNullOrEmpty(node.controller)){var animation=go.AddComponent<RecoveredSpriteAnimator>();animation.Initialize(pack.source,node.controller,pack.sprites);animation.KeepStateOnDisable=node.keepAnimatorState;if(node.hasAnimatorSettings)animation.enabled=node.animatorEnabled;

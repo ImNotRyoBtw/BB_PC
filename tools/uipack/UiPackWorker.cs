@@ -11,6 +11,40 @@ class UiConv
  static readonly Dictionary<AssetStudio.Object,JObject> cache=new Dictionary<AssetStudio.Object,JObject>();
  static readonly Dictionary<string,JObject> assets=new Dictionary<string,JObject>();
  static readonly JArray animators=new JArray();static readonly JArray warnings=new JArray();
+ // ParticleSystem (world-space en prefabs de UI, p.ej. ruleta EX Void Matt bajo un SortingGroup, sin UIParticle): typetree crudo + renderer + materiales -> particles.json (RecoveredStageParticles lo crea en runtime).
+ static readonly JObject partNodes=new JObject();static readonly Dictionary<string,JObject> partMats=new Dictionary<string,JObject>();static readonly Dictionary<Texture2D,string> partTex=new Dictionary<Texture2D,string>();
+ static string PartTexture(Texture2D t)
+ {
+  string f;if(partTex.TryGetValue(t,out f))return f;
+  f="ptextures/"+Safe(t.m_Name)+"__"+t.m_PathID.ToString("x")+".png";Directory.CreateDirectory(Path.Combine(output,"ptextures"));
+  using(var png=t.ConvertToStream(ImageFormat.Png,true)){if(png==null)throw new InvalidDataException("Texture decode failed: "+t.m_Name);File.WriteAllBytes(Path.Combine(output,f),png.ToArray());}
+  partTex[t]=f;return f;
+ }
+ static string PartMaterial(AssetStudio.Object owner,JToken ptr)
+ {
+  var m=Resolve(owner,ptr) as Material;if(m==null)return null;string id=m.assetsFile.fileName+":"+m.m_PathID;if(partMats.ContainsKey(id))return id;
+  string shader="?";Shader sh;if(m.m_Shader.TryGet(out sh))shader=sh.m_ParsedForm!=null&&!string.IsNullOrEmpty(sh.m_ParsedForm.m_Name)?sh.m_ParsedForm.m_Name:sh.m_Name;
+  var props=JObject.FromObject(m.m_SavedProperties);var colors=new JObject();var floats=new JObject();var texs=new JArray();
+  foreach(var c in props["m_Colors"])colors[(string)c["Key"]]=new JArray(c["Value"]["r"]??c["Value"]["R"],c["Value"]["g"]??c["Value"]["G"],c["Value"]["b"]??c["Value"]["B"],c["Value"]["a"]??c["Value"]["A"]);
+  foreach(var f in props["m_Floats"])floats[(string)f["Key"]]=f["Value"];
+  foreach(var kv in m.m_SavedProperties.m_TexEnvs)
+  {
+   Texture2D tex=null;Texture tx;if(kv.Value.m_Texture.TryGet(out tx))tex=tx as Texture2D;if(tex==null)continue;
+   texs.Add(new JObject{{"prop",kv.Key},{"file",PartTexture(tex)},{"scale",new JArray(kv.Value.m_Scale.X,kv.Value.m_Scale.Y)},{"offset",new JArray(kv.Value.m_Offset.X,kv.Value.m_Offset.Y)}});
+  }
+  partMats[id]=new JObject{{"id",id},{"name",m.m_Name},{"shader",shader},{"shaderPid",m.m_Shader.m_PathID},{"colors",colors},{"floats",floats},{"textures",texs}};
+  return id;
+ }
+ static void PartComponent(AssetStudio.Object c,GameObject go)
+ {
+  string key="go"+go.m_PathID;var n=partNodes[key] as JObject;if(n==null){n=new JObject{{"name",go.m_Name}};partNodes[key]=n;}
+  try
+  {
+   if(c.type==ClassIDType.ParticleSystem)n["particleSystem"]=Data(c);
+   else{var d=Data(c);var m=d["m_Mesh"] as JObject;if(m!=null)m["pid"]=m["m_PathID"];n["particleRenderer"]=d;n["particleMaterial"]=d["m_Materials"].Count()>0?PartMaterial(c,d["m_Materials"][0]):null;n["particleSorting"]=new JObject{{"order",d["m_SortingOrder"]},{"layer",d["m_SortingLayerID"]}};}
+  }
+  catch(InvalidDataException e){Warn("particulas "+go.m_Name+": "+e.Message);}
+ }
  // Font name -> Resources path of the original font already extracted for the port (navigation.json assets).
  static readonly Dictionary<string,string> fonts=new Dictionary<string,string>{{"chatlong-zrro3","Recovered606/Fonts/resources.assets_912"},{"FORTE","Recovered606/Fonts/resources.assets_913"},{"CLASH FONT_CN_REGULAR FINAL","Recovered606/Fonts/resources.assets_914"}};
  static string Hash(byte[] b){using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(b)).Replace("-","").ToLowerInvariant();}
@@ -258,6 +292,7 @@ class UiConv
    }
    if(c.type==ClassIDType.SpriteRenderer){var sr=Data(c);item["renderer"]=new JObject{{"sprite",SpriteRef(c,sr["m_Sprite"])},{"color",A(sr["m_Color"],"rgba")},{"flipX",Flag(sr["m_FlipX"])},{"flipY",Flag(sr["m_FlipY"])},{"enabled",Flag(sr["m_Enabled"])},{"sortingOrder",(int)sr["m_SortingOrder"]},{"drawMode",(int)sr["m_DrawMode"]},{"size",A(sr["m_Size"],"xy")}};scripts.Add("SpriteRenderer");continue;}
    if(c.type==ClassIDType.SortingGroup){var sg=Data(c);item["sortingGroup"]=(int)sg["m_SortingOrder"];scripts.Add("SortingGroup");continue;}
+   if(c.type==ClassIDType.ParticleSystem||c.type==ClassIDType.ParticleSystemRenderer){PartComponent(c,go);scripts.Add(c.type.ToString());continue;}
    if(!(c is MonoBehaviour)){scripts.Add(c.type.ToString());continue;}
    var md=Data(c);
    switch(cls)
@@ -370,6 +405,7 @@ class UiConv
   }
   foreach(var g in bgRoots)bgList.Add(new JObject{{"name",g.m_Name},{"root",BgNode(g)}});
   File.WriteAllText(Path.Combine(output,"pad.v5"),"1");
+  File.WriteAllText(Path.Combine(output,"particles.v1"),partNodes.Count>0?"1":"none");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"particles.json"),new JObject{{"version",1},{"nodes",partNodes},{"materials",new JArray(partMats.Values)}}.ToString(Formatting.None),new UTF8Encoding(false));
   File.WriteAllText(Path.Combine(output,"anim.json"),new JObject{{"clips",clipList},{"animators",animList},{"bgs",bgList}}.ToString(Formatting.None),new UTF8Encoding(false));
   var pack=new JObject{{"sourceVersion","6.0.6"},{"scenes",scenes},{"assets",new JArray(assets.Values)}};
   File.WriteAllText(Path.Combine(output,"pack.json"),pack.ToString(Formatting.None),new UTF8Encoding(false));

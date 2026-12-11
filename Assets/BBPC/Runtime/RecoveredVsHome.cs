@@ -132,7 +132,16 @@ namespace BBPC.UnityRuntime
                 int pr = PlayerPrefs.GetInt("__VS_CURRENT_RANK_SAVED__", -1), pl = PlayerPrefs.GetInt("__VS_CURRENT_LEVEL_SAVED__", -1); prevStars = PlayerPrefs.GetInt("__VS_CURRENT_STARS_SAVED__", -1); prevRank = pr; prevLevel = pl;
                 { var sim = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_SIM_SAVED_STARS") : null; int ss; if (sim != null && int.TryParse(sim, out ss)) { prevStars = ss; prevRank = rank; prevLevel = level; pr = rank; pl = level; } } // solo Dev: simula estrellas guardadas distintas
                 if (se.has_rank_info) { PlayerPrefs.SetInt("__VS_CURRENT_RANK_SAVED__", rank); PlayerPrefs.SetInt("__VS_CURRENT_LEVEL_SAVED__", level); PlayerPrefs.SetInt("__VS_CURRENT_STARS_SAVED__", se.rank_star); }
+                { // RankBar.CheckAndShowRankChangeInstantBySeasonAsync (rango>=700): puesto guardado (__VS_SELF_RANK_SAVED__) vs rank_num -> MasterChangeDialog; si no, RankChangeDialog
+                    int savedNum = PlayerPrefs.GetInt("__VS_SELF_RANK_SAVED__", -1); int chg = (savedNum != se.rank_num && se.rank_num > 0 && savedNum > 0) ? savedNum - se.rank_num : 0;
+                    var simm = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_TEST_MASTERCHANGE") : null; if (simm == "1") { chg = 12; savedNum = se.rank_num + 12; }
+                    if (chg == 0 && se.rank_num > 0 && savedNum != se.rank_num) PlayerPrefs.SetInt("__VS_SELF_RANK_SAVED__", se.rank_num);
+                    bool master = se.has_rank_info && rank >= 700 && pr != -1 && (pr != rank || (rank >= 800 && chg != 0)) || simm == "1";
+                    if (simm == "1") RecoveredMasterChange.Show(frontend, true, 57, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 3600000L, 12, 600, 700, 1); // solo pruebas: valores sinteticos (cuenta de prueba sin rango maestro)
+                    else if (master) { bool upm = rank > pr || (rank == pr && chg > 0); if (rank == pr || simm == "1") upm = chg > 0; RecoveredMasterChange.Show(frontend, upm, se.rank_num, se.rank_update_ts, chg, pr == -1 ? rank : pr, rank, level); if (chg != 0 && simm != "1") PlayerPrefs.SetInt("__VS_SELF_RANK_SAVED__", se.rank_num); }
+                    else
                 if (se.has_rank_info && pr != -1 && (pr != rank || pl != level)) RecoveredRankChange.Show(frontend, pr, pl, rank, level);
+                }
                 // RankBar.IsHeartChanged + DisplayReviveSuccess/HeartDecrease: corazones guardados (__VS_CURRENT_HEART_SAVED__, defecto -1) vs actuales (rank_info.current_heart): corazones distintos: estrellas suben (diff.Star>0) -> InitSuccess; resto (bajan o solo corazon) -> InitStatue (ShowAnimationAsync, Ghidra)
                 int ph = PlayerPrefs.GetInt("__VS_CURRENT_HEART_SAVED__", -1); var simh = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_SIM_SAVED_HEART") : null; int sh; if (simh != null && int.TryParse(simh, out sh)) ph = sh;
                 if (se.has_rank_info && se.rank_current_heart >= 0) { PlayerPrefs.SetInt("__VS_CURRENT_HEART_SAVED__", se.rank_current_heart); PlayerPrefs.SetInt("__VS_MAX_HEART_SAVED__", se.rank_max_heart); if (ph >= 0 && ph != se.rank_current_heart && (pr == -1 || pr == rank)) RecoveredRankRevive.Show(frontend, prevStars >= 0 && star > prevStars, se.rank_max_heart, se.rank_current_heart, null); }

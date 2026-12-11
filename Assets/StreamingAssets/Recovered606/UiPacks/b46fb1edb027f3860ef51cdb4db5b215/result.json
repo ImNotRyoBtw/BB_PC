@@ -1,0 +1,75 @@
+{
+  "md5": "b46fb1edb027f3860ef51cdb4db5b215",
+  "scenes": [
+    "MasterChangeDialog"
+  ],
+  "sprites": 39,
+  "animators": [
+    {
+      "object": "RedLight",
+      "controller": "RedLight",
+      "clips": [
+        "RedLight"
+      ]
+    },
+    {
+      "object": "TopAni",
+      "controller": "TipAni",
+      "clips": [
+        "TopAni"
+      ]
+    },
+    {
+      "object": "Lighting",
+      "controller": "Lighting",
+      "clips": [
+        "ResultLighting"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "UpDownImage",
+      "controller": "UpDownImage",
+      "clips": [
+        "arrowMove"
+      ]
+    },
+    {
+      "object": "RankDown",
+      "controller": "NewRankDown",
+      "clips": [
+        "NewRankDown"
+      ]
+    },
+    {
+      "object": "RankUp",
+      "controller": "NewRankUp",
+      "clips": [
+        "NewRankUp"
+      ]
+    },
+    {
+      "object": "EffectImage",
+      "controller": "EffectImage",
+      "clips": [
+        "EffectAni"
+      ]
+    }
+  ],
+  "warnings": [
+    "particulas 1: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas 2: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3"
+  ]
+}

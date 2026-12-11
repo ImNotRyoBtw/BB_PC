@@ -437,7 +437,7 @@ namespace BBPC.UnityRuntime
         // WS de sala caido sin que el cliente lo cierre (el servidor lo corta): ya no hay sala; el original vuelve fuera. Antes el port seguia "en la sala" sin socket (emoji 3020 y 1100 se descartaban en silencio).
         private IEnumerator WatchSocket(RecoveredRoomSocket s)
         {
-            while (s != null && inRoom && sock == s) { if (s.ClosedByRemote) { Debug.Log("[BBPC.Room] WS de sala cerrado por el servidor: salgo de la sala"); StartCoroutine(Leave(false)); yield break; } yield return new WaitForSecondsRealtime(0.5f); }
+            while (s != null && inRoom && sock == s) { if (s.ClosedByRemote) { Debug.Log("[BBPC.Room] WS de sala cerrado por el servidor: dialogo de partida interrumpida"); RecoveredOnlineAlert.ShowGameInterrupted(frontend, () => StartCoroutine(Leave(false))); yield break; } yield return new WaitForSecondsRealtime(0.5f); }
         }
 
         private void OnWs(string json)

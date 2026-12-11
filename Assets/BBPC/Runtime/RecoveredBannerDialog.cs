@@ -106,9 +106,14 @@ namespace BBPC.UnityRuntime
         {
             bool force = Debug.isDebugBuild && (Environment.GetEnvironmentVariable("BBPC_TEST_POPUPS") == "1" || Environment.GetEnvironmentVariable("BBPC_TEST_SBF") == "1");
             // CheckPopups evalua ShouldShow de todos los registries primero (prioridad ascendente).
-            var tasks = new System.Collections.Generic.List<Func<RecoveredUiTree>>();
-            var banner = RecoveredBannerDialog.Pick(f, store, covers, force); if (banner != null) tasks.Add(banner);
-            var sbf = RecoveredSbfDialog.Pick(f, store, covers, force); if (sbf != null) tasks.Add(sbf);
+            var tasks = new System.Collections.Generic.List<Func<GameObject>>();
+            // PeriodicTaskRegistry (Priority 1, VA 0x29148E4): ShouldShow = PeriodicTaskManager.HasRedDot && escena no EndRoom/RoleChallengeEndRoom (aqui siempre Home) && CurrentServerTimestamp > HintTagHelper.PeriodicSigninTaskExpirationTimestamp.
+            // Tarea (<CreateTaskFactory>b__6_0): GetTasks -> DialogTool.TryShowSignInDialog(data) (PeriodicTaskDialog en la primera pestana con punto rojo), Expiration = data.RefreshTs, WaitForDismiss.
+            RecoveredTaskPeriodList pd = null;
+            if (f.Services != null) yield return f.Services.FetchPeriodicTasks(v => pd = v);
+            if (PeriodicShouldShow(f, pd, false)) { long refresh = pd.refresh_ts; tasks.Add(() => { PeriodicExpiration = refresh; f.HomeDialogs.ShowDailyTasks(); return f.HomeDialogs.DialogRoot; }); }
+            var banner = RecoveredBannerDialog.Pick(f, store, covers, force); if (banner != null) tasks.Add(() => { var t = banner(); return t != null ? t.Root : null; });
+            var sbf = RecoveredSbfDialog.Pick(f, store, covers, force); if (sbf != null) tasks.Add(() => { var t = sbf(); return t != null ? t.Root : null; });
             if (tasks.Count == 0) yield break;
             // La sala principal debe estar visible (Home).
             float give = Time.unscaledTime + 240f;
@@ -116,11 +121,32 @@ namespace BBPC.UnityRuntime
             if (f.Navigation == null || f.Navigation.Current != MainPage.Home) yield break;
             for (int i = 0; i < tasks.Count && i < 3; i++)
             {
-                var tree = tasks[i]();
-                if (tree == null || tree.Root == null) continue;
-                while (tree.Root != null && tree.Root.activeSelf) yield return null; // WaitForDismiss
+                var go = tasks[i]();
+                if (go == null) continue;
+                while (go != null && go.activeSelf) yield return null; // WaitForDismiss
                 yield return null;
             }
+        }
+        // Solo driver: ejecuta la tarea periodica ahora (evalua ShouldShow y registra el resultado; fuerza la apertura para la captura).
+        public static void TestPeriodic(RecoveredFrontend f) { if (f != null) f.StartCoroutine(TestPeriodicRun(f)); }
+        private static System.Collections.IEnumerator TestPeriodicRun(RecoveredFrontend f)
+        {
+            RecoveredTaskPeriodList pd = null; yield return f.Services.FetchPeriodicTasks(v => pd = v);
+            bool natural = PeriodicShouldShow(f, pd, false); Debug.Log("[BBPC.Popup] test periodic natural=" + natural);
+            if (pd == null) yield break;
+            PeriodicExpiration = pd.refresh_ts; f.HomeDialogs.ShowDailyTasks();
+        }
+        // HintTagHelper.PeriodicSigninTaskExpirationTimestamp (estatico, 0 al arrancar).
+        public static long PeriodicExpiration;
+        // HasRedDot (PeriodicTaskManager): alguna tarea/recompensa lista (status 1) en SignIn, Daily o Weekly (mismo criterio que los puntos rojos del PeriodicTaskDialog).
+        private static bool PeriodicShouldShow(RecoveredFrontend f, RecoveredTaskPeriodList d, bool force)
+        {
+            if (d == null || f.Services == null) return false;
+            Func<RecoveredTaskPeriodItem[], bool> ready = a => Array.Exists(a ?? new RecoveredTaskPeriodItem[0], t => t != null && t.status == 1);
+            bool red = ready(d.signin != null ? d.signin.tasks : null) || (d.daily != null && (ready(d.daily.point) || ready(d.daily.reward))) || (d.weekly != null && (ready(d.weekly.point) || ready(d.weekly.reward)));
+            long? now = f.Services.CurrentServerTimestamp; bool expired = now.HasValue && PeriodicExpiration < now.Value;
+            Debug.Log("[BBPC.Popup] PeriodicTaskRegistry.ShouldShow redDot=" + red + " ahora>expiracion=" + expired + " (exp=" + PeriodicExpiration + ")" + (force ? " [force]" : ""));
+            return (red && expired) || (force && Debug.isDebugBuild);
         }
     }
 }

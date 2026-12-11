@@ -7,7 +7,7 @@ namespace BBPC.UnityRuntime
     // (Adventure result/report, Holiday activity/reward, Trial report) se envian de verdad; las NO verificadas (guild create/join, VS battle/report, duelo, summon accept) siguen en dry-run con log.
     // Bajo -bbpc-driver (pruebas) TODO es dry-run salvo flag explicita en Development Build (BBPC_ADV_REAL, BBPC_HOLIDAY_REAL, BBPC_TRIAL_REAL, BBPC_VS_REAL, BBPC_GUILD_ROOMS_REAL...).
     // Envios REALES verificados (build normal; con -bbpc-driver dry-run salvo BBPC_<X>_REAL en Dev): Adventure report (BBPC_ADV_REAL), Holiday reward (BBPC_HOLIDAY_REAL), Trial report (BBPC_TRIAL_REAL),
-    // y acciones sociales de usuario con amigos reales (BBPC_SOCIAL_REAL): WS 952 FriendInviteReply (aceptar/rechazar invitacion; sin ello las salas con amigos no funcionan), WS 954 PrivateEmoticon (emoji a un amigo)
+    // y acciones sociales de usuario con amigos reales (BBPC_SOCIAL_REAL): WS 952 FriendInviteReply y friend/process reply=1 al aceptar una solicitud 943 (FriendRelationApplyDialog) (aceptar/rechazar invitacion; sin ello las salas con amigos no funcionan), WS 954 PrivateEmoticon (emoji a un amigo)
     // y WS 3020 SendEmoticon (emoji dentro de la sala privada). Bodies identicos a los logs reales (LOG_NET_v2); solo se envian por clic del usuario.
     public static class RecoveredNetPolicy
     {

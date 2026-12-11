@@ -18,7 +18,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredWebSocket : MonoBehaviour
     {
         public const int CloseAppWithAlert = 99, GetClientStatus = 930, ServerPostAppHint = 939, AppHint = 941, PlayerReceiveToSummonWaiting = 973,
-            FriendSendGameInvite = 950, FriendReceiveGameInvite = 951, FriendSendGameInviteReply = 952, PrivateMessage = 954, PrivateMessageResponse = 955, PrivateMessageIgnore = 956, CommonAck = 1, SendEmoticon = 3020;
+            FriendApply = 943, FriendSendGameInvite = 950, FriendReceiveGameInvite = 951, FriendSendGameInviteReply = 952, PrivateMessage = 954, PrivateMessageResponse = 955, PrivateMessageIgnore = 956, CommonAck = 1, SendEmoticon = 3020;
         // AppManager.CurrentAppLocation/CurrentGameLocation/GetTokenFromAppLocation: en el log real (invitacion desde la sala) 5/1/token de sala; sin sala el token es vacio.
         public static int AppLocationValue = -1, GameLocationValue = 1; public static string LocationToken = ""; public static bool IsAdShowing;
         // AppManager.ChangeLocation(app, game) -> WSSendClientStatus (930) solo si cambia (AppManager.ChangeAppLocation/ChangeGameLocation: "if same return"). Valores y pantallas: Ghidra AppManager / LoadingPresenter / SceneHelper / GameStageController
@@ -34,6 +34,8 @@ namespace BBPC.UnityRuntime
         }
         // 951 recibida (ya en hilo principal): payload = AppFriendGameInviteModel {player, app_location, game_location, token, guild, refer_type...}.
         public static event Action<string> FriendInviteReceived;
+        // 943 recibida (hilo principal): payload AppFriendApplyModel {friend_request}.
+        public static event Action<string> FriendApplyReceived;
         // 954/955 recibidas (hilo principal): payload JSON de PrivateMessageModel {source, type, reply_client_id, emoticon, token}.
         public static event Action<string, string> PrivateMessageReceived;
         private readonly ConcurrentDictionary<string, string> pendingAcks = new ConcurrentDictionary<string, string>();
@@ -225,6 +227,8 @@ namespace BBPC.UnityRuntime
                         string rid = StrField(PayloadObject(json), "client_id") ?? StrField(json, "client_id"), what; pendingAcks.TryRemove(rid ?? "", out what);
                         Debug.Log("[BBPC.WS] CommonAck client_id=" + rid + (what != null ? " de " + what : " (sin envio pendiente)")); break;
                     }
+                case FriendApply:
+                    { string pl = PayloadObject(json); Debug.Log("[BBPC.WS] 943 solicitud de amistad recibida"); main.Enqueue(() => { if (FriendApplyReceived != null) FriendApplyReceived(pl); }); break; }
                 case FriendReceiveGameInvite:
                     { string pl = PayloadObject(json); Debug.Log("[BBPC.WS] 951 invitacion recibida app_location=" + LongField(pl, "app_location") + " game_location=" + LongField(pl, "game_location")); main.Enqueue(() => { if (FriendInviteReceived != null) FriendInviteReceived(pl); }); break; }
                 case PrivateMessage: case PrivateMessageResponse:

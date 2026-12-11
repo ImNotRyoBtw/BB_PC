@@ -21,6 +21,7 @@ namespace BBPC.UnityRuntime
         private readonly System.Collections.Generic.HashSet<string> pendingClaims = new System.Collections.Generic.HashSet<string>();
         private readonly System.Collections.Generic.HashSet<string> confirmedClaims = new System.Collections.Generic.HashSet<string>();
         public bool IsOpen => root != null && root.activeSelf;
+        internal GameObject DialogRoot => root;
         public Action<string> CurrentOriginalTabChanged;
 
         public void Initialize(RecoveredFrontend frontend)
@@ -264,7 +265,18 @@ namespace BBPC.UnityRuntime
             BindSetting(root.transform, "Vibrate", RecoveredSoundManager.VibrateOffKey, null);
             BindSetting(root.transform, "Notification", RecoveredSoundManager.NotificationOffKey, null);
             BindClearCache(root.transform);
-            foreach (var name in new[] { "Feedback", "PrivacyPolicy", "TermOfUse", "Version", "SignIn", "SignOut", "Delete" }) BindUnavailable(root.transform, name);
+            foreach (var name in new[] { "PrivacyPolicy", "TermOfUse", "Version", "SignIn", "SignOut", "Delete" }) BindUnavailable(root.transform, name);
+            BindFeedback(root.transform);
+        }
+        // SetPanelDialog.OnFeedBack: Play(Next) + FeedbackDialog.Show (RecoveredFeedbackDialog).
+        private void BindFeedback(Transform dialog)
+        {
+            Transform t = null;
+            foreach (var c in dialog.GetComponentsInChildren<Transform>(true)) if (c.name == "Feedback") { t = c; break; }
+            var b = t != null ? (t.GetComponent<Button>() ?? t.GetComponentInChildren<Button>(true)) : null;
+            if (b == null) return;
+            b.interactable = true;
+            b.onClick.AddListener(() => { RecoveredSoundManager.Play(7); RecoveredFeedbackDialog.Open(host); });
         }
         private void BindClearCache(Transform dialog)
         {

@@ -12,7 +12,7 @@ namespace BBPC.UnityRuntime
     // NO portado: salto de scroll al panel (se abre directo el dialogo), animacion de entrada del dialogo, ShowRawImage/Lighting animados (solo sprites estaticos del prefab), 3D del estante premium.
     public static class RecoveredShopPopups
     {
-        private const string Md5 = "90699001a1379f96ab0ec50c5b977bbd", TsKey = "bbpc.hint.latest_show_panel_ts", InstallKey = "APPRUN_INSTALL_TIME";
+        private const string Md5 = "90699001a1379f96ab0ec50c5b977bbd", InstallKey = "APPRUN_INSTALL_TIME";
 
         private static long Now() { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
         private static long Pref(string key, long def) { return long.TryParse(PlayerPrefs.GetString(key, def.ToString()), out var v) ? v : def; }
@@ -24,7 +24,7 @@ namespace BBPC.UnityRuntime
             string tp = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_TEST_SHOPPOP") : null;
             if (!string.IsNullOrEmpty(tp)) { if (tp != popType.ToString()) return null; force = true; }
             long now = Now();
-            bool gates = now - Pref(TsKey, 0) > 86399999 && now - Pref(InstallKey, 0) > 43199999;
+            bool gates = now - RecoveredHintTag.GetLong("lspt") > 86399999 && now - Pref(InstallKey, 0) > 43199999;
             RecoveredRaffleZone zone = null;
             foreach (var arr in new[] { store.themed_lottery_zone, store.vs_legacy_zone, store.vs_legacy_premium_zone, store.lottery_zone_v2 })
                 if (arr != null) foreach (var z in arr) if (zone == null && z != null && z.pop_type == popType) zone = z;
@@ -66,7 +66,7 @@ namespace BBPC.UnityRuntime
             Transform go = Deep(rt, goName); if (go == null) go = Deep(rt, "Button");
             RecoveredShopDialogs.Wire(go, () => { Debug.Log("[BBPC.Popup] " + sceneName + " go zona=" + zone.id); close(); f.Navigation.Select(MainPage.Shop); f.ShopScreen?.OpenPopupTarget(zone, popType); });
             RecoveredShopDialogs.Wire(Deep(rt, "LaterButton"), close);
-            PlayerPrefs.SetString(TsKey, Now().ToString()); PlayerPrefs.Save();
+            if (!(Debug.isDebugBuild && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BBPC_TEST_SHOPPOP")))) RecoveredHintTag.SetLong("lspt", Now()); // SetLatestShowPanelTs; la prueba forzada no escribe
             if (Debug.isDebugBuild)
                 foreach (var n in new[] { "MaskImage", "GoButton", "LaterButton", "UIAbove", "ShowRawImage" })
                 {

@@ -75,7 +75,7 @@ namespace BBPC.UnityRuntime
                 Debug.Log("[BBPC.Banner] JumpToShopBannerArea index=" + index + " id=" + banner.id);
                 close(); f.Navigation.Select(MainPage.Shop); f.ShopScreen?.JumpToBannerArea(banner.id);
             });
-            Record(banner.id); PlayerPrefs.SetString("bbpc.hint.latest_show_panel_ts", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString()); PlayerPrefs.Save();
+            Record(banner.id); RecoveredHintTag.SetLong("lspt", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             Debug.Log("[BBPC.Banner] BannerDialog abierto id=" + banner.id + " titulo=" + banner.title);
             return tree;
         }

@@ -168,6 +168,7 @@ namespace BBPC.UnityRuntime
                         case "summoninv": { var fs = FindObjectOfType<RecoveredFrontend>(); RecoveredSummon.ShowInvitation(fs); Log(n + " summoninv"); step = Wait(1f); break; }
                         case "godlb": { if (!Debug.isDebugBuild) { Log(n + " godlb solo Development Build"); break; } var fg = FindObjectOfType<RecoveredFrontend>(); bool sg = s.Length > 1 && s[1] == "sim"; RecoveredGodLeaderboard.Open(fg, sg ? (System.Environment.GetEnvironmentVariable("BBPC_SIM_DIR") ?? "") + "/summon_leaderboard.json" : null); Log(n + " godlb " + (sg ? "sim" : "real")); step = Wait(3f); break; }
                         case "relicbtn": { var rb = FindObjectsOfType<Button>(true); foreach (var b in rb) if (b.name == "RelicUsageButton") { b.onClick.Invoke(); Log(n + " relicbtn click"); break; } step = Wait(2f); break; }
+                        case "onlinealert": { RecoveredOnlineAlert.ShowGameInterrupted(FindObjectOfType<RecoveredFrontend>(), () => Log("onlinealert OK pulsado")); Log(n + " onlinealert"); step = Wait(1.5f); break; }
                         case "rankchange": { var fr = FindObjectOfType<RecoveredFrontend>(); bool upc = s.Length < 2 || s[1] == "up"; if (upc) RecoveredRankChange.Show(fr, 300, 2, 300, 1); else RecoveredRankChange.Show(fr, 400, 3, 300, 1); Log(n + " rankchange " + (upc ? "up" : "down")); step = Wait(1.2f); break; }
                         case "rankrevive": { var fv = FindObjectOfType<RecoveredFrontend>(); RecoveredRankRevive.Show(fv, s.Length > 1 && s[1] == "ok", 3, 2, null); Log(n + " rankrevive"); step = Wait(1f); break; }
                         case "rankstar": { var fo = FindObjectOfType<RecoveredFrontend>(); var pg = fo.Navigation.Pages[MainPage.Versus]; var go = pg.Find("StarLight" + (s.Length > 2 ? s[2] : "0")); RecoveredRankBarAnim.PlayStar(go, s.Length > 1 && s[1] == "up"); Log(n + " rankstar " + (go != null)); break; }
@@ -205,6 +206,7 @@ namespace BBPC.UnityRuntime
                         case "wbclick": { Button wb = null; foreach (var b in FindObjectsOfType<Button>()) if (b.name == "WorldBossButton" && b.gameObject.activeInHierarchy) wb = b; Log(n + " wbclick " + (wb != null)); if (wb != null) wb.onClick.Invoke(); step = Wait(4f); break; }
                         case "seasonintro": { if (!Debug.isDebugBuild) break; var fe0 = FindObjectOfType<RecoveredFrontend>(); var si = fe0 != null ? RecoveredSeasonIntroduction.Get(fe0) : null; int sid0 = fe0 != null && fe0.Services != null && fe0.Services.Season != null ? fe0.Services.Season.season_id : 0; if (si != null) si.Open(sid0, false); Log(n + " seasonintro season=" + sid0 + " guide=" + (fe0 != null && RecoveredSeasonIntroduction.HasGuide(fe0, sid0))); step = Wait(2f); break; }
                         case "seasonintronext": { if (!Debug.isDebugBuild) break; var fe1 = FindObjectOfType<RecoveredFrontend>(); if (fe1 != null) RecoveredSeasonIntroduction.Get(fe1).DebugNext(); Log(n + " seasonintronext"); step = Wait(1f); break; }
+                        case "vspasstip": { if (!Debug.isDebugBuild) break; RecoveredVsPassDialog.SimVipTip = true; var vpp = FindObjectOfType<RecoveredVsPassDialog>(); if (vpp != null) vpp.Open(); Log(n + " vspasstip " + (vpp != null)); step = Wait(6f); break; }
                         case "vspassticket": { if (!Debug.isDebugBuild) break; RecoveredVsPassDialog.SimTicket = true; var vpt = FindObjectOfType<RecoveredVsPassDialog>(); if (vpt != null) vpt.Open(); Log(n + " vspassticket " + (vpt != null)); step = Wait(6f); break; }
                         case "vsstate": { if (!Debug.isDebugBuild) break; RecoveredVsPanelStates.Sim = s.Length > 1 ? s[1] : null; Log(n + " vsstate " + RecoveredVsPanelStates.Sim); step = Wait(2f); break; }
                         case "vspass": { var vpd = FindObjectOfType<RecoveredVsPassDialog>(); if (vpd != null) vpd.Open(); Log(n + " vspass " + (vpd != null)); step = Wait(6f); break; } // VS Pass (VSPassBar), distinto de openpass (Battle Pass)
@@ -224,6 +226,7 @@ namespace BBPC.UnityRuntime
                         case "roomcreate": { if (!Debug.isDebugBuild) { Log(n + " roomcreate solo Development Build"); break; } var rcr = RecoveredPrivateRoom.Current; if (rcr != null) rcr.CreateThen(null); Log(n + " roomcreate " + (rcr != null)); step = Wait(2f); break; }
                         case "roomleave": { var rlv = RecoveredPrivateRoom.Current; if (rlv != null && rlv.InRoom) rlv.LeaveWithArena(true); Log(n + " roomleave"); step = Wait(2f); break; }
                         case "feedback": { var ffe = FindObjectOfType<RecoveredFrontend>(); if (ffe != null) RecoveredFeedbackDialog.Open(ffe); Log(n + " feedback " + (ffe != null)); step = Wait(2f); break; }
+                        case "fbsend": { foreach (var ob in FindObjectsOfType<UnityEngine.UI.Button>()) if (ob.name == "OKButton") ob.onClick.Invoke(); Log(n + " fbsend"); step = Wait(3f); break; }
                         case "fbtext": { string ft = string.Join(" ", s, 1, s.Length - 1); foreach (var inf in FindObjectsOfType<UnityEngine.UI.InputField>()) if (inf.name == "Description") inf.text = ft; Log(n + " fbtext"); step = Wait(1f); break; }
                         case "periodicpopup": { var ppe = FindObjectOfType<RecoveredFrontend>(); RecoveredPopupQueue.TestPeriodic(ppe); Log(n + " periodicpopup " + (ppe != null)); step = Wait(5f); break; }
                         case "friendapply": { var fd5 = FindObjectOfType<RecoveredFriendsDialog>(); if (fd5 != null) fd5.TestShowFrApplyDialog(); Log(n + " friendapply " + (fd5 != null)); step = Wait(4f); break; }
@@ -245,14 +248,14 @@ namespace BBPC.UnityRuntime
                         case "window": step = Resize((int)F(s[1]), (int)F(s[2])); break;
                         case "starter": PlayerPrefs.SetInt("STARTER_PACK_REVIVE_TIMES", (int)F(s[1])); Log(n + " STARTER_PACK_REVIVE_TIMES=" + s[1]); break;
                         case "revive": { var rfe = FindObjectOfType<RecoveredFrontend>(); if (rfe != null && rfe.PlayRoom != null) foreach (var rn in new[] { "CountinueVipButton", "CountinueTimesButton", "CountinuePlayButton" }) { var rb = rfe.PlayRoom.Overlays.DeathView.Find(rn); if (rb != null && rb.activeInHierarchy) { rb.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); Log(n + " revive via " + rn); break; } } break; }
-                        case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;
-                        case "play": step = PlaySong(s); break;
                         case "gamepad": step = GamePadStep(s); break;
                         case "page": { var pfe = FindObjectOfType<RecoveredFrontend>(); if (pfe != null && Enum.TryParse<MainPage>(s.Length > 1 ? s[1] : "Home", true, out var mp)) pfe.Navigation.Select(mp); Log(n + " page " + (s.Length > 1 ? s[1] : "Home")); step = Wait(3f); break; }
                         case "gpbtn": { Button gb = null; foreach (var b in FindObjectsOfType<Button>()) if (b.name == "GamePadButton" && b.gameObject.activeInHierarchy) gb = b; Log(n + " gpbtn " + (gb != null)); if (gb != null) gb.onClick.Invoke(); step = Wait(5f); break; }
                         case "gpuse": { int want = s.Length > 1 ? (int)F(s[1]) : 0, seen = 0; var dlg = GameObject.Find("GamePadListDialog"); if (dlg != null) foreach (var b in dlg.GetComponentsInChildren<Button>()) if (b.name == "Use" && b.gameObject.activeInHierarchy && seen++ == want) { b.onClick.Invoke(); Log(n + " gpuse " + want); break; } step = Wait(3f); break; }
                         case "gpclose": { var dlg3 = GameObject.Find("GamePadListDialog"); Button cb = null; if (dlg3 != null) foreach (var b in dlg3.GetComponentsInChildren<Button>()) if (b.name == "Close") cb = b; Log(n + " gpclose " + (cb != null)); if (cb != null) cb.onClick.Invoke(); step = Wait(1f); break; }
                         case "gpscroll": { var dlg2 = GameObject.Find("GamePadListDialog"); var gsr = dlg2 != null ? dlg2.GetComponentInChildren<ScrollRect>() : null; if (gsr != null) gsr.verticalNormalizedPosition = Mathf.Clamp01(F(s[1])); Log(n + " gpscroll " + (gsr != null)); step = Wait(1f); break; }
+                        case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;
+                        case "play": step = PlaySong(s); break;
                         case "waitstate": step = WaitState(s); break;
                         case "waitsong": step = WaitSong(s); break;
                         case "nofocuspause": { var nfe = FindObjectOfType<RecoveredFrontend>(); if (nfe != null && nfe.PlayRoom != null && nfe.PlayRoom.Audio != null) nfe.PlayRoom.Audio.PauseOnFocusLoss = false; Log(n + " PauseOnFocusLoss=false"); break; }
@@ -311,8 +314,6 @@ namespace BBPC.UnityRuntime
 
         // botplay on|off: RecoveredPlayRoom.BotplayEnabled for the NEXT match (same switch as the P2 diagnostic panel). Server reports stay blocked
         // (ServerReportsRequested=false is the default; nothing here enables it), so a bot run never reports a result.
-        private IEnumerator Botplay(bool on)
-        {
         // gamepad <arr_id|default|list>: fuerza una skin del gamepad/list (solo pruebas) o abre GamePadListDialog.
         private IEnumerator GamePadStep(string[] s)
         {
@@ -321,6 +322,8 @@ namespace BBPC.UnityRuntime
             yield return RecoveredGamePad.ForceById(fe, s.Length > 1 ? s[1] : "default");
             Log("gamepad arrow=" + RecoveredGamePad.CurrentArrowId + " click_effect=" + RecoveredGamePad.CurrentClickEffectId);
         }
+        private IEnumerator Botplay(bool on)
+        {
             var fe = FindObjectOfType<RecoveredFrontend>();
             if (fe == null || fe.PlayRoom == null) { Log("botplay: sin PlayRoom"); yield break; }
             fe.PlayRoom.BotplayEnabled = on;

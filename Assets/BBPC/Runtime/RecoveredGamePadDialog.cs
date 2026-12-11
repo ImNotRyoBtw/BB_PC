@@ -57,7 +57,6 @@ namespace BBPC.UnityRuntime
                     var irt = (RectTransform)inner.transform; irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one; irt.offsetMin = irt.offsetMax = Vector2.zero; irt.pivot = new Vector2(.5f, .5f);
                     rt.anchoredPosition = new Vector2(0, -y);
                 }
-                if (y == TopPad) Debug.Log("[BBPC.GamePad] cell root=" + cell.Root.name + " inner=" + (inner != null ? inner.name : "null") + " size=" + rt.sizeDelta);
                 cell.Root.SetActive(true); y += CellH + Spacing;
                 cells.Add(Bind(f, cell, b, covers, close, () => { foreach (var r in cells) r(); }));
             }

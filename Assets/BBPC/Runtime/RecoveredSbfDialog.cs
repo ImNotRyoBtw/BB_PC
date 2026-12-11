@@ -14,7 +14,7 @@ namespace BBPC.UnityRuntime
     public static class RecoveredSbfDialog
     {
         public const string PackMd5 = "6826a51f73d79e020fb2ef2a7881e7b9";
-        private const string RecordedKey = "bbpc.hint.recorded_lottery_pools", TsKey = "bbpc.hint.latest_show_panel_ts";
+        private const string RecordedKey = "bbpc.hint.recorded_lottery_pools";
 
         private static bool IsNew(string id) { return Array.IndexOf(PlayerPrefs.GetString(RecordedKey, "").Split(','), id) < 0; }
         private static void Record(string id) { if (!IsNew(id)) return; var cur = PlayerPrefs.GetString(RecordedKey, ""); PlayerPrefs.SetString(RecordedKey, cur.Length == 0 ? id : cur + "," + id); PlayerPrefs.Save(); }
@@ -77,7 +77,7 @@ namespace BBPC.UnityRuntime
                 close(); f.Navigation.Select(MainPage.Shop); f.ShopScreen?.JumpToLuckyDrawArea(index);
             });
             // Tras mostrarlo: SaveRecordedLotteryPool(id) y SetLatestShowPanelTs(ahora).
-            Record(zone.id); PlayerPrefs.SetString(TsKey, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString()); PlayerPrefs.Save();
+            Record(zone.id); RecoveredHintTag.SetLong("lspt", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             Debug.Log("[BBPC.Sbf] SBFDialog abierto lottery=" + zone.id + " role=" + role.rid + " nombre=" + (nt0(nameT)));
             return tree;
         }

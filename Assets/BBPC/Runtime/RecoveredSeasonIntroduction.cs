@@ -20,15 +20,9 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredSeasonIntroduction : MonoBehaviour
     {
         public const string DialogPack = "22eadc200c64fa8db6d11656792b68dc", SharedPack = "ab45d97be11860767b4e29af8ffd1496";
-        private const string HintKey = "BM.HTH.HTM"; // HintTagHelper.Save: PlayerPrefs.SetString("BM.HTH.HTM", JSON(HintTagModel)); campo csiv (0x64) = ShowedIntroduceVideo, csid (0x68) = ShowedIntroduceDialog
-        // IsIntroduceVideoShowed(season) = model.csiv == season; SetShowedVideoSeason(id) escribe csiv. Se edita solo ese campo del JSON para no tocar el resto del modelo.
-        private static bool IsVideoShowed(int season) { var m = System.Text.RegularExpressions.Regex.Match(PlayerPrefs.GetString(HintKey, "{}"), "\"csiv\"\\s*:\\s*(-?\\d+)"); return m.Success && m.Groups[1].Value == season.ToString(); }
-        private static void SetVideoShowed(int season)
-        {
-            string j = PlayerPrefs.GetString(HintKey, ""); if (string.IsNullOrEmpty(j)) j = "{}"; var re = new System.Text.RegularExpressions.Regex("\"csiv\"\\s*:\\s*-?\\d+");
-            j = re.IsMatch(j) ? re.Replace(j, "\"csiv\":" + season, 1) : (j.Trim() == "{}" ? "{\"csiv\":" + season + "}" : "{\"csiv\":" + season + "," + j.Substring(j.IndexOf('{') + 1));
-            PlayerPrefs.SetString(HintKey, j); PlayerPrefs.Save();
-        }
+        // HintTagHelper.IsIntroduceVideoShowed(season) = model.csiv == season; SetShowedVideoSeason(id) escribe csiv (campo JsonProperty "csiv", dump.cs). Ver RecoveredHintTag.
+        private static bool IsVideoShowed(int season) { return RecoveredHintTag.GetLong("csiv", -1) == season; }
+        private static void SetVideoShowed(int season) { RecoveredHintTag.SetLong("csiv", season); }
         private const float DialogFade = 1f, PageFade = 0.4f, BgmFade = 0.5f; // Loader.FadeIn/FadeOut(1.0), DissoveIn/Out(0.4), BGMPlayer.fadeTime (prefab)
         private const float BgOrtho = 7.2f; // Camera.orthographic size de BGS<season> (typetree)
 
@@ -127,27 +121,35 @@ namespace BBPC.UnityRuntime
             if (g.bgm != null) { string path = null; yield return FetchMedia(g.bgm, "mp3", r => path = r); if (path != null) yield return LoadClip(path, c => clip = c); }
             foreach (var p in g.pages) if (p.type == 1 || p.type == 2) { if (p.resource == null) continue; string path = null; yield return FetchMedia(p.resource, "mp4", r => path = r); if (path != null) videoFiles[p] = path; }
             // 3) dialogo
-            try { BuildDialog(g, clip); } catch (Exception e) { Debug.LogWarning("[BBPC.SeasonIntro] dialogo: " + e); Cleanup(); if (wheel != null) wheel.Dispose(); running = false; yield break; }
+            try { BuildDialog(g, clip); } catch (Exception e) { Debug.LogWarning("[BBPC.SeasonIntro] dialogo: " + e); Cleanup(); if (clip != null) Destroy(clip); if (wheel != null) wheel.Dispose(); running = false; yield break; }
             if (wheel != null) wheel.Dispose();
-            yield return null;
-            yield return Fade(content, 0, 1, DialogFade);
-            if (bgm != null && clip != null) { bgm.volume = 1; bgm.Play(); Debug.Log("[BBPC.SeasonIntro] bgm clip=" + clip.name + " len=" + clip.length.ToString("F1") + " playing=" + bgm.isPlaying + " mute=" + bgm.mute + " listenerPause=" + AudioListener.pause); } else Debug.LogWarning("[BBPC.SeasonIntro] sin bgm clip=" + (clip != null));
-            // 4) paginas
-            int index = 0, last = g.pages.Count - 1; IntroPage cur = CreatePage(g, index, videoFiles); if (cur == null) { yield return Finish(null, g); yield break; }
-            UpdateSkip(index, last);
-            yield return PageIn(cur);
-            while (true)
+            IntroPage cur = null;
+            try
             {
-                action = 0; while (action == 0 && running) yield return null;
-                if (!running) yield break;
-                if (action == 2 || index >= last) { if (action == 2) Debug.Log("[BBPC.SeasonIntro] Tracker battle_mode/open_video/click_skip"); yield return Finish(cur, g); yield break; }
-                var next = CreatePage(g, index + 1, videoFiles);
-                // BGMPlayer.FadeBasedOnMuteOptions(curr.mute, next.mute): none->mute = FadeOut, mute->none = FadeIn
-                bool c = g.pages[index].mute, n = g.pages[index + 1].mute; if (!c && n) StartCoroutine(FadeAudio(bgm, 0, BgmFade)); else if (c && !n) StartCoroutine(FadeAudio(bgm, 1, BgmFade));
-                if (cur.nextButton != null) cur.nextButton.SetActive(false);
-                yield return PageOut(cur); DestroyPage(cur); cur = next; index++; UpdateSkip(index, last);
-                if (cur == null) { yield return Finish(null, g); yield break; }
+                yield return null;
+                yield return Fade(content, 0, 1, DialogFade);
+                if (bgm != null && clip != null) { bgm.volume = 1; bgm.Play(); Debug.Log("[BBPC.SeasonIntro] bgm clip=" + clip.name + " len=" + clip.length.ToString("F1") + " playing=" + bgm.isPlaying + " mute=" + bgm.mute + " listenerPause=" + AudioListener.pause); } else Debug.LogWarning("[BBPC.SeasonIntro] sin bgm clip=" + (clip != null));
+                // 4) paginas
+                int index = 0, last = g.pages.Count - 1; cur = CreatePage(g, index, videoFiles); if (cur == null) { yield return Finish(null, g); yield break; }
+                UpdateSkip(index, last);
                 yield return PageIn(cur);
+                while (true)
+                {
+                    action = 0; while (action == 0 && running) yield return null;
+                    if (!running) yield break;
+                    if (action == 2 || index >= last) { if (action == 2) Debug.Log("[BBPC.SeasonIntro] Tracker battle_mode/open_video/click_skip"); yield return Finish(cur, g); yield break; }
+                    var next = CreatePage(g, index + 1, videoFiles);
+                    // BGMPlayer.FadeBasedOnMuteOptions(curr.mute, next.mute): none->mute = FadeOut, mute->none = FadeIn
+                    bool c = g.pages[index].mute, n = g.pages[index + 1].mute; if (!c && n) StartCoroutine(FadeAudio(bgm, 0, BgmFade)); else if (c && !n) StartCoroutine(FadeAudio(bgm, 1, BgmFade));
+                    if (cur.nextButton != null) cur.nextButton.SetActive(false);
+                    yield return PageOut(cur); DestroyPage(cur); cur = next; index++; UpdateSkip(index, last);
+                    if (cur == null) { yield return Finish(null, g); yield break; }
+                    yield return PageIn(cur);
+                }
+            }
+            finally
+            {
+                DestroyPage(cur); Cleanup(); if (clip != null) Destroy(clip); running = false;
             }
         }
 
@@ -157,13 +159,12 @@ namespace BBPC.UnityRuntime
             if (bgm != null) StartCoroutine(FadeAudio(bgm, 0, BgmFade));
             if (cur != null) { if (cur.nextButton != null) cur.nextButton.SetActive(false); yield return PageOut(cur); DestroyPage(cur); }
             yield return Fade(content, 1, 0, DialogFade);
-            Cleanup(); running = false;
         }
 
         private void Cleanup()
         {
             if (dlg != null) { RecoveredRenameDialog.Close(dlg); dlg = null; }
-            if (bgWorld != null) { Destroy(bgWorld); bgWorld = null; }
+            if (bgWorld != null) { foreach (var cam in bgWorld.GetComponentsInChildren<Camera>(true)) cam.targetTexture = null; Destroy(bgWorld); bgWorld = null; }
             if (bgRt != null) { bgRt.Release(); Destroy(bgRt); bgRt = null; }
             try { RecoveredSoundManager.ApplyBgmSetting(); } catch (Exception) { }
         }
@@ -453,7 +454,8 @@ namespace BBPC.UnityRuntime
         private void DestroyPage(IntroPage p)
         {
             if (p == null) return;
-            if (p.vp != null) { p.vp.Stop(); p.vp.targetTexture = null; }
+            if (p.vp != null) { p.vp.Stop(); p.vp.targetTexture = null; } // VideoPlayer/AspectRatioFitter cuelgan del locator dentro de p.root (SetupVideo(go) sale del arbol): se destruyen con root
+            if (p.nbWorld != null) foreach (var cam in p.nbWorld.GetComponentsInChildren<Camera>(true)) cam.targetTexture = null;
             if (p.rt != null) { p.rt.Release(); Destroy(p.rt); }
             if (p.nbRt != null) { p.nbRt.Release(); Destroy(p.nbRt); }
             if (p.nbWorld != null) Destroy(p.nbWorld);

@@ -12,7 +12,7 @@ namespace BBPC.UnityRuntime
     // Close: sin poder enviar cierra; si puede enviar abre CreateDialog "leave_feedback_dialog_hint" (Ok = salir, Cancel = quedarse).
     // Envio (_AttemptToSendFeedback_d__9): LoadingDialogDisplayScope + FeedbackHelper.PostFeedbackRequest; si termina -> CreateDialog("commit_success", "ok") y se cierra el dialogo.
     // Boton "recv" siempre oculto (VA 0x2C879CC).
-    // Politica de red: POST /common/feedback sin respuesta real grabada -> dry-run en TODOS los builds (log del body); real solo con BBPC_FEEDBACK_REAL=1 en Development Build.
+    // Politica de red: POST /common/feedback sin respuesta real grabada -> dry-run en TODOS los builds (log del body y aviso de fallo, nunca commit_success); real solo con BBPC_FEEDBACK_REAL=1 en Development Build.
     public static class RecoveredFeedbackDialog
     {
         public const string PackMd5 = "ac397d08de14acab93cedf684cf1eef2";
@@ -77,11 +77,11 @@ namespace BBPC.UnityRuntime
             var mask = RecoveredRenameDialog.ShowMask(f);
             string body = RecoveredReadContracts.FeedbackBody(Guid.NewGuid().ToString("N"), content, email);
             bool done;
-            if (!RecoveredNetPolicy.SendUnverified("BBPC_FEEDBACK_REAL")) { Debug.Log("[BBPC.Feedback] DRYRUN POST " + RecoveredReadContracts.Feedback + " body=" + body + " (sin POST)"); yield return new WaitForSeconds(0.5f); done = true; }
+            if (!RecoveredNetPolicy.SendUnverified("BBPC_FEEDBACK_REAL")) { Debug.Log("[BBPC.Feedback] DRYRUN POST " + RecoveredReadContracts.Feedback + " body=" + body + " (sin POST)"); yield return new WaitForSeconds(0.5f); done = false; } // sin respuesta real grabada: nunca "commit_success" falso; se trata como fallo de envio
             else { string reply = null; yield return f.Services.PostFeedback(body, r => reply = r); done = reply != null; }
             if (mask != null) { mask.SetActive(false); UnityEngine.Object.Destroy(mask); }
             setBusy(false);
-            if (!done) yield break;
+            if (!done) { RecoveredTipsDialog.Show(f, f.transform, RecoveredLocalization.Text("loading_fail_retry", "Server is busy. Load failed.Tap to retry"), null, null, false, 1000); yield break; } // original: ExceptionHelper.ShowErrorDialogWaitForUserChoiceWithRetryTimeout (sin bucle de reintento aqui; el dialogo de feedback queda abierto)
             RecoveredTipsDialog.Show(f, f.transform, RecoveredLocalization.Text("commit_success", "Submitted successfully"), null, null, false, 1000);
             RecoveredRenameDialog.Close(tree);
         }

@@ -1,0 +1,378 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.Networking;
+using UnityEngine.UI;
+using UnityEngine.Video;
+using Debug = UnityEngine.Debug;
+
+namespace BBPC.UnityRuntime
+{
+    // SeasonIntroductionDialog / SeasonIntroductionPage (Ghidra VersusBattle/SeasonIntroduction/*).
+    // Datos: app_config/dynamic.season_guides[season] (SeasonGuideModel: dialog{color,background_music,remote_background_prefab_override}, pages[SingleDisplayPages]).
+    // Prefabs: dialogo = lightdialog27 (pack local 22eadc...), presets compartidos = seasonintroductionpresetshared (pack local ab45d9...),
+    // overrides remotos = bundles android del CDN (RecoveredUiPacks.Ensure). Video/musica = .bpma/.bpmd cifrados (mismo esquema que .bpm, RecoveredContentBytes.Decode).
+    // Flujo (SeasonIntroductionLoader.TryShowCurrentSeasonIntroduction -> Builder -> Dialog): fade del dialogo 1 s (FadeIn/FadeOut(1)), cada pagina DissoveIn/Out (CanvasGroup 0.4 s),
+    // BGM del dialogo en bucle con fade 0.5 s segun mute_bgm de pagina actual/siguiente, boton Skip solo en paginas intermedias, boton de pagina tras button_delay_ts.
+    public sealed class RecoveredSeasonIntroduction : MonoBehaviour
+    {
+        public const string DialogPack = "22eadc200c64fa8db6d11656792b68dc", SharedPack = "ab45d97be11860767b4e29af8ffd1496";
+        private const string PrefShowed = "BBPC.SeasonIntro.VideoShowedSeason"; // HintTagHelper.IsIntroduceVideoShowed(season): ultima temporada mostrada
+        private const float DialogFade = 1f, PageFade = 0.4f, BgmFade = 0.5f; // Loader.FadeIn/FadeOut(1.0), DissoveIn/Out(0.4), BGMPlayer.fadeTime (prefab)
+        private const float BgOrtho = 7.2f; // Camera.orthographic size de BGS<season> (typetree)
+
+        private sealed class Bundle { public string name, url, md5; }
+        private sealed class GPage { public int type; public RemoteSongFile resource; public string colorTitle, title, button; public int delay; public bool loop, mute; public Bundle prefab; public List<object> nameBoxes; }
+        private sealed class Guide { public int season; public RemoteSongFile bgm; public Bundle bg; public List<GPage> pages = new List<GPage>(); }
+
+        private sealed class IntroPage
+        {
+            public GPage info; public int index; public RecoveredUiTree tree; public UiScene scene; public RecoveredUiData pack; public string packDir;
+            public GameObject root, nextButton; public CanvasGroup cg; public RenderTexture rt; public VideoPlayer vp; public string videoPath;
+            public readonly List<GameObject> enableAfterVisible = new List<GameObject>(); public UcData animData; public readonly List<KeyValuePair<GameObject, UcAnimator>> animList = new List<KeyValuePair<GameObject, UcAnimator>>();
+        }
+
+        private static RecoveredSeasonIntroduction instance;
+        private RecoveredFrontend frontend;
+        private bool running; private int action; // 1 siguiente, 2 saltar
+        public bool IsOpen => running;
+
+        public static RecoveredSeasonIntroduction Get(RecoveredFrontend f)
+        {
+            if (instance == null) { instance = f.GetComponent<RecoveredSeasonIntroduction>() ?? f.gameObject.AddComponent<RecoveredSeasonIntroduction>(); instance.frontend = f; }
+            return instance;
+        }
+
+        // AppDynamicConfigManager.TryGetSeasonGuideModel(season) != null
+        public static bool HasGuide(RecoveredFrontend f, int season) { return Parse(f, season) != null; }
+
+        // VersusPanel.LoadData: guia de la temporada y !IsIntroduceVideoShowed -> LoadVideoWithLoadingDialog(TryShowCurrentSeasonIntroduction).
+        public static void TryAutoShow(RecoveredFrontend f, int season)
+        {
+            if (f == null || season <= 0 || PlayerPrefs.GetInt(PrefShowed, 0) == season) return;
+            var s = Get(f); if (s.running) return;
+            if (Parse(f, season) == null) return;
+            s.Open(season, true);
+        }
+
+        // SeasonDisplayDialog.detailDisplayButton / AttractDialog: TryShowCurrentSeasonIntroduction.
+        public void Open(int season, bool markShown)
+        {
+            if (running) return;
+            var g = Parse(frontend, season); if (g == null) { Debug.LogWarning("[BBPC.SeasonIntro] sin season_guides para " + season); return; }
+            running = true; StartCoroutine(Run(g, markShown));
+        }
+
+        // Paso de driver: avanzar de pagina sin esperar al retardo del boton.
+        public void DebugNext() { action = 1; }
+
+        private static Guide Parse(RecoveredFrontend f, int season)
+        {
+            var dyn = f != null && f.Services != null && f.Services.DynamicConfiguration != null ? f.Services.DynamicConfiguration.Values : null; if (dyn == null) return null;
+            var all = Map(dyn, "season_guides"); var m = Map(all, season.ToString()); if (m.Count == 0) return null;
+            var g = new Guide { season = season };
+            var dlg = Map(m, "dialog"); g.bgm = Remote(Map(dlg, "background_music")); g.bg = BundleOf(Map(dlg, "remote_background_prefab_override"));
+            object pages; if (m.TryGetValue("pages", out pages) && pages is List<object>)
+                foreach (var po in (List<object>)pages)
+                {
+                    var p = po as Dictionary<string, object>; if (p == null) continue;
+                    var gp = new GPage { type = (int)Num(p, "display_type"), resource = Remote(Map(p, "resource")), colorTitle = Str(p, "color_title"), title = Str(p, "title"), button = Str(p, "button_text"), delay = (int)Num(p, "button_delay_ts"), loop = Bool(p, "is_loop"), mute = Bool(p, "mute_bgm"), prefab = BundleOf(Map(p, "remote_prefab_override")) };
+                    object nb; if (p.TryGetValue("name_boxes", out nb)) gp.nameBoxes = nb as List<object>;
+                    g.pages.Add(gp);
+                }
+            return g.pages.Count == 0 ? null : g;
+        }
+        private static Dictionary<string, object> Map(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) && v is Dictionary<string, object> ? (Dictionary<string, object>)v : new Dictionary<string, object>(); }
+        private static string Str(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) ? v as string : null; }
+        private static long Num(Dictionary<string, object> d, string k) { object v; if (d == null || !d.TryGetValue(k, out v)) return 0; if (v is long) return (long)v; if (v is double) return (long)(double)v; return 0; }
+        private static bool Bool(Dictionary<string, object> d, string k) { object v; return d != null && d.TryGetValue(k, out v) && v is bool && (bool)v; }
+        private static RemoteSongFile Remote(Dictionary<string, object> d) { var u = Str(d, "url"); return string.IsNullOrEmpty(u) ? null : new RemoteSongFile { url = u, md5 = Str(d, "md5") }; }
+        private static Bundle BundleOf(Dictionary<string, object> d) { var a = Map(d, "android"); var u = Str(a, "url"); return string.IsNullOrEmpty(u) ? null : new Bundle { name = Str(d, "name"), url = u, md5 = Str(a, "md5") }; }
+
+        // ---------------------------------------------------------------------------------------------------------------------------------------------
+        private RecoveredUiTree dlg; private Transform pageParent, bgParent; private AudioSource bgm; private GameObject bgWorld; private RenderTexture bgRt; private CanvasGroup content; private GameObject skip;
+        private readonly List<string> files = new List<string>();
+
+        private IEnumerator Run(Guide g, bool markShown)
+        {
+            IDisposable wheel = null; try { wheel = RecoveredClaimLoading.Begin(frontend.transform, frontend.PortraitCamera); } catch (Exception e) { Debug.LogWarning("[BBPC.SeasonIntro] rueda: " + e.Message); }
+            if (markShown) { PlayerPrefs.SetInt(PrefShowed, g.season); PlayerPrefs.Save(); } // SetShowedVideoSeason/SetShowedDialogSeason al abrir
+            Debug.Log("[BBPC.SeasonIntro] abrir season=" + g.season + " paginas=" + g.pages.Count);
+            // 1) bundles remotos (fondo + presets de pagina) -> packs
+            var wanted = new List<Bundle>(); var seen = new HashSet<string>();
+            if (g.bg != null) wanted.Add(g.bg);
+            foreach (var p in g.pages) if (p.prefab != null) wanted.Add(p.prefab);
+            foreach (var b in wanted)
+            {
+                if (!seen.Add(b.md5)) continue;
+                { string old = RecoveredUiPacks.FindDirectory(b.md5); if (old != null && b == g.bg && !File.Exists(Path.Combine(old, "bg_flat.json")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase)) { try { Directory.Delete(old, true); } catch (Exception) { } } }
+                string[] roots = b.name != null && b.name.Contains("PageTitlePreset") ? new[] { b.name, "LogoS" + g.season + "?" } : new[] { b.name };
+                yield return RecoveredUiPacks.Ensure(new RemoteSongFile { url = b.url, md5 = b.md5 }, roots);
+                if (RecoveredUiPacks.FindDirectory(b.md5) == null) { Debug.LogWarning("[BBPC.SeasonIntro] pack no disponible " + b.name + ": " + RecoveredUiPacks.LastError); }
+            }
+            // 2) media: musica del dialogo y videos (cifrados)
+            AudioClip clip = null; var videoFiles = new Dictionary<GPage, string>();
+            if (g.bgm != null) { string path = null; yield return FetchMedia(g.bgm, "mp3", r => path = r); if (path != null) yield return LoadClip(path, c => clip = c); }
+            foreach (var p in g.pages) if (p.type == 1 || p.type == 2) { if (p.resource == null) continue; string path = null; yield return FetchMedia(p.resource, "mp4", r => path = r); if (path != null) videoFiles[p] = path; }
+            // 3) dialogo
+            try { BuildDialog(g, clip); } catch (Exception e) { Debug.LogWarning("[BBPC.SeasonIntro] dialogo: " + e); Cleanup(); if (wheel != null) wheel.Dispose(); running = false; yield break; }
+            if (wheel != null) wheel.Dispose();
+            yield return null;
+            yield return Fade(content, 0, 1, DialogFade);
+            if (bgm != null && clip != null) { bgm.volume = 1; bgm.Play(); }
+            // 4) paginas
+            int index = 0, last = g.pages.Count - 1; IntroPage cur = CreatePage(g, index, videoFiles); if (cur == null) { yield return Finish(null, g); yield break; }
+            UpdateSkip(index, last);
+            yield return PageIn(cur);
+            while (true)
+            {
+                action = 0; while (action == 0 && running) yield return null;
+                if (!running) yield break;
+                if (action == 2 || index >= last) { if (action == 2) Debug.Log("[BBPC.SeasonIntro] Tracker battle_mode/open_video/click_skip"); yield return Finish(cur, g); yield break; }
+                var next = CreatePage(g, index + 1, videoFiles);
+                // BGMPlayer.FadeBasedOnMuteOptions(curr.mute, next.mute): none->mute = FadeOut, mute->none = FadeIn
+                bool c = g.pages[index].mute, n = g.pages[index + 1].mute; if (!c && n) StartCoroutine(FadeAudio(bgm, 0, BgmFade)); else if (c && !n) StartCoroutine(FadeAudio(bgm, 1, BgmFade));
+                if (cur.nextButton != null) cur.nextButton.SetActive(false);
+                yield return PageOut(cur); DestroyPage(cur); cur = next; index++; UpdateSkip(index, last);
+                if (cur == null) { yield return Finish(null, g); yield break; }
+                yield return PageIn(cur);
+            }
+        }
+
+        private IEnumerator Finish(IntroPage cur, Guide g)
+        {
+            Debug.Log("[BBPC.SeasonIntro] finish");
+            if (bgm != null) StartCoroutine(FadeAudio(bgm, 0, BgmFade));
+            if (cur != null) { if (cur.nextButton != null) cur.nextButton.SetActive(false); yield return PageOut(cur); DestroyPage(cur); }
+            yield return Fade(content, 1, 0, DialogFade);
+            Cleanup(); running = false;
+        }
+
+        private void Cleanup()
+        {
+            if (dlg != null) { RecoveredRenameDialog.Close(dlg); dlg = null; }
+            if (bgWorld != null) { Destroy(bgWorld); bgWorld = null; }
+            if (bgRt != null) { bgRt.Release(); Destroy(bgRt); bgRt = null; }
+            try { RecoveredSoundManager.ApplyBgmSetting(); } catch (Exception) { }
+        }
+
+        private void BuildDialog(Guide g, AudioClip clip)
+        {
+            dlg = RecoveredRenameDialog.Build(frontend, DialogPack, "SeasonIntroductionDialog", 1000);
+            if (dlg == null) throw new InvalidOperationException("pack del dialogo no disponible");
+            try { RecoveredSoundManager.StopBGM(); } catch (Exception) { } // AcquireMuteSection
+            var cp = dlg.Find("ContentParent"); pageParent = dlg.Find("PageParent").transform; bgParent = dlg.Find("BackgroundParent").transform;
+            content = cp.GetComponent<CanvasGroup>() ?? cp.AddComponent<CanvasGroup>(); content.alpha = 0;
+            skip = dlg.Find("Skip"); RecoveredRenameDialog.Wire(skip, () => { if (action == 0) action = 2; });
+            var li = dlg.Find("LoadingIndicator"); if (li != null) li.SetActive(false); // Show(): loadingIndicator.SetActive(false)
+            var mask = dlg.Find("Mask"); if (mask != null) { var im = mask.GetComponent<Image>(); if (im != null) { im.raycastTarget = false; } }
+            var au = new GameObject("BGM"); au.transform.SetParent(dlg.Root.transform, false); bgm = au.AddComponent<AudioSource>(); bgm.playOnAwake = false; bgm.loop = true; bgm.clip = clip; bgm.volume = 1;
+            if (g.bg != null) BuildBackground(g);
+        }
+
+        // SeasonIntroductionBackgroundRenderTexture: prefab de sprites con camara ortografica -> RenderTexture (1536x2048) mostrada en un RawImage (AspectRatioFitter 0.75).
+        private void BuildBackground(Guide g)
+        {
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = g.bg.md5 }); if (pack == null) { Debug.LogWarning("[BBPC.SeasonIntro] fondo sin pack"); return; }
+            var scene = Array.Find(pack.scenes, s => s.name == g.bg.name); if (scene == null) return;
+            var tree = RecoveredUiBuilder.Build(pack, scene, bgParent, frontend.PortraitCamera); tree.Root.SetActive(true);
+            bgRt = new RenderTexture(1536, 2048, 24, RenderTextureFormat.ARGB32); bgRt.name = "SeasonIntroductionBackgroundTexture";
+            var raw = tree.Root.GetComponent<RawImage>(); if (raw != null) { raw.texture = bgRt; raw.color = Color.white; }
+            string dir = RecoveredUiPacks.FindDirectory(g.bg.md5); var anim = RecoveredUiAnim.Load(dir); string flatFile = dir != null ? Path.Combine(dir, "bg_flat.json") : null;
+            if (anim == null || flatFile == null || !File.Exists(flatFile)) { Debug.LogWarning("[BBPC.SeasonIntro] fondo sin bg_flat.json"); return; }
+            var flat = JsonUtility.FromJson<FlatBg>(File.ReadAllText(flatFile));
+            bgWorld = new GameObject("SeasonIntroBg " + flat.nodes[0].name); bgWorld.transform.position = new Vector3(40000f, 0f, 0f);
+            BuildFlat(flat, bgWorld.transform, anim, pack);
+            var cam = bgWorld.AddComponent<Camera>(); cam.orthographic = true; cam.orthographicSize = BgOrtho; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(1, 1, 1, 0);
+            cam.nearClipPlane = 0.3f; cam.farClipPlane = 50f; cam.targetTexture = bgRt; cam.depth = -50; cam.allowHDR = false;
+        }
+
+        [Serializable] private sealed class FlatNode { public string name, animator; public bool active; public int parent; public float[] position, rotation, scale; public UcRenderer renderer; }
+        [Serializable] private sealed class FlatBg { public FlatNode[] nodes; }
+
+        // bg_flat.json (UiPackWorker): arbol plano con padre por indice (JsonUtility no deserializa mas de ~7 niveles de recursion).
+        private static void BuildFlat(FlatBg flat, Transform root, UcData anim, RecoveredUiData ui)
+        {
+            var gos = new GameObject[flat.nodes.Length];
+            for (int i = 0; i < flat.nodes.Length; i++)
+            {
+                var n = flat.nodes[i]; var go = i == 0 ? root.gameObject : new GameObject(n.name); gos[i] = go;
+                if (i > 0)
+                {
+                    go.transform.SetParent(gos[n.parent].transform, false);
+                    go.transform.localPosition = new Vector3(n.position[0], n.position[1], n.position[2]);
+                    go.transform.localRotation = new Quaternion(n.rotation[0], n.rotation[1], n.rotation[2], n.rotation[3]);
+                    go.transform.localScale = new Vector3(n.scale[0], n.scale[1], n.scale[2]);
+                }
+                var r = n.renderer;
+                if (r != null && !string.IsNullOrEmpty(r.sprite) && r.color != null && r.color.Length == 4)
+                {
+                    var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = RecoveredUiBuilder.Asset<Sprite>(ui, r.sprite); sr.color = new Color(r.color[0], r.color[1], r.color[2], r.color[3]);
+                    sr.flipX = r.flipX; sr.flipY = r.flipY; sr.enabled = r.enabled; sr.sortingOrder = r.sortingOrder;
+                }
+                if (!string.IsNullOrEmpty(n.animator)) foreach (var a in anim.animators) if (a.owner == n.animator) RecoveredUiClipPlayer.Attach(go, anim, a, ui);
+            }
+            for (int i = 1; i < gos.Length; i++) gos[i].SetActive(flat.nodes[i].active);
+        }
+
+        private void UpdateSkip(int index, int last)
+        {
+            // ToggleTitlePageButtonActive (false) / ToggleMediumPagesButtonActive (true) / ToggleLastPageButtonActive (false)
+            if (skip != null) skip.SetActive(index > 0 && index < last);
+        }
+
+        // ---------------------------------------------------------------------------------------------------------------------------------------------
+        private IntroPage CreatePage(Guide g, int index, Dictionary<GPage, string> videos)
+        {
+            var info = g.pages[index]; string md5, sceneName;
+            if (info.prefab != null && RecoveredUiPacks.FindDirectory(info.prefab.md5) != null) { md5 = info.prefab.md5; sceneName = info.prefab.name; }
+            else
+            {
+                md5 = SharedPack;
+                switch (info.type) { case 0: sceneName = "SeasonIntroductionPageTitlePreset"; break; case 1: sceneName = "SeasonIntroductionPageVideoDownPreset"; break; case 2: sceneName = "SeasonIntroductionPageVideoUpPreset"; break; case 3: sceneName = "SeasonIntroductionPageNameBoxPreset"; break; default: sceneName = "SeasonIntroductionPageHeroImagePreset"; break; }
+            }
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = md5 }); var scene = pack != null ? Array.Find(pack.scenes, s => s.name == sceneName) : null;
+            if (scene == null) { Debug.LogWarning("[BBPC.SeasonIntro] pagina " + index + " sin escena " + sceneName); return null; }
+            var p = new IntroPage { info = info, index = index, pack = pack, scene = scene, packDir = RecoveredUiPacks.FindDirectory(md5) };
+            p.tree = RecoveredUiBuilder.Build(pack, scene, pageParent, frontend.PortraitCamera); p.root = p.tree.Root; p.root.SetActive(true);
+            var rt = p.root.transform as RectTransform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one;
+            p.cg = p.root.GetComponent<CanvasGroup>() ?? p.root.AddComponent<CanvasGroup>(); p.cg.alpha = 0;
+            var anim = RecoveredUiAnim.Load(p.packDir);
+            Color col = Color.white; bool hasCol = !string.IsNullOrEmpty(info.colorTitle) && ColorUtility.TryParseHtmlString(info.colorTitle, out col);
+            foreach (var o in scene.objects)
+            {
+                GameObject go; if (o.scripts == null || !p.tree.Objects.TryGetValue(o.id, out go) || go == null) continue;
+                foreach (var sc in o.scripts)
+                {
+                    string n = sc.Substring(sc.LastIndexOf('.') + 1); var t = go.GetComponent<Text>();
+                    switch (n)
+                    {
+                        case "IntroductionPageTitle": case "IntroductionPageTitleTimeline": if (t != null) { t.supportRichText = true; t.text = info.title ?? ""; if (hasCol) t.color = col; } break; // Title.SetTextContent (title_timeline ausente en los datos)
+                        case "IntroductionPageSeasonTitle": if (t != null) { t.supportRichText = true; t.text = (info.title ?? "").Replace("_$$_", g.season.ToString()); if (hasCol) t.color = col; } break; // GetLocalizedValueWithArgs(title, season)
+                        case "IntroductionPageButtonText": if (t != null) { t.supportRichText = true; t.text = info.button ?? ""; } break;
+                        case "IntroductionPageDisplaySuspendedButton": p.nextButton = go; go.SetActive(false); break;
+                        case "IntroductionPageSeasonLogo": AttachLogo(p, go, g.season, anim); break;
+                        case "IntroductionPageHeroImage": SelectHero(go, g.season); break;
+                        case "IntroductionPageElementEnableAfterVisible": p.enableAfterVisible.Add(go); break;
+                        case "IntroductionPageVideoLocator": SetupVideo(p, go, videos); break;
+                        case "SeasonIntroductionPageNameboxEffectSelector": Debug.LogWarning("[BBPC.SeasonIntro] NameBox showcase (BFNamebox/Capture camera) no portado"); break;
+                    }
+                }
+            }
+            // Animators: los de EnableAfterVisible arrancan tras hacerse visible; el resto de la pagina (logo) desde el inicio.
+            if (anim != null && anim.animators != null) foreach (var a in anim.animators)
+                {
+                    GameObject go; if (!p.tree.Objects.TryGetValue(a.owner, out go) || go == null) continue;
+                    if (p.enableAfterVisible.Contains(go)) { var host = go; var an = a; p.enableAfterVisible.Remove(go); p.animList.Add(new KeyValuePair<GameObject, UcAnimator>(host, an)); }
+                    else if (go.GetComponent<RecoveredUiClipPlayer>() == null) RecoveredUiClipPlayer.Attach(go, anim, a, pack);
+                }
+            p.animData = anim;
+            return p;
+        }
+
+        private void AttachLogo(IntroPage p, GameObject container, int season, UcData anim)
+        {
+            // SeasonLogo.Start: seasonalLogos.TryGetValue(season) -> Instantiate(logo, container)
+            var scene = Array.Find(p.pack.scenes, s => s.name == "LogoS" + season); if (scene == null) { Debug.LogWarning("[BBPC.SeasonIntro] sin logo de temporada " + season); return; }
+            var lt = RecoveredUiBuilder.Build(p.pack, scene, container.transform, frontend.PortraitCamera); lt.Root.SetActive(true);
+            var rt = lt.Root.transform as RectTransform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one;
+            if (anim != null && anim.animators != null) foreach (var a in anim.animators) { GameObject go; if (lt.Objects.TryGetValue(a.owner, out go) && go != null && go.GetComponent<RecoveredUiClipPlayer>() == null) RecoveredUiClipPlayer.Attach(go, anim, a, p.pack); }
+            foreach (var kv in lt.Objects) p.tree.Objects[kv.Key] = kv.Value;
+        }
+
+        // HeroImage.Start: seasonalHeroImages.TryGetValue(season) -> activa ese; si no existe, el resto se desactiva y se activa el ultimo (S28 solo trae la entrada 27).
+        private static void SelectHero(GameObject parent, int season)
+        {
+            Transform exact = null, fallback = null; int best = -1;
+            foreach (Transform c in parent.transform)
+            {
+                int id; if (c.name.Length < 2 || c.name[0] != 'S' || !int.TryParse(c.name.Substring(1), out id)) continue;
+                if (id == season) exact = c; if (id <= season && id > best) { best = id; fallback = c; }
+            }
+            var pick = exact ?? fallback; foreach (Transform c in parent.transform) { int id; if (c.name.Length >= 2 && c.name[0] == 'S' && int.TryParse(c.name.Substring(1), out id)) c.gameObject.SetActive(c == pick); }
+        }
+
+        private void SetupVideo(IntroPage p, GameObject go, Dictionary<GPage, string> videos)
+        {
+            string path; if (!videos.TryGetValue(p.info, out path)) { Debug.LogWarning("[BBPC.SeasonIntro] pagina " + p.index + " sin video"); return; }
+            p.rt = new RenderTexture(768, 1024, 0, RenderTextureFormat.ARGB32); p.rt.name = "IntroductionVideo" + (p.index % 2 + 1); // RenderTextureSwapChain: 768x1024
+            var raw = go.GetComponent<RawImage>(); if (raw != null) raw.texture = p.rt;
+            var vp = go.GetComponent<VideoPlayer>() ?? go.AddComponent<VideoPlayer>(); vp.playOnAwake = false; vp.source = VideoSource.Url; vp.url = new Uri(path).AbsoluteUri;
+            vp.renderMode = VideoRenderMode.RenderTexture; vp.targetTexture = p.rt; vp.isLooping = p.info.loop; vp.audioOutputMode = VideoAudioOutputMode.Direct; vp.Prepare(); p.vp = vp; p.videoPath = path;
+        }
+
+        private IEnumerator PageIn(IntroPage p)
+        {
+            // Loader.DissoveIn: OnBecomeVisible, DOFade(1, 0.4); luego AfterBecomeVisible (boton con retardo, animators, video).
+            if (p.vp != null) StartCoroutine(PlayWhenReady(p));
+            yield return Fade(p.cg, 0, 1, PageFade);
+            if (p.animList != null) foreach (var kv in p.animList) if (kv.Key != null && kv.Key.GetComponent<RecoveredUiClipPlayer>() == null) RecoveredUiClipPlayer.Attach(kv.Key, p.animData, kv.Value, p.pack);
+            if (p.nextButton != null) StartCoroutine(ShowButton(p));
+        }
+
+        private IEnumerator PlayWhenReady(IntroPage p)
+        {
+            float t = 0; while (p.vp != null && !p.vp.isPrepared && t < 20f) { t += Time.unscaledDeltaTime; yield return null; }
+            if (p.vp != null && p.vp.isPrepared) { p.vp.Play(); Debug.Log("[BBPC.SeasonIntro] video " + p.index + " play"); } else Debug.LogWarning("[BBPC.SeasonIntro] video " + p.index + " no preparado");
+        }
+
+        // IntroductionPageSuspendedButton: tras button_delay_ts se activa el boton (Display: GameObject.SetActive) y se registra el click -> Next.
+        private IEnumerator ShowButton(IntroPage p)
+        {
+            float d = p.info.delay > 0 ? p.info.delay / 1000f : 0f; float t = 0; while (t < d) { t += Time.unscaledDeltaTime; yield return null; }
+            if (p.nextButton == null) yield break;
+            p.nextButton.SetActive(true);
+            var b = p.nextButton.GetComponent<Button>(); if (b != null) { b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { if (action == 0) action = 1; }); }
+        }
+
+        private IEnumerator PageOut(IntroPage p) { yield return Fade(p.cg, 1, 0, PageFade); }
+
+        private void DestroyPage(IntroPage p)
+        {
+            if (p == null) return;
+            if (p.vp != null) { p.vp.Stop(); p.vp.targetTexture = null; }
+            if (p.rt != null) { p.rt.Release(); Destroy(p.rt); }
+            if (p.root != null) Destroy(p.root);
+        }
+
+        private static IEnumerator Fade(CanvasGroup cg, float from, float to, float time)
+        {
+            if (cg == null) yield break; float t = 0; cg.alpha = from;
+            while (t < time) { t += Time.unscaledDeltaTime; cg.alpha = Mathf.Lerp(from, to, Mathf.Clamp01(t / time)); yield return null; }
+            cg.alpha = to;
+        }
+        private static IEnumerator FadeAudio(AudioSource a, float to, float time)
+        {
+            if (a == null) yield break; float from = a.volume, t = 0;
+            while (t < time && a != null) { t += Time.unscaledDeltaTime; a.volume = Mathf.Lerp(from, to, Mathf.Clamp01(t / time)); yield return null; }
+            if (a != null) a.volume = to;
+        }
+
+        // ---------------------------------------------------------------------------------------------------------------------------------------------
+        // IntroduceVideoManager: descarga + descifrado del recurso (.bpma video, .bpmd musica) a un archivo local verificado por md5.
+        private IEnumerator FetchMedia(RemoteSongFile f, string ext, Action<string> done)
+        {
+            string dir = Path.Combine(Application.persistentDataPath, "BBPC.Content606", "season-intro"), path = Path.Combine(dir, f.md5.ToLowerInvariant() + "." + ext);
+            if (File.Exists(path)) { done(path); yield break; }
+            byte[] bytes = null;
+            using (var req = UnityWebRequest.Get(f.url)) { req.timeout = 120; var op = req.SendWebRequest(); while (!op.isDone) yield return null; if (req.result == UnityWebRequest.Result.Success && req.responseCode == 200) bytes = req.downloadHandler.data; else Debug.LogWarning("[BBPC.SeasonIntro] descarga " + f.url + ": HTTP " + req.responseCode + " " + req.error); }
+            if (bytes == null) yield break;
+            var task = Task.Run(() => { var plain = RecoveredContentBytes.Decode(f, bytes); Directory.CreateDirectory(dir); File.WriteAllBytes(path + ".tmp", plain); if (File.Exists(path)) File.Delete(path); File.Move(path + ".tmp", path); return path; });
+            while (!task.IsCompleted) yield return null;
+            if (task.IsFaulted) { Debug.LogWarning("[BBPC.SeasonIntro] media " + f.md5 + ": " + task.Exception.GetBaseException().Message); yield break; }
+            done(path);
+        }
+
+        private IEnumerator LoadClip(string path, Action<AudioClip> done)
+        {
+            using (var req = UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri, AudioType.MPEG))
+            {
+                var op = req.SendWebRequest(); while (!op.isDone) yield return null;
+                if (req.result == UnityWebRequest.Result.Success) done(DownloadHandlerAudioClip.GetContent(req)); else Debug.LogWarning("[BBPC.SeasonIntro] audio: " + req.error);
+            }
+        }
+    }
+}

@@ -441,6 +441,12 @@ class UiConv
   return names;
  }
  // SeasonIntroductionBackgroundRenderTexture.prefab: mundo de sprites (camara ortografica -> RenderTexture) que el runtime reconstruye desde anim.json bgs[].
+ static void FlattenBg(JObject n,int parent,JArray list)
+ {
+  int idx=list.Count;var f=new JObject{{"name",n["name"]},{"active",n["active"]},{"parent",parent},{"position",n["position"]},{"rotation",n["rotation"]},{"scale",n["scale"]}};
+  if(n["renderer"]!=null)f["renderer"]=n["renderer"];if(n["animator"]!=null)f["animator"]=n["animator"];
+  list.Add(f);var kids=n["children"] as JArray;if(kids!=null)foreach(var k in kids)FlattenBg((JObject)k,idx,list);
+ }
  static void IntroBackgrounds(JObject info)
  {
   foreach(var f in manager.assetsFileList)foreach(var mb in f.Objects.OfType<MonoBehaviour>())
@@ -470,7 +476,12 @@ class UiConv
    var list=new JArray();Convert(go,"",list);scenes.Add(new JObject{{"name",name},{"objects",list}});Console.WriteLine("Scene "+name+" objects="+list.Count);
   }
   IntroBackgrounds(info);
-  foreach(var g in bgRoots)bgList.Add(new JObject{{"name",g.m_Name},{"root",BgNode(g)}});
+  foreach(var g in bgRoots)
+  {
+   var node=BgNode(g);bgList.Add(new JObject{{"name",g.m_Name},{"root",node}});
+   // JsonUtility corta la recursion a ~7 niveles: copia plana (padre por indice) para los fondos de introduccion.
+   if(info["introBgPrefab"]!=null&&(string)info["introBgPrefab"]==g.m_Name){var flat=new JArray();FlattenBg(node,-1,flat);File.WriteAllText(Path.Combine(output,"bg_flat.json"),new JObject{{"nodes",flat}}.ToString(Formatting.None),new UTF8Encoding(false));}
+  }
   File.WriteAllText(Path.Combine(output,"pad.v5"),"1");
   if(partNodes.Count>0)Directory.CreateDirectory(Path.Combine(output,"pmeshes"));File.WriteAllText(Path.Combine(output,"particles.v1"),partNodes.Count>0?"1":"none");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"particles.json"),new JObject{{"version",1},{"nodes",partNodes},{"materials",new JArray(partMats.Values)}}.ToString(Formatting.None),new UTF8Encoding(false));
   File.WriteAllText(Path.Combine(output,"anim.json"),new JObject{{"clips",clipList},{"animators",animList},{"bgs",bgList}}.ToString(Formatting.None),new UTF8Encoding(false));

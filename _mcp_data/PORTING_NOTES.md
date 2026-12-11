@@ -424,3 +424,8 @@ S28 = season_theme 2 (RunSeason): sin settlement/coin/NPC; solo win_animation (k
 - RoomBattle: ownScore/ownCombo tras el clamp de vsScore estaban dentro de un comentario `//` (UDP hit con score obsoleto): arreglado. RecoveredNetPolicy documenta envios reales (WS 952/954/3020 con BBPC_SOCIAL_REAL bajo driver).
 - PrivateRoom.JoinByToken pone busy sincrono; IntenseChasing/PkSliders liberan texturas/sprites/material; barTried se limpia en fallo; logs por fase solo en Development Build.
 - Fuentes de workers copiadas a tools\freeplay\ (EntryEffect/StagePack/StageParticle/Sticker + build_*.ps1). RecoveredStageParticles.sets (Material/Texture2D estaticos) NO se libera: sin hook seguro de fin de cancion; acotado a los packs de la sesion.
+
+## 11-dic obreroY: verificacion particulas/EE (sin cambios de codigo)
+- uploads\Shop no contiene la ruleta EX Void Matt (solo VS Legacy/Premium/bundles); uploads\Entry Effect solo VIP/corona con aro dorado. Sin foto original de Void Matt: no comparable. Captura del port (20261211_062234_2) muestra Matt, rocas y galaxia sin artefactos evidentes.
+- EE con BBPC_EE_TEST=1 (cells blue-beam, parachute, feather/scroll): se reproducen sin particulas desbocadas. Los ee.json cacheados no tienen NoiseModule enabled=true (solo 8 efectos cacheados), no se probo ninguno de los 10 con ruido.
+- FlipFixer (NMNH.Game.PlayRoom.FlipFixer.Update 0x2CFC5C8): transform.localScale = f(parent.lossyScale); el decompilado oculta la operacion con el vector, no se porto por ambiguedad.

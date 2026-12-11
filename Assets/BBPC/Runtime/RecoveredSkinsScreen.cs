@@ -68,6 +68,7 @@ namespace BBPC.UnityRuntime
             // GamePadListButton.Start 0x2852AFC: onClick -> RequestAndShowGamePadList (GetInfoAsync + GamePadListDialog).
             var gamePadButton = panel.transform.Find("MainPanel/ShowBF/GamePadButton");
             if (gamePadButton != null && gamePadButton.TryGetComponent<Button>(out var gpb)) { gpb.interactable = true; gpb.onClick.RemoveAllListeners(); gpb.onClick.AddListener(() => RecoveredGamePadDialog.Open(frontend)); }
+            RecoveredGamePadUnlocked.BindRedDot(gamePadButton); // GamePadListButton.redDot <- GamePadAppearanceManager.hasRedDot
             introButton = panel.transform.Find("MainPanel/IntroduceButton");
             if (introButton != null && introButton.TryGetComponent<Button>(out var ib)) { ib.interactable = true; ib.onClick.RemoveAllListeners(); ib.onClick.AddListener(OpenIntro); }
             // UserNameZone: NameBoxComponent (nombre + marco equipado) + ChangeNameButton (activado en Start, b__50_0 = ChooseChange/ChangeName).

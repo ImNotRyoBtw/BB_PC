@@ -249,6 +249,8 @@ namespace BBPC.UnityRuntime
                         case "starter": PlayerPrefs.SetInt("STARTER_PACK_REVIVE_TIMES", (int)F(s[1])); Log(n + " STARTER_PACK_REVIVE_TIMES=" + s[1]); break;
                         case "revive": { var rfe = FindObjectOfType<RecoveredFrontend>(); if (rfe != null && rfe.PlayRoom != null) foreach (var rn in new[] { "CountinueVipButton", "CountinueTimesButton", "CountinuePlayButton" }) { var rb = rfe.PlayRoom.Overlays.DeathView.Find(rn); if (rb != null && rb.activeInHierarchy) { rb.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); Log(n + " revive via " + rn); break; } } break; }
                         case "gamepad": step = GamePadStep(s); break;
+                        case "gpunlock": step = GpUnlockStep(s); break;
+                        case "gppopup": { var pfe2 = FindObjectOfType<RecoveredFrontend>(); RecoveredGamePadUnlocked.TryShowPopup(pfe2); Log(n + " gppopup"); step = Wait(4f); break; }
                         case "page": { var pfe = FindObjectOfType<RecoveredFrontend>(); if (pfe != null && Enum.TryParse<MainPage>(s.Length > 1 ? s[1] : "Home", true, out var mp)) pfe.Navigation.Select(mp); Log(n + " page " + (s.Length > 1 ? s[1] : "Home")); step = Wait(3f); break; }
                         case "gpbtn": { Button gb = null; foreach (var b in FindObjectsOfType<Button>()) if (b.name == "GamePadButton" && b.gameObject.activeInHierarchy) gb = b; Log(n + " gpbtn " + (gb != null)); if (gb != null) gb.onClick.Invoke(); step = Wait(5f); break; }
                         case "gpuse": { int want = s.Length > 1 ? (int)F(s[1]) : 0, seen = 0; var dlg = GameObject.Find("GamePadListDialog"); if (dlg != null) foreach (var b in dlg.GetComponentsInChildren<Button>()) if (b.name == "Use" && b.gameObject.activeInHierarchy && seen++ == want) { b.onClick.Invoke(); Log(n + " gpuse " + want); break; } step = Wait(3f); break; }
@@ -315,6 +317,18 @@ namespace BBPC.UnityRuntime
         // botplay on|off: RecoveredPlayRoom.BotplayEnabled for the NEXT match (same switch as the P2 diagnostic panel). Server reports stay blocked
         // (ServerReportsRequested=false is the default; nothing here enables it), so a bot run never reports a result.
         // gamepad <arr_id|default|list>: fuerza una skin del gamepad/list (solo pruebas) o abre GamePadListDialog.
+        // Inyecta un WS 939 sintetico {gamepad_bundle_tid} (solo -bbpc-driver): carga gamepad/list (GET), fuerza MatchUserTs y llama al mismo manejador que el WS. gpunlock [tid]
+        private IEnumerator GpUnlockStep(string[] s)
+        {
+            var fe = FindObjectOfType<RecoveredFrontend>(); if (fe == null) yield break;
+            if (RecoveredGamePad.LastList == null) yield return RecoveredGamePad.FetchList(fe, e => { });
+            string tid = s.Length > 1 ? s[1] : null;
+            if (tid == null && RecoveredGamePad.LastList != null) foreach (var b in RecoveredGamePad.LastList.data.bundles) if (b != null && b.type == 1 && b.task != null && b.task.tid != "default" && b.preview != null) { tid = b.task.tid; break; }
+            RecoveredGamePadUnlocked.ForceMatchUserTs = true;
+            Log("gpunlock tid=" + tid); RecoveredGamePadUnlocked.OnAppHint(tid);
+            yield return new WaitForSeconds(1f);
+        }
+
         private IEnumerator GamePadStep(string[] s)
         {
             var fe = FindObjectOfType<RecoveredFrontend>(); if (fe == null) yield break;

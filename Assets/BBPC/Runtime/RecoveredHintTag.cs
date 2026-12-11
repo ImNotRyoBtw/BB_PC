@@ -15,11 +15,28 @@ namespace BBPC.UnityRuntime
             return Find(j, field, out vs, out ve, out cb) && long.TryParse(j.Substring(vs, ve - vs), NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : def;
         }
 
-        public static void SetLong(string field, long value)
+        public static void SetLong(string field, long value) { SetRaw(field, value.ToString(CultureInfo.InvariantCulture)); }
+
+        // Listas de strings de primer nivel (p.ej. "gp_b_tids" = HintTagModel.newGamePadBundleTids, 0x38).
+        public static System.Collections.Generic.List<string> GetStrings(string field)
+        {
+            var res = new System.Collections.Generic.List<string>(); string j = PlayerPrefs.GetString(Key, ""); int vs, ve, cb;
+            if (!Find(j, field, out vs, out ve, out cb)) return res;
+            string a = j.Substring(vs, ve - vs); if (a.Length < 2 || a[0] != '[') return res;
+            for (int i = 1; i < a.Length; i++) if (a[i] == '"') { int e = StrEnd(a, i); if (e < 0) break; res.Add(a.Substring(i + 1, e - i - 1).Replace("\\\"", "\"").Replace("\\\\", "\\")); i = e; }
+            return res;
+        }
+
+        public static void SetStrings(string field, System.Collections.Generic.IList<string> values)
+        {
+            var sb = new System.Text.StringBuilder("["); for (int i = 0; i < values.Count; i++) { if (i > 0) sb.Append(','); sb.Append('"').Append(values[i].Replace("\\", "\\\\").Replace("\"", "\\\"")).Append('"'); }
+            SetRaw(field, sb.Append(']').ToString());
+        }
+
+        private static void SetRaw(string field, string num)
         {
             string j = PlayerPrefs.GetString(Key, ""); int vs, ve, cb;
             if (!Find(j, field, out vs, out ve, out cb) && cb < 0) { j = "{}"; Find(j, field, out vs, out ve, out cb); } // JSON ausente/invalido: modelo nuevo
-            string num = value.ToString(CultureInfo.InvariantCulture);
             if (vs >= 0) j = j.Substring(0, vs) + num + j.Substring(ve);
             else { bool empty = j.Substring(j.IndexOf('{') + 1, cb - j.IndexOf('{') - 1).Trim().Length == 0; j = j.Substring(0, cb) + (empty ? "" : ",") + "\"" + field + "\":" + num + j.Substring(cb); }
             PlayerPrefs.SetString(Key, j); PlayerPrefs.Save();

@@ -959,6 +959,7 @@ namespace BBPC.UnityRuntime
                     // ShopPanel.PurchaseBanner / BFStoreHelper.SimplePurchaseBF -> BFStoreHelper.ShowPurchasedRoles(rewards) -> RewardHelper.ShowRewardModels: animacion de regalo por rol.
                     if (result.rewards != null && result.rewards.Length > 0)
                         yield return RecoveredShopDialogs.PlayRewards(frontend, frontend.Navigation.Pages[MainPage.Shop].Root.transform, covers, cells, result.rewards, sk => { });
+                    RecoveredGamePadUnlocked.TryShowPopup(frontend); // ShopPanel.<PurchaseBanner>b__69_3 (0x28F4C34): GamePadAppearanceManager.TryShowPopup().Forget()
                 }
                 else Say((Services.Status ?? "") + " No se reintenta: revisa inventario antes de otra compra.");
             }

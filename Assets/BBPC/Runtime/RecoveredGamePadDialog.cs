@@ -67,6 +67,16 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.GamePad] GamePadListDialog abierto: " + env.data.bundles.Length + " bundles, en uso arrow=" + RecoveredGamePad.CurrentArrowId + " click_effect=" + RecoveredGamePad.CurrentClickEffectId);
         }
 
+        // GamePadBundleViewModel.get_Description 0x2949... (default/vip: textos propios; resto: task.desc localizado).
+        public static string Description(RecoveredGamePad.BundleModel b)
+        {
+            string d = b.task != null ? b.task.desc : null;
+            if (b.task != null && b.task.tid == "default") d = RecoveredLocalization.Text("gamepad_desc_default", d ?? "");
+            else if (b.type == 2) d = RecoveredLocalization.Text("gamepad_desc_vip", d ?? "");
+            else if (!string.IsNullOrEmpty(d)) d = RecoveredLocalization.Text(d, d);
+            return d ?? "";
+        }
+
         private static Transform N(RecoveredUiTree t, string name) { return RecoveredShopDialogs.Find(t, name); }
         private static void Active(Transform t, bool on) { if (t != null) t.gameObject.SetActive(on); }
 
@@ -81,19 +91,12 @@ namespace BBPC.UnityRuntime
             }
             var reward = RecoveredGamePad.ValidReward(b);
             var use = N(cell, "Use"); var inUse = N(cell, "InUse"); var go = N(cell, "Go"); var vip = N(cell, "VIP");
-            var newMark = N(cell, "New"); Active(newMark, false);
+            var newMark = N(cell, "New"); Active(newMark, b.task != null && RecoveredGamePadUnlocked.IsNew(b.task.tid)); // New = vm.HasRedDot (HintTagHelper.IsGamePadBundleNew)
             SetText(use, "Text (Legacy)", RecoveredLocalization.Text("use", "Usar")); SetText(go, "Text (Legacy)", RecoveredLocalization.Text("go", "Ir"));
             if (inUse != null && inUse.TryGetComponent<Text>(out var iut)) iut.text = RecoveredLocalization.Text("in_use", "En uso");
             // Descripcion y progreso (ShowProgress = need_progress; Current/Total = finish/target).
             var desc = N(cell, "Description");
-            if (desc != null && desc.TryGetComponent<Text>(out var dt))
-            {
-                string d = b.task != null ? b.task.desc : null;
-                if (b.task != null && b.task.tid == "default") d = RecoveredLocalization.Text("gamepad_desc_default", d ?? "");
-                else if (b.type == 2) d = RecoveredLocalization.Text("gamepad_desc_vip", d ?? "");
-                else if (!string.IsNullOrEmpty(d)) d = RecoveredLocalization.Text(d, d);
-                dt.text = d ?? "";
-            }
+            if (desc != null && desc.TryGetComponent<Text>(out var dt)) dt.text = Description(b);
             var barParent = N(cell, "BarParent"); var bar = N(cell, "Bar");
             bool progress = b.task != null && b.task.need_progress && b.task.target > 0;
             Active(barParent, progress);
@@ -104,7 +107,7 @@ namespace BBPC.UnityRuntime
             }
             var obtained = N(cell, "ObtainedParent"); bool unlocked = RecoveredGamePad.IsUnlocked(b);
             Active(obtained, unlocked && b.type != 2);
-            RecoveredShopDialogs.Wire(use, () => f.StartCoroutine(Select(f, reward, refreshAll)));
+            RecoveredShopDialogs.Wire(use, () => f.StartCoroutine(Select(f, reward, b.task != null ? b.task.tid : null, refreshAll)));
             RecoveredShopDialogs.Wire(go, () =>
             {
                 Debug.Log("[BBPC.GamePad] Go open_url=" + b.open_url);
@@ -127,7 +130,7 @@ namespace BBPC.UnityRuntime
         }
 
         // GamePadApperanceInfos.PostUpdateSelected: POST y, si el servidor acepta, recarga la seleccion (UserModel.Arrow/ClickEffect -> LoadConfig).
-        private static IEnumerator Select(RecoveredFrontend f, RecoveredGamePad.RewardModel r, Action refreshAll)
+        private static IEnumerator Select(RecoveredFrontend f, RecoveredGamePad.RewardModel r, string tidOf, Action refreshAll)
         {
             if (r == null) yield break;
             bool ok = false;
@@ -135,6 +138,7 @@ namespace BBPC.UnityRuntime
             if (!ok) { Debug.Log("[BBPC.GamePad] seleccion rechazada o sin identidad"); yield break; }
             if (RecoveredNetPolicy.SendVerified("BBPC_GAMEPAD_REAL")) yield return RecoveredGamePad.LoadSelected(f);
             else yield return RecoveredGamePad.LoadLocal(r.arrow.arr_id, r.arrow.animation != null ? r.arrow.animation.ToRemote() : null, r.click_effect.ceff_id, r.click_effect.animation != null ? r.click_effect.animation.ToRemote() : null);
+            RecoveredGamePadUnlocked.ClearRedDot(tidOf); // GamePadBundleViewModel.ClearRedDot tras PostUpdateSelected correcto
             refreshAll();
         }
     }

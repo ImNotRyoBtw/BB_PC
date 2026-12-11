@@ -217,7 +217,8 @@ namespace BBPC.UnityRuntime
                 case ServerPostAppHint:
                     {
                         string pl = PayloadObject(json); bool? si = BoolField(pl, "has_pending_signin_reward"), pt = BoolField(pl, "has_pending_periodic_task_reward");
-                        main.Enqueue(() => { if (si.HasValue) PendingSignInReward = si; if (pt.HasValue) PendingPeriodicTaskReward = pt; Debug.Log("[BBPC.WS] 939 AppHint signin=" + si + " periodic_task=" + pt); if (ServerAppHint != null) ServerAppHint(si, pt); }); break;
+                        string gpTid = StrField(pl, "gamepad_bundle_tid"); // GamePadAppearanceManager.SubscribeHintEvent (0x2847504)
+                        main.Enqueue(() => { if (si.HasValue) PendingSignInReward = si; if (pt.HasValue) PendingPeriodicTaskReward = pt; Debug.Log("[BBPC.WS] 939 AppHint signin=" + si + " periodic_task=" + pt + " gamepad_tid=" + gpTid); if (ServerAppHint != null) ServerAppHint(si, pt); RecoveredGamePadUnlocked.OnAppHint(gpTid); }); break;
                     }
                 case PlayerReceiveToSummonWaiting:
                     // AppManager._StartSubscribeWSAppFriendEvents_b__21_2: si CanShowPopup y CurrentAppLocation == -3 (pestana VS) -> DialogTool.CreateSummonInvitationDialog. Summon (invocacion) no esta portado: solo se registra.

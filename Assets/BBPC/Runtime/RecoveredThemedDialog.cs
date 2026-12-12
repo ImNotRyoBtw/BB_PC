@@ -180,8 +180,8 @@ namespace BBPC.UnityRuntime
             pv.Exact = true; pv.Display = true; pv.DispSize = new Vector2(raw.rect[6], raw.rect[7]); pv.DispPos = new Vector2(raw.rect[4], raw.rect[5]);
             pv.DispRt = tt != null && tt.width > 0 ? new Vector2Int(tt.width, tt.height) : new Vector2Int(Mathf.RoundToInt(raw.rect[6] * 1.38f), Mathf.RoundToInt(raw.rect[7] * 1.38f));
             pv.DispOrtho = c.orthographicSize; pv.DispClear = c.clearFlags; if (c.backgroundColor != null && c.backgroundColor.Length == 4) pv.DispBgColor = new Color(c.backgroundColor[0], c.backgroundColor[1], c.backgroundColor[2], c.backgroundColor[3]);
-            float dx = decor != null ? decor.position[0] : 0f, dy = decor != null ? decor.position[1] : 0f; // el mundo del rol va en RoleDecorContainer: camara/bg relativos a el
-            pv.DispCam = new Vector2(cam.position[0] - dx, cam.position[1] - dy); pv.DispMaxRef = 1f; // MaxHeightReference: campo de RoleDecorContainer (MonoBehaviour, no exportado) = 1.0 en el typetree
+            float dx = 0f, dy = 0f; // camara/bg en el marco del padre (RoleDisplay); RecoveredSkinPreview resta el centro que el original asigna al container (-1.5,1.1 BF / 0,0.2 GF), no su posicion del prefab (0,0.1)
+            pv.DispCam = new Vector2(cam.position[0] - dx, cam.position[1] - dy); pv.DispMaxRef = 1f; // MaxHeightReference: hijo del container, localPosition y=1.0 (typetree android_VoidMatt_17e5d1f634)
             if (bg != null && bg.renderer != null) { pv.DispBgPos = new Vector2(bg.position[0] - dx, bg.position[1] - dy); pv.DispBgScale = bg.scale[0]; pv.DispBgOrder = bg.renderer.sortingOrder; pv.DispBg = RecoveredUiBuilder.Asset<Sprite>(pack, bg.renderer.sprite); }
             if (pv.DispBg == null) Debug.LogWarning("[BBPC.Themed] bg del RoleDisplay no esta en el pack");
             Debug.Log("[BBPC.Themed] RoleDisplay del pack: rt=" + pv.DispRt + " ortho=" + pv.DispOrtho + " cam=" + pv.DispCam + " bgPos=" + pv.DispBgPos + " bgScale=" + pv.DispBgScale + " bg=" + (pv.DispBg != null ? pv.DispBg.name : "null"));

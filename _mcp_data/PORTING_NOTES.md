@@ -512,3 +512,9 @@ Zona MCP tocada (autorizado): RecoveredDynamicRoles.cs (RecoveredPngRaw rapido +
 
 ## 12-dic TaskCenterDialog (bloqueado)
 Prefab de TaskCenterDialog/TaskCenterButton no existe en catalogo 6.0.6 (aa_android) ni en data.unity3d (solo scripts, 0 instancias); PeriodicTaskDialog si existe y ya esta portado (RecoveredPeriodicTasks). Sin cambios de codigo. Detalle: analysis\agent-reports\taskcenter-20261212.md.
+
+## 12-dic auditoria .bpm vs Ghidra
+- RecoveredStageSession: ambients ts<0 filtrados (GameStageDataProvider.c:403); rol de ambient[0] no se aplica si ambient[0].ts>=actions[0].ts (c:172,238). RecoveredStageContent:198 UTF8 tolerante. DualPressure: sin consumidor en el decompilado. Detalle: analysis/agent-reports/bpm-audit-20261212.md
+
+## 12-dic Matt RoleDisplay tematico (obreroBN)
+- Original: LotteryCentralDisplay.AfterProcessRewardDisplay -> RoleDecorContainer.UpdateOriReferenceParentCenter(BF: -1.5,1.1,0; GF: 0,0.2,0) = localPosition del container antes de cargar el rol. Port: RecoveredSkinPreview.ShowExact (Display) resta ese centro a DispCam/DispBgPos; ConfigureRoleDisplay pasa cam/bg en el marco del padre. Evidencia en analysis/agent-reports/humo-20261212.md parte 4. Falta: GF/Revive no probados.

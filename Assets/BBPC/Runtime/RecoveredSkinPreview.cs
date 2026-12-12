@@ -135,9 +135,9 @@ namespace BBPC.UnityRuntime
             rt = new RenderTexture(Mathf.Max(64, Mathf.RoundToInt(size.x * .75f)), Mathf.Max(64, Mathf.RoundToInt(size.y * .75f)), 16, RenderTextureFormat.ARGB32) { name = "BBPC skin preview" };
             if (Display)
             {
-                cam.transform.position = world.transform.position + new Vector3(DispCam.x, DispCam.y, -10f); cam.orthographicSize = DispOrtho; cam.clearFlags = DispClear == 2 ? CameraClearFlags.Depth : CameraClearFlags.SolidColor; cam.backgroundColor = DispBgColor; // cullingMask se mantiene aislado (capa 30): el original usa Everything con layers propios
+                Vector2 dc = girl ? new Vector2(0f, 0.2f) : new Vector2(-1.5f, 1.1f); /* LotteryCentralDisplay.AfterProcessRewardDisplay 0x292D48C: UpdateOriReferenceParentCenter(container) -> localPosition (-1.5,1.1,0) si no es Gf (0x3fc00000/0x3f8ccccd), (0,0.2,0) si Gf; DispCam/DispBgPos vienen en el marco del padre */ cam.transform.position = world.transform.position + new Vector3(DispCam.x - dc.x, DispCam.y - dc.y, -10f); cam.orthographicSize = DispOrtho; cam.clearFlags = DispClear == 2 ? CameraClearFlags.Depth : CameraClearFlags.SolidColor; cam.backgroundColor = DispBgColor; // cullingMask se mantiene aislado (capa 30): el original usa Everything con layers propios
                 rt = new RenderTexture(DispRt.x, DispRt.y, 16, RenderTextureFormat.ARGB32) { name = "RoleDisplayRect" };
-                if (DispBg != null) { var bg = new GameObject("bg", typeof(SpriteRenderer)); bg.layer = 30; bg.transform.SetParent(world.transform, false); bg.transform.localPosition = DispBgPos; bg.transform.localScale = Vector3.one * DispBgScale; var sr = bg.GetComponent<SpriteRenderer>(); sr.sprite = DispBg; sr.sortingOrder = DispBgOrder; }
+                if (DispBg != null) { var bg = new GameObject("bg", typeof(SpriteRenderer)); bg.layer = 30; bg.transform.SetParent(world.transform, false); bg.transform.localPosition = DispBgPos - dc; bg.transform.localScale = Vector3.one * DispBgScale; var sr = bg.GetComponent<SpriteRenderer>(); sr.sprite = DispBg; sr.sortingOrder = DispBgOrder; }
                 image.rectTransform.anchoredPosition = DispPos;
             }
             rt.Create();

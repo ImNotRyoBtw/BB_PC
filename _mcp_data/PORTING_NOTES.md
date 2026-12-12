@@ -525,3 +525,5 @@ Prefab de TaskCenterDialog/TaskCenterButton no existe en catalogo 6.0.6 (aa_andr
 ## 12-dic obrero bpm ronda 2
 - RecoveredStageSession.cs: skipRole generalizado (skipIdx) = rol del primer ambient con ts>=action0.ts no se aplica si ningun ambient previo tiene rol valido (Refresh c:192-231). Escaneo "primero vs ultimo" es equivalente (bucle principal continua).
 - Holds duration 0: el port ya coincide con HoldBeatmapCellModel ctor (1 checkpoint en ts); sin cambios. Detalle en analysis/agent-reports/bpm-audit-20261212.md.
+
+[12-dic] VS botones Super Boss/Summon: Ghidra confirma que dependen de rango>=min_rank (300); cuenta de prueba rank=100 => ocultos. Port ya fiel (RecoveredSeason.cs:94, RecoveredRelicUsage.Bind). Informe analysis/agent-reports/vs-botones-20261212.md. Sin cambios de codigo.

@@ -113,7 +113,7 @@ RESUMEN FINAL
 | Pantalla | Foto original | Captura | Diferencia | Estado |
 |---|---|---|---|---|
 | Home (Freeplay) | - | home0/home | Dialogo de misiones (Check In/Daily/Weekly) se abre solo al inicio y bloquea; lista, cabecera y dock OK | ok |
-| VS (panel temporada) | Skin_Name_change.../093151 | shot VS | Foto antigua: Super Boss, Summon; port: Boss Fight, 3v3, Companions 3/8, sin Super Boss/Summon, boton Clan a la izquierda; dependen de estado/evento de la cuenta | estado (no verificado) |
+| VS (panel temporada) | Skin_Name_change.../093151 | shot VS | Foto antigua: Super Boss, Summon; port: Boss Fight, 3v3, Companions 3/8, sin Super Boss/Summon, boton Clan a la izquierda; dependen de estado/evento de la cuenta | verificado vs Ghidra: Super Boss y Summon exigen rango>=min_rank (300); cuenta de prueba rank=100 => ocultos igual que el original; ver vs-botones-20261212.md |
 | Season intro | - (sin foto) | seasonintro | "Temporada 28 / Grand Dash / Iniciar" sin foto con la que comparar | sin foto |
 | Tienda (6 posiciones) | Shop/* | s_shop0-5 | Misma estructura (SUPER PAQUETE, SORTEO, VS/Premium Legacy, draws, REVIVIR BF, TIENDA BF 30% OFF, JOYA); difiere % / "Ends in 0 minutos" / IAP "-" = estado | ok |
 | Skins | Team_edit_y_skin, Skin_Name_change/093054 | s_skins, s_skinsinfo | Sin etiqueta de clan sobre el nombre ni "ORDENAR POR TIEMPO" (port: "DEFAULT"); INSTRUCCION identico | estado/pendiente menor |

@@ -9,6 +9,7 @@ namespace BBPC.UnityRuntime
     // Envios REALES verificados (build normal; con -bbpc-driver dry-run salvo BBPC_<X>_REAL en Dev): Adventure report (BBPC_ADV_REAL), Holiday reward (BBPC_HOLIDAY_REAL), Trial report (BBPC_TRIAL_REAL),
     // y acciones sociales de usuario con amigos reales (BBPC_SOCIAL_REAL): WS 952 FriendInviteReply y friend/process reply=1 al aceptar una solicitud 943 (FriendRelationApplyDialog) (aceptar/rechazar invitacion; sin ello las salas con amigos no funcionan), WS 954 PrivateEmoticon (emoji a un amigo)
     // y WS 3020 SendEmoticon (emoji dentro de la sala privada). Bodies identicos a los logs reales (LOG_NET_v2); solo se envian por clic del usuario.
+    // 12-dic: TeamVS match/quit (RecoveredTeamVsMatch) = SIEMPRE dry-run con la respuesta grabada (Sim/teamvs_match.json): matchmaking real une a 5 personas; sin flag real ni entrada verificada. El cancelar usa WS 1034, no teamvs/quit (Ghidra + V4_2 #2649).
     public static class RecoveredNetPolicy
     {
         private static int driver = -1;

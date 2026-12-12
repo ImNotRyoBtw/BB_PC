@@ -1,0 +1,16 @@
+{
+ "status": 1,
+ "data": {
+  "ws_url": "wss://api.makeawesomeapps.com/ws/teamvs?ws_id=b5dabd93b53e4aabbc24e5d28f5d4177",
+  "udp_servers": [
+   {
+    "host": "la1.udp.makeawesomeapps.com",
+    "ip": "165.154.135.58",
+    "port": 5566
+   }
+  ],
+  "udp_timeout": 500,
+  "sync_timeout": 1000,
+  "progress_report_interval": 300
+ }
+}

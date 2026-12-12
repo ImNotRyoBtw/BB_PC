@@ -12,7 +12,7 @@ namespace BBPC.UnityRuntime
     // Logica (Ghidra): FeaturedTaskShowcase.Refresh (faction: hito = primero con progreso < objetivo, recompensa[0] en RewardDisplay, Obtained si status==2, fill = progreso/objetivo, texto "{0}/{1} Wins"),
     // TaskProgressBar.Refresh (weekly: fill = progreso/total, un TeamVSTaskMilestone por tarea en x = ancho*objetivo/total, TaskMileStone: Amount = cantidad de la 1a recompensa, Obtained si status==2).
     // Faccion 0 = BF ("First", prefabs *BF_Remote), 1 = Boss ("Second", *Boss_Remote).
-    // NO portado: matchmaking 3v3 (sin WS grabado), InfoButton (descripcion), RelicUsageButton (reliquias), TeamVSUIConfig (fondo remoto, animacion de recompensas, JumpScareWarning).
+    // Matchmaking 3v3: RecoveredTeamVsMatch (dry-run). NO portado: InfoButton (descripcion), RelicUsageButton (reliquias), TeamVSUIConfig (fondo remoto, animacion de recompensas, JumpScareWarning).
     public sealed class RecoveredTeamVsPrepare : MonoBehaviour
     {
         public const string Pack = "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c91";
@@ -94,7 +94,7 @@ namespace BBPC.UnityRuntime
                 {
                     RecoveredSoundManager.PlayOneShot("SE_Tap"); long nw = fe.Services.CurrentServerTimestamp ?? 0;
                     if (data.team_vs_entry != null && nw >= data.team_vs_entry.close_ts) { Alert("team_vs_closed", "3V3 Fight has not started yet"); return; } // <Start>b__3: ahora >= cierre -> CreateAlertDialog(team_vs_closed)
-                    Debug.Log("[BBPC.TeamVs] Tracker battle_mode/multiplayer_battle_home/click_match_" + k + " (matchmaking 3v3 no portado: sin WS grabado)");
+                    RecoveredTeamVsMatch.Begin(fe, data.team_vs_entry != null ? data.team_vs_entry.period_id : null, k); // k: 0 First, -1 Random, 1 Second (dry-run; ver RecoveredTeamVsMatch)
                 });
             }
             var info = bg.Find("Overlay/Top/InfoButton"); RecoveredShopDialogs.Wire(info, () => { Debug.Log("[BBPC.TeamVs] Tracker battle_mode/team_vs/show_introduction"); RecoveredDetailDialog.Show(fe, data.description, 960); }); // <Start>b__13_2: DialogTool.CreateDisplayDetailDialog(model.Description)

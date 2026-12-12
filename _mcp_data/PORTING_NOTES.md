@@ -570,3 +570,6 @@ Lista Trial invertida (X arriba) con header/halo/CurrentMark; reliquias con prem
 - Nuevo: Edit Clan Notice (RecoveredGuildNotice.cs, pack e5a8b3d0... = heavydialog8 raiz GuildChangeDescriptionDialog; POST guild/profile edit_type 1 dry-run; TIPS al cerrar con cambios) y Clan Call (RecoveredClanCall.cs, pack d4f7a2c9... = guilddialog raiz GuildGameInvitationDialog; lista de miembros de guild/detail + Invite WS 950 dry-run).
 - godslaying/quit: RecoveredGuildRooms.GuildGodSlayingQuit, dry-run (BBPC_GODSLAYING_REAL=1 en Dev), politica en RecoveredNetPolicy. Corregido edit_type de eligibility 1 -> 2 (GuildHelper.PostEligibility, Ghidra).
 - Falta: sala GodSlaying (GOD vs YOU, escena no convertida), "+" de Clan Call sin llamador (salas de clan reales no portadas), TIPS al cerrar notice sin verificar en captura.
+
+## 3v3 parte 8 (12-dic)
+- Fondo rojo bg_s28_island = arte original (atlas pack eef650e2: cielo rojo, mar morado); flechas/SHIT = notas y juicio del HUD; cabezas = icono Number de las placas; Lag blanco = rol original. Popup EX Void Matt = cola de Home (RecoveredPopupQueue): ahora espera a que cierre TeamVs Prepare/Match/Battle (RecoveredBannerDialog.cs). Falta captura de bg_s28_dogma_2 (ts 152918) y PK. Informe: analysis/agent-reports/teamvs-match-20261212.md

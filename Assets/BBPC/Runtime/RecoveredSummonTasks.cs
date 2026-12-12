@@ -58,7 +58,19 @@ namespace BBPC.UnityRuntime
             int progress = tasks[0].finish; int idx = tasks.Length - 1; for (int i = 0; i < tasks.Length; i++) if (progress < tasks[i].target) { idx = i; break; } // GetMileStoneIndexAtProgress
             var m = tasks[idx]; var par = cell.Find("Parent"); if (par == null) return;
             foreach (var vn in new[] { "Name", "NameBoxComponent", "BFCover", "Diamond", "StarShield", "DecorCover", "StarBooster" }) { var vt = par.Find(vn); if (vt != null) vt.gameObject.SetActive(false); } // vistas por tipo del RewardDisplay: se sustituye por el RewardDisplay reutilizable
-            if (m.rewards != null && m.rewards.Length > 0) RecoveredRewardDisplay.Create(fe, par, m.rewards[0], 260f, true);
+            if (m.rewards != null && m.rewards.Length > 0)
+            {
+                var r0 = m.rewards[0];
+                var nbx = par.Find("NameBoxComponent"); // FeaturedTaskShowcase: la vista NameBoxComponent del prefab (440x105 en SummonRewardDisplayDialog), no el RewardDisplay de 260
+                if (r0.type == (int)RecoveredRewardType.Border && r0.name_box != null && nbx != null && nbx.TryGetComponent<Image>(out var nbi))
+                {
+                    nbx.gameObject.SetActive(true);
+                    foreach (var pn in new[] { "NameParent/NameText", "NameText", "rankingText", "FriendOrEmoji", "GuildParent", "NameParent/GuildParent" }) { var a = nbx.Find(pn); if (a != null) a.gameObject.SetActive(false); }
+                    var cache = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
+                    nbx.gameObject.AddComponent<RecoveredCoverBinding>().BindLocalSprite(cache, r0.name_box.fore_box, nbi);
+                }
+                else RecoveredRewardDisplay.Create(fe, par, r0, 260f, true);
+            }
             var obt = par.Find("Obtained"); if (obt != null) obt.gameObject.SetActive(m.status == 2);
             var bar = par.Find("Bar/Image"); if (bar != null && bar.TryGetComponent<Image>(out var img)) img.fillAmount = m.target > 0 ? Mathf.Clamp01((float)progress / m.target) : 0f;
             var tx = par.Find("Text"); if (tx != null && tx.TryGetComponent<Text>(out var t)) t.text = string.Format("{0}/{1}", progress, m.target); // hintFormat "{0}/{1}" (MonoBehaviour del prefab)

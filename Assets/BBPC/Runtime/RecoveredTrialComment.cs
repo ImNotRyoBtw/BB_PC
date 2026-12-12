@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
     // GET /beatmusic/battle/trial/comment?season_id&level_id (LOG_NET_udp_V4_2 #587: {upvote,downvote,has_reached_end,emoticons[{player{user,rank_info,relation,active_ts},emoticon{eid,cover,asset,state,used_ts},cursor_id}]}).
     // Refresh: rankImageComponent/trialNameText/remainingTime (de la fila del nivel), UpvoteRate = up*100/(up+down) %, UpvoteCount, DownvoteCount; lista = TrialCommentCellView (OtherSide/MySide segun isMe, Creator si el autor es el jugador del trial):
     // BFCover (avatar), Name&Rank (NameBox + rango), ShowEmoticonComponent (sticker). El prefab de celda esta en el mismo bundle y no es raiz de pack: pack local 6c1d8e2f... (ver ORIGEN.txt).
-    // NO portado: paginacion (AppendList con cursor_id si has_reached_end=false), celdas loading/noMore, "Author" (myPart/EmoticonComponent para enviar un sticker: POST trial/comment, no se ejecuta), sticker animado del bundle `asset` (se usa el cover PNG).
+    // Portado: paginacion (cursor_id), celdas LoadingCellView/NoMoreCellView, myPart "Author" solo si eres el creador. NO portado: enviar sticker (POST trial/comment, no se ejecuta), sticker animado del bundle `asset` (se usa el cover PNG).
     public sealed class RecoveredTrialComment : MonoBehaviour
     {
         public const string CellPack = "6c1d8e2f4a7b4c3d9e0f1a2b3c4d5e61";
@@ -44,7 +44,6 @@ namespace BBPC.UnityRuntime
             Txt(F(root, "TrialNameText"), RecoveredLocalization.Text("trial_of_sb", "Trial of _$$_").Replace("_$$_", pname));
             long now = fe.Services.CurrentServerTimestamp ?? 0;
             Txt(F(root, "RemainingTime"), RecoveredLocalization.Text("ends_in", "Ends in") + " " + RecoveredTimeText.RemainingString(entry.end_ts - now));
-            var au = F(root, "Author"); if (au != null) au.gameObject.SetActive(false); // myPart/EmoticonComponent: enviar sticker (POST) no portado
             Debug.Log("[BBPC.Trial] TrialCommentDialog abierto level=" + level.level_id);
             StartCoroutine(Load());
         }
@@ -58,23 +57,36 @@ namespace BBPC.UnityRuntime
             try { Apply(env.data); } catch (Exception e) { Debug.LogWarning("[BBPC.Trial] comment: " + e); }
         }
 
+        private RectTransform content; private ScrollRect scrollRect; private RecoveredUiData cellPack; private UiScene cellScene; private float yOff; private bool reached, fetching; private string cursor, mineId, creatorId; private GameObject endCell; private const float RowH = 150f, EndH = 140f;
+        private const string LoadingPack = "6c1d8e2f4a7b4c3d9e0f1a2b3c4d5e62", NoMorePack = "6c1d8e2f4a7b4c3d9e0f1a2b3c4d5e63"; // LoadingCellView / NoMoreCellView (loadingCellPrefab/noMoreCellPrefab de TrialCommentDialog, bundle trialdialog)
+
         private void Apply(TcData d)
         {
             var root = dlg.Root.transform; int tot = d.upvote + d.downvote;
             Txt(F(root, "UpvoteRate"), tot < 1 ? "" : Mathf.RoundToInt(d.upvote * 100f / tot) + "%"); Txt(F(root, "UpvoteCount"), d.upvote.ToString()); Txt(F(root, "DownvoteCount"), d.downvote.ToString());
-            var scroll = F(root, "CommentScrollView"); var content = F(F(scroll, "Viewport"), "Content"); if (content == null) return;
-            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = CellPack }); var sc = pack != null ? Array.Find(pack.scenes, s => s.name == "TrialCommentCellView") : null; if (sc == null) { Debug.LogWarning("[BBPC.Trial] celda de comentario ausente"); return; }
-            var rows = d.emoticons ?? new TcRow[0]; float h = 150f; var cr = (RectTransform)content;
-            cr.anchorMin = new Vector2(0, 1); cr.anchorMax = new Vector2(1, 1); cr.pivot = new Vector2(0.5f, 1); cr.anchoredPosition = Vector2.zero; cr.sizeDelta = new Vector2(0, h * rows.Length);
+            var scroll = F(root, "CommentScrollView"); content = F(F(scroll, "Viewport"), "Content") as RectTransform; if (content == null) return;
+            cellPack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = CellPack }); cellScene = cellPack != null ? Array.Find(cellPack.scenes, s => s.name == "TrialCommentCellView") : null; if (cellScene == null) { Debug.LogWarning("[BBPC.Trial] celda de comentario ausente"); return; }
+            var cr = content; cr.anchorMin = new Vector2(0, 1); cr.anchorMax = new Vector2(1, 1); cr.pivot = new Vector2(0.5f, 1); cr.anchoredPosition = Vector2.zero;
             foreach (var g in content.GetComponentsInChildren<LayoutGroup>(true)) g.enabled = false;
-            var sr = scroll.GetComponent<ScrollRect>(); if (sr != null) { sr.content = cr; sr.horizontal = false; sr.vertical = true; sr.verticalNormalizedPosition = 1f; var vp = F(scroll, "Viewport"); if (sr.viewport == null && vp != null) sr.viewport = (RectTransform)vp; }
-            string mine = fe.Services.Identity != null ? fe.Services.Identity.Auid : null; string creator = level.player != null && level.player.user != null ? level.player.user.auid : null;
+            var sr = scroll.GetComponent<ScrollRect>(); scrollRect = sr; if (sr != null) { sr.content = cr; sr.horizontal = false; sr.vertical = true; sr.verticalNormalizedPosition = 1f; var vp = F(scroll, "Viewport"); if (sr.viewport == null && vp != null) sr.viewport = (RectTransform)vp; }
+            mineId = fe.Services.Identity != null ? fe.Services.Identity.Auid : null; creatorId = level.player != null && level.player.user != null ? level.player.user.auid : null;
+            // Refresh: myPart ("Author") solo si el jugador actual es el creador del trial (GetCurrentPlayerID == player.user.auid); EmoticonComponent.RefreshData(3,"trial_comment") y AddComment = POST trial/comment (no se ejecuta en pruebas)
+            var au = F(root, "Author"); if (au != null) au.gameObject.SetActive(mineId != null && creatorId != null && mineId == creatorId);
+            AddRows(d);
+        }
+
+        // AppendListAsync: GET trial/comment?level_id&cursor_id=<ultimo cursor_id> mientras !has_reached_end; el scroller muestra loadingCell al final y noMoreCell cuando has_reached_end.
+        private void AddRows(TcData d)
+        {
+            var rows = d.emoticons ?? new TcRow[0]; var cr = content;
+            if (endCell != null) { Destroy(endCell); endCell = null; yOff -= EndH; }
             for (int i = 0; i < rows.Length; i++)
             {
-                var tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); tree.Root.transform.SetParent(transform, false); built.Add(tree.Root);
+                var tree = RecoveredUiBuilder.Build(cellPack, cellScene, fe.transform, fe.PortraitCamera); tree.Root.transform.SetParent(transform, false); built.Add(tree.Root);
                 var cell = tree.Find("TrialCommentCellView"); cell.transform.SetParent(content, false); cell.SetActive(true);
-                var rt = (RectTransform)cell.transform; rt.anchorMin = new Vector2(0, 1); rt.anchorMax = new Vector2(1, 1); rt.pivot = new Vector2(0.5f, 1); rt.anchoredPosition = new Vector2(0, -i * h); rt.sizeDelta = new Vector2(0, h); rt.localScale = Vector3.one;
-                var u = rows[i].player != null ? rows[i].player.user : null; bool me = u != null && mine != null && u.auid == mine; bool isCreator = u != null && creator != null && u.auid == creator;
+                var rt = (RectTransform)cell.transform; rt.anchorMin = new Vector2(0, 1); rt.anchorMax = new Vector2(1, 1); rt.pivot = new Vector2(0.5f, 1); rt.anchoredPosition = new Vector2(0, -yOff); rt.sizeDelta = new Vector2(0, RowH); rt.localScale = Vector3.one; yOff += RowH;
+                if (!string.IsNullOrEmpty(rows[i].cursor_id)) cursor = rows[i].cursor_id;
+                var u = rows[i].player != null ? rows[i].player.user : null; bool me = u != null && mineId != null && u.auid == mineId; bool isCreator = u != null && creatorId != null && u.auid == creatorId;
                 var other = cell.transform.Find("OtherSide"); var my = cell.transform.Find("MySide"); if (other != null) other.gameObject.SetActive(!me); if (my != null) my.gameObject.SetActive(me);
                 var side = me ? my : other; if (side == null) continue;
                 var cre = side.Find("Creator"); if (cre != null) cre.gameObject.SetActive(isCreator);
@@ -86,7 +98,31 @@ namespace BBPC.UnityRuntime
                     var b = go.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, cv, go.GetComponent<RawImage>(), null, true, true);
                 }
             }
-            Debug.Log("[BBPC.Trial] comentarios: filas=" + rows.Length + " up=" + d.upvote + " down=" + d.downvote + " fin=" + d.has_reached_end);
+            reached = d.has_reached_end || rows.Length == 0;
+            var ep = RecoveredUiPacks.Load(new RemoteSongFile { md5 = reached ? NoMorePack : LoadingPack }); var es = ep != null ? Array.Find(ep.scenes, s => s.name == (reached ? "NoMoreCellView" : "LoadingCellView")) : null;
+            if (es != null)
+            {
+                var et = RecoveredUiBuilder.Build(ep, es, fe.transform, fe.PortraitCamera); et.Root.transform.SetParent(transform, false); built.Add(et.Root);
+                var ec = et.Find(reached ? "NoMoreCellView" : "LoadingCellView"); ec.transform.SetParent(content, false); ec.SetActive(true); endCell = ec;
+                var er = (RectTransform)ec.transform; er.anchorMin = new Vector2(0, 1); er.anchorMax = new Vector2(1, 1); er.pivot = new Vector2(0.5f, 1); er.anchoredPosition = new Vector2(0, -yOff); er.sizeDelta = new Vector2(0, EndH); er.localScale = Vector3.one; yOff += EndH;
+            }
+            cr.sizeDelta = new Vector2(0, yOff); fetching = false;
+            Debug.Log("[BBPC.Trial] comentarios: filas=" + rows.Length + " up=" + d.upvote + " down=" + d.downvote + " fin=" + d.has_reached_end + " total_h=" + yOff);
+        }
+
+        private void Update()
+        {
+            if (scrollRect == null || reached || fetching || content == null || cursor == null) return;
+            if (content.rect.height > ((RectTransform)scrollRect.viewport ?? (RectTransform)scrollRect.transform).rect.height && scrollRect.verticalNormalizedPosition <= 0.02f) { fetching = true; StartCoroutine(Append()); }
+        }
+        private IEnumerator Append()
+        {
+            string body = null; var q = new Dictionary<string, string> { { "season_id", (fe.Services.Season != null ? fe.Services.Season.season_id : 0).ToString() }, { "level_id", level.level_id }, { "cursor_id", cursor } };
+            Debug.Log("[BBPC.Trial] AppendList GET trial/comment cursor_id=" + cursor);
+            yield return fe.Services.FetchObserved(RecoveredReadContracts.TrialComment, b => body = b, q);
+            TcEnv env = null; try { if (body != null) env = SongCatalog.Read<TcEnv>(body); } catch (Exception e) { Debug.LogWarning("[BBPC.Trial] comment(append) ilegible: " + e.Message); }
+            if (env == null || env.data == null) { fetching = false; cursor = null; yield break; }
+            try { AddRows(env.data); } catch (Exception e) { Debug.LogWarning("[BBPC.Trial] comment(append): " + e); fetching = false; }
         }
 
         // Igual que GodLeaderboardCell/BFCoverComponent + NameRankComponent.

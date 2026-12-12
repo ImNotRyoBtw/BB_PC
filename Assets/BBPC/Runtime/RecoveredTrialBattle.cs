@@ -58,6 +58,7 @@ namespace BBPC.UnityRuntime
             if (proc != null && proc.miss_events != null) foreach (var m in proc.miss_events) ghost.Add(new KeyValuePair<int, float>(m.ts, (float)-one));
             ghost.Sort((x, y) => x.Key.CompareTo(y.Key));
             pr.SetVsMode(true);
+            s.NoDeath = true; // TrialPlayRoomPresenter: currentBlood<1 solo incrementa un contador de PlayRoomCenter (+0x78); sin Revive/GameOver por vida (Ghidra TrialScene, grep Revive vacio)
             string rival = lv.player != null && lv.player.user != null ? System.Text.RegularExpressions.Regex.Replace(lv.player.user.screen_name ?? "", "<[^>]+>", "") : "";
             hud = RecoveredVsHud.Create(fe, pr, 1, rival, "", "", lv.stage.CurrentDifficulty, s.FinishDuration, RecoveredTrial.HudPack, lv.record_info != null ? lv.record_info.scores : null, lv.stars); // pack level36 MainCanvas (TrialChallengeRoom) con TrialCondition
             if (pr.State == RecoveredPlayState.Prepared) pr.StartPreparedPlayback(); // TrialChallengePresenter.StartGame: cuenta atras automatica (CountDownContainer) al terminar la carga

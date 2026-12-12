@@ -51,31 +51,43 @@ namespace BBPC.UnityRuntime
             RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "CloseButton"), Close);
             var content = RecoveredShopDialogs.Find(tree, "Content"); if (content == null) throw new InvalidOperationException("Content ausente");
             var cp = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredTrial.CellPack }); var cs = Array.Find(cp.scenes, x => x.name == "TrialLevelCellView");
-            float y = 0f; var rt = (RectTransform)content;
-            for (int i = 0; i < levels.Length; i++)
+            float y = 0f; var rt = (RectTransform)content; float curTop = 0f, curBottom = 0f;
+            // TrialChooseSongView: nivel X arriba, I abajo (foto 05:34:38/40); header ("Finish Trial N to Unlock" + premios) sobre el nivel actual; isTop = dataIndex == ultimo nivel (oculta el texto).
+            for (int d = 0; d < levels.Length; d++)
             {
+                int i = levels.Length - 1 - d;
                 var cell = RecoveredUiBuilder.Build(cp, cs, content, fe.PortraitCamera); var cr = (RectTransform)cell.Root.transform; cell.Root.SetActive(true);
-                bool top = i == 0; float h = top ? 524f : 324f;
+                bool hdrOn = i == entry.finish; float h = hdrOn ? 524f : 324f;
                 cr.anchorMin = new Vector2(0, 1); cr.anchorMax = new Vector2(1, 1); cr.pivot = new Vector2(0.5f, 1); cr.offsetMin = new Vector2(0, -(y + h)); cr.offsetMax = new Vector2(0, -y); cr.localScale = Vector3.one;
-                BindCell(cell, levels[i], i, top); y += h;
+                BindCell(cell, levels[i], i, hdrOn); if (hdrOn) { curTop = y; curBottom = y + h; } y += h;
             }
             rt.sizeDelta = new Vector2(rt.sizeDelta.x, y);
+            StartCoroutine(ScrollToCurrent(rt, curBottom, y)); // GetScrollPositionForDataIndex(nivel actual)
             // CompletedParent (FinishAll + premios): solo con todos los niveles superados (finish >= target).
             var done = RecoveredShopDialogs.Find(tree, "CompletedParent"); if (done != null) done.gameObject.SetActive(entry.finish >= entry.target);
             Debug.Log("[BBPC.Trial] Tracker battle_mode/god_trial_list/show; lista construida");
         }
 
-        private void BindCell(RecoveredUiTree cell, Level lv, int i, bool top)
+        private void BindCell(RecoveredUiTree cell, Level lv, int i, bool hdrOn)
         {
             var r = cell.Root.transform; var main = RecoveredShopDialogs.Find(cell, "Main"); var c = RecoveredShopDialogs.Find(cell, "Content"); // Build devuelve un contenedor; el prefab es su hijo
             var inner = r.childCount > 0 ? (RectTransform)r.GetChild(0) : null; if (inner != null) { inner.anchorMin = Vector2.zero; inner.anchorMax = Vector2.one; inner.offsetMin = inner.offsetMax = Vector2.zero; }
             // TrialLevelCellHeaderView.Refresh: cabecera solo en la primera celda (premios restantes); UnlockInfo oculto.
-            var hdr = RecoveredShopDialogs.Find(cell, "TrialLevelCellViewHeader"); if (hdr != null) hdr.gameObject.SetActive(top);
+            var hdr = RecoveredShopDialogs.Find(cell, "TrialLevelCellViewHeader"); if (hdr != null) hdr.gameObject.SetActive(hdrOn);
             var hb = RecoveredShopDialogs.Find(cell, "TrialLevelCellViewHeaderBottom"); if (hb != null) hb.gameObject.SetActive(false);
-            if (top && hdr != null) { var ui = hdr.Find("Parent/UnlockInfo"); if (ui != null) ui.gameObject.SetActive(false); var rp = hdr.Find("Parent/Rewards/RewardParent"); if (rp != null) RecoveredTrial.FillRewards(fe, rp.gameObject, entry.remaining_rewards, true, true); }
+            if (hdrOn && hdr != null)
+            { // TrialLevelCellHeaderView.Refresh(index, model, isTop): UnlockInfo = "trial_list_finish_to_unlock"(IntToRoman(index+1)) oculto si isTop (ultimo nivel); premios = Rewards + ProgressRewards (MergeByQuantityIgnoreRefer)
+                var ui = hdr.Find("Parent/UnlockInfo"); if (ui != null) { ui.gameObject.SetActive(i != levels.Length - 1); Txt(ui, RecoveredLocalization.Text("trial_list_finish_to_unlock", "Finish <color=#FF0000>Trial _$$_</color> to Unlock").Replace("_$$_", Roman(i + 1))); if (ui.TryGetComponent<Text>(out var ut)) ut.supportRichText = true; }
+                var flat = new System.Collections.Generic.List<RecoveredTrial.Reward>();
+                System.Action<RecoveredTrial.Reward> add = r0 => { if (r0 == null) return; var m0 = flat.Find(x => x.type == r0.type); if (m0 != null) m0.quantity += r0.quantity; else flat.Add(new RecoveredTrial.Reward { type = r0.type, quantity = r0.quantity }); };
+                if (lv.rewards != null) foreach (var r0 in lv.rewards) add(r0); if (lv.progress_rewards != null) foreach (var g in lv.progress_rewards) if (g != null) foreach (var r0 in g) add(r0);
+                var rp = hdr.Find("Parent/Rewards/RewardParent"); if (rp != null) RecoveredTrial.FillRewards(fe, rp.gameObject, flat.ToArray(), true); // prefab TrialRewardSmall (foto: gema + xN inline)
+            }
+            { var rgc = RecoveredShopDialogs.Find(cell, "RankImageComponent"); var pri = lv.player != null ? lv.player.rank_info : null; if (rgc != null && pri != null) RecoveredNameBox.ApplyRank(rgc, pri.rank, pri.level, pri.rank_num); } // TrialLevelCellView.Refresh: rankImage.RefreshRank(player.rank_info)
             bool passed = i < entry.finish, current = i == entry.finish, locked = i > entry.finish;
             foreach (var n in new[] { "Passed", "Locked", "Current" }) { var t = main != null ? main.Find(n) : null; if (t != null) t.gameObject.SetActive(n == "Passed" ? passed : n == "Locked" ? locked : current); }
-            var lm = main != null ? main.Find("LockMask") : null; if (lm != null) lm.gameObject.SetActive(locked);
+            // LockMask (Canvas) contiene Mask/Chain (solo bloqueado) y CurrentMark (flecha blanca, solo el nivel actual: foto 05:34:38)
+            var lm = main != null ? main.Find("LockMask") : null; if (lm != null) { lm.gameObject.SetActive(locked || current); foreach (var cn in new[] { "Mask", "Chain" }) { var ct = lm.Find(cn); if (ct != null) ct.gameObject.SetActive(locked); } var cm = lm.Find("CurrentMark"); if (cm != null) cm.gameObject.SetActive(current); }
             if (c == null) { Debug.LogWarning("[BBPC.Trial] celda sin Content"); return; }
             Txt(c.Find("ID"), Roman(i + 1));
             string pname = lv.player != null && lv.player.user != null ? lv.player.user.screen_name : ""; Txt(c.Find("Title"), RecoveredLocalization.Text("trial_of_sb", "Trial of _$$_").Replace("_$$_", StripTags(pname)));
@@ -93,6 +105,14 @@ namespace BBPC.UnityRuntime
                 var li = q.Find("LoadingIndicator"); if (li != null) li.gameObject.SetActive(false);
             }
             var rq = c.Find("RoleQueue"); if (rq != null) rq.gameObject.SetActive(false); // RoleQueue = BF animados (RoleQueue.RefreshAnimators): no portado
+        }
+
+        private IEnumerator ScrollToCurrent(RectTransform content, float curBottom, float total)
+        {
+            yield return null; yield return null;
+            if (content == null) yield break; var vp = content.parent as RectTransform; if (vp == null) yield break;
+            float vh = vp.rect.height; if (total <= vh) yield break; // deja el nivel actual visible al fondo de la vista (foto: I abajo)
+            content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Clamp(curBottom - vh, 0f, total - vh));
         }
 
         private static string StripTags(string s) { return System.Text.RegularExpressions.Regex.Replace(s ?? "", "<[^>]+>", ""); }

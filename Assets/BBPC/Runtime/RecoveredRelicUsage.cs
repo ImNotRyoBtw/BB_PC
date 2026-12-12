@@ -72,7 +72,13 @@ namespace BBPC.UnityRuntime
                 var rp = tree.Find("RewardParent"); if (rp != null && entry.rewards != null)
                 {
                     // rewardParent tiene HorizontalLayoutGroup: las RewardDisplay son hijos suyos (junto al texto "Possible Rewards:")
-                    for (int i = 0; i < entry.rewards.Length; i++) { var rw = new RecoveredTaskReward { type = entry.rewards[i].type, quantity = entry.rewards[i].quantity }; RecoveredRewardDisplay.Create(fe, rp.transform, rw, 110f); }
+                    bool trialKinds = true; foreach (var er in entry.rewards) if (er.type != 1 && er.type != 4 && er.type != 8) trialKinds = false;
+                    if (trialKinds)
+                    { // RewardDisplay del dialogo (foto 05:34:23): icono pequeno + "xN" inline (prefab TrialRewardSmall: diamond/shield/booster con Quantity)
+                        var conv = new RecoveredTrial.Reward[entry.rewards.Length]; for (int i = 0; i < conv.Length; i++) conv[i] = new RecoveredTrial.Reward { type = entry.rewards[i].type, quantity = entry.rewards[i].quantity };
+                        RecoveredTrial.FillRewards(fe, rp.gameObject, conv, true);
+                    }
+                    else for (int i = 0; i < entry.rewards.Length; i++) { var rw = new RecoveredTaskReward { type = entry.rewards[i].type, quantity = entry.rewards[i].quantity }; RecoveredRewardDisplay.Create(fe, rp.transform, rw, 110f); }
                 }
             }
             var opts = entry.use_relics ?? new int[0];

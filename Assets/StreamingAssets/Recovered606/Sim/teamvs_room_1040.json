@@ -1,1 +1,1476 @@
-{"_origen":"LOG_NET_udp_V4_2 #2796 (IN 1040) sanitizado: sin token/utoken/room id/process_id; player_id/auid reemplazados por SIMn","sid":"v55","aid":"VER","mode_info":{"app_location":9,"team_vs":{"season_id":28,"period_id":"28_2026121100","faction":1}},"ping_config":{"interval":1000,"high_latency_threshold":200,"other_high_latency_threshold":3000},"players":[{"self":false,"player":{"user":{"auid":"SIM0","screen_name":"Lag","player_id":"SIM0","region":"ar","battle_bfs":[{"rid":"bf_s18_scoot","type":0,"rarity":5,"rarity_v2":20,"title":"Scoot as BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_s18_scoot_c.png"],"uri":"/mtools/beatmusic/role/bf_s18_scoot_c.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-scott_iconO.png"],"uri":"mtools/beatmusic/resource/icon-scott_iconO.png"},"head_icon_dark":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-scott_iconG.png"],"uri":"mtools/beatmusic/resource/icon-scott_iconG.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_s18_scoot_v1","md5":"07f08c3e866ce4c6b63e9a5dca5ecee6"},"decor_info":{"7":{"mflag":16,"anchor":[-0.78,-1.46]}}},{"rid":"bf_valentine_monster","type":0,"rarity":5,"rarity_v2":20,"title":"Monster as BF (Valentine)","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_valentine_monster__0.png"],"uri":"/mtools/beatmusic/role/bf_valentine_monster__0.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/bf_valentine_monster_iconO.png"],"uri":"mtools/beatmusic/resource/bf_valentine_monster_iconO.png"},"head_icon_dark":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/bf_valentine_monster_iconG.png"],"uri":"mtools/beatmusic/resource/bf_valentine_monster_iconG.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_valentine_monster","md5":"227b70956875d3cb47ac9cf918faf818"},"decor_info":{"2":{"mflag":18,"anchor":[-0.163,0.643]},"7":{"mflag":16,"anchor":[-0.796,-0.352]},"9":{"mflag":16,"anchor":[0.464,-0.769]}}},{"rid":"bf_vspass_pails","type":0,"rarity":5,"rarity_v2":20,"title":"Pails as BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_pails.png"],"uri":"/mtools/beatmusic/role/cover_bf_pails.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-pails_iconO.png"],"uri":"mtools/beatmusic/resource/icon-pails_iconO.png"},"head_icon_dark":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-pails_iconG.png"],"uri":"mtools/beatmusic/resource/icon-pails_iconG.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_pails","md5":"707dd4e959dd49abc498b22fe9b2df82"},"decor_info":{"2":{"mflag":18,"anchor":[0.0,1.072]},"7":{"mflag":16,"anchor":[-0.646,-0.345]},"9":{"mflag":16,"anchor":[0.212,-1.026]}}}],"entry_effects":[{"efid":"__RANK_ENTRY__","type":0},null],"bf":{"rid":"bf_blackfriday2026_vipperchileno","type":0,"rarity":5,"rarity_v2":20,"title":"Vipper as BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_vipperchileno_thx.png"],"uri":"/mtools/beatmusic/role/cover_bf_vipperchileno_thx.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-vipper_iconO.png"],"uri":"mtools/beatmusic/resource/icon-vipper_iconO.png"},"head_icon_dark":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-vipper_iconG.png"],"uri":"mtools/beatmusic/resource/icon-vipper_iconG.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_vipperchileno_thx","md5":"d4d1dd9f951696bed21c285d341c93cf"},"decor_info":{"7":{"mflag":16,"anchor":[-0.527,-0.738]},"9":{"mflag":16,"anchor":[0.82,-1.44275]}}},"gf":{"rid":"gf_halloween2024_ghost1","type":2,"rarity":1,"title":"Ghost as GF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/gf_ghost1__0.png"],"uri":"/mtools/beatmusic/role/gf_ghost1__0.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_ghost111","md5":"d586ffdf7df39664620e94354ebb139d"},"as_decor_info":{"locations":[{"location":2,"anchor":[-0.42,-0.27]}],"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_ghost111","md5":"d586ffdf7df39664620e94354ebb139d"}}},"revive":{"rid":"death_dusktilldawn","type":1,"rarity":5,"title":"Pibby BF Revive","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/death_dusktilldawn__0.png"],"uri":"/mtools/beatmusic/role/death_dusktilldawn__0.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_0609_death_dusktilldawn","md5":"e91358071e48c55184e457e28245444b"}},"avatar":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_vipperchileno_thx.png"],"uri":"/mtools/beatmusic/role/cover_bf_vipperchileno_thx.png"},"name_box":{"box_id":"s28_blackfriday","box_title":"<color=\"#00F6FAFF\">Funkin'</color> Black Friday","unlock_status":true,"draw_info":{"type":0},"fore_box":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/image/blackfriday2026_l.png"],"uri":"/mtools/beatmusic/image/blackfriday2026_l.png"},"color":"#FFD700"},"guild_id":"","guild":{"guild_id":"neipiu","guild_name":"➳❦ULTRAᴳᴼᴰ","guild_duty":0},"active_ts":1797074380985,"arrow":{"arr_id":"s27_corrupted","animation":{"md5":"d9f3aa549d6012e3b5ff73ee01bdc79e","url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_0817season"}},"click_effect":{"ceff_id":"s27_corrupted","animation":{"md5":"2afbe2fcb4b44fa6d72ac6727fe6efd8","url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_0817season"}}},"rank_info":{"rank":700,"min_star":25,"star":64,"bonus_point":10},"relation":0,"guild":{"guild_id":"neipiu","guild_name":"➳❦ULTRAᴳᴼᴰ","guild_duty":0}},"team_vs":{"duty":2,"online":1,"hit_type":1,"status":2,"faction":0,"position":0,"latency_type":0,"organization":0}},{"self":false,"player":{"user":{"auid":"SIM1","screen_name":"PSYCHOTIC [Thawing]","player_id":"SIM1","region":"us","battle_bfs":[{"rid":"bf_nightmare_sunky","type":0,"rarity":5,"rarity_v2":20,"title":"Sunky as BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_nightmare_sunky__0.png"],"uri":"/mtools/beatmusic/role/bf_nightmare_sunky__0.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/milk_iconO.png"],"uri":"mtools/beatmusic/resource/milk_iconO.png"},"head_icon_dark":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/milk_iconG.png"],"uri":"mtools/beatmusic/resource/milk_iconG.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_nightmare_sunky_fix","md5":"8b695e6801248b74b7aa95abca752a46"},"decor_info":{"2":{"mflag":18,"anchor":[0.18,1.06]},"7":{"mflag":16,"anchor":[-0.73,0.28]},"9":{"mflag":16,"anchor":[0.94,-0.56]}}},{"rid":"bf_halloween2026_sunky","type":0,"rarity":5,"rarity_v2":20,"title":"Halloween Sunky as BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_hwsunky.png"],"uri":"/mtools/beatmusic/role/cover_bf_hwsunky.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-sunkycereal_iconO.png"],"uri":"mtools/beatmusic/resource/icon-sunkycereal_iconO.png"},"head_icon_dark":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-sunkycereal_iconG.png"],"uri":"mtools/beatmusic/resource/icon-sunkycereal_iconG.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_hwsunky","md5":"2c0f6a6b74467719ac7caa71f4c87974"},"decor_info":{"2":{"mflag":18,"anchor":[0.0,0.52]},"7":{"mflag":16,"anchor":[-0.46,-0.393]},"9":{"mflag":16,"anchor":[0.39,-1.029]}}},null],"entry_effects":[{"efid":"entry_ultraman","type":0,"title":"Flash","rarity":20,"cover":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/image/aoteman.png"],"uri":"mtools/beatmusic/image/aoteman.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/android_ultraman_effect_fix0228","md5":"596f72e2eb1f16ea4a2d955fd919a370"}},null],"bf":{"rid":"bf_sbf_psycho","type":0,"rarity":5,"rarity_v2":20,"title":"Psychotic BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_psycho1.png"],"uri":"/mtools/beatmusic/role/cover_bf_psycho1.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-leanman_iconO.png"],"uri":"mtools/beatmusic/resource/icon-leanman_iconO.png"},"head_icon_dark":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-leanman_iconG.png"],"uri":"mtools/beatmusic/resource/icon-leanman_iconG.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_psychoticbf","md5":"726a66b9f21cd82e4d7d90133f1cb89f"},"decor_info":{"2":{"mflag":18,"anchor":[-0.201,1.099]},"7":{"mflag":16,"anchor":[-0.316,-0.333],"decor":{"type":1,"decor":{"did":"deco_minitom","type":0,"title":"Tom","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/oldtom_1.png"],"uri":"/mtools/beatmusic/role/oldtom_1.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_deco_minitom","md5":"0344b9f3022cf3e74279004f878dfebd"},"cp_enable":1,"locations":[{"location":7,"anchor":[-0.075,0.395]},{"location":9,"anchor":[0.03,0.21]}]}}},"9":{"mflag":16,"anchor":[0.33,-0.785]}}},"gf":{"rid":"gf_scuttlebug","type":2,"title":"GF from Mario's world","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/gf0_i_scuttlebug__1.png"],"uri":"/mtools/beatmusic/role/gf0_i_scuttlebug__1.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf0_i_scuttlebug","md5":"338882cd9ae92160cec76ac084015981"},"as_decor_info":{"locations":[{"location":2,"anchor":[0.75,-0.365]}],"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf0_i_scuttlebug","md5":"338882cd9ae92160cec76ac084015981"}}},"revive":{"rid":"death_slender","type":1,"rarity":3,"title":"X Mark BF Revive","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/death_slender__0.png"],"uri":"/mtools/beatmusic/role/death_slender__0.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_0609_death_slender","md5":"0439aa8563c0d2fa7317c516f7741343"}},"avatar":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_psycho1.png"],"uri":"/mtools/beatmusic/role/cover_bf_psycho1.png"},"name_box":{"box_id":"s15_vspass","box_title":"S15 Apocalypse","unlock_status":true,"draw_info":{"type":0},"fore_box":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/image/vspasss15_l.png"],"uri":"/mtools/beatmusic/image/vspasss15_l.png"},"color":"#FFD700"},"guild_id":"","guild":{"guild_id":"neipiu","guild_name":"➳❦ULTRAᴳᴼᴰ","guild_duty":0},"active_ts":1797039473887,"arrow":{"arr_id":"arrow_100bf","animation":{"md5":"e66273f27ae0a4f7d779a5a7740e7ede","url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_android"}},"click_effect":{"ceff_id":"effect_100bf","animation":{"md5":"20d16b6f1eae08722820d18c736e1b74","url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_android"}}},"rank_info":{"rank":700,"min_star":25,"star":100,"bonus_point":81},"relation":0,"guild":{"guild_id":"neipiu","guild_name":"➳❦ULTRAᴳᴼᴰ","guild_duty":0}},"team_vs":{"duty":2,"online":1,"hit_type":1,"status":2,"faction":0,"position":1,"latency_type":0,"organization":0}},{"self":false,"player":{"user":{"auid":"SIM2","screen_name":"Freddy108354","player_id":"SIM2","region":null,"battle_bfs":[{"rid":"bf_zombie_remix","type":0,"rarity":5,"rarity_v2":20,"title":"Conehead Zombie BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/BF_N_badbashRemix__0.png"],"uri":"/mtools/beatmusic/role/BF_N_badbashRemix__0.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/9549R_iconO.png"],"uri":"mtools/beatmusic/resource/9549R_iconO.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_n_badbashremix","md5":"b0cef75f7d004ad969f8a912887b9f89"},"decor_info":{"2":{"mflag":18,"anchor":[0.0,0.85]},"7":{"mflag":16,"anchor":[-0.84,-0.01]},"9":{"mflag":16,"anchor":[0.4,-0.6]}}},null,null],"entry_effects":[null,null],"bf":{"rid":"bf_zombie_remix","type":0,"rarity":5,"rarity_v2":20,"title":"Conehead Zombie BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/BF_N_badbashRemix__0.png"],"uri":"/mtools/beatmusic/role/BF_N_badbashRemix__0.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/9549R_iconO.png"],"uri":"mtools/beatmusic/resource/9549R_iconO.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_n_badbashremix","md5":"b0cef75f7d004ad969f8a912887b9f89"},"decor_info":{"2":{"mflag":18,"anchor":[0.0,0.85]},"7":{"mflag":16,"anchor":[-0.84,-0.01]},"9":{"mflag":16,"anchor":[0.4,-0.6]}}},"avatar":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/BF_N_badbashRemix__0.png"],"uri":"/mtools/beatmusic/role/BF_N_badbashRemix__0.png"},"arrow":{"arr_id":"__DEFAULT__","animation":{"md5":"9fb29b4d5d17aff5fbcf899e50debe54","url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_bai_0528"}},"click_effect":{"ceff_id":"__DEFAULT__","animation":{"md5":"cab502cd5aba6665dbdeaa5088887e0a","url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_bai_0528"}}},"rank_info":{"rank":700,"min_star":25,"star":49},"relation":0},"team_vs":{"duty":2,"online":1,"hit_type":0,"status":2,"faction":1,"position":1,"latency_type":0,"organization":0}},{"self":false,"player":{"user":{"auid":"SIM3","screen_name":"めふ<color=6F0>ゆぬ</a> ","player_id":"SIM3","region":"us","battle_bfs":[{"rid":"bf_blackfriday2026_maritza","type":0,"rarity":5,"rarity_v2":20,"title":"Maritza as BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_maritza-noch_thxe.png"],"uri":"/mtools/beatmusic/role/cover_bf_maritza-noch_thxe.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-maritza_iconO.png"],"uri":"mtools/beatmusic/resource/icon-maritza_iconO.png"},"head_icon_dark":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-maritza_iconG.png"],"uri":"mtools/beatmusic/resource/icon-maritza_iconG.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_maritza-noch_thxe","md5":"5165ac4d3e281b028b7253d2c7b5b0f0"},"decor_info":{"2":{"mflag":18,"anchor":[-0.017,1.36]},"7":{"mflag":16,"anchor":[-0.857,-0.5]},"9":{"mflag":16,"anchor":[0.337,-1.164]}}},null,null],"entry_effects":[null,null],"bf":{"rid":"__DEFAULT_BF__","type":0,"rarity":1,"rarity_v2":10,"title":"A BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/BF_N_aside__0.png"],"uri":"/mtools/beatmusic/role/BF_N_aside__0.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_n_aside","md5":"233a5f2249541dd65ad22ef412f8a437"}},"gf":{"rid":"gf_halloween2024_ghost1","type":2,"rarity":1,"title":"Ghost as GF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/gf_ghost1__0.png"],"uri":"/mtools/beatmusic/role/gf_ghost1__0.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_ghost111","md5":"d586ffdf7df39664620e94354ebb139d"},"as_decor_info":{"locations":[{"location":2,"anchor":[-0.42,-0.27]}],"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_ghost111","md5":"d586ffdf7df39664620e94354ebb139d"}}},"revive":{"rid":"__DEFAULT_REVIVES__","type":1,"rarity":1,"title":"Default Revive","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/death_eliteoctoling__9.png"],"uri":"/mtools/beatmusic/role/death_eliteoctoling__9.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_0609_death_eliteoctoling","md5":"971dd34e1ba1c9f8e9add2e8e60b05fb"}},"avatar":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/BF_N_aside__0.png"],"uri":"/mtools/beatmusic/role/BF_N_aside__0.png"},"name_box":{"box_id":"s28_nameframe_lmaster","box_title":"S28 Legendary Master","unlock_status":true,"draw_info":{"type":0},"fore_box":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s28_imaster.png"],"uri":"/mtools/beatmusic/image/s28_imaster.png"},"color":"#FFD700"},"guild_id":"","guild":{"guild_id":"ddqzau","guild_name":"​༄blessed༄","guild_duty":0},"active_ts":1797039058501,"arrow":{"arr_id":"__DEFAULT__","animation":{"md5":"9fb29b4d5d17aff5fbcf899e50debe54","url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_bai_0528"}},"click_effect":{"ceff_id":"__DEFAULT__","animation":{"md5":"cab502cd5aba6665dbdeaa5088887e0a","url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_bai_0528"}}},"rank_info":{"rank":700,"min_star":25,"star":27,"bonus_point":66},"relation":0,"guild":{"guild_id":"ddqzau","guild_name":"​༄blessed༄","guild_duty":0}},"team_vs":{"duty":2,"online":1,"hit_type":1,"status":2,"faction":0,"position":2,"latency_type":0,"organization":0}},{"self":false,"player":{"user":{"auid":"SIM4","screen_name":"Pico149808","player_id":"SIM4","region":null,"battle_bfs":[{"rid":"bf_evil_hand","type":0,"rarity":5,"rarity_v2":20,"title":"Evil BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_evilbf_co.png"],"uri":"/mtools/beatmusic/role/bf_evilbf_co.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/9477R_iconO.png"],"uri":"mtools/beatmusic/resource/9477R_iconO.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_evilbf","md5":"d107965a6ab2adeac9f55fb61d463358"},"decor_info":{"2":{"mflag":18,"anchor":[0.0,0.85]},"7":{"mflag":16,"anchor":[-0.84,-0.01]},"9":{"mflag":16,"anchor":[0.4,-0.6]}}},null,null],"entry_effects":[null,null],"bf":{"rid":"bf_evil_hand","type":0,"rarity":5,"rarity_v2":20,"title":"Evil BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_evilbf_co.png"],"uri":"/mtools/beatmusic/role/bf_evilbf_co.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/9477R_iconO.png"],"uri":"mtools/beatmusic/resource/9477R_iconO.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_evilbf","md5":"d107965a6ab2adeac9f55fb61d463358"},"decor_info":{"2":{"mflag":18,"anchor":[0.0,0.85]},"7":{"mflag":16,"anchor":[-0.84,-0.01]},"9":{"mflag":16,"anchor":[0.4,-0.6]}}},"avatar":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_evilbf_co.png"],"uri":"/mtools/beatmusic/role/bf_evilbf_co.png"},"arrow":{"arr_id":"__DEFAULT__","animation":{"md5":"9fb29b4d5d17aff5fbcf899e50debe54","url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_bai_0528"}},"click_effect":{"ceff_id":"__DEFAULT__","animation":{"md5":"cab502cd5aba6665dbdeaa5088887e0a","url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_bai_0528"}}},"rank_info":{"rank":700,"min_star":25,"star":49},"relation":0},"team_vs":{"duty":2,"online":1,"hit_type":0,"status":2,"faction":1,"position":2,"latency_type":0,"organization":0}},{"self":true,"player":{"user":{"auid":"SIM5","screen_name":"<color>Yo cuando</a>","player_id":"SIM5","region":"mx","battle_bfs":[{"rid":"bf_swsel","type":0,"rarity":5,"rarity_v2":20,"title":"Swap Selene as BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_swsel.png"],"uri":"/mtools/beatmusic/role/cover_bf_swsel.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-swsel_iconO.png"],"uri":"mtools/beatmusic/resource/icon-swsel_iconO.png"},"head_icon_dark":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-swsel_iconG.png"],"uri":"mtools/beatmusic/resource/icon-swsel_iconG.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_swsel","md5":"e40b603b60e683d3dcf69845e729e4fb"},"decor_info":{"2":{"mflag":18,"anchor":[0.0,1.498]},"7":{"mflag":16,"anchor":[-0.508,-0.498]},"9":{"mflag":16,"anchor":[0.294,-1.20305]}}},null,null],"entry_effects":[null,null],"bf":{"rid":"bf_swsel","type":0,"rarity":5,"rarity_v2":20,"title":"Swap Selene as BF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_swsel.png"],"uri":"/mtools/beatmusic/role/cover_bf_swsel.png"},"head_icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-swsel_iconO.png"],"uri":"mtools/beatmusic/resource/icon-swsel_iconO.png"},"head_icon_dark":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-swsel_iconG.png"],"uri":"mtools/beatmusic/resource/icon-swsel_iconG.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_swsel","md5":"e40b603b60e683d3dcf69845e729e4fb"},"decor_info":{"2":{"mflag":18,"anchor":[0.0,1.498]},"7":{"mflag":16,"anchor":[-0.508,-0.498]},"9":{"mflag":16,"anchor":[0.294,-1.20305]}}},"gf":{"rid":"gf_redeye","type":2,"title":"Compassion GF","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/gf_i_redeye1008__0.png"],"uri":"/mtools/beatmusic/role/gf_i_redeye1008__0.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_i_redeye1008","md5":"9c284333679811987c8fcf4bf187bc4c"},"as_decor_info":{"locations":[{"location":2,"anchor":[0.19,0.15]}],"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_i_redeye1008","md5":"9c284333679811987c8fcf4bf187bc4c"}}},"revive":{"rid":"death_dusktilldawn","type":1,"rarity":5,"title":"Pibby BF Revive","icon":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/death_dusktilldawn__0.png"],"uri":"/mtools/beatmusic/role/death_dusktilldawn__0.png"},"animation":{"url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_0609_death_dusktilldawn","md5":"e91358071e48c55184e457e28245444b"}},"avatar":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_swsel.png"],"uri":"/mtools/beatmusic/role/cover_bf_swsel.png"},"name_box":{"box_id":"s3_nameframe_master","box_title":"S3 Beat Master","unlock_status":true,"draw_info":{"type":1,"border":[30.0,30.0,30.0,30.0]},"fore_box":{"urls":["http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s3_master.png"],"uri":"/mtools/beatmusic/image/s3_master.png"},"color":"#FFD700"},"guild_id":"","guild":{"guild_id":"fvznfw","guild_name":"<b>N25</b>","guild_duty":10},"active_ts":1797075288990,"arrow":{"arr_id":"__DEFAULT__","animation":{"md5":"9fb29b4d5d17aff5fbcf899e50debe54","url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_bai_0528"}},"click_effect":{"ceff_id":"__DEFAULT__","animation":{"md5":"cab502cd5aba6665dbdeaa5088887e0a","url":"http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_bai_0528"}}},"rank_info":{"rank":700,"min_star":25,"star":114,"bonus_point":82},"relation":0,"guild":{"guild_id":"fvznfw","guild_name":"<b>N25</b>","guild_duty":10}},"team_vs":{"duty":2,"online":1,"hit_type":2,"status":2,"faction":1,"position":0,"latency_type":0,"organization":0}}]}
+{
+ "_origen": "LOG_NET_udp_V4_2 #2796 (IN 1040) sanitizado: sin token/utoken/room id/process_id; player_id/auid reemplazados por SIMn",
+ "sid": "8qE",
+ "aid": "pBK",
+ "mode_info": {
+  "app_location": 9,
+  "team_vs": {
+   "season_id": 28,
+   "period_id": "28_2026121100",
+   "faction": 1
+  }
+ },
+ "ping_config": {
+  "interval": 1000,
+  "high_latency_threshold": 200,
+  "other_high_latency_threshold": 3000
+ },
+ "players": [
+  {
+   "self": false,
+   "player": {
+    "user": {
+     "auid": "SIM0",
+     "screen_name": "Lag",
+     "player_id": "SIM0",
+     "region": "ar",
+     "battle_bfs": [
+      {
+       "rid": "bf_s18_scoot",
+       "type": 0,
+       "rarity": 5,
+       "rarity_v2": 20,
+       "title": "Scoot as BF",
+       "icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_s18_scoot_c.png"
+        ],
+        "uri": "/mtools/beatmusic/role/bf_s18_scoot_c.png"
+       },
+       "head_icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-scott_iconO.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-scott_iconO.png"
+       },
+       "head_icon_dark": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-scott_iconG.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-scott_iconG.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_s18_scoot_v1",
+        "md5": "07f08c3e866ce4c6b63e9a5dca5ecee6"
+       },
+       "decor_info": {
+        "7": {
+         "mflag": 16,
+         "anchor": [
+          -0.78,
+          -1.46
+         ]
+        }
+       }
+      },
+      {
+       "rid": "bf_valentine_monster",
+       "type": 0,
+       "rarity": 5,
+       "rarity_v2": 20,
+       "title": "Monster as BF (Valentine)",
+       "icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_valentine_monster__0.png"
+        ],
+        "uri": "/mtools/beatmusic/role/bf_valentine_monster__0.png"
+       },
+       "head_icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/bf_valentine_monster_iconO.png"
+        ],
+        "uri": "mtools/beatmusic/resource/bf_valentine_monster_iconO.png"
+       },
+       "head_icon_dark": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/bf_valentine_monster_iconG.png"
+        ],
+        "uri": "mtools/beatmusic/resource/bf_valentine_monster_iconG.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_valentine_monster",
+        "md5": "227b70956875d3cb47ac9cf918faf818"
+       },
+       "decor_info": {
+        "2": {
+         "mflag": 18,
+         "anchor": [
+          -0.163,
+          0.643
+         ]
+        },
+        "7": {
+         "mflag": 16,
+         "anchor": [
+          -0.796,
+          -0.352
+         ]
+        },
+        "9": {
+         "mflag": 16,
+         "anchor": [
+          0.464,
+          -0.769
+         ]
+        }
+       }
+      },
+      {
+       "rid": "bf_vspass_pails",
+       "type": 0,
+       "rarity": 5,
+       "rarity_v2": 20,
+       "title": "Pails as BF",
+       "icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_pails.png"
+        ],
+        "uri": "/mtools/beatmusic/role/cover_bf_pails.png"
+       },
+       "head_icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-pails_iconO.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-pails_iconO.png"
+       },
+       "head_icon_dark": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-pails_iconG.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-pails_iconG.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_pails",
+        "md5": "707dd4e959dd49abc498b22fe9b2df82"
+       },
+       "decor_info": {
+        "2": {
+         "mflag": 18,
+         "anchor": [
+          0.0,
+          1.072
+         ]
+        },
+        "7": {
+         "mflag": 16,
+         "anchor": [
+          -0.646,
+          -0.345
+         ]
+        },
+        "9": {
+         "mflag": 16,
+         "anchor": [
+          0.212,
+          -1.026
+         ]
+        }
+       }
+      }
+     ],
+     "entry_effects": [
+      {
+       "efid": "__RANK_ENTRY__",
+       "type": 0
+      },
+      null
+     ],
+     "bf": {
+      "rid": "bf_blackfriday2026_vipperchileno",
+      "type": 0,
+      "rarity": 5,
+      "rarity_v2": 20,
+      "title": "Vipper as BF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_vipperchileno_thx.png"
+       ],
+       "uri": "/mtools/beatmusic/role/cover_bf_vipperchileno_thx.png"
+      },
+      "head_icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-vipper_iconO.png"
+       ],
+       "uri": "mtools/beatmusic/resource/icon-vipper_iconO.png"
+      },
+      "head_icon_dark": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-vipper_iconG.png"
+       ],
+       "uri": "mtools/beatmusic/resource/icon-vipper_iconG.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_vipperchileno_thx",
+       "md5": "d4d1dd9f951696bed21c285d341c93cf"
+      },
+      "decor_info": {
+       "7": {
+        "mflag": 16,
+        "anchor": [
+         -0.527,
+         -0.738
+        ]
+       },
+       "9": {
+        "mflag": 16,
+        "anchor": [
+         0.82,
+         -1.44275
+        ]
+       }
+      }
+     },
+     "gf": {
+      "rid": "gf_halloween2024_ghost1",
+      "type": 2,
+      "rarity": 1,
+      "title": "Ghost as GF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/gf_ghost1__0.png"
+       ],
+       "uri": "/mtools/beatmusic/role/gf_ghost1__0.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_ghost111",
+       "md5": "d586ffdf7df39664620e94354ebb139d"
+      },
+      "as_decor_info": {
+       "locations": [
+        {
+         "location": 2,
+         "anchor": [
+          -0.42,
+          -0.27
+         ]
+        }
+       ],
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_ghost111",
+        "md5": "d586ffdf7df39664620e94354ebb139d"
+       }
+      }
+     },
+     "revive": {
+      "rid": "death_dusktilldawn",
+      "type": 1,
+      "rarity": 5,
+      "title": "Pibby BF Revive",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/death_dusktilldawn__0.png"
+       ],
+       "uri": "/mtools/beatmusic/role/death_dusktilldawn__0.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_0609_death_dusktilldawn",
+       "md5": "e91358071e48c55184e457e28245444b"
+      }
+     },
+     "avatar": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_vipperchileno_thx.png"
+      ],
+      "uri": "/mtools/beatmusic/role/cover_bf_vipperchileno_thx.png"
+     },
+     "name_box": {
+      "box_id": "s28_blackfriday",
+      "box_title": "<color=\"#00F6FAFF\">Funkin'</color> Black Friday",
+      "unlock_status": true,
+      "draw_info": {
+       "type": 0
+      },
+      "fore_box": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/blackfriday2026_l.png"
+       ],
+       "uri": "/mtools/beatmusic/image/blackfriday2026_l.png"
+      },
+      "color": "#FFD700"
+     },
+     "guild_id": "",
+     "guild": {
+      "guild_id": "neipiu",
+      "guild_name": "➳❦ULTRAᴳᴼᴰ",
+      "guild_duty": 0
+     },
+     "active_ts": 1797074380985,
+     "arrow": {
+      "arr_id": "s27_corrupted",
+      "animation": {
+       "md5": "d9f3aa549d6012e3b5ff73ee01bdc79e",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_0817season"
+      }
+     },
+     "click_effect": {
+      "ceff_id": "s27_corrupted",
+      "animation": {
+       "md5": "2afbe2fcb4b44fa6d72ac6727fe6efd8",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_0817season"
+      }
+     }
+    },
+    "rank_info": {
+     "rank": 700,
+     "min_star": 25,
+     "star": 64,
+     "bonus_point": 10
+    },
+    "relation": 0,
+    "guild": {
+     "guild_id": "neipiu",
+     "guild_name": "➳❦ULTRAᴳᴼᴰ",
+     "guild_duty": 0
+    }
+   },
+   "team_vs": {
+    "duty": 2,
+    "online": 1,
+    "hit_type": 1,
+    "status": 2,
+    "faction": 0,
+    "position": 0,
+    "latency_type": 0,
+    "organization": 0
+   }
+  },
+  {
+   "self": false,
+   "player": {
+    "user": {
+     "auid": "SIM1",
+     "screen_name": "PSYCHOTIC [Thawing]",
+     "player_id": "SIM1",
+     "region": "us",
+     "battle_bfs": [
+      {
+       "rid": "bf_nightmare_sunky",
+       "type": 0,
+       "rarity": 5,
+       "rarity_v2": 20,
+       "title": "Sunky as BF",
+       "icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_nightmare_sunky__0.png"
+        ],
+        "uri": "/mtools/beatmusic/role/bf_nightmare_sunky__0.png"
+       },
+       "head_icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/milk_iconO.png"
+        ],
+        "uri": "mtools/beatmusic/resource/milk_iconO.png"
+       },
+       "head_icon_dark": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/milk_iconG.png"
+        ],
+        "uri": "mtools/beatmusic/resource/milk_iconG.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_nightmare_sunky_fix",
+        "md5": "8b695e6801248b74b7aa95abca752a46"
+       },
+       "decor_info": {
+        "2": {
+         "mflag": 18,
+         "anchor": [
+          0.18,
+          1.06
+         ]
+        },
+        "7": {
+         "mflag": 16,
+         "anchor": [
+          -0.73,
+          0.28
+         ]
+        },
+        "9": {
+         "mflag": 16,
+         "anchor": [
+          0.94,
+          -0.56
+         ]
+        }
+       }
+      },
+      {
+       "rid": "bf_halloween2026_sunky",
+       "type": 0,
+       "rarity": 5,
+       "rarity_v2": 20,
+       "title": "Halloween Sunky as BF",
+       "icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_hwsunky.png"
+        ],
+        "uri": "/mtools/beatmusic/role/cover_bf_hwsunky.png"
+       },
+       "head_icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-sunkycereal_iconO.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-sunkycereal_iconO.png"
+       },
+       "head_icon_dark": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-sunkycereal_iconG.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-sunkycereal_iconG.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_hwsunky",
+        "md5": "2c0f6a6b74467719ac7caa71f4c87974"
+       },
+       "decor_info": {
+        "2": {
+         "mflag": 18,
+         "anchor": [
+          0.0,
+          0.52
+         ]
+        },
+        "7": {
+         "mflag": 16,
+         "anchor": [
+          -0.46,
+          -0.393
+         ]
+        },
+        "9": {
+         "mflag": 16,
+         "anchor": [
+          0.39,
+          -1.029
+         ]
+        }
+       }
+      },
+      null
+     ],
+     "entry_effects": [
+      {
+       "efid": "entry_ultraman",
+       "type": 0,
+       "title": "Flash",
+       "rarity": 20,
+       "cover": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/aoteman.png"
+        ],
+        "uri": "mtools/beatmusic/image/aoteman.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/android_ultraman_effect_fix0228",
+        "md5": "596f72e2eb1f16ea4a2d955fd919a370"
+       }
+      },
+      null
+     ],
+     "bf": {
+      "rid": "bf_sbf_psycho",
+      "type": 0,
+      "rarity": 5,
+      "rarity_v2": 20,
+      "title": "Psychotic BF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_psycho1.png"
+       ],
+       "uri": "/mtools/beatmusic/role/cover_bf_psycho1.png"
+      },
+      "head_icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-leanman_iconO.png"
+       ],
+       "uri": "mtools/beatmusic/resource/icon-leanman_iconO.png"
+      },
+      "head_icon_dark": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-leanman_iconG.png"
+       ],
+       "uri": "mtools/beatmusic/resource/icon-leanman_iconG.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_psychoticbf",
+       "md5": "726a66b9f21cd82e4d7d90133f1cb89f"
+      },
+      "decor_info": {
+       "2": {
+        "mflag": 18,
+        "anchor": [
+         -0.201,
+         1.099
+        ]
+       },
+       "7": {
+        "mflag": 16,
+        "anchor": [
+         -0.316,
+         -0.333
+        ],
+        "decor": {
+         "type": 1,
+         "decor": {
+          "did": "deco_minitom",
+          "type": 0,
+          "title": "Tom",
+          "icon": {
+           "urls": [
+            "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/oldtom_1.png"
+           ],
+           "uri": "/mtools/beatmusic/role/oldtom_1.png"
+          },
+          "animation": {
+           "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_deco_minitom",
+           "md5": "0344b9f3022cf3e74279004f878dfebd"
+          },
+          "cp_enable": 1,
+          "locations": [
+           {
+            "location": 7,
+            "anchor": [
+             -0.075,
+             0.395
+            ]
+           },
+           {
+            "location": 9,
+            "anchor": [
+             0.03,
+             0.21
+            ]
+           }
+          ]
+         }
+        }
+       },
+       "9": {
+        "mflag": 16,
+        "anchor": [
+         0.33,
+         -0.785
+        ]
+       }
+      }
+     },
+     "gf": {
+      "rid": "gf_scuttlebug",
+      "type": 2,
+      "title": "GF from Mario's world",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/gf0_i_scuttlebug__1.png"
+       ],
+       "uri": "/mtools/beatmusic/role/gf0_i_scuttlebug__1.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf0_i_scuttlebug",
+       "md5": "338882cd9ae92160cec76ac084015981"
+      },
+      "as_decor_info": {
+       "locations": [
+        {
+         "location": 2,
+         "anchor": [
+          0.75,
+          -0.365
+         ]
+        }
+       ],
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf0_i_scuttlebug",
+        "md5": "338882cd9ae92160cec76ac084015981"
+       }
+      }
+     },
+     "revive": {
+      "rid": "death_slender",
+      "type": 1,
+      "rarity": 3,
+      "title": "X Mark BF Revive",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/death_slender__0.png"
+       ],
+       "uri": "/mtools/beatmusic/role/death_slender__0.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_0609_death_slender",
+       "md5": "0439aa8563c0d2fa7317c516f7741343"
+      }
+     },
+     "avatar": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_psycho1.png"
+      ],
+      "uri": "/mtools/beatmusic/role/cover_bf_psycho1.png"
+     },
+     "name_box": {
+      "box_id": "s15_vspass",
+      "box_title": "S15 Apocalypse",
+      "unlock_status": true,
+      "draw_info": {
+       "type": 0
+      },
+      "fore_box": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/vspasss15_l.png"
+       ],
+       "uri": "/mtools/beatmusic/image/vspasss15_l.png"
+      },
+      "color": "#FFD700"
+     },
+     "guild_id": "",
+     "guild": {
+      "guild_id": "neipiu",
+      "guild_name": "➳❦ULTRAᴳᴼᴰ",
+      "guild_duty": 0
+     },
+     "active_ts": 1797039473887,
+     "arrow": {
+      "arr_id": "arrow_100bf",
+      "animation": {
+       "md5": "e66273f27ae0a4f7d779a5a7740e7ede",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_android"
+      }
+     },
+     "click_effect": {
+      "ceff_id": "effect_100bf",
+      "animation": {
+       "md5": "20d16b6f1eae08722820d18c736e1b74",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_android"
+      }
+     }
+    },
+    "rank_info": {
+     "rank": 700,
+     "min_star": 25,
+     "star": 100,
+     "bonus_point": 81
+    },
+    "relation": 0,
+    "guild": {
+     "guild_id": "neipiu",
+     "guild_name": "➳❦ULTRAᴳᴼᴰ",
+     "guild_duty": 0
+    }
+   },
+   "team_vs": {
+    "duty": 2,
+    "online": 1,
+    "hit_type": 1,
+    "status": 2,
+    "faction": 0,
+    "position": 1,
+    "latency_type": 0,
+    "organization": 0
+   }
+  },
+  {
+   "self": false,
+   "player": {
+    "user": {
+     "auid": "SIM2",
+     "screen_name": "Freddy108354",
+     "player_id": "SIM2",
+     "region": null,
+     "battle_bfs": [
+      {
+       "rid": "bf_zombie_remix",
+       "type": 0,
+       "rarity": 5,
+       "rarity_v2": 20,
+       "title": "Conehead Zombie BF",
+       "icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/BF_N_badbashRemix__0.png"
+        ],
+        "uri": "/mtools/beatmusic/role/BF_N_badbashRemix__0.png"
+       },
+       "head_icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/9549R_iconO.png"
+        ],
+        "uri": "mtools/beatmusic/resource/9549R_iconO.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_n_badbashremix",
+        "md5": "b0cef75f7d004ad969f8a912887b9f89"
+       },
+       "decor_info": {
+        "2": {
+         "mflag": 18,
+         "anchor": [
+          0.0,
+          0.85
+         ]
+        },
+        "7": {
+         "mflag": 16,
+         "anchor": [
+          -0.84,
+          -0.01
+         ]
+        },
+        "9": {
+         "mflag": 16,
+         "anchor": [
+          0.4,
+          -0.6
+         ]
+        }
+       }
+      },
+      null,
+      null
+     ],
+     "entry_effects": [
+      null,
+      null
+     ],
+     "bf": {
+      "rid": "bf_zombie_remix",
+      "type": 0,
+      "rarity": 5,
+      "rarity_v2": 20,
+      "title": "Conehead Zombie BF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/BF_N_badbashRemix__0.png"
+       ],
+       "uri": "/mtools/beatmusic/role/BF_N_badbashRemix__0.png"
+      },
+      "head_icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/9549R_iconO.png"
+       ],
+       "uri": "mtools/beatmusic/resource/9549R_iconO.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_n_badbashremix",
+       "md5": "b0cef75f7d004ad969f8a912887b9f89"
+      },
+      "decor_info": {
+       "2": {
+        "mflag": 18,
+        "anchor": [
+         0.0,
+         0.85
+        ]
+       },
+       "7": {
+        "mflag": 16,
+        "anchor": [
+         -0.84,
+         -0.01
+        ]
+       },
+       "9": {
+        "mflag": 16,
+        "anchor": [
+         0.4,
+         -0.6
+        ]
+       }
+      }
+     },
+     "avatar": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/BF_N_badbashRemix__0.png"
+      ],
+      "uri": "/mtools/beatmusic/role/BF_N_badbashRemix__0.png"
+     },
+     "arrow": {
+      "arr_id": "__DEFAULT__",
+      "animation": {
+       "md5": "9fb29b4d5d17aff5fbcf899e50debe54",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_bai_0528"
+      }
+     },
+     "click_effect": {
+      "ceff_id": "__DEFAULT__",
+      "animation": {
+       "md5": "cab502cd5aba6665dbdeaa5088887e0a",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_bai_0528"
+      }
+     }
+    },
+    "rank_info": {
+     "rank": 700,
+     "min_star": 25,
+     "star": 49
+    },
+    "relation": 0
+   },
+   "team_vs": {
+    "duty": 2,
+    "online": 1,
+    "hit_type": 0,
+    "status": 2,
+    "faction": 1,
+    "position": 1,
+    "latency_type": 0,
+    "organization": 0
+   }
+  },
+  {
+   "self": false,
+   "player": {
+    "user": {
+     "auid": "SIM3",
+     "screen_name": "めふ<color=6F0>ゆぬ</a> ",
+     "player_id": "SIM3",
+     "region": "us",
+     "battle_bfs": [
+      {
+       "rid": "bf_blackfriday2026_maritza",
+       "type": 0,
+       "rarity": 5,
+       "rarity_v2": 20,
+       "title": "Maritza as BF",
+       "icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_maritza-noch_thxe.png"
+        ],
+        "uri": "/mtools/beatmusic/role/cover_bf_maritza-noch_thxe.png"
+       },
+       "head_icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-maritza_iconO.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-maritza_iconO.png"
+       },
+       "head_icon_dark": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-maritza_iconG.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-maritza_iconG.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_maritza-noch_thxe",
+        "md5": "5165ac4d3e281b028b7253d2c7b5b0f0"
+       },
+       "decor_info": {
+        "2": {
+         "mflag": 18,
+         "anchor": [
+          -0.017,
+          1.36
+         ]
+        },
+        "7": {
+         "mflag": 16,
+         "anchor": [
+          -0.857,
+          -0.5
+         ]
+        },
+        "9": {
+         "mflag": 16,
+         "anchor": [
+          0.337,
+          -1.164
+         ]
+        }
+       }
+      },
+      null,
+      null
+     ],
+     "entry_effects": [
+      null,
+      null
+     ],
+     "bf": {
+      "rid": "__DEFAULT_BF__",
+      "type": 0,
+      "rarity": 1,
+      "rarity_v2": 10,
+      "title": "A BF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/BF_N_aside__0.png"
+       ],
+       "uri": "/mtools/beatmusic/role/BF_N_aside__0.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_n_aside",
+       "md5": "233a5f2249541dd65ad22ef412f8a437"
+      }
+     },
+     "gf": {
+      "rid": "gf_halloween2024_ghost1",
+      "type": 2,
+      "rarity": 1,
+      "title": "Ghost as GF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/gf_ghost1__0.png"
+       ],
+       "uri": "/mtools/beatmusic/role/gf_ghost1__0.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_ghost111",
+       "md5": "d586ffdf7df39664620e94354ebb139d"
+      },
+      "as_decor_info": {
+       "locations": [
+        {
+         "location": 2,
+         "anchor": [
+          -0.42,
+          -0.27
+         ]
+        }
+       ],
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_ghost111",
+        "md5": "d586ffdf7df39664620e94354ebb139d"
+       }
+      }
+     },
+     "revive": {
+      "rid": "__DEFAULT_REVIVES__",
+      "type": 1,
+      "rarity": 1,
+      "title": "Default Revive",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/death_eliteoctoling__9.png"
+       ],
+       "uri": "/mtools/beatmusic/role/death_eliteoctoling__9.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_0609_death_eliteoctoling",
+       "md5": "971dd34e1ba1c9f8e9add2e8e60b05fb"
+      }
+     },
+     "avatar": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/BF_N_aside__0.png"
+      ],
+      "uri": "/mtools/beatmusic/role/BF_N_aside__0.png"
+     },
+     "name_box": {
+      "box_id": "s28_nameframe_lmaster",
+      "box_title": "S28 Legendary Master",
+      "unlock_status": true,
+      "draw_info": {
+       "type": 0
+      },
+      "fore_box": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s28_imaster.png"
+       ],
+       "uri": "/mtools/beatmusic/image/s28_imaster.png"
+      },
+      "color": "#FFD700"
+     },
+     "guild_id": "",
+     "guild": {
+      "guild_id": "ddqzau",
+      "guild_name": "​༄blessed༄",
+      "guild_duty": 0
+     },
+     "active_ts": 1797039058501,
+     "arrow": {
+      "arr_id": "__DEFAULT__",
+      "animation": {
+       "md5": "9fb29b4d5d17aff5fbcf899e50debe54",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_bai_0528"
+      }
+     },
+     "click_effect": {
+      "ceff_id": "__DEFAULT__",
+      "animation": {
+       "md5": "cab502cd5aba6665dbdeaa5088887e0a",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_bai_0528"
+      }
+     }
+    },
+    "rank_info": {
+     "rank": 700,
+     "min_star": 25,
+     "star": 27,
+     "bonus_point": 66
+    },
+    "relation": 0,
+    "guild": {
+     "guild_id": "ddqzau",
+     "guild_name": "​༄blessed༄",
+     "guild_duty": 0
+    }
+   },
+   "team_vs": {
+    "duty": 2,
+    "online": 1,
+    "hit_type": 1,
+    "status": 2,
+    "faction": 0,
+    "position": 2,
+    "latency_type": 0,
+    "organization": 0
+   }
+  },
+  {
+   "self": false,
+   "player": {
+    "user": {
+     "auid": "SIM4",
+     "screen_name": "Pico149808",
+     "player_id": "SIM4",
+     "region": null,
+     "battle_bfs": [
+      {
+       "rid": "bf_evil_hand",
+       "type": 0,
+       "rarity": 5,
+       "rarity_v2": 20,
+       "title": "Evil BF",
+       "icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_evilbf_co.png"
+        ],
+        "uri": "/mtools/beatmusic/role/bf_evilbf_co.png"
+       },
+       "head_icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/9477R_iconO.png"
+        ],
+        "uri": "mtools/beatmusic/resource/9477R_iconO.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_evilbf",
+        "md5": "d107965a6ab2adeac9f55fb61d463358"
+       },
+       "decor_info": {
+        "2": {
+         "mflag": 18,
+         "anchor": [
+          0.0,
+          0.85
+         ]
+        },
+        "7": {
+         "mflag": 16,
+         "anchor": [
+          -0.84,
+          -0.01
+         ]
+        },
+        "9": {
+         "mflag": 16,
+         "anchor": [
+          0.4,
+          -0.6
+         ]
+        }
+       }
+      },
+      null,
+      null
+     ],
+     "entry_effects": [
+      null,
+      null
+     ],
+     "bf": {
+      "rid": "bf_evil_hand",
+      "type": 0,
+      "rarity": 5,
+      "rarity_v2": 20,
+      "title": "Evil BF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_evilbf_co.png"
+       ],
+       "uri": "/mtools/beatmusic/role/bf_evilbf_co.png"
+      },
+      "head_icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/9477R_iconO.png"
+       ],
+       "uri": "mtools/beatmusic/resource/9477R_iconO.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_evilbf",
+       "md5": "d107965a6ab2adeac9f55fb61d463358"
+      },
+      "decor_info": {
+       "2": {
+        "mflag": 18,
+        "anchor": [
+         0.0,
+         0.85
+        ]
+       },
+       "7": {
+        "mflag": 16,
+        "anchor": [
+         -0.84,
+         -0.01
+        ]
+       },
+       "9": {
+        "mflag": 16,
+        "anchor": [
+         0.4,
+         -0.6
+        ]
+       }
+      }
+     },
+     "avatar": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_evilbf_co.png"
+      ],
+      "uri": "/mtools/beatmusic/role/bf_evilbf_co.png"
+     },
+     "arrow": {
+      "arr_id": "__DEFAULT__",
+      "animation": {
+       "md5": "9fb29b4d5d17aff5fbcf899e50debe54",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_bai_0528"
+      }
+     },
+     "click_effect": {
+      "ceff_id": "__DEFAULT__",
+      "animation": {
+       "md5": "cab502cd5aba6665dbdeaa5088887e0a",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_bai_0528"
+      }
+     }
+    },
+    "rank_info": {
+     "rank": 700,
+     "min_star": 25,
+     "star": 49
+    },
+    "relation": 0
+   },
+   "team_vs": {
+    "duty": 2,
+    "online": 1,
+    "hit_type": 0,
+    "status": 2,
+    "faction": 1,
+    "position": 2,
+    "latency_type": 0,
+    "organization": 0
+   }
+  },
+  {
+   "self": true,
+   "player": {
+    "user": {
+     "auid": "SIM5",
+     "screen_name": "<color>Yo cuando</a>",
+     "player_id": "SIM5",
+     "region": "mx",
+     "battle_bfs": [
+      {
+       "rid": "bf_swsel",
+       "type": 0,
+       "rarity": 5,
+       "rarity_v2": 20,
+       "title": "Swap Selene as BF",
+       "icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_swsel.png"
+        ],
+        "uri": "/mtools/beatmusic/role/cover_bf_swsel.png"
+       },
+       "head_icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-swsel_iconO.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-swsel_iconO.png"
+       },
+       "head_icon_dark": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-swsel_iconG.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-swsel_iconG.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_swsel",
+        "md5": "e40b603b60e683d3dcf69845e729e4fb"
+       },
+       "decor_info": {
+        "2": {
+         "mflag": 18,
+         "anchor": [
+          0.0,
+          1.498
+         ]
+        },
+        "7": {
+         "mflag": 16,
+         "anchor": [
+          -0.508,
+          -0.498
+         ]
+        },
+        "9": {
+         "mflag": 16,
+         "anchor": [
+          0.294,
+          -1.20305
+         ]
+        }
+       }
+      },
+      null,
+      null
+     ],
+     "entry_effects": [
+      null,
+      null
+     ],
+     "bf": {
+      "rid": "bf_swsel",
+      "type": 0,
+      "rarity": 5,
+      "rarity_v2": 20,
+      "title": "Swap Selene as BF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_swsel.png"
+       ],
+       "uri": "/mtools/beatmusic/role/cover_bf_swsel.png"
+      },
+      "head_icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-swsel_iconO.png"
+       ],
+       "uri": "mtools/beatmusic/resource/icon-swsel_iconO.png"
+      },
+      "head_icon_dark": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-swsel_iconG.png"
+       ],
+       "uri": "mtools/beatmusic/resource/icon-swsel_iconG.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_swsel",
+       "md5": "e40b603b60e683d3dcf69845e729e4fb"
+      },
+      "decor_info": {
+       "2": {
+        "mflag": 18,
+        "anchor": [
+         0.0,
+         1.498
+        ]
+       },
+       "7": {
+        "mflag": 16,
+        "anchor": [
+         -0.508,
+         -0.498
+        ]
+       },
+       "9": {
+        "mflag": 16,
+        "anchor": [
+         0.294,
+         -1.20305
+        ]
+       }
+      }
+     },
+     "gf": {
+      "rid": "gf_redeye",
+      "type": 2,
+      "title": "Compassion GF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/gf_i_redeye1008__0.png"
+       ],
+       "uri": "/mtools/beatmusic/role/gf_i_redeye1008__0.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_i_redeye1008",
+       "md5": "9c284333679811987c8fcf4bf187bc4c"
+      },
+      "as_decor_info": {
+       "locations": [
+        {
+         "location": 2,
+         "anchor": [
+          0.19,
+          0.15
+         ]
+        }
+       ],
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_i_redeye1008",
+        "md5": "9c284333679811987c8fcf4bf187bc4c"
+       }
+      }
+     },
+     "revive": {
+      "rid": "death_dusktilldawn",
+      "type": 1,
+      "rarity": 5,
+      "title": "Pibby BF Revive",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/death_dusktilldawn__0.png"
+       ],
+       "uri": "/mtools/beatmusic/role/death_dusktilldawn__0.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_0609_death_dusktilldawn",
+       "md5": "e91358071e48c55184e457e28245444b"
+      }
+     },
+     "avatar": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_swsel.png"
+      ],
+      "uri": "/mtools/beatmusic/role/cover_bf_swsel.png"
+     },
+     "name_box": {
+      "box_id": "s3_nameframe_master",
+      "box_title": "S3 Beat Master",
+      "unlock_status": true,
+      "draw_info": {
+       "type": 1,
+       "border": [
+        30.0,
+        30.0,
+        30.0,
+        30.0
+       ]
+      },
+      "fore_box": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s3_master.png"
+       ],
+       "uri": "/mtools/beatmusic/image/s3_master.png"
+      },
+      "color": "#FFD700"
+     },
+     "guild_id": "",
+     "guild": {
+      "guild_id": "fvznfw",
+      "guild_name": "<b>N25</b>",
+      "guild_duty": 10
+     },
+     "active_ts": 1797075288990,
+     "arrow": {
+      "arr_id": "__DEFAULT__",
+      "animation": {
+       "md5": "9fb29b4d5d17aff5fbcf899e50debe54",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_note_bai_0528"
+      }
+     },
+     "click_effect": {
+      "ceff_id": "__DEFAULT__",
+      "animation": {
+       "md5": "cab502cd5aba6665dbdeaa5088887e0a",
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_keyboard_effect_bai_0528"
+      }
+     }
+    },
+    "rank_info": {
+     "rank": 700,
+     "min_star": 25,
+     "star": 114,
+     "bonus_point": 82
+    },
+    "relation": 0,
+    "guild": {
+     "guild_id": "fvznfw",
+     "guild_name": "<b>N25</b>",
+     "guild_duty": 10
+    }
+   },
+   "team_vs": {
+    "duty": 2,
+    "online": 1,
+    "hit_type": 2,
+    "status": 2,
+    "faction": 1,
+    "position": 0,
+    "latency_type": 0,
+    "organization": 0
+   }
+  }
+ ],
+ "stage": {
+  "aid": "pBK",
+  "sid": "8qE",
+  "cover": {
+   "urls": [
+    "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/boss2_n_remembrance__7.png"
+   ],
+   "uri": "/mtools/beatmusic/image/boss2_n_remembrance__7.png",
+   "width": 0,
+   "height": 0
+  },
+  "difficulty": 5,
+  "difficulty_v2": 5,
+  "duration": 172000,
+  "genre": 0,
+  "genres": [
+   0
+  ],
+  "yid": "-OCFX936JPI",
+  "bpm": 185.0,
+  "hp": 1,
+  "ctime": 1677824003000,
+  "keywords": [
+   "Remembrance (Play Velma)",
+   "Velma Meets the Original Velma"
+  ],
+  "version_title": "Original Version",
+  "play_type": 1,
+  "asset_flag": 0,
+  "bf_name": "Velma",
+  "boss_name": "Scooby Doo",
+  "game_config": {
+   "bfs": [
+    "bf0_n_remembrance",
+    "bf1_n_remembrance"
+   ],
+   "bf": "bf0_n_remembrance",
+   "gfs": [
+    "NoAnimation"
+   ],
+   "gf": "gf_noanimation",
+   "bosses": [
+    "boss0_n_remembrance",
+    "boss1_n_remembrance",
+    "boss2_n_remembrance"
+   ],
+   "boss": "boss0_n_remembrance",
+   "bgs": [
+    "bg_s28_spacecolonyark"
+   ],
+   "bg": "bg0_remembrance",
+   "others": [],
+   "groups": [],
+   "vs_asset": {
+    "md5": "31cf2833ca0d83789b7d07dadabda285",
+    "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_bg_s28_spacecolonyark_1010"
+   }
+  },
+  "coverable": false,
+  "title": "Remembrance",
+  "artist": "Velma Meets the Original Velma",
+  "beatmap": {
+   "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/beatmap/XRghmaFZ8fMNc90sn9sYrs4pI6RFKpFb0Sk4FaQUmpH8dtVgIDmcQnSjquPLU35u9ZFMDh0rsGzTM4I6Z.bpm",
+   "md5": "17eed3293ca6f23f276e947ded232245",
+   "size": 0
+  },
+  "beatmap_data": {
+   "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/beatmap/7m1sndsD8sx1ixMSq1FEri87hxWU6YImOtL4IP8sBKfkzuEjUZkFdBFe1hO7Fd3U5v.bpmd",
+   "md5": "bc37f68f48b0591ab182ae481e2a97af",
+   "size": 0
+  }
+ }
+}

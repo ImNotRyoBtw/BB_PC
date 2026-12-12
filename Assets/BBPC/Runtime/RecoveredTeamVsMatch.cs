@@ -31,7 +31,7 @@ namespace BBPC.UnityRuntime
         public class TvInner { public RecoveredServerUser user; public RecoveredBattleRank rank_info; }
         public class TvTeam { public int faction, position, duty; }
         public class TvPlayer { public bool self; public TvInner player; public TvTeam team_vs; }
-        public class TvRoom { public string sid, aid; public TvPlayer[] players; }
+        public class TvRoom { public string sid, aid; public TvPlayer[] players; public SongMetadata stage; }
         private sealed class Cell { public Transform root, queue, loading, indicator, nameBox, rankEffect, rankImage; public Image progress, parentImg, coverImg; public Text nameText; public bool has; }
 
         // Desarrollo: segundos hasta que el simulador entrega la sala (IN 1040); <0 = no llega (se queda emparejando hasta cancelar/timeout). Driver: `teamvs sim`.
@@ -100,22 +100,16 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.TeamVs] Tracker battle_mode/matching_page/match_success");
             matching = false; var t0 = Time.realtimeSinceStartup;
             try { BeginLoading(room); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVs] carga simulada fallo: " + e); }
-            Debug.Log("[BBPC.TeamVs] dry-run GET battle/process/resource/v2 + CDN de roles (no enviado); progreso propio segun la curva OUT 1041 del log");
-            int ki = 0; while (Time.realtimeSinceStartup - t0 < StartAt && !finished)
-            {
-                float el = Time.realtimeSinceStartup - t0;
-                while (ki < CurveT.Length && CurveT[ki] <= el) { SetProgress(CurveP[ki]); ki++; }
-                yield return null;
-            }
-            if (finished) yield break;
+            Debug.Log("[BBPC.TeamVs] dry-run GET battle/process/resource/v2 + CDN de roles (no enviado); carga real de la cancion, progreso propio = LoadingProgress (OUT 1041 solo log)");
+            var battle = RecoveredTeamVsBattle.Create(fe, room, stage, sid, cid); bool ok = false, got = false;
+            if (battle == null) { Debug.LogWarning("[BBPC.TeamVs] sin partida simulada (stage nulo o ya hay una): se cierra"); finished = true; Close(); yield break; }
+            yield return battle.Load(p => SetProgress(p), v => { ok = v; got = true; });
+            if (!got || finished || !ok) { battle.End(); finished = true; Close(); yield break; }
             DumpCells();
-            Debug.Log("[BBPC.TeamVs] dry-run WS OUT 1041 loading_progress=100 need_ack; IN 1041 echo; IN 1042 {start_ts, is_centralized:false}: la partida (replays process + 930/1131) NO esta portada");
+            Debug.Log("[BBPC.TeamVs] dry-run WS OUT 1041 loading_progress=100 need_ack; IN 1041 echo; IN 1042 {start_ts, is_centralized:false}");
             finished = true; // StartMatch termino: el timeout deja de aplicar
-            yield return new WaitForSecondsRealtime(3f); // start_ts = IN 1042 + 3 s
-            Debug.Log("[BBPC.TeamVs] dry-run salida de sala: POST " + RouteQuit + " body={\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + sid + ",\"room_id\":\"SIMROOM\"} (NO enviado)");
-            if (RecoveredTeamVsPrepare.SimFile == null) { string b = null; yield return fe.Services.FetchObserved(RecoveredReadContracts.TeamVsInfo, v => b = v); Debug.Log("[BBPC.TeamVs] GET teamvs/info tras salir (" + (b != null ? b.Length : 0) + " B)"); }
-            else Debug.Log("[BBPC.TeamVs] GET teamvs/info tras salir (simulador: omitido)");
-            Close();
+            yield return new WaitForSecondsRealtime(0.8f);
+            Close(); battle.Play(); // la pantalla de carga se cierra al empezar la partida (TeamVSGameManager: Loading -> PlayRoom)
         }
 
         private void Build()
@@ -182,7 +176,8 @@ namespace BBPC.UnityRuntime
             }
             if (rootPlayer != null) rootPlayer.PlayState("Loading"); else Debug.LogWarning("[BBPC.TeamVs] sin animator raiz Loading");
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); covers.AllowRemote = Application.isPlaying;
-            if (fe.Services.Catalog != null && fe.Services.Catalog.items != null) foreach (var it in SongCatalog.Enumerate(fe.Services.Catalog.items)) if (it.stage != null && it.stage.sid == room.sid && (string.IsNullOrEmpty(room.aid) || it.stage.aid == room.aid)) { stage = it.stage; break; }
+            stage = room.stage; // stage propio del IN 1040 (TeamVSDataProvider: titulo/artista/portada de la sala, no del catalogo)
+            if (stage == null && fe.Services.Catalog != null && fe.Services.Catalog.items != null) foreach (var it in SongCatalog.Enumerate(fe.Services.Catalog.items)) if (it.stage != null && it.stage.sid == room.sid && (string.IsNullOrEmpty(room.aid) || it.stage.aid == room.aid)) { stage = it.stage; break; }
             helper = RecoveredVsLoading.Helper(fe, transform, stage, 1021);
             FillSong();
             var pig = top.Find("Canvas10/PlayerInfo/PlayerInfoGroup");
@@ -248,7 +243,9 @@ namespace BBPC.UnityRuntime
             var cam = fe.PortraitCamera; var cv = c.root.GetComponentInParent<Canvas>(); if (cam == null || cv == null) return;
             var a = cam.WorldToScreenPoint(bounds.center - bounds.extents); var b = cam.WorldToScreenPoint(bounds.center + bounds.extents);
             float size = Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y)); if (size <= 0.01f) return;
-            RecoveredWorldBossRoomEnd.ApplyFit(actor, cv.rootCanvas.scaleFactor * ReferencedSize / size, bounds.extents.y);
+            float fit = cv.rootCanvas.scaleFactor * ReferencedSize / size; string slots = ""; foreach (Transform sl in group) { var cr = sl.GetComponentsInChildren<SpriteRenderer>(); slots += sl.name + "(x=" + sl.localPosition.x.ToString("0.#") + ",n=" + sl.childCount + ",sr=" + cr.Length + ") "; }
+            Debug.Log("[BBPC.TeamVs] FitRole " + c.root.name + " grupo=" + group.name + " " + slots + "px0=" + size.ToString("0.#") + " s=" + fit.ToString("0.###") + " canvasScale=" + cv.rootCanvas.scaleFactor + " actor=" + actor.name);
+            RecoveredWorldBossRoomEnd.ApplyFit(actor, fit, bounds.extents.y);
         }
 
         private void DumpCells()

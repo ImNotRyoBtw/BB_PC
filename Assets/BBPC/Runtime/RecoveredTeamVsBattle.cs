@@ -1,0 +1,249 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using BBPC.Gameplay;
+using UnityEngine;
+using UnityEngine.UI;
+using TvRoom = BBPC.UnityRuntime.RecoveredTeamVsMatch.TvRoom;
+using TvPlayer = BBPC.UnityRuntime.RecoveredTeamVsMatch.TvPlayer;
+
+namespace BBPC.UnityRuntime
+{
+    public sealed class TvAct { public int ts_hit_offset, hit_result; }
+    public sealed class TvMiss { public int ts; }
+    public sealed class TvProc { public TvAct[] actions; public TvMiss[] miss_events; public int[] extra_hits; }
+    public sealed class TvProcWrap { public TvProc process; }
+    public sealed class TvProcRes { public Dictionary<string, TvProcWrap> processes; }
+
+    // Partida 3v3 SIMULADA (dry-run), tras IN 1042 de la sala simulada (ver RecoveredTeamVsMatch). Secuencia real (LOG_NET_udp_V4_2):
+    //   IN 1040 (#2796) -> OUT 1041 loading_progress (propio; eco IN) + GET battle/process/resource/v2 (#2816-#2835: registros de los 5 rivales; 3 reales hit_type 1 con hit_result + combo_events, 2 FAKEU hit_type 0 sin hit_result)
+    //   -> IN 1042 {start_ts} (#2912) -> partida (PlayRoom level22 de data.unity3d; sin trafico UDP de partida en el log: los rivales salen de los registros) -> OUT 1130 GameResultReport (#3805) + OUT 1132 x2 (#3809,#3829)
+    //   + OUT 1000 game_location 4 (#3839) + POST battle/process/report (#3840) -> IN 1131 (#3834: scores, rewards, likes, result) -> TeamVSRoomEnd -> OK -> POST battle/teamvs/quit (#3860) + GET teamvs/info (#3861) -> Prepare.
+    // Nada se envia: todos los OUT son log "SIM OUT ... (no enviado)". Puntuaciones en vivo: propia = juicio real de la sesion; rivales reales = hit_result de sus actions + combo_events no cubiertos por una action (checkpoints de hold, Perfect) - miss;
+    // FAKEU = calidad por ventanas de NoteJudgement (75/100/150 ms sobre ts_hit_offset-ts); sus hold checkpoints no estan en el registro (puntuacion en vivo por debajo de la final del 1131). El resultado FINAL sale siempre del 1131 grabado.
+    // HUD (pack 7e4a1b0c...94 = level22 MainCanvas de data.unity3d via level_to_pack.py): ScoreGroup (BossScore = faccion 0 izquierda, BFScore = faccion 1 derecha, TeamVSLifeBar.RefreshTextUI), TeamVSLifeBar
+    // (UpdateLifeTypeA: max = dificultad*250, valor = (boss - bf) + max/2; con 0 = max 1, valor 0,5), TimeBar. NO portado: roles/NameRankInfoTeam en escena, NPC Metal Sonic/Sonic, cambio de fondo, PKSliders/TeamPKPresenter, emoticonos, cabezas animadas.
+    public sealed class RecoveredTeamVsBattle : MonoBehaviour
+    {
+        public const string HudPack = "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c94", EndPack = "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c93";
+        public static RecoveredTeamVsBattle Current { get; private set; }
+        public bool Loaded { get; private set; }
+
+        private RecoveredFrontend fe; private TvRoom room; private SongMetadata stage; private int season, selfIdx = -1, faction, comboTotal = 1, fullScore = 5000; private string cid;
+        private TvHud hud; private RecoveredTeamVsEnd endUi; private bool ending, ended;
+        private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private double ownScore;
+
+        public static string SimPath(string file) { return System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/" + file); }
+        private long ServerNow() { var s = fe.Services != null ? fe.Services.CurrentServerTimestamp : null; return s.HasValue ? s.Value : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
+
+        public static RecoveredTeamVsBattle Create(RecoveredFrontend frontend, TvRoom r, SongMetadata st, int seasonId, string clientId)
+        {
+            if (Current != null || r == null || r.players == null || st == null) return null;
+            var go = new GameObject("BBPC.TeamVsBattle"); go.transform.SetParent(frontend.transform, false);
+            var b = go.AddComponent<RecoveredTeamVsBattle>(); b.fe = frontend; b.room = r; b.stage = st; b.season = seasonId; b.cid = clientId;
+            for (int i = 0; i < r.players.Length; i++) if (r.players[i] != null && r.players[i].self) { b.selfIdx = i; b.faction = r.players[i].team_vs != null ? r.players[i].team_vs.faction : 0; }
+            var gc = st.game_config; if (gc != null && gc.vs_asset != null && !string.IsNullOrEmpty(gc.vs_asset.url)) gc.asset = gc.vs_asset; // GameConfigure.get_CurrentAsset
+            Current = b; return b;
+        }
+
+        // TeamVSGameManager._TryLoadAssetsWithProgress: carga real de la cancion (PrepareRemoteStageFlow); el progreso propio sale de LoadingProgress (OUT 1041 en el original; aqui solo log).
+        public IEnumerator Load(Action<int> progress, Action<bool> done)
+        {
+            RecoveredStageContent.RoomBattleStage = true;
+            fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = stage }, true));
+            float t0 = Time.realtimeSinceStartup; int sent = 0; int[] marks = { 5, 10, 15, 25, 50, 60, 70, 80, 90, 100 };
+            while (true)
+            {
+                if (fe.Phase == FrontendPhase.PlayRoom && fe.PlayRoom.State == RecoveredPlayState.Prepared) break;
+                if (Time.realtimeSinceStartup - t0 > 3f && (fe.Phase == FrontendPhase.MainRoom || fe.Phase == FrontendPhase.Splash)) { Debug.LogWarning("[BBPC.TeamVsBattle] la carga fallo: " + fe.TutorialPreparationError); done(false); yield break; }
+                if (Time.realtimeSinceStartup - t0 > 300f) { Debug.LogWarning("[BBPC.TeamVsBattle] carga > 300 s: aborto"); done(false); yield break; }
+                int own = Math.Min(95, (int)(fe.LoadingProgress * 100f)); progress(own);
+                if (fe.Loading != null && fe.Loading.Root.activeSelf) fe.Loading.Root.SetActive(false);
+                while (sent < marks.Length && marks[sent] <= own) { Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1041 loading_progress " + marks[sent] + " (no enviado)"); sent++; }
+                yield return null;
+            }
+            AttachSession(); Loaded = true; progress(100); if (fe.Loading != null) fe.Loading.Root.SetActive(false);
+            Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1041 loading_progress 100 (no enviado); cargado en " + (int)((Time.realtimeSinceStartup - t0) * 1000) + " ms");
+            done(true);
+        }
+
+        private void AttachSession()
+        {
+            var pr = fe.PlayRoom; var s = pr.Session; comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = stage.CurrentDifficulty * 1000; ownScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000
+            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) ownScore += HitVs(q); };
+            LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true);
+            var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
+            hud = TvHud.Create(fe, pr, stage, s.FinishDuration, room, season);
+        }
+
+        private double HitVs(HitQuality q) { double one = (double)fullScore / comboTotal; switch (q) { case HitQuality.Perfect: return one; case HitQuality.Great: return one * 0.75; case HitQuality.Good: return one * 0.5; case HitQuality.Miss: return -one; default: return 0; } }
+
+        // GET battle/process/resource/v2 simulado (Sim/process_resource_v2_teamvs.json): registros de los 5 rivales, reproducidos a su ts_hit_offset.
+        private void LoadRecords()
+        {
+            var pl = room.players; scores = new double[pl.Length]; rec = new List<KeyValuePair<int, float>>[pl.Length]; cursor = new int[pl.Length];
+            TvProcRes res = null; try { res = SongCatalog.Read<TvProcRes>(System.IO.File.ReadAllText(SimPath("process_resource_v2_teamvs.json"))); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVsBattle] registros: " + e.Message); }
+            Debug.Log("[BBPC.TeamVsBattle] SIM GET battle/process/resource/v2 (no enviado): registros de " + (res != null && res.processes != null ? res.processes.Count : 0) + " jugadores"); double one = (double)fullScore / comboTotal; int n = 0;
+            for (int i = 0; i < pl.Length; i++)
+            {
+                TvProcWrap w; if (i == selfIdx || pl[i] == null || pl[i].player == null || pl[i].player.user == null || res == null || res.processes == null || !res.processes.TryGetValue(pl[i].player.user.player_id, out w) || w.process == null) continue;
+                var l = new List<KeyValuePair<int, float>>();
+                if (w.process.actions != null) foreach (var a in w.process.actions) l.Add(new KeyValuePair<int, float>(a.ts_hit_offset, (float)HitVs((HitQuality)a.hit_result)));
+                if (w.process.extra_hits != null) foreach (var t in w.process.extra_hits) l.Add(new KeyValuePair<int, float>(t, (float)one));
+                if (w.process.miss_events != null) foreach (var m in w.process.miss_events) l.Add(new KeyValuePair<int, float>(m.ts, (float)-one));
+                l.Sort((x, y) => x.Key.CompareTo(y.Key)); rec[i] = l; n++;
+            }
+            Debug.Log("[BBPC.TeamVsBattle] registros cargados: " + n);
+        }
+
+        // IN 1042 {start_ts}: partida a startTs (servidor); en sim se reancla (+3 s sobre el eco del 1042).
+        public void Play()
+        {
+            long startTs = ServerNow() + 3000;
+            Debug.Log("[BBPC.TeamVsBattle] SIM IN 1042 GameWillStart (+3000 ms) + SIM OUT 1000 game_location 3 (no enviado)");
+            StartCoroutine(RunMatch(startTs));
+        }
+
+        private IEnumerator RunMatch(long startTs)
+        {
+            while (ServerNow() < startTs) yield return null;
+            fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs); Debug.Log("[BBPC.TeamVsBattle] partida iniciada");
+            float skip; if (Debug.isDebugBuild && float.TryParse(Environment.GetEnvironmentVariable("BBPC_TEAMVS_SIM_SKIP"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out skip) && skip > 0)
+            { yield return new WaitForSecondsRealtime(skip); OnEnded(new RecoveredStageResult { perfect = 1022, great = 20, good = 4, miss = 3, nodeCount = comboTotal, progress = 100 }); } // resultado del OUT 1130 grabado (#3805)
+        }
+
+        private void Update()
+        {
+            if (hud == null || fe.PlayRoom == null || fe.PlayRoom.Session == null || ending) return;
+            var s = fe.PlayRoom.Session;
+            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] += l[cursor[i]++].Value; }
+            if (selfIdx >= 0) scores[selfIdx] = ownScore;
+            double boss = 0, bf = 0; for (int i = 0; i < room.players.Length; i++) { var p = room.players[i]; if (p == null || p.team_vs == null) continue; if (p.team_vs.faction == 0) boss += scores[i]; else bf += scores[i]; }
+            hud.SetTime(s.TimeMs); hud.Refresh((int)Math.Round(boss), (int)Math.Round(bf));
+        }
+
+        private void OnEnded(RecoveredStageResult r)
+        {
+            if (ending) return; ending = true; if (hud != null) { hud.Dispose(); hud = null; }
+            StartCoroutine(Report(r));
+        }
+
+        // OUT 1130 (result{...battle{result,room{room_id,battle_id,duty,faction},...}}) + OUT 1132 x2 + OUT 1000 game_location 4 + POST battle/process/report; luego IN 1131 grabado.
+        private IEnumerator Report(RecoveredStageResult r)
+        {
+            double one = (double)fullScore / Math.Max(1, r.nodeCount); int own = (int)Math.Round(one * (r.perfect + 0.75 * r.great + 0.5 * r.good - r.miss));
+            Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1130 GameResultReport (no enviado) score=" + own + "/" + fullScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " battle.room{battle_id:1,duty:2,faction:" + faction + "}");
+            yield return new WaitForSecondsRealtime(0.4f); Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1132 {battle_id:1} (no enviado)");
+            yield return new WaitForSecondsRealtime(2.6f); Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1132 {battle_id:1} (no enviado)");
+            Debug.Log("[BBPC.TeamVsBattle] SIM POST battle/process/report (no enviado)");
+            yield return new WaitForSecondsRealtime(0.7f);
+            TvEndMsg m = null; try { m = SongCatalog.Read<TvEndMsg>(System.IO.File.ReadAllText(SimPath("teamvs_1131_in.json"))); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVsBattle] 1131 ilegible: " + e.Message); }
+            if (m == null || m.payload == null || m.payload.event_detail == null) { Debug.LogWarning("[BBPC.TeamVsBattle] 1131 sin event_detail"); End(); yield break; }
+            var d = m.payload.event_detail; string sid = null; if (selfIdx >= 0 && room.players[selfIdx].player != null && room.players[selfIdx].player.user != null) sid = room.players[selfIdx].player.user.player_id;
+            Debug.Log("[BBPC.TeamVsBattle] SIM IN 1131 scores=" + (d.scores != null ? d.scores.Length : 0) + " rewards=" + (d.rewards != null ? d.rewards.Length : 0) + " result=" + d.result + " + SIM OUT 1000 game_location 4 (no enviado)");
+            RecoveredArenaTransition.Play(fe, fe.transform, () => { endUi = RecoveredTeamVsEnd.Show(fe, room.players, sid, faction, season, stage, d, FinishEnd); }, () => { if (endUi != null) endUi.PlayEffect(); });
+        }
+
+        // OK -> GoToNextGame: TeamVSNetworkCenter.TryPostExitGameRoomRequest (POST teamvs/quit, V4_2 #3860) + GET teamvs/info (#3861) -> ReturnToPrepare.
+        private void FinishEnd()
+        {
+            if (endUi != null) { endUi.Dispose(); endUi = null; }
+            if (fe.PlayRoom != null && fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu();
+            Debug.Log("[BBPC.TeamVsBattle] dry-run POST " + RecoveredTeamVsMatch.RouteQuit + " body={\"client_id\":\"" + cid + "\",\"season_id\":" + season + ",\"room_id\":\"SIMROOM\"} (NO enviado); GET teamvs/info (simulador: omitido)");
+            var f = fe; End(); if (RecoveredTeamVsPrepare.Current == null) RecoveredTeamVsPrepare.Open(f);
+        }
+
+        private void OnPlayState(RecoveredPlayState st) { if (st == RecoveredPlayState.Closed && !ended) End(); }
+
+        public void End()
+        {
+            if (ended) return; ended = true; RecoveredStageContent.RoomBattleStage = false;
+            if (hud != null) { hud.Dispose(); hud = null; }
+            if (endUi != null) { endUi.Dispose(); endUi = null; }
+            if (fe != null && fe.PlayRoom != null) { fe.PlayRoom.StateChanged -= OnPlayState; fe.PlayRoom.SetVsMode(false); }
+            if (Current == this) Current = null; Destroy(gameObject);
+        }
+    }
+
+    // PlayRoom 3v3 (level22 MainCanvas): ScoreGroup + TeamVSLifeBar + TimeBar. El resto (teclas, notas, red, PK, emoticonos, coin) lo pinta el PlayRoom del port o no esta portado.
+    public sealed class TvHud : MonoBehaviour
+    {
+        private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText, bossScore, bfScore; private float durationMs, curTime; private int refScore, half;
+
+        private Transform P(string path) { if (mc == null) return null; var t = mc; foreach (var s in path.Split('/')) { t = t.Find(s); if (t == null) return null; } return t; }
+
+        public static TvHud Create(RecoveredFrontend fe, RecoveredPlayRoom pr, SongMetadata stage, float durationMs, TvRoom room, int season)
+        {
+            var h = pr.gameObject.AddComponent<TvHud>();
+            try { h.Build(fe, pr, stage, durationMs, season); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVsHud] " + e); }
+            return h;
+        }
+
+        private static Dictionary<string, object> Cfg(RecoveredFrontend fe, int season)
+        {
+            try { object o; var cfg = fe.Services != null ? fe.Services.DynamicConfiguration : null; if (cfg != null && cfg.Values.TryGetValue("team_vs", out o)) { var d = o as Dictionary<string, object>; object s; if (d != null && d.TryGetValue(season.ToString(), out s)) return s as Dictionary<string, object>; } } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVsHud] team_vs: " + e.Message); }
+            return null;
+        }
+        private static string FName(Dictionary<string, object> tv, int f) { try { var fd = tv["faction"] as Dictionary<string, object>; return (fd[f.ToString()] as Dictionary<string, object>)["name"] as string; } catch { return ""; } }
+        private static Color FColor(Dictionary<string, object> tv, int f, Color def) { try { var fd = tv["faction"] as Dictionary<string, object>; Color c; if (ColorUtility.TryParseHtmlString((fd[f.ToString()] as Dictionary<string, object>)["color"] as string, out c)) return c; } catch { } return def; }
+
+        private void Build(RecoveredFrontend fe, RecoveredPlayRoom pr, SongMetadata stage, float dur, int season)
+        {
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredTeamVsBattle.HudPack }); if (pack == null) { Debug.LogWarning("[BBPC.TeamVsHud] " + RecoveredUiPacks.LastError); return; }
+            tree = RecoveredUiBuilder.Build(pack, pack.scenes[0], pr.transform, fe.PortraitCamera); tree.Root.transform.SetAsLastSibling();
+            var cgo = tree.Find("MainCanvas"); mc = cgo.transform; cgo.transform.SetParent(tree.Root.transform, false);
+            var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 200;
+            var r = (RectTransform)mc; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one;
+            foreach (var n in new[] { "VSTouchEffect", "UI/LagPanel", "UI/TipsMask", "UI/CoinUI", "UI/Stage/HItResult", "UI/Stage/VSNetGroup", "UI/Stage/PKSliders", "UI/Stage/ConditionTextBg", "UI/Stage/BattlerInfo", "UI/VSTeamEmoticonPresenters", "UI/TomJerryProgressComponent", "TestDetail", "Notes", "RoomDecors",
+                "Keys/KeysContainer/KeyBoard1", "Keys/KeysContainer/KeyBoard2", "Keys/KeysContainer/KeyBoard3", "Keys/KeysContainer/KeyBoard4", "Keys/KeysContainer/Drum1", "Keys/KeysContainer/Drum2", "Keys/KeysContainer/Drum3", "Keys/KeysContainer/Drum4", "Keys/KeysContainer/RivalCllickEffect" })
+            { var t = P(n); if (t != null) t.gameObject.SetActive(false); }
+            durationMs = dur; refScore = stage.CurrentDifficulty * 250; half = refScore >> 1; // TeamVSLifeBar.SetDifficulty (diff * 0xFA, half = >>1)
+            var tv = Cfg(fe, season);
+            var bs = P("UI/Stage/ScoreGroup/BossScore"); var fs = P("UI/Stage/ScoreGroup/BFScore");
+            bossScore = bs != null && bs.Find("ScoreNumText") != null ? bs.Find("ScoreNumText").GetComponent<Text>() : null; bfScore = fs != null && fs.Find("ScoreNumText") != null ? fs.Find("ScoreNumText").GetComponent<Text>() : null;
+            if (bossScore != null) bossScore.text = "0"; if (bfScore != null) bfScore.text = "0";
+            if (tv != null)
+            {
+                if (bs != null) { var t = bs.Find("ScoreTitleLabel"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = FName(tv, 0); }
+                if (fs != null) { var t = fs.Find("ScoreTitleLabel"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = FName(tv, 1); }
+            }
+            else Debug.LogWarning("[BBPC.TeamVsHud] sin team_vs en la config dinamica: nombres de faccion vacios");
+            life = P("UI/Stage/TeamVSLifeBar/Slider") != null ? P("UI/Stage/TeamVSLifeBar/Slider").GetComponent<Slider>() : null; if (life != null) { life.maxValue = 1; life.value = 0.5f; }
+            // InitSliderBg: colores de faccion (GetIconInfo(isBf).color) en las dos mitades de la barra (izquierda = faccion 0)
+            if (tv != null)
+            {
+                var rl = P("UI/Stage/TeamVSLifeBar/Slider/Fill Area/RiverLife"); var pl = P("UI/Stage/TeamVSLifeBar/Slider/PlayerLife");
+                if (rl != null && rl.TryGetComponent<Image>(out var ri)) ri.color = FColor(tv, 0, ri.color); if (pl != null && pl.TryGetComponent<Image>(out var pi)) pi.color = FColor(tv, 1, pi.color);
+            }
+            // SetLeftHeadIcon / SetRightHeadIcon: iconos de faccion (sprites icon-metalsonic / icon-sonic del bundle S28 teamvs, pack ...93; TomHeadIcon a la izquierda del Handle = faccion 0)
+            var ep = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredTeamVsBattle.EndPack });
+            Action<string, string> head = (node, sprite) =>
+            {
+                var h = P("UI/Stage/TeamVSLifeBar/Slider/Handle Slide Area/Handle/" + node); if (h == null || ep == null) return; Texture tex = null;
+                foreach (var a in ep.assets) if (a.type == "Sprite" && a.name == sprite) { var sp = RecoveredUiBuilder.Asset<Sprite>(ep, a.id); if (sp != null) tex = sp.texture; break; }
+                var raw = h.GetComponent<RawImage>() ?? h.gameObject.AddComponent<RawImage>(); raw.texture = tex; raw.enabled = tex != null; if (tex == null) Debug.LogWarning("[BBPC.TeamVsHud] sin sprite " + sprite);
+                var an = h.GetComponent<Animator>(); if (an != null) an.enabled = false;
+            };
+            head("TomHeadIcon", "icon-metalsonic"); head("JerryHeadIcon", "icon-sonic");
+            timeBar = P("UI/Stage/TimeBar/ProgressBar") != null ? P("UI/Stage/TimeBar/ProgressBar").GetComponent<Slider>() : null; timeText = P("UI/Stage/TimeBar/TimeText") != null ? P("UI/Stage/TimeBar/TimeText").GetComponent<Text>() : null;
+            if (timeBar != null) timeBar.value = 0; if (timeText != null) timeText.text = "00:00";
+            Debug.Log("[BBPC.TeamVsHud] HUD montado dificultad=" + stage.CurrentDifficulty + " ref=" + refScore + " duracion=" + dur + " ms nombres=" + (tv != null ? FName(tv, 0) + "/" + FName(tv, 1) : "?"));
+        }
+
+        // TeamVSLifeBar.UpdateLifeBar -> RefreshTextUI(boss, bf) + UpdateLifeTypeA
+        public void Refresh(int boss, int bf)
+        {
+            if (bossScore != null) bossScore.text = boss.ToString(); if (bfScore != null) bfScore.text = bf.ToString();
+            if (life == null) return;
+            if (boss + bf == 0 || boss - bf == 0) { life.maxValue = 1; life.value = 0.5f; } else { life.maxValue = refScore; life.value = (boss - bf) + half; }
+        }
+
+        public void SetTime(float ms)
+        {
+            if (ms < curTime || timeBar == null) return; curTime = ms; if (durationMs <= 0) return; timeBar.value = Mathf.Clamp01(ms / durationMs);
+            var left = TimeSpan.FromMilliseconds(Math.Max(0, durationMs - ms)); if (timeText != null) timeText.text = left.Hours < 1 ? left.ToString(@"mm\:ss") : left.ToString(@"hh\:mm\:ss");
+        }
+
+        public void Dispose() { if (tree != null && tree.Root != null) Destroy(tree.Root); Destroy(this); }
+    }
+}

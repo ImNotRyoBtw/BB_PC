@@ -1,0 +1,3 @@
+Pack LOCAL de Team VS: pantalla de resultados (TeamVSRoomEndPresenter, prefab S28_TEAMVS_END_Remote + PlayerResultCell_Remote + TeamVSMissionDiamondCell). Clave hex arbitraria, hermano de ...91/92.
+Origen: android_S28_config_teamvs_c3c6ba9df4.assetbundle (analysis\typetree_api\bundles).
+Generado con: UiPackWorker.exe <bundle> <salida> 7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c93 S28_TEAMVS_END_Remote PlayerResultCell_Remote TeamVSMissionDiamondCell (BBPC_UI_DEPS=analysis\aa_android\toastmessage_assets_all_0a2378bc443c3786e119719266020a93.bundle)

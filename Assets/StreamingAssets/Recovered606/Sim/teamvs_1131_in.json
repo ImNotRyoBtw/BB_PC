@@ -1,0 +1,224 @@
+{
+ "_origen": "LOG_NET_udp_V4_2 #3834 (IN 1131) sanitizado: sin token/room/client_id; player_id -> SIMn (orden del IN 1040 #2796)",
+ "type": 1131,
+ "payload": {
+  "event_detail": {
+   "scores": [
+    {
+     "score": 4976,
+     "perfect": 1048,
+     "great": 4,
+     "good": 4,
+     "miss": 1,
+     "rank": 1,
+     "player_id": "SIM1"
+    },
+    {
+     "score": 4923,
+     "perfect": 1024,
+     "great": 17,
+     "good": 12,
+     "miss": 2,
+     "rank": 2,
+     "player_id": "SIM3"
+    },
+    {
+     "score": 4915,
+     "perfect": 1038,
+     "great": 6,
+     "good": 5,
+     "miss": 6,
+     "rank": 3,
+     "player_id": "SIM0"
+    },
+    {
+     "score": 4901,
+     "perfect": 1022,
+     "great": 20,
+     "good": 4,
+     "miss": 3,
+     "rank": 4,
+     "player_id": "SIM5"
+    },
+    {
+     "score": 4659,
+     "perfect": 935,
+     "great": 82,
+     "good": 19,
+     "miss": 21,
+     "rank": 5,
+     "player_id": "SIM4"
+    },
+    {
+     "score": 4648,
+     "perfect": 943,
+     "great": 62,
+     "good": 30,
+     "miss": 22,
+     "rank": 6,
+     "player_id": "SIM2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": 5,
+     "diamond": 35,
+     "args": [
+      "4"
+     ]
+    },
+    {
+     "type": 8,
+     "reward": {
+      "type": 11,
+      "keepsake": {
+       "id": "s28_mariomadness"
+      },
+      "quantity": 1
+     }
+    },
+    {
+     "type": 8,
+     "reward": {
+      "type": 1,
+      "quantity": 3,
+      "convert_refer": {
+       "type": 11,
+       "keepsake": {
+        "id": "s28_blackimpostor"
+       },
+       "quantity": 1
+      }
+     }
+    },
+    {
+     "type": 12,
+     "reward": {
+      "type": 15,
+      "quantity": 1
+     }
+    }
+   ],
+   "point": 39,
+   "result": 0,
+   "likes": [
+    {
+     "delay": 4657,
+     "from": "SIM0",
+     "to": "SIM1"
+    },
+    {
+     "delay": 3795,
+     "from": "SIM0",
+     "to": "SIM2"
+    },
+    {
+     "delay": 3311,
+     "from": "SIM0",
+     "to": "SIM3"
+    },
+    {
+     "delay": 3033,
+     "from": "SIM0",
+     "to": "SIM5"
+    },
+    {
+     "delay": 4708,
+     "from": "SIM1",
+     "to": "SIM0"
+    },
+    {
+     "delay": 3282,
+     "from": "SIM1",
+     "to": "SIM2"
+    },
+    {
+     "delay": 4355,
+     "from": "SIM1",
+     "to": "SIM3"
+    },
+    {
+     "delay": 3341,
+     "from": "SIM1",
+     "to": "SIM4"
+    },
+    {
+     "delay": 3118,
+     "from": "SIM1",
+     "to": "SIM5"
+    },
+    {
+     "delay": 3252,
+     "from": "SIM2",
+     "to": "SIM0"
+    },
+    {
+     "delay": 3566,
+     "from": "SIM2",
+     "to": "SIM1"
+    },
+    {
+     "delay": 4645,
+     "from": "SIM2",
+     "to": "SIM4"
+    },
+    {
+     "delay": 4748,
+     "from": "SIM2",
+     "to": "SIM5"
+    },
+    {
+     "delay": 3473,
+     "from": "SIM3",
+     "to": "SIM0"
+    },
+    {
+     "delay": 4538,
+     "from": "SIM3",
+     "to": "SIM1"
+    },
+    {
+     "delay": 4495,
+     "from": "SIM3",
+     "to": "SIM2"
+    },
+    {
+     "delay": 4118,
+     "from": "SIM3",
+     "to": "SIM4"
+    },
+    {
+     "delay": 4668,
+     "from": "SIM3",
+     "to": "SIM5"
+    },
+    {
+     "delay": 4708,
+     "from": "SIM4",
+     "to": "SIM0"
+    },
+    {
+     "delay": 3342,
+     "from": "SIM4",
+     "to": "SIM1"
+    },
+    {
+     "delay": 3247,
+     "from": "SIM4",
+     "to": "SIM2"
+    },
+    {
+     "delay": 4118,
+     "from": "SIM4",
+     "to": "SIM3"
+    },
+    {
+     "delay": 4841,
+     "from": "SIM4",
+     "to": "SIM5"
+    }
+   ],
+   "relics": 70
+  }
+ }
+}

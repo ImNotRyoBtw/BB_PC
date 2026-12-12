@@ -199,10 +199,17 @@ namespace BBPC.UnityRuntime
         }
         private void Sleep(int ms) { for (int t = 0; t < ms && !stop; t += 50) Thread.Sleep(50); }
 
-        public void Send(int type, string payload)
+        // OUT 1000 PlayerGameLocationChange (BossFight V4_2 #1167/#1209/#1315/#2440/#2530): dict de estado de AppManager {background,server_id:-1,app_location,game_location,is_ad_showing,token:<sala>}, need_ack false.
+        public void SendLocation(int app, int game)
+        {
+            Send(1000, "{\"background\":false,\"server_id\":-1,\"app_location\":" + app + ",\"game_location\":" + game + ",\"is_ad_showing\":false,\"token\":\"" + Esc(room) + "\"}");
+        }
+
+        // needAck = true para los mensajes de sala con respuesta IN 1 {event_detail:{request_type}} (1032 RoomHostMatch, 1034 RoomMatchCancel, 1180: V4_2 #1160/#2523/#2469).
+        public void Send(int type, string payload, bool needAck = false)
         {
             long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset);
-            string msg = "{\"client_id\":\"" + Guid.NewGuid().ToString("N") + "\",\"token\":\"" + Esc(room) + "\",\"auid\":\"" + Esc(auid) + "\",\"ts\":" + ts.ToString(CultureInfo.InvariantCulture) + ",\"type\":" + type + ",\"payload\":" + payload + ",\"need_ack\":false}";
+            string msg = "{\"client_id\":\"" + Guid.NewGuid().ToString("N") + "\",\"token\":\"" + Esc(room) + "\",\"auid\":\"" + Esc(auid) + "\",\"ts\":" + ts.ToString(CultureInfo.InvariantCulture) + ",\"type\":" + type + ",\"payload\":" + payload + ",\"need_ack\":" + (needAck ? "true" : "false") + "}";
             try
             {
                 var bytes = Encoding.UTF8.GetBytes(msg);

@@ -18,7 +18,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredWebSocket : MonoBehaviour
     {
         public const int CloseAppWithAlert = 99, GetClientStatus = 930, ServerPostAppHint = 939, AppHint = 941, PlayerReceiveToSummonWaiting = 973,
-            FriendApply = 943, FriendSendGameInvite = 950, FriendReceiveGameInvite = 951, FriendSendGameInviteReply = 952, PrivateMessage = 954, PrivateMessageResponse = 955, PrivateMessageIgnore = 956, CommonAck = 1, SendEmoticon = 3020;
+            FriendApply = 943, FriendSendGameInvite = 950, FriendReceiveGameInvite = 951, FriendSendGameInviteReply = 952, PrivateMessage = 954, PrivateMessageResponse = 955, PrivateMessageIgnore = 956, CommonAck = 1, SendEmoticon = 3020, RequestAppHint = 940;
         // AppManager.CurrentAppLocation/CurrentGameLocation/GetTokenFromAppLocation: en el log real (invitacion desde la sala) 5/1/token de sala; sin sala el token es vacio.
         public static int AppLocationValue = -1, GameLocationValue = 1; public static string LocationToken = ""; public static bool IsAdShowing;
         // AppManager.ChangeLocation(app, game) -> WSSendClientStatus (930) solo si cambia (AppManager.ChangeAppLocation/ChangeGameLocation: "if same return"). Valores y pantallas: Ghidra AppManager / LoadingPresenter / SceneHelper / GameStageController
@@ -30,7 +30,8 @@ namespace BBPC.UnityRuntime
             if (AppLocationValue == app && GameLocationValue == game && (LocationToken ?? "") == t) return;
             AppLocationValue = app; GameLocationValue = game; LocationToken = t;
             Debug.Log("[BBPC.WS] ChangeLocation app=" + app + " game=" + game + (t.Length > 0 ? " token=<" + t.Length + ">" : ""));
-            var ws = Instance; if (ws != null && ws.Connected) ws.SendStatus();
+            var ws = Instance; if (ws != null && ws.Connected) { ws.SendStatus(); if (app == -3) ws.Send(RequestAppHint, null, false, true); }
+            // 940 RequestAppHint: sin clave payload, need_ack false, justo despues del 930 de TabBattle (-3) (V4 #823, #1989, #2547, #2705...); la respuesta es 941 AppHint {pending_friend_ts}.
         }
         // 951 recibida (ya en hilo principal): payload = AppFriendGameInviteModel {player, app_location, game_location, token, guild, refer_type...}.
         public static event Action<string> FriendInviteReceived;
@@ -181,12 +182,12 @@ namespace BBPC.UnityRuntime
         {
             return "{\"background\":false,\"server_id\":" + Interlocked.Read(ref serverId).ToString(CultureInfo.InvariantCulture) + ",\"app_location\":" + AppLocationValue + ",\"game_location\":" + GameLocationValue + ",\"is_ad_showing\":" + (IsAdShowing ? "true" : "false") + ((LocationToken ?? "").Length > 0 ? ",\"token\":\"" + Esc(LocationToken) + "\"" : "") + "}";
         }
-        private string Send(int type, string payloadJson, bool needAck = false)
+        private string Send(int type, string payloadJson, bool needAck = false, bool noPayload = false)
         {
             long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset);
             string cid = Guid.NewGuid().ToString("N");
             string msg = "{\"token\":\"\",\"type\":" + type + ",\"auid\":\"" + Esc(auid) + "\",\"ts\":" + ts.ToString(CultureInfo.InvariantCulture) +
-                ",\"client_id\":\"" + cid + "\",\"payload\":" + (string.IsNullOrEmpty(payloadJson) ? "{}" : payloadJson) + (needAck ? ",\"need_ack\":true" : "") + "}";
+                ",\"client_id\":\"" + cid + "\"" + (noPayload ? "" : ",\"payload\":" + (string.IsNullOrEmpty(payloadJson) ? "{}" : payloadJson)) + (needAck ? ",\"need_ack\":true" : "") + "}";
             try
             {
                 var bytes = Encoding.UTF8.GetBytes(msg);

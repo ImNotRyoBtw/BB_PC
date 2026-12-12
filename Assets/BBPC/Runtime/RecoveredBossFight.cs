@@ -16,7 +16,9 @@ namespace BBPC.UnityRuntime
     {
         public const string Pack = "b055f16b7a01c3d9e2840f5a6b7c8d9e";
         public const string RouteCreate = "/beatmusic/battle/bossfight/create", RouteInfo = "/beatmusic/battle/bossfight/info", RouteJoin = "/beatmusic/battle/bossfight/join",
-            RouteQuit = "/beatmusic/battle/bossfight/quit", RouteReward = "/beatmusic/battle/bossfight/reward";
+            RouteQuit = "/beatmusic/battle/bossfight/quit", RouteReward = "/beatmusic/battle/reward"; // V4_2 #2478: type 4 va por battle/reward (no existe bossfight/reward)
+        public const string LoadPack = "b055f16c1d2e3a4b5c6d7e8f9a0b1c2d"; // BossFightLoading (level14/31): Canvas10 + Canvas30 (CancelObject)
+        private const int LoadOrder10 = 150, LoadOrder30 = 160, AppLoc = 7; // AppLocation.VSBossFight = 7 (dump.cs; V4_2 #1160)
         private const int SceneOrder = 40, HudOrder = 46;
         public static RecoveredBossFight Current { get; private set; }
         // Lista blanca de escrituras del modo (la usa RecoveredServiceClient.PostJson junto a RecoveredReadContracts.IsAllowedWrite).
@@ -36,10 +38,12 @@ namespace BBPC.UnityRuntime
         public class SlotBoss { public int duty, status, online, hit_type, latency_type, faction; }
         public class Slot { public SlotPlayer player; public SlotBoss boss_fight; }
         public class WsRoom { public string id; public int battle_id, version; public Slot[] players; }
-        public class WsPayload { public WsRoom room; }
+        public class WsEvent { public int request_type; }
+        public class WsPayload { public WsRoom room; public WsEvent event_detail; }
         public class WsMsg { public int type; public string token; public WsPayload payload; }
 
-        private Action onCreated; private RecoveredFrontend fe; private RecoveredUiTree scene, bg, hud; private RecoveredRoomSocket sock; private Env env; private bool leaving; private Slot[] lastPlayers; private RecoveredCoverCache covers; private readonly List<GameObject>[] actors = { new List<GameObject>(), new List<GameObject>(), new List<GameObject>() }; private readonly int[] roleGen = new int[3]; private readonly string[] roleSig = new string[3];
+        private Action onCreated; private RecoveredFrontend fe; private RecoveredUiTree scene, bg, hud; private RecoveredRoomSocket sock; private Env env; private bool leaving; private Slot[] lastPlayers; private RecoveredCoverCache covers; private readonly List<GameObject>[] actors = { new List<GameObject>(), new List<GameObject>(), new List<GameObject>(), new List<GameObject>() }; private readonly int[] roleGen = new int[4]; private readonly string[] roleSig = new string[4]; // idx 3 = MiddleCell de la pantalla de busqueda
+        private RecoveredUiTree matchTree10, matchTree30; private Text matchTime; private float matchStart; private bool matchOpen, matchReal, cancelling; private int battleId;
         private Transform Parent { get { return fe.Navigation.Pages[MainPage.Versus].Root.transform; } }
 
         // Clic en BossFightButton (SeasonPanel).
@@ -66,8 +70,9 @@ namespace BBPC.UnityRuntime
                 Debug.LogWarning("[BBPC.Boss] create fallo err_code=" + (env == null ? -1 : env.err_code));
                 RecoveredTipsDialog.ShowServerError(fe, Parent, env != null ? env.message : null); Destroy(gameObject); yield break; // ServerException(err_code, message) -> ExceptionHelper.CreateAlertDialog(message); sin respuesta/ilegible -> vs_network_error
             }
+            battleId = env.data.room.battle_id;
             Debug.Log("[BBPC.Boss] sala " + env.data.room.id + " battle_id=" + env.data.room.battle_id + " bosses=" + (env.data.boss_fight != null && env.data.boss_fight.bosses != null ? env.data.boss_fight.bosses.Length : 0));
-            if (string.IsNullOrEmpty(simDir)) RecoveredWebSocket.SetLocation(5, 1, env.data.room.id);
+            if (string.IsNullOrEmpty(simDir)) RecoveredWebSocket.SetLocation(AppLoc, 1, env.data.room.id);
             if (onCreated != null) { try { onCreated(); } catch (Exception ex) { Debug.LogWarning("[BBPC.Boss] onCreated: " + ex.Message); } } // CreateWithInvitationHandler: tras crear la sala, GetInviteRequest -> WSSendFriendGameInvite
             var u = env.data.udp_servers != null && env.data.udp_servers.Length > 0 ? env.data.udp_servers[0] : null;
             if (string.IsNullOrEmpty(simDir)) { sock = RecoveredRoomSocket.Open(s, env.data.ws_url, env.data.room.id, env.data.room.battle_id, u != null ? u.ip : null, u != null ? u.port : 0);
@@ -82,11 +87,19 @@ namespace BBPC.UnityRuntime
             WsMsg w = null; try { w = SongCatalog.Read<WsMsg>(m); } catch (Exception e) { Debug.LogWarning("[BBPC.Boss] WS ilegible: " + e.Message); }
             if (w != null && w.payload != null && w.payload.room != null && w.payload.room.players != null) { lastPlayers = w.payload.room.players; if (hud != null) ShowSlots(lastPlayers); }
             try { File.AppendAllText(Path.Combine(Application.persistentDataPath, "bossfight_ws.log"), m + "\n"); } catch { }
+            if (w == null || env == null) return;
+            // battle_id de la sala de espera (1010/1032/1034/1180 llevan room.battle_id; tras una partida sube a 2: V4_2 #2470). Los IN con otro token (sala de batalla b4MKNYC) no cuentan.
+            if (w.payload != null && w.payload.room != null && w.payload.room.id == env.data.room.id && w.payload.room.battle_id > 0) battleId = w.payload.room.battle_id;
+            int rq = w.type == 1 && w.payload != null && w.payload.event_detail != null ? w.payload.event_detail.request_type : 0;
+            if (rq == 1032 && matchOpen && matchTree10 == null) OnMatchAck();
+            else if (rq == 1034 && cancelling) OnCancelAck();
+            else if (w.type == 1040) Debug.LogWarning("[BBPC.Boss] IN 1040 (sala de batalla encontrada, V4_2 #1204): NO portado (carga 1041, 1042, partida UDP, 1130/1132/1131)");
         }
 
-        private RecoveredUiTree Build(string sceneName, int order)
+        private RecoveredUiTree Build(string sceneName, int order) { return Build(Pack, sceneName, order); }
+        private RecoveredUiTree Build(string packMd5, string sceneName, int order)
         {
-            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack });
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = packMd5 });
             if (pack == null) throw new InvalidOperationException("pack BossFightPrepare ausente: " + RecoveredUiPacks.LastError);
             var sc = Array.Find(pack.scenes, x => x.name == sceneName);
             if (sc == null) throw new InvalidOperationException("escena " + sceneName + " ausente");
@@ -148,7 +161,15 @@ namespace BBPC.UnityRuntime
             if (receive.Count == 0) yield break; // CheckAssaultUnLockIfNeed (sin portar)
             var m = receive[0];
             string rb = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + s.Season.season_id + ",\"type\":4,\"receive_id\":\"" + m.reward.receive_id + "\"}";
-            Debug.Log("[BBPC.Boss] POST " + RouteReward + " (dry-run, NO enviado) body=" + rb);
+            // V4_2 #2478/#2486: POST /beatmusic/battle/reward {client_id,season_id,type:4,receive_id} -> {"status":1,"data":{"rewards":[{"type":1,"quantity":400}]}} (sale ~1,3 s tras volver a la sala, sin pulsar nada; el dialogo se abre con la respuesta).
+            // Build normal = REAL (body verificado, accion automatica del original: GetRewardIfNeed); con -bbpc-driver dry-run salvo BBPC_BOSS_REWARD_REAL=1 en Dev.
+            if (RecoveredNetPolicy.SendVerified("BBPC_BOSS_REWARD_REAL"))
+            {
+                string rr = null; yield return s.PostVsPass(RouteReward, rb, v => rr = v); // registra "[BBPC.VsPass] POST ... body=" antes de enviar
+                Debug.Log("[BBPC.Boss] reward -> " + (rr == null ? "null" : rr.Length > 200 ? rr.Substring(0, 200) : rr));
+                if (rr == null || rr.IndexOf("\"status\":1", StringComparison.Ordinal) < 0) yield break;
+            }
+            else Debug.Log("[BBPC.Boss] POST " + RouteReward + " (dry-run, NO enviado) body=" + rb);
             RecoveredBossReward.Show(fe, m.role, m.reward.reward);
         }
 
@@ -387,12 +408,68 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Boss] OUT 1036 status " + status);
             sock.Send(1036, "{\"battle_id\":" + env.data.room.battle_id + ",\"status\":" + status + (string.IsNullOrEmpty(info) ? "" : ",\"udp_info\":" + info) + "}");
         }
-        // BossFightPreparePresenter.StartMatch -> BossFightWSMessageSender.SendStartMatch (type 1032 RoomHostMatch; "relics" solo si >0). POST real de matchmaking: solo por clic.
+        // BossFightPreparePresenter.StartMatch -> SendStartMatch (WS 1032 RoomHostMatch, need_ack): payload = dict de estado AppManager {background,server_id:-1,app_location:7,game_location:1,is_ad_showing,token:<sala>} + udp_info
+        // + "relics" (solo si >0; no portado: el boton Summon/RelicUsage no tiene pack) + battle_id (V4_2 #1160, #2509). IN 1032 {match_ts} + IN 1 ack request_type 1032 -> OUT 1000 game_location 5 + pantalla de busqueda (#1161-#1167).
+        // Politica: build normal = REAL por clic (body identico al log); con -bbpc-driver solo con BBPC_BOSS_MATCH_REAL=1 en Dev; si no, dry-run con ack simulado.
         private void StartMatch()
         {
-            if (sock == null || env == null) return; var info = sock.UdpInfoJson;
-            Debug.Log("[BBPC.Boss] POST-WS 1032 RoomHostMatch host_click_start");
-            sock.Send(1032, "{\"battle_id\":" + env.data.room.battle_id + (string.IsNullOrEmpty(info) ? "" : ",\"udp_info\":" + info) + "}");
+            if (env == null || matchOpen || (sock == null && !Debug.isDebugBuild)) return; var info = sock != null ? sock.UdpInfoJson : null; // sock == null = sala simulada (BBPC_BOSS_SIM, solo Dev)
+            string pl = "{\"background\":false,\"server_id\":-1,\"app_location\":" + AppLoc + ",\"game_location\":1,\"is_ad_showing\":false,\"token\":\"" + env.data.room.id + "\"" + (string.IsNullOrEmpty(info) ? "" : ",\"udp_info\":" + info) + ",\"battle_id\":" + battleId + "}";
+            matchOpen = true; matchReal = sock != null && RecoveredNetPolicy.SendVerified("BBPC_BOSS_MATCH_REAL");
+            Debug.Log("[BBPC.Boss] POST-WS 1032 RoomHostMatch host_click_start need_ack " + (matchReal ? "REAL" : "dry-run (NO enviado)") + " payload=" + pl);
+            if (matchReal) sock.Send(1032, pl, true); else StartCoroutine(SimAck());
+        }
+        private IEnumerator SimAck() { yield return new WaitForSecondsRealtime(0.4f); if (this != null) { if (cancelling) OnCancelAck(); else OnMatchAck(); } }
+
+        // Pasos del driver (solo Development Build): bossmatch = clic en Battle, bosscancel = clic en Cancelar.
+        public void DriverMatch() { if (Debug.isDebugBuild) StartMatch(); }
+        public void DriverCancel() { if (Debug.isDebugBuild) OnCancel(); }
+
+        private void OnMatchAck()
+        {
+            RecoveredWebSocket.SetLocation(AppLoc, 5, env.data.room.id); if (matchReal && sock != null) sock.SendLocation(AppLoc, 5);
+            try { ShowMatching(); } catch (Exception e) { Debug.LogWarning("[BBPC.Boss] pantalla de busqueda fallo: " + e); CloseMatching(); }
+        }
+
+        // BossFightLoadingPresenter (Ghidra 0x2BFAD20 CancelMatch; pack b055f16c level14/31): estado Matching = Canvas10 por defecto + CancelObject activo (MatchText vs_matching, TimeText mm:ss, CancelButton).
+        // El rol propio va en PlayerInfoCell/MiddleCell/RoleQueue. No portado: animator raiz (sin anim.json en el pack: clips Matching/Loading), banda "Using 10 G to summon GOD" (SummonText, solo con relics), BossInfoCell, ReturnButton por timeout.
+        private void ShowMatching()
+        {
+            if (matchTree10 != null) return;
+            matchTree10 = Build(LoadPack, "Canvas10", LoadOrder10); matchTree30 = Build(LoadPack, "Canvas30", LoadOrder30);
+            var co = Find(matchTree30, "CancelObject"); if (co != null) { co.SetActive(true); var tt = co.transform.Find("TimeText"); matchTime = tt != null ? tt.GetComponent<Text>() : null; }
+            matchStart = Time.realtimeSinceStartup; Wire(matchTree30, "CancelButton", OnCancel);
+            foreach (var n in new[] { "LoadingIndicator" }) { var li = Find(matchTree30, n); if (li != null) li.SetActive(false); }
+            var mq = matchTree10.Find("MiddleCell"); mq = mq != null ? mq.transform.Find("RoleQueue") != null ? mq.transform.Find("RoleQueue").gameObject : null : null;
+            RecoveredServerUser me = null; if (lastPlayers != null) foreach (var sl in lastPlayers) if (sl != null && sl.player != null && sl.player.user != null && sl.player.user.auid == fe.Services.Identity.Auid) me = sl.player.user;
+            if (mq != null && me != null) RefreshRoles(3, me, mq.transform);
+            Debug.Log("[BBPC.Boss] pantalla de busqueda montada (TimeText=" + (matchTime != null) + " MiddleRoleQueue=" + (mq != null) + ")");
+        }
+
+        private void Update() { if (matchTime != null && !cancelling) matchTime.text = TimeSpan.FromSeconds(Time.realtimeSinceStartup - matchStart).ToString(@"mm\:ss"); }
+
+        // CancelMatch: SE_Tap, CancelButton.enabled=false, su Text oculto, LoadingIndicator, SendCancelMatch (WS 1034 {battle_id:<n>} need_ack; #2523/#2554 con battle_id 2) -> IN 1034 (room.version) + IN 1 ack ->
+        // CancelObject inactivo + ReturnToPrepare (OUT 1000 game_location 1, #2530). El WS de BossFight sigue abierto (en TeamVS lo cierra el servidor).
+        private void OnCancel()
+        {
+            if (cancelling || matchTree30 == null) return; cancelling = true; RecoveredSoundManager.PlayOneShot("SE_Tap");
+            var cb = Find(matchTree30, "CancelButton");
+            if (cb != null) { if (cb.TryGetComponent<Button>(out var b)) b.enabled = false; var t = cb.GetComponentInChildren<Text>(true); if (t != null) t.gameObject.SetActive(false); var li = cb.transform.Find("LoadingIndicator"); if (li != null) li.gameObject.SetActive(true); }
+            string pl = "{\"battle_id\":" + battleId + "}";
+            Debug.Log("[BBPC.Boss] WS OUT 1034 RoomMatchCancel need_ack " + (matchReal ? "REAL" : "dry-run (NO enviado)") + " payload=" + pl);
+            if (matchReal && sock != null) sock.Send(1034, pl, true); else StartCoroutine(SimAck());
+        }
+        private void OnCancelAck()
+        {
+            if (!cancelling) return; cancelling = false;
+            RecoveredWebSocket.SetLocation(AppLoc, 1, env.data.room.id); if (matchReal && sock != null) sock.SendLocation(AppLoc, 1);
+            matchOpen = false; CloseMatching(); Debug.Log("[BBPC.Boss] busqueda cancelada, vuelta a Prepare battle_id=" + battleId);
+        }
+        private void CloseMatching()
+        {
+            roleGen[3]++; roleSig[3] = null; foreach (var a in actors[3]) if (a != null) Destroy(a); actors[3].Clear(); matchTime = null;
+            foreach (var t in new[] { matchTree10, matchTree30 }) if (t != null && t.Root != null) { t.Root.SetActive(false); Destroy(t.Root); }
+            matchTree10 = matchTree30 = null; cancelling = false;
         }
 
         private static GameObject Find(RecoveredUiTree t, string name) { return t == null ? null : t.Find(name); }
@@ -427,7 +504,7 @@ namespace BBPC.UnityRuntime
             {
                 var slot = group.Find(names[i]); if (slot == null) continue;
                 slot.localScale = Vector3.one * 145f;
-                var sg = slot.GetComponent<SortingGroup>() ?? slot.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = HudOrder + orders[i];
+                var sg = slot.GetComponent<SortingGroup>() ?? slot.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = (idx == 3 ? LoadOrder10 : HudOrder) + orders[i];
                 var role = roles[i]; GameObject actor = null;
                 if (role != null && role.animation != null && !string.IsNullOrEmpty(role.animation.md5) && role.rid != "__DEFAULT_BF__")
                 {
@@ -468,7 +545,7 @@ namespace BBPC.UnityRuntime
         private void OnDestroy()
         {
             if (Current == this) Current = null; if (sock != null) sock.Close();
-            foreach (var t in new[] { scene, bg, hud }) if (t != null && t.Root != null) { t.Root.SetActive(false); Destroy(t.Root); }
+            foreach (var t in new[] { scene, bg, hud, matchTree10, matchTree30 }) if (t != null && t.Root != null) { t.Root.SetActive(false); Destroy(t.Root); }
         }
     }
 }

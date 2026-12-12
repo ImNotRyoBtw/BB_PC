@@ -544,3 +544,6 @@ Red anticipada (en paralelo a Initialize; BBPC_EARLYNET=0 la apaga) + memo de ca
 ## 12-dic 3v3 parte 2 (Claude Code)
 - RecoveredTeamVsMatch.cs: MatchLine con shader BBPCUIAdditive (UI-Add), timeout 120 s, sala simulada (Sim/teamvs_room_1040.json) -> pantalla Loading con 6 celdas + progreso + quit dry-run. Driver: `teamvs sim` / `teamvs sim noroom`.
 - Falta: roles de las celdas no cargan (cuadro blanco), "Buscando oponente..." en 2 lineas, banda relic, partida real (1041/1042 reales, replays, 1131).
+
+## BossFight partida simulada (12-dic, obrero bossfight-p2)
+RecoveredBossFightBattle.cs / RecoveredBossFightRoomEnd.cs (+hooks en RecoveredBossFight.cs): BBPC_BOSS_SIM=1 (Dev) reproduce IN 1040/1042/1131/1180 del log V4_2 (Assets/StreamingAssets/Recovered606/Sim/bossfight_*.json) con Loading/HUD/RoomEnd originales (packs b055f16c/d/1a0). Todo OUT es dry-run. Falta: modo real (UDP, 1130/1132, process/report), roles en escena, animaciones. Detalle en analysis/agent-reports/bossfight-v4-20261212.md parte 2.

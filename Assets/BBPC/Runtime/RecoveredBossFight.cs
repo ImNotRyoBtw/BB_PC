@@ -71,6 +71,7 @@ namespace BBPC.UnityRuntime
                 RecoveredTipsDialog.ShowServerError(fe, Parent, env != null ? env.message : null); Destroy(gameObject); yield break; // ServerException(err_code, message) -> ExceptionHelper.CreateAlertDialog(message); sin respuesta/ilegible -> vs_network_error
             }
             battleId = env.data.room.battle_id;
+            if (!string.IsNullOrEmpty(simDir) && lastPlayers == null) lastPlayers = RecoveredBossFightBattle.SimPrepareSlots(fe); // sala simulada: los 3 jugadores del IN 1040 grabado (sanitizados)
             Debug.Log("[BBPC.Boss] sala " + env.data.room.id + " battle_id=" + env.data.room.battle_id + " bosses=" + (env.data.boss_fight != null && env.data.boss_fight.bosses != null ? env.data.boss_fight.bosses.Length : 0));
             if (string.IsNullOrEmpty(simDir)) RecoveredWebSocket.SetLocation(AppLoc, 1, env.data.room.id);
             if (onCreated != null) { try { onCreated(); } catch (Exception ex) { Debug.LogWarning("[BBPC.Boss] onCreated: " + ex.Message); } } // CreateWithInvitationHandler: tras crear la sala, GetInviteRequest -> WSSendFriendGameInvite
@@ -429,6 +430,22 @@ namespace BBPC.UnityRuntime
         {
             RecoveredWebSocket.SetLocation(AppLoc, 5, env.data.room.id); if (matchReal && sock != null) sock.SendLocation(AppLoc, 5);
             try { ShowMatching(); } catch (Exception e) { Debug.LogWarning("[BBPC.Boss] pantalla de busqueda fallo: " + e); CloseMatching(); }
+            if (sock == null && Debug.isDebugBuild && matchTree10 != null) RecoveredBossFightBattle.SimStart(fe, this, battleId); // sala simulada: IN 1040..1180 grabados (RecoveredBossFightBattle)
+        }
+
+        // Acceso de RecoveredBossFightBattle a la pantalla BossFightLoading (level14) montada por la busqueda: la partida la reutiliza como pantalla de carga.
+        internal RecoveredUiTree MatchTree10 { get { return matchTree10; } }
+        internal RecoveredUiTree MatchTree30 { get { return matchTree30; } }
+        internal void CloseLoading() { CloseMatching(); }
+
+        // Vuelta de la partida (IN 1180, V4_2 #2470: sala de espera con battle_id+1 y los 3 jugadores): Prepare se vuelve a mostrar y su Start refresca la coleccion (recompensa de jefe -> BossRewardDialog).
+        internal void ReturnFromBattle(WsRoom room)
+        {
+            CloseMatching(); matchOpen = false; cancelling = false;
+            var vp = fe.Navigation.Pages[MainPage.Versus].Root; if (!vp.activeInHierarchy) { RecoveredSeasonPanel.QuietOpen = true; try { fe.Navigation.Select(MainPage.Versus); } finally { RecoveredSeasonPanel.QuietOpen = false; } } // ReturnToMenu deja la pagina Freeplay: Prepare vive en la pagina Versus
+            if (room != null) { if (room.battle_id > 0) battleId = room.battle_id; if (room.players != null) { lastPlayers = room.players; if (hud != null) ShowSlots(lastPlayers); } }
+            Debug.Log("[BBPC.Boss] vuelta a Prepare tras la partida battle_id=" + battleId);
+            StartCoroutine(CollectionRoutine());
         }
 
         // BossFightLoadingPresenter (Ghidra 0x2BFAD20 CancelMatch; pack b055f16c level14/31): estado Matching = Canvas10 por defecto + CancelObject activo (MatchText vs_matching, TimeText mm:ss, CancelButton).
@@ -462,6 +479,7 @@ namespace BBPC.UnityRuntime
         private void OnCancelAck()
         {
             if (!cancelling) return; cancelling = false;
+            var cb = RecoveredBossFightBattle.Current; if (cb != null && cb.State == RecoveredBossFightBattle.Stage.Idle) cb.End(); // cancelar antes de IN 1040 aborta la partida simulada
             RecoveredWebSocket.SetLocation(AppLoc, 1, env.data.room.id); if (matchReal && sock != null) sock.SendLocation(AppLoc, 1);
             matchOpen = false; CloseMatching(); Debug.Log("[BBPC.Boss] busqueda cancelada, vuelta a Prepare battle_id=" + battleId);
         }

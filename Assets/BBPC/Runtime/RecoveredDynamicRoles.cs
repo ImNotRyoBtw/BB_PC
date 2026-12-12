@@ -148,7 +148,7 @@ namespace BBPC.UnityRuntime
             int decThreads=Environment.GetEnvironmentVariable("BBPC_LOAD")=="seq"?1:Math.Max(1,Math.Min(2,Environment.ProcessorCount));
             for(int th=0;th<decThreads;th++)
             Task.Run(()=>{while(true){int k=Interlocked.Increment(ref gate[2])-1;if(k>=order.Count)return;while(Volatile.Read(ref gate[0])+(decThreads==1?2:3)<=k&&Volatile.Read(ref gate[1])==0)Thread.Sleep(4);if(Volatile.Read(ref gate[1])!=0)return;var pj=pngs[order[k]];try{pj.file=File.ReadAllBytes(pj.path);pj.rgba=RecoveredPngRaw.Decode(pj.file,out pj.w,out pj.h);}catch{pj.rgba=null;}pj.done=true;}});
-            long sliceStart=RecoveredHitchDiag.Mark();int pngChecks=0,waitFrames=0;var swLoop=Stopwatch.StartNew();
+            long sliceStart=RecoveredHitchDiag.Mark();int pngChecks=0,waitFrames=0;long tkRaw=0,tkApply=0,tkCreate=0,tkGeom=0,tkWait=0,tkNew=0;var swLoop=Stopwatch.StartNew();
             try
             {
             for(int i=0;i<pack.source.assets.Length;i++)
@@ -156,7 +156,7 @@ namespace BBPC.UnityRuntime
                 if(cancelled()){Release(pack);yield break;}
                 var asset=pack.source.assets[i];
                 PngJob job2=null;
-                if(!pack.textureFiles.ContainsKey(asset.resource)&&pngs.TryGetValue(asset.resource,out job2)){while(!job2.done){if(cancelled()){Release(pack);yield break;}waitFrames++;yield return null;}sliceStart=RecoveredHitchDiag.Mark();}
+                if(!pack.textureFiles.ContainsKey(asset.resource)&&pngs.TryGetValue(asset.resource,out job2)){long tw=RecoveredHitchDiag.Mark();while(!job2.done){if(cancelled()){Release(pack);yield break;}waitFrames++;yield return null;}tkWait+=RecoveredHitchDiag.Mark()-tw;sliceStart=RecoveredHitchDiag.Mark();}
                 try
                 {
                     if(!pack.textureFiles.TryGetValue(asset.resource,out var texture))
@@ -164,15 +164,15 @@ namespace BBPC.UnityRuntime
                         long tDecode=RecoveredHitchDiag.Mark();
                         if(job2!=null&&job2.rgba!=null)
                         {
-                            texture=new Texture2D(job2.w,job2.h,TextureFormat.RGBA32,false){name=asset.id,wrapMode=TextureWrapMode.Clamp};pack.textures.Add(texture);
-                            texture.LoadRawTextureData(job2.rgba);
+                            long k0=RecoveredHitchDiag.Mark();texture=new Texture2D(job2.w,job2.h,TextureFormat.RGBA32,false){name=asset.id,wrapMode=TextureWrapMode.Clamp};pack.textures.Add(texture);tkNew+=RecoveredHitchDiag.Mark()-k0;k0=RecoveredHitchDiag.Mark();
+                            texture.LoadRawTextureData(job2.rgba);tkRaw+=RecoveredHitchDiag.Mark()-k0;
                             if(pngChecks<3&&Environment.GetEnvironmentVariable("BBPC_PNGCHECK")=="1")
                             {// A/B against Unity's own decoder (diagnostic only)
                                 pngChecks++;var t2=new Texture2D(2,2,TextureFormat.RGBA32,false);t2.LoadImage(job2.file,false);var px=t2.GetPixels32();int bad=0;
                                 if(t2.width!=job2.w||t2.height!=job2.h)bad=-1;else for(int q=0;q<px.Length;q++){int o=q*4;if(px[q].r!=job2.rgba[o]||px[q].g!=job2.rgba[o+1]||px[q].b!=job2.rgba[o+2]||px[q].a!=job2.rgba[o+3])bad++;}
                                 UnityEngine.Debug.Log("[BBPC.PngCheck] "+asset.resource+" "+job2.w+"x"+job2.h+" pixelesDistintos="+bad);UnityEngine.Object.Destroy(t2);
                             }
-                            texture.Apply(false,true);
+                            {long k1=RecoveredHitchDiag.Mark();texture.Apply(false,true);tkApply+=RecoveredHitchDiag.Mark()-k1;}
                         }
                         else
                         {
@@ -180,14 +180,14 @@ namespace BBPC.UnityRuntime
                             if(!ImageConversion.LoadImage(texture,job2!=null&&job2.file!=null?job2.file:File.ReadAllBytes(SafePath(directory,asset.resource)),true))throw new InvalidDataException("Original sprite PNG failed to decode");
                         }
                         RecoveredHitchDiag.Cost("PackPng "+asset.resource,tDecode);
-                        if(job2!=null){job2.rgba=null;job2.file=null;Interlocked.Increment(ref gate[0]);}
+                        if(job2!=null){RecoveredPngRaw.Recycle(job2.rgba);job2.rgba=null;job2.file=null;Interlocked.Increment(ref gate[0]);}
                         pack.textureFiles.Add(asset.resource,texture);
                     }
                     var rect=asset.rect==null?new Rect(0,0,texture.width,texture.height):new Rect(asset.rect[0],asset.rect[1],asset.rect[2],asset.rect[3]);
                     // Float noise such as 807.0001 over an 807 px texture: Sprite.Create refuses it, the original rect is clipped to the texture.
                     rect=Rect.MinMaxRect(Mathf.Max(0,rect.xMin),Mathf.Max(0,rect.yMin),Mathf.Min(texture.width,rect.xMax),Mathf.Min(texture.height,rect.yMax));
                     var border=asset.border!=null&&asset.border.Length==4?new Vector4(asset.border[0],asset.border[1],asset.border[2],asset.border[3]):Vector4.zero;
-                    var sprite=Sprite.Create(texture,rect,new Vector2(asset.pivot[0],asset.pivot[1]),asset.ppu,0,SpriteMeshType.FullRect,border);
+                    long k2=RecoveredHitchDiag.Mark();var sprite=Sprite.Create(texture,rect,new Vector2(asset.pivot[0],asset.pivot[1]),asset.ppu,0,SpriteMeshType.FullRect,border);tkCreate+=RecoveredHitchDiag.Mark()-k2;k2=RecoveredHitchDiag.Mark();
                     // The worker writes sprite mesh vertices in world units relative to the pivot (Sprite.vertices); OverrideGeometry wants Sprite Rect space
                     // (pixels, origin = rect bottom-left). Passing them raw made Unity reject every polygon ("vertices outside of the Sprite rectangle").
                     if(asset.vertices!=null){// sprite.rect (not the requested rect): Sprite.Create clips rects that leave the texture, and the pivot is relative to the clipped rect.
@@ -195,7 +195,7 @@ namespace BBPC.UnityRuntime
                     // Rounding at the rect border is tolerated (snapped); anything further than 1 px is reported with the sprite id.
                     float overshoot=0;for(int p=0;p<points.Length;p++){var q=new Vector2(Mathf.Clamp(points[p].x,0,real.width),Mathf.Clamp(points[p].y,0,real.height));overshoot=Mathf.Max(overshoot,Vector2.Distance(q,points[p]));points[p]=q;}
                     if(overshoot>1f)UnityEngine.Debug.LogWarning("[BBPC.Geometry] "+asset.id+": mesh vertices exceed the sprite rect by "+overshoot.ToString("0.0")+" px (rect "+real.width+"x"+real.height+" requested "+rect.width+"x"+rect.height+", pivot "+asset.pivot[0]+","+asset.pivot[1]+")");
-                    sprite.OverrideGeometry(points,asset.triangles);}
+                    sprite.OverrideGeometry(points,asset.triangles);}tkGeom+=RecoveredHitchDiag.Mark()-k2;
                     sprite.name=asset.id;pack.sprites.Add(asset.id,sprite);
                 }
                 catch(Exception e){errorText=e.GetType().Name+": "+e.Message;}
@@ -205,7 +205,7 @@ namespace BBPC.UnityRuntime
             }
             }
             finally{Volatile.Write(ref gate[1],1);}
-            UnityEngine.Debug.Log("[BBPC.Load] pack.textureLoop "+swLoop.ElapsedMilliseconds+" ms assets="+pack.source.assets.Length+" textures="+order.Count+" waitFramesPng="+waitFrames);swLoop.Restart();
+            UnityEngine.Debug.Log("[BBPC.Load] pack.textureLoop "+swLoop.ElapsedMilliseconds+" ms assets="+pack.source.assets.Length+" textures="+order.Count+" waitFramesPng="+waitFrames+" | ms: waitPng="+tkWait*1000/System.Diagnostics.Stopwatch.Frequency+" newTex="+tkNew*1000/System.Diagnostics.Stopwatch.Frequency+" loadRaw="+tkRaw*1000/System.Diagnostics.Stopwatch.Frequency+" apply="+tkApply*1000/System.Diagnostics.Stopwatch.Frequency+" spriteCreate="+tkCreate*1000/System.Diagnostics.Stopwatch.Frequency+" overrideGeom="+tkGeom*1000/System.Diagnostics.Stopwatch.Frequency+" | decodeThreads(sum): inflate="+RecoveredPngRaw.ticksInflate*1000/System.Diagnostics.Stopwatch.Frequency+" unfilter+copy="+RecoveredPngRaw.ticksUnfilter*1000/System.Diagnostics.Stopwatch.Frequency);swLoop.Restart();
             var icons=new GameObject("Original stage progress artwork");pack.icons=icons.AddComponent<RecoveredCoverCache>();pack.icons.AllowRemote=allowNetwork;
             foreach(bool light in asRole?new bool[0]:new[]{false,true})
             {
@@ -340,6 +340,47 @@ namespace BBPC.UnityRuntime
     internal static class RecoveredPngRaw
     {
         private static int BE(byte[] f,int o){return (f[o]<<24)|(f[o+1]<<16)|(f[o+2]<<8)|f[o+3];}
+        // Streaming RGBA8: inflates row by row (no 64 MB intermediate), unfilters against the previous row (zero row for y=0, which makes every filter match the PNG spec's first-row rules)
+        // and writes straight into the vertically flipped output, which comes from a small pool (LOH churn of 2x64 MB per atlas was a large part of the cost). Identical bytes to the general path.
+        private static readonly List<byte[]> pool=new List<byte[]>();
+        public static long ticksInflate,ticksUnfilter;
+        public static void Recycle(byte[] b){if(b==null)return;lock(pool){if(pool.Count<4)pool.Add(b);}}
+        private static byte[] Rent(int len){lock(pool){for(int i=0;i<pool.Count;i++)if(pool[i].Length==len){var b=pool[i];pool.RemoveAt(i);return b;}}return new byte[len];}
+        private static uint AddB(uint a,uint b){return ((a&0x7F7F7F7Fu)+(b&0x7F7F7F7Fu))^((a^b)&0x80808080u);}// 4 byte-lanes mod 256
+        private static uint PaethPx(uint c0,uint l,uint u,uint ul)
+        {
+            uint r=0;
+            for(int s=0;s<32;s+=8)
+            {
+                int a=(int)((l>>s)&255),b=(int)((u>>s)&255),c=(int)((ul>>s)&255),pp=a+b-c,pa=Math.Abs(pp-a),pb=Math.Abs(pp-b),pc=Math.Abs(pp-c);
+                int pred=(pa<=pb&&pa<=pc)?a:(pb<=pc?b:c);r|=(((c0>>s)+(uint)pred)&255u)<<s;
+            }
+            return r;
+        }
+        // Pixel-wise (uint = 1 RGBA pixel, byte lanes via SWAR) instead of byte-wise: the byte loop was ~40 MB/s on Mono and the decode bottleneck of the whole load.
+        private static byte[] DecodeRgba(MemoryStream idat,int w,int h)
+        {
+            int stride=w*4,rowLen=stride+1;var rowB=new byte[rowLen];var cur=new uint[w];var prev=new uint[w];var o2=Rent(checked(stride*h));idat.Position=2;long tI=0,tU=0;
+            using(var z=new System.IO.Compression.DeflateStream(idat,System.IO.Compression.CompressionMode.Decompress))
+            for(int y=0;y<h;y++)
+            {
+                long t0=Stopwatch.GetTimestamp();int got=0;while(got<rowLen){int n=z.Read(rowB,got,rowLen-got);if(n<=0){Recycle(o2);return null;}got+=n;}
+                long t1=Stopwatch.GetTimestamp();tI+=t1-t0;
+                int ft=rowB[0],x;Buffer.BlockCopy(rowB,1,cur,0,stride);uint left=0;
+                switch(ft)
+                {
+                    case 0:break;
+                    case 1:for(x=0;x<w;x++){left=AddB(cur[x],left);cur[x]=left;}break;
+                    case 2:for(x=0;x<w;x++)cur[x]=AddB(cur[x],prev[x]);break;
+                    case 3:for(x=0;x<w;x++){uint u=prev[x];left=AddB(cur[x],(left&u)+(((left^u)>>1)&0x7F7F7F7Fu));cur[x]=left;}break;
+                    case 4:{uint ul=0;for(x=0;x<w;x++){uint u=prev[x];left=PaethPx(cur[x],left,u,ul);cur[x]=left;ul=u;}break;}
+                    default:Recycle(o2);return null;
+                }
+                Buffer.BlockCopy(cur,0,o2,(h-1-y)*stride,stride);
+                var tmp=prev;prev=cur;cur=tmp;tU+=Stopwatch.GetTimestamp()-t1;
+            }
+            Interlocked.Add(ref ticksInflate,tI);Interlocked.Add(ref ticksUnfilter,tU);return o2;
+        }
         public static byte[] Decode(byte[] f,out int w,out int h)
         {
             w=h=0;if(f==null||f.Length<33||f[0]!=0x89||f[1]!=0x50||f[2]!=0x4E||f[3]!=0x47)return null;
@@ -358,6 +399,7 @@ namespace BBPC.UnityRuntime
             int bpp=ctype==6?4:ctype==2?3:ctype==0?1:ctype==4?2:ctype==3?1:0;if(bpp==0)return null;
             if((ctype==0||ctype==2)&&trns!=null)return null;if(ctype==3&&plte==null)return null;
             int stride=w*bpp,rowLen=stride+1;long need=(long)h*rowLen;if(need>int.MaxValue)return null;
+            if(ctype==6&&Environment.GetEnvironmentVariable("BBPC_LOAD")!="seq")return DecodeRgba(idat,w,h);
             var raw=new byte[need];idat.Position=2;
             using(var z=new System.IO.Compression.DeflateStream(idat,System.IO.Compression.CompressionMode.Decompress))
             {int got=0;while(got<raw.Length){int n=z.Read(raw,got,raw.Length-got);if(n<=0)return null;got+=n;}}

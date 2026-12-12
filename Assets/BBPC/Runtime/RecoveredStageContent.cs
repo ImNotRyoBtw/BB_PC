@@ -136,7 +136,7 @@ namespace BBPC.UnityRuntime
             {
                 byte[] bundle=null;string packError=null;
                 phase?.Invoke("BundleTransport");swL.Restart();
-                var fetchBundle=Fetch(item.stage.game_config.asset,64*1024*1024,b=>bundle=b,e=>packError=e,cancelled,allowNetwork);
+                var fetchBundle=Fetch(item.stage.game_config.asset,64*1024*1024,b=>bundle=b,e=>packError=e,cancelled,allowNetwork,x=>progress(x*.04f));// descarga real: 0..4 %
                 while(true){if(!fetchBundle.MoveNext())break;if(overlap&&!sideDone)sideDone=!side.MoveNext();yield return fetchBundle.Current;}
                 if(cancelled())yield break;if(packError!=null){failed(packError);yield break;}
                 string pathBundle=Path.Combine(RecoveredStorage.Root,"BBPC.Content606/transport",item.stage.game_config.asset.md5.ToLowerInvariant());
@@ -144,7 +144,7 @@ namespace BBPC.UnityRuntime
                 var store=Task.Run(()=>Write(pathBundle,bundle));while(!store.IsCompleted){if(overlap&&!sideDone)sideDone=!side.MoveNext();yield return null;}
                 if(store.IsFaulted){failed(store.Exception.GetBaseException().Message);yield break;}if(cancelled())yield break;
                 Debug.Log("[BBPC.Load] bundle.write "+swL.ElapsedMilliseconds+" ms");swL.Restart();
-                phase?.Invoke("ConverterAndActorAssets");var prep=RecoveredDynamicRoles.Prepare(item,pathBundle,e=>packError=e,x=>progress(x*.3f),cancelled,allowNetwork);
+                phase?.Invoke("ConverterAndActorAssets");var prep=RecoveredDynamicRoles.Prepare(item,pathBundle,e=>packError=e,x=>progress(.04f+x*.26f),cancelled,allowNetwork);// preparacion de texturas (progreso real): 4..30 %
                 while(true){if(!prep.MoveNext())break;if(overlap&&!sideDone)sideDone=!side.MoveNext();yield return prep.Current;}
                 Debug.Log("[BBPC.Load] pack.prepareTotal "+swL.ElapsedMilliseconds+" ms (sideDone="+sideDone+")");
                 if(cancelled())yield break;if(packError!=null){failed(packError);yield break;}

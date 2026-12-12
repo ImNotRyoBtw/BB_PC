@@ -22,7 +22,16 @@ namespace BBPC.UnityRuntime
     public static class RecoveredRoleAssets
     {
         private static RecoveredRoleSource source;
-        public static RecoveredRoleSource ReadSource(string json)=>SongCatalog.Read<RecoveredRoleSource>(json);
+        public static RecoveredRoleSource ReadSource(string json)
+        {
+            // Parser propio (RecoveredFastJson): DataContractJsonSerializer costaba ~1,6 s/MB. BBPC_LOAD=seq = serializador anterior; BBPC_JSONCHECK=1 compara ambos y lo registra.
+            if(Environment.GetEnvironmentVariable("BBPC_LOAD")=="seq")return SongCatalog.Read<RecoveredRoleSource>(json);
+            var sw=System.Diagnostics.Stopwatch.StartNew();var fast=RecoveredFastJson.Read<RecoveredRoleSource>(json);long fastMs=sw.ElapsedMilliseconds;
+            if(Environment.GetEnvironmentVariable("BBPC_JSONCHECK")=="1"&&json.Length>1000)
+            {sw.Restart();var old=SongCatalog.Read<RecoveredRoleSource>(json);long oldMs=sw.ElapsedMilliseconds;int n=0;string d=RecoveredFastJson.Diff(old,fast,"source",ref n);
+             UnityEngine.Debug.Log("[BBPC.JsonCheck] "+(json.Length/1024)+" KB fast="+fastMs+" ms datacontract="+oldMs+" ms nodos="+n+" assets="+(fast.assets?.Length??-1)+"/"+(old.assets?.Length??-1)+" clips="+(fast.clips?.Length??-1)+"/"+(old.clips?.Length??-1)+" prefabs="+(fast.prefabs?.Length??-1)+"/"+(old.prefabs?.Length??-1)+" => "+(d==null?"IDENTICO":"DIFERENCIA "+d));}
+            return fast;
+        }
         public static RecoveredRoleSource Source => source ?? (source=ReadSource(Resources.Load<TextAsset>("RoleStages606/source").text));
 
         // Entries are generated once by the Editor importer; loading 3,000 manifests on a click

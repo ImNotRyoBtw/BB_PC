@@ -167,8 +167,8 @@ namespace BBPC.UnityRuntime
 
         private void AppendGuildMembers()
         {
-            if (guildMembers == null || invTree == null) return;
-            var gp = invTree.Find("GuildPanel"); var sr = gp != null ? gp.GetComponentInChildren<ScrollRect>(true) : null; if (sr == null) return;
+            if (guildMembers == null || (invTree == null && clanSr == null)) return;
+            var gp = invTree != null ? invTree.Find("GuildPanel") : null; var sr = clanSr != null ? clanSr : (gp != null ? gp.GetComponentInChildren<ScrollRect>(true) : null); if (sr == null) return; // clanSr: dialogo "Clan Call" (RecoveredClanCall)
             ConfigureScrollRect(sr);
             sr.onValueChanged.RemoveAllListeners(); sr.onValueChanged.AddListener(_ => { if (sr.verticalNormalizedPosition < .15f && guildShown < guildMembers.Count) AppendGuildMembers(); });
             var scene = Array.Find(invPack.scenes, x => x.name == "GuildGameInvitationPlayerInfoCell"); if (scene == null) { Debug.LogWarning("[BBPC.Friends] celda de clan ausente"); return; }

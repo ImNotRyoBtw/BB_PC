@@ -144,7 +144,7 @@ namespace BBPC.UnityRuntime
             FillDropdown(chEligTree, "PermissionDropdown", new List<string> { RecoveredLocalization.Text("vs_clan_permission_free", "Free to Join"), RecoveredLocalization.Text("vs_clan_permission_apply", "Apply to Join") }, perm == 1 ? 0 : 1);
             FillDropdown(chEligTree, "RankDropdown", RankLabels(), Mathf.Max(0, Array.IndexOf(rankVals, mr)));
             string gid = mainGuildId;
-            Wire(chEligTree, "Create", () => GuildDry("guild/profile", "{" + Cid() + ",\"guild_id\":" + Q(gid) + ",\"edit_type\":1,\"eligibility\":{\"permission_type\":" + (DropVal(chEligTree, "PermissionDropdown") == 0 ? 1 : 0) + ",\"min_rank\":" + rankVals[Mathf.Clamp(DropVal(chEligTree, "RankDropdown"), 0, rankVals.Length - 1)] + "}}"));
+            Wire(chEligTree, "Create", () => GuildDry("guild/profile", "{" + Cid() + ",\"guild_id\":" + Q(gid) + ",\"edit_type\":2,\"eligibility\":{\"permission_type\":" + (DropVal(chEligTree, "PermissionDropdown") == 0 ? 1 : 0) + ",\"min_rank\":" + rankVals[Mathf.Clamp(DropVal(chEligTree, "RankDropdown"), 0, rankVals.Length - 1)] + "}}"));
         }
 
         // ---- GuildLevelUpDialog (GuildMainDialog.TryShowUpgradePopup): LevelInfo antes/despues (Level, MaxPlayerCount, ViceLeaderCount). El "antes" sale del ultimo estado visto (PlayerPrefs) ----

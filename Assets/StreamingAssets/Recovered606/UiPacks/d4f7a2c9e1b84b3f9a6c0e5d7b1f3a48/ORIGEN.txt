@@ -1,0 +1,2 @@
+Pack LOCAL del port (clave hex arbitraria). Origen: UiPackWorker.exe sobre guilddialog_assets_all_b0e20404523d34863f22dab5efa1ec46.bundle (analysis/aa_android), raiz GuildGameInvitationDialog (Clan Call).
+Comando: UiPackWorker.exe <bundle> <dir> d4f7a2c9e1b84b3f9a6c0e5d7b1f3a48 GuildGameInvitationDialog

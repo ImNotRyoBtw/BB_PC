@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -118,6 +119,19 @@ namespace BBPC.UnityRuntime
             GuildPost("/beatmusic/battle/godslaying/create", GuildBody("season_id", GuildSeasonId().ToString(), "guild_id", RecoveredRenameDialog.Quote(guildId)));
             GuildInviteLog(invitee, guildId, null, null); Debug.Log("[BBPC.GuildRoom] PushGuildGame (dry-run)");
             CloseGuildCreateRoom();
+        }
+
+        // BossFightManager.ExitGameRoomIfPossible (Ghidra 0x297C184): si la sala es GameStartInfo.BossFight.GuildGodSlayingRoom -> TryPostExitGuildGodSlayingGameRoomRequest (d__170, 0x2988094): POST /beatmusic/battle/godslaying/quit
+        // {client_id, season_id, room_id, is_invite:false} (V4:1526 #337; resp {status:1,data:{}} en server_replies4_godslaying_quit.json); el WS del modo se cierra justo antes (V4:1525). Sin sala de godslaying portada (la escena de la sala
+        // GOD vs YOU no esta convertida) nadie la llama aun: SIEMPRE dry-run salvo BBPC_GODSLAYING_REAL=1 en Development Build (RecoveredNetPolicy.SendUnverified).
+        public const string RouteGodSlayingQuit = "/beatmusic/battle/godslaying/quit";
+        public IEnumerator GuildGodSlayingQuit(string roomId)
+        {
+            string body = GuildBody("season_id", GuildSeasonId().ToString(), "room_id", RecoveredRenameDialog.Quote(roomId), "is_invite", "false");
+            if (!RecoveredNetPolicy.SendUnverified("BBPC_GODSLAYING_REAL")) { GuildPost(RouteGodSlayingQuit, body); yield break; }
+            Debug.Log("[BBPC.GuildRoom] POST " + RouteGodSlayingQuit + " (REAL, BBPC_GODSLAYING_REAL) body=" + body);
+            string resp = null; yield return frontend.Services.PostBossAction(RouteGodSlayingQuit, body, v => resp = v);
+            Debug.Log("[BBPC.GuildRoom] godslaying/quit -> " + (resp == null ? "null" : resp.Length > 200 ? resp.Substring(0, 200) : resp));
         }
 
         // ChooseGuildTeamVSFactionDialog: FactionFirst/FactionSecond -> OnClickFaction -> CreateGuildGameRoomDialog.Dialog_OnClickFaction -> GameStartInfo.TeamVS.GuildRoom(guild, season, period, faction).

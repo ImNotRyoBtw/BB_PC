@@ -22,7 +22,7 @@ namespace BBPC.UnityRuntime
         private const int SceneOrder = 40, HudOrder = 46;
         public static RecoveredBossFight Current { get; private set; }
         // Lista blanca de escrituras del modo (la usa RecoveredServiceClient.PostJson junto a RecoveredReadContracts.IsAllowedWrite).
-        public static bool IsAllowed(string route) { return route == RouteCreate || route == RouteInfo || route == RouteQuit; }
+        public static bool IsAllowed(string route) { return route == RouteCreate || route == RouteInfo || route == RouteQuit || route == RecoveredFriendsDialog.RouteGodSlayingQuit; } // godslaying/quit: lista blanca, pero solo se envia con RecoveredNetPolicy (dry-run por defecto)
 
         [Serializable] public class Img { public string[] urls; public string uri; }
         [Serializable] public class Anim { public string url; public string md5; }

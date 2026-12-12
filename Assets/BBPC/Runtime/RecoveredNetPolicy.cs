@@ -12,6 +12,7 @@ namespace BBPC.UnityRuntime
     // 12-dic: TeamVS match/quit (RecoveredTeamVsMatch) = SIEMPRE dry-run con la respuesta grabada (Sim/teamvs_match.json): matchmaking real une a 5 personas; sin flag real ni entrada verificada. El cancelar usa WS 1034, no teamvs/quit (Ghidra + V4_2 #2649).
     // 12-dic (BossFight, V4_2): WS 1032 RoomHostMatch / 1034 RoomMatchCancel / 1000 PlayerGameLocationChange (bodies identicos a #1160/#2523/#1167) y POST battle/reward type 4 (#2478, resp. #2486) = SendVerified: REALES en build normal
     // por clic (la recompensa, al volver a la sala), dry-run bajo -bbpc-driver salvo BBPC_BOSS_MATCH_REAL / BBPC_BOSS_REWARD_REAL en Dev. Riesgo conocido: un 1032 real puede emparejar con 2 jugadores reales y la partida (IN 1040) no esta portada. 12-dic coordinador: 1032/1034/1000 de BossFight pasan a SendUnverified (dry-run por defecto) hasta portar la partida.
+    // 12-dic (Clan): POST battle/godslaying/quit (V4:1526, body {client_id,season_id,room_id,is_invite:false}) = SendUnverified: dry-run con log; real solo con BBPC_GODSLAYING_REAL=1 en Dev. godslaying/create y join siguen en dry-run (RecoveredGuildRooms).
     public static class RecoveredNetPolicy
     {
         private static int driver = -1;

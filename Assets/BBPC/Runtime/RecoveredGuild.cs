@@ -251,7 +251,7 @@ namespace BBPC.UnityRuntime
             Wire(mainTree, "ReturnButton", close);
             var pr = mainTree.Find("MoreButton"); if (pr != null) { var rd = pr.transform.Find("RedIconImage"); if (rd != null) rd.gameObject.SetActive(d.pending_count > 0); }
             Wire(mainTree, "MoreButton", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_more"); ShowMemberManagement(); });
-            Wire(mainTree, "Edit", () => Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_edit_notice (GuildChangeDescriptionDialog: pendiente de portar)"));
+            Wire(mainTree, "Edit", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_edit_notice"); ShowEditNotice(); });
             Wire(mainTree, "CreateGame", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_create_game"); ShowCreateGuildGameRoom(mainGuildId, "clan_home"); });
             Wire(mainTree, "JoinGame", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_fast_enter_game"); GuildQuickJoin(mainGuildId); });
             Wire(mainTree, "Refresh", () => { Debug.Log("[BBPC.Guild] Tracker battle_mode/clan_home/click_refresh_room_list"); StartCoroutine(RefreshMain()); });

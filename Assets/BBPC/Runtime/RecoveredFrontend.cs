@@ -570,7 +570,7 @@ namespace BBPC.UnityRuntime
         private int lastBarPct=-1;
         private void SetLoadingProgress(float progress)
         {
-            long kl=RecoveredHitchDiag.Mark();int pct=Mathf.RoundToInt(progress*100);if(pct!=lastBarPct){Debug.Log("[BBPC.Bar] "+Time.realtimeSinceStartup.ToString("0.0")+" "+lastBarPct+"->"+pct);lastBarPct=pct;}LoadingProgress=progress;
+            long kl=RecoveredHitchDiag.Mark();int pct=Mathf.RoundToInt(progress*100);if(pct!=lastBarPct){if(Debug.isDebugBuild)Debug.Log("[BBPC.Bar] "+Time.realtimeSinceStartup.ToString("0.0")+" "+lastBarPct+"->"+pct);lastBarPct=pct;}LoadingProgress=progress;
             var slider=Loading.Find("LoadingSlider").GetComponent<Slider>();slider.normalizedValue=progress;
             var label=Loading.Find("LoadingLabel").GetComponent<Text>();label.text=RecoveredLocalization.Text("loading","loading")+" "+Mathf.RoundToInt(progress*100)+"%";RecoveredHitchDiag.Cost("Frontend.SetLoadingProgress",kl);
         }

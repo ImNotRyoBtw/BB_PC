@@ -110,6 +110,8 @@ namespace BBPC.UnityRuntime
             UnityEngine.Debug.Log("[BBPC.Load] convert.textureIntegrity "+swP.ElapsedMilliseconds+" ms");
             // The art cache is shared by identical bundle/config across variants, never their access grants.
             source.stage.sid=job.item.stage.sid;source.stage.aid=job.item.stage.aid;source.directory=directory;
+            // Sello para RecoveredCachePrune: hash de files.json con el que este pack es vigente.
+            try{string fh=RecoveredContentBytes.Hash(File.ReadAllBytes(Path.Combine(converter,"files.json"))),sp=Path.Combine(directory,"files.hash");if(!File.Exists(sp)||File.ReadAllText(sp)!=fh)File.WriteAllText(sp,fh);}catch(Exception){}
             return source;
         }
         // PrefabsList.SavePrefab 0x2E21BF0: a role name that is not in the stage bundle is looked up in Resources "RolePrefabs/{BF,GF,BOSS,BG}/<name>"; if that is also absent the

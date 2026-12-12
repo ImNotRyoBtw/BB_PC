@@ -132,22 +132,24 @@ namespace BBPC.UnityRuntime
             string error=null;DecodedStage decoded=null;
             var side=ChartAudioDecode(item,variant,sid,aid,title,artist,hp,difficulty,playType,declaredDurationMs,path,cancelled,allowNetwork,e=>error=e,d=>decoded=d);
             bool sideDone=false;
+            // Si chart/audio fallan mientras se descarga/convierte el bundle, se aborta ya (el error no espera al final de la conversion).
+            Func<bool> abort=()=>cancelled()||error!=null;
             if(noPack)
             {
                 byte[] bundle=null;string packError=null;
                 phase?.Invoke("BundleTransport");swL.Restart();
-                var fetchBundle=Fetch(item.stage.game_config.asset,64*1024*1024,b=>bundle=b,e=>packError=e,cancelled,allowNetwork,x=>progress(x*.04f));// descarga real: 0..4 %
+                var fetchBundle=Fetch(item.stage.game_config.asset,64*1024*1024,b=>bundle=b,e=>packError=e,abort,allowNetwork,x=>progress(x*.04f));// descarga real: 0..4 %
                 while(true){if(!fetchBundle.MoveNext())break;if(overlap&&!sideDone)sideDone=!side.MoveNext();yield return fetchBundle.Current;}
-                if(cancelled())yield break;if(packError!=null){failed(packError);yield break;}
+                if(cancelled())yield break;if(error!=null){failed(error);yield break;}if(packError!=null){failed(packError);yield break;}
                 string pathBundle=Path.Combine(RecoveredStorage.Root,"BBPC.Content606/transport",item.stage.game_config.asset.md5.ToLowerInvariant());
                 Debug.Log("[BBPC.Load] bundle.fetch "+swL.ElapsedMilliseconds+" ms bytes="+bundle.Length);swL.Restart();
                 var store=Task.Run(()=>Write(pathBundle,bundle));while(!store.IsCompleted){if(overlap&&!sideDone)sideDone=!side.MoveNext();yield return null;}
-                if(store.IsFaulted){failed(store.Exception.GetBaseException().Message);yield break;}if(cancelled())yield break;
+                if(store.IsFaulted){failed(store.Exception.GetBaseException().Message);yield break;}if(cancelled())yield break;if(error!=null){failed(error);yield break;}
                 Debug.Log("[BBPC.Load] bundle.write "+swL.ElapsedMilliseconds+" ms");swL.Restart();
-                phase?.Invoke("ConverterAndActorAssets");var prep=RecoveredDynamicRoles.Prepare(item,pathBundle,e=>packError=e,x=>progress(.04f+x*.26f),cancelled,allowNetwork);// preparacion de texturas (progreso real): 4..30 %
+                phase?.Invoke("ConverterAndActorAssets");var prep=RecoveredDynamicRoles.Prepare(item,pathBundle,e=>packError=e,x=>progress(.04f+x*.26f),abort,allowNetwork);// preparacion de texturas (progreso real): 4..30 %
                 while(true){if(!prep.MoveNext())break;if(overlap&&!sideDone)sideDone=!side.MoveNext();yield return prep.Current;}
                 Debug.Log("[BBPC.Load] pack.prepareTotal "+swL.ElapsedMilliseconds+" ms (sideDone="+sideDone+")");
-                if(cancelled())yield break;if(packError!=null){failed(packError);yield break;}
+                if(cancelled())yield break;if(error!=null){failed(error);yield break;}if(packError!=null){failed(packError);yield break;}
                 if(RecoveredRoleAssets.ForStage(item.stage.sid,item.stage.aid)==null){failed("Conversión sin pack validado");yield break;}
                 blocker=PreparationBlocker(item);if(blocker!=""){failed(blocker);yield break;}
             }

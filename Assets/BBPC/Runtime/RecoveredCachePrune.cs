@@ -30,16 +30,31 @@ namespace BBPC.UnityRuntime
                     string filesHash = RecoveredContentBytes.Hash(File.ReadAllBytes(Path.Combine(converter, "files.json")));
                     string packs = Path.Combine(root, "BBPC.Content606", "packs-v2");
                     if (Directory.Exists(packs))
+                    {
+                        // Packs con sello files.hash: se borran solo si su hash != files.json vigente. Packs antiguos sin sello: se recalcula la clave desde job.json,
+                        // pero solo si la clave recalculada del pack actual reproduce su propio nombre (si no, la ida y vuelta del JSON no es fiable y no se toca ninguno).
+                        int legacyOk = -1;
                         foreach (var d in Directory.GetDirectories(packs))
                         {
                             string name = Path.GetFileName(d);
                             if (name == currentKey || name.EndsWith(".tmp")) { kept++; continue; }
-                            string jp = Path.Combine(d, "job.json"); string expect = null;
-                            try { if (File.Exists(jp)) { var job = SongCatalog.Read<RecoveredDynamicRoles.Job>(File.ReadAllText(jp)); if (job?.item?.stage?.game_config?.asset != null) expect = RecoveredDynamicRoles.PackKey(job.item, filesHash); } } catch (Exception) { }
+                            string sp = Path.Combine(d, "files.hash");
+                            if (File.Exists(sp))
+                            {
+                                string h = null; try { h = File.ReadAllText(sp); } catch (Exception) { }
+                                if (h == null) { unknown++; continue; }
+                                if (h == filesHash) { kept++; continue; }
+                                bytes += Delete(d, dry); n++; continue;
+                            }
+                            if (legacyOk < 0) legacyOk = Recompute(Path.Combine(packs, currentKey), filesHash) == currentKey ? 1 : 0;
+                            if (legacyOk == 0) { unknown++; continue; }
+                            string expect = Recompute(d, filesHash);
                             if (expect == null) { unknown++; continue; }
                             if (expect == name) { kept++; continue; }
                             bytes += Delete(d, dry); n++;
                         }
+                        if (legacyOk == 0) UnityEngine.Debug.Log("[BBPC.Prune] packs sin sello: la clave recalculada del pack actual no reproduce su nombre; no se tocan");
+                    }
                     string ee = Path.Combine(root, "BBPC.Content606", "entry-effects"); var rx = new Regex("^[0-9a-f]{32}-v(\\d+)$");
                     if (Directory.Exists(ee))
                         foreach (var d in Directory.GetDirectories(ee))
@@ -48,6 +63,16 @@ namespace BBPC.UnityRuntime
                 }
                 catch (Exception e) { UnityEngine.Debug.Log("[BBPC.Prune] error " + e.Message); }
             });
+        }
+        static string Recompute(string dir, string filesHash)
+        {
+            try
+            {
+                string jp = Path.Combine(dir, "job.json"); if (!File.Exists(jp)) return null;
+                var job = SongCatalog.Read<RecoveredDynamicRoles.Job>(File.ReadAllText(jp));
+                return job?.item?.stage?.game_config?.asset != null ? RecoveredDynamicRoles.PackKey(job.item, filesHash) : null;
+            }
+            catch (Exception) { return null; }
         }
         static long Delete(string dir, bool dry)
         {

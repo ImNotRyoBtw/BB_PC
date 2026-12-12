@@ -175,14 +175,29 @@ namespace BBPC.UnityRuntime
             pf.task=System.Threading.Tasks.Task.Run(()=>{var th=System.Threading.Thread.CurrentThread;var pr=th.Priority;th.Priority=System.Threading.ThreadPriority.BelowNormal;RecoveredHitchDiag.MaybeDelayCatalog();try{pf.entry=store.Load(route,owner,validate);}catch(Exception e){pf.error=e;}finally{th.Priority=pr;}});
             return pf;
         }
-        // Lanza en paralelo las corrutinas dadas y espera a todas (una excepcion en una no detiene las demas).
+        // Lanza en paralelo las corrutinas dadas y espera a todas. Cada una corre en una guarda que captura su excepcion (sin detener las demas);
+        // al final se relanza la primera, como cuando se encadenaban (el arranque falla igual que antes).
         private IEnumerator RunParallel(params IEnumerator[] routines)
         {
-            var started=new List<Coroutine>();
-            foreach(var r in routines)started.Add(StartCoroutine(r));
+            var errors=new List<Exception>();var started=new List<Coroutine>();
+            foreach(var r in routines)started.Add(StartCoroutine(GuardedRoutine(r,errors)));
             foreach(var c in started)yield return c;
+            if(errors.Count>0)throw errors[0];
         }
-        private IEnumerator Get(string route,Action<string> receive,bool cache=false,Dictionary<string,string> parameters=null)
+        // Avanza la corrutina (y sus anidadas) a mano para poder atrapar excepciones: Unity no las propaga al padre.
+        private static IEnumerator GuardedRoutine(IEnumerator root,List<Exception> errors)
+        {
+            var stack=new Stack<IEnumerator>();stack.Push(root);
+            while(stack.Count>0)
+            {
+                var top=stack.Peek();bool more;
+                try{more=top.MoveNext();}catch(Exception e){errors.Add(e);UnityEngine.Debug.LogException(e);yield break;}
+                if(!more){stack.Pop();continue;}
+                var cur=top.Current;if(cur is IEnumerator inner){stack.Push(inner);continue;}
+                yield return cur;
+            }
+        }
+        private IEnumerator Get(string route,Action<string> receive,bool cache=false,Dictionary<string,string> parameters=null,Action<long> responseAt=null)
         {
             if(!RecoveredReadContracts.IsAllowed(route))throw new ArgumentException("Route not allowed");
             string query;try{query=CommonQuery();}catch(NotSupportedException){Status="UDID fuera del dominio ASCII validado; petición detenida.";yield break;}catch(ArgumentException){Status="Identidad propia no serializable para JMS";yield break;}
@@ -214,9 +229,9 @@ namespace BBPC.UnityRuntime
                 bool cookieSent=ApplyCookie(request);
                 if(cached!=null&&!string.IsNullOrEmpty(cached.Etag))request.SetRequestHeader("If-None-Match",cached.Etag);
                 if(RecoveredStorage.Isolated)throw new InvalidOperationException("Remote API disabled during isolated offline validation");
-                    yield return request.SendWebRequest();lastResponseAt=Now();
+                    yield return request.SendWebRequest();long respAt=Now();lastResponseAt=respAt;responseAt?.Invoke(respAt);
                 var bytes=request.downloadHandler.data??new byte[0];
-                var attempt=new ReadAttempt{route=route,http=request.responseCode,result=request.result.ToString(),requestId=Guid.NewGuid().ToString("N"),atUtcMs=lastResponseAt,contentType=request.GetResponseHeader("Content-Type"),responseBytes=(long)request.downloadedBytes,bodySha256=Sha(bytes),cookieSent=cookieSent,setCookieReceived=StoreCookie(request),vipParameterPresent=query.Contains("&vip=")||query.StartsWith("vip=",StringComparison.Ordinal)};attempt.request=RecoveredRequestEvidence.Capture(request);ReadAttempts.Add(attempt);
+                var attempt=new ReadAttempt{route=route,http=request.responseCode,result=request.result.ToString(),requestId=Guid.NewGuid().ToString("N"),atUtcMs=respAt,contentType=request.GetResponseHeader("Content-Type"),responseBytes=(long)request.downloadedBytes,bodySha256=Sha(bytes),cookieSent=cookieSent,setCookieReceived=StoreCookie(request),vipParameterPresent=query.Contains("&vip=")||query.StartsWith("vip=",StringComparison.Ordinal)};attempt.request=RecoveredRequestEvidence.Capture(request);ReadAttempts.Add(attempt);
                 if(bytes.Length>0&&bytes.Length<65536&&attempt.contentType!=null&&attempt.contentType.IndexOf("json",StringComparison.OrdinalIgnoreCase)>=0)
                 {try{var error=SongCatalog.Read<ErrorStatus>(System.Text.Encoding.UTF8.GetString(bytes));if(error!=null){attempt.envelopeStatus=error.status??-999;attempt.errCode=error.err_code??-999;if(attempt.errCode!=-999&&attempt.errCode!=0){LastServerErrorRoute=route;LastServerErrorCode=attempt.errCode;LastServerErrorMessage=error.message;}}}catch(FormatException){/* Raw error bodies are deliberately not logged. */}}
                 string body;
@@ -1278,8 +1293,8 @@ namespace BBPC.UnityRuntime
             });
         }
         private IEnumerator BootTime(){
-            long before=Now();
-            yield return Get(RecoveredReadContracts.Time,body=>{var e=JsonUtility.FromJson<TimeEnvelope>(body);if(e==null||e.status!=1||e.data==null||e.data.timestamp<=0)throw new FormatException("Invalid time envelope");serverDelta=RecoveredIdentity.MeasureTimeDelta(before,lastResponseAt,e.data.timestamp);TimeSynced=true;});
+            long before=Now(),at=0; // instante de respuesta de /time capturado localmente (lastResponseAt lo pisan peticiones en paralelo)
+            yield return Get(RecoveredReadContracts.Time,body=>{var e=JsonUtility.FromJson<TimeEnvelope>(body);if(e==null||e.status!=1||e.data==null||e.data.timestamp<=0)throw new FormatException("Invalid time envelope");serverDelta=RecoveredIdentity.MeasureTimeDelta(before,at,e.data.timestamp);TimeSynced=true;},false,null,t=>at=t);
         }
         private IEnumerator BootDynamic(){
             yield return Get(RecoveredReadContracts.DynamicConfig,body=>{DynamicConfiguration=RecoveredConfiguration.Parse(body);DynamicConfigVerified=true;RecoveredPreferences.SetString("BBPC.Windows.DynamicConfig606.Envelope",body);RecoveredPreferences.Save();});

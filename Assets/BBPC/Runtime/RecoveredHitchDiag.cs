@@ -87,7 +87,7 @@ namespace BBPC.UnityRuntime
         {
             long now = Stopwatch.GetTimestamp(); double gap = (now - last) * Ms; last = now; frame++;
             string cs = ""; if (costs.Count > 0) { var sc = new StringBuilder(" costes:"); foreach (var kv in costs) sc.Append(' ').Append(kv.Key).Append('=').Append(kv.Value.ToString("F0")).Append("ms/").Append(costN[kv.Key]); cs = sc.ToString(); costs.Clear(); costN.Clear(); }
-            if (gap <= 100 || frame < 3) return;
+            if (gap <= (UnityEngine.Debug.isDebugBuild ? 100 : 300) || frame < 3) return; // build normal: solo hitches grandes
             vals.Clear(); for (int i = 0; i < recs.Count; i++) vals.Add(recs[i].Valid ? recs[i].LastValue : 0);
             var sb = new StringBuilder();
             for (int k = 0; k < 9; k++)

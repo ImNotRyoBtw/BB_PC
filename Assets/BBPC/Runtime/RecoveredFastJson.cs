@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.Serialization;
 using System.Text;
 
 namespace BBPC.UnityRuntime
@@ -31,7 +32,8 @@ namespace BBPC.UnityRuntime
         {
             Ws(s, ref p); if (p >= s.Length) throw Err(s, p, "eof");
             char c = s[p];
-            if (c == 'n') { Lit(s, ref p, "null"); return t.IsValueType ? Activator.CreateInstance(t) : null; }
+            // DataContractJsonSerializer (Mono): null a un tipo valor (campo o elemento de array numerico) es error, no 0.
+            if (c == 'n') { if (t.IsValueType) throw Err(s, p, "ValueType " + t.Name + " cannot be null"); Lit(s, ref p, "null"); return null; }
             if (t == typeof(string)) { if (c != '"') throw Err(s, p, "string expected"); return Str(s, ref p); }
             if (t == typeof(bool)) { if (c == 't') { Lit(s, ref p, "true"); return true; } Lit(s, ref p, "false"); return false; }
             if (t.IsArray)
@@ -49,7 +51,8 @@ namespace BBPC.UnityRuntime
             if (t == typeof(float)) return Single(s, ref p);
             if (t.IsPrimitive) return Num(s, ref p, t);
             if (c != '{') throw Err(s, p, "object expected");
-            p++; var obj = Activator.CreateInstance(t); var fields = Info(t).fields; Ws(s, ref p);
+            // DCJS no ejecuta constructores ni inicializadores de campo.
+            p++; var obj = FormatterServices.GetUninitializedObject(t); var fields = Info(t).fields; Ws(s, ref p);
             if (s[p] == '}') { p++; return obj; }
             while (true)
             {
@@ -70,12 +73,24 @@ namespace BBPC.UnityRuntime
         private static object Num(string s, ref int p, Type t)
         {
             Ws(s, ref p); int q = NumEnd(s, p); if (q == p) throw Err(s, p, "number"); string tok = s.Substring(p, q - p); p = q;
-            if (t == typeof(int)) return int.Parse(tok, NumberStyles.Integer, CultureInfo.InvariantCulture);
-            if (t == typeof(ushort)) return ushort.Parse(tok, NumberStyles.Integer, CultureInfo.InvariantCulture);
+            if (t == typeof(int)) return (int)IntTok(tok, int.MinValue, int.MaxValue);
+            if (t == typeof(ushort)) return (ushort)IntTok(tok, 0, ushort.MaxValue);
             if (t == typeof(long)) return long.Parse(tok, NumberStyles.Integer, CultureInfo.InvariantCulture);
             if (t == typeof(double)) return double.Parse(tok, NumberStyles.Float, CultureInfo.InvariantCulture);
             if (t == typeof(byte)) return byte.Parse(tok, NumberStyles.Integer, CultureInfo.InvariantCulture);
             throw new FormatException("Unsupported JSON number type " + t.Name);
+        }
+        // Como DCJS: "2.0" o "1e2" valen si son enteros exactos; "1.5" o fuera de rango es error.
+        private static long IntTok(string tok, long min, long max)
+        {
+            long v;
+            if (!long.TryParse(tok, NumberStyles.Integer, CultureInfo.InvariantCulture, out v))
+            {
+                decimal d; if (!decimal.TryParse(tok, NumberStyles.Float, CultureInfo.InvariantCulture, out d) || d != decimal.Truncate(d) || d < min || d > max) throw new FormatException("The value '" + tok + "' cannot be parsed as an integer");
+                v = (long)d;
+            }
+            if (v < min || v > max) throw new FormatException("The value '" + tok + "' is out of range");
+            return v;
         }
         private static string Str(string s, ref int p)
         {
@@ -90,9 +105,10 @@ namespace BBPC.UnityRuntime
                 char c = s[q++];
                 if (c == '"') break;
                 if (c != '\\') { sb.Append(c); continue; }
+                if (q >= s.Length) throw Err(s, q, "unterminated escape");
                 char e = s[q++];
                 switch (e) { case 'n': sb.Append('\n'); break; case 't': sb.Append('\t'); break; case 'r': sb.Append('\r'); break; case 'b': sb.Append('\b'); break; case 'f': sb.Append('\f'); break;
-                    case 'u': sb.Append((char)int.Parse(s.Substring(q, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture)); q += 4; break;
+                    case 'u': if (q + 4 > s.Length) throw Err(s, q, "truncated unicode escape"); sb.Append((char)int.Parse(s.Substring(q, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture)); q += 4; break;
                     default: sb.Append(e); break; }
             }
             p = q; return sb.ToString();

@@ -50,6 +50,15 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Sound] ui_config " + v + " " + kind + "ClickSound=" + l.Count + " clips");
             return lists[k] = l.ToArray();
         }
+        // SceneConfig.result[i].cover (PerfectImg/GreatImg/GoodImg/MissImg de PlayerResultComponent.hitResultImages): white = SICK/GREAT/BAD/MISS, black = PERFECT/NICE/OK/MISS. PNG exportados del bundle ui_config de cada variante (typetree).
+        private static readonly Dictionary<string, Sprite> covers = new Dictionary<string, Sprite>();
+        public static Sprite ResultCover(int i)
+        {
+            string v = Variant, k = v + "/" + i; Sprite sp; if (covers.TryGetValue(k, out sp) && sp != null) return sp;
+            string f = System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/UiConfig/" + v + "/result_" + i + ".png"); sp = null;
+            try { if (System.IO.File.Exists(f)) { var t = new Texture2D(2, 2, TextureFormat.RGBA32, false); if (t.LoadImage(System.IO.File.ReadAllBytes(f))) sp = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f); } } catch (Exception e) { Debug.LogWarning("[BBPC.UiConfig] result cover " + k + ": " + e.Message); }
+            return covers[k] = sp;
+        }
         public static AudioClip[] BfClickSound => List("bf");
         public static AudioClip[] GfClickSound => List("gf");
 

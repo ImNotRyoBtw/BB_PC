@@ -98,6 +98,8 @@ namespace BBPC.UnityRuntime
         private void RefreshCell(Transform c, WbScore sc, WbPlayer pl, bool isSelf)
         {
             Txt(F(c, "ScoreText"), sc.score.ToString()); Txt(F(c, "PerfectScoreText"), sc.perfect.ToString()); Txt(F(c, "GreatScoreText"), sc.great.ToString()); Txt(F(c, "GoodScoreText"), sc.good.ToString()); Txt(F(c, "MissScoreText"), sc.miss.ToString());
+            string[] hn = { "PerfectScoreText", "GreatScoreText", "GoodScoreText", "MissScoreText" }; // PlayerResultComponent.Refresh: hitResultImages[i].sprite = SceneConfig.result[i].cover (variante ui_config del usuario)
+            for (int hi = 0; hi < 4; hi++) { var ht = F(c, hn[hi]); var cv = RecoveredUiConfig.ResultCover(hi); if (ht != null && ht.parent != null && cv != null && ht.parent.TryGetComponent<Image>(out var him)) him.sprite = cv; }
             var like = F(c, "LikeButton"); On(like, !isSelf);
             if (like != null && like.TryGetComponent<Button>(out var lb)) { lb.interactable = true; var b = lb; lb.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Like_Tap"); Debug.Log("[BBPC.BossEnd] Tracker click_like -> " + (pl != null && pl.player != null && pl.player.user != null ? pl.player.user.screen_name : "?") + " (emoticono WS no enviado)"); b.interactable = false; }); }
             On(F(c, "YouImage"), isSelf);

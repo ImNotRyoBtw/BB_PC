@@ -24,13 +24,18 @@ namespace BBPC.UnityRuntime
             public Image number; public Text num; public Transform selfPart, companionPart, guildHolder;
         }
 
-        private RecoveredFrontend fe; private WbPlayer self; private Slot[] slots; private Transform root, hudMc; private Sprite[] rankSprites; private bool alive = true, hudReady; private int gen, stageLayer; private Camera stageCam;
+        private bool bossFight; private RecoveredFrontend fe; private WbPlayer self; private Slot[] slots; private Transform root, hudMc; private Sprite[] rankSprites; private bool alive = true, hudReady; private int gen, stageLayer; private Camera stageCam;
 
         // Arranca en la carga (WorldBossManager._LoadPlayerRoleAssets): prepara el rol de cada jugador mientras se carga la cancion.
-        public static WorldBossRoles Begin(RecoveredFrontend frontend, WbPlayer[] room, WbPlayer me)
+        // BossFight (level15 PlayerNameRoleComponent): 3 contenedores; el jugador de indice i = PlayerInfoCell.Pos i (BossFightManager.GetPlayerPos) -> Ranking (tabla 0x12A608C: Left=First, Middle=Second, Right=Third) -> container1/2/3 y NameRankInfo1/2/3.
+        // Typetree level15: container1 (-0,15,-0,3), container2 (0,4,-0,9), container3 (0,75,0,15), escala 0,65; GetAddOrder (tabla 0x12A5540): Third 0, First 2, Second 4.
+        private static readonly Vector2[] BfPos = { new Vector2(-0.15f, -0.3f), new Vector2(0.4f, -0.9f), new Vector2(0.75f, 0.15f) };
+        private static readonly int[] BfAdd = { 2, 4, 0 };
+
+        public static WorldBossRoles Begin(RecoveredFrontend frontend, WbPlayer[] room, WbPlayer me, bool bossFight = false)
         {
-            var go = new GameObject("BBPC_WorldBossRoles"); var w = go.AddComponent<WorldBossRoles>(); w.fe = frontend; w.self = me;
-            w.slots = new Slot[Math.Min(9, room.Length)];
+            var go = new GameObject("BBPC_WorldBossRoles"); var w = go.AddComponent<WorldBossRoles>(); w.fe = frontend; w.self = me; w.bossFight = bossFight;
+            w.slots = new Slot[Math.Min(bossFight ? 3 : 9, room.Length)];
             for (int i = 0; i < w.slots.Length; i++)
             {
                 var s = new Slot { idx = i, p = room[i] }; w.slots[i] = s;
@@ -66,9 +71,9 @@ namespace BBPC.UnityRuntime
             root = new GameObject("BBPC_WBBFs").transform; if (own) root.SetParent(stageCam.transform.parent, false); root.localScale = Vector3.one * k; root.gameObject.layer = stageLayer;
             for (int i = 0; i < slots.Length; i++)
             {
-                var s = slots[i]; var c = new GameObject("RoleDecorContainer" + i).transform; c.SetParent(root, false); c.localPosition = new Vector3(Pos[i].x, Pos[i].y, 0f); c.localScale = Vector3.one * 0.45f; c.gameObject.layer = root.gameObject.layer;
-                var sg = c.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = RoleOrderBase + 11 - i; s.container = c; // UpdateSpriteGroupOrderWithOrder(11 - ranking) (+ offset del rolePart, no recuperado)
-                s.info = mainCanvas.Find("UI/Stage/BattlerInfo/NameRankInfoWorldBoss" + i);
+                var s = slots[i]; var c = new GameObject("RoleDecorContainer" + i).transform; c.SetParent(root, false); var pp = bossFight ? BfPos[i] : Pos[i]; c.localPosition = new Vector3(pp.x, pp.y, 0f); c.localScale = Vector3.one * (bossFight ? 0.65f : 0.45f); c.gameObject.layer = root.gameObject.layer;
+                var sg = c.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = bossFight ? RoleOrderBase + 3 + BfAdd[i] : RoleOrderBase + 11 - i; s.container = c; // UpdateSpriteGroupOrderWithOrder(11 - ranking) (+ offset del rolePart, no recuperado)
+                s.info = mainCanvas.Find("UI/Stage/BattlerInfo/" + (bossFight ? "NameRankInfo" + (i + 1) : "NameRankInfoWorldBoss" + i));
                 if (s.p == null || s.p.player == null || s.p.player.user == null || s.info == null) continue;
                 BindInfo(s);
             }

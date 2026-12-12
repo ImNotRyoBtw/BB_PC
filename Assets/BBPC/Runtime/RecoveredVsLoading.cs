@@ -206,7 +206,7 @@ namespace BBPC.UnityRuntime
             GameObject first = null;
             for (int i = 0; i < n && alive && g == gen; i++)
             {
-                var slot = group.Find(names[i]); if (slot == null) continue; // escala del slot = la del prefab original (150/135/130)
+                if (queue == null || group == null) yield break; var slot = group.Find(names[i]); if (slot == null) continue; // escala del slot = la del prefab original (150/135/130)
                 var sg = slot.GetComponent<SortingGroup>() ?? slot.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = roleBase + 1 + orders[i];
                 var role = roles[i]; GameObject actor = null;
                 if (role != null && role.animation != null && !string.IsNullOrEmpty(role.animation.md5) && role.rid != "__DEFAULT_BF__")
@@ -223,7 +223,7 @@ namespace BBPC.UnityRuntime
                     var prefab = req.asset as GameObject; if (prefab == null) { Debug.LogWarning("[BBPC.VsLoading] sin prefab BF_Default"); continue; }
                     actor = Instantiate(prefab, slot, false); SetLayer(actor, slot.gameObject.layer); if (fail) actor.AddComponent<FailKeeper>(); else actor.AddComponent<RecoveredVsHome.IdleKeeper>();
                 }
-                actors.Add(actor); if (first == null) first = actor; Debug.Log("[BBPC.VsLoading] rol " + (role != null ? role.rid : "def") + " en " + queue.parent.name + "/" + queue.name + "/" + slot.name + " t=" + Time.realtimeSinceStartup);
+                actors.Add(actor); if (first == null) first = actor; Debug.Log("[BBPC.VsLoading] rol " + (role != null ? role.rid : "def") + " en " + slot.name + " t=" + Time.realtimeSinceStartup);
                 yield return null;
             }
             if (youInfo != null && first != null && alive) { yield return null; yield return null; PlaceYou(youInfo, first); }

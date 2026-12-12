@@ -31,7 +31,7 @@ namespace BBPC.UnityRuntime
         public Stage State { get; private set; }
 
         private RecoveredFrontend fe; private RecoveredBossFight bf; private BfMsg start; private WbPlayer me; private int selfIdx = -1;
-        private BossFightHud hud; private BossFightRoomEnd roomEnd; private RecoveredVsLoading helper; private RecoveredCoverCache covers;
+        private BossFightHud hud; private WorldBossRoles roles; private BossFightRoomEnd roomEnd; private RecoveredVsLoading helper; private RecoveredCoverCache covers;
         private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private double ownScore; private int comboTotal = 1, fullScore = 5000, bossNodes; private bool reporting, ending;
         private float loadStarted; private int[] prog = new int[3]; private int battleId;
 
@@ -76,6 +76,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.BossBattle] SIM OUT 1000 game_location 2 (no enviado)");
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
             helper = RecoveredVsLoading.Helper(fe, transform, me.stage, 150);
+            roles = WorldBossRoles.Begin(fe, pl, me, true); // BossFightManager._LoadPlayerRoleAssets: rol de cada jugador mientras carga la cancion
             State = Stage.Loading; loadStarted = Time.realtimeSinceStartup;
             try { ShowLoadingUi(); } catch (Exception e) { Debug.LogWarning("[BBPC.BossBattle] loading UI: " + e); }
             yield return LoadFlow();
@@ -187,7 +188,7 @@ namespace BBPC.UnityRuntime
             LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true);
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             var ev = start.payload.event_detail;
-            hud = BossFightHud.Create(fe, pr, covers, me.stage, s.FinishDuration, ev.bossfight, start.payload.room.players, selfIdx);
+            hud = BossFightHud.Create(fe, pr, covers, me.stage, s.FinishDuration, ev.bossfight, start.payload.room.players, selfIdx, roles); roles = null; // el HUD es dueno de los roles
         }
 
         // Jugadores hit_type 1: registros de GET battle/process/resource/v2 (V4_2 #224 -> Sim\process_resource_v2_bossfight.json), reproducidos a su ts_hit_offset.
@@ -267,6 +268,7 @@ namespace BBPC.UnityRuntime
         {
             if (State == Stage.Done) return; State = Stage.Done; RecoveredStageContent.RoomBattleStage = false;
             if (hud != null) { hud.Dispose(); hud = null; }
+            if (roles != null) { roles.Dispose(); roles = null; }
             if (roomEnd != null) { roomEnd.Dispose(); roomEnd = null; }
             if (helper != null) { helper.Dispose(); helper = null; }
             if (bf != null) bf.CloseLoading();
@@ -276,19 +278,19 @@ namespace BBPC.UnityRuntime
     }
 
     // BossFightPlayRoom (level15 MainCanvas, pack b055f16d): PlayerScoreInfo (3 celdas: PlayerScoreCell.RefreshName(nombre o "YOU") + RefreshScore), BossFightLifeBar (RecoveredBossFightLifeBar.UpdateLifeBar, Ghidra _global/BossFightLifeBar),
-    // TimeBar, ConditionText. NO portado: los 3 roles en escena (RoleDecorContainer de la escena level15 fuera de MainCanvas), BossFightEmoticonPresenters, CoinUI, animaciones de cabezas (Animator Play/Play_Reverse) y la animacion de PromoteKill.
+    // TimeBar, ConditionText. Roles en escena: WorldBossRoles(bossFight=true) sobre PlayerNameRoleComponent de level15. NO portado: BossFightEmoticonPresenters, CoinUI, animaciones de cabezas (Animator Play/Play_Reverse) y la animacion de PromoteKill.
     public sealed class BossFightHud : MonoBehaviour
     {
-        private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText; private float durationMs, curTime;
+        private WorldBossRoles roles; private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText; private float durationMs, curTime;
         private int selfIdx = -1, refScore, halfRef, totalScore, winType; private float coefficient; private readonly List<Text> nameTexts = new List<Text>(), scoreTexts = new List<Text>();
         private string[] names; private RectTransform[] heads = new RectTransform[3]; private RectTransform bossHead;
 
         private Transform P(string path) { if (mc == null) return null; var t = mc; foreach (var s in path.Split('/')) { t = t.Find(s); if (t == null) return null; } return t; }
         private T C<T>(string path) where T : Component { var t = P(path); return t != null ? t.GetComponent<T>() : null; }
 
-        public static BossFightHud Create(RecoveredFrontend fe, RecoveredPlayRoom pr, RecoveredCoverCache covers, SongMetadata stage, float durationMs, BfInfo info, WbPlayer[] room, int selfIdx)
+        public static BossFightHud Create(RecoveredFrontend fe, RecoveredPlayRoom pr, RecoveredCoverCache covers, SongMetadata stage, float durationMs, BfInfo info, WbPlayer[] room, int selfIdx, WorldBossRoles roles = null)
         {
-            var h = pr.gameObject.AddComponent<BossFightHud>();
+            var h = pr.gameObject.AddComponent<BossFightHud>(); h.roles = roles;
             try { h.Build(fe, pr, covers, stage, durationMs, info, room, selfIdx); } catch (Exception e) { Debug.LogWarning("[BBPC.BossHud] " + e); }
             return h;
         }
@@ -324,7 +326,7 @@ namespace BBPC.UnityRuntime
                 nameTexts.Add(nt != null ? nt.GetComponent<Text>() : null); scoreTexts.Add(st != null ? st.GetComponent<Text>() : null); if (st != null) st.GetComponent<Text>().text = "0";
             }
             foreach (var n in new[] { "UI/Stage/PlayerScoreInfo/PlayerScoreCellBoss", "UI/Stage/PlayerScoreInfo/PlayerScoreCellGod" }) { var t = P(n); if (t != null) t.gameObject.SetActive(false); }
-            // cabezas del slider: BossHeadIcon = progress_icon del stage (jefe), BFHeadIcon1..3 = head_icon del BF de cada jugador (SetLeftHeadIcon/SetRightHeadIcon). Asignacion icono<->jugador: orden de la sala (sin verificar en Ghidra).
+            // cabezas del slider: BossHeadIcon = progress_icon del stage (jefe), BFHeadIcon1..3 = head_icon del BF de cada jugador (SetLeftHeadIcon/SetRightHeadIcon). Asignacion verificada (Ghidra BossFightLifeBar.RefreshData): Pos i (Left/Middle/Right = indice en la sala) -> Ranking First/Second/Third -> BFImage1/2/3.
             var handle = P("UI/Stage/BossFightLifeBar/Slider/Handle Slide Area/Handle"); var god = P("UI/Stage/BossFightLifeBar/Slider/Handle Slide Area/Handle/GodHeadIcon"); if (god != null) god.gameObject.SetActive(false);
             var bh = P("UI/Stage/BossFightLifeBar/Slider/Handle Slide Area/Handle/BossHeadIcon"); if (bh != null) { bossHead = bh as RectTransform; BindHead(bh, covers, stage.progress_icon != null ? stage.progress_icon.light : null); }
             for (int i = 0; i < 3; i++)
@@ -333,6 +335,7 @@ namespace BBPC.UnityRuntime
                 bool has = i < room.Length && room[i] != null && room[i].player != null && room[i].player.user != null; h.gameObject.SetActive(has);
                 if (has) { var u = room[i].player.user; var role = u.battle_bfs != null && u.battle_bfs.Length > 0 && u.battle_bfs[0] != null ? u.battle_bfs[0] : u.bf; BindHead(h, covers, role != null ? role.head_icon : null); }
             }
+            if (roles != null) roles.AttachHud(mc, new[] { RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:1_71"), RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:2_58"), RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:3_65") }); // PlayerNameRoleComponent.Init: contenedores + NameRankInfo1..3
             Debug.Log("[BBPC.BossHud] HUD montado dificultad=" + stage.CurrentDifficulty + " total=" + totalScore + " tipo=" + winType + " coef=" + coefficient + " ref=" + refScore + " duracion=" + dur + " ms");
         }
 
@@ -352,6 +355,7 @@ namespace BBPC.UnityRuntime
                 int pi = order[k]; if (nameTexts[k] != null) nameTexts[k].text = pi == selfIdx ? "YOU" : names[pi]; // PlayerScoreCell.RefreshName(name, self) -> "YOU"
                 if (scoreTexts[k] != null) scoreTexts[k].text = sc[pi].ToString();
             }
+            if (roles != null) roles.RefreshScore(sc);
             if (life == null) return;
             var entries = new List<KeyValuePair<string, int>>(); for (int i = 0; i < sc.Length; i++) entries.Add(new KeyValuePair<string, int>(names[i].Length > 0 ? names[i] : "p" + i, sc[i]));
             var res = RecoveredBossFightLifeBar.UpdateLifeBar(0, winType, coefficient, refScore, halfRef, bossScore, null, entries, false);
@@ -367,6 +371,6 @@ namespace BBPC.UnityRuntime
             var left = TimeSpan.FromMilliseconds(Math.Max(0, durationMs - ms)); if (timeText != null) timeText.text = left.Hours < 1 ? left.ToString(@"mm\:ss") : left.ToString(@"hh\:mm\:ss");
         }
 
-        public void Dispose() { if (tree != null && tree.Root != null) Destroy(tree.Root); Destroy(this); }
+        public void Dispose() { if (roles != null) { roles.Dispose(); roles = null; } if (tree != null && tree.Root != null) Destroy(tree.Root); Destroy(this); }
     }
 }

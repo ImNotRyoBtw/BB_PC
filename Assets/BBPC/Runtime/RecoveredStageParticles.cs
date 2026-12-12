@@ -90,6 +90,7 @@ namespace BBPC.UnityRuntime
                 {
                     case "Mobile/Particles/Additive": dst = 1; break;                       // Blend SrcAlpha One, texture * primary
                     case "Mobile/Particles/Alpha Blended": break;                            // Blend SrcAlpha OneMinusSrcAlpha
+                    case "Legacy Shaders/Particles/Additive": dst = 1; mul = 2; tintProp = "_TintColor"; break;   // Blend SrcAlpha One, 2 * vertex * _TintColor * tex
                     case "Legacy Shaders/Particles/Alpha Blended": mul = 2; tintProp = "_TintColor"; break; // 2 * vertex * _TintColor * tex
                     case "Particles/Standard Unlit": tintProp = "_Color"; break;             // blend por _SrcBlend/_DstBlend del material
                     case "EX20261012/ReferenceMorph": sh = Shader.Find("BBPC/EXReferenceMorph"); ex = true; break;   // traduccion 1:1 del GLSL del bundle (BBPCReferenceMorph.shader)

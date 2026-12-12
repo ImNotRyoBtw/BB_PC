@@ -18,7 +18,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredRolePrefab { public string name,source,resource;public RecoveredRoleNode root; }
     public sealed class RecoveredRoleNode { public string id,name,controller;public float[] position,rotation,scale;public bool active,hasRenderer,hasAnimatorSettings,animatorEnabled,keepAnimatorState;public RecoveredRoleRenderer renderer;public RecoveredRoleNode[] children;public RecoveredBossExtraData bossExtra; }
     public sealed class RecoveredBossExtraData {public string source,script;public int orderInLayer;public bool enabled;}
-    public sealed class RecoveredRoleRenderer { public string sprite;public float[] color;public bool flipX,flipY,enabled;public int sortingOrder,sortingLayer,drawMode,tileMode;public float[] size; }
+    public sealed class RecoveredRoleRenderer { public string sprite;public float[] color;public bool flipX,flipY,enabled;public int sortingOrder,sortingLayer,drawMode,tileMode;public float[] size;public RecoveredRoleMaterial material; }
     public static class RecoveredRoleAssets
     {
         private static RecoveredRoleSource source;

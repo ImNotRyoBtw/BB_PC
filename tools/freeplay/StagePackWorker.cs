@@ -84,6 +84,15 @@ class StagePackWorker
    return new JObject{["source"]=Id(obj),["script"]=Id(script),["orderInLayer"]=order,["enabled"]=raw[12]!=0};
   }
  }
+ static JObject MatJson(Material m)
+ {
+  if(m==null||(m.m_Name=="Sprites-Default"&&m.m_Shader.m_PathID==10753))return null;
+  string sh="?";try{if(m.m_Shader.TryGet(out Shader shader))sh=shader.m_ParsedForm?.m_Name??shader.m_Name;}catch(Exception){}
+  var props=JObject.FromObject(m.m_SavedProperties);var fl=new JObject();var co=new JObject();
+  foreach(var f in props["m_Floats"])fl[(string)f["Key"]]=(float)f["Value"];
+  foreach(var c in props["m_Colors"]){var v=(JObject)c["Value"];co[(string)c["Key"]]=Vec(v,"rgba");}
+  return new JObject{["shader"]=sh,["name"]=m.m_Name,["floats"]=fl,["colors"]=co};
+ }
  static JArray Vec(JToken value,string keys="xyz")=>new JArray(keys.Select(k=>value[k.ToString()]??value[char.ToUpperInvariant(k).ToString()]));
  static uint Crc(string path){uint crc=0xffffffff;foreach(byte b in Encoding.UTF8.GetBytes(path)){crc^=b;for(int i=0;i<8;i++)crc=(crc>>1)^((crc&1)!=0?0xedb88320u:0);}return crc^0xffffffff;}
  static Dictionary<uint,string> Paths(GameObject root)
@@ -172,7 +181,7 @@ class StagePackWorker
   foreach(var ptr in data["m_Component"])
   {
    var o=Resolve(go,ptr["component"]??ptr);
-   if(o.type==ClassIDType.SpriteRenderer){var sr=Data(o);var sprite=Resolve(o,sr["m_Sprite"]);node["hasRenderer"]=true;node["renderer"]=new JObject{["sprite"]=sprite==null?"":Id(sprite),["color"]=Vec(sr["m_Color"],"rgba"),["flipX"]=sr["m_FlipX"],["flipY"]=sr["m_FlipY"],["drawMode"]=sr["m_DrawMode"],["tileMode"]=sr["m_SpriteTileMode"]??0,["size"]=sr["m_Size"]==null?new JArray(0,0):Vec(sr["m_Size"],"xy"),["enabled"]=(bool)sr["m_Enabled"],["sortingOrder"]=sr["m_SortingOrder"],["sortingLayer"]=sr["m_SortingLayerID"]};}
+   if(o.type==ClassIDType.SpriteRenderer){var sr=Data(o);var sprite=Resolve(o,sr["m_Sprite"]);node["hasRenderer"]=true;node["renderer"]=new JObject{["sprite"]=sprite==null?"":Id(sprite),["color"]=Vec(sr["m_Color"],"rgba"),["flipX"]=sr["m_FlipX"],["flipY"]=sr["m_FlipY"],["drawMode"]=sr["m_DrawMode"],["tileMode"]=sr["m_SpriteTileMode"]??0,["size"]=sr["m_Size"]==null?new JArray(0,0):Vec(sr["m_Size"],"xy"),["enabled"]=(bool)sr["m_Enabled"],["sortingOrder"]=sr["m_SortingOrder"],["sortingLayer"]=sr["m_SortingLayerID"]};if(sr["m_Materials"]!=null&&sr["m_Materials"].Count()>0){var mj=MatJson(Resolve(o,sr["m_Materials"][0]) as Material);if(mj!=null)node["renderer"]["material"]=mj;}}
    if(o is Animator an&&an.m_Controller.TryGet(out RuntimeAnimatorController ac))
    {
     node["controller"]=Id(ac);var settings=Data(an);var keep=settings["m_KeepAnimatorControllerStateOnDisable"]??settings["m_KeepAnimatorStateOnDisable"];

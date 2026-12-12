@@ -288,7 +288,7 @@ namespace BBPC.UnityRuntime
         private static GameObject Node(RecoveredRoleNode node,Pack pack,Transform parent)
         {
             var go=new GameObject(node.name);go.transform.SetParent(parent,false);go.transform.localPosition=new Vector3(node.position[0],node.position[1],node.position[2]);go.transform.localRotation=new Quaternion(node.rotation[0],node.rotation[1],node.rotation[2],node.rotation[3]);go.transform.localScale=new Vector3(node.scale[0],node.scale[1],node.scale[2]);
-            if(node.hasRenderer){var r=node.renderer;var sr=go.AddComponent<SpriteRenderer>();if(!string.IsNullOrEmpty(r.sprite))sr.sprite=pack.sprites[r.sprite];sr.color=new Color(r.color[0],r.color[1],r.color[2],r.color[3]);sr.flipX=r.flipX;sr.flipY=r.flipY;sr.enabled=r.enabled;sr.sortingLayerID=r.sortingLayer;sr.sortingOrder=r.sortingOrder;
+            if(node.hasRenderer){var r=node.renderer;var sr=go.AddComponent<SpriteRenderer>();if(!string.IsNullOrEmpty(r.sprite))sr.sprite=pack.sprites[r.sprite];sr.color=new Color(r.color[0],r.color[1],r.color[2],r.color[3]);sr.flipX=r.flipX;sr.flipY=r.flipY;sr.enabled=r.enabled;sr.sortingLayerID=r.sortingLayer;sr.sortingOrder=r.sortingOrder;RecoveredStageMaterial.Apply(sr,r.material);
                 // SpriteDrawMode Simple=0/Sliced=1/Tiled=2 with the authored size (SpriteRenderer.m_Size / m_SpriteTileMode).
                 if(r.drawMode>0&&r.size!=null&&r.size.Length==2){sr.drawMode=(SpriteDrawMode)r.drawMode;sr.size=new Vector2(r.size[0],r.size[1]);if(r.drawMode==2)sr.tileMode=(SpriteTileMode)r.tileMode;}}
             RecoveredStageParticles.Attach(go,node.id,pack.source.directory); // ParticleSystem del prefab (StageParticleWorker): RecoveredStageParticles

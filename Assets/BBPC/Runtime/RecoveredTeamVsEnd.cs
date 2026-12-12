@@ -23,7 +23,7 @@ namespace BBPC.UnityRuntime
     // Ghidra: Start -> Init(TeamBattleResultDisplay.Init(result, myFaction) sobre ResultSummary), RefreshScore (una PlayerResultCell por jugador en PlayerScrollView/Content), RefreshRewards (MergeModels por tipo+args ->
     // TeamVSMissionDiamondCell.GetText con app_config/dynamic team_vs_reward + RewardDisplay), RefreshSongInfo (VSSongCell), DealDummyLikes, ShowSceneTrans -> ShowResultEffect. OK -> GoToNextGame.
     // Resultado: key 0 = Lose / 2 = Win (TeamBattleResultDisplay.results typetree); texto = TeamVSUIHelper.GetLoseStr/GetWinStr = app_config/dynamic team_vs[season].lose/win con "_$$_" = nombre de la faccion.
-    // NO portado: animaciones (Animator Result/WinLose/Lighting, PlayerResultScrollerAnimation, PlayerResultCellAnimation), WinParticleEffect, ShowSummonReward (reward tipo 12 como cartel), FixSizedScrollerSlider, TryShowPassiveAD,
+    // Slider: RecoveredScrollerSlider (FixSizedScrollerSlider). NO portado: animaciones (Animator Result/WinLose/Lighting, PlayerResultScrollerAnimation, PlayerResultCellAnimation), WinParticleEffect, ShowSummonReward (reward tipo 12 como cartel), FixSizedScrollerSlider, TryShowPassiveAD,
     // emoticonos/amigos por WS, asamblado (useAssembled, faccion 0) del texto: se escribe la cadena completa en Parent/Text y se oculta "Text (1)" (sin verificar contra el original; la faccion 1 propia del log usa Text simple).
     public sealed class RecoveredTeamVsEnd : MonoBehaviour
     {
@@ -128,6 +128,9 @@ namespace BBPC.UnityRuntime
             }
             var cellH = cells.Count > 0 ? ((RectTransform)cells[0]).sizeDelta.y : 140f; var cr = (RectTransform)content; cr.sizeDelta = new Vector2(cr.sizeDelta.x, cellH * cells.Count);
             if (scroll != null) scroll.verticalNormalizedPosition = 1f;
+            // FixSizedScrollerSlider (componente de 'Parent' en el prefab): el Slider solo se ve si el contenido supera al viewport.
+            var par = P("Canvas/Content/Parent"); var sl = par != null ? par.Find("Slider") : null; Slider slc;
+            if (scroll != null && sl != null && sl.TryGetComponent<Slider>(out slc) && par.GetComponent<RecoveredScrollerSlider>() == null) par.gameObject.AddComponent<RecoveredScrollerSlider>().Init(scroll, slc);
             CreateMask();
         }
 
@@ -159,7 +162,8 @@ namespace BBPC.UnityRuntime
         private IEnumerator RolesFlow(Transform queue, RecoveredBattlePlayer bp)
         {
             if (queue == null) yield break;
-            yield return helper.LoadRoles(queue, RecoveredVsLoading.RolesOf(bp), null);
+            var rl = RecoveredVsLoading.RolesOf(bp); if (rl.Count > 1) rl = rl.GetRange(0, 1); // solo el primer rol (assets cargados por LoadFirstPrefabs en la carga; la foto del END muestra uno por celda)
+            yield return helper.LoadRoles(queue, rl, null);
             if (!alive || queue == null) yield break;
             ApplyClip(queue);
             yield return null; yield return null; for (int w = 0; w < 36000 && alive && queue != null && !FitRole(queue); w++) yield return null;

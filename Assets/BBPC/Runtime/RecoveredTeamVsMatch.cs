@@ -224,7 +224,7 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator RolesFlow(Cell c, RecoveredBattlePlayer bp)
         {
-            var rl = RecoveredVsLoading.RolesOf(bp); float tr = Time.realtimeSinceStartup; Debug.Log("[BBPC.TeamVs] roles " + bp.user.screen_name + ": " + rl.Count + " rid0=" + (rl.Count > 0 && rl[0] != null ? rl[0].rid : "null"));
+            var rl = RecoveredVsLoading.RolesOf(bp); if (rl.Count > 1) rl = rl.GetRange(0, 1); /* TeamVSLoadingPresenter.LoadRolesData -> VSRoleAsset.LoadFirstPrefabs: solo el primer rol (VSTeamRolesManager.LoadRolesFirstPrefabAsync(model[0])) */ float tr = Time.realtimeSinceStartup; Debug.Log("[BBPC.TeamVs] roles " + bp.user.screen_name + ": " + rl.Count + " rid0=" + (rl.Count > 0 && rl[0] != null ? rl[0].rid : "null"));
             yield return helper.LoadRoles(c.queue, rl, null);
             Debug.Log("[BBPC.TeamVs] roles " + bp.user.screen_name + " listos en " + (Time.realtimeSinceStartup - tr).ToString("0.0") + " s; actores=" + (c.queue != null ? c.queue.GetComponentsInChildren<SpriteRenderer>().Length : -1));
             if (this == null || c.queue == null) yield break;
@@ -245,6 +245,10 @@ namespace BBPC.UnityRuntime
             float size = Mathf.Max(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y)); if (size <= 0.01f) return;
             float fit = cv.rootCanvas.scaleFactor * ReferencedSize / size; string slots = ""; foreach (Transform sl in group) { var cr = sl.GetComponentsInChildren<SpriteRenderer>(); slots += sl.name + "(x=" + sl.localPosition.x.ToString("0.#") + ",n=" + sl.childCount + ",sr=" + cr.Length + ") "; }
             Debug.Log("[BBPC.TeamVs] FitRole " + c.root.name + " grupo=" + group.name + " " + slots + "px0=" + size.ToString("0.#") + " s=" + fit.ToString("0.###") + " canvasScale=" + cv.rootCanvas.scaleFactor + " actor=" + actor.name);
+            // Diagnostico Couple/Triple: grupo (escala/pos) + por slot (pos local, escala mundo, hijo: pos local y centro de pantalla de sus sprites) frente al marco BFCover (centro/ancho en pantalla).
+            var cov = group.parent != null ? group.parent.parent : null; if (cov != null && cov is RectTransform) { var cc = new Vector3[4]; ((RectTransform)cov).GetWorldCorners(cc); var ca = cam.WorldToScreenPoint(cc[0]); var cb = cam.WorldToScreenPoint(cc[2]); slots += "| marco=" + cov.name + " x[" + ca.x.ToString("0") + "," + cb.x.ToString("0") + "] "; }
+            slots += "| grupo lp=" + group.localPosition + " ls=" + group.localScale + " "; foreach (Transform sl in group) { var cr = sl.GetComponentsInChildren<SpriteRenderer>(); if (cr.Length == 0) continue; var bb = cr[0].bounds; foreach (var q in cr) bb.Encapsulate(q.bounds); var sa = cam.WorldToScreenPoint(bb.min); var sb = cam.WorldToScreenPoint(bb.max); slots += sl.name + "{lp=" + sl.localPosition + " lossy=" + sl.lossyScale.x.ToString("0.###") + " px[" + sa.x.ToString("0") + "," + sb.x.ToString("0") + "]} "; }
+            Debug.Log("[BBPC.TeamVs] FitRoleDiag " + c.root.name + " " + slots);
             RecoveredWorldBossRoomEnd.ApplyFit(actor, fit, bounds.extents.y);
         }
 

@@ -148,6 +148,8 @@ namespace BBPC.UnityRuntime
             }
         }
 
+        // TeamVSGameManager: Prepare -> Loading -> PlayRoom; la pantalla Prepare no debe verse (ni tapar la partida) mientras dura la partida simulada.
+        public static void SetVisible(bool on) { var c = Current; if (c != null && c.tree != null && c.tree.Root != null) c.tree.Root.SetActive(on); }
         private void Close() { if (tree != null && tree.Root != null) { tree.Root.SetActive(false); Destroy(tree.Root); } Current = null; Destroy(gameObject); }
     }
 }

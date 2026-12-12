@@ -43,7 +43,7 @@ namespace BBPC.UnityRuntime
             var b = go.AddComponent<RecoveredTeamVsBattle>(); b.fe = frontend; b.room = r; b.stage = st; b.season = seasonId; b.cid = clientId;
             for (int i = 0; i < r.players.Length; i++) if (r.players[i] != null && r.players[i].self) { b.selfIdx = i; b.faction = r.players[i].team_vs != null ? r.players[i].team_vs.faction : 0; }
             var gc = st.game_config; if (gc != null && gc.vs_asset != null && !string.IsNullOrEmpty(gc.vs_asset.url)) gc.asset = gc.vs_asset; // GameConfigure.get_CurrentAsset
-            Current = b; return b;
+            RecoveredTeamVsPrepare.SetVisible(false); Current = b; return b;
         }
 
         // TeamVSGameManager._TryLoadAssetsWithProgress: carga real de la cancion (PrepareRemoteStageFlow); el progreso propio sale de LoadingProgress (OUT 1041 en el original; aqui solo log).
@@ -161,7 +161,7 @@ namespace BBPC.UnityRuntime
             if (hud != null) { hud.Dispose(); hud = null; }
             if (endUi != null) { endUi.Dispose(); endUi = null; }
             if (fe != null && fe.PlayRoom != null) { fe.PlayRoom.StateChanged -= OnPlayState; fe.PlayRoom.SetVsMode(false); }
-            if (Current == this) Current = null; Destroy(gameObject);
+            RecoveredTeamVsPrepare.SetVisible(true); if (Current == this) Current = null; Destroy(gameObject);
         }
     }
 

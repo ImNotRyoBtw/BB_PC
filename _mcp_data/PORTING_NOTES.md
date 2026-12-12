@@ -521,3 +521,7 @@ Prefab de TaskCenterDialog/TaskCenterButton no existe en catalogo 6.0.6 (aa_andr
 
 ## 12-dic RemoteBossClearDialog
 - Revisado vs Ghidra (BossClearButton/BossClearDialogBase): RecoveredBossFight.OpenBossClear ya cubre la ruta remota (S28BossClearDialogRemote + BossClearCellRemote). Sin cambios de codigo. Falta solo la rama local CreateBossClearDialogForSeason (sin dynamic config) y telemetria. Informe: analysis/agent-reports/bossclear-20261212.md.
+
+## 12-dic obrero bpm ronda 2
+- RecoveredStageSession.cs: skipRole generalizado (skipIdx) = rol del primer ambient con ts>=action0.ts no se aplica si ningun ambient previo tiene rol valido (Refresh c:192-231). Escaneo "primero vs ultimo" es equivalente (bucle principal continua).
+- Holds duration 0: el port ya coincide con HoldBeatmapCellModel ctor (1 checkpoint en ts); sin cambios. Detalle en analysis/agent-reports/bpm-audit-20261212.md.

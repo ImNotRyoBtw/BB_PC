@@ -70,6 +70,9 @@ namespace BBPC.UnityRuntime
             temporal=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(chart.ambients,x=>x.ts>=0));
             // The original does not validate order: spawn/ambient use forward cursors over the list as given (GameStageController ChangeCameraOrRoles takes the first ambient only), so the port keeps list order too.
             int cursor=0,role=3;int[] otherTypes=null;
+            // Initial scan (GameStageDataProvider.c:192-231): walks ambients while ts<actions[0].ts and stops at the first valid role (applied; later ones are applied by the main loop, so the final role matches 'last valid <= ts').
+            // If it reaches an ambient with ts>=actions[0].ts first (index m), role=3 and m's own role is never applied (main loop only applies ambient iVar2+1 onward).
+            int skipIdx=-1;if(chart.actions.Length>0){for(int m=0;m<temporal.Length;m++){int rr=temporal[m].role_animation_type;if(temporal[m].ts>=chart.actions[0].ts){skipIdx=m;break;}if(rr>=0&&rr<=7)break;}}
             foreach(var action in chart.actions)
             {
                 // NoteActionFlag { Normal=0, SwitchBF=1, Fire=2, Shield=4 }. Ghidra: SwitchBF (1) is only read by the VS presenters (CoinFrenzy/OnlineVS/VSRoleAnimation),
@@ -80,7 +83,7 @@ namespace BBPC.UnityRuntime
                 while(cursor<temporal.Length&&temporal[cursor].ts<=action.ts)
                 { var ambient=temporal[cursor++];int value=ambient.role_animation_type;
                   // GameStageDataProvider.c:172,238-240,299-306: when ambient[0].ts >= actions[0].ts the initial role is 3 and ambient[0]'s role is not applied (only its other_type).
-                  bool skipRole=cursor==1&&ambient.ts>=chart.actions[0].ts;
+                  bool skipRole=cursor-1==skipIdx;
                   if(!skipRole&&value>=0&&value<=7)role=value;// Refresh 0x2D06F00 reads other_type of ambient i only while i<count-1 (its loop breaks on count-1<=i before reading); the last ambient's other_type is only read by the initial scan (ts<first action ts).
                   if(ambient.other_type!=null&&(cursor<temporal.Length||ambient.ts<chart.actions[0].ts))otherTypes=ambient.other_type; }
                 var note=new RecoveredStageNote(action,CellType(action,playType),role);note.OtherTypes=otherTypes;Notes.Add(note);

@@ -35,7 +35,7 @@ namespace BBPC.UnityRuntime
         public class TvNpcBehavior { public int[] upgrade_combos; public int sarcasm_combo, sing_combo, follow_combo; }
         public class TvSwitchBg { public RemoteSongFile resource; public string name; public int type; }
         public class TvSwitch { public long ts; public TvSwitchBg next_bg; }
-        public class TvRoom { public string sid, aid; public TvPlayer[] players; public SongMetadata stage; public TvNpc[] npcs; public TvNpcBehavior npc_behavior; public TvSwitch[] switches; }
+        public class TvRoom { public RecoveredVs1210Pk[] pk_phases_v2; public string sid, aid; public TvPlayer[] players; public SongMetadata stage; public TvNpc[] npcs; public TvNpcBehavior npc_behavior; public TvSwitch[] switches; }
         private sealed class Cell { public Transform root, queue, loading, indicator, nameBox, rankEffect, rankImage; public Image progress, parentImg, coverImg; public Text nameText; public bool has; }
 
         // Desarrollo: segundos hasta que el simulador entrega la sala (IN 1040); <0 = no llega (se queda emparejando hasta cancelar/timeout). Driver: `teamvs sim`.

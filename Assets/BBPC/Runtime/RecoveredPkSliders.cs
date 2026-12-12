@@ -21,7 +21,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredPkSliders : MonoBehaviour
     {
         private const int AdvancePrepareMs = 5000, FinishWaitMs = 2000; // PlayRoomPkPresenter (prefab: advancePrepareMsTime 5000, finishWaitMsTime 2000)
-        private sealed class Phase { public int type, start, end, selfScore, rivalScore, selfMax, rivalMax; public string barMd5, barUrl; public RecoveredVs1210PkResolution res; public RecoveredEntryEffectPlayer.Pack pack; public bool loading; public List<int[]> rivalHits = new List<int[]>(); }
+        private sealed class Phase { public int type, start, end, selfScore, rivalScore, selfMax, rivalMax; public string barMd5, barUrl; public RecoveredVs1210PkResolution res; public RecoveredEntryEffectPlayer.Pack pack; public bool loading; public List<int[]> rivalHits = new List<int[]>(), allyHits = new List<int[]>(); public int allyScore; }
         private readonly List<Phase> phases = new List<Phase>();
         private RecoveredFrontend fe; private Transform root;
         private Image progress, titleBg, titleFg, conFg, selfFg, rivalFg; private Slider conSlider, selfSlider, rivalSlider;
@@ -36,9 +36,40 @@ namespace BBPC.UnityRuntime
         {
             if (hud == null || hud.PkRoot == null || pk == null || pk.Length == 0) return null;
             var c = hud.PkRoot.gameObject.AddComponent<RecoveredPkSliders>(); c.chasing = RecoveredIntenseChasing.Create(fe); // S22 (RunSeason): IntenseChasingEffectController
-            try { c.Build(fe, hud, pk, selfName, rivalName, rivalActions, notes); } catch (Exception e) { Debug.LogWarning("[BBPC.PkSliders] " + e); }
+            try { c.Build(fe, hud.PkRoot, hud.Tree, hud.PackData, hud.AnimData, pk, selfName, rivalName, rivalActions, notes); } catch (Exception e) { Debug.LogWarning("[BBPC.PkSliders] " + e); }
             return c;
         }
+
+        // 3v3 (TeamPkPresenter, level22 MainCanvas/UI/Stage/PKSliders). TeamPkPresenter._Init_d__12: PkSliders.Init(playType, rival=nombre de faccion rival, self=nombre de faccion propia, rColor, sColor) +
+        // SetHeadIcon(IconInfo rival, IconInfo self). playType = 2 si la faccion propia es par (Boss) / 1 si impar (BF) (hash &1). Sin red: puntos de aliados/rivales = registros (SetTeamHits).
+        // Efectos de fase (TeamVSPKAnimationController, TeamLegacyController, TeamRacePresenter) NO portados: solo el slider (Prepare/Show/UpdateProgress/RefreshScore/RefreshAnim/Finish).
+        public static RecoveredPkSliders AttachTeam(RecoveredFrontend fe, Transform pkRoot, RecoveredUiTree tree, RecoveredUiData pack, UcData anim, RecoveredVs1210Pk[] pk, IList<RecoveredStageNote> notes, string selfName, string rivalName, Color selfColor, Color rivalColor, int playType, Texture selfIcon, Texture rivalIcon)
+        {
+            if (pkRoot == null || tree == null || pk == null || pk.Length == 0) return null;
+            var c = pkRoot.gameObject.AddComponent<RecoveredPkSliders>(); c.team = true;
+            try { c.Build(fe, pkRoot, tree, pack, anim, pk, selfName, rivalName, null, notes); c.TeamStyle(selfColor, rivalColor, playType, selfIcon, rivalIcon); } catch (Exception e) { Debug.LogWarning("[BBPC.PkSliders] " + e); Destroy(c); return null; }
+            return c;
+        }
+        private bool team;
+        private void TeamStyle(Color selfColor, Color rivalColor, int playType, Texture selfIcon, Texture rivalIcon)
+        {
+            if (rivalText != null) rivalText.color = rivalColor; if (selfText != null) selfText.color = selfColor; // Init: Graphic.set_color(rColor/sColor) de cada Text de nombre
+            if (playType == 2) Debug.LogWarning("[BBPC.PkSliders] playType 2 (propio=Boss): PkSliders.Init cambia la escala de Concurrent con un valor no recuperado del decompilado; sin aplicar");
+            Action<List<RawImage>, Texture> set = (l, t) => { if (t == null) return; foreach (var ri in l) { ri.texture = t; ri.enabled = true; } }; set(bfImages, selfIcon); set(bossImages, rivalIcon); // SetHeadIcon(IconInfo rival, IconInfo self)
+            if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] team playType=" + playType + " nombres=" + (selfText != null ? selfText.text : "?") + "/" + (rivalText != null ? rivalText.text : "?"));
+        }
+        // PkData por jugador/fase: puntos (ts, GetScore) de aliados (ally=true) y rivales; sustituyen a SyncPkScore/RefreshRivalPkScore (red) mientras no hay UDP/WS en vivo.
+        public void SetTeamHits(IList<int[]> ally, IList<int[]> enemy)
+        {
+            foreach (var p in phases)
+            {
+                p.allyHits.Clear(); p.rivalHits.Clear();
+                if (ally != null) foreach (var h in ally) if (h[0] >= p.start && h[0] <= p.end) p.allyHits.Add(h);
+                if (enemy != null) foreach (var h in enemy) if (h[0] >= p.start && h[0] <= p.end) p.rivalHits.Add(h);
+                p.allyHits.Sort((x, y) => x[0].CompareTo(y[0])); p.rivalHits.Sort((x, y) => x[0].CompareTo(y[0]));
+            }
+        }
+        private static int Total(Phase p) { return p.selfScore + p.allyScore; }
 
         public void SetRace(RecoveredVsRace r, bool selfIsBoss) { race = r; selfBoss = selfIsBoss; }
 
@@ -48,9 +79,9 @@ namespace BBPC.UnityRuntime
         // Cache estatica de sprites de pk_bar (acotada a las barras de la partida): se libera al terminar la partida; la proxima los recarga del PNG.
         private static void ReleaseSprites() { foreach (var sp in sprites.Values) if (sp != null) { var tx = sp.texture; Destroy(sp); if (tx != null) Destroy(tx); } sprites.Clear(); }
 
-        private void Build(RecoveredFrontend frontend, RecoveredVsHud hud, RecoveredVs1210Pk[] pk, string selfName, string rivalName, IList<WbAct> rivalActions, IList<RecoveredStageNote> notes)
+        private void Build(RecoveredFrontend frontend, Transform pkRoot, RecoveredUiTree uiTree, RecoveredUiData pack, UcData anim, RecoveredVs1210Pk[] pk, string selfName, string rivalName, IList<WbAct> rivalActions, IList<RecoveredStageNote> notes)
         {
-            fe = frontend; root = hud.PkRoot;
+            fe = frontend; root = pkRoot;
             progress = Find<Image>("PlayTimeImage"); titleBg = progress; titleBgRect = progress != null ? (RectTransform)progress.transform : null;
             titleFg = Find<Image>("PlayTimeImage/PlayTimeImage2"); titleFgRect = titleFg != null ? (RectTransform)titleFg.transform : null;
             concurrentObj = root.Find("Concurrent").gameObject; sequentialObj = root.Find("Sequential").gameObject;
@@ -67,11 +98,10 @@ namespace BBPC.UnityRuntime
             rivalText = Find<Text>("Sequential/Rival/BattlerName/Text"); selfText = Find<Text>("Sequential/Self/BattlerName/Text");
             foreach (var ri in root.GetComponentsInChildren<RawImage>(true)) { if (ri.name == "BossHeadIcon") bossImages.Add(ri); else if (ri.name == "BFHeadIcon") bfImages.Add(ri); }
             // Animators (AC_VS_HeadIcon Play/Play_Reverse, AC_VS_Slider Play, AC_VS_Slider_ud Up/Down): el port los reproduce por nombre de estado (RecoveredUiClipPlayer)
-            var anim = hud.AnimData; var pack = hud.PackData;
-            if (anim != null && anim.animators != null)
+                        if (anim != null && anim.animators != null)
                 foreach (var a in anim.animators)
                 {
-                    GameObject go; if (!hud.Tree.Objects.TryGetValue(a.owner, out go) || go == null || !go.transform.IsChildOf(root)) continue;
+                    GameObject go; if (!uiTree.Objects.TryGetValue(a.owner, out go) || go == null || !go.transform.IsChildOf(root)) continue;
                     var p = RecoveredUiClipPlayer.Attach(go, anim, a, pack);
                     if (go.transform == root.Find("Concurrent")) concurrentAnim = p;
                     else if (go.name == "BossHeadIcon" && go.transform.IsChildOf(root.Find("Concurrent"))) bossAnims.Insert(0, p);
@@ -86,7 +116,7 @@ namespace BBPC.UnityRuntime
             {
                 if (ph == null || ph.phase == null) continue;
                 var p = new Phase { type = ph.phase.type, start = ph.phase.start, end = ph.phase.end, barMd5 = ph.pk_bar != null ? ph.pk_bar.md5 : null, barUrl = ph.pk_bar != null ? ph.pk_bar.url : null, res = ph.resolutions != null && ph.resolutions.Length > 0 ? ph.resolutions[0] : null };
-                if (p.res != null && p.res.action_type == 3 && p.res.win_animation != null && !string.IsNullOrEmpty(p.res.win_animation.md5)) { p.loading = true; var pp = p; fe.StartCoroutine(RecoveredEntryEffectPlayer.Prepare(new RemoteSongFile { url = pp.res.win_animation.url, md5 = pp.res.win_animation.md5 }, pk0 => { pp.pack = pk0; pp.loading = false; }, err => { pp.loading = false; Debug.LogWarning("[BBPC.PkSliders] win_animation " + pp.res.win_animation.md5 + ": " + err); })); } // GetMidConfig (S12MidEffectConfig) del win_animation de la resolucion: precarga como los efectos de entrada
+                if (!team && p.res != null && p.res.action_type == 3 && p.res.win_animation != null && !string.IsNullOrEmpty(p.res.win_animation.md5)) { p.loading = true; var pp = p; fe.StartCoroutine(RecoveredEntryEffectPlayer.Prepare(new RemoteSongFile { url = pp.res.win_animation.url, md5 = pp.res.win_animation.md5 }, pk0 => { pp.pack = pk0; pp.loading = false; }, err => { pp.loading = false; Debug.LogWarning("[BBPC.PkSliders] win_animation " + pp.res.win_animation.md5 + ": " + err); })); } // GetMidConfig (S12MidEffectConfig) del win_animation de la resolucion: precarga como los efectos de entrada
                 int count = 0; if (notes != null) foreach (var n in notes) if (n.Human && n.Action.ts >= p.start && n.Action.ts <= p.end) count += 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0);
                 p.selfMax = count * 3; p.rivalMax = count * 3;
                 if (rivalActions != null) foreach (var a in rivalActions) if (a.ts_hit_offset >= p.start && a.ts_hit_offset <= p.end && a.hit_result >= 3 && a.hit_result <= 5) p.rivalHits.Add(new[] { a.ts_hit_offset, (a.hit_result - 2) * (1 + Math.Max(a.hit_check_count, 0)) });
@@ -124,9 +154,9 @@ namespace BBPC.UnityRuntime
         // VSRacePresenter.RefreshPkRace(result) + IntenseChasing.ExecutePk (+ Delay 1000).
         private IEnumerator ExecuteRoutine(Phase ph)
         {
-            int result = ph.selfScore > ph.rivalScore ? 2 : ph.selfScore < ph.rivalScore ? 0 : 1;
-            if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] ExecutePk fase " + idx + " resultado=" + result + " (" + ph.selfScore + " vs " + ph.rivalScore + ")");
-            if (result != 1 && ph.res != null && ph.res.action_type == 3)
+            int result = Total(ph) > ph.rivalScore ? 2 : Total(ph) < ph.rivalScore ? 0 : 1;
+            if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] ExecutePk fase " + idx + " resultado=" + result + " (" + Total(ph) + " vs " + ph.rivalScore + ")");
+            if (!team && result != 1 && ph.res != null && ph.res.action_type == 3)
             {
                 float w = 0f; while (ph.loading && w < 15f) { w += Time.deltaTime; yield return null; }
                 var roles = fe != null && fe.PlayRoom != null ? fe.PlayRoom.Roles : null;
@@ -160,19 +190,19 @@ namespace BBPC.UnityRuntime
         private void Show()
         {
             concurrentObj.SetActive(phaseType == 1); sequentialObj.SetActive(phaseType == 2); root.gameObject.SetActive(true);
-            var ph = phases[idx]; Refresh(ph.selfScore, ph.rivalScore, ph);
+            var ph = phases[idx]; Refresh(Total(ph), ph.rivalScore, ph);
             if (chasing != null) chasing.StartPk(); // PlayRoomPkPresenter.StartPk: ShowSlider -> (NPC no-op S28) -> IsSeason22 -> IntenseChasing.StartPk
             if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] ShowSlider fase " + idx);
         }
         // PkSliders.FinishSlider (llamado desde ExecutePk tras la ventana de 2 s)
-        private void Finish(Phase ph) { root.gameObject.SetActive(false); ResetSlider(); lastRivalSeen = -1; if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] FinishSlider fase " + idx + " propio=" + ph.selfScore + " rival=" + ph.rivalScore); }
+        private void Finish(Phase ph) { root.gameObject.SetActive(false); ResetSlider(); lastRivalSeen = -1; if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] FinishSlider fase " + idx + " propio=" + Total(ph) + " rival=" + ph.rivalScore); }
 
         private void InPk(float t, Phase ph)
         {
             // PkSliders.UpdateProgress: fillAmount del PlayTimeImage = (t-start)/(end-start)
             if (progress != null && startMs > 0 && endMs > 0 && t >= startMs && endMs >= startMs) progress.fillAmount = Mathf.Clamp01((t - startMs) / (float)(endMs - startMs));
-            int rs = 0, hits = 0; foreach (var h in ph.rivalHits) if (h[0] <= t) { rs += h[1]; hits++; }
-            if (hits != lastRivalSeen) { bool grew = lastRivalSeen >= 0 && hits > lastRivalSeen; lastRivalSeen = hits; ph.rivalScore = rs; Refresh(ph.selfScore, rs, ph); if (grew) RefreshAnim(false, true); }
+            int rs = 0, hits = 0, ally = 0, ah = 0; foreach (var h in ph.rivalHits) if (h[0] <= t) { rs += h[1]; hits++; } foreach (var h in ph.allyHits) if (h[0] <= t) { ally += h[1]; ah++; }
+            if (hits + ah != lastRivalSeen) { bool grew = lastRivalSeen >= 0 && hits + ah > lastRivalSeen; lastRivalSeen = hits + ah; ph.rivalScore = rs; ph.allyScore = ally; Refresh(Total(ph), rs, ph); if (grew) RefreshAnim(false, true); }
         }
 
         // PlayRoomPkPresenter.CalculatePkScore (InnerHitResult 3/4/5 -> 1/2/3) + RefreshSliderScore + RefreshSliderAnim
@@ -180,7 +210,7 @@ namespace BBPC.UnityRuntime
         {
             if (idx < 0 || cur != 2) return; var ph = phases[idx]; if (t < ph.start || t > ph.end) return;
             int pts = quality >= 3 && quality <= 5 ? quality - 2 : 0; if (pts == 0) return;
-            ph.selfScore += pts; Refresh(ph.selfScore, ph.rivalScore, ph); RefreshAnim(true, false);
+            ph.selfScore += pts; Refresh(Total(ph), ph.rivalScore, ph); RefreshAnim(true, false);
         }
 
         // PkSliders.RefreshScore

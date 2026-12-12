@@ -31,7 +31,7 @@ namespace BBPC.UnityRuntime
 
         private RecoveredFrontend fe; private TvRoom room; private SongMetadata stage; private int season, selfIdx = -1, faction, comboTotal = 1, fullScore = 5000; private string cid;
         private TvHud hud; private TvRoles roles; private RecoveredTeamVsEnd endUi; private bool ending, ended;
-        private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private double ownScore;
+        private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private double ownScore; private RecoveredPkSliders pk; private List<int[]> pkAlly = new List<int[]>(), pkEnemy = new List<int[]>();
 
         public static string SimPath(string file) { return System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/" + file); }
         private long ServerNow() { var s = fe.Services != null ? fe.Services.CurrentServerTimestamp : null; return s.HasValue ? s.Value : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
@@ -62,6 +62,7 @@ namespace BBPC.UnityRuntime
                 while (sent < marks.Length && marks[sent] <= own) { Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1041 loading_progress " + marks[sent] + " (no enviado)"); sent++; }
                 yield return null;
             }
+            if (room.pk_phases_v2 != null) yield return RecoveredPkSliders.PreloadBars(room.pk_phases_v2); // TryLoadCommonModeAssets: pk_bar dentro de la carga
             AttachSession(); Loaded = true; progress(100); if (fe.Loading != null) fe.Loading.Root.SetActive(false);
             Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1041 loading_progress 100 (no enviado); cargado en " + (int)((Time.realtimeSinceStartup - t0) * 1000) + " ms");
             done(true);
@@ -70,12 +71,24 @@ namespace BBPC.UnityRuntime
         private void AttachSession()
         {
             var pr = fe.PlayRoom; var s = pr.Session; comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = stage.CurrentDifficulty * 1000; ownScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000
-            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) ownScore += HitVs(q); };
+            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore += HitVs(q); if (pk != null && q != HitQuality.Miss) pk.SelfHit(s.TimeMs, (int)q); } };
             LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true);
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             s.NoDeath = true; // TeamVSPlayRoomPresenter no referencia vida/Revive (Ghidra): sin input no hay muerte ni overlay Revive, la partida corre hasta el final
             hud = TvHud.Create(fe, pr, stage, s.FinishDuration, room, season);
             roles = TvRoles.Begin(fe, room, selfIdx); if (hud != null && hud.Mc != null) roles.AttachHud(hud.Mc); else Debug.LogWarning("[BBPC.TeamVsRoles] sin HUD: roles no montados");
+            AttachPk(s);
+        }
+
+        // TeamPkPresenter (PKSliders del HUD level22): fases de pk_phases_v2 del 1040; aliados = faccion propia (no yo), rivales = la otra; puntos GetScore (hit_result 3/4/5 -> 1/2/3, checkpoints de hold = 3).
+        private void AttachPk(RecoveredStageSession s)
+        {
+            if (hud == null || room.pk_phases_v2 == null || room.pk_phases_v2.Length == 0 || hud.PkRoot == null) return;
+            int other = 1 - faction; var sn = hud.FactionName(faction); var rn = hud.FactionName(other);
+            pk = RecoveredPkSliders.AttachTeam(fe, hud.PkRoot, hud.Tree, hud.PackData, hud.AnimData, room.pk_phases_v2, s.Notes, sn, rn, hud.FactionColor(faction, Color.white), hud.FactionColor(other, Color.white), (faction & 1) == 0 ? 2 : 1,
+                TvHud.FactionTexture(faction), TvHud.FactionTexture(other));
+            if (pk != null) pk.SetTeamHits(pkAlly, pkEnemy);
+            Debug.Log("[BBPC.TeamVsBattle] PK 3v3: " + room.pk_phases_v2.Length + " fases, golpes aliados=" + pkAlly.Count + " rivales=" + pkEnemy.Count + " montado=" + (pk != null));
         }
 
         private double HitVs(HitQuality q) { double one = (double)fullScore / comboTotal; switch (q) { case HitQuality.Perfect: return one; case HitQuality.Great: return one * 0.75; case HitQuality.Good: return one * 0.5; case HitQuality.Miss: return -one; default: return 0; } }
@@ -94,6 +107,9 @@ namespace BBPC.UnityRuntime
                 if (w.process.extra_hits != null) foreach (var t in w.process.extra_hits) l.Add(new KeyValuePair<int, float>(t, (float)one));
                 if (w.process.miss_events != null) foreach (var m in w.process.miss_events) l.Add(new KeyValuePair<int, float>(m.ts, (float)-one));
                 l.Sort((x, y) => x.Key.CompareTo(y.Key)); rec[i] = l; n++;
+                bool ally = pl[i].team_vs != null && pl[i].team_vs.faction == faction; var dst = ally ? pkAlly : pkEnemy;
+                if (w.process.actions != null) foreach (var a in w.process.actions) if (a.hit_result >= 3 && a.hit_result <= 5) dst.Add(new[] { a.ts_hit_offset, a.hit_result - 2 });
+                if (w.process.extra_hits != null) foreach (var t in w.process.extra_hits) dst.Add(new[] { t, 3 });
             }
             Debug.Log("[BBPC.TeamVsBattle] registros cargados: " + n);
         }
@@ -121,12 +137,12 @@ namespace BBPC.UnityRuntime
             for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] += l[cursor[i]++].Value; }
             if (selfIdx >= 0) scores[selfIdx] = ownScore;
             double boss = 0, bf = 0; for (int i = 0; i < room.players.Length; i++) { var p = room.players[i]; if (p == null || p.team_vs == null) continue; if (p.team_vs.faction == 0) boss += scores[i]; else bf += scores[i]; }
-            hud.SetTime(s.TimeMs); hud.Refresh((int)Math.Round(boss), (int)Math.Round(bf));
+            hud.SetTime(s.TimeMs); hud.Refresh((int)Math.Round(boss), (int)Math.Round(bf)); if (pk != null) pk.Tick(s.TimeMs);
         }
 
         private void OnEnded(RecoveredStageResult r)
         {
-            if (ending) return; ending = true; if (roles != null) { roles.Dispose(); roles = null; } if (hud != null) { hud.Dispose(); hud = null; }
+            if (ending) return; ending = true; if (roles != null) { roles.Dispose(); roles = null; } if (hud != null) { hud.Dispose(); hud = null; } pk = null;
             StartCoroutine(Report(r));
         }
 
@@ -171,15 +187,21 @@ namespace BBPC.UnityRuntime
     // PlayRoom 3v3 (level22 MainCanvas): ScoreGroup + TeamVSLifeBar + TimeBar. El resto (teclas, notas, red, PK, emoticonos, coin) lo pinta el PlayRoom del port o no esta portado.
     public sealed class TvHud : MonoBehaviour
     {
-        private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText, bossScore, bfScore; private float durationMs, curTime; private int refScore, half;
+        private RecoveredUiTree tree; private RecoveredUiData packData; private UcData animData; private Transform mc; private Slider life, timeBar; private Text timeText, bossScore, bfScore; private float durationMs, curTime; private int refScore, half;
 
         public Transform Mc { get { return mc; } }
+        public RecoveredUiTree Tree { get { return tree; } } public RecoveredUiData PackData { get { return packData; } } public UcData AnimData { get { return animData; } }
+        public Transform PkRoot { get { return P("UI/Stage/PKSliders"); } }
+        public string FactionName(int f) { return tvCfg != null ? FName(tvCfg, f) : ""; } public Color FactionColor(int f, Color def) { return tvCfg != null ? FColor(tvCfg, f, def) : def; }
+        private Dictionary<string, object> tvCfg;
         public static Sprite FactionIcon(string name)
         {
             var ep = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredTeamVsBattle.EndPack }); if (ep == null) return null;
             foreach (var a in ep.assets) if (a.type == "Sprite" && a.name == name) return RecoveredUiBuilder.Asset<Sprite>(ep, a.id);
             return null;
         }
+
+        public static Texture FactionTexture(int f) { var sp = FactionIcon(f == 0 ? "icon-metalsonic" : "icon-sonic"); return sp != null ? sp.texture : null; }
 
         private Transform P(string path) { if (mc == null) return null; var t = mc; foreach (var s in path.Split('/')) { t = t.Find(s); if (t == null) return null; } return t; }
 
@@ -201,6 +223,7 @@ namespace BBPC.UnityRuntime
         private void Build(RecoveredFrontend fe, RecoveredPlayRoom pr, SongMetadata stage, float dur, int season)
         {
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredTeamVsBattle.HudPack }); if (pack == null) { Debug.LogWarning("[BBPC.TeamVsHud] " + RecoveredUiPacks.LastError); return; }
+            packData = pack; animData = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(RecoveredTeamVsBattle.HudPack)); // anim.json = level_anim.py level22 (AC_VS_HeadIcon/Slider del PKSliders)
             tree = RecoveredUiBuilder.Build(pack, pack.scenes[0], pr.transform, fe.PortraitCamera); tree.Root.transform.SetAsLastSibling();
             var cgo = tree.Find("MainCanvas"); mc = cgo.transform; cgo.transform.SetParent(tree.Root.transform, false);
             var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 200;
@@ -209,7 +232,7 @@ namespace BBPC.UnityRuntime
                 "Keys/KeysContainer/KeyBoard1", "Keys/KeysContainer/KeyBoard2", "Keys/KeysContainer/KeyBoard3", "Keys/KeysContainer/KeyBoard4", "Keys/KeysContainer/Drum1", "Keys/KeysContainer/Drum2", "Keys/KeysContainer/Drum3", "Keys/KeysContainer/Drum4", "Keys/KeysContainer/RivalCllickEffect" })
             { var t = P(n); if (t != null) t.gameObject.SetActive(false); }
             durationMs = dur; refScore = stage.CurrentDifficulty * 250; half = refScore >> 1; // TeamVSLifeBar.SetDifficulty (diff * 0xFA, half = >>1)
-            var tv = Cfg(fe, season);
+            var tv = Cfg(fe, season); tvCfg = tv;
             var bs = P("UI/Stage/ScoreGroup/BossScore"); var fs = P("UI/Stage/ScoreGroup/BFScore");
             bossScore = bs != null && bs.Find("ScoreNumText") != null ? bs.Find("ScoreNumText").GetComponent<Text>() : null; bfScore = fs != null && fs.Find("ScoreNumText") != null ? fs.Find("ScoreNumText").GetComponent<Text>() : null;
             if (bossScore != null) bossScore.text = "0"; if (bfScore != null) bfScore.text = "0";

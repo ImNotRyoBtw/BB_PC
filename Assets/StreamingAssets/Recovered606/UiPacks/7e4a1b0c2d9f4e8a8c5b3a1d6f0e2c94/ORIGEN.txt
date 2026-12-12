@@ -1,3 +1,4 @@
 Pack LOCAL de Team VS: HUD de partida (TeamVSPlayRoomPresenter, level22 de data.unity3d, raiz MainCanvas). Clave hex arbitraria, hermano de ...91/92/93.
 Generado con: python tools\uipack\level_to_pack.py level22 <salida> 7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c94 MainCanvas  (level22 = TeamVSPlayRoom: TeamVSLifeBar + TeamPKPresenter; confirmado por scan_levels de analysis\typetree_api)
 Contiene tambien teclas/notas/red/PK/emoticonos del original; el port solo usa ScoreGroup, TeamVSLifeBar y TimeBar (ver RecoveredTeamVsBattle.cs). Los Tom/JerryHeadIcon (RawImage) llevan los iconos de faccion del pack ...93.
+anim.json: python -X utf8 -I tools\uipack\level_anim.py level22 <esta carpeta> MainCanvas (12-dic, 3v3 parte 9; AC_VS_HeadIcon/Slider del PKSliders). Regenera tambien pack.json/Sprites.

@@ -75,7 +75,8 @@ namespace BBPC.UnityRuntime
         {
             StartRoot.SetActive(false);
             DeathView.Root.SetActive(false);CountdownView.Root.SetActive(true);CountdownView.Find("ContinueCountDownObj").SetActive(true);
-            countdownImage.sprite=sprites[RecoveredCountdown.SpriteIndex(remaining)];countdownImage.color=Color.white;countdownImage.gameObject.SetActive(remaining>0);
+            {int si=RecoveredCountdown.SpriteIndex(remaining);countdownImage.sprite=(si>0?RecoveredUiConfig.Png("cd_"+si):null)??sprites[si];} // SceneConfig.countDown de la variante
+            countdownImage.color=Color.white;countdownImage.gameObject.SetActive(remaining>0);
             int soundIndex=remaining==4?0:remaining==3?1:remaining==2?2:remaining==1?3:-1;
             if(soundIndex>=0){sound.PlayOneShot(sounds[soundIndex]);CountdownSounds++;}
         }

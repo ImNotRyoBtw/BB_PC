@@ -37,7 +37,7 @@ namespace BBPC.UnityRuntime
             if (song != null) { Action<string, string> st = (n, v) => { var t = song.Find(n); if (t != null && t.TryGetComponent<Text>(out var x)) x.text = v ?? ""; }; st("SongText", lv.stage.title); st("ArtistText", lv.stage.artist); st("DifficultyText", RecoveredDifficultyStyles.Label(lv.stage.CurrentDifficulty)); }
             // Result: PerfectScoreText / GreatScoreText / GoodScoreText; sin partida se ocultan los 9999 del prefab.
             string[] imgs = { "PerfectImg", "GreatImg", "GoodImg" }; int[] vals = r != null ? new[] { r.perfect, r.great, r.good } : null;
-            for (int i = 0; i < 3; i++) { var im = res.Find("SettlementParent/Result/" + imgs[i]); if (im == null) continue; im.gameObject.SetActive(vals != null); if (vals != null) { var t = im.GetComponentInChildren<Text>(true); if (t != null) t.text = vals[i].ToString(); } }
+            for (int i = 0; i < 3; i++) { var im = res.Find("SettlementParent/Result/" + imgs[i]); if (im == null) continue; { var cv = RecoveredUiConfig.ResultCover(i); if (cv != null && im.TryGetComponent<Image>(out var cim)) cim.sprite = cv; } im.gameObject.SetActive(vals != null); if (vals != null) { var t = im.GetComponentInChildren<Text>(true); if (t != null) t.text = vals[i].ToString(); } }
             // TrialPlayerProgressView.Refresh(record_info.scores, score, primer BF del maker)
             var rbf = lv.record_info != null && lv.record_info.battle_bfs != null && lv.record_info.battle_bfs.Length > 0 ? lv.record_info.battle_bfs[0] : null;
             try { RecoveredTrialProgress.Refresh(fe, res.Find("TrialPlayerProgressView"), lv.record_info != null ? lv.record_info.scores : null, score, rbf); } catch (Exception e) { Debug.LogWarning("[BBPC.Trial] progreso: " + e); }

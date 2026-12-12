@@ -33,7 +33,7 @@ namespace BBPC.UnityRuntime
             rating=view.Find("ResultImage").GetComponent<Image>();combo=view.Find("Combo").GetComponent<Image>();
             layout=view.Find("NumberLayout").GetComponent<RectTransform>();
             digits=Array.ConvertAll(bindings.digitObjects,id=>view.Objects[id].GetComponent<Image>());
-            empty=RecoveredUiBuilder.Asset<Sprite>(data,bindings.judgements[4]);Reset();
+            empty=RecoveredUiConfig.Png("hit_4")??RecoveredUiBuilder.Asset<Sprite>(data,bindings.judgements[4]);Reset();
         }
         private static void Alpha(Image image,float value){var c=image.color;c.a=value;image.color=c;}
         public void Reset()
@@ -51,7 +51,7 @@ namespace BBPC.UnityRuntime
         {
             if(quality==HitQuality.None)return;
             Notifications++;rating.gameObject.SetActive(true);Kill(rating);
-            rating.sprite=RecoveredUiBuilder.Asset<Sprite>(data,bindings.judgements[5-(int)quality]);
+            rating.sprite=RecoveredUiConfig.Png("hit_"+(5-(int)quality))??RecoveredUiBuilder.Asset<Sprite>(data,bindings.judgements[5-(int)quality]); // SceneConfig.hitResult de la variante ui_config
             rating.rectTransform.localPosition=new Vector3(0,-100,0);rating.rectTransform.localScale=Vector3.one*.5f;Alpha(rating,1);
             Add(rating,Property.Scale,1,0,.2f);Add(rating,Property.Alpha,1,.2f,.5f);Add(rating,Property.Alpha,0,.7f,.4f);
             string text=count.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -62,7 +62,7 @@ namespace BBPC.UnityRuntime
                 var image=digits[i];
                 if(!image.gameObject.activeInHierarchy)
                 {Kill(image);Alpha(image,1);var p=image.rectTransform.localPosition;p.y=delay>0?30:0;image.rectTransform.localPosition=p;}
-                image.sprite=i<text.Length?RecoveredUiBuilder.Asset<Sprite>(data,bindings.digits[text[i]-'0']):empty;
+                image.sprite=i<text.Length?(RecoveredUiConfig.Png("num_"+(text[i]-'0'))??RecoveredUiBuilder.Asset<Sprite>(data,bindings.digits[text[i]-'0'])):empty;
             }
             if(quality==HitQuality.Miss)
             {
@@ -71,7 +71,7 @@ namespace BBPC.UnityRuntime
             }
             else
             {
-                combo.sprite=RecoveredUiBuilder.Asset<Sprite>(data,bindings.combo);layout.gameObject.SetActive(true);
+                combo.sprite=RecoveredUiConfig.Png("combo")??RecoveredUiBuilder.Asset<Sprite>(data,bindings.combo);layout.gameObject.SetActive(true);
                 foreach(var image in digits)
                 {
                     // Native fast repeat branch: move for .1, wait .1; ordinary branch: move for .2.

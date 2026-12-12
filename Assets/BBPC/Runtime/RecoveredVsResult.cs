@@ -36,6 +36,7 @@ namespace BBPC.UnityRuntime
             Txt(b + "/ScoreInfos/ScoreText", s.score.ToString()); int tot = s.perfect + s.great + s.good + s.miss;
             Txt(b + "/ScoreInfos/PerfectImg/PerfectScoreText", Pct(s.perfect, tot)); Txt(b + "/ScoreInfos/GreatImg/GreatScoreText", Pct(s.great, tot));
             Txt(b + "/ScoreInfos/GoodImg/GoodScoreText", Pct(s.good, tot)); Txt(b + "/ScoreInfos/MissImg/MissScoreText", Pct(s.miss, tot));
+            { string[] hi = { "PerfectImg", "GreatImg", "GoodImg", "MissImg" }; for (int q = 0; q < 4; q++) { var him = P(b + "/ScoreInfos/" + hi[q]); var cv = RecoveredUiConfig.ResultCover(q); if (him != null && cv != null && him.TryGetComponent<Image>(out var hm)) hm.sprite = cv; } } // PlayerResultComponent.hitResultImages[i].sprite = SceneConfig.result[i].cover (variante ui_config)
             Off(b + "/ScoreInfos/NotObtainedImg");
             // UpdatePlayerInfos: RoleText (= RoleRankInfo/NameText "as <bf/boss>"), RankImageComponent, RankEffect, NameBoxComponent; UpdateRoleBF -> RoleQueue. Se reutiliza el relleno de RoleRankInfo de la pantalla de carga.
             var info = P(b + "/RoleRankInfo");

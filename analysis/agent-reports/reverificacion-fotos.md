@@ -108,3 +108,20 @@ RESUMEN FINAL
 - Captura: precios (2400 tachado / 1500) abajo a la derecha y puntos de pagina abajo-centro quedan dentro del arte, como en la foto. La captura se hizo durante el auto-avance del carrusel (desplazamiento horizontal transitorio).
 - Crown Mic: rank_Crown = "Crown Mic" en en/es.json y en la foto original: sin discrepancia (la 7a fila Master es solo scroll/seleccion de la cuenta).
 - Estado: se elimino el log de depuracion del banner tras la ultima prueba; la recompilacion final de verificacion fue interrumpida por falta de memoria (solo borra una corrutina y su llamada). Build sin copiar (lock de otro agente).
+
+## Tanda 16 (11-dic, build %TEMP%\bbpc_mcp\build 23:03, capturas verticales; sin cambios de codigo)
+| Pantalla | Foto original | Captura | Diferencia | Estado |
+|---|---|---|---|---|
+| Home (Freeplay) | - | home0/home | Dialogo de misiones (Check In/Daily/Weekly) se abre solo al inicio y bloquea; lista, cabecera y dock OK | ok |
+| VS (panel temporada) | Skin_Name_change.../093151 | shot VS | Foto antigua: Super Boss, Summon; port: Boss Fight, 3v3, Companions 3/8, sin Super Boss/Summon, boton Clan a la izquierda; dependen de estado/evento de la cuenta | estado (no verificado) |
+| Season intro | - (sin foto) | seasonintro | "Temporada 28 / Grand Dash / Iniciar" sin foto con la que comparar | sin foto |
+| Tienda (6 posiciones) | Shop/* | s_shop0-5 | Misma estructura (SUPER PAQUETE, SORTEO, VS/Premium Legacy, draws, REVIVIR BF, TIENDA BF 30% OFF, JOYA); difiere % / "Ends in 0 minutos" / IAP "-" = estado | ok |
+| Skins | Team_edit_y_skin, Skin_Name_change/093054 | s_skins, s_skinsinfo | Sin etiqueta de clan sobre el nombre ni "ORDENAR POR TIEMPO" (port: "DEFAULT"); INSTRUCCION identico | estado/pendiente menor |
+| Amigos | Friends_y_namebox | g_friends | Port: "Online friend(s): 0" y 1 amigo; sin seccion "Recently Played With"; Delete friend? coincide | estado |
+| Entry Effect | Entry Effect/* | g_ee | Falta el rol del usuario (preview en RoleDecorContainer) y boton "Elegir"; ya documentado (RoleAssets, zona MCP) | pendiente |
+| Stickers | Stickers/* | h_stickers | Estructura y banner OK; falta barra de scroll lateral violeta de la tienda; precios/poseido = estado | pendiente menor |
+| Pase Freeplay | freeplay pass | c_pass | BATTLE PASS, Ends in, FREE/VIP, CERRAR coincide | ok |
+| Pase VS | Comparacion_vip_shop_pass | f_vspass2 | Aparece el tip "Get Premium Ticket by VIP" al abrir (como original en estado sin VIP); recompensas de rango (f_vspass) OK | ok |
+| Misiones | - | c_tasks | Check In con Dia 1-7 coincide con el diseno | ok |
+| Ajustes | - | - | No pulsado (engranaje altera PlayerPrefs) | no probado |
+Nota driver: `openfriends/stickers/eebtn` solo actuan en la pagina VS (click 130 925 antes); `vspass` solo tras abrir el panel de recompensa (60 105). Los dialogos apilados bloquean el resto (cerrar misiones: 405 158).

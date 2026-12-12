@@ -518,3 +518,6 @@ Prefab de TaskCenterDialog/TaskCenterButton no existe en catalogo 6.0.6 (aa_andr
 
 ## 12-dic Matt RoleDisplay tematico (obreroBN)
 - Original: LotteryCentralDisplay.AfterProcessRewardDisplay -> RoleDecorContainer.UpdateOriReferenceParentCenter(BF: -1.5,1.1,0; GF: 0,0.2,0) = localPosition del container antes de cargar el rol. Port: RecoveredSkinPreview.ShowExact (Display) resta ese centro a DispCam/DispBgPos; ConfigureRoleDisplay pasa cam/bg en el marco del padre. Evidencia en analysis/agent-reports/humo-20261212.md parte 4. Falta: GF/Revive no probados.
+
+## 12-dic RemoteBossClearDialog
+- Revisado vs Ghidra (BossClearButton/BossClearDialogBase): RecoveredBossFight.OpenBossClear ya cubre la ruta remota (S28BossClearDialogRemote + BossClearCellRemote). Sin cambios de codigo. Falta solo la rama local CreateBossClearDialogForSeason (sin dynamic config) y telemetria. Informe: analysis/agent-reports/bossclear-20261212.md.

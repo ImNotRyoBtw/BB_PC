@@ -35,15 +35,28 @@ namespace BBPC.UnityRuntime
             string prefix=Path.GetFullPath(root)+Path.DirectorySeparatorChar,path=Path.GetFullPath(Path.Combine(root,relative));
             if(Path.IsPathRooted(relative)||!path.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Converted path escapes cache");return path;
         }
+        private static volatile bool converterVerified;
+        private static volatile bool serializerWarm;
+        // DataContractJsonSerializer<RecoveredRoleSource> builds its type graph on first use (~seconds); doing it while the worker runs hides that cost behind the conversion.
+        private static void WarmSourceSerializer()
+        {
+            if(serializerWarm||Environment.GetEnvironmentVariable("BBPC_LOAD")=="seq")return;serializerWarm=true;
+            Task.Run(()=>{try{RecoveredRoleAssets.ReadSource("{\"version\":\"warm\",\"assets\":[{\"id\":\"w\",\"vertices\":[[0,0]],\"triangles\":[0]}]}");}catch(Exception){}});
+        }
         private static RecoveredRoleSource Convert(string converter,string directory,Job job,CancellationToken cancellation)
         {
             // Pinned local tools and schema are included in the build fingerprint. No downloaded executable.
+            var swP=Stopwatch.StartNew();bool ranWorker=false;
             var files=SongCatalog.Read<Files>(File.ReadAllText(Path.Combine(converter,"files.json")));
-            foreach(var entry in files.files)if(RecoveredContentBytes.Hash(File.ReadAllBytes(SafePath(converter,entry.path)))!=entry.sha256)throw new InvalidDataException("Stage converter file integrity failed");
+            // Carga (BBPC_LOAD=seq = comportamiento anterior): los ficheros del conversor son de solo lectura dentro de la build; se comprueban una vez por sesion.
+            bool seq=Environment.GetEnvironmentVariable("BBPC_LOAD")=="seq";
+            if(seq||!converterVerified)
+            {foreach(var entry in files.files)if(RecoveredContentBytes.Hash(File.ReadAllBytes(SafePath(converter,entry.path)))!=entry.sha256)throw new InvalidDataException("Stage converter file integrity failed");converterVerified=true;}
+            UnityEngine.Debug.Log("[BBPC.Load] convert.verifyConverterFiles "+swP.ElapsedMilliseconds+" ms");swP.Restart();
             Directory.CreateDirectory(directory);string sourcePath=Path.Combine(directory,"source.json"),receiptPath=Path.Combine(directory,"result.json");
             if(!File.Exists(receiptPath)||!File.Exists(sourcePath)||!ReadReceipt(File.ReadAllText(receiptPath)).success)
             {
-                string jobPath=Path.Combine(directory,"job.json");File.WriteAllText(jobPath,Json(job));
+                ranWorker=true;WarmSourceSerializer();string jobPath=Path.Combine(directory,"job.json");File.WriteAllText(jobPath,Json(job));
                 string exe=Path.Combine(converter,"StagePackWorker.exe"),schema=Path.Combine(converter,"schema.bundle");
                 foreach(string value in new[]{jobPath,directory,schema})if(value.Contains("\""))throw new InvalidDataException("Invalid converter argument");
                 var start=new ProcessStartInfo(exe,"\""+jobPath+"\" \""+directory+"\" \""+schema+"\""){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=converter,RedirectStandardError=true,RedirectStandardOutput=true};
@@ -60,15 +73,26 @@ namespace BBPC.UnityRuntime
                     if(process.ExitCode!=0)throw new NotSupportedException(File.Exists(receiptPath)?ReadReceipt(File.ReadAllText(receiptPath)).error:"Stage converter failed without receipt");
                 }
             }
+            UnityEngine.Debug.Log("[BBPC.Load] convert.worker "+swP.ElapsedMilliseconds+" ms ran="+ranWorker);swP.Restart();
             RecoveredStageParticles.EnsureExport(converter,directory);
+            UnityEngine.Debug.Log("[BBPC.Load] convert.particleWorker "+swP.ElapsedMilliseconds+" ms");swP.Restart();
             var receipt=ReadReceipt(File.ReadAllText(receiptPath));byte[] bytes=File.ReadAllBytes(sourcePath);
             if(!receipt.success||RecoveredContentBytes.Hash(bytes)!=receipt.sourceSha256)throw new InvalidDataException("Converted manifest integrity failed");
             var source=RecoveredRoleAssets.ReadSource(Encoding.UTF8.GetString(bytes));
             if(source.version!="6.0.6"||source.converterVersion!=2||source.stage.bundleMd5!=job.item.stage.game_config.asset.md5)throw new InvalidDataException("Converted asset identity/version mismatch");
             var cfg=job.item.stage.game_config;
             if(!source.stage.bfs.SequenceEqual(cfg.bfs)||!source.stage.gfs.SequenceEqual(cfg.gfs)||!source.stage.bosses.SequenceEqual(cfg.bosses)||!source.stage.bgs.SequenceEqual(cfg.bgs))throw new InvalidDataException("Converted actor configuration mismatch");
-            foreach(var texture in source.assets.GroupBy(sprite=>sprite.resource))
-                if(texture.Select(sprite=>sprite.sha256).Distinct().Count()!=1||RecoveredContentBytes.Hash(File.ReadAllBytes(SafePath(directory,texture.Key)))!=texture.First().sha256)throw new InvalidDataException("Converted sprite/atlas integrity failed");
+            UnityEngine.Debug.Log("[BBPC.Load] convert.readSource "+swP.ElapsedMilliseconds+" ms ("+bytes.Length/1024+" KB)");swP.Restart();
+            // Recien convertido por el worker propio (PNG escritos y hasheados desde memoria hace instantes, source.json ya verificado): no se vuelven a leer ~100 MB. En caché: hash en 2 hilos.
+            var groups=source.assets.GroupBy(sprite=>sprite.resource).ToList();
+            foreach(var texture in groups)if(texture.Select(sprite=>sprite.sha256).Distinct().Count()!=1)throw new InvalidDataException("Converted sprite/atlas integrity failed");
+            if(seq||!ranWorker)
+            {
+                bool bad=false;
+                Parallel.ForEach(groups,new ParallelOptions{MaxDegreeOfParallelism=seq?1:2},texture=>{if(!bad&&RecoveredContentBytes.Hash(File.ReadAllBytes(SafePath(directory,texture.Key)))!=texture.First().sha256)bad=true;});
+                if(bad)throw new InvalidDataException("Converted sprite/atlas integrity failed");
+            }
+            UnityEngine.Debug.Log("[BBPC.Load] convert.textureIntegrity "+swP.ElapsedMilliseconds+" ms");
             // The art cache is shared by identical bundle/config across variants, never their access grants.
             source.stage.sid=job.item.stage.sid;source.stage.aid=job.item.stage.aid;source.directory=directory;
             return source;
@@ -120,9 +144,11 @@ namespace BBPC.UnityRuntime
             // the main thread only uploads the raw RGBA (LoadRawTextureData+Apply). Unsupported PNG flavours fall back to LoadImage. The loop yields only after a ~8 ms frame budget.
             var order=new List<string>();var pngs=new Dictionary<string,PngJob>();
             foreach(var a0 in pack.source.assets){if(a0.resource==null||pngs.ContainsKey(a0.resource))continue;string rp=null;try{rp=SafePath(directory,a0.resource);}catch{}if(rp==null)continue;pngs[a0.resource]=new PngJob{path=rp};order.Add(a0.resource);}
-            var gate=new int[2];// [0]=textures consumed, [1]=stop flag (producer runs at most 2 textures ahead to bound memory)
-            var producer=Task.Run(()=>{for(int k=0;k<order.Count;k++){while(Volatile.Read(ref gate[0])+2<=k&&Volatile.Read(ref gate[1])==0)Thread.Sleep(4);if(Volatile.Read(ref gate[1])!=0)return;var pj=pngs[order[k]];try{pj.file=File.ReadAllBytes(pj.path);pj.rgba=RecoveredPngRaw.Decode(pj.file,out pj.w,out pj.h);}catch{pj.rgba=null;}pj.done=true;}});
-            long sliceStart=RecoveredHitchDiag.Mark();int pngChecks=0;
+            var gate=new int[3];// [0]=textures consumed, [1]=stop flag, [2]=next texture index to decode. Decode threads run at most 3 textures ahead (bounded memory); 2 threads (BBPC_LOAD=seq: 1, as before).
+            int decThreads=Environment.GetEnvironmentVariable("BBPC_LOAD")=="seq"?1:Math.Max(1,Math.Min(2,Environment.ProcessorCount));
+            for(int th=0;th<decThreads;th++)
+            Task.Run(()=>{while(true){int k=Interlocked.Increment(ref gate[2])-1;if(k>=order.Count)return;while(Volatile.Read(ref gate[0])+(decThreads==1?2:3)<=k&&Volatile.Read(ref gate[1])==0)Thread.Sleep(4);if(Volatile.Read(ref gate[1])!=0)return;var pj=pngs[order[k]];try{pj.file=File.ReadAllBytes(pj.path);pj.rgba=RecoveredPngRaw.Decode(pj.file,out pj.w,out pj.h);}catch{pj.rgba=null;}pj.done=true;}});
+            long sliceStart=RecoveredHitchDiag.Mark();int pngChecks=0,waitFrames=0;var swLoop=Stopwatch.StartNew();
             try
             {
             for(int i=0;i<pack.source.assets.Length;i++)
@@ -130,7 +156,7 @@ namespace BBPC.UnityRuntime
                 if(cancelled()){Release(pack);yield break;}
                 var asset=pack.source.assets[i];
                 PngJob job2=null;
-                if(!pack.textureFiles.ContainsKey(asset.resource)&&pngs.TryGetValue(asset.resource,out job2)){while(!job2.done){if(cancelled()){Release(pack);yield break;}yield return null;}sliceStart=RecoveredHitchDiag.Mark();}
+                if(!pack.textureFiles.ContainsKey(asset.resource)&&pngs.TryGetValue(asset.resource,out job2)){while(!job2.done){if(cancelled()){Release(pack);yield break;}waitFrames++;yield return null;}sliceStart=RecoveredHitchDiag.Mark();}
                 try
                 {
                     if(!pack.textureFiles.TryGetValue(asset.resource,out var texture))
@@ -179,6 +205,7 @@ namespace BBPC.UnityRuntime
             }
             }
             finally{Volatile.Write(ref gate[1],1);}
+            UnityEngine.Debug.Log("[BBPC.Load] pack.textureLoop "+swLoop.ElapsedMilliseconds+" ms assets="+pack.source.assets.Length+" textures="+order.Count+" waitFramesPng="+waitFrames);swLoop.Restart();
             var icons=new GameObject("Original stage progress artwork");pack.icons=icons.AddComponent<RecoveredCoverCache>();pack.icons.AllowRemote=allowNetwork;
             foreach(bool light in asRole?new bool[0]:new[]{false,true})
             {
@@ -187,6 +214,7 @@ namespace BBPC.UnityRuntime
                 if(image==null&&allowNetwork)yield return pack.icons.Fetch(url,value=>image=value,cancelled);
                 if(cancelled()){Release(pack);yield break;}if(light)pack.light=image;else pack.dark=image;
             }
+            UnityEngine.Debug.Log("[BBPC.Load] pack.progressIcons "+swLoop.ElapsedMilliseconds+" ms");
             if(asRole){AddRole(pack);yield break;}
             // Keep only the selected dynamic pack. Previous PlayRoom has closed before a new JUGAR.
             foreach(var old in stages.Values.Distinct())Release(old);stages.Clear();bundles.Clear();
@@ -333,35 +361,45 @@ namespace BBPC.UnityRuntime
             var raw=new byte[need];idat.Position=2;
             using(var z=new System.IO.Compression.DeflateStream(idat,System.IO.Compression.CompressionMode.Decompress))
             {int got=0;while(got<raw.Length){int n=z.Read(raw,got,raw.Length-got);if(n<=0)return null;got+=n;}}
+            // Unfilter: one tight loop per filter type (the old per-byte switch cost ~3x); same arithmetic, identical bytes.
             for(int y=0;y<h;y++)
             {
-                int ro=y*rowLen,ft=raw[ro],po=ro-rowLen;
-                for(int i=0;i<stride;i++)
+                int ro=y*rowLen+1,ft=raw[ro-1],po=ro-rowLen,i;
+                switch(ft)
                 {
-                    int x=raw[ro+1+i],a=i>=bpp?raw[ro+1+i-bpp]:0,b=y>0?raw[po+1+i]:0,c=(y>0&&i>=bpp)?raw[po+1+i-bpp]:0,v;
-                    switch(ft)
-                    {
-                        case 0:v=x;break;case 1:v=x+a;break;case 2:v=x+b;break;case 3:v=x+((a+b)>>1);break;
-                        case 4:{int p=a+b-c,pa=Math.Abs(p-a),pb=Math.Abs(p-b),pc=Math.Abs(p-c);v=x+((pa<=pb&&pa<=pc)?a:(pb<=pc?b:c));break;}
-                        default:return null;
-                    }
-                    raw[ro+1+i]=(byte)v;
+                    case 0:break;
+                    case 1:for(i=bpp;i<stride;i++)raw[ro+i]=(byte)(raw[ro+i]+raw[ro+i-bpp]);break;
+                    case 2:if(y>0)for(i=0;i<stride;i++)raw[ro+i]=(byte)(raw[ro+i]+raw[po+i]);break;
+                    case 3:
+                        if(y==0){for(i=bpp;i<stride;i++)raw[ro+i]=(byte)(raw[ro+i]+(raw[ro+i-bpp]>>1));}
+                        else{for(i=0;i<bpp&&i<stride;i++)raw[ro+i]=(byte)(raw[ro+i]+(raw[po+i]>>1));for(i=bpp;i<stride;i++)raw[ro+i]=(byte)(raw[ro+i]+((raw[ro+i-bpp]+raw[po+i])>>1));}
+                        break;
+                    case 4:
+                        if(y==0){for(i=bpp;i<stride;i++)raw[ro+i]=(byte)(raw[ro+i]+raw[ro+i-bpp]);}
+                        else
+                        {
+                            for(i=0;i<bpp&&i<stride;i++)raw[ro+i]=(byte)(raw[ro+i]+raw[po+i]);
+                            for(i=bpp;i<stride;i++)
+                            {
+                                int a=raw[ro+i-bpp],b=raw[po+i],c=raw[po+i-bpp],pp=a+b-c,pa=Math.Abs(pp-a),pb=Math.Abs(pp-b),pc=Math.Abs(pp-c);
+                                raw[ro+i]=(byte)(raw[ro+i]+((pa<=pb&&pa<=pc)?a:(pb<=pc?b:c)));
+                            }
+                        }
+                        break;
+                    default:return null;
                 }
             }
             var o2=new byte[(long)w*h*4];
             for(int y=0;y<h;y++)
             {
                 int src=y*rowLen+1,dst=(h-1-y)*w*4;
-                for(int x=0;x<w;x++,dst+=4)
+                switch(ctype)
                 {
-                    switch(ctype)
-                    {
-                        case 6:o2[dst]=raw[src];o2[dst+1]=raw[src+1];o2[dst+2]=raw[src+2];o2[dst+3]=raw[src+3];src+=4;break;
-                        case 2:o2[dst]=raw[src];o2[dst+1]=raw[src+1];o2[dst+2]=raw[src+2];o2[dst+3]=255;src+=3;break;
-                        case 0:o2[dst]=o2[dst+1]=o2[dst+2]=raw[src];o2[dst+3]=255;src+=1;break;
-                        case 4:o2[dst]=o2[dst+1]=o2[dst+2]=raw[src];o2[dst+3]=raw[src+1];src+=2;break;
-                        default:{int ix=raw[src++];if(ix*3+2>=plte.Length)return null;o2[dst]=plte[ix*3];o2[dst+1]=plte[ix*3+1];o2[dst+2]=plte[ix*3+2];o2[dst+3]=(trns!=null&&ix<trns.Length)?trns[ix]:(byte)255;break;}
-                    }
+                    case 6:Buffer.BlockCopy(raw,src,o2,dst,w*4);break;
+                    case 2:for(int x=0;x<w;x++,dst+=4,src+=3){o2[dst]=raw[src];o2[dst+1]=raw[src+1];o2[dst+2]=raw[src+2];o2[dst+3]=255;}break;
+                    case 0:for(int x=0;x<w;x++,dst+=4,src++){o2[dst]=o2[dst+1]=o2[dst+2]=raw[src];o2[dst+3]=255;}break;
+                    case 4:for(int x=0;x<w;x++,dst+=4,src+=2){o2[dst]=o2[dst+1]=o2[dst+2]=raw[src];o2[dst+3]=raw[src+1];}break;
+                    default:for(int x=0;x<w;x++,dst+=4){int ix=raw[src++];if(ix*3+2>=plte.Length)return null;o2[dst]=plte[ix*3];o2[dst+1]=plte[ix*3+1];o2[dst+2]=plte[ix*3+2];o2[dst+3]=(trns!=null&&ix<trns.Length)?trns[ix]:(byte)255;}break;
                 }
             }
             return o2;

@@ -123,54 +123,69 @@ namespace BBPC.UnityRuntime
         {
             long kpb=RecoveredHitchDiag.Mark();string blocker=PreparationBlocker(item);RecoveredHitchDiag.Cost("Prepare.PreparationBlocker#1",kpb);if(blocker!=""){failed(blocker);yield break;}
             long kf=RecoveredHitchDiag.Mark();bool noPack=RecoveredRoleAssets.ForStage(item.stage.sid,item.stage.aid)==null;RecoveredHitchDiag.Cost("Prepare.RoleAssets.ForStage",kf);
+            var swL=System.Diagnostics.Stopwatch.StartNew();
+            // Carga solapada (BBPC_LOAD=seq restaura el orden antiguo): chart + audio + decodificacion corren a la vez que la descarga/conversion del bundle (solo yield null, se avanzan desde el bucle).
+            bool overlap=Environment.GetEnvironmentVariable("BBPC_LOAD")!="seq";
+            string path=Path.Combine(RecoveredStorage.Root,"BBPC.Content606",item.stage.beatmap_data.md5.ToLowerInvariant()+".mp3");
+            string variant="remote:"+item.stage.Key, sid=item.stage.sid,aid=item.stage.aid,title=item.stage.title,artist=item.stage.artist;
+            int hp=item.stage.hp,difficulty=item.stage.CurrentDifficulty,playType=item.stage.play_type,declaredDurationMs=(int)item.stage.duration;
+            string error=null;DecodedStage decoded=null;
+            var side=ChartAudioDecode(item,variant,sid,aid,title,artist,hp,difficulty,playType,declaredDurationMs,path,cancelled,allowNetwork,e=>error=e,d=>decoded=d);
+            bool sideDone=false;
             if(noPack)
             {
                 byte[] bundle=null;string packError=null;
-                phase?.Invoke("BundleTransport");
-                yield return Fetch(item.stage.game_config.asset,64*1024*1024,b=>bundle=b,e=>packError=e,cancelled,allowNetwork);
+                phase?.Invoke("BundleTransport");swL.Restart();
+                var fetchBundle=Fetch(item.stage.game_config.asset,64*1024*1024,b=>bundle=b,e=>packError=e,cancelled,allowNetwork);
+                while(true){if(!fetchBundle.MoveNext())break;if(overlap&&!sideDone)sideDone=!side.MoveNext();yield return fetchBundle.Current;}
                 if(cancelled())yield break;if(packError!=null){failed(packError);yield break;}
                 string pathBundle=Path.Combine(RecoveredStorage.Root,"BBPC.Content606/transport",item.stage.game_config.asset.md5.ToLowerInvariant());
-                var store=Task.Run(()=>Write(pathBundle,bundle));while(!store.IsCompleted)yield return null;
+                Debug.Log("[BBPC.Load] bundle.fetch "+swL.ElapsedMilliseconds+" ms bytes="+bundle.Length);swL.Restart();
+                var store=Task.Run(()=>Write(pathBundle,bundle));while(!store.IsCompleted){if(overlap&&!sideDone)sideDone=!side.MoveNext();yield return null;}
                 if(store.IsFaulted){failed(store.Exception.GetBaseException().Message);yield break;}if(cancelled())yield break;
-                phase?.Invoke("ConverterAndActorAssets");yield return RecoveredDynamicRoles.Prepare(item,pathBundle,e=>packError=e,x=>progress(x*.3f),cancelled,allowNetwork);
+                Debug.Log("[BBPC.Load] bundle.write "+swL.ElapsedMilliseconds+" ms");swL.Restart();
+                phase?.Invoke("ConverterAndActorAssets");var prep=RecoveredDynamicRoles.Prepare(item,pathBundle,e=>packError=e,x=>progress(x*.3f),cancelled,allowNetwork);
+                while(true){if(!prep.MoveNext())break;if(overlap&&!sideDone)sideDone=!side.MoveNext();yield return prep.Current;}
+                Debug.Log("[BBPC.Load] pack.prepareTotal "+swL.ElapsedMilliseconds+" ms (sideDone="+sideDone+")");
                 if(cancelled())yield break;if(packError!=null){failed(packError);yield break;}
                 if(RecoveredRoleAssets.ForStage(item.stage.sid,item.stage.aid)==null){failed("Conversión sin pack validado");yield break;}
                 blocker=PreparationBlocker(item);if(blocker!=""){failed(blocker);yield break;}
             }
-            byte[] chartBytes=null,audioBytes=null;string error=null;
-            phase?.Invoke("ChartTransport");progress(.3f);yield return Fetch(item.stage.beatmap,2*1024*1024,b=>chartBytes=b,e=>error=e,cancelled,allowNetwork);if(cancelled())yield break;
-            if(error!=null){failed(error);yield break;}progress(.4f);
-            phase?.Invoke("AudioTransport");yield return Fetch(item.stage.beatmap_data,24*1024*1024,b=>audioBytes=b,e=>error=e,cancelled,allowNetwork);if(cancelled())yield break;
+            swL.Restart();progress(.3f);phase?.Invoke("ChartAudioTransport");
+            while(!sideDone){sideDone=!side.MoveNext();if(!sideDone)yield return null;}
+            Debug.Log("[BBPC.Load] chart+audio.join "+swL.ElapsedMilliseconds+" ms");swL.Restart();
+            if(cancelled())yield break;
             if(error!=null){failed(error);yield break;}progress(.8f);
-            
-            // All three expensive managed operations used to run synchronously inside
-            // a Unity coroutine step. Keep Unity AudioClip/UnityWebRequest on main thread.
-            string path=Path.Combine(RecoveredStorage.Root,"BBPC.Content606",item.stage.beatmap_data.md5.ToLowerInvariant()+".mp3");
-            string variant="remote:"+item.stage.Key, sid=item.stage.sid,aid=item.stage.aid,title=item.stage.title,artist=item.stage.artist;
-            int hp=item.stage.hp,difficulty=item.stage.CurrentDifficulty,playType=item.stage.play_type,declaredDurationMs=(int)item.stage.duration;
+            long kr=RecoveredHitchDiag.Mark();RecordCachedSong(item,variant);RecoveredHitchDiag.Cost("Prepare.RecordCachedSong",kr);
+            RecoveredBeatmap chart=decoded.Chart;
+            TutorialDefinition definition=decoded.Definition;
+            progress(.9f);
+            if(cancelled())yield break;
+            phase?.Invoke("UnityAudio");yield return RecoveredTutorialContent.PrepareAudio(definition,chart,path,ready,failed,x=>progress(.9f+x*.1f));Debug.Log("[BBPC.Load] audio.unityClip "+swL.ElapsedMilliseconds+" ms");
+        }
+        
+        // Solo hace yield null (Fetch y el bucle de decodificacion), por eso se puede avanzar a mano junto a otra corrutina.
+        private static IEnumerator ChartAudioDecode(SongItem item,string variant,string sid,string aid,string title,string artist,int hp,int difficulty,int playType,int declaredDurationMs,string path,Func<bool> cancelled,bool allowNetwork,Action<string> fail,Action<DecodedStage> done)
+        {
+            var sw=System.Diagnostics.Stopwatch.StartNew();byte[] chartBytes=null,audioBytes=null;string error=null;
+            var f1=Fetch(item.stage.beatmap,2*1024*1024,b=>chartBytes=b,e=>error=e,cancelled,allowNetwork);while(f1.MoveNext())yield return null;if(cancelled())yield break;
+            if(error!=null){fail(error);yield break;}
+            Debug.Log("[BBPC.Load] chart.fetch "+sw.ElapsedMilliseconds+" ms");sw.Restart();
+            var f2=Fetch(item.stage.beatmap_data,24*1024*1024,b=>audioBytes=b,e=>error=e,cancelled,allowNetwork);while(f2.MoveNext())yield return null;if(cancelled())yield break;
+            if(error!=null){fail(error);yield break;}
+            Debug.Log("[BBPC.Load] audio.fetch "+sw.ElapsedMilliseconds+" ms");sw.Restart();
             var beatmapLocation=item.stage.beatmap;var audioLocation=item.stage.beatmap_data;
-            phase?.Invoke("DecodeAndValidate");Task<DecodedStage> decode=Task.Run(() => DecodeAndStore(beatmapLocation,chartBytes,audioLocation,audioBytes,path,
-                variant,sid,aid,title,artist,hp,difficulty,playType,declaredDurationMs));
-            while(!decode.IsCompleted)
-            {
-                yield return null;
-            }
+            Task<DecodedStage> decode=Task.Run(() => DecodeAndStore(beatmapLocation,chartBytes,audioLocation,audioBytes,path,variant,sid,aid,title,artist,hp,difficulty,playType,declaredDurationMs));
+            while(!decode.IsCompleted)yield return null;
             if(decode.IsFaulted||decode.IsCanceled)
             {
                 var fault=decode.Exception?.GetBaseException();
                 if(fault!=null)Debug.LogException(fault);
-                failed(fault==null?"Content preparation cancelled":"Chart/audio: "+fault.GetType().Name+": "+fault.Message);
-                yield break;
+                fail(fault==null?"Content preparation cancelled":"Chart/audio: "+fault.GetType().Name+": "+fault.Message);yield break;
             }
-            if(cancelled())yield break;
-            long kr=RecoveredHitchDiag.Mark();RecordCachedSong(item,variant);RecoveredHitchDiag.Cost("Prepare.RecordCachedSong",kr);
-            RecoveredBeatmap chart=decode.Result.Chart;
-            TutorialDefinition definition=decode.Result.Definition;
-            progress(.9f);
-            if(cancelled())yield break;
-            phase?.Invoke("UnityAudio");yield return RecoveredTutorialContent.PrepareAudio(definition,chart,path,ready,failed,x=>progress(.9f+x*.1f));
+            Debug.Log("[BBPC.Load] chart+audio.decode "+sw.ElapsedMilliseconds+" ms");
+            done(decode.Result);
         }
-        
         private sealed class DecodedStage {public TutorialDefinition Definition;public RecoveredBeatmap Chart;}
         // No Unity API on this worker: only cryptography, managed JSON and disk I/O.
         private static DecodedStage DecodeAndStore(RemoteSongFile beatmap,byte[] beatmapBytes,RemoteSongFile audioLocation,byte[] audioBytes,string path,

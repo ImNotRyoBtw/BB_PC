@@ -66,7 +66,8 @@ namespace BBPC.UnityRuntime
             if(duration<=0||float.IsNaN(duration)||float.IsInfinity(duration))throw new ArgumentOutOfRangeException(nameof(duration));
             if(playType<0||playType>2)throw new NotSupportedException("Unrecovered play type");
             Speed=chart.speed>0?chart.speed:1f;FinishDuration=duration;Ledger=new NormalScoreLedger(Score);
-            temporal=(RecoveredAmbient[])chart.ambients.Clone();
+            // GameStageDataProvider.Refresh 0x2D06F00 (GameStageDataProvider.c:403 `if (-1 < ambient.ts)`): only ambients with ts>=0 enter the working list.
+            temporal=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(chart.ambients,x=>x.ts>=0));
             // The original does not validate order: spawn/ambient use forward cursors over the list as given (GameStageController ChangeCameraOrRoles takes the first ambient only), so the port keeps list order too.
             int cursor=0,role=3;int[] otherTypes=null;
             foreach(var action in chart.actions)
@@ -77,7 +78,10 @@ namespace BBPC.UnityRuntime
                 if(action.action_flag!=0&&action.action_flag!=1)throw new NotSupportedException("Action flag "+action.action_flag+" (Fire/Shield) needs the RPG/RoleChallenge controller");
                 // Refresh 0x2D06F00 carries the most recent valid role to each action. Ambient-only entries do not create cells.
                 while(cursor<temporal.Length&&temporal[cursor].ts<=action.ts)
-                { var ambient=temporal[cursor++];int value=ambient.role_animation_type;if(value>=0&&value<=7)role=value;// Refresh 0x2D06F00 reads other_type of ambient i only while i<count-1 (its loop breaks on count-1<=i before reading); the last ambient's other_type is only read by the initial scan (ts<first action ts).
+                { var ambient=temporal[cursor++];int value=ambient.role_animation_type;
+                  // GameStageDataProvider.c:172,238-240,299-306: when ambient[0].ts >= actions[0].ts the initial role is 3 and ambient[0]'s role is not applied (only its other_type).
+                  bool skipRole=cursor==1&&ambient.ts>=chart.actions[0].ts;
+                  if(!skipRole&&value>=0&&value<=7)role=value;// Refresh 0x2D06F00 reads other_type of ambient i only while i<count-1 (its loop breaks on count-1<=i before reading); the last ambient's other_type is only read by the initial scan (ts<first action ts).
                   if(ambient.other_type!=null&&(cursor<temporal.Length||ambient.ts<chart.actions[0].ts))otherTypes=ambient.other_type; }
                 var note=new RecoveredStageNote(action,CellType(action,playType),role);note.OtherTypes=otherTypes;Notes.Add(note);
             }

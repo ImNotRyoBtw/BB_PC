@@ -540,3 +540,7 @@ Red anticipada (en paralelo a Initialize; BBPC_EARLYNET=0 la apaga) + memo de ca
 - RecoveredBossFight.cs: app_location 7 (VSBossFight; era 5), 1032 con payload real (estado+udp_info+battle_id, need_ack), pantalla de busqueda (pack b055f16c Canvas10/30) + Cancelar = WS 1034 {battle_id} + OUT 1000 (game_location 5 al buscar, 1 al cancelar); reward = POST battle/reward type 4 (no bossfight/reward), real en build normal. RoomSocket.Send(...,needAck), SendLocation; WebSocket 940 RequestAppHint tras 930 de TabBattle (-3).
 - Evidencia: uploads\Logs_frida_V4\LOG_NET_udp_V4_2.txt #1160-1167 (match), #2509-2561 (cancel x2, battle_id 2), #2402-2435 (1130/1132/1131), #2478/#2486 (reward); copias en _mcp_data\server_replies\v4_bossfight_*.
 - Falta: IN 1040 -> carga 1041 -> 1042 -> partida UDP -> 1130/1132/1131 -> 1180 (HUD level de 3 jugadores + LifeBar), RelicUsageDialog (Use x3/x10 -> 1032 relics), banda "Using 10 G to summon GOD", animator Matching/Loading del pack b055f16c (sin anim.json).
+
+## 12-dic 3v3 parte 2 (Claude Code)
+- RecoveredTeamVsMatch.cs: MatchLine con shader BBPCUIAdditive (UI-Add), timeout 120 s, sala simulada (Sim/teamvs_room_1040.json) -> pantalla Loading con 6 celdas + progreso + quit dry-run. Driver: `teamvs sim` / `teamvs sim noroom`.
+- Falta: roles de las celdas no cargan (cuadro blanco), "Buscando oponente..." en 2 lineas, banda relic, partida real (1041/1042 reales, replays, 1131).

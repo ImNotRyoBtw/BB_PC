@@ -58,8 +58,41 @@ namespace BBPC.UnityRuntime
         {
             string v = Variant, k = v + "/" + name; Sprite sp; if (covers.TryGetValue(k, out sp) && sp != null) return sp;
             string f = System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/UiConfig/" + v + "/" + name + ".png"); sp = null;
-            try { if (System.IO.File.Exists(f)) { var t = new Texture2D(2, 2, TextureFormat.RGBA32, false); if (t.LoadImage(System.IO.File.ReadAllBytes(f))) sp = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f); } } catch (Exception) { }
+            try
+            {
+                if (System.IO.File.Exists(f))
+                {
+                    var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                    if (t.LoadImage(System.IO.File.ReadAllBytes(f)))
+                    {
+                        var m = Meta(v, name); Vector2 pv = m != null ? new Vector2(m.px, m.py) : new Vector2(0.5f, 0.5f);
+                        var bd = m != null ? new Vector4(m.bl, m.bb, m.br, m.bt) : Vector4.zero;
+                        sp = Sprite.Create(t, new Rect(0, 0, t.width, t.height), pv, m != null && m.ppu > 0 ? m.ppu : 100f, 0, SpriteMeshType.FullRect, bd);
+                    }
+                }
+            }
+            catch (Exception) { }
             return covers[k] = sp;
+        }
+        // sprites.json (exportado con UnityPy junto a los PNG): pivote (normalizado sobre el PNG recortado: pivot*rect - textureRectOffset), pixelsToUnits y border del Sprite original.
+        [Serializable] private sealed class SpriteMeta { public string name; public float px = 0.5f, py = 0.5f, ppu = 100f, bl, bb, br, bt; }
+        [Serializable] private sealed class SpriteMetaList { public SpriteMeta[] items = new SpriteMeta[0]; }
+        private static readonly Dictionary<string, Dictionary<string, SpriteMeta>> metas = new Dictionary<string, Dictionary<string, SpriteMeta>>();
+        private static SpriteMeta Meta(string v, string name)
+        {
+            Dictionary<string, SpriteMeta> d;
+            if (!metas.TryGetValue(v, out d))
+            {
+                d = new Dictionary<string, SpriteMeta>();
+                try
+                {
+                    string jf = System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/UiConfig/" + v + "/sprites.json");
+                    if (System.IO.File.Exists(jf)) foreach (var it in JsonUtility.FromJson<SpriteMetaList>(System.IO.File.ReadAllText(jf)).items) d[it.name] = it;
+                }
+                catch (Exception) { }
+                metas[v] = d;
+            }
+            SpriteMeta r; return d.TryGetValue(name, out r) ? r : null;
         }
         public static AudioClip[] BfClickSound => List("bf");
         public static AudioClip[] GfClickSound => List("gf");

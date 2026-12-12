@@ -10,7 +10,7 @@ namespace BBPC.UnityRuntime
     {
         public string id, name, transformId, parent, sourceHash, buttonTarget;public UiButtonTransition buttonTransition;public UiMbSprites[] mbSprites; public string[] children, scripts;
         public bool active, canvas, button, mask, maskGraphic; public float[] position, rotation, scale, rect; public int[] fit;
-        public UiMarquee marquee;public UiRawImage rawImage; public UiShadow[] shadows; public UiLayout layout; public UiLayoutElement layoutElement; public UiSlider slider; public UiAspect aspect; public UiCanvas canvasSettings; public UcRenderer renderer; public int sortingGroup; public UiImage image; public UiText text; public UiScaler scaler; public UiScroll scroll;
+        public UiMarquee marquee;public UiRawImage rawImage; public UiShadow[] shadows; public UiLayout layout; public UiLayoutElement layoutElement; public UiSlider slider; public UiAspect aspect; public UiCanvas canvasSettings; public UcRenderer renderer; public UiCamera camera; public int sortingGroup; public UiImage image; public UiText text; public UiScaler scaler; public UiScroll scroll;
     }
     // Button.m_Transition/m_Colors/m_SpriteState del original (mode 0 None, 1 ColorTint, 2 SpriteSwap, 3 Animation).
     [Serializable] public sealed class UiButtonTransition {public int mode;public UiButtonColors colors;public UiButtonSprites sprites;}
@@ -29,6 +29,9 @@ namespace BBPC.UnityRuntime
     [Serializable] public sealed class UiCanvas { public bool enabled, overrideSorting; public int mode, cameraFile, sortingOrder, targetDisplay; public long cameraId; public float planeDistance; }
     [Serializable] public sealed class UiImage { public UiLocalizedSprite[] locales; public string sprite; public float[] color; public bool enabled, raycast, preserve, clockwise, fillCenter, useSpriteMesh; public int type, fillMethod, fillOrigin; public float fill, ppuMultiplier; }
     [Serializable] public sealed class UiText { public string value, font, key; public int size, style, alignment, minSize, maxSize, horizontal, vertical; public bool enabled, bestFit, rich, raycast; public float lineSpacing; public float[] color; }
+    // Camera del prefab (UiPackWorker): targetTexture = RenderTexture referenciada (tamano). cullingMask/clearFlags/backgroundColor tal cual del bundle.
+    [Serializable] public sealed class UiCamera { public bool enabled, orthographic; public float orthographicSize, depth, nearClip, farClip; public int clearFlags; public long cullingMask; public float[] backgroundColor; public UiRenderTexture targetTexture; }
+    [Serializable] public sealed class UiRenderTexture { public string name; public int width, height, depth; }
     [Serializable] public sealed class UiScaler { public int mode; public float[] resolution; public float match, ppu; }
     [Serializable] public sealed class UiScroll { public string content, viewport; public bool horizontal, vertical, inertia; public int movement; public float elasticity, deceleration, sensitivity; }
 }

@@ -30,7 +30,7 @@ namespace BBPC.UnityRuntime
         private RecoveredCoverCache covers;
         private Text statusLabel;
         private RecoveredLegacyDialog legacyDialog;
-        public bool DebugOpenThemed() { var z = store != null ? store.themed_lottery_zone : null; if (themedDialog == null || z == null || z.Length == 0) return false; themedDialog.Open(z[0], () => { }); return true; }
+        public bool DebugOpenThemed(int index = 0) { var z = store != null ? store.themed_lottery_zone : null; string fx = Debug.isDebugBuild ? System.IO.Path.Combine(Application.persistentDataPath, "themed_fixture.json") : null; /* env no llega al Player lanzado por bbpc_cli: archivo en persistentDataPath */ if (!string.IsNullOrEmpty(fx) && System.IO.File.Exists(fx)) { var fp = JsonUtility.FromJson<RecoveredShopPayload>(System.IO.File.ReadAllText(fx)); if (fp != null && fp.themed_lottery_zone != null && fp.themed_lottery_zone.Length > 0) z = fp.themed_lottery_zone; } if (themedDialog == null || z == null || z.Length == 0) return false; themedDialog.Open(z[Mathf.Clamp(index, 0, z.Length - 1)], () => { }); return true; }
         public RecoveredThemedDialog ThemedForDebug { get { return themedDialog; } }
         public bool DebugOpenAllBf(bool premium) { var z = premium ? store?.vs_legacy_premium_zone : store?.vs_legacy_zone; if (legacyDialog == null || z == null || z.Length == 0) return false; legacyDialog.OpenAllBf(z[0], premium); return true; }
         private bool busy, open, loadedOnce;

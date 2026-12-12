@@ -27,7 +27,7 @@ namespace BBPC.UnityRuntime
         public bool Exact; public Vector2 ExactPos; private const float ExactScale = 120f;
         // Modo RoleDisplay del LotteryCentralDisplay (MainDialog del pack tematico, typetree): RawImage 230x345 <- RenderTexture RoleDisplayRect 318x477 <- RoleDisplayCamera (ortografica 2.1, pos relativa
         // al RoleDecorContainer), bg SpriteRenderer detras (orden -1), MaxHeightReference del container. Requiere Exact = true.
-        public bool Display; public Vector2 DispSize, DispPos, DispCam, DispBgPos; public Vector2Int DispRt; public float DispOrtho, DispMaxRef, DispBgScale; public Sprite DispBg;
+        public bool Display; public Vector2 DispSize, DispPos, DispCam, DispBgPos; public Vector2Int DispRt; public float DispOrtho, DispMaxRef, DispBgScale; public Sprite DispBg; public int DispClear = 1, DispBgOrder = -1; public Color DispBgColor = new Color(0, 0, 0, 0);
         public bool Active => actor != null;
         public bool IsLoading(string key) { return loadingKey == key; }
         public string Key => shown;
@@ -135,9 +135,9 @@ namespace BBPC.UnityRuntime
             rt = new RenderTexture(Mathf.Max(64, Mathf.RoundToInt(size.x * .75f)), Mathf.Max(64, Mathf.RoundToInt(size.y * .75f)), 16, RenderTextureFormat.ARGB32) { name = "BBPC skin preview" };
             if (Display)
             {
-                cam.transform.position = world.transform.position + new Vector3(DispCam.x, DispCam.y, -10f); cam.orthographicSize = DispOrtho;
+                cam.transform.position = world.transform.position + new Vector3(DispCam.x, DispCam.y, -10f); cam.orthographicSize = DispOrtho; cam.clearFlags = DispClear == 2 ? CameraClearFlags.Depth : CameraClearFlags.SolidColor; cam.backgroundColor = DispBgColor; // cullingMask se mantiene aislado (capa 30): el original usa Everything con layers propios
                 rt = new RenderTexture(DispRt.x, DispRt.y, 16, RenderTextureFormat.ARGB32) { name = "RoleDisplayRect" };
-                if (DispBg != null) { var bg = new GameObject("bg", typeof(SpriteRenderer)); bg.layer = 30; bg.transform.SetParent(world.transform, false); bg.transform.localPosition = DispBgPos; bg.transform.localScale = Vector3.one * DispBgScale; var sr = bg.GetComponent<SpriteRenderer>(); sr.sprite = DispBg; sr.sortingOrder = -1; }
+                if (DispBg != null) { var bg = new GameObject("bg", typeof(SpriteRenderer)); bg.layer = 30; bg.transform.SetParent(world.transform, false); bg.transform.localPosition = DispBgPos; bg.transform.localScale = Vector3.one * DispBgScale; var sr = bg.GetComponent<SpriteRenderer>(); sr.sprite = DispBg; sr.sortingOrder = DispBgOrder; }
                 image.rectTransform.anchoredPosition = DispPos;
             }
             rt.Create();

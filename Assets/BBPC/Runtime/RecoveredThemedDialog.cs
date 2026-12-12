@@ -169,15 +169,33 @@ namespace BBPC.UnityRuntime
             if (centerExtra != null) { var cr = (RectTransform)centerExtra.transform; cr.anchorMin = cr.anchorMax = new Vector2(.5f, .5f); cr.anchoredPosition = new Vector2(-2f, -18f); }
         }
 
-        // RoleDisplay original (typetree MainDialog de android_VoidMatt_17e5d1f634): RawImage 230x345 en (-1.8,-8.5), RenderTexture RoleDisplayRect 318x477, RoleDisplayCamera ortografica 2.1 en (-0.027,0.32) y
-        // RoleDecorContainer en (0,0.1) -> camara relativa (-0.027,0.22); bg (sprite exMatt del pack) en (0,-0.37) -> (0,-0.47) rel., escala 1.2174, orden -1; MaxHeightReference y=1.0.
-        // No portados: GodEffect/RoleWorldEffect (particulas desactivadas por defecto, solo con RoleGodMode / efecto mundo S21 del RoleModel), decors y EntryEffect del RoleDecorContainer (el rol de loteria no los trae).
+        // RoleDisplay original (MainDialog de la zona tematica): RawImage->RenderTexture<-RoleDisplayCamera + bg SpriteRenderer, todo leido del pack (valores VoidMatt/Agoti: RT 318x477, ortho 2.1, bg escala 1.2174).
+        // No portados: GodEffect/RoleWorldEffect (particulas con RoleGodMode/efecto mundo), decors y EntryEffect del RoleDecorContainer (el rol de loteria no los trae).
         private static void ConfigureRoleDisplay(RecoveredSkinPreview pv, RecoveredUiData pack)
         {
-            pv.Exact = true; pv.Display = true; pv.DispSize = new Vector2(230f, 345f); pv.DispPos = new Vector2(-1.8f, -8.5f); pv.DispRt = new Vector2Int(318, 477);
-            pv.DispOrtho = 2.1f; pv.DispCam = new Vector2(-0.027f, 0.22f); pv.DispMaxRef = 1f; pv.DispBgPos = new Vector2(0f, -0.47f); pv.DispBgScale = 1.2173913f;
-            pv.DispBg = RecoveredUiPacks.Find(pack, "exMatt");
-            if (pv.DispBg == null) Debug.LogWarning("[BBPC.Themed] bg exMatt no esta en el pack");
+            // Valores del pack (UiPackWorker exporta Camera/RenderTexture/SpriteRenderer/Transform del MainDialog); sin camara en el pack (pack viejo) no se activa el modo Display.
+            RecoveredUiObjectLookup(pack, out var raw, out var cam, out var decor, out var bg);
+            if (cam == null || cam.camera == null || raw == null || raw.rect == null || raw.rect.Length < 8) { Debug.LogWarning("[BBPC.Themed] pack sin RoleDisplayCamera/RawImage (pack viejo?); rol sin modo RoleDisplay"); return; }
+            var c = cam.camera; var tt = c.targetTexture;
+            pv.Exact = true; pv.Display = true; pv.DispSize = new Vector2(raw.rect[6], raw.rect[7]); pv.DispPos = new Vector2(raw.rect[4], raw.rect[5]);
+            pv.DispRt = tt != null && tt.width > 0 ? new Vector2Int(tt.width, tt.height) : new Vector2Int(Mathf.RoundToInt(raw.rect[6] * 1.38f), Mathf.RoundToInt(raw.rect[7] * 1.38f));
+            pv.DispOrtho = c.orthographicSize; pv.DispClear = c.clearFlags; if (c.backgroundColor != null && c.backgroundColor.Length == 4) pv.DispBgColor = new Color(c.backgroundColor[0], c.backgroundColor[1], c.backgroundColor[2], c.backgroundColor[3]);
+            float dx = decor != null ? decor.position[0] : 0f, dy = decor != null ? decor.position[1] : 0f; // el mundo del rol va en RoleDecorContainer: camara/bg relativos a el
+            pv.DispCam = new Vector2(cam.position[0] - dx, cam.position[1] - dy); pv.DispMaxRef = 1f; // MaxHeightReference: campo de RoleDecorContainer (MonoBehaviour, no exportado) = 1.0 en el typetree
+            if (bg != null && bg.renderer != null) { pv.DispBgPos = new Vector2(bg.position[0] - dx, bg.position[1] - dy); pv.DispBgScale = bg.scale[0]; pv.DispBgOrder = bg.renderer.sortingOrder; pv.DispBg = RecoveredUiBuilder.Asset<Sprite>(pack, bg.renderer.sprite); }
+            if (pv.DispBg == null) Debug.LogWarning("[BBPC.Themed] bg del RoleDisplay no esta en el pack");
+            Debug.Log("[BBPC.Themed] RoleDisplay del pack: rt=" + pv.DispRt + " ortho=" + pv.DispOrtho + " cam=" + pv.DispCam + " bgPos=" + pv.DispBgPos + " bgScale=" + pv.DispBgScale + " bg=" + (pv.DispBg != null ? pv.DispBg.name : "null"));
+        }
+
+        private static void RecoveredUiObjectLookup(RecoveredUiData pack, out UiObject raw, out UiObject cam, out UiObject decor, out UiObject bg)
+        {
+            raw = cam = decor = bg = null; UiScene sc = null;
+            if (pack.scenes != null) foreach (var s in pack.scenes) if (s.name == "MainDialog") sc = s;
+            if (sc == null || sc.objects == null) return;
+            foreach (var o in sc.objects) if (o.name == "RoleDisplay" && o.rawImage != null && o.rect != null && o.rect.Length >= 8) raw = o; // JsonUtility nunca deja null los campos: se valida por contenido
+            foreach (var o in sc.objects) if (o.name == "RoleDisplayCamera" && o.camera != null && o.camera.orthographicSize > 0f) { cam = o; break; }
+            if (cam == null) return;
+            foreach (var o in sc.objects) if (o.parent == cam.parent) { if (o.name == "RoleDecorContainer") decor = o; else if (o.name == "bg" && o.renderer != null && !string.IsNullOrEmpty(o.renderer.sprite)) bg = o; }
         }
 
         private IEnumerator CenterRoutine(int my, RecoveredServerRole role)

@@ -264,19 +264,28 @@ namespace BBPC.UnityRuntime
                 ShowPreview(vm);
             }
 
+            // RoleModel del BF equipado (OwnRolesManager: Profile.bf entre own bfs, o el default): mismo origen que la pantalla de skins.
+            private RecoveredServerRole EquippedBf()
+            {
+                var own = f.Account.ServerRoles; if (own == null) return null;
+                string rid = f.Account.Profile != null ? f.Account.Profile.bf : null;
+                if (!string.IsNullOrEmpty(rid) && own.bfs != null) foreach (var r in own.bfs) if (r != null && r.role != null && r.role.rid == rid) return r.role;
+                return own.default_bf;
+            }
+
             // EntryEffectShopDialog.SetDisplay / SelectAsPreviewHandler / PurchasedHandler -> BeginPlayEntryEffectAsync -> RoleDecorEntryEffectSequencePart.PlayEntryEffectsAsync(displayDataSource):
             // reproduce el bundle del efecto (CDN, animation.url/md5) en el RoleDecorContainer del dialogo. Efectos de Rango/VIP (Resources) y el rol del usuario: pendientes (ESTADO_PORT).
-            private RecoveredEntryEffectPreview eePreview; private string previewKey = "";
+            private RecoveredEntryEffectPreview eePreview; private string previewKey = null;
             private void ShowPreview(VM vm)
             {
                 if (preview == null) return;
-                if (eePreview == null) { eePreview = RecoveredEntryEffectPreview.Create(preview, new Vector2(-175f, 54f)); var su = f.Account.ServerProfile != null ? f.Account.ServerProfile.user : null; eePreview.UserRole = su != null ? su.bf : null; }
+                if (eePreview == null) { eePreview = RecoveredEntryEffectPreview.Create(preview, new Vector2(-175f, 54f)); var su = f.Account.ServerProfile != null ? f.Account.ServerProfile.user : null; eePreview.UserRole = EquippedBf() ?? (su != null ? su.bf : null); }
                 RemoteSongFile anim = vm != null && vm.kind == 3 && vm.model != null ? vm.model.animation : null;
                 if (vm != null && vm.kind == 3 && anim == null) Debug.LogWarning("[BBPC.EntryEffect] " + vm.model.efid + " sin descriptor animation");
                 string key = anim != null ? anim.md5 : vm != null ? vm.shipped : null;
                 if ((key ?? "") == previewKey) return; // Use/VIP no relanzan la animacion; solo cambiar de efecto (SelectAsPreviewHandler)
                 previewKey = key ?? "";
-                if (anim != null) eePreview.Show(anim, false); else eePreview.ShowShipped(vm != null ? vm.shipped : null, false);
+                if (anim != null) eePreview.Show(anim, false); else if (vm != null && vm.shipped != null) eePreview.ShowShipped(vm.shipped, false); else eePreview.ShowRoleOnly();
             }
 
             // EntryEffectDisplayCell.<Awake>b__22_0.

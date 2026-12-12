@@ -125,3 +125,8 @@ RESUMEN FINAL
 | Misiones | - | c_tasks | Check In con Dia 1-7 coincide con el diseno | ok |
 | Ajustes | - | - | No pulsado (engranaje altera PlayerPrefs) | no probado |
 Nota driver: `openfriends/stickers/eebtn` solo actuan en la pagina VS (click 130 925 antes); `vspass` solo tras abrir el panel de recompensa (60 105). Los dialogos apilados bloquean el resto (cerrar misiones: 405 158).
+
+### Tanda 17 (12-dic): arreglos de la tanda 16 (capturas _mcp_data/shots/20261212_002055_*.jpg, _000121_3.jpg)
+- Entry Effect: causa = el preview solo instanciaba el rol cuando habia efecto reproduciendose, y HasPrefab (bundles de stage) nunca era true para roles dinamicos. Arreglo: RecoveredEntryEffectPreview.ShowRoleOnly (rol del usuario sin efecto, como RoleDecorContainer.LoadRoleWithDecor en Start de EntryEffectShopDialog), BF equipado = Profile.bf en ServerRoles.bfs (como Skins) y HasRolePrefab/InstantiateRole. Captura: Temp BF rosa en el preview. "Elegir" ya existia (ChooseButton visible solo si el seleccionado != en uso; con "quitar" en uso sale "En uso"; no capturado con otro seleccionado).
+- Skins: "DEFAULT" no era bug: OwnRolesHelper.RarityOrder es PlayerPrefNormalInt "OwnRolesManager.Sort.Use.Rarity" (persistente); el port lo guardaba solo en memoria -> ahora PlayerPrefs (la foto tenia modo "tiempo" elegido). Clan: RefreshNameZone ya pasa user.guild.guild_name; la cuenta de prueba no tiene clan (estado), no verificable.
+- Stickers: la barra es un Slider hermano de ShopScrollView manejado por FixSizedScrollerSlider (0x295DC64), no un Scrollbar; el port lo ocultaba. Ahora RecoveredScrollerSlider (visible si contenido > viewport; value = 1 - verticalNormalizedPosition y viceversa). Captura: barra violeta presente.

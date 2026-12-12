@@ -65,7 +65,7 @@ namespace BBPC.UnityRuntime
             emoDlg = BuildDialog(EmojiPack, "EmoticonShopDialog", "EmoticonShopDialog", EmoOrder); if (emoDlg == null) yield break;
             Debug.Log("[BBPC.Room] emoji editor: propios=" + emoAll.Count + " tienda=" + emoGoods.Count);
             // EmoticonShopDialog.LoadGiftBagBanner: sin banners el bannerParent se oculta; EmojiButton (moneda dorada junto a la burbuja) visible; Slider = FixedSizedScrollerSlider (no portado).
-            Show(emoDlg, "Banner", false); Show(emoDlg, "Slider", false);
+            Show(emoDlg, "Banner", false); // Slider = FixSizedScrollerSlider: se engancha en BuildShopGrid
             var pw = emoDlg.Find("PopupWindow"); if (pw != null) pw.SetActive(false);
             var cb = emoDlg.Find("EditEmoticonCell"); if (cb != null) cb.SetActive(false); cb = emoDlg.Find("EditEmoticonCellRev"); if (cb != null) cb.SetActive(false);
             var bg = emoDlg.Find("bg"); if (bg != null && bg.TryGetComponent<Button>(out var bgb)) { bgb.transition = Selectable.Transition.None; bgb.onClick.RemoveAllListeners(); bgb.onClick.AddListener(CloseEmojiEditor); }
@@ -171,7 +171,7 @@ namespace BBPC.UnityRuntime
             for (int i = content.childCount - 1; i >= 0; i--) Destroy(content.GetChild(i).gameObject);
             if (content.TryGetComponent<VerticalLayoutGroup>(out var vl)) { vl.childControlHeight = true; vl.childForceExpandHeight = false; vl.childControlWidth = true; vl.childForceExpandWidth = true; }
             if (content.GetComponent<ContentSizeFitter>() == null) { var f = content.gameObject.AddComponent<ContentSizeFitter>(); f.verticalFit = ContentSizeFitter.FitMode.PreferredSize; }
-            var sr = sv != null ? sv.GetComponent<ScrollRect>() : null; if (sr != null) { sr.horizontal = false; sr.vertical = true; sr.movementType = ScrollRect.MovementType.Clamped; if (sr.content == null) sr.content = content as RectTransform; }
+            var sr = sv != null ? sv.GetComponent<ScrollRect>() : null; if (sr != null) { sr.horizontal = false; sr.vertical = true; sr.movementType = ScrollRect.MovementType.Clamped; if (sr.content == null) sr.content = content as RectTransform; } if (sr != null && sv.transform.parent != null) { var sl = sv.transform.parent.Find("Slider"); if (sl != null && sl.TryGetComponent<Slider>(out var slc) && sv.transform.parent.GetComponent<RecoveredScrollerSlider>() == null) sv.transform.parent.gameObject.AddComponent<RecoveredScrollerSlider>().Init(sr, slc); }
             var cr = (RectTransform)content; cr.anchorMin = new Vector2(0, 1); cr.anchorMax = new Vector2(1, 1); cr.pivot = new Vector2(0.5f, 1); cr.anchoredPosition = Vector2.zero; cr.sizeDelta = new Vector2(0, cr.sizeDelta.y);
             for (int i = 0; i < emoGoods.Count; i += 4)
             {
@@ -506,6 +506,26 @@ namespace BBPC.UnityRuntime
             else if (cmd == "bundlebuy") { var b = emoBanners.FirstOrDefault(); if (b != null) { int d = 0; foreach (var g in b.goods) if (!g.owned) d += g.Price; StartCoroutine(PurchaseBundle(b, d)); } }
             else if (cmd == "covers") { int on = 0, tot = 0; foreach (var ri in emoDlg.Root.GetComponentsInChildren<RawImage>(true)) { if (ri.name != "EmojiRawImage") continue; tot++; if (ri.enabled && ri.texture != null) on++; } Debug.Log("[BBPC.Room] emoji covers shop: cargadas " + on + "/" + tot + " activos=" + covers.ActiveRequests + " intentos=" + covers.NetworkAttempts + " err=" + covers.LastError); }
             else if (cmd == "close") CloseEmojiEditor();
+        }
+    }
+
+    // Pages.MainRoom.Component.FixSizedScrollerSlider (0x295DC64): Slider visible solo si el contenido supera al viewport (LateUpdate);
+    // scroll.onValueChanged -> slider.value = 1 - posicion normalizada (UpdateSliderValue); slider.onValueChanged -> scroll.verticalNormalizedPosition = 1 - valor (UpdateScrollPosition).
+    public sealed class RecoveredScrollerSlider : MonoBehaviour
+    {
+        ScrollRect scroll; Slider slider;
+        public void Init(ScrollRect s, Slider sl)
+        {
+            scroll = s; slider = sl; slider.minValue = 0f; slider.maxValue = 1f; slider.wholeNumbers = false;
+            scroll.onValueChanged.AddListener(v => slider.SetValueWithoutNotify(1f - v.y));
+            slider.onValueChanged.AddListener(v => scroll.verticalNormalizedPosition = 1f - v);
+            slider.SetValueWithoutNotify(1f - scroll.verticalNormalizedPosition);
+        }
+        void LateUpdate()
+        {
+            if (scroll == null || slider == null || scroll.content == null || scroll.viewport == null) return;
+            bool on = scroll.content.rect.height > scroll.viewport.rect.height;
+            if (slider.gameObject.activeSelf != on) slider.gameObject.SetActive(on);
         }
     }
 }

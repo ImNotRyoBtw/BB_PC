@@ -18,7 +18,7 @@ namespace BBPC.UnityRuntime
         private RecoveredUiTree page;
         private Transform container, selectButton, previewHost, sortButton, pinButton, hideButton, decorButtons;
         // OwnRolesHelper.RarityOrder (Ghidra): 0 default, 1 by rarity, 2 by time, 3 all (hidden included); the button cycles (mode + 1) % 4.
-        private static int sortMode; /* OwnRolesHelper.RarityOrder: estatico, compartido con Edit Team */ public static int RarityOrder { get { return sortMode; } set { sortMode = value; } } public static string RarityOrderText() { return RecoveredLocalization.Text(SortKeys[sortMode], SortFallback[sortMode]); } private static readonly string[] SortKeys = { "order_by_default", "order_by_rarity", "order_by_time", "order_by_all" };
+        private static int sortMode { get { return PlayerPrefs.GetInt("OwnRolesManager.Sort.Use.Rarity", 0); } set { PlayerPrefs.SetInt("OwnRolesManager.Sort.Use.Rarity", value); } } /* PlayerPrefNormalInt de OwnRolesHelper (.cctor 0x28828DC), persistente; */ /* OwnRolesHelper.RarityOrder: estatico, compartido con Edit Team */ public static int RarityOrder { get { return sortMode; } set { sortMode = value; } } public static string RarityOrderText() { return RecoveredLocalization.Text(SortKeys[sortMode], SortFallback[sortMode]); } private static readonly string[] SortKeys = { "order_by_default", "order_by_rarity", "order_by_time", "order_by_all" };
         private static readonly string[] SortFallback = { "Default", "By Rarity", "By Time", "All" };
         private RawImage preview;
         private RecoveredSkinPreview skinPreview;

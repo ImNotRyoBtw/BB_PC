@@ -516,10 +516,22 @@ namespace BBPC.UnityRuntime
         IEnumerator PrepareUserRole(int my)
         {
             var an = UserRole != null ? UserRole.animation : null;
-            if (an == null || string.IsNullOrEmpty(an.url) || string.IsNullOrEmpty(an.md5) || RecoveredDynamicRoles.HasPrefab(an.md5, "bf_play")) yield break;
+            if (an == null || string.IsNullOrEmpty(an.url) || string.IsNullOrEmpty(an.md5) || RecoveredDynamicRoles.HasRolePrefab(an.md5, "bf_play")) yield break;
             string err = null;
             yield return RecoveredDynamicRoles.PrepareRole(UserRole.rid, an.url, an.md5, null, e => err = e, () => my != gen, "BF");
             if (err != null) Debug.LogWarning("[BBPC.EntryEffect] PrepareRole " + UserRole.rid + ": " + err);
+        }
+
+        // Sin efecto seleccionado (quitar / sin descriptor): solo el rol del usuario, como el display del dialogo tras LoadRoleWithDecor.
+        public void ShowRoleOnly()
+        {
+            gen++; Clear(); StartCoroutine(RunRoleOnly(gen));
+        }
+
+        IEnumerator RunRoleOnly(int my)
+        {
+            yield return PrepareUserRole(my); if (my != gen) yield break;
+            Begin(null, false, "role");
         }
 
         public void Show(RemoteSongFile anim, bool left)
@@ -546,7 +558,9 @@ namespace BBPC.UnityRuntime
             var camGo = new GameObject("camera", typeof(Camera)); camGo.transform.SetParent(world.transform, false); camGo.transform.localPosition = new Vector3(0, 0, -10);
             cam = camGo.GetComponent<Camera>(); cam.orthographic = true; cam.orthographicSize = H / 2f / Unit; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0, 0, 0, 0); cam.cullingMask = 1 << RecoveredEntryEffectPlayer.EffectLayer;
             rt = new RenderTexture((int)W, (int)H, 16, RenderTextureFormat.ARGB32) { name = "BBPC entry effect" }; rt.Create(); cam.targetTexture = rt; image.texture = rt; image.enabled = true;
-            roleGo = SpawnRole(); player = RecoveredEntryEffectPlayer.Play(pack, world.transform, left, () => Debug.Log("[BBPC.EntryEffect] efecto terminado " + label));
+            roleGo = SpawnRole();
+            if (pack == null) { Debug.Log("[BBPC.EntryEffect] preview solo rol (" + label + ") rol=" + (roleGo != null)); return; } // sin efecto (quitar): RoleDecorContainer.LoadRoleWithDecor ya cargo el rol en Start
+            player = RecoveredEntryEffectPlayer.Play(pack, world.transform, left, () => Debug.Log("[BBPC.EntryEffect] efecto terminado " + label));
             if (roleGo != null) player.AttachRole(roleGo);
             StartCoroutine(Diag(label));
             Debug.Log("[BBPC.EntryEffect] reproduciendo " + label + " dur=" + pack.DurationSec + "s");
@@ -560,11 +574,11 @@ namespace BBPC.UnityRuntime
             try
             {
                 var an = UserRole != null ? UserRole.animation : null;
-                if (an != null && !string.IsNullOrEmpty(an.md5) && RecoveredDynamicRoles.HasPrefab(an.md5, "bf_play")) go = RecoveredDynamicRoles.InstantiateRole(an.md5, "bf_play", world.transform);
+                bool dyn = false; if (an != null && !string.IsNullOrEmpty(an.md5)) { go = RecoveredDynamicRoles.InstantiateRole(an.md5, "bf_play", world.transform); dyn = go != null; } // roles dinamicos: dict roles (HasRolePrefab), no bundles de stage
                 if (go == null) { var pf = Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(RecoveredSkinPreview.DefaultBfBundle, "BF_Default")); if (pf != null) go = Instantiate(pf, world.transform, false); }
                 if (go == null) return null;
                 foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = RecoveredEntryEffectPlayer.EffectLayer;
-                if (an != null && go.GetComponent<RecoveredRolePlayer>() == null && RecoveredDynamicRoles.HasPrefab(an.md5, "bf_play")) RecoveredIdleReplay.Attach(go, RecoveredRolePlayer.Attach(go));
+                if (dyn && go.GetComponent<RecoveredRolePlayer>() == null) RecoveredIdleReplay.Attach(go, RecoveredRolePlayer.Attach(go));
             }
             catch (Exception e) { Debug.LogWarning("[BBPC.EntryEffect] rol del preview: " + e.Message); }
             return go;

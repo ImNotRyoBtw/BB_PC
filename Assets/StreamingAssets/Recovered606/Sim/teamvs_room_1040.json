@@ -1472,5 +1472,106 @@
    "md5": "bc37f68f48b0591ab182ae481e2a97af",
    "size": 0
   }
- }
+ },
+ "npcs": [
+  {
+   "npc_id": "s28_3v3_metalsonic",
+   "animation": {
+    "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_npc_s28_3v3_metalsonic_1026",
+    "md5": "350576aa180491e5606babdbaf68b650"
+   },
+   "emoticons": {}
+  },
+  {
+   "npc_id": "s28_3v3_sonic",
+   "animation": {
+    "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_npc_s28_3v3_sonic_1022",
+    "md5": "bc5a1c7a2f3d911998f5a6a82d7b19d8"
+   },
+   "emoticons": {}
+  }
+ ],
+ "npc_behavior": {
+  "upgrade_combos": [
+   600,
+   800
+  ],
+  "sarcasm_combo": 100,
+  "sing_combo": 100,
+  "follow_combo": 100
+ },
+ "switches": [
+  {
+   "ts": 43946,
+   "next_bg": {
+    "resource": {
+     "md5": "16bac9752ee8a96b0a1b4f25b57c0d22",
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_bg_s28_island_0924"
+    },
+    "name": "bg_s28_island",
+    "type": 2
+   }
+  },
+  {
+   "ts": 152918,
+   "next_bg": {
+    "resource": {
+     "md5": "038ca4f1e5e718dda4221266f80243c1",
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/android_bg_s28_dogma_2_0923"
+    },
+    "name": "bg_s28_dogma_2",
+    "type": 1
+   }
+  }
+ ],
+ "pk_phases_v2": [
+  {
+   "phase": {
+    "type": 1,
+    "start": 31135,
+    "end": 43946
+   },
+   "resolution_strategy": 0,
+   "pk_bar": {
+    "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S28_pk_nature_slider_config_1010",
+    "md5": "737c00b6f0cda9d8f37da9e1a3ff3f59"
+   },
+   "resolutions": [
+    {
+     "display_type": 100,
+     "action_type": 3,
+     "box_id": "s28_nature",
+     "keepsake_id": "s28_blackimpostor",
+     "win_animation": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_nature_s28_effect_lv0_1022_1",
+      "md5": "3e67bfb092e1d0fa896cf443ac49c834"
+     }
+    }
+   ]
+  },
+  {
+   "phase": {
+    "type": 1,
+    "start": 145297,
+    "end": 152918
+   },
+   "resolution_strategy": 0,
+   "pk_bar": {
+    "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S28_pk_city_slider_config_1010",
+    "md5": "79e03897d71e9cc03cba5bb41fa15066"
+   },
+   "resolutions": [
+    {
+     "display_type": 100,
+     "action_type": 3,
+     "box_id": "s28_city",
+     "keepsake_id": "s28_mariomadness",
+     "win_animation": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_city_s28_effect_lv0_1021_1Qfsqn6",
+      "md5": "3c6b111812822c9b99fbccad6e7a0837"
+     }
+    }
+   ]
+  }
+ ]
 }

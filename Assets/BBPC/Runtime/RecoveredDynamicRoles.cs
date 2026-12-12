@@ -251,6 +251,8 @@ namespace BBPC.UnityRuntime
         // Prefabs looked up in a role bundle (Ghidra report skins-carga-demanda): BF skins bf_play/bf_play_ugoku/bf_play_giant/bf_death, GF skins gf_play. Absent ones are dropped, not faked.
         private static readonly string[] RoleBfPrefabs={"bf_play","bf_play_ugoku","bf_play_giant","bf_death"};
         private static readonly string[] RoleGfPrefabs={"gf_play"};
+        // NPC de 3v3 (npcs[] del IN 1040; AssetBundle: npc_*/config.asset, lv1, lv2, lv3 y vehicle_motion solo en Sonic). type="NPC" en PrepareRole.
+        private static readonly string[] NpcPrefabs={"lv1","lv2","lv3","vehicle_motion"};
         private static void AddRole(Pack pack)
         {
             string md5=pack.source.stage.bundleMd5;
@@ -284,7 +286,7 @@ namespace BBPC.UnityRuntime
                 if(!File.Exists(path)){var store=Task.Run(()=>RecoveredStageContent.Write(path,bundle));while(!store.IsCompleted)yield return null;if(store.IsFaulted){error(store.Exception.GetBaseException().Message);yield break;}if(cancelled())yield break;}
                 bundle=null;progress(.5f);
                 string kind=(type??"").ToUpperInvariant();
-                var cfg=new SongGameConfig{bfs=kind=="GF"?new string[0]:(string[])RoleBfPrefabs.Clone(),gfs=kind=="BF"?new string[0]:(string[])RoleGfPrefabs.Clone(),bosses=new string[0],bgs=new string[0],others=new string[0],groups=new int[0],asset=new RemoteSongFile{url=url,md5=md5}};
+                var cfg=new SongGameConfig{bfs=(type??"").StartsWith("PREFAB:")?type.Substring(7).Split(','):kind=="NPC"?(string[])NpcPrefabs.Clone():kind=="GF"?new string[0]:(string[])RoleBfPrefabs.Clone(),gfs=kind=="BF"||kind=="NPC"?new string[0]:(string[])RoleGfPrefabs.Clone(),bosses=new string[0],bgs=new string[0],others=new string[0],groups=new int[0],asset=new RemoteSongFile{url=url,md5=md5}};
                 var item=new SongItem{stage=new SongMetadata{sid="role:"+(rid??md5),aid="",game_config=cfg}};
                 yield return PrepareCore(item,path,e=>err=e,x=>progress(.5f+x*.5f),cancelled,allowNetwork,true);
                 if(cancelled())yield break;if(err!=null){error(err);yield break;}

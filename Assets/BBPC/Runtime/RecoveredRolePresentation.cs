@@ -181,6 +181,15 @@ namespace BBPC.UnityRuntime
             if(background!=null){Layer(background);foreach(var animator in background.GetComponentsInChildren<Animator>()){animator.Update(0);var name=animator.GetCurrentAnimatorStateInfo(0);var controller=Array.Find(source.controllers,c=>c.states.Length==1&&animator.runtimeAnimatorController.name.StartsWith("controller-")&&animator.HasState(0,Animator.StringToHash("Base Layer."+c.states[0].name)));if(controller==null)continue;/* animator without a recovered controller (fallback prefab): it stays as authored, static */var actor=new Actor{root=animator.gameObject,animator=animator};actor.Play(controller.states[0].name,time);decorations.Add(actor);}}
             if(background!=null)foreach(var animator in background.GetComponentsInChildren<RecoveredSpriteAnimator>(true)){var actor=new Actor{root=animator.gameObject,dynamicAnimator=animator};actor.Play(animator.DefaultState,time);decorations.Add(actor);}
         }
+        // 3v3 (IN 1040 switches[].next_bg): el fondo viene de OTRO bundle (resource md5/url, prefab = name) ya preparado con RecoveredDynamicRoles.PrepareRole(...,"PREFAB:<name>").
+        public bool SwitchBackground(string md5,string prefab)
+        {
+            var go=RecoveredDynamicRoles.InstantiateRole(md5,prefab,world.transform);if(go==null)return false;
+            decorations.Clear();if(background!=null){background.SetActive(false);DestroyOwned(background);}
+            background=go;Layer(go);RoleChanges++;
+            foreach(var animator in go.GetComponentsInChildren<RecoveredSpriteAnimator>(true)){var actor=new Actor{root=animator.gameObject,dynamicAnimator=animator};actor.Play(animator.DefaultState,time);decorations.Add(actor);}
+            return true;
+        }
         public void Apply(RecoveredAmbient ambient)
         {
             if(stage==null)return;time=Mathf.Max(time,ambient.ts/1000f);

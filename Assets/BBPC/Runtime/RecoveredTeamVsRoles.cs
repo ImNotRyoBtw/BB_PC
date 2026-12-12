@@ -27,6 +27,10 @@ namespace BBPC.UnityRuntime
             public int idx, pos; public bool left, self; public TvPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried; public string md5; public RecoveredServerRole role; public Vector3 fix;
         }
 
+        private sealed class Npc { public int faction; public bool left, ally; public string id, md5; public Transform container; public GameObject actor; public int level; public bool prepared; }
+        private sealed class Sw { public long ts; public string name, md5; public bool ready, done; }
+        private List<Sw> switches = new List<Sw>();
+        private List<Npc> npcs = new List<Npc>(); private int[] upgrade = new int[0];
         private RecoveredFrontend fe; private List<Slot> slots = new List<Slot>(); private Transform root; private Camera stageCam; private int stageLayer; private bool alive = true, hudReady;
 
         public static TvRoles Begin(RecoveredFrontend frontend, TvRoom room, int selfIdx)
@@ -41,7 +45,61 @@ namespace BBPC.UnityRuntime
                 var roles = RecoveredVsLoading.RolesOf(new RecoveredBattlePlayer { user = p.player.user, rank_info = p.player.rank_info }); s.role = roles.Count > 0 ? roles[0] : null; // LoadFirstPrefabs
                 w.StartCoroutine(w.Prepare(s));
             }
+            // IN 1040 npcs[] (orden = faccion 0 Metal Sonic, faccion 1 Sonic); upgrade_combos de npc_behavior.
+            if (room.npc_behavior != null && room.npc_behavior.upgrade_combos != null) w.upgrade = room.npc_behavior.upgrade_combos;
+            for (int i = 0; room.npcs != null && i < room.npcs.Length; i++)
+            {
+                var n = room.npcs[i]; if (n == null || n.animation == null || string.IsNullOrEmpty(n.animation.md5)) continue;
+                var q = new Npc { faction = i, id = n.npc_id, ally = i == selfFaction, left = i == selfFaction }; w.npcs.Add(q); w.StartCoroutine(w.PrepareNpc(q, n.animation));
+            }
+            // IN 1040 switches[] (ts ms de cancion, next_bg = bundle propio del fondo): se prepara al inicio y se cambia al llegar ts (TeamBgPresenter no investigado; fade original sin portar).
+            for (int i = 0; room.switches != null && i < room.switches.Length; i++)
+            {
+                var sw = room.switches[i]; if (sw == null || sw.next_bg == null || sw.next_bg.resource == null || string.IsNullOrEmpty(sw.next_bg.resource.md5)) continue;
+                var q = new Sw { ts = sw.ts, name = sw.next_bg.name }; w.switches.Add(q); w.StartCoroutine(w.PrepareSwitch(q, sw.next_bg.resource));
+            }
             return w;
+        }
+
+        private IEnumerator PrepareSwitch(Sw q, RemoteSongFile f)
+        {
+            string err = null;
+            yield return RecoveredDynamicRoles.PrepareRole(q.name, f.url, f.md5, null, e => err = e, () => this == null || !alive, "PREFAB:" + q.name);
+            if (!alive) yield break;
+            if (err != null) Debug.LogWarning("[BBPC.TeamVsRoles] fondo " + q.name + " no cargado: " + err); else { q.md5 = f.md5.ToLowerInvariant(); q.ready = true; }
+        }
+
+        private IEnumerator PrepareNpc(Npc q, RemoteSongFile f)
+        {
+            string err = null;
+            yield return RecoveredDynamicRoles.PrepareRole(q.id, f.url, f.md5, null, e => err = e, () => this == null || !alive, "NPC");
+            if (!alive) yield break;
+            if (err != null) Debug.LogWarning("[BBPC.TeamVsRoles] NPC " + q.id + " no cargado: " + err); else q.md5 = f.md5.ToLowerInvariant();
+            q.prepared = true;
+            while (alive && !hudReady) yield return null;
+            if (alive) SetNpcLevel(q, 1);
+        }
+
+        // TeamNpcPresenter.InitNpc/DealLevelUp: prefab lv{N}; NPC en (0;-0,07), "move" escala 0,9 con anchors {-1,4;0,3} (izq., sin flip) y {1,4;0,3} (der., flip) segun typetree level22 / _Init_d__9.
+        private void SetNpcLevel(Npc q, int level)
+        {
+            if (q.container == null || string.IsNullOrEmpty(q.md5)) return;
+            if (q.actor != null) { Destroy(q.actor); q.actor = null; }
+            q.level = level; var actor = RecoveredDynamicRoles.InstantiateRole(q.md5, "lv" + level, q.container);
+            if (actor == null) { Debug.LogWarning("[BBPC.TeamVsRoles] NPC " + q.id + " sin prefab lv" + level); return; }
+            SetLayer(actor, q.container.gameObject.layer); var rp = RecoveredRolePlayer.Attach(actor); RecoveredIdleReplay.Attach(actor, rp); q.actor = actor;
+            Debug.Log("[BBPC.TeamVsRoles] NPC " + q.id + (q.left ? " izq" : " der") + " lv" + level);
+        }
+
+        private void Update()
+        {
+            if (!hudReady || fe.PlayRoom == null || fe.PlayRoom.Session == null) return;
+            int combo = fe.PlayRoom.Session.Score.CurrentCombo; // BaseNpcPresenter.RefreshAllCombo suma el combo de cada jugador del equipo; solo conocemos el propio (los rivales no tienen combo en vivo)
+            int lv = 1; for (int i = 0; i < upgrade.Length; i++) if (combo >= upgrade[i]) lv = i + 2;
+            float t = fe.PlayRoom.Session.TimeMs;
+            foreach (var sw in switches) if (!sw.done && sw.ready && t >= sw.ts && fe.PlayRoom.Roles != null)
+            { sw.done = true; Debug.Log("[BBPC.TeamVsRoles] cambio de fondo " + sw.name + " ts=" + sw.ts + " t=" + t + " -> " + fe.PlayRoom.Roles.SwitchBackground(sw.md5, sw.name)); }
+            foreach (var q in npcs) if (q.ally && q.actor != null && q.level != lv) SetNpcLevel(q, lv);
         }
 
         private IEnumerator Prepare(Slot s)
@@ -73,6 +131,12 @@ namespace BBPC.UnityRuntime
                 var sg = c.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = WorldBossRoles.RoleOrderBase + Rank[s.pos]; s.container = c; // UpdateSpriteGroupOrderWithOrder(container, ranking)
                 s.info = mainCanvas.Find("UI/Stage/BattlerInfo/" + (s.left ? "Bosses" : "BFs") + "/NameRankInfoTeam" + (s.pos + 1));
                 if (s.info != null) BindInfo(s, mainCanvas);
+            }
+            foreach (var q in npcs)
+            {
+                var c = new GameObject("NpcContainer" + (q.left ? "L" : "R")).transform; c.SetParent(root, false); c.gameObject.layer = stageLayer;
+                c.localPosition = new Vector3(q.left ? -1.4f : 1.4f, 0.3f - 0.07f, 0f); c.localScale = new Vector3(0.9f * (q.left ? 1f : -1f), 0.9f, 0.9f);
+                var sg = c.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = WorldBossRoles.RoleOrderBase; q.container = c;
             }
             hudReady = true; Debug.Log("[BBPC.TeamVsRoles] camara=" + stageCam.name + " contenedores=" + slots.Count + " (propio a la izquierda)");
         }

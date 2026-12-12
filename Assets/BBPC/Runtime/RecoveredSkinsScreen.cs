@@ -259,7 +259,7 @@ namespace BBPC.UnityRuntime
                     {
                         bool show = flag == RecoveredProfileFlag.GF && start + 2 >= roles.Count;
                         pair.Value.SetActive(show);
-                        if (show && pair.Value.TryGetComponent<Button>(out var more)) { more.interactable = true; more.transition = Selectable.Transition.None; more.onClick.RemoveAllListeners(); more.onClick.AddListener(() => frontend.Navigation.Select(MainPage.Shop)); }
+                        if (show && pair.Value.TryGetComponent<Button>(out var more)) { more.interactable = true; more.transition = Selectable.Transition.None; more.onClick.RemoveAllListeners(); more.onClick.AddListener(() => { Debug.Log("[BBPC.Skins] click_get_more_gf -> Adventure (LogReal606: MoreGfButton click -> IconButton.GetMoreGf -> NewNavigationBarController.JumpToAdventurePage(-1,false))"); frontend.Navigation.Select(MainPage.Adventure); }); }
                     }
                 }
                 for (int slot = 0; slot < 3; slot++)

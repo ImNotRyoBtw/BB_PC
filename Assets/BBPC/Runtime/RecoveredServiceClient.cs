@@ -229,7 +229,8 @@ namespace BBPC.UnityRuntime
                 bool cookieSent=ApplyCookie(request);
                 if(cached!=null&&!string.IsNullOrEmpty(cached.Etag))request.SetRequestHeader("If-None-Match",cached.Etag);
                 if(RecoveredStorage.Isolated)throw new InvalidOperationException("Remote API disabled during isolated offline validation");
-                    yield return request.SendWebRequest();long respAt=Now();lastResponseAt=respAt;responseAt?.Invoke(respAt);
+                    long netT0=RecoveredBoot.Begin();Debug.Log("[BBPC.Net] enviar "+route+" t="+netT0);
+                    yield return request.SendWebRequest();Debug.Log("[BBPC.Net] respuesta "+route+" "+(RecoveredBoot.Begin()-netT0)+" ms t="+RecoveredBoot.Begin());long respAt=Now();lastResponseAt=respAt;responseAt?.Invoke(respAt);
                 var bytes=request.downloadHandler.data??new byte[0];
                 var attempt=new ReadAttempt{route=route,http=request.responseCode,result=request.result.ToString(),requestId=Guid.NewGuid().ToString("N"),atUtcMs=respAt,contentType=request.GetResponseHeader("Content-Type"),responseBytes=(long)request.downloadedBytes,bodySha256=Sha(bytes),cookieSent=cookieSent,setCookieReceived=StoreCookie(request),vipParameterPresent=query.Contains("&vip=")||query.StartsWith("vip=",StringComparison.Ordinal)};attempt.request=RecoveredRequestEvidence.Capture(request);ReadAttempts.Add(attempt);
                 if(bytes.Length>0&&bytes.Length<65536&&attempt.contentType!=null&&attempt.contentType.IndexOf("json",StringComparison.OrdinalIgnoreCase)>=0)

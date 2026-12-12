@@ -529,3 +529,6 @@ Prefab de TaskCenterDialog/TaskCenterButton no existe en catalogo 6.0.6 (aa_andr
 [12-dic] VS botones Super Boss/Summon: Ghidra confirma que dependen de rango>=min_rank (300); cuenta de prueba rank=100 => ocultos. Port ya fiel (RecoveredSeason.cs:94, RecoveredRelicUsage.Bind). Informe analysis/agent-reports/vs-botones-20261212.md. Sin cambios de codigo.
 
 - (12-dic) Ajustes: SettingsDialog ya portado; probado con driver nuevo `opensettings`/`settoggle`; claves key_setting_{sound,bgm,vibrate}_off OK; version ahora Localization('version')+Application.version. Notification usa clave local BBPC.*. Ver analysis/agent-reports/ajustes-20261212.md
+
+## 12-dic arranque en frio (obrero carga-frio)
+Red anticipada (en paralelo a Initialize; BBPC_EARLYNET=0 la apaga) + memo de catalogo de 4 huecos (evitaba reparseo de 4,6 MB en hilo principal, 2,9-5 s congelado). Splash espera 7-15 s -> ~5 s. Logs [BBPC.Net]. Ver analysis/agent-reports/carga-frio-20261212.md. Pendiente: FileNotFound ui-v1 bg__*.png en AddZones (frio), handshake TLS 4 s.

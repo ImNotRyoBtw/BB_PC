@@ -299,6 +299,9 @@ namespace BBPC.UnityRuntime
             RecoveredAppRun.Init(); InitializeSplash(); Splash.Root.SetActive(true); Phase = FrontendPhase.Splash; ConfigureViewport(Screen.width, Screen.height);
             RecoveredBoot.End("Splash listo",st);
             yield return null; yield return null; // dibuja el Splash antes del trabajo pesado
+            // Red en paralelo a Initialize (antes esperaba a que acabara): los handshakes TLS (1,5-4 s) y las 2 fases de lecturas solapan con la construccion de UI.
+            // BBPC_EARLYNET=0 vuelve al orden anterior. Completed/AccountChanged se reproducen al enlazarlos en Initialize si ya habian ocurrido.
+            if(Environment.GetEnvironmentVariable("BBPC_EARLYNET")!="0"&&WantsOnlineBoot()&&initSteps==null){Application.runInBackground=true;Services=GetComponent<RecoveredServiceClient>()??gameObject.AddComponent<RecoveredServiceClient>();Debug.Log("[BBPC.Online] arranque online anticipado (paralelo a Initialize)");Services.StartOwnOnlineTest();}
             st=RecoveredBoot.Begin();if (initSteps == null) initSteps = InitializeSteps(); yield return initSteps;RecoveredBoot.End("Start/Initialize",st);
             StartCoroutine(RecoveredFontWarmup.RunAll(Data, Navigation != null ? Navigation.Data : null));
             yield return BootstrapLocalFrontend();
@@ -488,6 +491,7 @@ namespace BBPC.UnityRuntime
             Services.AccountChanged = () => { RefreshOwnAccountHud(); RecoveredGamePad.OnAccountChanged(this); };
             Services.FavoritesChanged = () => FullCatalog?.ApplyServerFavorites(Services.ServerFavorites);
             Services.Completed = () => { long ct=RecoveredBoot.Begin();ApplyCatalogArrival(Services.Catalog);RecoveredBoot.End("ApplyCatalogArrival",ct); LogOnlineOutcome(); };
+            if(Services.ProfileVerified||Services.Finished)Services.AccountChanged();if(Services.Finished)Services.Completed(); // la red anticipada termino antes de enlazar
             // Navigation already builds the recovered Shop/Character pages. Do not cover them
             // with the procedural Windows shop controls; original data bindings remain pending.
             RecoveredBoot.End("binds+Services",bt);bt=RecoveredBoot.Begin();

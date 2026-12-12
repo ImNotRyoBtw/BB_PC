@@ -41,12 +41,14 @@ namespace BBPC.UnityRuntime
     }
     public sealed class CatalogEnvelope { public int status; public int? err_code; public SongCatalog data;
         // Misma respuesta se valida/guarda/recibe: se parsea una vez (en hilo secundario) y las demas llamadas reutilizan el resultado.
-        private static string memoJson; private static SongCatalog memoResult; private static readonly object memoLock = new object();
+        // Hasta 4 respuestas recientes (cache de disco, red, copia releida por Store): con un solo hueco, un hilo evictaba el resultado y el hilo principal reparseaba 4,6 MB (2,9-5 s congelado).
+        private static readonly string[] memoJson = new string[4]; private static readonly SongCatalog[] memoResult = new SongCatalog[4]; private static int memoNext; private static readonly object memoLock = new object();
         public static SongCatalog Parse(string json)
         {
-            lock (memoLock) { if (memoResult != null && ReferenceEquals(json, memoJson)) return memoResult; }
-            var result = ParseUncached(json);
-            lock (memoLock) { memoJson = json; memoResult = result; }
+            lock (memoLock) { for (int i = 0; i < memoJson.Length; i++) if (memoResult[i] != null && ReferenceEquals(json, memoJson[i])) return memoResult[i]; }
+            var sw = System.Diagnostics.Stopwatch.StartNew(); var result = ParseUncached(json);
+            UnityEngine.Debug.Log("[BBPC.Boot] CatalogEnvelope.Parse sin memo " + sw.ElapsedMilliseconds + " ms hilo=" + System.Threading.Thread.CurrentThread.ManagedThreadId + " len=" + json.Length);
+            lock (memoLock) { memoJson[memoNext] = json; memoResult[memoNext] = result; memoNext = (memoNext + 1) % memoJson.Length; }
             return result;
         }
         private static SongCatalog ParseUncached(string json)

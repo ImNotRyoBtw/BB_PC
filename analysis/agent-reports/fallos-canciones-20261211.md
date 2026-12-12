@@ -24,3 +24,12 @@ Antes de los shaders (11-dic mediodia): lzkY/Vp8z, EZzl/lBrz (fondo blanco), 4mb
 - EZzl/lBrz fondo blanco: CAUSA DEMOSTRADA. Nodo Snow = sprite PNG 256x256 blanco solido, escala 20, sortingOrder 11; sin el material se pintaba con Sprites-Default (quad blanco opaco). Con el material: nieve + escena visible (_191010_2/_4).
 - lzkY/Vp8z: log "[BBPC.StageMaterial] Unlit/Blooming2D" a ~125 s (bf2/boss4 hijos bf1_n/boss1_n; _Scale=0, _Extrude=1, _Color blanco, _BloomingColor morado); captura _193240_2.
 - Las packs-v2 convertidas con 21276a4 se reconvierten otra vez (cambia el exe).
+
+## 11-dic (noche): re-auditoria acotada (build con ed510bc + driver idx=)
+Se anadio `idx=a,b,c` al paso `audit` del driver (solo esos indices; indices verificados = mismos sid/aid que overnight.jsonl). 27 representantes (1-2 por grupo contiguo) de las 62 filas con "load:" viejas; las 62 no se probaron una a una: el resto se asume por grupo (mismo stage/causa). Salida: BBPC.Audit\reaudit.jsonl / reaudit2.jsonl.
+| Antes | Despues | Canciones |
+|---|---|---|
+| FAIL load (NotSupportedException material/Canvas/Particle/shader) | PASS | 21 de 27: Aoq/ejE, zm8/RYR, 6qbg/j0Ab, XM7r/Jb25, 3qER, wlDR, nX6O, lzkY, O3VK, poLZ, M0WK, vk0A, xpM3, vkDp, JBzx, gEYv, Yjvo, EZzl, lw9j, OqKW |
+| FAIL load | solo aviso no de carga | bQ9Y (bpm), 4mbk/moDE (hold dur 0), xp3D, MBnw, Yjwb (audio!=catalogo), D3RV (bpm) |
+| FAIL load: "Animation binding: 224/1460864421" (RectTransform m_AnchoredPosition.x) | PASS tras arreglo | JBZz/0BDy, o6gJ/B6bM, L23D/1gpe (3 canciones, Silly Billy/CopyKat) |
+Arreglo: StagePackWorker.cs, binding type 224 (RectTransform, UI Canvas ya omitido) se descarta conservando slots (como path inexistente). worker_rerun JBZz OK (sprites=130 clips=31); PASS en juego (reaudit2). Sin POST (driver => dry-run en RecoveredNetPolicy). Pendiente: 3038-3040 ("log: 3 warnings", no son fallo de carga) no re-auditadas; roles "Multiple animator layers" sin tocar.

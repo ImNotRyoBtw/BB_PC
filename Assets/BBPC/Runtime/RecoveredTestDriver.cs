@@ -399,13 +399,14 @@ namespace BBPC.UnityRuntime
         {
             var fe = FindObjectOfType<RecoveredFrontend>();
             if (fe == null || fe.Services == null || fe.Services.Catalog == null) { Log("audit: sin catálogo propio"); yield break; }
-            int start = s.Length > 1 ? (int)F(s[1]) : 0, count = s.Length > 2 ? (int)F(s[2]) : 10; float pause = 3f, timeout = 120f; bool unlock = false; string outName = null;
+            int start = s.Length > 1 ? (int)F(s[1]) : 0, count = s.Length > 2 ? (int)F(s[2]) : 10; float pause = 3f, timeout = 120f; bool unlock = false; string outName = null; HashSet<int> only = null;
             for (int i = 3; i < s.Length; i++)
             {
                 if (s[i].StartsWith("out=", StringComparison.OrdinalIgnoreCase)) outName = Regex.Replace(s[i].Substring(4), "[^A-Za-z0-9_-]", "_");
                 else if (s[i].StartsWith("pause=", StringComparison.OrdinalIgnoreCase)) pause = F(s[i].Substring(6));
                 else if (s[i].StartsWith("timeout=", StringComparison.OrdinalIgnoreCase)) timeout = F(s[i].Substring(8));
                 else if (s[i].Equals("unlock", StringComparison.OrdinalIgnoreCase)) unlock = true;
+                else if (s[i].StartsWith("idx=", StringComparison.OrdinalIgnoreCase)) { only = new HashSet<int>(); foreach (var t in s[i].Substring(4).Split(',')) { int v; if (int.TryParse(t, out v)) only.Add(v); } }
             }
             var all = new System.Collections.Generic.List<SongItem>();
             foreach (var item in SongCatalog.Enumerate(fe.Services.Catalog.items)) if (item?.stage != null) all.Add(item);
@@ -419,7 +420,7 @@ namespace BBPC.UnityRuntime
             int pass = 0, fail = 0, skipped = 0, sinceClean = 0;
             for (int n = start; n < start + count && n < all.Count; n++)
             {
-                if (already.Contains(n)) continue;
+                if (already.Contains(n) || (only != null && !only.Contains(n))) continue;
                 if (++sinceClean >= 25) { sinceClean = 0; GC.Collect(); yield return Resources.UnloadUnusedAssets(); }
                 if (File.Exists(Path.Combine(dir, "STOP"))) { Log("audit: detenido por el archivo STOP"); break; }
                 var item = all[n]; var st = item.stage; var res = new System.Collections.Generic.List<string>(); string status;

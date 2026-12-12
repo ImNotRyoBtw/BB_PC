@@ -67,7 +67,7 @@ namespace BBPC.UnityRuntime
             try { if (File.Exists(sim)) env = SongCatalog.Read<MatchEnv>(File.ReadAllText(sim)); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVs] respuesta grabada ilegible: " + e.Message); }
             var u = env != null && env.data != null && env.data.udp_servers != null && env.data.udp_servers.Length > 0 ? env.data.udp_servers[0] : null;
             Debug.Log("[BBPC.TeamVs] respuesta grabada (V4_2 #2597) ws_url=" + (env != null && env.data != null ? "/ws/teamvs?ws_id=..." : "?") + " udp=" + (u != null ? u.host + ":" + u.port : "?"));
-            yield return null;
+            yield return null; yield return null; LogMatchText();
             Debug.Log("[BBPC.TeamVs] dry-run UDP ping: 5 x 21 B a " + (u != null ? u.ip + ":" + u.port : "?") + " (no enviado)");
             Debug.Log("[BBPC.TeamVs] dry-run WS connect + 5 x 910 SyncTime (no conectado)");
             Debug.Log("[BBPC.TeamVs] dry-run WS OUT 1032 RoomHostMatch need_ack payload={\"background\":false,\"server_id\":-1,\"app_location\":9,\"game_location\":1,\"is_ad_showing\":false,\"udp_info\":{\"" + (u != null ? u.ip : "") + "\":[0,0,0,0,0]},\"team_vs\":{\"period_id\":\"" + periodId + "\",\"faction\":" + faction + "},\"battle_id\":null} (sin relics: relicPart oculto)");
@@ -135,6 +135,8 @@ namespace BBPC.UnityRuntime
             top = tree.Find(Scene).transform;
             // Layer aplana todos los canvas al mismo orden; se restaura el orden relativo del prefab (ScrollerCanvas 25 > Canvas10 21; Canvas30 35; LoadingIndicator 24, Rank 23) sumando la base 1000
             foreach (var it in sc.objects) { GameObject g; if (it.canvas && it.canvasSettings != null && tree.Objects.TryGetValue(it.id, out g) && g != null && g.TryGetComponent<Canvas>(out var cv)) cv.sortingOrder = 1000 + it.canvasSettings.sortingOrder; }
+            // Los Canvas se subieron +1000 pero los SortingGroup del prefab (celda: Parent 22 > Canvas10 21, BFCover 15 dentro) no: el rol (SpriteRenderer) quedaba debajo del Canvas10 y solo se veia el cuadro blanco de BFCover. Se suma la misma base al SortingGroup raiz de cada grupo.
+            foreach (var sg in tree.Root.GetComponentsInChildren<SortingGroup>(true)) if (sg.transform.parent == null || sg.transform.parent.GetComponentInParent<SortingGroup>(true) == null) sg.sortingOrder += 1000;
             foreach (var it in sc.objects) { GameObject g; if (tree.Objects.TryGetValue(it.id, out g) && g != null) prefabActive[g] = it.active; }
             ApplyMatching();
             // MatchLine usa el material UI-Add del bundle (shader UI/Additive: Blend One One; typetree: unico Image con material propio); los frames PNG son blanco sobre negro opaco
@@ -144,6 +146,14 @@ namespace BBPC.UnityRuntime
             RecoveredShopDialogs.Wire(top.Find("Canvas30/CancelObject/CancelButton"), OnCancel);
             var rb = top.Find("Canvas30/ReturnButton"); if (rb != null) rb.gameObject.SetActive(false); // InitUI
             Debug.Log("[BBPC.TeamVs] Tracker battle_mode/matching_page/enter; pantalla de emparejamiento montada (TimeText=" + (timeText != null) + ")");
+        }
+
+        // Diagnostico: ancho del rect de MatchText (local, tras la escala 0,8 de CancelObject) frente al ancho que pide el texto, y ancho/alto del canvas (RecoveredCanvasScaler, ref 828x1792 match=1).
+        private void LogMatchText()
+        {
+            var mt = top != null ? top.Find("Canvas30/CancelObject/MatchText") : null; var t = mt != null ? mt.GetComponent<Text>() : null; var cv = top != null ? top.Find("Canvas30") as RectTransform : null; if (t == null) return;
+            var rt = (RectTransform)mt; var gs = t.GetGenerationSettings(new Vector2(100000f, rt.rect.height));
+            Debug.Log("[BBPC.TeamVs] MatchText rect=" + rt.rect.width.ToString("0") + "x" + rt.rect.height.ToString("0") + " preferredW(1 linea)=" + t.cachedTextGeneratorForLayout.GetPreferredWidth(t.text, gs) / t.pixelsPerUnit + " canvasRect=" + (cv != null ? cv.rect.width.ToString("0") + "x" + cv.rect.height.ToString("0") : "?") + " scaleCancelObj=" + (mt.parent != null ? mt.parent.localScale.x.ToString("0.##") : "?") + " font=" + (t.font != null ? t.font.name : "null") + " size=" + t.fontSize + " texto=" + t.text);
         }
 
         // Estado inicial del Animator raiz "Loading": clip Matching (claves m_IsActive en t=0 sobre rutas relativas a la raiz del prefab). Se guarda el valor previo del prefab de cada ruta.
@@ -219,7 +229,9 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator RolesFlow(Cell c, RecoveredBattlePlayer bp)
         {
-            yield return helper.LoadRoles(c.queue, RecoveredVsLoading.RolesOf(bp), null);
+            var rl = RecoveredVsLoading.RolesOf(bp); float tr = Time.realtimeSinceStartup; Debug.Log("[BBPC.TeamVs] roles " + bp.user.screen_name + ": " + rl.Count + " rid0=" + (rl.Count > 0 && rl[0] != null ? rl[0].rid : "null"));
+            yield return helper.LoadRoles(c.queue, rl, null);
+            Debug.Log("[BBPC.TeamVs] roles " + bp.user.screen_name + " listos en " + (Time.realtimeSinceStartup - tr).ToString("0.0") + " s; actores=" + (c.queue != null ? c.queue.GetComponentsInChildren<SpriteRenderer>().Length : -1));
             if (this == null || c.queue == null) yield break;
             if (c.indicator != null) c.indicator.gameObject.SetActive(false); // SetRoles: loadingIndicator off
             yield return null; yield return null; FitRole(c);
@@ -244,6 +256,8 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < cells.Length; i++)
             {
                 var c = cells[i]; if (c == null) { Debug.Log("[BBPC.TeamVs] celda " + i + " no encontrada"); continue; }
+                if (i == 0 || i == 1) { var sr0 = c.queue != null ? c.queue.GetComponentInChildren<SpriteRenderer>() : null; string cvs = ""; for (var a2 = c.queue; a2 != null; a2 = a2.parent) { var cc = a2.GetComponent<Canvas>(); if (cc != null) cvs += a2.name + "(order=" + cc.sortingOrder + ",override=" + cc.overrideSorting + ",mode=" + cc.renderMode + ") "; var sg = a2.GetComponent<SortingGroup>(); if (sg != null) cvs += a2.name + "[SG=" + sg.sortingOrder + "] "; }
+                    Debug.Log("[BBPC.TeamVs] celda " + i + " rol: sr=" + (sr0 != null) + (sr0 != null ? " srOrder=" + sr0.sortingOrder + " layer=" + sr0.gameObject.layer + " layerName=" + sr0.sortingLayerName + " bounds=" + sr0.bounds.center + "/" + sr0.bounds.size + " camLayerMask=" + (fe.PortraitCamera.cullingMask & (1 << sr0.gameObject.layer)) + " vp=" + fe.PortraitCamera.WorldToViewportPoint(sr0.bounds.center) : "") + " canvases: " + cvs + " cellRootLayer=" + c.root.gameObject.layer); }
                 string off = ""; for (var a = c.root; a != null; a = a.parent) if (!a.gameObject.activeSelf) off += a.name + ",";
                 var pt = c.root.Find("Parent"); var rt = pt as RectTransform; var rr = c.root as RectTransform;
                 Debug.Log("[BBPC.TeamVs] celda " + i + " has=" + c.has + " rootActive=" + c.root.gameObject.activeInHierarchy + " inactivos=" + off + " rootRect=" + (rr != null ? rr.rect.ToString() + " pos=" + rr.anchoredPosition : "-") + " parentActive=" + (pt != null && pt.gameObject.activeSelf) + " parentPos=" + (rt != null ? rt.anchoredPosition.ToString() + " rect=" + rt.rect : "-") + " scale=" + (pt != null ? pt.lossyScale.x.ToString("0.###") : "-"));

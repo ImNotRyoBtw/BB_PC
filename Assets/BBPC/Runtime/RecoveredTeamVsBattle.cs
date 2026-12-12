@@ -30,7 +30,7 @@ namespace BBPC.UnityRuntime
         public bool Loaded { get; private set; }
 
         private RecoveredFrontend fe; private TvRoom room; private SongMetadata stage; private int season, selfIdx = -1, faction, comboTotal = 1, fullScore = 5000; private string cid;
-        private TvHud hud; private RecoveredTeamVsEnd endUi; private bool ending, ended;
+        private TvHud hud; private TvRoles roles; private RecoveredTeamVsEnd endUi; private bool ending, ended;
         private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private double ownScore;
 
         public static string SimPath(string file) { return System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/" + file); }
@@ -73,7 +73,9 @@ namespace BBPC.UnityRuntime
             var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) ownScore += HitVs(q); };
             LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true);
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
+            s.NoDeath = true; // TeamVSPlayRoomPresenter no referencia vida/Revive (Ghidra): sin input no hay muerte ni overlay Revive, la partida corre hasta el final
             hud = TvHud.Create(fe, pr, stage, s.FinishDuration, room, season);
+            roles = TvRoles.Begin(fe, room, selfIdx); if (hud != null && hud.Mc != null) roles.AttachHud(hud.Mc); else Debug.LogWarning("[BBPC.TeamVsRoles] sin HUD: roles no montados");
         }
 
         private double HitVs(HitQuality q) { double one = (double)fullScore / comboTotal; switch (q) { case HitQuality.Perfect: return one; case HitQuality.Great: return one * 0.75; case HitQuality.Good: return one * 0.5; case HitQuality.Miss: return -one; default: return 0; } }
@@ -124,7 +126,7 @@ namespace BBPC.UnityRuntime
 
         private void OnEnded(RecoveredStageResult r)
         {
-            if (ending) return; ending = true; if (hud != null) { hud.Dispose(); hud = null; }
+            if (ending) return; ending = true; if (roles != null) { roles.Dispose(); roles = null; } if (hud != null) { hud.Dispose(); hud = null; }
             StartCoroutine(Report(r));
         }
 
@@ -158,6 +160,7 @@ namespace BBPC.UnityRuntime
         public void End()
         {
             if (ended) return; ended = true; RecoveredStageContent.RoomBattleStage = false;
+            if (roles != null) { roles.Dispose(); roles = null; }
             if (hud != null) { hud.Dispose(); hud = null; }
             if (endUi != null) { endUi.Dispose(); endUi = null; }
             if (fe != null && fe.PlayRoom != null) { fe.PlayRoom.StateChanged -= OnPlayState; fe.PlayRoom.SetVsMode(false); }
@@ -169,6 +172,14 @@ namespace BBPC.UnityRuntime
     public sealed class TvHud : MonoBehaviour
     {
         private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText, bossScore, bfScore; private float durationMs, curTime; private int refScore, half;
+
+        public Transform Mc { get { return mc; } }
+        public static Sprite FactionIcon(string name)
+        {
+            var ep = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredTeamVsBattle.EndPack }); if (ep == null) return null;
+            foreach (var a in ep.assets) if (a.type == "Sprite" && a.name == name) return RecoveredUiBuilder.Asset<Sprite>(ep, a.id);
+            return null;
+        }
 
         private Transform P(string path) { if (mc == null) return null; var t = mc; foreach (var s in path.Split('/')) { t = t.Find(s); if (t == null) return null; } return t; }
 
@@ -194,7 +205,7 @@ namespace BBPC.UnityRuntime
             var cgo = tree.Find("MainCanvas"); mc = cgo.transform; cgo.transform.SetParent(tree.Root.transform, false);
             var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 200;
             var r = (RectTransform)mc; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one;
-            foreach (var n in new[] { "VSTouchEffect", "UI/LagPanel", "UI/TipsMask", "UI/CoinUI", "UI/Stage/HItResult", "UI/Stage/VSNetGroup", "UI/Stage/PKSliders", "UI/Stage/ConditionTextBg", "UI/Stage/BattlerInfo", "UI/VSTeamEmoticonPresenters", "UI/TomJerryProgressComponent", "TestDetail", "Notes", "RoomDecors",
+            foreach (var n in new[] { "VSTouchEffect", "UI/LagPanel", "UI/TipsMask", "UI/CoinUI", "UI/Stage/HItResult", "UI/Stage/VSNetGroup", "UI/Stage/PKSliders", "UI/Stage/ConditionTextBg", "UI/VSTeamEmoticonPresenters", "UI/TomJerryProgressComponent", "TestDetail", "Notes", "RoomDecors",
                 "Keys/KeysContainer/KeyBoard1", "Keys/KeysContainer/KeyBoard2", "Keys/KeysContainer/KeyBoard3", "Keys/KeysContainer/KeyBoard4", "Keys/KeysContainer/Drum1", "Keys/KeysContainer/Drum2", "Keys/KeysContainer/Drum3", "Keys/KeysContainer/Drum4", "Keys/KeysContainer/RivalCllickEffect" })
             { var t = P(n); if (t != null) t.gameObject.SetActive(false); }
             durationMs = dur; refScore = stage.CurrentDifficulty * 250; half = refScore >> 1; // TeamVSLifeBar.SetDifficulty (diff * 0xFA, half = >>1)

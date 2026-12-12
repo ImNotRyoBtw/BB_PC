@@ -554,3 +554,5 @@ RecoveredBossFightBattle.cs / RecoveredBossFightRoomEnd.cs (+hooks en RecoveredB
 
 ## 12-dic ui_config sprites.json
 RecoveredUiConfig.Png ahora aplica pivote/ppu/border del Sprite original via StreamingAssets/Recovered606/UiConfig/<white|black>/sprites.json (UnityPy; pivote corregido por textureRectOffset en black). Verificado en pantalla variante white (golpe, combo, cuenta atras SET, resultado freeplay). Black sin ver.
+- (12-dic, 3v3 parte 5) HUD visible (Prepare oculto durante la partida sim), END con fuentes BAUHS93/28 DAYS LATER + slider, un rol por celda (LoadFirstPrefabs). Roles/NameRankInfoTeam/NPC/PK en escena NO portados (TeamActingComponent). Detalle en analysis/agent-reports/teamvs-match-20261212.md (parte 5).
+- (12-dic, 3v3 parte 6) RecoveredTeamVsRoles.cs: roles + NameRankInfoTeam en la partida simulada (equipo propio a la izquierda por foto, sin evidencia en Ghidra); NoDeath en TeamVS/BossFight/WorldBoss. NPC/fondo/PK pendientes (necesitan zona MCP para convertir bundles npc/bg); datos reales del IN 1040 (npcs/switches/pk_phases_v2) en analysis/agent-reports/teamvs-match-20261212.md parte 6. Sin probar en Player.

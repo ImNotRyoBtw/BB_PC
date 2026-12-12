@@ -1,0 +1,141 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UI;
+using TvRoom = BBPC.UnityRuntime.RecoveredTeamVsMatch.TvRoom;
+using TvPlayer = BBPC.UnityRuntime.RecoveredTeamVsMatch.TvPlayer;
+
+namespace BBPC.UnityRuntime
+{
+    // Roles + NameRankInfoTeam de la partida 3v3 (TeamActingComponent, level22 Roles/BFs|Boss/*TeamActingComponent + MainCanvas/UI/Stage/BattlerInfo/Bosses|BFs/NameRankInfoTeam1..3).
+    // Ghidra TeamActingComponent: Init(...) recorre CurrentPlayers (clave = 2*position + faccion; par = Boss, impar = BF) -> RefreshData(GetRanking(clave)): tabla 0x12A6054 (clave 0,1 -> First(4), 2,3 -> Second(5), 4,5 -> Third(3));
+    // First -> playerInfos[0], Second -> [1], Third -> [2] (container N + NameRankInfoTeamN), UpdateSpriteGroupOrderWithOrder(container, ranking), SetName(nombre,isSelf,guild), RefreshTeamRank, SetPosition.
+    // InitPosition: escala 0,55 (no IsSeason22), First (0,05;-0,45), Second (0,6;-1,05), Third (0,95;0); Boss = x negada (y escala x -1). Solo se carga/pinta el primer rol (LoadFirstPrefabs, como el original).
+    // DIFERENCIA CONOCIDA (foto 05:46:51): el codigo/typetree pone Boss (faccion 0) a la izquierda y BF (faccion 1) a la derecha, pero en la foto el equipo propio (Sonic, faccion 1) esta a la IZQUIERDA y Metal Sonic a la derecha;
+    // no se encontro en Ghidra el mecanismo (TeamVSAnimationPresenter.selfLeft solo afecta a los efectos). Aqui el equipo propio siempre va a la izquierda (geometria "Boss") como en la foto.
+    // NO portado: efecto de entrada (siluetas negras + banda de rango, TeamEntryEffectPresenter), RefreshTeamRank/SetOpposite, ConnectUI, emoticonos, rol "god", animaciones de ataque/PK (TeamAttackEffectPresenter, TeamVSPKAnimationController).
+    public sealed class TvRoles : MonoBehaviour
+    {
+        private static readonly Vector2[] Pos = { new Vector2(0.05f, -0.45f), new Vector2(0.6f, -1.05f), new Vector2(0.95f, 0f) }; // First, Second, Third (container 1, 2, 3)
+        private static readonly int[] Rank = { 4, 5, 3 }; // NameRankInfo.Ranking de First/Second/Third
+        private const float RoleScale = 0.55f;
+
+        private sealed class Slot
+        {
+            public int idx, pos; public bool left, self; public TvPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried; public string md5; public RecoveredServerRole role; public Vector3 fix;
+        }
+
+        private RecoveredFrontend fe; private List<Slot> slots = new List<Slot>(); private Transform root; private Camera stageCam; private int stageLayer; private bool alive = true, hudReady;
+
+        public static TvRoles Begin(RecoveredFrontend frontend, TvRoom room, int selfIdx)
+        {
+            var go = new GameObject("BBPC_TeamVsRoles"); var w = go.AddComponent<TvRoles>(); w.fe = frontend;
+            int selfFaction = selfIdx >= 0 && room.players[selfIdx].team_vs != null ? room.players[selfIdx].team_vs.faction : 0;
+            for (int i = 0; i < room.players.Length; i++)
+            {
+                var p = room.players[i]; if (p == null || p.team_vs == null || p.player == null || p.player.user == null) continue;
+                int pos = Mathf.Clamp(p.team_vs.position, 0, 2);
+                var s = new Slot { idx = i, pos = pos, p = p, self = i == selfIdx, left = (p.team_vs.faction == 0) == (selfFaction == 0) }; w.slots.Add(s);
+                var roles = RecoveredVsLoading.RolesOf(new RecoveredBattlePlayer { user = p.player.user, rank_info = p.player.rank_info }); s.role = roles.Count > 0 ? roles[0] : null; // LoadFirstPrefabs
+                w.StartCoroutine(w.Prepare(s));
+            }
+            return w;
+        }
+
+        private IEnumerator Prepare(Slot s)
+        {
+            var r = s.role;
+            if (r != null && r.animation != null && !string.IsNullOrEmpty(r.animation.md5) && r.rid != "__DEFAULT_BF__")
+            {
+                string err = null;
+                yield return RecoveredDynamicRoles.PrepareRole(r.rid, r.animation.url, r.animation.md5, null, e => err = e, () => this == null || !alive, "BF");
+                if (!alive) yield break;
+                if (err != null) { Debug.LogWarning("[BBPC.TeamVsRoles] rol " + r.rid + " no cargado: " + err); s.role = null; } else s.md5 = r.animation.md5;
+            }
+            s.prepared = true;
+            while (alive && !hudReady) yield return null;
+            if (alive) Place(s);
+        }
+
+        // Al montar el HUD (TeamVSPlayRoomPresenter.InitializeViewModel -> TeamActingComponent.Init): contenedores en sus puestos y NameRankInfoTeam de cada jugador.
+        public void AttachHud(Transform mainCanvas)
+        {
+            stageCam = fe.PortraitCamera; stageLayer = fe.PlayRoom.gameObject.layer;
+            foreach (var c in Resources.FindObjectsOfTypeAll<Camera>()) if (c.name == "Original PlayRoom camera" && c.orthographic && c.gameObject.scene.IsValid() && (c.cullingMask & (1 << 30)) != 0) { stageCam = c; stageLayer = 30; break; }
+            bool own = stageCam != fe.PortraitCamera; float k = own ? 1f : stageCam.orthographicSize / 5f; // typetree level22: camara ortho 5 en (0,0,-10)
+            root = new GameObject("BBPC_TeamVsActors").transform; if (own) root.SetParent(stageCam.transform.parent, false); root.localScale = Vector3.one * k; root.gameObject.layer = stageLayer;
+            foreach (var s in slots)
+            {
+                var c = new GameObject("RoleDecorContainer" + (s.pos + 1) + (s.left ? "L" : "R")).transform; c.SetParent(root, false); c.gameObject.layer = stageLayer;
+                float sx = s.left ? -1f : 1f; c.localPosition = new Vector3(Pos[s.pos].x * sx, Pos[s.pos].y, 0f); c.localScale = new Vector3(RoleScale * sx, RoleScale, RoleScale);
+                var sg = c.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = WorldBossRoles.RoleOrderBase + Rank[s.pos]; s.container = c; // UpdateSpriteGroupOrderWithOrder(container, ranking)
+                s.info = mainCanvas.Find("UI/Stage/BattlerInfo/" + (s.left ? "Bosses" : "BFs") + "/NameRankInfoTeam" + (s.pos + 1));
+                if (s.info != null) BindInfo(s, mainCanvas);
+            }
+            hudReady = true; Debug.Log("[BBPC.TeamVsRoles] camara=" + stageCam.name + " contenedores=" + slots.Count + " (propio a la izquierda)");
+        }
+
+        private static Transform F(Transform t, string path) { return t != null ? t.Find(path) : null; }
+
+        // RefreshData: SetName(playerName, isSelf, guild) + NameRankInfoTeam.Init (icono de faccion en Number)
+        private void BindInfo(Slot s, Transform mc)
+        {
+            var t = s.info; var u = s.p.player.user;
+            var nt = F(t, "CompanionPart/NameText"); if (nt != null) nt.GetComponent<Text>().text = u.screen_name ?? "";
+            var sp = F(t, "SelfPart"); if (sp != null) sp.gameObject.SetActive(s.self); var cp = F(t, "CompanionPart"); if (cp != null) cp.gameObject.SetActive(!s.self);
+            string guild = u.guild != null ? u.guild.guild_name : null; var gh = F(t, "GuildPart/Layout/Horizontal"); var gt = F(t, "GuildPart/Layout/Horizontal/GuildText");
+            if (gh != null) { bool g = !string.IsNullOrEmpty(guild); gh.gameObject.SetActive(g); if (g && gt != null) gt.GetComponent<Text>().text = guild; }
+            var st = F(t, "GuildPart/Layout/SkillTimer"); if (st != null) st.gameObject.SetActive(false);
+            var num = F(t, "Number"); var img = num != null ? num.GetComponent<Image>() : null;
+            if (img != null) { var spr = TvHud.FactionIcon(s.p.team_vs.faction == 0 ? "icon-metalsonic" : "icon-sonic"); if (spr != null) { img.sprite = spr; img.enabled = true; } else img.enabled = false; }
+            var nm = F(t, "Number/Num"); if (nm != null) nm.gameObject.SetActive(false);
+            t.gameObject.SetActive(false); // oculto hasta que el rol exista
+        }
+
+        private void Place(Slot s)
+        {
+            if (s.container == null || s.actor != null) return; GameObject actor = null;
+            if (!string.IsNullOrEmpty(s.md5))
+            {
+                actor = RecoveredDynamicRoles.InstantiateRole(s.md5, "bf_play", s.container);
+                if (actor == null) Debug.LogWarning("[BBPC.TeamVsRoles] rol " + s.role.rid + " sin prefab bf_play");
+                else { SetLayer(actor, s.container.gameObject.layer); var rp = RecoveredRolePlayer.Attach(actor); RecoveredIdleReplay.Attach(actor, rp); }
+            }
+            if (actor == null && string.IsNullOrEmpty(s.md5))
+            {
+                var prefab = Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(RecoveredSkinPreview.DefaultBfBundle, "BF_Default"));
+                if (prefab != null) { actor = Instantiate(prefab, s.container, false); SetLayer(actor, s.container.gameObject.layer); actor.AddComponent<RecoveredVsHome.IdleKeeper>(); }
+            }
+            s.actor = actor; s.tried = true; Debug.Log("[BBPC.TeamVsRoles] rol " + s.idx + " pos=" + s.pos + (s.left ? " izq " : " der ") + (s.role != null ? s.role.rid : "def") + " " + (actor != null ? "ok" : "sin actor"));
+        }
+
+        private Vector3 ToUi(Vector3 world, Transform info)
+        {
+            var ui = fe.PortraitCamera; if (stageCam == ui) return new Vector3(world.x, world.y, info.position.z);
+            var vp = stageCam.WorldToViewportPoint(world); vp.z = ui.WorldToViewportPoint(info.position).z; return ui.ViewportToWorldPoint(vp);
+        }
+
+        private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }
+
+        // NameRankInfo.LateUpdate mantiene rootContainer.position = fixPosition (techo del primer SpriteRenderer + ortho/5*0,3).
+        private void LateUpdate()
+        {
+            if (!hudReady) return; float up = stageCam.orthographicSize / 5f * 0.3f;
+            foreach (var s in slots)
+            {
+                if (s.info == null || s.container == null) continue;
+                if (!s.nameplateFixed && s.actor != null)
+                {
+                    var sr = s.actor.GetComponentInChildren<SpriteRenderer>(); if (sr != null && sr.sprite != null && sr.bounds.size.y > 0.01f)
+                    { var b = sr.bounds; s.fix = ToUi(new Vector3(s.actor.transform.position.x, b.max.y + up, s.actor.transform.position.z), s.info); s.nameplateFixed = true; s.info.gameObject.SetActive(true); }
+                }
+                if (!s.nameplateFixed && s.tried && s.actor == null) { s.fix = ToUi(new Vector3(s.container.position.x, s.container.position.y + up, s.container.position.z), s.info); s.nameplateFixed = true; s.info.gameObject.SetActive(true); }
+                if (s.nameplateFixed) s.info.position = s.fix;
+            }
+        }
+
+        public void Dispose() { alive = false; if (root != null) Destroy(root.gameObject); Destroy(gameObject); }
+    }
+}

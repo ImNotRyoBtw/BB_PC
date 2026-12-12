@@ -68,7 +68,7 @@ class UiConv
   catch(InvalidDataException e){Warn("particulas "+go.m_Name+": "+e.Message);}
  }
  // Font name -> Resources path of the original font already extracted for the port (navigation.json assets).
- static readonly Dictionary<string,string> fonts=new Dictionary<string,string>{{"chatlong-zrro3","Recovered606/Fonts/resources.assets_912"},{"FORTE","Recovered606/Fonts/resources.assets_913"},{"CLASH FONT_CN_REGULAR FINAL","Recovered606/Fonts/resources.assets_914"},{"321PERFECT","Recovered606/Fonts/font_321PERFECT"}};
+ static readonly Dictionary<string,string> fonts=new Dictionary<string,string>{{"chatlong-zrro3","Recovered606/Fonts/resources.assets_912"},{"FORTE","Recovered606/Fonts/resources.assets_913"},{"CLASH FONT_CN_REGULAR FINAL","Recovered606/Fonts/resources.assets_914"},{"321PERFECT","Recovered606/Fonts/font_321PERFECT"},{"BAUHS93","Recovered606/Fonts/sharedassets1.assets_9"},{"28 DAYS LATER","Recovered606/Fonts/sharedassets2.assets_146"}};
  static string Hash(byte[] b){using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(b)).Replace("-","").ToLowerInvariant();}
  static string Safe(string n){return System.Text.RegularExpressions.Regex.Replace(n??"","[^A-Za-z0-9_.-]","_");}
  static void Warn(string s){Console.Error.WriteLine("WARN "+s);warnings.Add(s);}

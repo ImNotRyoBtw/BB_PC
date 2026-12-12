@@ -22,6 +22,12 @@ namespace BBPC.UnityRuntime
         private bool girl, isLeft, hasIdle, hasLeft, hasRight;
         private static bool warnedClips; private static int worldSeq;
 
+        // Geometria original de CustomBfPanel (typetree navigation.json, escena Character): RoleDecorContainer es hijo de BfImageButton con localScale 120 y
+        // localPosition (-175,54) para BF / (0,-10) para GF (LoadRoleWithDecor 0x28B8F3C -> UpdateOriReferenceParentCenter). Sin ajuste de altura: el rol sale a escala del bundle x120.
+        public bool Exact; public Vector2 ExactPos; private const float ExactScale = 120f;
+        // Modo RoleDisplay del LotteryCentralDisplay (MainDialog del pack tematico, typetree): RawImage 230x345 <- RenderTexture RoleDisplayRect 318x477 <- RoleDisplayCamera (ortografica 2.1, pos relativa
+        // al RoleDecorContainer), bg SpriteRenderer detras (orden -1), MaxHeightReference del container. Requiere Exact = true.
+        public bool Display; public Vector2 DispSize, DispPos, DispCam, DispBgPos; public Vector2Int DispRt; public float DispOrtho, DispMaxRef, DispBgScale; public Sprite DispBg;
         public bool Active => actor != null;
         public bool IsLoading(string key) { return loadingKey == key; }
         public string Key => shown;
@@ -43,6 +49,7 @@ namespace BBPC.UnityRuntime
         private bool ShowCore(string key, string bundle, string prefabName, Vector2 target, Vector2 offset, bool girlRole, Func<Transform, GameObject> make)
         {
             if (make == null) { gen++; HideSpinner(); loadingKey = null; }
+            if (Exact) offset = Vector2.zero;
             image.rectTransform.anchoredPosition = offset;
             if (actor != null && shown == key) { image.enabled = true; return true; }
             HideActorOnly();
@@ -80,6 +87,7 @@ namespace BBPC.UnityRuntime
             leftHash = Animator.StringToHash("Base Layer.IdleLeft"); rightHash = Animator.StringToHash("Base Layer.IdleRight");
             hasLeft = animator != null && animator.HasState(0, leftHash); hasRight = animator != null && animator.HasState(0, rightHash);
             if (animator != null) animator.Update(0);
+            if (Exact) return ShowExact(key, b);
             var camGo = new GameObject("camera", typeof(Camera)); camGo.transform.SetParent(world.transform, false);
             cam = camGo.GetComponent<Camera>(); cam.enabled = false; cam.orthographic = true; cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0, 0, 0, 0); cam.cullingMask = 1 << 30;
@@ -100,6 +108,48 @@ namespace BBPC.UnityRuntime
             return true;
         }
 
+        // La textura cubre exactamente el rect de BfImageButton (anclas de estiramiento); el origen del rol cae en ExactPos respecto al centro, 120 px de lienzo por unidad de mundo.
+        private bool ShowExact(string key, Bounds b)
+        {
+            var host = transform.parent as RectTransform; Vector2 size = host != null ? host.rect.size : Vector2.zero;
+            if (Display) size = DispSize; else if (size.x < 10f || size.y < 10f) { var cv = GetComponentInParent<Canvas>(); var rr = cv != null ? cv.rootCanvas.transform as RectTransform : null; size = new Vector2(rr != null ? rr.rect.width : 1080f, 530f); }
+            // RoleDecorContainer.ResizeIfNeed 0x2D730FC (lo llama RoleDecorRolePart.OnLoadFinish): si la parte superior del rol supera MaxHeightReference (hijo del container, localPosition y=1.58, typetree)
+            // el contenido se escala (round2(maxTop-bottom) / round2(top-bottom)). El ancla tras escalar (bottom center fijo) se deduce del uso de GetSpriteBottomCenter: el setter final de posicion no es legible en Ghidra.
+            {
+                Bounds rb = default; bool ra = false; foreach (var r in actor.GetComponentsInChildren<SpriteRenderer>(true)) if (r.enabled && r.sprite != null) { if (!ra) { rb = r.bounds; ra = true; } else rb.Encapsulate(r.bounds); }
+                float maxTop = world.transform.position.y + (Display ? DispMaxRef : 1.58f);
+                if (ra && rb.max.y > maxTop)
+                {
+                    float bottom = rb.min.y, ratio = (float)(Math.Round(maxTop - bottom, 2) / Math.Round(rb.max.y - bottom, 2));
+                    var bc = new Vector3(rb.center.x, bottom, 0f); var t = actor.transform;
+                    t.localScale = t.localScale * ratio; t.position = bc + (t.position - bc) * ratio;
+                    Debug.Log("[BBPC.Skins] ResizeIfNeed ratio=" + ratio.ToString("0.000") + " top=" + (rb.max.y - world.transform.position.y).ToString("0.00") + " bottom=" + (bottom - world.transform.position.y).ToString("0.00"));
+                }
+                else if (ra) Debug.Log("[BBPC.Skins] sin resize top=" + (rb.max.y - world.transform.position.y).ToString("0.00") + " bottom=" + (rb.min.y - world.transform.position.y).ToString("0.00") + " centroX=" + (rb.center.x - world.transform.position.x).ToString("0.00"));
+            }
+            var camGo = new GameObject("camera", typeof(Camera)); camGo.transform.SetParent(world.transform, false);
+            cam = camGo.GetComponent<Camera>(); cam.enabled = false; cam.orthographic = true; cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0, 0, 0, 0); cam.cullingMask = 1 << 30;
+            cam.transform.position = world.transform.position + new Vector3(-ExactPos.x / ExactScale, -ExactPos.y / ExactScale, -10f);
+            cam.orthographicSize = size.y * .5f / ExactScale;
+            rt = new RenderTexture(Mathf.Max(64, Mathf.RoundToInt(size.x * .75f)), Mathf.Max(64, Mathf.RoundToInt(size.y * .75f)), 16, RenderTextureFormat.ARGB32) { name = "BBPC skin preview" };
+            if (Display)
+            {
+                cam.transform.position = world.transform.position + new Vector3(DispCam.x, DispCam.y, -10f); cam.orthographicSize = DispOrtho;
+                rt = new RenderTexture(DispRt.x, DispRt.y, 16, RenderTextureFormat.ARGB32) { name = "RoleDisplayRect" };
+                if (DispBg != null) { var bg = new GameObject("bg", typeof(SpriteRenderer)); bg.layer = 30; bg.transform.SetParent(world.transform, false); bg.transform.localPosition = DispBgPos; bg.transform.localScale = Vector3.one * DispBgScale; var sr = bg.GetComponent<SpriteRenderer>(); sr.sprite = DispBg; sr.sortingOrder = -1; }
+                image.rectTransform.anchoredPosition = DispPos;
+            }
+            rt.Create();
+            cam.targetTexture = rt; image.texture = rt; image.rectTransform.sizeDelta = size; image.enabled = true;
+            clips = girl ? RecoveredUiConfig.GfClickSound : RecoveredUiConfig.BfClickSound;
+            if (clips.Length == 0 && !warnedClips) { warnedClips = true; Debug.LogWarning("[BBPC.Skins] Sin AudioClip de ui_config (" + RecoveredUiConfig.Variant + "); el toque no suena."); }
+            shown = key; timer = 0; actionTimer = 0; startIdle = false; LastPose = null;
+            Debug.Log("[BBPC.Skins] preview exacto " + key + " rect=" + size + " boundsCentro=" + b.center + " tam=" + b.size);
+            cam.Render();
+            return true;
+        }
+
         public void Hide()
         {
             gen++; HideSpinner(); loadingKey = null; HideActorOnly();
@@ -111,7 +161,7 @@ namespace BBPC.UnityRuntime
         // Si falla se mantiene la portada estatica (done(false)). Original: RoleDecorBasePart.Load muestra LoadingIndicator en el contenedor del rol; CancelLoad al cambiar.
         public void LoadRole(string key, string rid, RemoteSongFile animation, bool girlRole, Vector2 target, Vector2 offset, Transform spinnerSource, Action<bool> done)
         {
-            if (shown == key && actor != null) { image.rectTransform.anchoredPosition = offset; image.enabled = true; done?.Invoke(true); return; }
+            if (shown == key && actor != null) { image.rectTransform.anchoredPosition = Display ? DispPos : Exact ? Vector2.zero : offset; image.enabled = true; done?.Invoke(true); return; }
             if (loadingKey == key) return;
             Hide(); loadingKey = key; int my = gen;
             if (animation == null || string.IsNullOrEmpty(animation.url) || string.IsNullOrEmpty(animation.md5)) { loadingKey = null; Debug.LogWarning("[BBPC.Skins] rol " + rid + " sin animation url/md5; portada estatica"); done?.Invoke(false); return; }

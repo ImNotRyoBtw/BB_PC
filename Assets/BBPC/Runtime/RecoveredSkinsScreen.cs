@@ -335,6 +335,7 @@ namespace BBPC.UnityRuntime
             if (skinPreview != null)
             {
                 bool bf = flag == RecoveredProfileFlag.BF, gf = flag == RecoveredProfileFlag.GF;
+                skinPreview.Exact = true; skinPreview.ExactPos = gf ? new Vector2(0f, -10f) : new Vector2(-175f, 54f); // CustomBfPanel.LoadRoleWithDecor: UpdateOriReferenceParentCenter
                 if (entry != null && entry.Default && (bf || gf) && Environment.GetEnvironmentVariable("BBPC_FORCE_DYNAMIC_ROLE") == null)
                 {
                     var canvas = previewHost.GetComponentInParent<Canvas>(); var root = (canvas != null ? canvas.rootCanvas.transform : page.Root.transform) as RectTransform;

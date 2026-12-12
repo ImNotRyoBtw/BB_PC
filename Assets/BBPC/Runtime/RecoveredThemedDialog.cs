@@ -8,9 +8,8 @@ namespace BBPC.UnityRuntime
 {
     // Themed lottery dialog (original ThemedLotteryDialog, prefab "MainDialog" inside the CDN pack zone.resource_pack,
     // e.g. android_VoidMatt_17e5d1f634.assetbundle, converted by Tools/ui_pack). Layout names come from the prefab.
-    // Ported: roulette cells (probabilities[pos] -> cell pos), draw x1 / x10 buttons with price and two-step confirmation, close, "Ends in".
-    // NOT ported: 3D RoleDisplay (camera/particles/spine), roulette spin animation, Skip, "?" dialog, pid_wins counters (dictionary,
-    // JsonUtility cannot read it), emoticon/friend popups. Those nodes are hidden. Not compiled or run in Unity.
+    // Ported: roulette cells, draw x1 / x10 buttons, close, "Ends in", roulette spin animation (PlayDrawAnimationAsync), Skip (x10), "?" = ExplainDialog
+    // (ExplainButton), animated centre role. NOT ported: 3D RoleDisplay camera/particles (RecoveredSkinPreview instead), emoticon/friend popups.
     public sealed class RecoveredThemedDialog : MonoBehaviour
     {
         private RecoveredFrontend frontend; private RecoveredRewardsDialog rewards; private Transform parent; private RecoveredCoverCache covers;
@@ -245,6 +244,8 @@ namespace BBPC.UnityRuntime
 
         // Solo Development (driver): sorteo con el pago de ese guess (con BBPC_DRYRUN_LOTTERY = respuesta grabada, sin POST).
         public void DebugCenter(int type, int quantity) { if (centerPreview != null) ShowCenterReward(new RecoveredRewardModel { type = type, quantity = quantity }); }
+        public void DebugSkip() { skipRequested = true; }
+        public void DebugExplain() { try { if (Explain != null && zoneOpen != null) Explain.Open(zoneOpen); } catch (Exception e) { Debug.LogException(e); } }
         public void DebugDraw(int guess)
         {
             if (zoneOpen == null || zoneOpen.payments == null) return;

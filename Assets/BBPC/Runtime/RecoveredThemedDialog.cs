@@ -97,7 +97,11 @@ namespace BBPC.UnityRuntime
             if (normal != null) normal.gameObject.SetActive(true); if (click != null) click.gameObject.SetActive(false);
             var name = Sub(cell, "NameText"); if (name != null && name.TryGetComponent<Text>(out var nt)) nt.text = role != null ? (role.title ?? "") : "";
             foreach (var n in new[] { "DiamondsImage", "DiamondText", "DecorCover", "KeepStar", "StarBooster", "Upgrade", "MAX", "UpgradeIcon", "CountText" }) { var x = Sub(cell, n); if (x != null) x.gameObject.SetActive(false); }
-            if (role == null) return;
+            if (role == null)
+            { // RouletteCell.Refresh -> RewardDisplay.RefreshUI: premio sin rol (diamantes tipo 1) = icono + cantidad
+                if (reward.type == 1) { var di = Sub(cell, "DiamondsImage"); if (di != null) di.gameObject.SetActive(true); var dtx = Sub(cell, "DiamondText"); if (dtx != null) { dtx.gameObject.SetActive(true); if (dtx.TryGetComponent<Text>(out var dtt)) dtt.text = reward.quantity.ToString(); } }
+                return;
+            }
             var cover = Sub(cell, "BFCover"); if (cover == null) return;
             cover.gameObject.SetActive(true);
             var icon = cover.Find("BFIcon"); var rarity = cover.Find("RarityIcon");
@@ -217,8 +221,9 @@ namespace BBPC.UnityRuntime
             for (int ri = 0; ri < rewards.Length; ri++)
             {
                 var r = rewards[ri]; if (skipRequested) break;
-                int target = pids != null && ri < pids.Length ? PosOfPid(zone, pids[ri]) : FindPos(zone, r); // respuesta real: pid_rewards[].pid -> probabilities[].pos (AnimationParam.TargetIndex); sin celda (p.ej. diamantes) -> TargetIndex -1: sin ruleta
+                int target = pids != null && ri < pids.Length ? PosOfPid(zone, pids[ri]) : FindPos(zone, r); // respuesta real: pid_rewards[].pid -> probabilities[].pos (AnimationParam.TargetIndex); los pids de diamantes (25/50/100/200) comparten pos 9; sin coincidencia el original lanza excepcion (aqui: sin ruleta)
                 if (target < 0 && pids == null && Debug.isDebugBuild) { var l = NotOwnedFrom((curPos + 1) % cellCount); if (l.Count > 0) target = l[Math.Min(3, l.Count - 1)]; Debug.Log("[BBPC.Themed] DEV: premio sin celda, destino simulado pos=" + target); } // dry-run con respuesta ajena a la zona
+                Debug.Log("[BBPC.Themed] zona=" + zone.id + " pid=" + (pids != null && ri < pids.Length ? pids[ri] : "?") + " -> pos=" + target + " celdas=" + cellCount + " propias=" + NotOwnedFrom(curPos).Count);
                 if (target < 0) continue;
                 yield return Roll(target, step);
             }

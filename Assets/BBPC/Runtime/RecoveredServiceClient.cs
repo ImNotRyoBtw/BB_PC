@@ -1098,7 +1098,12 @@ namespace BBPC.UnityRuntime
             if (!string.IsNullOrEmpty(dry) && System.IO.File.Exists(dry))
             {
                 Debug.Log("[BBPC.Shop] DRYRUN POST " + RecoveredReadContracts.ShopGoodsLottery + " body=" + RecoveredReadContracts.LotteryBody(LastLotteryClientId, id, guess, ptype) + " (sin POST, respuesta grabada " + dry + ")");
-                try { receive(RecoveredReadContracts.ReadLotteryResult(System.IO.File.ReadAllText(dry))); } catch (FormatException e) { Status = "Ruleta dryrun: " + e.Message; receive(null); }
+                try
+                {
+                    string txt = System.IO.File.ReadAllText(dry).Trim();
+                    if (txt.StartsWith("{\"request\"")) { int ri = txt.IndexOf("\"response\":", StringComparison.Ordinal); if (ri >= 0) txt = txt.Substring(ri + 11, txt.Length - ri - 12).Trim(); } // sobre {request,response} de BBPC_SAVE_LOTTERY / respuestas grabadas
+                    receive(RecoveredReadContracts.ReadLotteryResult(txt));
+                } catch (FormatException e) { Status = "Ruleta dryrun: " + e.Message; receive(null); }
                 yield break;
             }
             yield return PostJson(RecoveredReadContracts.ShopGoodsLottery, RecoveredReadContracts.LotteryBody(LastLotteryClientId, id, guess, ptype), value => body = value);

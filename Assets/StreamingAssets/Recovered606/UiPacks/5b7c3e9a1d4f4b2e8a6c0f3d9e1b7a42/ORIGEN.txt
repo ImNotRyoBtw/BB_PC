@@ -1,0 +1,3 @@
+Pack LOCAL (la clave NO es el md5 de un bundle del servidor: hex arbitrario exigido por ValidMd5).
+Origen: analysis\aa_android\summondialog_assets_all_d652b8af23c107ef70acee1af7e9fd8f.bundle, prefab TaskMileStone "MileStoneBossAssault" (milestonePrefab del TaskProgressBar de SummonRewardDisplayDialog; no es raiz del pack d652b8af).
+Generado con: UiPackWorker.exe <bundle> <salida> 5b7c3e9a1d4f4b2e8a6c0f3d9e1b7a42 MileStoneBossAssault  (BBPC_UI_DEPS=analysis\aa_android\toastmessage_assets_all_0a2378bc443c3786e119719266020a93.bundle)

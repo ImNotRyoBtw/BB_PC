@@ -1,0 +1,3 @@
+Pack LOCAL (la clave NO es el md5 de un bundle del servidor: hex arbitrario exigido por ValidMd5).
+Origen: analysis\aa_android\trialdialog_assets_all_e8e97c15714542e4d5ff6cb8c6aacf3e.bundle, prefab "TrialCommentCellView" (commentCellPrefab de TrialCommentDialog; no es raiz del pack e8e97c15).
+Generado con: UiPackWorker.exe <bundle> <salida> 6c1d8e2f4a7b4c3d9e0f1a2b3c4d5e61 TrialCommentCellView  (BBPC_UI_DEPS=analysis\aa_android\toastmessage_assets_all_0a2378bc443c3786e119719266020a93.bundle)

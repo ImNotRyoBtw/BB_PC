@@ -1,0 +1,29 @@
+{
+  "md5": "6c1d8e2f4a7b4c3d9e0f1a2b3c4d5e61",
+  "scenes": [
+    "TrialCommentCellView"
+  ],
+  "sprites": 33,
+  "animators": [
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    }
+  ],
+  "warnings": [
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3"
+  ]
+}

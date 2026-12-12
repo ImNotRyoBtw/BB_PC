@@ -19,13 +19,13 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredGodLeaderboard : MonoBehaviour
     {
         public static RecoveredGodLeaderboard Current;
-        private RecoveredFrontend fe; private RecoveredUiTree dlg; private RecoveredCoverCache covers; private GodData data; private readonly List<GameObject> built = new List<GameObject>(); private Sprite[] medals = new Sprite[3];
+        private string simTasks; private RecoveredFrontend fe; private RecoveredUiTree dlg; private RecoveredCoverCache covers; private GodData data; private readonly List<GameObject> built = new List<GameObject>(); private Sprite[] medals = new Sprite[3];
 
         public static RecoveredGodLeaderboard Open(RecoveredFrontend f, string simFile = null)
         {
             if (Current != null) return Current;
             var go = new GameObject("BBPC.GodLeaderboard"); go.transform.SetParent(f.transform, false);
-            var c = go.AddComponent<RecoveredGodLeaderboard>(); c.fe = f; Current = c;
+            var c = go.AddComponent<RecoveredGodLeaderboard>(); c.fe = f; c.simTasks = simFile != null ? System.IO.Path.Combine(System.IO.Path.GetDirectoryName(simFile) ?? "", "summon_tasks.json") : null; Current = c;
             try { c.Build(simFile); } catch (Exception e) { Debug.LogWarning("[BBPC.God] " + e); Destroy(go); return null; }
             return c;
         }
@@ -42,7 +42,7 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < 3; i++) medals[i] = pack != null ? RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:jb" + (i + 1) + "_" + new[] { "-8796792606536705854", "-4625822498617754533", "-4790161913726880098" }[i]) : null;
             Debug.Log("[BBPC.God] Tracker battle_mode/god_rank/enter");
             RecoveredRenameDialog.Wire(dlg.Find("CloseButton"), () => Destroy(gameObject));
-            RecoveredRenameDialog.Wire(dlg.Find("DetailDialogButton"), () => Debug.Log("[BBPC.God] Tracker click_detail (dialogo de descripcion sin portar): " + (data != null ? data.description : "")));
+            RecoveredRenameDialog.Wire(dlg.Find("DetailDialogButton"), () => { Debug.Log("[BBPC.God] Tracker battle_mode/god_rank/click_detail -> RequestRewardAndShowDialog (GET battle/summon/tasks)"); RecoveredSoundManager.PlayOneShot("SE_Tap"); RecoveredSummonTasks.Open(fe, simTasks); });
             RecoveredRenameDialog.Wire(dlg.Find("DescButton"), () => Debug.Log("[BBPC.God] Tracker click_instruction (GodSlayingIntroductionDialog)"));
             RecoveredRenameDialog.Wire(dlg.Find("WaitingForSummon"), () => Debug.Log("[BBPC.God] Tracker click_wait_for_summon: StartWaiting (WS de espera) sin portar"));
             Txt(F(dlg.Root.transform, "WaitingForSummon") != null ? F(F(dlg.Root.transform, "WaitingForSummon"), "Text") : null, L("wait_for_summon", "Wait for Summon"));
@@ -62,6 +62,8 @@ namespace BBPC.UnityRuntime
         private void Apply()
         {
             var root = dlg.Root.transform;
+            { var pw = F(root, "Power"); if (pw != null) pw.gameObject.SetActive(data.max_challenge_power > 0); } // currentGodPower: SetActive(max > 0) (Ghidra <Start>b__12_6)
+            { var ws = F(root, "WaitingForSummon"); int myRank = fe.Services.Season != null ? fe.Services.Season.player_rank : -1; if (ws != null) ws.gameObject.SetActive(myRank >= 800 || (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_GOD_CAN_CHALLENGE") == "1")); } // waitForSummon: solo con rango propio >= 800 (Ranks.God, GodLeaderboardDialog.OnEnable 0x2B7F...)
             Txt(F(root, "Power"), L("god_challenge_power", "Challenge Power: _$$0$$_/_$$1$$_").Replace("_$$0$$_", data.cur_challenge_power.ToString()).Replace("_$$1$$_", data.max_challenge_power.ToString()).Replace("_$$_", data.cur_challenge_power + "/" + data.max_challenge_power));
             var np = F(root, "NextPowerIn"); if (np != null) np.gameObject.SetActive(false); // lo calcula GodLeaderboardPollingService (sin portar)
             string when = DateTimeOffset.FromUnixTimeMilliseconds(data.update_time).AddHours(data.timezone).ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture);
@@ -81,7 +83,7 @@ namespace BBPC.UnityRuntime
                 var ch = F(cell, "Challenge"); bool can = data.can_challenge && rows[i].can_be_challenged && (m.leader_info != null && m.leader_info.score >= data.min_leader_score); if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_GOD_CAN_CHALLENGE") == "1") can = true; // solo Dev: ver el boton
                 if (ch != null) { ch.gameObject.SetActive(can); var cb = F(ch, "ChallengeButton"); if (cb != null) { Txt(F(cb, "Text (1)"), L("challenge", "Challenge")); var bt = cb.GetComponent<Button>(); if (bt != null) { var mm = m; bt.onClick.RemoveAllListeners(); bt.onClick.AddListener(() => { Debug.Log("[BBPC.God] Tracker battle_mode/god_rank/click_challenge -> StartDuel rival=" + (mm.user != null ? mm.user.screen_name : "?")); /* DuelManager.SendDuelRequest: WS 960 PlayerSendDuelRequest {target_id, season_id} con espera de respuesta (961/962/963/965). Dry-run: no se envia. Sin logs de Frida del flujo de duelo: WaitingForDuelReplyDialog y respuestas NO portados. */ Debug.Log("[BBPC.God] WS 960 (dry-run, NO enviado) {\"target_id\":\"" + (mm.user != null ? mm.user.player_id : "") + "\",\"season_id\":" + (fe.Services.Season != null ? fe.Services.Season.season_id : 0) + "}"); }); } } }
             }
-            var my = F(root, "My"); if (my != null && data.me != null) { Player(my, data.me); var li2 = data.me.leader_info; if (li2 != null && li2.rank > 0) { var rp = F(my, "RankParent"); Rank(rp, li2.rank); var pc = F(my, "Percentage"); if (pc != null) pc.gameObject.SetActive(false); } else { var rp = F(my, "RankParent"); if (rp != null) rp.gameObject.SetActive(false); var pc = F(my, "Percentage"); if (pc != null) { pc.gameObject.SetActive(true); Txt(pc, L("top_display", "Top _$$_%").Replace("_$$_", (li2 != null ? li2.percent : 0f).ToString("F2", CultureInfo.InvariantCulture))); } } Txt(F(my, "Score"), (li2 != null ? li2.score : 0).ToString()); }
+            var my = F(root, "My"); if (my != null) my.gameObject.SetActive(data.me != null); /* myPart: SetActive(model != null) (<Start>b__12_4) */ if (my != null && data.me != null) { Player(my, data.me); var li2 = data.me.leader_info; if (li2 != null && li2.rank > 0) { var rp = F(my, "RankParent"); Rank(rp, li2.rank); var pc = F(my, "Percentage"); if (pc != null) pc.gameObject.SetActive(false); } else { var rp = F(my, "RankParent"); if (rp != null) rp.gameObject.SetActive(false); var pc = F(my, "Percentage"); if (pc != null) { pc.gameObject.SetActive(true); Txt(pc, L("top_display", "Top _$$_%").Replace("_$$_", (li2 != null ? li2.percent : 0f).ToString("F2", CultureInfo.InvariantCulture))); } } Txt(F(my, "Score"), (li2 != null ? li2.score : 0).ToString()); }
             Debug.Log("[BBPC.God] leaderboard: filas=" + rows.Length + " me=" + (data.me != null && data.me.user != null ? data.me.user.screen_name : "-") + " min=" + data.min_leader_score + " can_challenge=" + data.can_challenge);
         }
 

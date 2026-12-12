@@ -6,7 +6,7 @@ namespace BBPC.UnityRuntime
 {
     // TrialEvaluateDialog (pack trialdialog): LikeButton / DisLikeButton + comentario (emoticono) + DoneButton. EvaluationPart.ShowRatingDialog lo abre desde TrialResult.
     // POST battle/trial/comment en DRY-RUN: body real = {"client_id","level_id","type":3,"eid","vote_type":2} (LOG_NET_v3 #222, con sticker). Sin evidencia: valor de vote_type para dislike y sin emoticono -> no se envia nada.
-    // NO portado: EmoticonComponent (lista de stickers) y TrialCommentDialog (no hay GET trial/comment en los logs).
+    // NO portado: EmoticonComponent (lista de stickers). TrialCommentDialog: ver RecoveredTrialComment.cs (GET trial/comment en LOG_NET_udp_V4_2 #587).
     public static class RecoveredTrialEvaluate
     {
         public static void Show(RecoveredFrontend fe, RecoveredTrialList.Level lv)

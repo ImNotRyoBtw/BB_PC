@@ -7,7 +7,7 @@ namespace BBPC.UnityRuntime
 {
     public sealed class SummonRewardEntry { public int type, quantity; }
     public sealed class SummonGodSlaying { public int min_rank; public SummonRewardEntry[] rewards; public int[] use_relics; }
-    public sealed class SummonEntryData { public int min_rank; public SummonRewardEntry[] rewards; public int[] use_relics; public SummonGodSlaying god_slaying; }
+    public sealed class SummonEntryData { public int min_rank; public SummonRewardEntry[] rewards; public int[] use_relics; public SummonGodSlaying god_slaying; public RecoveredTrial.Entry trial; }
     public sealed class Battle1v1Entry { public SummonEntryData summon_entry; }
     public sealed class SeasonRelicEnv { public int status; public SeasonRelicData data; }
     public sealed class SeasonRelicData { public int relics, divinity; public Battle1v1Entry battle_1v1_entry; }
@@ -90,7 +90,25 @@ namespace BBPC.UnityRuntime
                 Debug.Log("[BBPC.Relic] Use25 reliquias " + have25 + "/" + need25 + (need25 <= have25 ? " valido" : " invalido"));
             }
             if (entry.god_slaying != null && entry.god_slaying.use_relics != null && entry.god_slaying.use_relics.Length > 0) RecoveredRenameDialog.Wire(tree.Find("Use25"), () => ShowGodSlaying(fe, entry.god_slaying));
+            Trial(fe, tree, entry.trial, root);
             var dump = new List<string>(); foreach (var t in root.GetComponentsInChildren<Button>(true)) dump.Add(t.name); Debug.Log("[BBPC.Relic] dialogo abierto; botones=" + string.Join(",", dump.ToArray()) + " relics=" + (d != null ? d.relics : -1));
+        }
+
+        // SummonIntroductionDialogBase.Refresh: trialButtonParent activo si TrialEntryModel != null. TrialButtonPart (Ghidra 0x2B8C3F0 Refresh): amountText "{0}/{1}" (finish/target, solo estado Play = status 3),
+        // endInText = I18N close_in + " <color=#FE9E15>" + RemainingTime(end_ts - hora servidor) + "</color>"; clic: Tracker relic_window/go_god_trial + SE_Tap -> TrialSceneUtils.ShowPlayerSongList (RecoveredTrialList).
+        // NO portado: estados Prepare (2) y WaitingForOpen (open_in + sprites onSprite/offSprite) del TrialButtonPart; en ellos el boton se muestra sin contador.
+        private static void Trial(RecoveredFrontend fe, RecoveredUiTree tree, RecoveredTrial.Entry tr, GameObject root)
+        {
+            var parent = tree.Find("ButtonParentTrial"); if (parent == null) return; parent.SetActive(tr != null); if (tr == null) return;
+            var ends = Find(parent.transform, "EndsIn"); var am = Find(parent.transform, "AmountText"); bool play = tr.status == 3;
+            if (am != null) { am.gameObject.SetActive(play); var t = am.GetComponent<Text>(); if (t != null) t.text = tr.finish + "/" + tr.target; }
+            if (ends != null) { ends.gameObject.SetActive(play); var t = ends.GetComponent<Text>(); long? now = fe.Services.CurrentServerTimestamp; string rem = now.HasValue ? RecoveredTimeText.RemainingString(tr.end_ts - now.Value) : null; if (t != null) { t.supportRichText = true; t.text = RecoveredLocalization.Text("close_in", "Close in") + " <color=#FE9E15>" + rem + "</color>"; } }
+            RecoveredRenameDialog.Wire(Find(parent.transform, "TrialButton") != null ? Find(parent.transform, "TrialButton").gameObject : null, () =>
+            {
+                Debug.Log("[BBPC.Relic] Tracker battle_mode/relic_window/go_god_trial -> ShowPlayerSongList"); RecoveredSoundManager.PlayOneShot("SE_Tap");
+                if (!play) { Debug.Log("[BBPC.Relic] trial status=" + tr.status + ": TrialSceneUtils.ShowGodPrepareRoom / WaitingForOpen no portado"); return; }
+                UnityEngine.Object.Destroy(root); RecoveredTrialList.Open(fe, tr);
+            });
         }
     }
 }

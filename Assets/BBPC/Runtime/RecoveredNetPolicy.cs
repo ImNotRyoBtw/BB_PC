@@ -10,6 +10,8 @@ namespace BBPC.UnityRuntime
     // y acciones sociales de usuario con amigos reales (BBPC_SOCIAL_REAL): WS 952 FriendInviteReply y friend/process reply=1 al aceptar una solicitud 943 (FriendRelationApplyDialog) (aceptar/rechazar invitacion; sin ello las salas con amigos no funcionan), WS 954 PrivateEmoticon (emoji a un amigo)
     // y WS 3020 SendEmoticon (emoji dentro de la sala privada). Bodies identicos a los logs reales (LOG_NET_v2); solo se envian por clic del usuario.
     // 12-dic: TeamVS match/quit (RecoveredTeamVsMatch) = SIEMPRE dry-run con la respuesta grabada (Sim/teamvs_match.json): matchmaking real une a 5 personas; sin flag real ni entrada verificada. El cancelar usa WS 1034, no teamvs/quit (Ghidra + V4_2 #2649).
+    // 12-dic (BossFight, V4_2): WS 1032 RoomHostMatch / 1034 RoomMatchCancel / 1000 PlayerGameLocationChange (bodies identicos a #1160/#2523/#1167) y POST battle/reward type 4 (#2478, resp. #2486) = SendVerified: REALES en build normal
+    // por clic (la recompensa, al volver a la sala), dry-run bajo -bbpc-driver salvo BBPC_BOSS_MATCH_REAL / BBPC_BOSS_REWARD_REAL en Dev. Riesgo conocido: un 1032 real puede emparejar con 2 jugadores reales y la partida (IN 1040) no esta portada.
     public static class RecoveredNetPolicy
     {
         private static int driver = -1;

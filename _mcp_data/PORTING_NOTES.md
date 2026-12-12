@@ -532,3 +532,11 @@ Prefab de TaskCenterDialog/TaskCenterButton no existe en catalogo 6.0.6 (aa_andr
 
 ## 12-dic arranque en frio (obrero carga-frio)
 Red anticipada (en paralelo a Initialize; BBPC_EARLYNET=0 la apaga) + memo de catalogo de 4 huecos (evitaba reparseo de 4,6 MB en hilo principal, 2,9-5 s congelado). Splash espera 7-15 s -> ~5 s. Logs [BBPC.Net]. Ver analysis/agent-reports/carga-frio-20261212.md. Pendiente: FileNotFound ui-v1 bg__*.png en AddZones (frio), handshake TLS 4 s.
+
+## 2026-12-12 3v3 matchmaking (Claude Code)
+- `RecoveredTeamVsMatch.cs` + pack UiPacks/7e4a1b0c...92 (S28_TEAMVS_LOADING_Remote): botones Fight First/Random/Second -> pantalla "Buscando oponente" + Cancelar. Todo dry-run (Sim/teamvs_match.json); cancelar = WS 1034 (no teamvs/quit). Falta: sala 1040, carga, partida, lineas MatchLine, relicPart. Informe: analysis/agent-reports/teamvs-match-20261212.md
+
+## 12-dic BossFight V4 (Claude Code)
+- RecoveredBossFight.cs: app_location 7 (VSBossFight; era 5), 1032 con payload real (estado+udp_info+battle_id, need_ack), pantalla de busqueda (pack b055f16c Canvas10/30) + Cancelar = WS 1034 {battle_id} + OUT 1000 (game_location 5 al buscar, 1 al cancelar); reward = POST battle/reward type 4 (no bossfight/reward), real en build normal. RoomSocket.Send(...,needAck), SendLocation; WebSocket 940 RequestAppHint tras 930 de TabBattle (-3).
+- Evidencia: uploads\Logs_frida_V4\LOG_NET_udp_V4_2.txt #1160-1167 (match), #2509-2561 (cancel x2, battle_id 2), #2402-2435 (1130/1132/1131), #2478/#2486 (reward); copias en _mcp_data\server_replies\v4_bossfight_*.
+- Falta: IN 1040 -> carga 1041 -> 1042 -> partida UDP -> 1130/1132/1131 -> 1180 (HUD level de 3 jugadores + LifeBar), RelicUsageDialog (Use x3/x10 -> 1032 relics), banda "Using 10 G to summon GOD", animator Matching/Loading del pack b055f16c (sin anim.json).

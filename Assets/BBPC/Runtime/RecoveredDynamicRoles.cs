@@ -43,6 +43,17 @@ namespace BBPC.UnityRuntime
             if(serializerWarm||Environment.GetEnvironmentVariable("BBPC_LOAD")=="seq")return;serializerWarm=true;
             Task.Run(()=>{try{RecoveredRoleAssets.ReadSource("{\"version\":\"warm\",\"assets\":[{\"id\":\"w\",\"vertices\":[[0,0]],\"triangles\":[0]}]}");}catch(Exception){}});
         }
+        // Worker phases -> 0..1: load .00-.05, visit .05-.15, sprites (atlas decode + sprite export) .15-.70, atlas PNG encode tail .70-.97, json .97-1.
+        public static volatile float WorkerProgress;
+        private static void ParseWorkerProgress(string line)
+        {
+            try
+            {
+                var p=line.Split(' ');if(p.Length<3)return;var dt=p[1].Split('/');int d=int.Parse(dt[0]),t=Math.Max(1,int.Parse(dt[1]));float f=Math.Min(1f,(float)d/t),v;
+                switch(p[2]){case "load":v=.05f;break;case "visit":v=.15f;break;case "sprites":v=.15f+.55f*f;break;case "atlases":v=.70f+.27f*f;break;case "json":v=.97f;break;case "done":v=1f;break;default:return;}
+                if(v>WorkerProgress)WorkerProgress=v;
+            }catch{}
+        }
         private static RecoveredRoleSource Convert(string converter,string directory,Job job,CancellationToken cancellation)
         {
             // Pinned local tools and schema are included in the build fingerprint. No downloaded executable.
@@ -62,14 +73,17 @@ namespace BBPC.UnityRuntime
                 var start=new ProcessStartInfo(exe,"\""+jobPath+"\" \""+directory+"\" \""+schema+"\""){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=converter,RedirectStandardError=true,RedirectStandardOutput=true};
                 using(var process=Process.Start(start))
                 {
-                    var stdout=process.StandardOutput.ReadToEndAsync();var stderr=process.StandardError.ReadToEndAsync();
+                    // Real worker progress: lines "PROGRESS <done>/<total> <phase>" on stdout -> WorkerProgress 0..1 (monotonic), read by PrepareCore for the progress bar.
+                    var outText=new StringBuilder();
+                    process.OutputDataReceived+=(sender,ev)=>{if(ev.Data==null)return;lock(outText)outText.AppendLine(ev.Data);if(ev.Data.StartsWith("PROGRESS "))ParseWorkerProgress(ev.Data);};
+                    process.BeginOutputReadLine();var stderr=process.StandardError.ReadToEndAsync();
                     var watch=Stopwatch.StartNew();
                     while(!process.WaitForExit(100))
                     {
                         if(cancellation.IsCancellationRequested){process.Kill();throw new OperationCanceledException(cancellation);}
                         if(watch.Elapsed.TotalSeconds>180){process.Kill();throw new TimeoutException("Owned stage converter exceeded 180 seconds");}
                     }
-                    Task.WaitAll(stdout,stderr);File.WriteAllText(Path.Combine(directory,"conversion.log"),stdout.Result+stderr.Result);
+                    process.WaitForExit();stderr.Wait();string stdoutText;lock(outText)stdoutText=outText.ToString();File.WriteAllText(Path.Combine(directory,"conversion.log"),stdoutText+stderr.Result);
                     if(process.ExitCode!=0)throw new NotSupportedException(File.Exists(receiptPath)?ReadReceipt(File.ReadAllText(receiptPath)).error:"Stage converter failed without receipt");
                 }
             }
@@ -134,7 +148,8 @@ namespace BBPC.UnityRuntime
             var swConv=Stopwatch.StartNew();
             var cancellation=new CancellationTokenSource();var task=Task.Run(()=>asRole?ConvertRole(converter,directory,job,cancellation.Token):ConvertWithFallbacks(converter,directory,job,cancellation.Token));
             // Observe completion even if the selected screen is cancelled; do not leave an unobserved fault.
-            while(!task.IsCompleted){if(cancelled())cancellation.Cancel();yield return null;}
+            if(!asRole)WorkerProgress=0f;
+            while(!task.IsCompleted){if(cancelled())cancellation.Cancel();if(!asRole)progress(WorkerProgress*.6f);yield return null;}
             cancellation.Dispose();
             UnityEngine.Debug.Log("[BBPC.Pack] conversion "+swConv.ElapsedMilliseconds+" ms key="+key);
             if(task.IsFaulted){var error=task.Exception.GetBaseException();DebugException(error);if(!cancelled())failed("Conversión Windows: "+error.GetType().Name+": "+error.Message);yield break;}
@@ -200,7 +215,7 @@ namespace BBPC.UnityRuntime
                 }
                 catch(Exception e){errorText=e.GetType().Name+": "+e.Message;}
                 if(errorText!=null){Release(pack);failed(errorText);yield break;}
-                progress((i+1f)/pack.source.assets.Length);
+                progress(.6f+.4f*(i+1f)/pack.source.assets.Length);
                 if(RecoveredHitchDiag.Mark()-sliceStart>8*System.Diagnostics.Stopwatch.Frequency/1000){RecoveredHitchDiag.Cost("PackSlice",sliceStart);yield return null;sliceStart=RecoveredHitchDiag.Mark();}
             }
             }

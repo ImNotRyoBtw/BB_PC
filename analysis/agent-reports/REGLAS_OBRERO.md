@@ -59,3 +59,16 @@ Las fotos solo sirven para COMPARAR el resultado. Si de verdad no está en ningu
    - **Ghidra local headless:** `C:\Users\elpri\Downloads\BB_PC\ghidra_12.1.4_PUBLIC_20260921\support\analyzeHeadless.bat`, con el pipeline de `C:\Users\elpri\Downloads\ghidra_pipeline`, para re-decompilar una función concreta.
    - **Lado Java del APK:** JADX en `C:\Users\elpri\Downloads\BB_PC\tools\jadx` o en `C:\Users\elpri\Downloads\jadx-1-5-5`.
    - **APK:** `C:\Users\elpri\Downloads\BB_PC\6.0.6.zip` y el `.xapk`.
+
+## Regla de copia (5-dic)
+- Copiar a Builds\claude-latest SOLO mientras tienes el lock (antes de borrarlo): si no, otro obrero vacía %TEMP%\bbpc_mcp\build y la copia queda a medias. Agrupa varios cambios por compilación.
+- Árbol compartido: NUNCA dejar en Assets código que no compile (rompe la build de todos). WIP que no compila → _mcp_data\wip\ hasta que compile.
+
+## Búsquedas grandes (6-dic, usuario)
+- Para leer mucho (logs Frida, dump.cs, Ghidra extenso) pide al jefe un explorador (haiku) en tu informe o haz greps muy acotados; la RE que necesites para implementar la sigues haciendo tú.
+- RAM del portátil: 5,7 GB. Máximo 2 obreros a la vez; nada de bucles/procesos de espera extra; cierra BB_PC.exe tras cada prueba.
+
+- (11-dic) El lock bbpc_build.lockdir es obligatorio también para CUALQUIER `bbpc_cli.py test` (sin --rebuild): driver, Player.log y build se comparten en %TEMP%/bbpc_mcp. Dos pruebas a la vez mezclan pasos y capturas.
+- (11-dic) `bbpc_cli.py build` BORRA %TEMP%/bbpc_mcp al terminar: para copiar a Builds/claude-latest compila con `test "wait 10; shot" --rebuild` y copia antes de soltar el lock. Disco C: al 96%: no dejes copias ni descargas grandes en TEMP.
+
+- (11-dic) Arranque online medido: la home queda usable ~6-8,5 s tras abrir BB_PC.exe (antes 9-10 s; `wait 240` es muy conservador). Para `play` con driver se recomienda `wait 40` como minimo; no probado de extremo a extremo (si sale 'catalogo propio aun no recibido', sube a 60-90).

@@ -167,6 +167,21 @@ namespace BBPC.UnityRuntime
             using(var request=UnityWebRequest.Get("https://api.makeawesomeapps.com"+route+"?"+CommonQuery())){ApplyCookie(request);return RecoveredRequestEvidence.Capture(request);}
         }
         // Explicit observed GET contracts only. No mutation, reporting, payment or WS is enabled here.
+        private sealed class CatalogPrefetch{public System.Threading.Tasks.Task task;public RecoveredReadCache.Entry entry;public Exception error;}
+        private CatalogPrefetch catalogPrefetch;
+        private static CatalogPrefetch StartCatalogCacheLoad(RecoveredReadCache store,string route,string owner,Action<string> validate)
+        {
+            var pf=new CatalogPrefetch();
+            pf.task=System.Threading.Tasks.Task.Run(()=>{var th=System.Threading.Thread.CurrentThread;var pr=th.Priority;th.Priority=System.Threading.ThreadPriority.BelowNormal;RecoveredHitchDiag.MaybeDelayCatalog();try{pf.entry=store.Load(route,owner,validate);}catch(Exception e){pf.error=e;}finally{th.Priority=pr;}});
+            return pf;
+        }
+        // Lanza en paralelo las corrutinas dadas y espera a todas (una excepcion en una no detiene las demas).
+        private IEnumerator RunParallel(params IEnumerator[] routines)
+        {
+            var started=new List<Coroutine>();
+            foreach(var r in routines)started.Add(StartCoroutine(r));
+            foreach(var c in started)yield return c;
+        }
         private IEnumerator Get(string route,Action<string> receive,bool cache=false,Dictionary<string,string> parameters=null)
         {
             if(!RecoveredReadContracts.IsAllowed(route))throw new ArgumentException("Route not allowed");
@@ -184,8 +199,12 @@ namespace BBPC.UnityRuntime
                 if(route!=RecoveredReadContracts.Catalog)throw new ArgumentException("ETag policy not recovered for this route");
                 // Lectura + parse del catalogo en hilo secundario (el hilo principal no se bloquea).
                 Exception loadError=null;long lt=RecoveredBoot.Begin();
-                var loadTask=System.Threading.Tasks.Task.Run(()=>{var th=System.Threading.Thread.CurrentThread;var pr=th.Priority;th.Priority=System.Threading.ThreadPriority.BelowNormal;RecoveredHitchDiag.MaybeDelayCatalog();try{cached=store.Load(route,owner,validate);}catch(Exception e){loadError=e;}finally{th.Priority=pr;}});
+                // La lectura puede haberse lanzado antes (PrefetchCatalogCache) y solaparse con las peticiones de red.
+                var pre=catalogPrefetch;catalogPrefetch=null;
+                if(pre==null)pre=StartCatalogCacheLoad(store,route,owner,validate);
+                var loadTask=pre.task;
                 while(!loadTask.IsCompleted)yield return null;
+                cached=pre.entry;loadError=pre.error;
                 RecoveredBoot.End("Get cache load (hilo)",lt);
                 if(loadError is IOException||loadError is UnauthorizedAccessException)CacheError=loadError.GetType().Name;else if(loadError!=null)throw loadError;
             }
@@ -1229,12 +1248,12 @@ namespace BBPC.UnityRuntime
         private IEnumerator RunOnce()
         {
             try { yield return BootstrapOwnIdentity(); } finally { Finished=true;Completed?.Invoke(); }
-            StartCoroutine(PreloadFreeModel()); // SplashPresenter._TryShowMainListAsync -> FreeSongHelper.LoadFreeModel(3)
+            if(!freePreloadStarted)StartCoroutine(PreloadFreeModel());
         }
-        private IEnumerator BootstrapOwnIdentity()
-        {
-            EnsureIdentity();Status="Inicialización Windows propia: configuración e identidad";
+        private IEnumerator BootAdvertise(){
             yield return Get(RecoveredReadContracts.Advertise,body=>{});
+        }
+        private IEnumerator BootConfig(){
             yield return Get(RecoveredReadContracts.Config,body=>
             {
                 Configuration=RecoveredConfiguration.Parse(body);ConfigVerified=true;
@@ -1245,8 +1264,8 @@ namespace BBPC.UnityRuntime
                 if(Configuration.TryInteger("audio_dsp_buffer",out configured))Account.Config.audio_dsp_buffer=configured;
                 RecoveredPreferences.SetString("BBPC.Windows.Config606.Envelope",body);Account.Save();
             });
-            // INFERRED (route exists in the 6.0.6 URL table; no captured response): /common/init/config
-            // shares the flat key->value envelope shape already validated for /app_config. Best-effort.
+        }
+        private IEnumerator BootInitConfig(){
             yield return Get(RecoveredReadContracts.InitConfig,body=>
             {
                 var init=RecoveredConfiguration.Parse(body);int value;bool flag;
@@ -1257,7 +1276,36 @@ namespace BBPC.UnityRuntime
                 if(init.TryInteger("audio_dsp_buffer",out value))Account.Config.audio_dsp_buffer=value;
                 RecoveredPreferences.SetString("BBPC.Windows.InitConfig606.Envelope",body);Account.Save();
             });
-            if(!ConfigVerified)yield break;
+        }
+        private IEnumerator BootTime(){
+            long before=Now();
+            yield return Get(RecoveredReadContracts.Time,body=>{var e=JsonUtility.FromJson<TimeEnvelope>(body);if(e==null||e.status!=1||e.data==null||e.data.timestamp<=0)throw new FormatException("Invalid time envelope");serverDelta=RecoveredIdentity.MeasureTimeDelta(before,lastResponseAt,e.data.timestamp);TimeSynced=true;});
+        }
+        private IEnumerator BootDynamic(){
+            yield return Get(RecoveredReadContracts.DynamicConfig,body=>{DynamicConfiguration=RecoveredConfiguration.Parse(body);DynamicConfigVerified=true;RecoveredPreferences.SetString("BBPC.Windows.DynamicConfig606.Envelope",body);RecoveredPreferences.Save();});
+        }
+        private IEnumerator BootRoles(){
+            yield return Get(RecoveredReadContracts.OwnRoles,body=>{Account.ApplyOwnRoles(body);OwnRolesVerified=true;AccountChanged?.Invoke();});
+        }
+        private IEnumerator BootCatalog(){
+            yield return Get(RecoveredReadContracts.Catalog,body=>{long pt=RecoveredBoot.Begin();Catalog=CatalogEnvelope.Parse(body);RecoveredBoot.End("online catalog parse",pt);},true);
+        }
+        private bool freePreloadStarted;
+        private IEnumerator BootstrapOwnIdentity()
+        {
+            EnsureIdentity();Status="Inicialización Windows propia: configuración e identidad";
+            if(Identity.HasPair)
+            {
+                // Original (LogReal606): init/config, advertise, time/sync, app_config... no dependen entre si; y tras la hora
+                // wealth/profile/stage/free/... salen en paralelo. Antes el port las encadenaba (~0,4 s de red cada una).
+                catalogPrefetch=StartCatalogCacheLoad(new RecoveredReadCache(RecoveredStorage.Root),RecoveredReadContracts.Catalog,Identity.Auid+"\n"+Identity.Udid,body=>{CatalogEnvelope.Parse(body);});
+                yield return RunParallel(BootAdvertise(),BootConfig(),BootInitConfig(),BootTime());
+                if(!ConfigVerified)yield break;
+            }
+            else
+            {
+                yield return BootAdvertise();yield return BootConfig();yield return BootInitConfig();
+                if(!ConfigVerified)yield break;
             if(!Identity.HasPair)
             {
                 if(Identity.RegistrationPending||Identity.HasPartialPair){Status="Identidad parcial o registro anterior sin respuesta: no se crea otra cuenta automáticamente";yield break;}
@@ -1265,16 +1313,12 @@ namespace BBPC.UnityRuntime
                 yield return Get(RecoveredReadContracts.Identity,body=>{var pair=ParseIdentity(body);Identity.AcceptServerPair(pair.auid,pair.unique_device_id);});
                 if(!Identity.HasPair)yield break;
             }
-            long before=Now();
-            yield return Get(RecoveredReadContracts.Time,body=>{var e=JsonUtility.FromJson<TimeEnvelope>(body);if(e==null||e.status!=1||e.data==null||e.data.timestamp<=0)throw new FormatException("Invalid time envelope");serverDelta=RecoveredIdentity.MeasureTimeDelta(before,lastResponseAt,e.data.timestamp);TimeSynced=true;});
+                yield return BootTime();
+            }
             if(!TimeSynced)yield break;
-            yield return Get(RecoveredReadContracts.DynamicConfig,body=>{DynamicConfiguration=RecoveredConfiguration.Parse(body);DynamicConfigVerified=true;RecoveredPreferences.SetString("BBPC.Windows.DynamicConfig606.Envelope",body);RecoveredPreferences.Save();});
-            yield return ReadAccount(WealthRefreshTrigger.Splash);
-            yield return Get(RecoveredReadContracts.OwnRoles,body=>{Account.ApplyOwnRoles(body);OwnRolesVerified=true;AccountChanged?.Invoke();});
-            yield return FetchSeason();
-            yield return Get(RecoveredReadContracts.Catalog,body=>{long pt=RecoveredBoot.Begin();Catalog=CatalogEnvelope.Parse(body);RecoveredBoot.End("online catalog parse",pt);Status=ProfileVerified?"Perfil propio y catálogo recibidos; recursos y servicios restantes pendientes":"Catálogo recibido; perfil no verificado";},true);
-            // OBSERVED (user LogF.txt): GET /beatmusic/favorite/list answers CollectionFavListRespModel{items:[StageModel]}.
-            yield return FetchFavoriteList(sids=>{});
+            freePreloadStarted=true;StartCoroutine(PreloadFreeModel()); // SplashPresenter._TryShowMainListAsync -> FreeSongHelper.LoadFreeModel(3)
+            yield return RunParallel(BootDynamic(),ReadAccount(WealthRefreshTrigger.Splash),BootRoles(),FetchSeason(),BootCatalog(),FetchFavoriteList(sids=>{}));
+            if(Catalog!=null)Status=ProfileVerified?"Perfil propio y catálogo recibidos; recursos y servicios restantes pendientes":"Catálogo recibido; perfil no verificado";
         }
     }
 }

@@ -579,3 +579,6 @@ Lista Trial invertida (X arriba) con header/halo/CurrentMark; reliquias con prem
 - "+" de la sala BossFight de clan abre Clan Call. Super Boss de clan / 3v3: salas sin cablear.
 - RecoveredTipsDialog: estira el Canvas authored (antes el TIPS bajo otros dialogos no se veia). Super Boss abierto en Create Game: RecoveredFriendsDialog.GuildWorldBossOpen (GuildWorldBossButtonStateSelector).
 - Detalle: analysis/agent-reports/clan-20261212.md (Parte 2).
+
+## 3v3 parte 9 (12-dic)
+- "SHIT" = hit_3 de ui_config white (Miss), no bug; botplay se aplica a la proxima partida (ponerlo justo tras el click). PK 3v3: RecoveredPkSliders.AttachTeam + SetTeamHits (TvHud.PkRoot, TvRoom.pk_phases_v2, pack 94 + anim.json por level_anim.py). Falta: TeamVSPKAnimationController/Legacy/Race, red de puntos PK, maximos exactos, playType 2. bg_s28_dogma_2 verificado a +155 s. Informe: analysis/agent-reports/teamvs-match-20261212.md

@@ -410,12 +410,12 @@ namespace BBPC.UnityRuntime
         }
         // BossFightPreparePresenter.StartMatch -> SendStartMatch (WS 1032 RoomHostMatch, need_ack): payload = dict de estado AppManager {background,server_id:-1,app_location:7,game_location:1,is_ad_showing,token:<sala>} + udp_info
         // + "relics" (solo si >0; no portado: el boton Summon/RelicUsage no tiene pack) + battle_id (V4_2 #1160, #2509). IN 1032 {match_ts} + IN 1 ack request_type 1032 -> OUT 1000 game_location 5 + pantalla de busqueda (#1161-#1167).
-        // Politica: build normal = REAL por clic (body identico al log); con -bbpc-driver solo con BBPC_BOSS_MATCH_REAL=1 en Dev; si no, dry-run con ack simulado.
+        // Politica (12-dic, coordinador): la partida BossFight (IN 1040..1131) NO esta portada -> 1032 real dejaria al usuario emparejado con jugadores reales sin poder jugar. Siempre dry-run con ack simulado salvo BBPC_BOSS_MATCH_REAL=1 (Dev). Pasar a SendVerified cuando la partida este portada.
         private void StartMatch()
         {
             if (env == null || matchOpen || (sock == null && !Debug.isDebugBuild)) return; var info = sock != null ? sock.UdpInfoJson : null; // sock == null = sala simulada (BBPC_BOSS_SIM, solo Dev)
             string pl = "{\"background\":false,\"server_id\":-1,\"app_location\":" + AppLoc + ",\"game_location\":1,\"is_ad_showing\":false,\"token\":\"" + env.data.room.id + "\"" + (string.IsNullOrEmpty(info) ? "" : ",\"udp_info\":" + info) + ",\"battle_id\":" + battleId + "}";
-            matchOpen = true; matchReal = sock != null && RecoveredNetPolicy.SendVerified("BBPC_BOSS_MATCH_REAL");
+            matchOpen = true; matchReal = sock != null && RecoveredNetPolicy.SendUnverified("BBPC_BOSS_MATCH_REAL");
             Debug.Log("[BBPC.Boss] POST-WS 1032 RoomHostMatch host_click_start need_ack " + (matchReal ? "REAL" : "dry-run (NO enviado)") + " payload=" + pl);
             if (matchReal) sock.Send(1032, pl, true); else StartCoroutine(SimAck());
         }

@@ -11,64 +11,8 @@ class UiConv
  static readonly Dictionary<AssetStudio.Object,JObject> cache=new Dictionary<AssetStudio.Object,JObject>();
  static readonly Dictionary<string,JObject> assets=new Dictionary<string,JObject>();
  static readonly JArray animators=new JArray();static readonly JArray warnings=new JArray();
- // ParticleSystem (world-space en prefabs de UI, p.ej. ruleta EX Void Matt bajo un SortingGroup, sin UIParticle): typetree crudo + renderer + materiales -> particles.json (RecoveredStageParticles lo crea en runtime).
- static readonly JObject partNodes=new JObject();static readonly Dictionary<string,JObject> partMats=new Dictionary<string,JObject>();static readonly Dictionary<Texture2D,string> partTex=new Dictionary<Texture2D,string>();
- static string PartTexture(Texture2D t)
- {
-  string f;if(partTex.TryGetValue(t,out f))return f;
-  f="ptextures/"+Safe(t.m_Name)+"__"+t.m_PathID.ToString("x")+".png";Directory.CreateDirectory(Path.Combine(output,"ptextures"));
-  using(var png=t.ConvertToStream(ImageFormat.Png,true)){if(png==null)throw new InvalidDataException("Texture decode failed: "+t.m_Name);File.WriteAllBytes(Path.Combine(output,f),png.ToArray());}
-  partTex[t]=f;return f;
- }
- static string PartMaterial(AssetStudio.Object owner,JToken ptr)
- {
-  var m=Resolve(owner,ptr) as Material;if(m==null)return null;string id=m.assetsFile.fileName+":"+m.m_PathID;if(partMats.ContainsKey(id))return id;
-  string shader="?";Shader sh;if(m.m_Shader.TryGet(out sh))shader=sh.m_ParsedForm!=null&&!string.IsNullOrEmpty(sh.m_ParsedForm.m_Name)?sh.m_ParsedForm.m_Name:sh.m_Name;
-  var props=JObject.FromObject(m.m_SavedProperties);var colors=new JObject();var floats=new JObject();var texs=new JArray();
-  foreach(var c in props["m_Colors"])colors[(string)c["Key"]]=new JArray(c["Value"]["r"]??c["Value"]["R"],c["Value"]["g"]??c["Value"]["G"],c["Value"]["b"]??c["Value"]["B"],c["Value"]["a"]??c["Value"]["A"]);
-  foreach(var f in props["m_Floats"])floats[(string)f["Key"]]=f["Value"];
-  foreach(var kv in m.m_SavedProperties.m_TexEnvs)
-  {
-   Texture2D tex=null;Texture tx;if(kv.Value.m_Texture.TryGet(out tx))tex=tx as Texture2D;if(tex==null)continue;
-   texs.Add(new JObject{{"prop",kv.Key},{"file",PartTexture(tex)},{"scale",new JArray(kv.Value.m_Scale.X,kv.Value.m_Scale.Y)},{"offset",new JArray(kv.Value.m_Offset.X,kv.Value.m_Offset.Y)}});
-  }
-  partMats[id]=new JObject{{"id",id},{"name",m.m_Name},{"shader",shader},{"shaderPid",m.m_Shader.m_PathID},{"colors",colors},{"floats",floats},{"textures",texs}};
-  return id;
- }
-
- // Malla del bundle (ParticleSystemRenderer render mode Mesh con m_Mesh.m_FileID==0): vertices/uv0/colors/indices a pmeshes/<pathid>.json (RecoveredStageParticles la carga).
- static void PartMesh(AssetStudio.Object owner,JToken ptr)
- {
-  try
-  {
-   var mesh=Resolve(owner,ptr) as Mesh;if(mesh==null){Warn("malla no resuelta: "+ptr.ToString(Newtonsoft.Json.Formatting.None));return;}
-   string dir=Path.Combine(output,"pmeshes");Directory.CreateDirectory(dir);
-   int vc=(int)mesh.m_VertexCount;
-   var o=new JObject{{"name",mesh.m_Name},{"vertexCount",vc},{"vertices",new JArray((object)((mesh.m_Vertices??new float[0]).Cast<object>()))},{"uv0",new JArray((object)((mesh.m_UV0??new float[0]).Cast<object>()))},{"colors",new JArray((object)((mesh.m_Colors??new float[0]).Cast<object>()))},{"indices",new JArray(mesh.m_Indices.Select(i=>(long)i))}};
-   var sm=new JArray();foreach(var s in mesh.m_SubMeshes)sm.Add(new JArray(s.firstByte,s.indexCount,s.topology,s.firstVertex,s.vertexCount));o["subMeshes"]=sm;
-   File.WriteAllText(Path.Combine(dir,mesh.m_PathID+".json"),o.ToString(Newtonsoft.Json.Formatting.None));
-  }
-  catch(Exception e){Warn("malla "+ptr.ToString(Newtonsoft.Json.Formatting.None)+": "+e.Message);}
- }
-
- // SubModule: el PPtr del emisor es un ParticleSystem (PathID > 2^53 pierde precision en JSON->double): se anade emitterId = "<archivo>:<pathid>" (comparable con psId).
- static void SubIds(JObject sys,string psId)
- {
-  var sm=sys["SubModule"] as JObject;if(sm==null||sm["subEmitters"]==null)return;string pre=psId.Substring(0,psId.LastIndexOf(':')+1);
-  foreach(JObject e in sm["subEmitters"]){var em=e["emitter"];if(em!=null&&(int)em["m_FileID"]==0&&(long)em["m_PathID"]!=0)e["emitterId"]=pre+(long)em["m_PathID"];}
- }
- static void PartComponent(AssetStudio.Object c,GameObject go)
- {
-  string key="go"+go.m_PathID;var n=partNodes[key] as JObject;if(n==null){n=new JObject{{"name",go.m_Name}};partNodes[key]=n;}
-  try
-  {
-   if(c.type==ClassIDType.ParticleSystem){n["particleSystem"]=Data(c);n["psId"]=c.assetsFile.fileName+":"+c.m_PathID;SubIds((JObject)n["particleSystem"],(string)n["psId"]);}
-   else{var d=Data(c);var m=d["m_Mesh"] as JObject;if(m!=null){m["pid"]=m["m_PathID"];if((int)m["m_FileID"]==0&&(long)m["m_PathID"]!=0){m["file"]="pmeshes/"+(long)m["m_PathID"]+".json";PartMesh(c,m);}}n["particleRenderer"]=d;n["particleMaterial"]=d["m_Materials"].Count()>0?PartMaterial(c,d["m_Materials"][0]):null;n["particleTrailMaterial"]=d["m_Materials"].Count()>1?PartMaterial(c,d["m_Materials"][1]):null;n["particleSorting"]=new JObject{{"order",d["m_SortingOrder"]},{"layer",d["m_SortingLayerID"]}};}
-  }
-  catch(InvalidDataException e){Warn("particulas "+go.m_Name+": "+e.Message);}
- }
  // Font name -> Resources path of the original font already extracted for the port (navigation.json assets).
- static readonly Dictionary<string,string> fonts=new Dictionary<string,string>{{"chatlong-zrro3","Recovered606/Fonts/resources.assets_912"},{"FORTE","Recovered606/Fonts/resources.assets_913"},{"CLASH FONT_CN_REGULAR FINAL","Recovered606/Fonts/resources.assets_914"},{"321PERFECT","Recovered606/Fonts/font_321PERFECT"}};
+ static readonly Dictionary<string,string> fonts=new Dictionary<string,string>{{"chatlong-zrro3","Recovered606/Fonts/resources.assets_912"},{"FORTE","Recovered606/Fonts/resources.assets_913"},{"CLASH FONT_CN_REGULAR FINAL","Recovered606/Fonts/resources.assets_914"}};
  static string Hash(byte[] b){using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(b)).Replace("-","").ToLowerInvariant();}
  static string Safe(string n){return System.Text.RegularExpressions.Regex.Replace(n??"","[^A-Za-z0-9_.-]","_");}
  static void Warn(string s){Console.Error.WriteLine("WARN "+s);warnings.Add(s);}
@@ -105,57 +49,42 @@ class UiConv
  static JArray A(JToken v,string keys){var r=new JArray();foreach(var k in keys)r.Add(v[k.ToString()]!=null?(float)v[k.ToString()]:0f);return r;}
  static string Pack(string name){return name;}
  static string SpriteId(Sprite s){return "Sprite:"+Safe(s.m_Name)+"_"+s.m_PathID;}
- // Texture2DDecoderNative.DecodeETC2A8 lanza AccessViolation con ciertos atlas ETC2 (logo S28): con legacyCorruptedStateExceptionsPolicy se captura y se decodifica en gestionado (EtcDec).
- static readonly Dictionary<Texture2D,byte[]> etcCache=new Dictionary<Texture2D,byte[]>();
- [System.Runtime.ExceptionServices.HandleProcessCorruptedStateExceptions][System.Security.SecurityCritical]
- static Image<SixLabors.ImageSharp.PixelFormats.Bgra32> GetImageSafe(Sprite s)
- {
-  if(TruncatedEtc2(s))return ManagedImage(s);
-  try{return s.GetImage();}
-  catch(AccessViolationException){Console.Error.WriteLine("WARN native ETC2 decode crashed; managed fallback: "+s.m_Name);return ManagedImage(s);}
- }
- // AssetStudio 0.16.47 lee mal algunos Texture2D de 2022.3 (image_data de 1 byte): el decodificador nativo lee fuera de rango y devuelve basura o crashea.
- static bool TruncatedEtc2(Sprite s)
- {
-  Texture2D tex=null;SpriteAtlas atlas;SpriteAtlasData ad;
-  if(s.m_SpriteAtlas!=null&&s.m_SpriteAtlas.TryGet(out atlas)&&atlas.m_RenderDataMap.TryGetValue(s.m_RenderDataKey,out ad))ad.texture.TryGet(out tex);else s.m_RD.texture.TryGet(out tex);
-  return tex!=null&&tex.m_TextureFormat==TextureFormat.ETC2_RGBA8&&(tex.image_data==null||tex.image_data.Size<((tex.m_Width+3)/4)*((tex.m_Height+3)/4)*16);
- }
- static Image<SixLabors.ImageSharp.PixelFormats.Bgra32> ManagedImage(Sprite s)
- {
-  Texture2D tex=null;Rectf rect=s.m_RD.textureRect;
-  SpriteAtlas atlas;SpriteAtlasData ad;
-  if(s.m_SpriteAtlas!=null&&s.m_SpriteAtlas.TryGet(out atlas)&&atlas.m_RenderDataMap.TryGetValue(s.m_RenderDataKey,out ad)){ad.texture.TryGet(out tex);rect=ad.textureRect;}
-  else s.m_RD.texture.TryGet(out tex);
-  if(tex==null||tex.m_TextureFormat!=TextureFormat.ETC2_RGBA8)throw new NotSupportedException("managed fallback only ETC2_RGBA8: "+s.m_Name);
-  byte[] px;if(!etcCache.TryGetValue(tex,out px)){var raw=tex.image_data.GetData();int need=((tex.m_Width+3)/4)*((tex.m_Height+3)/4)*16;
-  // AssetStudio 0.16.47 lee mal el Texture2D de este atlas (image_data de 1 byte, sin m_StreamData): se toma el .resS del bundle desde el offset 0 (heuristica: solo se llega aqui cuando la lectura normal dejaba datos truncados y antes crasheaba el decodificador nativo).
-  if(raw==null||raw.Length<need){raw=null;var rfr=(System.Collections.IDictionary)typeof(AssetsManager).GetField("resourceFileReaders",BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance).GetValue(manager);foreach(System.Collections.DictionaryEntry kv in rfr){var rr=kv.Value as BinaryReader;if(rr!=null&&rr.BaseStream.Length>=need){rr.BaseStream.Position=0;raw=rr.ReadBytes(need);Console.Error.WriteLine("WARN texture data from resS "+kv.Key);break;}}if(raw==null){var sb=new StringBuilder();foreach(System.Collections.DictionaryEntry kv in rfr){var rr=kv.Value as BinaryReader;sb.Append(kv.Key+":"+(rr!=null?rr.BaseStream.Length:-1)+";");}throw new InvalidDataException("texture data not found for "+s.m_Name+" need="+need+" readers="+sb);}}
-  px=EtcDec.DecodeRgba8(raw,tex.m_Width,tex.m_Height);etcCache[tex]=px;}
-  int W=tex.m_Width,H=tex.m_Height,x0=(int)Math.Floor(rect.x),w=(int)Math.Ceiling(rect.width),h=(int)Math.Ceiling(rect.height),top=(int)Math.Floor(H-rect.y-rect.height);
-  var img=new Image<SixLabors.ImageSharp.PixelFormats.Bgra32>(w,h);
-  for(int oy=0;oy<h;oy++){int row=H-1-(top+oy);if(row<0||row>=H)continue;for(int ox=0;ox<w;ox++){int xx=x0+ox;if(xx<0||xx>=W)continue;int i=(row*W+xx)*4;img[ox,oy]=new SixLabors.ImageSharp.PixelFormats.Bgra32(px[i+2],px[i+1],px[i],px[i+3]);}}
-  return img;
- }
- static string Export(Sprite s)
+ static string Export(Sprite s){try{return ExportRaw(s);}catch(Exception ex){Console.WriteLine("WARN sprite no exportable "+s.m_Name+" ("+ex.GetType().Name+")");return "";}}
+ static string ExportRaw(Sprite s)
  {
   string id=SpriteId(s);if(assets.ContainsKey(id))return id;
   string file="Sprites/"+Safe(s.m_Name)+"__"+s.m_PathID.ToString("x")+".png";Directory.CreateDirectory(Path.Combine(output,"Sprites"));
-  using(var img=GetImageSafe(s))
+  using(var img=s.GetImage())
   {
    if(img==null)throw new InvalidDataException("Sprite decode failed: "+s.m_Name);
    // GetImage returns the alpha-trimmed textureRect; pad it to the full m_Rect at textureRectOffset (as StagePackWorker does) so Image stretches the original frame, not the trimmed one.
    var offset=s.m_RD.textureRectOffset;int pw=(int)Math.Ceiling(s.m_Rect.width),ph=(int)Math.Ceiling(s.m_Rect.height),px=(int)Math.Floor(offset.X),py=ph-img.Height-(int)Math.Floor(offset.Y);
    using(var padded=(img.Width==pw&&img.Height==ph)?null:new Image<SixLabors.ImageSharp.PixelFormats.Bgra32>(pw,ph))
    using(var ms=new MemoryStream()){
-    if(padded==null)img.SaveAsPng(ms);
-    else{for(int yy=0;yy<img.Height;yy++)for(int xx=0;xx<img.Width;xx++)if(xx+px>=0&&xx+px<pw&&yy+py>=0&&yy+py<ph)padded[xx+px,yy+py]=img[xx,yy];padded.SaveAsPng(ms);}
+    if(padded==null)img.SaveAsPng(ms,PngOpts());
+    else{for(int yy=0;yy<img.Height;yy++)for(int xx=0;xx<img.Width;xx++)if(xx+px>=0&&xx+px<pw&&yy+py>=0&&yy+py<ph)padded[xx+px,yy+py]=img[xx,yy];padded.SaveAsPng(ms,PngOpts());}
     var bytes=ms.ToArray();File.WriteAllBytes(Path.Combine(output,file),bytes);
     assets[id]=new JObject{{"id",id},{"name",s.m_Name},{"type","Sprite"},{"path",file},{"sha256",Hash(bytes)},{"resource","file:"+md5+"/"+file},{"ppu",s.m_PixelsToUnits},{"border",new JArray(s.m_Border.X,s.m_Border.Y,s.m_Border.Z,s.m_Border.W)},{"pivot",new JArray(s.m_Pivot.X,s.m_Pivot.Y)},{"rect",new JArray(s.m_Rect.x,s.m_Rect.y,s.m_Rect.width,s.m_Rect.height)}};
     sprites++;}
   }
   return id;
  }
+ // RawImage.m_Texture que apunta a un Texture2D del propio bundle (p.ej. el "?" de RecommendDialog): se exporta a Textures/*.png y se registra como asset Texture2D.
+ static string RawTextureRef(AssetStudio.Object owner,JToken ptr)
+ {
+  var t=Resolve(owner,ptr) as Texture2D;if(t==null)return "";
+  string id="Tex:"+Safe(t.m_Name)+"_"+t.m_PathID;if(assets.ContainsKey(id))return id;
+  string file="Textures/"+Safe(t.m_Name)+"__"+t.m_PathID.ToString("x")+".png";Directory.CreateDirectory(Path.Combine(output,"Textures"));
+  using(var png=t.ConvertToStream(ImageFormat.Png,true))
+  {
+   if(png==null)throw new InvalidDataException("Texture decode failed: "+t.m_Name);
+   var bytes=png.ToArray();File.WriteAllBytes(Path.Combine(output,file),bytes);
+   assets[id]=new JObject{{"id",id},{"name",t.m_Name},{"type","Texture2D"},{"path",file},{"sha256",Hash(bytes)},{"resource","file:"+md5+"/"+file}};
+  }
+  return id;
+ }
+ // Nivel 1 + filtro None (como StagePackWorker; mismos pixeles, codifica mucho mas rapido, ficheros algo mayores).
+ static SixLabors.ImageSharp.Formats.Png.PngEncoder PngOpts(){var o=new SixLabors.ImageSharp.Formats.Png.PngEncoder();o.CompressionLevel=(SixLabors.ImageSharp.Formats.Png.PngCompressionLevel)1;o.FilterMethod=SixLabors.ImageSharp.Formats.Png.PngFilterMethod.None;return o;}
  static string SpriteRef(AssetStudio.Object owner,JToken ptr)
  {
   var o=Resolve(owner,ptr) as Sprite;return o==null?"":Export(o);
@@ -167,16 +96,15 @@ class UiConv
   {8205276534984544055L,new[]{"CLASH FONT_CN_REGULAR FINAL","Recovered606/Fonts/resources.assets_914"}},
   {-8002349129444488859L,new[]{"BAUHS93","Recovered606/Fonts/sharedassets1.assets_9"}},
   {-4022992263703020938L,new[]{"28 DAYS LATER","Recovered606/Fonts/sharedassets2.assets_146"}},
-  {-4485258429237736660L,new[]{"321PERFECT","Recovered606/Fonts/font_321PERFECT"}},
- {-2267543893878553763L,new[]{"ARLRDBD","Recovered606/Fonts/sharedassets3.assets_407"}}};
+  {-2267543893878553763L,new[]{"ARLRDBD","Recovered606/Fonts/sharedassets3.assets_407"}}};
  static string FontRef(AssetStudio.Object owner,JToken ptr)
  {
   if(ptr!=null&&ptr.Type!=JTokenType.Null&&(int)ptr["m_FileID"]!=0)
   {
-   string[] e;if(!extFonts.TryGetValue((long)ptr["m_PathID"],out e)){if((long)ptr["m_PathID"]==10102L)return "unity default resources:10102";Warn("external font not mapped: "+(long)ptr["m_PathID"]);return "";}
+   string[] e;if(!extFonts.TryGetValue((long)ptr["m_PathID"],out e))return "";
    string eid="Font:"+Safe(e[0]);if(!assets.ContainsKey(eid))assets[eid]=new JObject{{"id",eid},{"name",e[0]},{"type","Font"},{"resource",e[1]}};return eid;
   }
-  var f=Resolve(owner,ptr) as AssetStudio.Font;if(f==null){Warn("font ptr unresolved: "+(ptr==null?"null":ptr.ToString(Newtonsoft.Json.Formatting.None)));return "";}
+  var f=Resolve(owner,ptr) as AssetStudio.Font;if(f==null)return "";
   string res;if(!fonts.TryGetValue(f.m_Name,out res)){Warn("font without port equivalent: "+f.m_Name);return "";}
   string id="Font:"+Safe(f.m_Name);if(!assets.ContainsKey(id))assets[id]=new JObject{{"id",id},{"name",f.m_Name},{"type","Font"},{"resource",res}};return id;
  }
@@ -345,9 +273,6 @@ class UiConv
     try{ExportAnimator(go,(Animator)c,"go"+go.m_PathID,ctl);}catch(Exception e){Warn("animacion "+go.m_Name+": "+e);}
     animators.Add(new JObject{{"object",go.m_Name},{"controller",ctl is NamedObject?((NamedObject)ctl).m_Name:""},{"clips",clips}});scripts.Add("Animator");continue;
    }
-   if(c.type==ClassIDType.SpriteRenderer){var sr=Data(c);item["renderer"]=new JObject{{"sprite",SpriteRef(c,sr["m_Sprite"])},{"color",A(sr["m_Color"],"rgba")},{"flipX",Flag(sr["m_FlipX"])},{"flipY",Flag(sr["m_FlipY"])},{"enabled",Flag(sr["m_Enabled"])},{"sortingOrder",(int)sr["m_SortingOrder"]},{"drawMode",(int)sr["m_DrawMode"]},{"size",A(sr["m_Size"],"xy")}};scripts.Add("SpriteRenderer");continue;}
-   if(c.type==ClassIDType.SortingGroup){var sg=Data(c);item["sortingGroup"]=(int)sg["m_SortingOrder"];scripts.Add("SortingGroup");continue;}
-   if(c.type==ClassIDType.ParticleSystem||c.type==ClassIDType.ParticleSystemRenderer){try{PartComponent(c,go);}catch(Exception pe){warnings.Add("particle omitido "+go.m_Name+": "+pe.Message);}scripts.Add(c.type.ToString());continue;}
    if(!(c is MonoBehaviour)){scripts.Add(c.type.ToString());continue;}
    var md=Data(c);
    switch(cls)
@@ -368,7 +293,12 @@ class UiConv
     {
      scripts.Add("UnityEngine.UI.RawImage");var uv=md["m_UVRect"];
      // The port has no extractable texture for the NetImage placeholder; the texture stays empty (RawImage disabled until NetImage fills it, as in the port's own Versus page).
-     item["rawImage"]=new JObject{{"pending",""},{"texture",""},{"enabled",Flag(md["m_Enabled"])},{"color",A(md["m_Color"],"rgba")},{"raycast",Flag(md["m_RaycastTarget"])},{"uv",new JArray((float)uv["x"],(float)uv["y"],(float)uv["width"],(float)uv["height"])}};break;
+     string rawTex=RawTextureRef(c,md["m_Texture"]);
+     item["rawImage"]=new JObject{{"pending",""},{"texture",rawTex},{"enabled",Flag(md["m_Enabled"])},{"color",A(md["m_Color"],"rgba")},{"raycast",Flag(md["m_RaycastTarget"])},{"uv",new JArray((float)uv["x"],(float)uv["y"],(float)uv["width"],(float)uv["height"])}};break;
+    }
+    case ".AspectRatioFitter":case "UnityEngine.UI.AspectRatioFitter":
+    {
+     scripts.Add("UnityEngine.UI.AspectRatioFitter");item["aspect"]=new JObject{{"mode",(int)md["m_AspectMode"]},{"ratio",(float)md["m_AspectRatio"]},{"enabled",Flag(md["m_Enabled"])}};break;
     }
     case ".Button":case "UnityEngine.UI.Button":
     {
@@ -440,50 +370,25 @@ class UiConv
   }
   return names;
  }
- // SeasonIntroductionBackgroundRenderTexture.prefab: mundo de sprites (camara ortografica -> RenderTexture) que el runtime reconstruye desde anim.json bgs[].
- static void FlattenBg(JObject n,int parent,JArray list)
- {
-  int idx=list.Count;var f=new JObject{{"name",n["name"]},{"active",n["active"]},{"parent",parent},{"position",n["position"]},{"rotation",n["rotation"]},{"scale",n["scale"]}};
-  if(n["renderer"]!=null)f["renderer"]=n["renderer"];if(n["animator"]!=null)f["animator"]=n["animator"];
-  list.Add(f);var kids=n["children"] as JArray;if(kids!=null)foreach(var k in kids)FlattenBg((JObject)k,idx,list);
- }
- static void IntroBackgrounds(JObject info)
- {
-  foreach(var f in manager.assetsFileList)foreach(var mb in f.Objects.OfType<MonoBehaviour>())
-  {
-   MonoScript s;if(!mb.m_Script.TryGet(out s)||s.m_ClassName!="SeasonIntroductionBackgroundRenderTexture")continue;
-   var bd=Data(mb);var bg=Resolve(mb,bd["prefab"]) as GameObject;if(bg!=null&&!bgRoots.Contains(bg)){bgRoots.Add(bg);info["introBgPrefab"]=bg.m_Name;}
-  }
- }
  public static int Run(string[] args)
  {
   string bundle=args[0];output=Path.GetFullPath(args[1]);md5=args[2].ToLowerInvariant();Directory.CreateDirectory(output);
   var roots=new List<string>();for(int i=3;i<args.Length;i++)roots.Add(args[i]);
-  manager=new AssetsManager();var load=new List<string>{bundle};var deps=Environment.GetEnvironmentVariable("BBPC_UI_DEPS");if(!string.IsNullOrEmpty(deps))foreach(var dp in deps.Split(new char[]{';'}))if(dp.Length>0)load.Add(dp);manager.LoadFiles(load.ToArray()); // BBPC_UI_DEPS: bundles con los MonoScript externos (toastmessage...)
+  manager=new AssetsManager();var load=new List<string>{bundle};var deps=Environment.GetEnvironmentVariable("BBPC_UI_DEPS");if(string.IsNullOrEmpty(deps)){try{var sib=Directory.GetFiles(Path.GetDirectoryName(Path.GetFullPath(bundle)),"toastmessage_assets_all_*.bundle");if(sib.Length>0&&Path.GetFileName(bundle).IndexOf("toastmessage_assets_all_",StringComparison.Ordinal)!=0)deps=sib[0];}catch(Exception){}} // por defecto: el CAB comun (toastmessage) junto al bundle de entrada, si existe: ahi viven los MonoScript de UnityEngine.UI de lightdialog28 y similares
+  if(!string.IsNullOrEmpty(deps))foreach(var dp in deps.Split(new char[]{';'}))if(dp.Length>0)load.Add(dp);manager.LoadFiles(load.ToArray()); // BBPC_UI_DEPS: bundles con los MonoScript externos (toastmessage...)
   Console.WriteLine("Files="+manager.assetsFileList.Count+" Objects="+manager.assetsFileList.Sum(f=>f.Objects.Count));
   var info=new JObject();if(roots.Count==0)roots=RootsFromHotfix(info);
-  if(roots.Count==0) // paquetes sueltos (cover_res_pack de la tienda): prefabs sin padre del bundle
-  {
-   foreach(var f in manager.assetsFileList)foreach(var o in f.Objects.OfType<GameObject>()){Transform t=o.m_Transform,up;if(t!=null&&!t.m_Father.TryGet(out up))roots.Add(o.m_Name);}
-  }
+  // Sin SeasonHotfixSo (packs de tienda: cover_res_pack): raices = GameObjects cuyo Transform no tiene padre (prefab raiz del bundle).
+  if(roots.Count==0)foreach(var f in manager.assetsFileList)foreach(var tr in f.Objects.OfType<Transform>()){Transform up;GameObject g;if(!tr.m_Father.TryGet(out up)&&tr.m_GameObject.TryGet(out g))roots.Add(g.m_Name);}
   if(roots.Count==0)throw new InvalidDataException("No UI roots (SeasonHotfixSo missing and none given)");
   var scenes=new JArray();
-  foreach(var rawName in roots.Distinct())
+  foreach(var name in roots.Distinct())
   {
-   // sufijo "?" = raiz opcional (p.ej. LogoS<n> del titulo de temporada): si no existe se omite.
-   bool optional=rawName.EndsWith("?");string name=rawName.TrimEnd(new char[]{'?'});
-   var go=FindRoot(name);if(go==null&&optional)continue;if(go==null)throw new InvalidDataException("Root prefab not found: "+name);
+   var go=FindRoot(name);if(go==null)throw new InvalidDataException("Root prefab not found: "+name);
    var list=new JArray();Convert(go,"",list);scenes.Add(new JObject{{"name",name},{"objects",list}});Console.WriteLine("Scene "+name+" objects="+list.Count);
   }
-  IntroBackgrounds(info);
-  foreach(var g in bgRoots)
-  {
-   var node=BgNode(g);bgList.Add(new JObject{{"name",g.m_Name},{"root",node}});
-   // JsonUtility corta la recursion a ~7 niveles: copia plana (padre por indice) para los fondos de introduccion.
-   if(info["introBgPrefab"]!=null&&(string)info["introBgPrefab"]==g.m_Name){var flat=new JArray();FlattenBg(node,-1,flat);File.WriteAllText(Path.Combine(output,"bg_flat.json"),new JObject{{"nodes",flat}}.ToString(Formatting.None),new UTF8Encoding(false));}
-  }
-  File.WriteAllText(Path.Combine(output,"pad.v5"),"1");
-  if(partNodes.Count>0)Directory.CreateDirectory(Path.Combine(output,"pmeshes"));File.WriteAllText(Path.Combine(output,"particles.v1"),partNodes.Count>0?"1":"none");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"particles.json"),new JObject{{"version",1},{"nodes",partNodes},{"materials",new JArray(partMats.Values)}}.ToString(Formatting.None),new UTF8Encoding(false));
+  foreach(var g in bgRoots)bgList.Add(new JObject{{"name",g.m_Name},{"root",BgNode(g)}});
+  File.WriteAllText(Path.Combine(output,"pad.v4"),"1");
   File.WriteAllText(Path.Combine(output,"anim.json"),new JObject{{"clips",clipList},{"animators",animList},{"bgs",bgList}}.ToString(Formatting.None),new UTF8Encoding(false));
   var pack=new JObject{{"sourceVersion","6.0.6"},{"scenes",scenes},{"assets",new JArray(assets.Values)}};
   File.WriteAllText(Path.Combine(output,"pack.json"),pack.ToString(Formatting.None),new UTF8Encoding(false));
@@ -511,86 +416,4 @@ class UiPackWorker
   try{return Go(args);}catch(Exception e){Console.Error.WriteLine("FAIL "+e);return 1;}
  }
  static int Go(string[] args){return UiConv.Run(args);}
-}
-
-// Decodificador gestionado ETC2 RGBA8 (EAC alpha + ETC2 RGB: individual/diferencial/T/H/planar). Salida BGRA; fila 0 = primera fila de datos (inferior en Unity).
-static class EtcDec
-{
- static readonly int[][] EacT=new int[][]{new int[]{-3,-6,-9,-15,2,5,8,14},new int[]{-3,-7,-10,-13,2,6,9,12},new int[]{-2,-5,-8,-13,1,4,7,12},new int[]{-2,-4,-6,-13,1,3,5,12},new int[]{-3,-6,-8,-12,2,5,7,11},new int[]{-3,-7,-9,-11,2,6,8,10},new int[]{-4,-7,-8,-11,3,6,7,10},new int[]{-3,-5,-8,-11,2,4,7,10},new int[]{-2,-6,-8,-10,1,5,7,9},new int[]{-2,-5,-8,-10,1,4,7,9},new int[]{-2,-4,-8,-10,1,3,7,9},new int[]{-2,-5,-7,-10,1,4,6,9},new int[]{-3,-4,-7,-10,2,3,6,9},new int[]{-1,-2,-3,-10,0,1,2,9},new int[]{-4,-6,-8,-9,3,5,7,8},new int[]{-3,-5,-7,-9,2,4,6,8}};
- static readonly int[][] EtcT=new int[][]{new int[]{2,8},new int[]{5,17},new int[]{9,29},new int[]{13,42},new int[]{18,60},new int[]{24,80},new int[]{33,106},new int[]{47,183}};
- static readonly int[] Dist=new int[]{3,6,11,16,23,32,41,64};
- static int Cl(int v){return v<0?0:(v>255?255:v);}
- static int E4(int v){return (v<<4)|v;}
- static int E5(int v){return (v<<3)|(v>>2);}
- public static byte[] DecodeRgba8(byte[] d,int w,int h)
- {
-  var o=new byte[w*h*4];int bw=(w+3)/4,bh=(h+3)/4;
-  var rgb=new int[16*3];
-  for(int by=0;by<bh;by++)for(int bx=0;bx<bw;bx++)
-  {
-   int off=(by*bw+bx)*16;if(off+16>d.Length)return o;
-   DecodeRgb(d,off+8,rgb);
-   int b0=d[off],mult=d[off+1]>>4,tbl=d[off+1]&15;ulong bits=0;for(int i=2;i<8;i++)bits=(bits<<8)|d[off+i];
-   for(int i=0;i<16;i++)
-   {
-    int x=i>>2,y=i&3;int idx=(int)((bits>>(45-3*(x*4+y)))&7);int a=Cl(b0+EacT[tbl][idx]*mult);
-    int px=bx*4+x,py=by*4+y;if(px>=w||py>=h)continue;int q=(py*w+px)*4;
-    int k=(x*4+y)*3;
-    o[q]=(byte)rgb[k];o[q+1]=(byte)rgb[k+1];o[q+2]=(byte)rgb[k+2];o[q+3]=(byte)a;
-   }
-  }
-  return o;
- }
- // outc: 16 pixeles (indice x*4+y) como B,G,R.
- static void DecodeRgb(byte[] d,int p,int[] outc)
- {
-  int b0=d[p],b1=d[p+1],b2=d[p+2],b3=d[p+3];
-  int msbw=(d[p+4]<<8)|d[p+5],lsbw=(d[p+6]<<8)|d[p+7];
-  bool diff=(b3&2)!=0,flip=(b3&1)!=0;
-  int r1,g1,bl1,r2,g2,bl2;
-  if(!diff){r1=E4(b0>>4);r2=E4(b0&15);g1=E4(b1>>4);g2=E4(b1&15);bl1=E4(b2>>4);bl2=E4(b2&15);}
-  else
-  {
-   int R=b0>>3,G=b1>>3,B=b2>>3,dr=b0&7,dg=b1&7,db=b2&7;if(dr>3)dr-=8;if(dg>3)dg-=8;if(db>3)db-=8;
-   int R2=R+dr,G2=G+dg,B2=B+db;
-   if(R2<0||R2>31){TMode(b0,b1,b2,b3,msbw,lsbw,outc);return;}
-   if(G2<0||G2>31){HMode(b0,b1,b2,b3,msbw,lsbw,outc);return;}
-   if(B2<0||B2>31){Planar(d,p,outc);return;}
-   r1=E5(R);g1=E5(G);bl1=E5(B);r2=E5(R2);g2=E5(G2);bl2=E5(B2);
-  }
-  int t1=b3>>5,t2=(b3>>2)&7;
-  for(int i=0;i<16;i++)
-  {
-   int x=i>>2,y=i&3;bool sub2=flip?(y>=2):(x>=2);int[] tb=EtcT[sub2?t2:t1];
-   int idx=(((msbw>>i)&1)<<1)|((lsbw>>i)&1);int m=(idx&2)!=0?-tb[idx&1]:tb[idx&1];
-   int rr=sub2?r2:r1,gg=sub2?g2:g1,bb=sub2?bl2:bl1;
-   outc[i*3]=Cl(bb+m);outc[i*3+1]=Cl(gg+m);outc[i*3+2]=Cl(rr+m);
-  }
- }
- static void Paint(int[] cr,int[] cg,int[] cb,int msbw,int lsbw,int[] outc)
- {
-  for(int i=0;i<16;i++){int idx=(((msbw>>i)&1)<<1)|((lsbw>>i)&1);outc[i*3]=cb[idx];outc[i*3+1]=cg[idx];outc[i*3+2]=cr[idx];}
- }
- static void TMode(int b0,int b1,int b2,int b3,int msbw,int lsbw,int[] outc)
- {
-  int r1=E4(((b0>>3)&3)<<2|(b0&3)),g1=E4(b1>>4),bl1=E4(b1&15),r2=E4(b2>>4),g2=E4(b2&15),bl2=E4(b3>>4);
-  int dd=Dist[(((b3>>2)&3)<<1)|(b3&1)];
-  Paint(new int[]{r1,Cl(r2+dd),r2,Cl(r2-dd)},new int[]{g1,Cl(g2+dd),g2,Cl(g2-dd)},new int[]{bl1,Cl(bl2+dd),bl2,Cl(bl2-dd)},msbw,lsbw,outc);
- }
- static void HMode(int b0,int b1,int b2,int b3,int msbw,int lsbw,int[] outc)
- {
-  int R1=(b0>>3)&15,G1=((b0&7)<<1)|((b1>>4)&1),B1=(b1&8)|((b1&3)<<1)|((b2>>7)&1),R2=(b2>>3)&15,G2=((b2&7)<<1)|((b3>>7)&1),B2=(b3>>3)&15;
-  int da=((b3&4)|((b3&1)<<1))|(((R1<<8|G1<<4|B1)>=(R2<<8|G2<<4|B2))?1:0);int dd=Dist[da];
-  int r1=E4(R1),g1=E4(G1),bl1=E4(B1),r2=E4(R2),g2=E4(G2),bl2=E4(B2);
-  Paint(new int[]{Cl(r1+dd),Cl(r1-dd),Cl(r2+dd),Cl(r2-dd)},new int[]{Cl(g1+dd),Cl(g1-dd),Cl(g2+dd),Cl(g2-dd)},new int[]{Cl(bl1+dd),Cl(bl1-dd),Cl(bl2+dd),Cl(bl2-dd)},msbw,lsbw,outc);
- }
- static void Planar(byte[] d,int p,int[] outc)
- {
-  int b0=d[p],b1=d[p+1],b2=d[p+2],b3=d[p+3],b4=d[p+4],b5=d[p+5],b6=d[p+6],b7=d[p+7];
-  int ro=(b0&0x7E)>>1,go=((b0&1)<<6)|((b1&0x7E)>>1),bo=((b1&1)<<5)|(b2&0x18)|((b2&3)<<1)|((b3>>7)&1);
-  int rh=((b3&0x7C)>>1)|(b3&1),gh=(b4>>1)&0x7F,bh=((b4&1)<<5)|((b5>>3)&0x1F);
-  int rv=((b5&7)<<3)|(b6>>5),gv=((b6&0x1F)<<2)|(b7>>6),bv=b7&0x3F;
-  ro=(ro<<2)|(ro>>4);rh=(rh<<2)|(rh>>4);rv=(rv<<2)|(rv>>4);go=(go<<1)|(go>>6);gh=(gh<<1)|(gh>>6);gv=(gv<<1)|(gv>>6);bo=(bo<<2)|(bo>>4);bh=(bh<<2)|(bh>>4);bv=(bv<<2)|(bv>>4);
-  for(int i=0;i<16;i++){int x=i>>2,y=i&3;outc[i*3]=Cl((x*(bh-bo)+y*(bv-bo)+4*bo+2)>>2);outc[i*3+1]=Cl((x*(gh-go)+y*(gv-go)+4*go+2)>>2);outc[i*3+2]=Cl((x*(rh-ro)+y*(rv-ro)+4*ro+2)>>2);}
- }
 }

@@ -30,6 +30,7 @@ namespace BBPC.UnityRuntime
         public static bool HasPrefab(string md5,string name)=>bundles.TryGetValue(md5,out var pack)&&pack.source.prefabs.Any(p=>p.name==name);
         public static string Json<T>(T value)
         {using(var stream=new MemoryStream()){new DataContractJsonSerializer(typeof(T),new DataContractJsonSerializerSettings{UseSimpleDictionaryFormat=true,MaxItemsInObjectGraph=2000000}).WriteObject(stream,value);return Encoding.UTF8.GetString(stream.ToArray());}}
+        public static string PackKey(SongItem item,string filesHash)=>RecoveredContentBytes.Hash(Encoding.UTF8.GetBytes("Windows2022.3.62f3/adapter2\n"+Json(item.stage.game_config)+"\n"+item.stage.game_config.asset.md5+"\n"+filesHash)).Substring(0,32);
         public static string SafePath(string root,string relative)
         {
             string prefix=Path.GetFullPath(root)+Path.DirectorySeparatorChar,path=Path.GetFullPath(Path.Combine(root,relative));
@@ -62,7 +63,7 @@ namespace BBPC.UnityRuntime
             // Carga (BBPC_LOAD=seq = comportamiento anterior): los ficheros del conversor son de solo lectura dentro de la build; se comprueban una vez por sesion.
             bool seq=Environment.GetEnvironmentVariable("BBPC_LOAD")=="seq";
             if(seq||!converterVerified)
-            {foreach(var entry in files.files)if(RecoveredContentBytes.Hash(File.ReadAllBytes(SafePath(converter,entry.path)))!=entry.sha256)throw new InvalidDataException("Stage converter file integrity failed");converterVerified=true;}
+            {int vi=0;foreach(var entry in files.files){if(RecoveredContentBytes.Hash(File.ReadAllBytes(SafePath(converter,entry.path)))!=entry.sha256)throw new InvalidDataException("Stage converter file integrity failed");vi++;float vp=.03f*vi/Math.Max(1,files.files.Length);if(vp>WorkerProgress)WorkerProgress=vp;}converterVerified=true;}
             UnityEngine.Debug.Log("[BBPC.Load] convert.verifyConverterFiles "+swP.ElapsedMilliseconds+" ms");swP.Restart();
             Directory.CreateDirectory(directory);string sourcePath=Path.Combine(directory,"source.json"),receiptPath=Path.Combine(directory,"result.json");
             if(!File.Exists(receiptPath)||!File.Exists(sourcePath)||!ReadReceipt(File.ReadAllText(receiptPath)).success)
@@ -138,7 +139,8 @@ namespace BBPC.UnityRuntime
         {
             string converter=Path.Combine(Application.streamingAssetsPath,"Recovered606/StageConverter");
             if(!File.Exists(Path.Combine(converter,"StagePackWorker.exe"))){failed("Conversor Windows no incluido en esta build");yield break;}
-            string key=RecoveredContentBytes.Hash(Encoding.UTF8.GetBytes("Windows2022.3.62f3/adapter2\n"+Json(item.stage.game_config)+"\n"+item.stage.game_config.asset.md5+"\n"+RecoveredContentBytes.Hash(File.ReadAllBytes(Path.Combine(converter,"files.json"))))).Substring(0,32);
+            string key=PackKey(item,RecoveredContentBytes.Hash(File.ReadAllBytes(Path.Combine(converter,"files.json"))));
+            RecoveredCachePrune.Start(converter,key);
             string directory=Path.Combine(RecoveredStorage.Root,"BBPC.Content606/packs-v2",key);
             // Native camera fallback and original default actors already validated in Dunk/PlayRoom.
             var defaults=SongCatalog.Read<Defaults>(File.ReadAllText(Path.Combine(converter,"defaults.json")));

@@ -353,10 +353,11 @@ namespace BBPC.UnityRuntime
         {
             var fe = FindObjectOfType<RecoveredFrontend>();
             if (fe == null || fe.Services == null) { Log("play: sin RecoveredFrontend/Services"); yield break; }
-            string sid = s[1], aid = ""; float timeout = 90f; bool start = false;
+            string sid = s[1], aid = ""; float timeout = 90f; bool start = false, nowait = false;
             for (int i = 2; i < s.Length; i++)
             {
-                if (s[i].Equals("start", StringComparison.OrdinalIgnoreCase)) start = true;
+                if (s[i].Equals("nowait", StringComparison.OrdinalIgnoreCase)) nowait = true;
+                else if (s[i].Equals("start", StringComparison.OrdinalIgnoreCase)) start = true;
                 else if (s[i].StartsWith("timeout=", StringComparison.OrdinalIgnoreCase)) timeout = Mathf.Clamp(F(s[i].Substring(8)), 5f, 600f);
                 else if (aid.Length == 0) aid = s[i];
             }
@@ -372,6 +373,7 @@ namespace BBPC.UnityRuntime
             if (fe.Phase != FrontendPhase.MainRoom) { Log("play: la fase actual es " + fe.Phase + "; hace falta MainRoom"); yield break; }
             if (fe.FullCatalog == null) { Log("play: el catálogo completo no está abierto (ve a Home antes)"); yield break; }
             fe.FullCatalog.SelectStage(found.stage, true);
+            if (nowait) { Log("play: nowait, seleccion hecha"); yield break; }
             float t0 = Time.realtimeSinceStartup; var last = fe.Phase; bool seenPreparing = false;
             while (Time.realtimeSinceStartup - t0 < timeout)
             {

@@ -130,3 +130,8 @@ Nota driver: `openfriends/stickers/eebtn` solo actuan en la pagina VS (click 130
 - Entry Effect: causa = el preview solo instanciaba el rol cuando habia efecto reproduciendose, y HasPrefab (bundles de stage) nunca era true para roles dinamicos. Arreglo: RecoveredEntryEffectPreview.ShowRoleOnly (rol del usuario sin efecto, como RoleDecorContainer.LoadRoleWithDecor en Start de EntryEffectShopDialog), BF equipado = Profile.bf en ServerRoles.bfs (como Skins) y HasRolePrefab/InstantiateRole. Captura: Temp BF rosa en el preview. "Elegir" ya existia (ChooseButton visible solo si el seleccionado != en uso; con "quitar" en uso sale "En uso"; no capturado con otro seleccionado).
 - Skins: "DEFAULT" no era bug: OwnRolesHelper.RarityOrder es PlayerPrefNormalInt "OwnRolesManager.Sort.Use.Rarity" (persistente); el port lo guardaba solo en memoria -> ahora PlayerPrefs (la foto tenia modo "tiempo" elegido). Clan: RefreshNameZone ya pasa user.guild.guild_name; la cuenta de prueba no tiene clan (estado), no verificable.
 - Stickers: la barra es un Slider hermano de ShopScrollView manejado por FixSizedScrollerSlider (0x295DC64), no un Scrollbar; el port lo ocultaba. Ahora RecoveredScrollerSlider (visible si contenido > viewport; value = 1 - verticalNormalizedPosition y viceversa). Captura: barra violeta presente.
+
+### Tanda 18 (12-dic): Ajustes
+| Pantalla | Foto original | Captura | Diferencia | Estado |
+|---|---|---|---|---|
+| Ajustes | - (sin foto) | 20261212_064840_1..4, 20261212_065639_2 | Estructura del prefab original, toggles guardan key_setting_*_off y restauran; version corregida a 'Versión 6.0.6'; Notification clave BBPC.* (original sin localizar) | ok sin foto; ver ajustes-20261212.md |

@@ -527,3 +527,5 @@ Prefab de TaskCenterDialog/TaskCenterButton no existe en catalogo 6.0.6 (aa_andr
 - Holds duration 0: el port ya coincide con HoldBeatmapCellModel ctor (1 checkpoint en ts); sin cambios. Detalle en analysis/agent-reports/bpm-audit-20261212.md.
 
 [12-dic] VS botones Super Boss/Summon: Ghidra confirma que dependen de rango>=min_rank (300); cuenta de prueba rank=100 => ocultos. Port ya fiel (RecoveredSeason.cs:94, RecoveredRelicUsage.Bind). Informe analysis/agent-reports/vs-botones-20261212.md. Sin cambios de codigo.
+
+- (12-dic) Ajustes: SettingsDialog ya portado; probado con driver nuevo `opensettings`/`settoggle`; claves key_setting_{sound,bgm,vibrate}_off OK; version ahora Localization('version')+Application.version. Notification usa clave local BBPC.*. Ver analysis/agent-reports/ajustes-20261212.md

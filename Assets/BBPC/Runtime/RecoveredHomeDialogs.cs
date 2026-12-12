@@ -264,6 +264,8 @@ namespace BBPC.UnityRuntime
             BindSetting(root.transform, "BGM", RecoveredSoundManager.BgmOffKey, on => RecoveredSoundManager.ApplyBgmSetting());
             BindSetting(root.transform, "Vibrate", RecoveredSoundManager.VibrateOffKey, null);
             BindSetting(root.transform, "Notification", RecoveredSoundManager.NotificationOffKey, null);
+            // SetPanelDialog.Awake (0x2902430): versionText = Localization("version") + " " + Application.version.
+            foreach (var vt in root.GetComponentsInChildren<Text>(true)) if (vt.name == "Version" || (vt.transform.parent != null && vt.transform.parent.name == "Version")) { vt.text = RecoveredLocalization.Text("version", "Version") + " " + Application.version; break; }
             BindClearCache(root.transform);
             foreach (var name in new[] { "PrivacyPolicy", "TermOfUse", "Version", "SignIn", "SignOut", "Delete" }) BindUnavailable(root.transform, name);
             BindFeedback(root.transform);

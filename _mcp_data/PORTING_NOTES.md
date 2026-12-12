@@ -473,3 +473,8 @@ S28 = season_theme 2 (RunSeason): sin settlement/coin/NPC; solo win_animation (k
 ## 2026-12-11 fallos de canciones (obreroAP)
 - StagePackWorker.cs (ambas copias, exe recompilado): material con shader no estandar ya no falla, hace Skip("Material:shader:nombre"). Cambia la clave packs-v2 (reconversion total).
 - Verificado lzkY/Vp8z, EZzl/lBrz, 4mbk/moDE, 6qbg/j0Ab: llegan a PlayRoom. Falta aplicar Blooming2D/SnowOnTexture en runtime. Informe: analysis/agent-reports/fallos-canciones-20261211.md
+
+## 11-dic: shaders de stage (obreroAQ, ed510bc)
+- StagePackWorker: SpriteRenderer.renderer.material (shader,floats,colors) en source.json; runtime RecoveredStageMaterial.Apply desde RecoveredDynamicRoles.Node; RecoveredRoleRenderer.material.
+- Nuevo Resources/Shaders/BBPCSnowOnTexture.shader (GLSL 1:1). Blooming2D verificado. Probado en Player: lzkY y EZzl; O3VK/poLZ/lw9j/OqKW usan los mismos shaders (auditoria), sin probar. Texturas del material no exportadas (_MainTex null en ambos).
+- Pendiente: result.skipped sigue marcando Material:* (informativo); otros shaders no traducidos siguen sin material (warning [BBPC.StageMaterial]).

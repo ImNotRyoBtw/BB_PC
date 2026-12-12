@@ -31,6 +31,7 @@ namespace BBPC.UnityRuntime
                 var rt = root.transform as RectTransform; root.transform.localScale = Vector3.one;
                 if (rt != null) { rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; }
                 root.transform.localPosition = new Vector3(root.transform.localPosition.x, root.transform.localPosition.y, 0);
+                { var crt = cv != null ? cv.transform as RectTransform : null; if (crt != null && crt != rt) { crt.anchorMin = Vector2.zero; crt.anchorMax = Vector2.one; crt.offsetMin = crt.offsetMax = Vector2.zero; crt.localScale = Vector3.one; crt.localPosition = new Vector3(crt.localPosition.x, crt.localPosition.y, 0f); } } // objeto authored con Canvas y rect 0 (como en BuildDialog): se estira a pantalla completa
                 SetText(tree, "TitleText", RecoveredLocalization.Text("tips", "Tips"));
                 SetText(tree, "MessageText", message);
                 SetText(tree, "DoneText", RecoveredLocalization.Text("ok", "OK"));

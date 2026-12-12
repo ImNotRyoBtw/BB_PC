@@ -41,6 +41,19 @@ namespace BBPC.UnityRuntime
 
         private void CloseGuildCreateRoom() { Kill(ref gcrFactionTree); Kill(ref gcrTree); if (gcrHolder != null) Destroy(gcrHolder.gameObject); gcrHolder = null; }
 
+        // GuildWorldBossButtonStateSelector.GetPeriodState (Ghidra 0x2BD9564): WorldBossEntryModelHelper.GetCurrentForLeaderboard (0x2968D24: primera entrada con ts<=close; si ya empezo -> ella, si no -> la anterior, o null)
+        // + GetRawRelation (close<ts => 2 cerrada, si no start<=ts => 1 activa, si no 0). Abierto (State 0) si relacion 2, o relacion 1 con entry.season_id == season_id; resto = por defecto (cerrado).
+        private bool GuildWorldBossOpen()
+        {
+            var se = frontend.Services.Season; var l = se != null ? se.world_boss_entry : null; if (l == null || l.Count == 0) return false;
+            long? nn = frontend.Services.CurrentServerTimestamp; if (nn == null) return false; long now = nn.Value; RecoveredWorldBossEntry cur = null; int i = 0;
+            for (; i < l.Count; i++) if (now <= l[i].close_ts) break;
+            if (i >= l.Count) cur = l[l.Count - 1]; else if (l[i].start_ts <= now) cur = l[i]; else cur = i >= 1 ? l[i - 1] : null;
+            if (cur == null) return false;
+            if (cur.close_ts < now) return true;
+            return cur.start_ts <= now && cur.season_id == se.season_id;
+        }
+
         private void StyleCreateButton(RecoveredUiData gp, RecoveredUiTree tree, string node, bool open)
         {
             var bf = tree.Find(node); if (bf == null || open) return; // GuildPeriodicButtonStyle: no abierto = sprite button02 + texto vs_clan_create_game_not_opened
@@ -66,14 +79,14 @@ namespace BBPC.UnityRuntime
                 Wire(gcrTree, "Close", CloseGuildCreateRoom);
                 var sv = frontend.Services;
                 var wbs = sv.Season != null ? sv.Season.world_boss_entry : null; RecoveredWorldBossEntry wb = wbs != null && wbs.Count > 0 ? wbs[0] : null;
-                bool wbOpen = sv.GetPeriodState(SeasonButton.WorldBoss).State == PeriodState.Opening && wb != null, bfOpen = sv.GetPeriodState(SeasonButton.BossFight).State == PeriodState.Opening, tvOpen = sv.GetPeriodState(SeasonButton.TeamVS).State == PeriodState.Opening;
+                bool wbOpen = GuildWorldBossOpen(), bfOpen = sv.GetPeriodState(SeasonButton.BossFight).State == PeriodState.Opening, tvOpen = sv.GetPeriodState(SeasonButton.TeamVS).State == PeriodState.Opening;
                 Debug.Log("[BBPC.GuildRoom] CreateGuildGameRoomDialog abierta (desde " + from + ") WorldBoss=" + wbOpen + " BossFight=" + bfOpen + " TeamVS=" + tvOpen + " guild_id=" + guildId);
                 { var wt = gcrTree.Find("Worldboss"); var wtx = wt != null ? wt.transform.Find("Text") : null; if (wtx != null && wtx.TryGetComponent<Text>(out var wtt)) { bool s16 = sv.Season != null && sv.Season.season_id > 15; wtt.text = RecoveredLocalization.Text(s16 ? "vs_clan_create_game_worldboss_sp_min5players" : "vs_clan_create_game_worldboss_sp", wtt.text); } } // GuildWorldBossButtonTextSelector.OnEnable (S16FeatureOn)
                 StyleCreateButton(gp, gcrTree, "Worldboss", wbOpen); StyleCreateButton(gp, gcrTree, "Bossfight", bfOpen); StyleCreateButton(gp, gcrTree, "TeamVS", tvOpen);
                 string gq = RecoveredRenameDialog.Quote(guildId);
                 Wire(gcrTree, "Worldboss", () =>
                 {
-                    Debug.Log("[BBPC.GuildRoom] Tracker battle_mode/clan_home/create_game_click_world_boss"); if (!wbOpen) return;
+                    Debug.Log("[BBPC.GuildRoom] Tracker battle_mode/clan_home/create_game_click_world_boss"); if (!wbOpen || wb == null) return;
                     GuildPost("/beatmusic/battle/worldboss/create", GuildBody("guild_id", gq, "season_id", GuildSeasonId().ToString(), "id", RecoveredRenameDialog.Quote(wb.id), "period_id", RecoveredRenameDialog.Quote(wb.period_id), "play_mode", wb.play_mode.ToString()));
                     GuildInviteLog(invitee, guildId, "{\"season_id\":" + GuildSeasonId() + ",\"id\":" + RecoveredRenameDialog.Quote(wb.id) + ",\"period_id\":" + RecoveredRenameDialog.Quote(wb.period_id) + ",\"play_mode\":" + wb.play_mode + "}", null);
                     Debug.Log("[BBPC.GuildRoom] PushGuildGame (dry-run: no se activa FromGuildGame, no se entra a la sala)");
@@ -116,9 +129,9 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.GuildRoom] GodSlaying reliquias necesarias=" + need + " actuales=" + have);
             if (need < 0) return; // UseRelics vacio: el original lanza (thunk_noreturn), sin entrada de god slaying no hay sala
             if (have < need) { RecoveredRelicNotEnough.Show(frontend, need, have, 1700); return; }
-            GuildPost("/beatmusic/battle/godslaying/create", GuildBody("season_id", GuildSeasonId().ToString(), "guild_id", RecoveredRenameDialog.Quote(guildId)));
-            GuildInviteLog(invitee, guildId, null, null); Debug.Log("[BBPC.GuildRoom] PushGuildGame (dry-run)");
-            CloseGuildCreateRoom();
+            // POST godslaying/create (dry-run por defecto, ver RecoveredBossFight.OpenGuildGodSlaying) -> sala BossFightPrepare; el dialogo de clan se cierra y vuelve al salir (PushGuildGame).
+            CloseGuildCreateRoom(); CloseGuild();
+            RecoveredBossFight.OpenGuildGodSlaying(frontend, guildId, () => GuildInviteLog(invitee, guildId, null, null));
         }
 
         // BossFightManager.ExitGameRoomIfPossible (Ghidra 0x297C184): si la sala es GameStartInfo.BossFight.GuildGodSlayingRoom -> TryPostExitGuildGodSlayingGameRoomRequest (d__170, 0x2988094): POST /beatmusic/battle/godslaying/quit

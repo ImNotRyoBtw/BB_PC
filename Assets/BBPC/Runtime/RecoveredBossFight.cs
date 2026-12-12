@@ -18,11 +18,15 @@ namespace BBPC.UnityRuntime
         public const string RouteCreate = "/beatmusic/battle/bossfight/create", RouteInfo = "/beatmusic/battle/bossfight/info", RouteJoin = "/beatmusic/battle/bossfight/join",
             RouteQuit = "/beatmusic/battle/bossfight/quit", RouteReward = "/beatmusic/battle/reward"; // V4_2 #2478: type 4 va por battle/reward (no existe bossfight/reward)
         public const string LoadPack = "b055f16c1d2e3a4b5c6d7e8f9a0b1c2d"; // BossFightLoading (level14/31): Canvas10 + Canvas30 (CancelObject)
+        public const string RouteGodSlayingCreate = "/beatmusic/battle/godslaying/create";
+        // Respuesta real grabada de godslaying/create (V4:1466, sanitizada; _mcp_data\server_replies\v4_godslaying_create.json). Se usa SOLO en dry-run (por defecto): no se envia el POST y la sala se monta con la respuesta grabada, sin WS/UDP.
+        private const string RecordedGodSlayingCreate = "{\"status\":1,\"data\":{\"room\":{\"id\":\"gsJ4R6AH\",\"battle_id\":1,\"utoken\":\"gsJ4R6AH_1\",\"version\":0},\"ws_url\":\"wss://api.makeawesomeapps.com/ws/godslaying?ws_id=gsJ4R6AH\",\"udp_servers\":[{\"host\":\"la1.udp.makeawesomeapps.com\",\"ip\":\"165.154.135.58\",\"port\":5566}],\"udp_timeout\":500,\"sync_timeout\":3000}}";
+        private bool godSlaying, godDry; private string guildId;
         private const int LoadOrder10 = 150, LoadOrder30 = 160, AppLoc = 7; // AppLocation.VSBossFight = 7 (dump.cs; V4_2 #1160)
         private const int SceneOrder = 40, HudOrder = 46;
         public static RecoveredBossFight Current { get; private set; }
         // Lista blanca de escrituras del modo (la usa RecoveredServiceClient.PostJson junto a RecoveredReadContracts.IsAllowedWrite).
-        public static bool IsAllowed(string route) { return route == RouteCreate || route == RouteInfo || route == RouteQuit || route == RecoveredFriendsDialog.RouteGodSlayingQuit; } // godslaying/quit: lista blanca, pero solo se envia con RecoveredNetPolicy (dry-run por defecto)
+        public static bool IsAllowed(string route) { return route == RouteCreate || route == RouteInfo || route == RouteQuit || route == RouteGodSlayingCreate || route == RecoveredFriendsDialog.RouteGodSlayingQuit; } // godslaying/quit: lista blanca, pero solo se envia con RecoveredNetPolicy (dry-run por defecto)
 
         [Serializable] public class Img { public string[] urls; public string uri; }
         [Serializable] public class Anim { public string url; public string md5; }
@@ -54,12 +58,29 @@ namespace BBPC.UnityRuntime
             var c = go.AddComponent<RecoveredBossFight>(); c.fe = frontend; c.onCreated = onCreated; Current = c; c.StartCoroutine(c.Create());
         }
 
+        // GameStartInfo.BossFight.GuildGodSlayingRoom (CreateGuildGameRoomDialog "Slay God"): BossFightManager.TryHostGuildGodSlayingGameRoomAsync (Ghidra 0x2980DF4) = PrepareRequestGameRoomInfo + TryPostCreateGuildGodSlayingGameRoomRequest
+        // (POST godslaying/create {client_id, season_id, guild_id}) y la MISMA escena BossFightPrepare (BossFightPreparePresenter); WS /ws/godslaying; salida = godslaying/quit (ExitGameRoomIfPossible).
+        public static void OpenGuildGodSlaying(RecoveredFrontend frontend, string guild, Action onCreated = null)
+        {
+            if (Current != null) return;
+            var go = new GameObject("BBPC.BossFight"); go.transform.SetParent(frontend.transform, false);
+            var c = go.AddComponent<RecoveredBossFight>(); c.fe = frontend; c.onCreated = onCreated; c.godSlaying = true; c.guildId = guild; Current = c; c.StartCoroutine(c.Create());
+        }
+
         private IEnumerator Create()
         {
             var s = fe.Services;
             string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + (s.Season != null ? s.Season.season_id : 0) + "}";
             string resp = null;
             string simDir = Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_BOSS_SIM") == "1" ? Environment.GetEnvironmentVariable("BBPC_SIM_DIR") : null; // solo Dev: sala simulada con la respuesta grabada (sin POST ni WS)
+            if (godSlaying)
+            {
+                body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + (s.Season != null ? s.Season.season_id : 0) + ",\"guild_id\":" + RecoveredRenameDialog.Quote(guildId) + "}";
+                godDry = !RecoveredNetPolicy.SendUnverified("BBPC_GODSLAYING_REAL");
+                if (godDry) { Debug.Log("[BBPC.GuildRoom] POST " + RouteGodSlayingCreate + " (dry-run, NO enviado; sala con la respuesta grabada V4:1466) body=" + body); resp = RecordedGodSlayingCreate; }
+                else { Debug.Log("[BBPC.GuildRoom] POST " + RouteGodSlayingCreate + " (REAL, BBPC_GODSLAYING_REAL) body=" + body); yield return s.PostBossAction(RouteGodSlayingCreate, body, v => resp = v); }
+            }
+            else
             if (!string.IsNullOrEmpty(simDir)) resp = File.ReadAllText(Path.Combine(simDir, "bossfight_create_real.json")); else
             yield return s.PostBossAction(RouteCreate, body, v => resp = v);
             createResp = resp;
@@ -73,10 +94,10 @@ namespace BBPC.UnityRuntime
             battleId = env.data.room.battle_id;
             if (!string.IsNullOrEmpty(simDir) && lastPlayers == null) lastPlayers = RecoveredBossFightBattle.SimPrepareSlots(fe); // sala simulada: los 3 jugadores del IN 1040 grabado (sanitizados)
             Debug.Log("[BBPC.Boss] sala " + env.data.room.id + " battle_id=" + env.data.room.battle_id + " bosses=" + (env.data.boss_fight != null && env.data.boss_fight.bosses != null ? env.data.boss_fight.bosses.Length : 0));
-            if (string.IsNullOrEmpty(simDir)) RecoveredWebSocket.SetLocation(AppLoc, 1, env.data.room.id);
+            if (string.IsNullOrEmpty(simDir) && !godDry) RecoveredWebSocket.SetLocation(godSlaying ? 12 : AppLoc, 1, env.data.room.id); // AppLocation 12 = godslaying (GuildJoinGame case 12)
             if (onCreated != null) { try { onCreated(); } catch (Exception ex) { Debug.LogWarning("[BBPC.Boss] onCreated: " + ex.Message); } } // CreateWithInvitationHandler: tras crear la sala, GetInviteRequest -> WSSendFriendGameInvite
             var u = env.data.udp_servers != null && env.data.udp_servers.Length > 0 ? env.data.udp_servers[0] : null;
-            if (string.IsNullOrEmpty(simDir)) { sock = RecoveredRoomSocket.Open(s, env.data.ws_url, env.data.room.id, env.data.room.battle_id, u != null ? u.ip : null, u != null ? u.port : 0);
+            if (string.IsNullOrEmpty(simDir) && !godDry) { sock = RecoveredRoomSocket.Open(s, env.data.ws_url, env.data.room.id, env.data.room.battle_id, u != null ? u.ip : null, u != null ? u.port : 0);
             if (sock != null) sock.Received += OnWs; }
             RecoveredArenaTransition.Play(fe, Parent, () => { try { OpenPrepare(); } catch (Exception ex) { Debug.LogWarning("[BBPC.Boss] Prepare fallo: " + ex); StartCoroutine(Leave()); } });
         }
@@ -129,7 +150,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Boss] Prepare abierto");
             StartCoroutine(CollectionRoutine());
             StartCoroutine(BossDisplayRoutine());
-            if (lastPlayers != null) ShowSlots(lastPlayers);
+            if (lastPlayers != null) ShowSlots(lastPlayers); else if (godSlaying) ShowSlots(new Slot[3]); // sala de clan en dry-run: sin IN 1010 (no hay WS) las 3 ranuras vacias con su "+" (Clan Call)
         }
 
         // BosssfightModeInfoPresenter (Ghidra): RefreshCollectionText -> coleccion del jefe (GET role/collection {season_id, collection_id = season.bossfight_collection_id}; respuesta real LOG_NET_v3 #37 en server_replies/role_collection_bossfight_s28_LOG_NET_v3.json):
@@ -353,7 +374,9 @@ namespace BBPC.UnityRuntime
                 if (box != null) { box.gameObject.SetActive(has); if (has) { var u = s.player.user; RecoveredNameBox.Bind(box, covers, u.name_box, u.screen_name, u.guild != null && !string.IsNullOrEmpty(u.guild.guild_name) ? u.guild.guild_name : null, false); } }
                 if (box != null) { var fo = box.Find("FriendOrEmoji"); if (fo != null) { bool me = has && s.player.user.auid == self; fo.gameObject.SetActive(has); var fb = fo.Find("FriendButton"); if (fb != null) fb.gameObject.SetActive(!me); var em = fo.Find("EmoticonComponent"); if (em != null) em.gameObject.SetActive(false); } } // FriendOrEmojiComponent.RefreshMode: el propio no muestra FriendButton (emoji propio: pendiente)
                 var you = info.transform.Find("InfoCell/RoleInfo/YouImage"); if (you != null) you.gameObject.SetActive(has && s.player.user.auid == self);
-                var inv = info.transform.Find("InviteButton"); if (inv != null) inv.gameObject.SetActive(!has);
+                var inv = info.transform.Find("InviteButton"); if (inv != null) { inv.gameObject.SetActive(!has);
+                    // BossFightPreparePresenter (Ghidra 0x..4757): en sala de clan el "+" abre DialogTool.ShowGuildGameInvitationDialog (Clan Call). Sala no de clan (invitar amigos) NO cableada aqui.
+                    if (godSlaying && inv.TryGetComponent<Button>(out var ib)) { ib.interactable = true; ib.transition = Selectable.Transition.None; ib.onClick.RemoveAllListeners(); ib.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); var fdc = FindObjectOfType<RecoveredFriendsDialog>(); if (fdc != null) fdc.OpenClanCall(); else Debug.LogWarning("[BBPC.Boss] Clan Call: sin RecoveredFriendsDialog"); }); } }
                 var st = info.transform.Find("StateText");
                 if (st != null && st.TryGetComponent<Text>(out var tx))
                 {
@@ -553,6 +576,12 @@ namespace BBPC.UnityRuntime
         public IEnumerator Leave()
         {
             if (leaving || env == null) yield break; leaving = true;
+            if (godSlaying)
+            { // ExitGameRoomIfPossible: sala GuildGodSlayingRoom -> POST godslaying/quit (dry-run salvo BBPC_GODSLAYING_REAL); luego PushGuildGame -> de vuelta al dialogo de clan (VSPanelTryPopGuildGame)
+                var fdq = FindObjectOfType<RecoveredFriendsDialog>(); string rid = env.data.room.id;
+                if (fdq != null) yield return fdq.GuildGodSlayingQuit(rid);
+                Destroy(gameObject); RecoveredFriendsDialog.PushGuildGame(); if (fdq != null) fdq.VSPanelTryPopGuildGame(); yield break;
+            }
             var s = fe.Services; string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + (s.Season != null ? s.Season.season_id : 0) + ",\"room_id\":\"" + env.data.room.id + "\",\"is_invite\":false}";
             string resp = null; yield return s.PostBossAction(RouteQuit, body, v => resp = v);
             Debug.Log("[BBPC.Boss] quit -> " + (resp == null ? "null" : resp.Length > 200 ? resp.Substring(0, 200) : resp));

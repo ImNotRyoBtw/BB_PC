@@ -1,0 +1,14 @@
+{
+ "_src": "uploads/Logs_frida_V4/LOG_NET_udp_V4.txt #1465 POST /beatmusic/battle/godslaying/create -> #1466 (sanitizado: sin auid real)",
+ "_req_body": "{\"client_id\":\"<id>\",\"season_id\":28,\"guild_id\":\"<guild>\"}",
+ "response": {
+  "status": 1,
+  "data": {
+   "room": { "id": "gsJ4R6AH", "battle_id": 1, "utoken": "gsJ4R6AH_1", "version": 0 },
+   "ws_url": "wss://api.makeawesomeapps.com/ws/godslaying?ws_id=gsJ4R6AH_<auid>",
+   "udp_servers": [ { "host": "la1.udp.makeawesomeapps.com", "ip": "165.154.135.58", "port": 5566 } ],
+   "udp_timeout": 500,
+   "sync_timeout": 3000
+  }
+ }
+}

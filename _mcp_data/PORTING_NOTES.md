@@ -573,3 +573,9 @@ Lista Trial invertida (X arriba) con header/halo/CurrentMark; reliquias con prem
 
 ## 3v3 parte 8 (12-dic)
 - Fondo rojo bg_s28_island = arte original (atlas pack eef650e2: cielo rojo, mar morado); flechas/SHIT = notas y juicio del HUD; cabezas = icono Number de las placas; Lag blanco = rol original. Popup EX Void Matt = cola de Home (RecoveredPopupQueue): ahora espera a que cierre TeamVs Prepare/Match/Battle (RecoveredBannerDialog.cs). Falta captura de bg_s28_dogma_2 (ts 152918) y PK. Informe: analysis/agent-reports/teamvs-match-20261212.md
+
+## 12-dic Clan parte 2 (obrero clan-p2)
+- Sala GodSlaying de clan = escena BossFightPrepare (RecoveredBossFight.OpenGuildGodSlaying, dry-run con respuesta grabada v4_godslaying_create.json); salida con GuildGodSlayingQuit.
+- "+" de la sala BossFight de clan abre Clan Call. Super Boss de clan / 3v3: salas sin cablear.
+- RecoveredTipsDialog: estira el Canvas authored (antes el TIPS bajo otros dialogos no se veia). Super Boss abierto en Create Game: RecoveredFriendsDialog.GuildWorldBossOpen (GuildWorldBossButtonStateSelector).
+- Detalle: analysis/agent-reports/clan-20261212.md (Parte 2).

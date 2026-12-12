@@ -9,7 +9,7 @@ namespace BBPC.UnityRuntime
     // Themed lottery dialog (original ThemedLotteryDialog, prefab "MainDialog" inside the CDN pack zone.resource_pack,
     // e.g. android_VoidMatt_17e5d1f634.assetbundle, converted by Tools/ui_pack). Layout names come from the prefab.
     // Ported: roulette cells, draw x1 / x10 buttons, close, "Ends in", roulette spin animation (PlayDrawAnimationAsync), Skip (x10), "?" = ExplainDialog
-    // (ExplainButton), animated centre role. NOT ported: 3D RoleDisplay camera/particles (RecoveredSkinPreview instead), emoticon/friend popups.
+    // (ExplainButton), animated centre role. RoleDisplay camera/RT ported via RecoveredSkinPreview.Display (see ConfigureRoleDisplay); NOT ported: GodEffect/WorldEffect particles, decors, emoticon/friend popups.
     public sealed class RecoveredThemedDialog : MonoBehaviour
     {
         private RecoveredFrontend frontend; private RecoveredRewardsDialog rewards; private Transform parent; private RecoveredCoverCache covers;
@@ -55,7 +55,7 @@ namespace BBPC.UnityRuntime
                 }
             // LotteryCentralDisplay: PreviewImage = RewardDisplay + RoleDisplay (RawImage con la camara RoleDisplayCamera). Aqui: la vista previa animada reutilizable (RecoveredSkinPreview) en el hueco del RawImage.
             centerPreview = null; centerCover = null; centerName = null;
-            var pvi = Deep("PreviewImage"); if (pvi != null) { var rdn = pvi.Find("RoleDisplay"); if (rdn != null) rdn.gameObject.SetActive(false); centerPreview = RecoveredSkinPreview.Create(pvi); centerCover = pvi.Find("BFCover"); centerName = pvi.Find("RewardNameText"); if (centerCover != null) centerCover.gameObject.SetActive(false); foreach (var hn in new[] { "NameBoxComponent", "KeepStar", "StarBooster", "DiamondText" }) { var hx = pvi.Find(hn); if (hx != null) hx.gameObject.SetActive(false); } }
+            var pvi = Deep("PreviewImage"); if (pvi != null) { var rdn = pvi.Find("RoleDisplay"); if (rdn != null) rdn.gameObject.SetActive(false); centerPreview = RecoveredSkinPreview.Create(pvi); ConfigureRoleDisplay(centerPreview, pack); centerCover = pvi.Find("BFCover"); centerName = pvi.Find("RewardNameText"); if (centerCover != null) centerCover.gameObject.SetActive(false); foreach (var hn in new[] { "NameBoxComponent", "KeepStar", "StarBooster", "DiamondText" }) { var hx = pvi.Find(hn); if (hx != null) hx.gameObject.SetActive(false); } }
             cellByPos.Clear(); cellCount = 0; curPos = 0;
             if (reward != null) foreach (Transform c in reward) { int us = c.name.LastIndexOf('_'); int pp; if (us >= 0 && int.TryParse(c.name.Substring(us + 1), out pp) && c.gameObject.activeSelf) { cellByPos[pp] = (RectTransform)c; cellCount = Math.Max(cellCount, pp + 1); } }
             var hm = Deep("HaloMom"); haloMom = hm as RectTransform; drawMask = Deep("DrawingMaskImage")?.gameObject; skipButtonGo = Deep("SkipButton")?.gameObject;
@@ -167,6 +167,17 @@ namespace BBPC.UnityRuntime
             var pv = centerCover != null ? centerCover.parent : null; if (pv == null) return;
             centerExtra = RecoveredRewardDisplay.Create(frontend, pv, new RecoveredTaskReward { type = rw.type, quantity = rw.quantity, decor = rw.decor }, 280f, true);
             if (centerExtra != null) { var cr = (RectTransform)centerExtra.transform; cr.anchorMin = cr.anchorMax = new Vector2(.5f, .5f); cr.anchoredPosition = new Vector2(-2f, -18f); }
+        }
+
+        // RoleDisplay original (typetree MainDialog de android_VoidMatt_17e5d1f634): RawImage 230x345 en (-1.8,-8.5), RenderTexture RoleDisplayRect 318x477, RoleDisplayCamera ortografica 2.1 en (-0.027,0.32) y
+        // RoleDecorContainer en (0,0.1) -> camara relativa (-0.027,0.22); bg (sprite exMatt del pack) en (0,-0.37) -> (0,-0.47) rel., escala 1.2174, orden -1; MaxHeightReference y=1.0.
+        // No portados: GodEffect/RoleWorldEffect (particulas desactivadas por defecto, solo con RoleGodMode / efecto mundo S21 del RoleModel), decors y EntryEffect del RoleDecorContainer (el rol de loteria no los trae).
+        private static void ConfigureRoleDisplay(RecoveredSkinPreview pv, RecoveredUiData pack)
+        {
+            pv.Exact = true; pv.Display = true; pv.DispSize = new Vector2(230f, 345f); pv.DispPos = new Vector2(-1.8f, -8.5f); pv.DispRt = new Vector2Int(318, 477);
+            pv.DispOrtho = 2.1f; pv.DispCam = new Vector2(-0.027f, 0.22f); pv.DispMaxRef = 1f; pv.DispBgPos = new Vector2(0f, -0.47f); pv.DispBgScale = 1.2173913f;
+            pv.DispBg = RecoveredUiPacks.Find(pack, "exMatt");
+            if (pv.DispBg == null) Debug.LogWarning("[BBPC.Themed] bg exMatt no esta en el pack");
         }
 
         private IEnumerator CenterRoutine(int my, RecoveredServerRole role)

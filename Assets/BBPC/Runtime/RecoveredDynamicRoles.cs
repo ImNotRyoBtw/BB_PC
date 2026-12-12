@@ -107,10 +107,12 @@ namespace BBPC.UnityRuntime
             var job=new Job{bundle=bundle,item=item,cameraSize=defaults.cameraSize,fallbacks=new Dictionary<string,string>()};
             foreach(var entry in defaults.resources)
             {var load=Resources.LoadAsync<GameObject>(entry.Value);yield return load;if(cancelled())yield break;if(load.asset!=null)job.fallbacks.Add(entry.Key,entry.Value);}
+            var swConv=Stopwatch.StartNew();
             var cancellation=new CancellationTokenSource();var task=Task.Run(()=>asRole?ConvertRole(converter,directory,job,cancellation.Token):ConvertWithFallbacks(converter,directory,job,cancellation.Token));
             // Observe completion even if the selected screen is cancelled; do not leave an unobserved fault.
             while(!task.IsCompleted){if(cancelled())cancellation.Cancel();yield return null;}
             cancellation.Dispose();
+            UnityEngine.Debug.Log("[BBPC.Pack] conversion "+swConv.ElapsedMilliseconds+" ms key="+key);
             if(task.IsFaulted){var error=task.Exception.GetBaseException();DebugException(error);if(!cancelled())failed("Conversión Windows: "+error.GetType().Name+": "+error.Message);yield break;}
             if(cancelled())yield break;
             var pack=new Pack{source=task.Result};string errorText=null;

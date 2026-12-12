@@ -37,7 +37,7 @@ namespace BBPC.UnityRuntime
             for(int i=0;i<model.ambients.Length;i++)if(model.ambients[i]==null)throw new FormatException("Invalid ambient timestamp");
             return model;
         }
-        public int LastEndMs { get { int end=0;foreach(var action in actions) end=Math.Max(end,unchecked(action.ts+action.duration));return end; } }
+        public int LastEndMs { get { int end=0;foreach(var action in actions) end=Math.Max(end,unchecked(action.ts+(action.action_type==2?action.duration:0)));return end; } }
         public void RequireNormalTutorialDomain()
         {
             foreach(var action in actions)

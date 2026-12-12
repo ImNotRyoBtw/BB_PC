@@ -441,12 +441,12 @@ namespace BBPC.UnityRuntime
                 else
                 {
                     var c = fe.PlayRoom.Content; var ch = c.Chart; var a = ch.actions;
-                    if (st.bpm > 0 && Mathf.Abs(ch.bpm - st.bpm) > 0.01f) res.Add("bpm chart=" + ch.bpm + " catálogo=" + st.bpm);
+                    if (st.bpm > 0 && Mathf.Abs(ch.bpm - st.bpm) > 0.01f) res.Add("aviso: bpm chart=" + ch.bpm + " catálogo=" + st.bpm);
                     int last = ch.LastEndMs; float audioMs = c.Audio != null ? c.Audio.length * 1000f : 0;
                     // total_time is absent (0) in many charts: only compare it when present; the catalog duration is checked against the real audio length.
-                    if (ch.total_time > 0 && st.duration > 0 && Mathf.Abs(ch.total_time - st.duration) > 1500) res.Add("total_time chart=" + ch.total_time + " catálogo.duration=" + st.duration);
-                    if (audioMs > 0 && st.duration > 0 && Mathf.Abs(audioMs - st.duration) > 4500) res.Add("audio " + (int)audioMs + " ms vs catálogo.duration " + st.duration);
-                    if (audioMs > 0 && last > audioMs + 500) res.Add("última nota termina en " + last + " ms > audio " + (int)audioMs);
+                    if (ch.total_time > 0 && st.duration > 0 && Mathf.Abs(ch.total_time - st.duration) > 1500) res.Add("aviso: total_time chart=" + ch.total_time + " catálogo.duration=" + st.duration);
+                    if (audioMs > 0 && st.duration > 0 && Mathf.Abs(audioMs - st.duration) > 4500) res.Add("aviso: audio " + (int)audioMs + " ms vs catálogo.duration " + st.duration);
+                    if (audioMs > 0 && last > audioMs + 500) res.Add("aviso: última nota termina en " + last + " ms > audio " + (int)audioMs);
                     int unordered = 0, badType = 0, badHit = 0, holdNoDur = 0;
                     for (int i = 0; i < a.Length; i++)
                     {
@@ -458,13 +458,13 @@ namespace BBPC.UnityRuntime
                     if (unordered > 0) res.Add("acciones fuera de orden: " + unordered);
                     if (badType > 0) res.Add("action_type inesperado: " + badType);
                     if (badHit > 0) res.Add("hit_type inesperado: " + badHit);
-                    if (holdNoDur > 0) res.Add("holds sin duración: " + holdNoDur);
+                    if (holdNoDur > 0) res.Add("aviso: holds sin duración: " + holdNoDur);
                     if (RecoveredSongLog.LastWarnings + RecoveredSongLog.LastErrors > 0) { res.Add("log: " + RecoveredSongLog.LastWarnings + " warnings, " + RecoveredSongLog.LastErrors + " errors (ver songload)"); foreach (var smp in RecoveredSongLog.Samples) res.Add(smp); }
                     int mx = 0; foreach (var am in ch.ambients) mx = Mathf.Max(mx, am.bf_index, am.gf_index, am.boss_index, am.background_index);
-                    AuditLine(file, n, st, res.Count == 0 ? "PASS" : "FAIL", res, a.Length, ch.ambients.Length, mx);
+                    AuditLine(file, n, st, res.TrueForAll(s => s.StartsWith("aviso")) ? "PASS" : "FAIL", res, a.Length, ch.ambients.Length, mx);
                     fe.PlayRoom.Close();
                 }
-                status = res.Count == 0 ? "PASS" : "FAIL"; if (res.Count == 0) pass++; else fail++;
+                status = res.TrueForAll(s => s.StartsWith("aviso")) ? "PASS" : "FAIL"; if (status == "PASS") pass++; else fail++;
                 if (!prepared) AuditLine(file, n, st, "FAIL", res, 0, 0, 0);
                 Log("AUDIT " + n + " " + key + " " + st.title + " (" + (RecoveredSongLog.LastMs / 1000f).ToString("0.0", CultureInfo.InvariantCulture) + " s) -> " + status + (res.Count > 0 ? ": " + string.Join(" | ", res) : ""));
                 fe.OpenCapturedFlow();

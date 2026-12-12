@@ -151,6 +151,7 @@ class StagePackWorker
    else if(type==4&&(attribute==1||attribute==2||attribute==3||attribute==4)){string stem=attribute==1?"m_LocalPosition":attribute==2?"m_LocalRotation":attribute==3?"m_LocalScale":"localEulerAnglesRaw";properties="xyzw".Take(dimensions).Select(k=>stem+"."+k).ToArray();}
    else if(type==212){var candidate=new[]{"m_Color.r","m_Color.g","m_Color.b","m_Color.a","m_Enabled","m_FlipX","m_FlipY","m_SortingOrder"}.SingleOrDefault(x=>Crc(x)==attribute);if(candidate==null)throw new NotSupportedException("Sprite float binding: "+attribute);properties=new[]{candidate};}
    else if(type==1&&attribute==Crc("m_IsActive"))properties=new[]{"m_IsActive"};
+   else if(type==224){properties=new[]{"rect"};unresolved=true;/* RectTransform curve (Canvas UI, skipped by the converter): keeps its slot, discarded like a missing path. */}
    else throw new NotSupportedException("Animation binding: "+type+"/"+attribute);
     /* Unity's Animator silently ignores a binding whose transform path does not exist under the animated root; its curves still occupy their slots. */
     if(unresolved){discardedCurves.Add(new JObject{["clip"]=c.m_Name,["pathHash"]=pathHash,["type"]=type,["attribute"]=attribute,["curves"]=properties.Length});cursor+=properties.Length;continue;}

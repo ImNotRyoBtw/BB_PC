@@ -622,3 +622,16 @@ anim.json en packs UiPacks b055f16c (level14) y b055f1a0 (level16) via wb-draft/
 ## 2026-12-12 BossFight parte 6 (Claude Code)
 - RecoveredBossFightBattle: curva OUT 1041, BossIcon fit 520, sin YOU/artist en carga; RoomEnd: WinParticles; RecoveredRelicUsage.BindBossFight + pack nuevo UiPacks\b055f1b0... (ForBossfight, UiPackWorker raiz unica; el pack d652b8af no lo traia).
 - Falta: RelicPart (banda "Using N G"), ShowSummonReward, YOU count==2 sin captura, particulas win con cuadrados blancos. Informe: analysis\agent-reports\bossfight-v4-20261212.md parte 6.
+
+## 12-dic EntryEffectWorker psId/emitterId (obrero-ee)
+EntryEffectWorker.cs exporta psId y subEmitters[].emitterId (como StageParticleWorker); ee_fill_particles.py igual. Driver: `eeplay <legend|beatgod|md5=..>`. legend verificado con sub-emisor en pantalla; falta un efecto descargado con particulas.
+
+## 12-dic emoji/mute en partida (Claude Code)
+- `RecoveredBattleEmoji.cs`: EmojiButton (selector + WS 3020 dry-run + eco local) y MuteButton (EmojiObjHelper.mute, sprite yincang) para 3v3 (`RecoveredTeamVsBattle.AttachEmoji`) y BossFight (`RecoveredBossFightBattle`, sin probar). Burbuja = ShowEmoticonComponent del pack 387e8c76 colgada de `InfoOf(auid)` (TvRoles/WorldBossRoles).
+- Falta: WS de partida real (BattleWebSocket) para recibir emojis ajenos; ShowEmoticonComponent en mundo sobre el rol (RoleDecorContainer). Informe: analysis\agent-reports\emoji-partida-20261212.md.
+
+- (12-dic obrero-prompt) /common/prompt portado: RecoveredPromptDialog.cs, pack UI 0cda37e7 con escena PromptDialog. Cuadro blanco BossFight = particulas xing/fushi en modo Sprites sin sprite (falta worker+runtime), ver analysis/agent-reports/prompt-y-cuadro-20261212.md
+
+## 12-dic: particulas UVModule Sprites (obrero)
+- StageParticleWorker exporta por sprite tex/texRect/pivot/ppu (UVModule.sprites); RecoveredStageParticles.ApplySprites crea Sprite + AddSprite y pasa el atlas por MaterialPropertyBlock si el material no trae _MainTex. NeedsReexport regenera packs sin texRect.
+- Visto en Glitched Finn (xing/fushi) sin cuadrados blancos. Falta: UiPack/EntryEffect si algun dia usan mode 1; sprites rotados del atlas. Informe: analysis\agent-reports\particles-sprites-20261212.md

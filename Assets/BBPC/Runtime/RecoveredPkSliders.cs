@@ -46,7 +46,7 @@ namespace BBPC.UnityRuntime
         public static RecoveredPkSliders AttachTeam(RecoveredFrontend fe, Transform pkRoot, RecoveredUiTree tree, RecoveredUiData pack, UcData anim, RecoveredVs1210Pk[] pk, IList<RecoveredStageNote> notes, string selfName, string rivalName, Color selfColor, Color rivalColor, int playType, Texture selfIcon, Texture rivalIcon)
         {
             if (pkRoot == null || tree == null || pk == null || pk.Length == 0) return null;
-            var c = pkRoot.gameObject.AddComponent<RecoveredPkSliders>(); c.team = true;
+            var c = pkRoot.gameObject.AddComponent<RecoveredPkSliders>(); c.team = true; c.chasing = RecoveredIntenseChasing.Create(fe); // TeamPkPresenter.StartPk/ExecutePk: IntenseChasingEffectController si IsSeason22
             try { c.Build(fe, pkRoot, tree, pack, anim, pk, selfName, rivalName, null, notes); c.TeamStyle(selfColor, rivalColor, playType, selfIcon, rivalIcon); } catch (Exception e) { Debug.LogWarning("[BBPC.PkSliders] " + e); Destroy(c); return null; }
             return c;
         }
@@ -60,6 +60,8 @@ namespace BBPC.UnityRuntime
             if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] team playType=" + playType + " nombres=" + (selfText != null ? selfText.text : "?") + "/" + (rivalText != null ? rivalText.text : "?"));
         }
         // PkData por jugador/fase: puntos (ts, GetScore) de aliados (ally=true) y rivales; sustituyen a SyncPkScore/RefreshRivalPkScore (red) mientras no hay UDP/WS en vivo.
+        // TeamVSPlayRoom: actores de rol del equipo propio (ally) o rival con su lado izquierdo; lo da TvRoles
+        public System.Func<bool, IList<KeyValuePair<GameObject, bool>>> TeamActors;
         public void SetTeamHits(IList<int[]> ally, IList<int[]> enemy)
         {
             foreach (var p in phases)
@@ -117,7 +119,7 @@ namespace BBPC.UnityRuntime
             {
                 if (ph == null || ph.phase == null) continue;
                 var p = new Phase { type = ph.phase.type, start = ph.phase.start, end = ph.phase.end, barMd5 = ph.pk_bar != null ? ph.pk_bar.md5 : null, barUrl = ph.pk_bar != null ? ph.pk_bar.url : null, res = ph.resolutions != null && ph.resolutions.Length > 0 ? ph.resolutions[0] : null };
-                if (!team && p.res != null && p.res.action_type == 3 && p.res.win_animation != null && !string.IsNullOrEmpty(p.res.win_animation.md5)) { p.loading = true; var pp = p; fe.StartCoroutine(RecoveredEntryEffectPlayer.Prepare(new RemoteSongFile { url = pp.res.win_animation.url, md5 = pp.res.win_animation.md5 }, pk0 => { pp.pack = pk0; pp.loading = false; }, err => { pp.loading = false; Debug.LogWarning("[BBPC.PkSliders] win_animation " + pp.res.win_animation.md5 + ": " + err); })); } // GetMidConfig (S12MidEffectConfig) del win_animation de la resolucion: precarga como los efectos de entrada
+                if (p.res != null && p.res.action_type == 3 && p.res.win_animation != null && !string.IsNullOrEmpty(p.res.win_animation.md5)) { p.loading = true; var pp = p; fe.StartCoroutine(RecoveredEntryEffectPlayer.Prepare(new RemoteSongFile { url = pp.res.win_animation.url, md5 = pp.res.win_animation.md5 }, pk0 => { pp.pack = pk0; pp.loading = false; }, err => { pp.loading = false; Debug.LogWarning("[BBPC.PkSliders] win_animation " + pp.res.win_animation.md5 + ": " + err); })); } // GetMidConfig (S12MidEffectConfig) del win_animation de la resolucion: precarga como los efectos de entrada
                 int count = 0; if (notes != null) foreach (var n in notes) if (n.Human && n.Action.ts >= p.start && n.Action.ts <= p.end) count += 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0);
                 p.selfMax = count * 3; p.rivalMax = count * 3;
                 // TeamVSPlayRoomPresenter.PreparePkAction: celdas de GetTeamPkNodeList (ts en [start,end]); Hit +1, Hold +NeedJudgeCount+1; CellType<2 (jugador) -> sCount, >=2 (CPU) -> rCount; PrepareSlider: max = cuenta*3
@@ -159,6 +161,22 @@ namespace BBPC.UnityRuntime
         {
             int result = Total(ph) > ph.rivalScore ? 2 : Total(ph) < ph.rivalScore ? 0 : 1;
             if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] ExecutePk fase " + idx + " resultado=" + result + " (" + Total(ph) + " vs " + ph.rivalScore + ")");
+            if (team && result != 1 && ph.res != null && ph.res.action_type == 3)
+            {
+                // TeamLegacyController._ShowEffectByWorldFaction_d__21 (solo Fail/Win, action_type 3) -> DealS21MidEffect -> TeamMidEffectController.GeneralKillEffectByMidConfig(config, selfWin = result==2):
+                // perdedores = jugadores del equipo contrario al ganador (PlayerInfo.Ally); para cada uno el ganador con la misma Position (Find) y d__29: ShowUnderAttackEffectWithDuration(config) en el perdedor + Delay(animDurationMs); todos en WhenAll.
+                float w = 0f; while (ph.loading && w < 15f) { w += Time.deltaTime; yield return null; }
+                var actors = TeamActors != null ? TeamActors(result == 0) : null; // perdedor propio si result==0 (Fail)
+                if (ph.pack == null) Debug.LogWarning("[BBPC.PkSliders] win_animation sin pack: sin efecto de victoria");
+                else if (actors == null || actors.Count == 0) Debug.LogWarning("[BBPC.PkSliders] roles perdedores no disponibles");
+                else
+                {
+                    int pend = 0; foreach (var kv in actors) { var go = kv.Key; if (go == null) continue; pend++; var parent = go.transform.parent != null ? go.transform.parent : go.transform;
+                        var pl = RecoveredEntryEffectPlayer.Play(ph.pack, parent, kv.Value, () => pend--, go.layer); pl.transform.localPosition = Vector3.zero; pl.AttachRole(go); }
+                    if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] kill effect 3v3 sobre " + pend + " roles " + (result == 0 ? "propios" : "rivales") + " dur=" + ph.pack.DurationSec + " s");
+                    float lim = ph.pack.DurationSec + 5f; while (pend > 0 && lim > 0f) { lim -= Time.deltaTime; yield return null; }
+                }
+            }
             if (!team && result != 1 && ph.res != null && ph.res.action_type == 3)
             {
                 float w = 0f; while (ph.loading && w < 15f) { w += Time.deltaTime; yield return null; }

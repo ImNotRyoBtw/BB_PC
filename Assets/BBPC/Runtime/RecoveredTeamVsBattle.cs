@@ -76,7 +76,7 @@ namespace BBPC.UnityRuntime
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             s.NoDeath = true; // TeamVSPlayRoomPresenter no referencia vida/Revive (Ghidra): sin input no hay muerte ni overlay Revive, la partida corre hasta el final
             hud = TvHud.Create(fe, pr, stage, s.FinishDuration, room, season);
-            roles = TvRoles.Begin(fe, room, selfIdx); if (hud != null && hud.Mc != null) roles.AttachHud(hud.Mc); else Debug.LogWarning("[BBPC.TeamVsRoles] sin HUD: roles no montados");
+            roles = TvRoles.Begin(fe, room, selfIdx); roles.ComboProvider = ComboSum; if (hud != null && hud.Mc != null) roles.AttachHud(hud.Mc); else Debug.LogWarning("[BBPC.TeamVsRoles] sin HUD: roles no montados");
             AttachPk(s);
         }
 
@@ -87,16 +87,30 @@ namespace BBPC.UnityRuntime
             int other = 1 - faction; var sn = hud.FactionName(faction); var rn = hud.FactionName(other);
             pk = RecoveredPkSliders.AttachTeam(fe, hud.PkRoot, hud.Tree, hud.PackData, hud.AnimData, room.pk_phases_v2, s.Notes, sn, rn, hud.FactionColor(faction, Color.white), hud.FactionColor(other, Color.white), (faction & 1) == 0 ? 2 : 1,
                 TvHud.FactionTexture(faction), TvHud.FactionTexture(other));
-            if (pk != null) pk.SetTeamHits(pkAlly, pkEnemy);
+            if (pk != null) { pk.SetTeamHits(pkAlly, pkEnemy); if (roles != null) pk.TeamActors = roles.Actors; }
             Debug.Log("[BBPC.TeamVsBattle] PK 3v3: " + room.pk_phases_v2.Length + " fases, golpes aliados=" + pkAlly.Count + " rivales=" + pkEnemy.Count + " montado=" + (pk != null));
         }
 
         private double HitVs(HitQuality q) { double one = (double)fullScore / comboTotal; switch (q) { case HitQuality.Perfect: return one; case HitQuality.Great: return one * 0.75; case HitQuality.Good: return one * 0.5; case HitQuality.Miss: return -one; default: return 0; } }
 
         // GET battle/process/resource/v2 simulado (Sim/process_resource_v2_teamvs.json): registros de los 5 rivales, reproducidos a su ts_hit_offset.
+        private List<int[]>[] comboEv; private int[] comboCur, comboVal;
+        // BaseNpcPresenter.RefreshAllCombo: suma de combos de los jugadores del lado (aqui: registros; el propio lo suma TvRoles con el combo de la sesion). Solo avanza en el tiempo.
+        public int ComboSum(bool ally, float t)
+        {
+            int sum = 0; if (comboEv == null) return 0;
+            for (int i = 0; i < comboEv.Length; i++)
+            {
+                if (i == selfIdx || comboEv[i] == null || room.players[i] == null || room.players[i].team_vs == null || (room.players[i].team_vs.faction == faction) != ally) continue;
+                var ev = comboEv[i]; while (comboCur[i] < ev.Count && ev[comboCur[i]][0] <= t) { comboVal[i] = ev[comboCur[i]][1] == 1 ? comboVal[i] + 1 : 0; comboCur[i]++; }
+                sum += comboVal[i];
+            }
+            return sum;
+        }
+
         private void LoadRecords()
         {
-            var pl = room.players; scores = new double[pl.Length]; rec = new List<KeyValuePair<int, float>>[pl.Length]; cursor = new int[pl.Length];
+            var pl = room.players; scores = new double[pl.Length]; rec = new List<KeyValuePair<int, float>>[pl.Length]; cursor = new int[pl.Length]; comboEv = new List<int[]>[pl.Length]; comboCur = new int[pl.Length]; comboVal = new int[pl.Length];
             TvProcRes res = null; try { res = SongCatalog.Read<TvProcRes>(System.IO.File.ReadAllText(SimPath("process_resource_v2_teamvs.json"))); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVsBattle] registros: " + e.Message); }
             Debug.Log("[BBPC.TeamVsBattle] SIM GET battle/process/resource/v2 (no enviado): registros de " + (res != null && res.processes != null ? res.processes.Count : 0) + " jugadores"); double one = (double)fullScore / comboTotal; int n = 0;
             for (int i = 0; i < pl.Length; i++)
@@ -107,6 +121,8 @@ namespace BBPC.UnityRuntime
                 if (w.process.extra_hits != null) foreach (var t in w.process.extra_hits) l.Add(new KeyValuePair<int, float>(t, (float)one));
                 if (w.process.miss_events != null) foreach (var m in w.process.miss_events) l.Add(new KeyValuePair<int, float>(m.ts, (float)-one));
                 l.Sort((x, y) => x.Key.CompareTo(y.Key)); rec[i] = l; n++;
+                { var ev = new List<int[]>(); if (w.process.actions != null) foreach (var ac in w.process.actions) ev.Add(new[] { ac.ts_hit_offset, ac.hit_result >= 3 ? 1 : 0 }); if (w.process.extra_hits != null) foreach (var t in w.process.extra_hits) ev.Add(new[] { t, 1 }); if (w.process.miss_events != null) foreach (var m in w.process.miss_events) ev.Add(new[] { m.ts, 0 });
+                  ev.Sort((x, y) => x[0].CompareTo(y[0])); comboEv[i] = ev; } // combo derivado del registro (acierto +1, fallo/miss -> 0); el original usa los combo_events/mensajes globales de cada jugador
                 bool ally = pl[i].team_vs != null && pl[i].team_vs.faction == faction; var dst = ally ? pkAlly : pkEnemy;
                 if (w.process.actions != null) foreach (var a in w.process.actions) if (a.hit_result >= 3 && a.hit_result <= 5) dst.Add(new[] { a.ts_hit_offset, a.hit_result - 2 });
                 if (w.process.extra_hits != null) foreach (var t in w.process.extra_hits) dst.Add(new[] { t, 3 });

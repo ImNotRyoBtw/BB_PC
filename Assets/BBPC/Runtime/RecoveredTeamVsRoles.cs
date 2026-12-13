@@ -30,7 +30,7 @@ namespace BBPC.UnityRuntime
         private sealed class Npc { public int faction; public bool left, ally; public string id, md5; public Transform container; public GameObject actor; public int level; public bool prepared; }
         private sealed class Sw { public long ts; public string name, md5; public bool ready, done; }
         private List<Sw> switches = new List<Sw>();
-        private List<Npc> npcs = new List<Npc>(); private int[] upgrade = new int[0];
+        private List<Npc> npcs = new List<Npc>(); private int[] upgrade = new int[0]; private int allyLv, enemyLv; public Func<bool, float, int> ComboProvider;
         private RecoveredFrontend fe; private List<Slot> slots = new List<Slot>(); private Transform root; private Camera stageCam; private int stageLayer; private bool alive = true, hudReady;
 
         public static TvRoles Begin(RecoveredFrontend frontend, TvRoom room, int selfIdx)
@@ -91,15 +91,23 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.TeamVsRoles] NPC " + q.id + (q.left ? " izq" : " der") + " lv" + level);
         }
 
+        // TeamMidEffectController.PlayerInfo (Ally/Container): actores de rol del equipo propio (ally) o rival, con su lado izquierdo (los del equipo propio van a la izquierda)
+        public IList<KeyValuePair<GameObject, bool>> Actors(bool ally)
+        {
+            var l = new List<KeyValuePair<GameObject, bool>>(); foreach (var s in slots) if (s.actor != null && s.left == ally) l.Add(new KeyValuePair<GameObject, bool>(s.actor, s.left)); return l;
+        }
+
         private void Update()
         {
             if (!hudReady || fe.PlayRoom == null || fe.PlayRoom.Session == null) return;
-            int combo = fe.PlayRoom.Session.Score.CurrentCombo; // BaseNpcPresenter.RefreshAllCombo suma el combo de cada jugador del equipo; solo conocemos el propio (los rivales no tienen combo en vivo)
-            int lv = 1; for (int i = 0; i < upgrade.Length; i++) if (combo >= upgrade[i]) lv = i + 2;
             float t = fe.PlayRoom.Session.TimeMs;
+            // BaseNpcPresenter.OnComboChanged -> RefreshAllCombo (suma de combos de todos los jugadores del lado) + RefreshLevelIfNeed: el nivel solo sube (allyNpcLevel/enemyNpcLevel) cuando la suma >= npcIntsUpgradeCombos[nivel]
+            int ownCombo = fe.PlayRoom.Session.Score.CurrentCombo; int allySum = ownCombo + (ComboProvider != null ? ComboProvider(true, t) : 0), enemySum = ComboProvider != null ? ComboProvider(false, t) : 0;
+            while (allyLv < upgrade.Length && allySum >= upgrade[allyLv]) allyLv++;
+            while (enemyLv < upgrade.Length && enemySum >= upgrade[enemyLv]) enemyLv++;
             foreach (var sw in switches) if (!sw.done && sw.ready && t >= sw.ts && fe.PlayRoom.Roles != null)
             { sw.done = true; Debug.Log("[BBPC.TeamVsRoles] cambio de fondo " + sw.name + " ts=" + sw.ts + " t=" + t + " -> " + fe.PlayRoom.Roles.SwitchBackground(sw.md5, sw.name)); }
-            foreach (var q in npcs) if (q.ally && q.actor != null && q.level != lv) SetNpcLevel(q, lv);
+            foreach (var q in npcs) { int lv = (q.ally ? allyLv : enemyLv) + 1; if (q.actor != null && q.level != lv) SetNpcLevel(q, lv); }
         }
 
         private IEnumerator Prepare(Slot s)

@@ -608,3 +608,8 @@ anim.json en packs UiPacks b055f16c (level14) y b055f1a0 (level16) via wb-draft/
 ## BossFight parte 5 (12-dic)
 - BBPC_BOSS_SIM=1 ya no necesita BBPC_SIM_DIR (Recovered606\Sim incluye create y coleccion). Driver: waitlog (regex en el log del juego). BBPC_BOSS_SIM_MATCH=<s> alarga la busqueda.
 - Fix: pantalla Loading de BossFight colgaba de la pagina Versus (oculta en PlayRoom); ahora de fe.transform. Informe: analysis\agent-reports\bossfight-v4-20261212.md (parte 5).
+
+## 3v3 parte 14 (12-dic, obrero 3v3)
+- TvRoles (RecoveredTeamVsRoles.cs): camara de roles a ortho 6,5 en S28 (TeamRacePresenter.cameras = Main+UICamera, typetree level22); PlayEntryEffects (entrada con silueta/efecto, ShowAllPlayerEntryEffect) llamado desde RecoveredTeamVsBattle.RunMatch.
+- TvHud: botones ojo (MuteButton) y emoji (EmojiButton) visibles, sin accion. Falta: emojis por red, mute rivales, SubModule de particulas del rank efecto, offset start_ts real.
+- Informe: analysis/agent-reports/teamvs-match-20261212.md (parte 14).

@@ -24,7 +24,7 @@ namespace BBPC.UnityRuntime
 
         private sealed class Slot
         {
-            public int idx, pos; public bool left, self, ally; public TvPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried; public string md5; public RecoveredServerRole role; public Vector3 fix;
+            public int idx, pos; public bool left, self, ally; public TvPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried, entryHide; public string md5; public RecoveredServerRole role; public Vector3 fix;
         }
 
         private sealed class Npc { public int faction; public bool left, ally; public string id, md5; public Transform container; public GameObject actor; public int level; public bool prepared; }
@@ -210,7 +210,8 @@ namespace BBPC.UnityRuntime
                 c.localPosition = new Vector3(q.left ? -1.4f : 1.4f, 0.3f - 0.07f, 0f); c.localScale = new Vector3(0.9f * (q.left ? 1f : -1f), 0.9f, 0.9f);
                 var sg = c.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = WorldBossRoles.RoleOrderBase; q.container = c;
             }
-            hudReady = true; Debug.Log("[BBPC.TeamVsRoles] camara=" + stageCam.name + " contenedores=" + slots.Count + " (Boss izq, BF der; propio=" + (selfRight ? "BF der" : "Boss izq") + ")");
+            if (s22 && own) { stageCam.orthographicSize = 6.5f; if (fe.PlayRoom.Roles != null) fe.PlayRoom.Roles.SetCameraSize(6.5f); } // TeamRacePresenter.Init (0x2807A5C, IsSeason22): cameras serializado = [Main Camera, UICamera] (typetree level22) -> ortho 6,5 (UICamera no afecta: el HUD es Canvas)
+            hudReady = true; Debug.Log("[BBPC.TeamVsRoles] camara=" + stageCam.name + " ortho=" + stageCam.orthographicSize + " contenedores=" + slots.Count + " (Boss izq, BF der; propio=" + (selfRight ? "BF der" : "Boss izq") + ")");
         }
 
         private static Transform F(Transform t, string path) { return t != null ? t.Find(path) : null; }
@@ -267,9 +268,56 @@ namespace BBPC.UnityRuntime
                     var sr = s.actor.GetComponentInChildren<SpriteRenderer>(); if (sr != null && sr.sprite != null && sr.bounds.size.y > 0.01f)
                     { var b = sr.bounds; s.fix = ToUi(new Vector3(s.actor.transform.position.x, b.max.y + up, s.actor.transform.position.z), s.info); s.nameplateFixed = true; s.info.gameObject.SetActive(true); }
                 }
-                if (!s.nameplateFixed && s.tried && s.actor == null) { s.fix = ToUi(new Vector3(s.container.position.x, s.container.position.y + up, s.container.position.z), s.info); s.nameplateFixed = true; s.info.gameObject.SetActive(true); }
+                if (!s.nameplateFixed && s.tried && s.actor == null) { s.fix = ToUi(new Vector3(s.container.position.x, s.container.position.y + up, s.container.position.z), s.info); s.nameplateFixed = true; s.info.gameObject.SetActive(!s.entryHide); }
                 if (s.nameplateFixed) s.info.position = s.fix;
             }
+        }
+
+
+        // TeamEntryEffectPresenter.Init + BaseEntryEffectPresenter.ShowAllPlayerEntryEffect (0x2C316EC / _ShowAllPlayerEntryEffect_d__12): rol y nombre ocultos hasta el efecto; Delay 1000,
+        // DOOrthoSize(effectSize = normal * max cameraScale, 0,3 s), efectos de los NO god en paralelo, luego los god, DOOrthoSize(normal, 0,3 s). El rol toma el material del efecto (silueta) via AttachRole.
+        public IEnumerator PlayEntryEffects()
+        {
+            var plan = new List<Slot>(); var packs = new Dictionary<Slot, List<RecoveredEntryEffectPlayer.Pack>>();
+            foreach (var s in slots)
+            {
+                if (s.container == null || s.p == null || s.p.player == null || s.p.player.user == null) continue;
+                var l = new List<RecoveredEntryEffectPlayer.Pack>(); int rank = s.p.player.rank_info != null ? s.p.player.rank_info.rank : 0;
+                yield return RecoveredEntryEffectVs.Resolve(s.p.player.user.entry_effects, "slot" + s.idx, l, rank);
+                if (l.Count > 0) { plan.Add(s); packs[s] = l; }
+            }
+            if (plan.Count == 0) yield break;
+            foreach (var s in plan) { s.entryHide = true; if (s.actor != null) s.actor.SetActive(false); if (s.info != null) s.info.gameObject.SetActive(false); }
+            float normal = stageCam.orthographicSize, scale = 1f; { var all = new List<RecoveredEntryEffectPlayer.Pack>(); foreach (var s in plan) all.AddRange(packs[s]); scale = RecoveredEntryEffectVs.MaxCameraScale(all, new List<RecoveredEntryEffectPlayer.Pack>()); }
+            Debug.Log("[BBPC.TeamVsRoles] entrada: " + plan.Count + " jugadores con efecto, normalSize=" + normal + " effectSize=" + normal * scale);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Ortho(normal * scale, 0.3f);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                int pend = 0;
+                foreach (var s in plan)
+                {
+                    long ms; bool god = RecoveredEntryEffectVs.Meta(packs[s], out ms); if (god != (pass == 1)) continue;
+                    pend++; var sl = s; StartCoroutine(PlayOne(sl, packs[sl], () => pend--));
+                }
+                while (pend > 0) yield return null;
+            }
+            yield return Ortho(normal, 0.3f);
+        }
+        private IEnumerator Ortho(float to, float sec)
+        {
+            float from = stageCam.orthographicSize; for (float t = 0f; t < sec; t += Time.unscaledDeltaTime) { float k = t / sec; stageCam.orthographicSize = Mathf.LerpUnclamped(from, to, 1f - (1f - k) * (1f - k)); yield return null; }
+            stageCam.orthographicSize = to;
+        }
+        private IEnumerator PlayOne(Slot s, List<RecoveredEntryEffectPlayer.Pack> l, Action done)
+        {
+            if (s.actor != null) s.actor.SetActive(true);
+            foreach (var pack in l)
+            {
+                bool fin = false; var pl = RecoveredEntryEffectPlayer.Play(pack, s.container, false, () => fin = true, s.container.gameObject.layer); pl.transform.localPosition = Vector3.zero; if (s.actor != null) pl.AttachRole(s.actor);
+                Debug.Log("[BBPC.TeamVsRoles] entrada slot " + s.idx + " reproduce"); while (!fin) yield return null;
+            }
+            s.entryHide = false; if (s.info != null && s.nameplateFixed) s.info.gameObject.SetActive(true); done();
         }
 
         public void Dispose() { alive = false; if (root != null) Destroy(root.gameObject); Destroy(gameObject); }

@@ -150,6 +150,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator RunMatch(long startTs)
         {
             while (ServerNow() < startTs) yield return null;
+            if (roles != null) { yield return roles.PlayEntryEffects(); startTs = ServerNow(); } // efectos de entrada antes de arrancar (el original desplaza start_ts por CalculateOffsetTs; sim: arranca al acabar)
             fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs); Debug.Log("[BBPC.TeamVsBattle] partida iniciada");
             float skip; if (Debug.isDebugBuild && float.TryParse(Environment.GetEnvironmentVariable("BBPC_TEAMVS_SIM_SKIP"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out skip) && skip > 0)
             { yield return new WaitForSecondsRealtime(skip); OnEnded(new RecoveredStageResult { perfect = 1022, great = 20, good = 4, miss = 3, nodeCount = comboTotal, progress = 100 }); } // resultado del OUT 1130 grabado (#3805)
@@ -253,9 +254,11 @@ namespace BBPC.UnityRuntime
             var cgo = tree.Find("MainCanvas"); mc = cgo.transform; cgo.transform.SetParent(tree.Root.transform, false);
             var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 200;
             var r = (RectTransform)mc; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one;
-            foreach (var n in new[] { "VSTouchEffect", "UI/LagPanel", "UI/TipsMask", "UI/CoinUI", "UI/Stage/HItResult", "UI/Stage/VSNetGroup", "UI/Stage/PKSliders", "UI/Stage/ConditionTextBg", "UI/VSTeamEmoticonPresenters", "UI/TomJerryProgressComponent", "TestDetail", "Notes", "RoomDecors",
+            foreach (var n in new[] { "VSTouchEffect", "UI/LagPanel", "UI/TipsMask", "UI/CoinUI", "UI/Stage/HItResult", "UI/Stage/VSNetGroup", "UI/Stage/PKSliders", "UI/Stage/ConditionTextBg", "UI/VSTeamEmoticonPresenters/AssaultProgress", "UI/VSTeamEmoticonPresenters/EmoticonComponent/DialogImage", "UI/TomJerryProgressComponent", "TestDetail", "Notes", "RoomDecors",
                 "Keys/KeysContainer/KeyBoard1", "Keys/KeysContainer/KeyBoard2", "Keys/KeysContainer/KeyBoard3", "Keys/KeysContainer/KeyBoard4", "Keys/KeysContainer/Drum1", "Keys/KeysContainer/Drum2", "Keys/KeysContainer/Drum3", "Keys/KeysContainer/Drum4", "Keys/KeysContainer/RivalCllickEffect" })
             { var t = P(n); if (t != null) t.gameObject.SetActive(false); }
+            // TeamVSEmoticonPresenters.Start (0x2B161A0): muteButton (ojo, MuteButton) + EmoticonComponent.RefreshData(1, "multiplayer_battle_game_room") y SetActive(true): ambos botones se ven siempre en la sala 3v3. Emojis por red (UDP/WS) y silenciar emojis rivales NO portados: solo log.
+            foreach (var bn in new[] { "UI/VSTeamEmoticonPresenters/MuteButton", "UI/VSTeamEmoticonPresenters/EmoticonComponent/EmojiButton" }) { var bt = P(bn); var b = bt != null ? bt.GetComponent<Button>() : null; if (b != null) { string nm = bn; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => Debug.Log("[BBPC.TeamVsHud] " + nm + " pulsado (sin accion: emojis/mute de rivales no portados)")); } }
             durationMs = dur; refScore = stage.CurrentDifficulty * 250; half = refScore >> 1; // TeamVSLifeBar.SetDifficulty (diff * 0xFA, half = >>1)
             var tv = Cfg(fe, season); tvCfg = tv;
             var bs = P("UI/Stage/ScoreGroup/BossScore"); var fs = P("UI/Stage/ScoreGroup/BFScore");

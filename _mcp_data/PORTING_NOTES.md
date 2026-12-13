@@ -602,3 +602,4 @@ Lista Trial invertida (X arriba) con header/halo/CurrentMark; reliquias con prem
 
 ## BossFight parte 4 (12-dic, claude-code obrero bossfight4)
 anim.json en packs UiPacks b055f16c (level14) y b055f1a0 (level16) via wb-draft/level_anim_multiroot.py; AttachAnims/ApplyRootClip en RecoveredBossFight.cs; YOU sobre rol (PlaceYou); DoMove por puntuacion en RecoveredWorldBossRoles.cs. Probar: BBPC_BOSS_SIM=1 BBPC_SIM_DIR=_mcp_data\server_replies. Falta verificacion visual de busqueda/carga/RoomEnd. Ver analysis/agent-reports/bossfight-v4-20261212.md parte 4.
+- (12-dic, 3v3 parte 12) TeamRace en TvRoles (swap de lado +-2,9 por liderazgo/PK, S22), combo_events reales en Sim\process_resource_v2_teamvs.json; winner branch/vehicle_motion verificados no-op en S28; DefaultTransformation NPC sin portar (material de escena). Detalle: analysis/agent-reports/teamvs-match-20261212.md parte 12.

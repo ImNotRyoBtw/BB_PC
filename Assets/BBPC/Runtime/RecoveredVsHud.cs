@@ -148,6 +148,16 @@ namespace BBPC.UnityRuntime
             var l = new System.Collections.Generic.List<Canvas>(); if (tree != null && tree.Root != null) foreach (var c in tree.Root.GetComponentsInChildren<Canvas>()) if (c.enabled) { c.enabled = false; l.Add(c); } return l;
         }
 
+        // CoinUIPresenter.Awake (Ghidra 0x26A20C4): con actividad, CoinUI queda activo y los iconos BFIcon/BossIcon llevan GetSpriteWithDefault(icono, light=true) = lightSprite del PlayRoomConfig.
+        // El texto propio es BFText si PlayType==1, BossText si no (Awake_b__1); suscrito a selfCoinCount. El del rival sale de rivalCoinCount (no portado: sin recuento de monedas del rival).
+        public bool CoinUiShow(Sprite icon)
+        {
+            var ui = P("UI/CoinUI"); if (ui == null) return false; ui.gameObject.SetActive(true);
+            foreach (var n in new[] { "UI/CoinUI/BFLayout/BFCoin/BFIcon", "UI/CoinUI/BossLayout/BossCoin/BossIcon" }) { var im = C<Image>(n); if (im != null && icon != null) im.sprite = icon; }
+            Off(selfPlayType == 2 ? "UI/CoinUI/BFLayout" : "UI/CoinUI/BossLayout"); // rival: sin contador hasta portar sus monedas
+            return true;
+        }
+        public void CoinUiSelf(int count) { var t = C<Text>(selfPlayType == 2 ? "UI/CoinUI/BossLayout/BossCoin/BossText" : "UI/CoinUI/BFLayout/BFCoin/BFText"); if (t != null) t.text = count.ToString(); }
         public void Dispose() { if (tree != null && tree.Root != null) Destroy(tree.Root); Destroy(this); }
     }
 }

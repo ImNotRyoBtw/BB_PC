@@ -49,6 +49,7 @@ namespace BBPC.UnityRuntime
         private RecoveredRoomUdp udp; private RecoveredBattleMsg start; private RecoveredBattlePlayer me;
         private int duty, totalMax = 1, ownScore, ownCombo; private float loadStarted; private bool sent1130, sent1132, gotOwn1130;
         private RecoveredVsHud hud; private RecoveredPkSliders pk; private RecoveredVsRace race; private IVsLoadView vsLoad; private bool returning; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1; private RecoveredVs1210Match sim1210; private WbProc simRecord; private readonly List<int[]> procAct = new List<int[]>(); private readonly Dictionary<RecoveredStageNote, int> procIdx = new Dictionary<RecoveredStageNote, int>(); private readonly Dictionary<int, int> procChk = new Dictionary<int, int>(); private readonly List<int[]> pkHits = new List<int[]>(); private readonly List<string> procCombo = new List<string>(), procMiss = new List<string>();
+        private RecoveredRaceCoin raceCoin;
         private RecoveredStageResult ended; private int lastProgressSent; private int timesSent1130; private double vsScore; private int comboTotal = 1, fullScore = 5000; private bool awaitingNext, got1131; private long sent1180Ts;
 
         public static RecoveredRoomBattle Create(RecoveredFrontend frontend, RecoveredRoomSocket socket, string room, int battle)
@@ -118,6 +119,7 @@ namespace BBPC.UnityRuntime
             foreach (var p in start.payload.room.players) if (p != null && p.user != null && p.user.auid == self) me = p;
             if (me == null || me.stage_info == null || me.stage_info.stage == null) { Debug.LogWarning("[BBPC.RoomBattle] 1040 sin stage_info propio (auid " + self + ")"); return; }
             { var gc = me.stage_info.stage.game_config; if (gc != null && gc.vs_asset != null && !string.IsNullOrEmpty(gc.vs_asset.url)) gc.asset = gc.vs_asset; } // GameConfigure.get_CurrentAsset (0x2CC8E74): VSAsset si tiene url, si no NormalAsset; los stages VS (s28...) solo traen vs_asset
+            RecoveredRaceCoin.Prefetch(fe, me.stage_info.stage.game_config); // PlayRoomConfig del evento (monedas VS) durante la carga
             duty = me.duty; State = Stage.Loading; loadStarted = Time.realtimeSinceStartup; lastProgressSent = 0;
             var ev = start.payload.event_detail; var us = ev.udp_server;
             string host = us != null ? (!string.IsNullOrEmpty(us.ip) ? us.ip : us.host) : null;
@@ -224,6 +226,7 @@ namespace BBPC.UnityRuntime
             if (hud != null) hud.OnQuit = QuitMatch;
             if (hud != null) { var cv = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); cv.AllowRemote = Application.isPlaying; var mr = RecoveredVsLoading.RolesOf(me); var rr = RecoveredVsLoading.RolesOf(rv); hud.SetHeadIcons(cv, mr.Count > 0 ? mr[0] : null, rr.Count > 0 ? rr[0] : null); }
             if (udp != null) udp.RivalKey = hud.RivalKey;
+            if (hud != null) raceCoin = RecoveredRaceCoin.Attach(fe, pr, hud, me.stage_info.stage.game_config, me.play_type); // Race Coin con evento (VSPlayRoomCoinManager.InitCoinModel)
             if (hud != null) race = RecoveredVsRace.Create(fe, hud, me.play_type == 2); // VSRacePresenter (solo S22/RunSeason)
             // PkSliders (UI/Stage/PKSliders): solo con pk_phases_v2 del 1210 (PlayRoomPkPresenter); la sala 1040 no trae fases
             if (hud != null && sim1210 != null && sim1210.pk_phases_v2 != null && sim1210.pk_phases_v2.Length > 0)
@@ -247,7 +250,7 @@ namespace BBPC.UnityRuntime
         public void CleanupNow() { Cleanup(); }
         private void Cleanup()
         {
-            if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } if (hud != null) { hud.Dispose(); hud = null; } if (vsResult != null) { vsResult.Dispose(); vsResult = null; }
+            if (raceCoin != null) { raceCoin.Dispose(); raceCoin = null; } if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } if (hud != null) { hud.Dispose(); hud = null; } if (vsResult != null) { vsResult.Dispose(); vsResult = null; }
             if (fe != null && fe.PlayRoom != null) fe.PlayRoom.SetVsMode(false);
         }
 
@@ -396,7 +399,7 @@ namespace BBPC.UnityRuntime
 
         private void OnEnded(RecoveredStageResult r)
         {
-            ended = r; State = Stage.Reporting; if (hud != null) { hud.Dispose(); hud = null; } StartCoroutine(Report(r));
+            ended = r; State = Stage.Reporting; if (raceCoin != null) { raceCoin.Dispose(); raceCoin = null; } if (hud != null) { hud.Dispose(); hud = null; } StartCoroutine(Report(r));
         }
 
         private static string Q(string v) { return v == null ? "null" : "\"" + v.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""; }

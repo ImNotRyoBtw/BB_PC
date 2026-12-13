@@ -79,7 +79,11 @@ namespace BBPC.UnityRuntime
         [NonSerialized,System.Runtime.Serialization.IgnoreDataMember] public int drawType;[NonSerialized,System.Runtime.Serialization.IgnoreDataMember] public UnityEngine.Vector4 drawBorder;}
     public sealed class SongProgressIcons {public SongImage light,dark;}
     public sealed class SongSubMark {public int tag,style;public string text;}
-    public sealed class SongGameConfig {public string[] bfs,gfs,bosses,bgs,others;public int[] groups;public string bf,gf,boss,bg;public RemoteSongFile asset,vs_asset,vs_end_asset;}
+    public sealed class SongGameConfig {public string[] bfs,gfs,bosses,bgs,others;public int[] groups;public string bf,gf,boss,bg;public RemoteSongFile asset,vs_asset,vs_end_asset;public SongRaceCoin race_coin;}
+    // GameConfigure.RaceCoinModel ([JsonProperty("race_coin")], dump.cs TypeDefIndex 3338-3340): monedas de VS con evento activo. Fever = FirstOrDefault(Fevers) o el campo legacy "fever" (VSRaceCoinModel.get_Fever).
+    public sealed class SongNoteConfig {public int ts,key,hit_type;}
+    public sealed class SongRaceFever {public string id;public RemoteSongFile beatmap;public int duration;}
+    public sealed class SongRaceCoin {public int check_offset;public SongNoteConfig[] note_config;public SongRaceFever fever;public System.Collections.Generic.Dictionary<string,SongRaceFever> fevers;}
     public sealed class RemoteSongFile { public string url, md5; }
     public sealed class SongFilter { public string id, title; public int type, tag, genre; }
     public enum CatalogOrigin { Unavailable, HistoricalTestCapture, Verified606Snapshot, Captured606Partial, ValidatedLocal606, PublicOffline606 }

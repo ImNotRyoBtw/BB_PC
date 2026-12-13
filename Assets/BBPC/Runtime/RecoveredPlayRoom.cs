@@ -208,7 +208,9 @@ namespace BBPC.UnityRuntime
                 var lineImage=tree.Find("Line2D").GetComponent<Image>();lineImage.sprite=useSkin&&skinLine!=null?skinLine:rival?RivalSprite("boss_trail"):RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.trails[n.Action.key]);
                 if(useSkin&&skinLine!=null&&skinType>=0)lineImage.type=(Image.Type)skinType; // KeyNoteInfo.imgType (GetUISprite devuelve (Sprite, Image.Type))
             }
+            NoteSpawned?.Invoke(n,tree); // RefreshHeadSpriteToCoin (RecoveredRaceCoin)
         }
+        public Action<RecoveredStageNote,RecoveredUiTree> NoteSpawned;
         private void Position(RecoveredStageNote n)
         {
             if(!live.TryGetValue(n,out var tree))return;

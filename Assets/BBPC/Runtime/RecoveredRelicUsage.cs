@@ -86,7 +86,8 @@ namespace BBPC.UnityRuntime
             var tree = RecoveredRenameDialog.Build(fe, pack, scene, 95); if (tree == null) return; var root = tree.Root;
             Action<string, int> pick = (tracker, n) => { Debug.Log("[BBPC.Relic] Tracker battle_mode/relic_window/" + tracker); setCount(n); Apply(btn, n); UnityEngine.Object.Destroy(root); };
             { // Refresh: rewardParent recibe una RewardDisplay por recompensa del SummonEntryModel (type/quantity)
-                var rp = tree.Find("RewardParent"); if (rp != null && entry.rewards != null)
+                var rp = tree.Find("RewardParent"); if (rp != null) rp.SetActive(entry.rewards != null && entry.rewards.Length != 0); /* SummonIntroductionDialogBase.Refresh: rewardParent.gameObject.SetActive(rewards.Count != 0) */
+                if (rp != null && entry.rewards != null && entry.rewards.Length != 0)
                 {
                     // rewardParent tiene HorizontalLayoutGroup: las RewardDisplay son hijos suyos (junto al texto "Possible Rewards:")
                     bool trialKinds = true; foreach (var er in entry.rewards) if (er.type != 1 && er.type != 4 && er.type != 8) trialKinds = false;

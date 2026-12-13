@@ -384,7 +384,7 @@ namespace BBPC.UnityRuntime
                 if (box != null) { box.gameObject.SetActive(has); if (has) { var u = s.player.user; RecoveredNameBox.Bind(box, covers, u.name_box, u.screen_name, u.guild != null && !string.IsNullOrEmpty(u.guild.guild_name) ? u.guild.guild_name : null, false); } }
                 if (box != null) { var fo = box.Find("FriendOrEmoji"); if (fo != null) { bool me = has && s.player.user.auid == self; fo.gameObject.SetActive(has); var fb = fo.Find("FriendButton"); if (fb != null) fb.gameObject.SetActive(!me); var em = fo.Find("EmoticonComponent"); if (em != null) em.gameObject.SetActive(false); } } // FriendOrEmojiComponent.RefreshMode: el propio no muestra FriendButton (emoji propio: pendiente)
                 { // PlayerInfoCell.Refresh: RankImageComponent/RankEffectController solo con jugador; ranura vacia = sin iconos de rango (el prefab los trae activos por defecto)
-                    var ri = info.transform.Find("InfoCell/RoleInfo/RankImageComponent"); var re = info.transform.Find("InfoCell/RoleInfo/RankEffectController");
+                    var ri = info.transform.Find("InfoCell/RoleInfo/NameTextBgImage/RankImageComponent"); var re = info.transform.Find("InfoCell/RoleInfo/NameTextBgImage/RankEffectController"); // jerarquia real del prefab (inspect): ambos cuelgan de NameTextBgImage
                     var rk = has ? s.player.rank_info : null; if (ri != null) ri.gameObject.SetActive(rk != null); if (re != null) re.gameObject.SetActive(rk != null);
                     if (rk != null) { RecoveredNameBox.ApplyRank(ri, rk.rank, rk.level, rk.rank_num); if (re != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(re, rk.rank); } catch (Exception ex) { Debug.LogWarning("[BBPC.Boss] RankEffect: " + ex.Message); } } }
                 }
@@ -395,7 +395,7 @@ namespace BBPC.UnityRuntime
                 var st = info.transform.Find("StateText");
                 if (st != null && st.TryGetComponent<Text>(out var tx))
                 {
-                    st.gameObject.SetActive(has);
+                    st.gameObject.SetActive(true); // FightPlayerInfo.InitData (Ghidra 0x2C335D0): RefreshState(0) = "Awaits" tambien en ranura vacia (foto real)
                     int stt = has && s.boss_fight != null ? s.boss_fight.status : 0; bool leader = has && s.boss_fight != null && s.boss_fight.duty == 1;
                     if (leader) tx.text = stt == 3 ? RecoveredLocalization.Text("vs_player_editing", "Editing") : RecoveredLocalization.Text("bossfight_host", "Team Leader");
                     else { tx.text = stt == 0 ? RecoveredLocalization.Text("vs_online_awaits", "Awaits") : stt == 2 ? RecoveredLocalization.Text("vs_online_ready", "Ready") : stt == 3 ? RecoveredLocalization.Text("vs_player_editing", "Editing") : RecoveredLocalization.Text("vs_online_not_ready", "Not Ready"); tx.color = stt == 2 ? new Color(0.02f, 0.84f, 0.11f, 1f) : Color.black; }

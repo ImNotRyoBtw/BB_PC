@@ -20,7 +20,7 @@ namespace BBPC.UnityRuntime
 
         private sealed class Slot
         {
-            public int idx; public WbPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried; public string md5; public RecoveredServerRole role; public Vector3 fix; public int rank = -1;
+            public int idx; public WbPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried; public string md5; public RecoveredServerRole role; public Vector3 fix; public int rank = -1, pos = -1; public bool moving;
             public Image number; public Text num; public Transform selfPart, companionPart, guildHolder;
         }
 
@@ -113,6 +113,25 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < slots.Length && i < scores.Length; i++) if (slots[i].p != null && slots[i].p.player != null && slots[i].p.player.user != null) order.Add(i);
             order.Sort((a, b) => { int c = scores[b].CompareTo(scores[a]); return c != 0 ? c : a.CompareTo(b); });
             for (int r = 0; r < order.Count; r++) RefreshRank(slots[order[r]], r);
+            if (bossFight && hudReady) for (int r = 0; r < order.Count && r < 3; r++) CheckPosition(slots[order[r]], r); // RefreshScore -> CheckPosition (0x2B09D84)
+        }
+
+        // PlayerNameRoleComponent.CheckPosition/DoMove (0x2B09D84 / 0x2B0A6C8): el 1o/2o/3o por puntuacion toma Ranking First(4)/Second(5)/Third(3) y su GetPos (= puesto de container1/2/3 = BfPos[0/1/2]);
+        // si cambia y no se esta moviendo: NameRankInfo.EnableObj(false), DOMove(container, GetPos, 0,5 s; DOTween Ease.OutQuad por defecto), al acabar ResetPosition(info, top = ranking != Second), EnableObj(true), UpdateSpriteGroupOrderWithOrder(GetAddOrder).
+        // NO recuperado: el parametro top=false (Second) de GetVSInfoPosition (la decompilacion pierde el float): se usa siempre el techo del rol.
+        private void CheckPosition(Slot s, int place)
+        {
+            if (s.container == null || s.moving) return; if (s.pos < 0) s.pos = s.idx; if (s.pos == place) return;
+            s.moving = true; if (s.info != null) s.info.gameObject.SetActive(false); s.nameplateFixed = false;
+            StartCoroutine(DoMove(s, place)); Debug.Log("[BBPC.WBRoles] DoMove jugador " + s.idx + " puesto " + (s.pos + 1) + " -> " + (place + 1));
+        }
+        private IEnumerator DoMove(Slot s, int place)
+        {
+            var from = s.container.localPosition; var to = new Vector3(BfPos[place].x, BfPos[place].y, from.z); const float dur = 0.5f;
+            for (float t = 0f; t < dur; t += Time.unscaledDeltaTime) { if (!alive || s.container == null) yield break; float u = t / dur; s.container.localPosition = Vector3.LerpUnclamped(from, to, 1f - (1f - u) * (1f - u)); yield return null; } // OutQuad
+            if (!alive || s.container == null) yield break;
+            s.container.localPosition = to; var sg = s.container.GetComponent<SortingGroup>(); if (sg != null) sg.sortingOrder = RoleOrderBase + 3 + BfAdd[place];
+            s.pos = place; s.moving = false; // LateUpdate recoloca la placa sobre el rol y la reactiva (ResetPosition + EnableObj(true))
         }
 
         // UpdateRoleFromPrefab: el prefab del primer rol del jugador (bf_play del pack, o BF_Default) bajo el contenedor
@@ -166,7 +185,7 @@ namespace BBPC.UnityRuntime
             if (!hudReady || slots == null) return; var cam = fe.PortraitCamera; float up = stageCam.orthographicSize / 5f * 0.3f;
             foreach (var s in slots)
             {
-                if (s.info == null || s.container == null || s.p == null) continue;
+                if (s.info == null || s.container == null || s.p == null || s.moving) continue;
                 if (!s.nameplateFixed && s.actor != null)
                 {
                     var sr = s.actor.GetComponentInChildren<SpriteRenderer>(); if (sr != null && sr.sprite != null && sr.bounds.size.y > 0.01f)

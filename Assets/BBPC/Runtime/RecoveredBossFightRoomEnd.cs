@@ -48,6 +48,7 @@ namespace BBPC.UnityRuntime
             var cgo = tree.Find("Canvas"); cgo.transform.SetParent(tree.Root.transform, false); root = cgo.transform;
             var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = CanvasOrder;
             var r = (RectTransform)root; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one; r.localPosition = new Vector3(r.localPosition.x, r.localPosition.y, 0f);
+            RecoveredBossFight.AttachAnims(tree, RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(Pack)), pack); // anim.json de level16 (Result/ResultLighting/Omega/ball), level_anim_multiroot.py level16 Canvas
             helper = RecoveredVsLoading.Helper(fe, transform, stage, CanvasOrder);
             Debug.Log("[BBPC.BossEnd] Tracker battle_mode/boss_fight_end/enter");
             On(P("Content/BlackMask"), true);

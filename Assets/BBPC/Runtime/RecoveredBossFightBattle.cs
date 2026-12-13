@@ -101,7 +101,7 @@ namespace BBPC.UnityRuntime
         {
             if (bf == null || bf.MatchTree10 == null || bf.MatchTree30 == null) { Debug.LogWarning("[BBPC.BossBattle] sin pantalla de busqueda montada"); return; }
             var ev = start.payload.event_detail; var boss = ev.bossfight != null ? ev.bossfight.boss : null; var st = me.stage;
-            On(C30("CancelObject"), false); On(C30("MatchPlayers"), true); On(C30("VsObject"), true); // clip Loading del animator raiz (sin anim.json en el pack: se activan sus claves a mano)
+            bf.StartCoroutine(bf.PlayRootClip("Loading")); // trigger del Animator raiz Matching -> Loading (go5 de level14, 2,6 s de claves m_IsActive en anim.json)
             var info = C10("BossInfoCell"); var normal = info != null ? info.Find("Normal") : null; On(normal, true);
             if (normal != null)
             {

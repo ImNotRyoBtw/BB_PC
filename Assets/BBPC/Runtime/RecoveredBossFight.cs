@@ -478,12 +478,45 @@ namespace BBPC.UnityRuntime
             if (matchTree10 != null) return;
             matchTree10 = Build(LoadPack, "Canvas10", LoadOrder10); matchTree30 = Build(LoadPack, "Canvas30", LoadOrder30);
             var co = Find(matchTree30, "CancelObject"); if (co != null) { co.SetActive(true); var tt = co.transform.Find("TimeText"); matchTime = tt != null ? tt.GetComponent<Text>() : null; }
+            matchPack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = LoadPack }); matchAnim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(LoadPack));
+            AttachAnims(matchTree10, matchAnim, matchPack); AttachAnims(matchTree30, matchAnim, matchPack); ApplyRootClip("Matching", 99f); // Animator raiz "Loading" (go5 de level14): estado Matching
             matchStart = Time.realtimeSinceStartup; Wire(matchTree30, "CancelButton", OnCancel);
             foreach (var n in new[] { "LoadingIndicator" }) { var li = Find(matchTree30, n); if (li != null) li.SetActive(false); }
             var mq = matchTree10.Find("MiddleCell"); mq = mq != null ? mq.transform.Find("RoleQueue") != null ? mq.transform.Find("RoleQueue").gameObject : null : null;
             RecoveredServerUser me = null; if (lastPlayers != null) foreach (var sl in lastPlayers) if (sl != null && sl.player != null && sl.player.user != null && sl.player.user.auid == fe.Services.Identity.Auid) me = sl.player.user;
+            var yi0 = matchTree10.Find("PlayerInfoCell"); yi0 = yi0 != null ? yi0.transform.Find("YouImage") != null ? yi0.transform.Find("YouImage").gameObject : null : null; if (yi0 != null) yi0.SetActive(false); // se coloca sobre el rol propio al cargarlo
             if (mq != null && me != null) RefreshRoles(3, me, mq.transform);
             Debug.Log("[BBPC.Boss] pantalla de busqueda montada (TimeText=" + (matchTime != null) + " MiddleRoleQueue=" + (mq != null) + ")");
+        }
+
+        private UcData matchAnim; private RecoveredUiData matchPack;
+        // Animators de los prefabs (anim.json del pack, generado con wb-draft/level_anim_multiroot.py level14 Loading,GodLoadBossFightPanel): "?" Question, glitch Aura/Omega, Appear de las celdas, balls, VS2...
+        internal static void AttachAnims(RecoveredUiTree tree, UcData anim, RecoveredUiData pack)
+        {
+            if (tree == null || anim == null || anim.animators == null) return;
+            foreach (var a in anim.animators) { GameObject go; if (tree.Objects.TryGetValue(a.owner, out go)) RecoveredUiClipPlayer.Attach(go, anim, a, pack); }
+        }
+        // Animator raiz "Loading" (level14 go5, Matching -> Loading): solo conmuta m_IsActive de Canvas10/Canvas30 (rutas relativas a esa raiz). Aplica las claves <= t.
+        internal void ApplyRootClip(string clipName, float t)
+        {
+            if (matchAnim == null || matchAnim.clips == null) return;
+            foreach (var c in matchAnim.clips)
+            {
+                if (c.name != clipName || c.owner != "go5" || c.tracks == null) continue;
+                foreach (var tr in c.tracks)
+                {
+                    if (tr.prop != "m_IsActive" || tr.t == null) continue; int k = -1; for (int i = 0; i < tr.t.Length; i++) if (tr.t[i] <= t) k = i; if (k < 0) continue;
+                    int sl = tr.path.IndexOf('/'); string cv = sl < 0 ? tr.path : tr.path.Substring(0, sl); var tree = cv == "Canvas10" ? matchTree10 : cv == "Canvas30" ? matchTree30 : null; var cg = tree != null ? tree.Find(cv) : null; if (cg == null) continue;
+                    var tg = sl < 0 ? cg.transform : cg.transform.Find(tr.path.Substring(sl + 1)); if (tg != null) tg.gameObject.SetActive(tr.v[k] > 0.5f);
+                }
+            }
+        }
+        // Trigger del Animator raiz: Matching -> Loading (2,6 s de claves m_IsActive).
+        internal IEnumerator PlayRootClip(string clipName)
+        {
+            float dur = 0f; if (matchAnim != null) foreach (var c in matchAnim.clips) if (c.name == clipName && c.owner == "go5") dur = Mathf.Max(dur, c.duration);
+            for (float t0 = Time.realtimeSinceStartup, t = 0; t < dur + 0.05f; t = Time.realtimeSinceStartup - t0) { if (matchTree10 == null || matchTree30 == null) yield break; ApplyRootClip(clipName, t); yield return null; }
+            if (matchTree10 != null && matchTree30 != null) ApplyRootClip(clipName, dur + 1f);
         }
 
         private void Update() { if (matchTime != null && !cancelling) matchTime.text = TimeSpan.FromSeconds(Time.realtimeSinceStartup - matchStart).ToString(@"mm\:ss"); }
@@ -563,6 +596,15 @@ namespace BBPC.UnityRuntime
                 }
                 actors[idx].Add(actor); yield return null;
             }
+            if (idx == 3 && gen == roleGen[idx] && actors[idx].Count > 0 && actors[idx][0] != null) { yield return null; yield return null; PlaceYou(queue, actors[idx][0]); }
+        }
+        // PlayerInfoCell.RefreshIsYou (0x2C04...): isYou.position = (x del GetTagObject = 1er BoyAnimator del RoleQueue, techo del primer SpriteRenderer + 0,35 u); ortho/5 como RecoveredVsLoading.PlaceYou.
+        private void PlaceYou(Transform queue, GameObject tag)
+        {
+            if (tag.name.Contains("_ugoku") && tag.transform.childCount > 0) tag = tag.transform.GetChild(0).gameObject;
+            var info = queue.parent != null ? queue.parent.parent : null; var you = info != null ? info.Find("YouImage") : null; var sr = tag.GetComponentInChildren<SpriteRenderer>(); if (you == null || sr == null) return;
+            var b = sr.bounds; var tp = tag.transform.position; float k = fe.PortraitCamera.orthographicSize / 5f; you.gameObject.SetActive(true);
+            you.position = new Vector3(tp.x, b.center.y + b.extents.y + 0.35f * k, tp.z); Debug.Log("[BBPC.Boss] YouImage colocado sobre el rol propio " + you.position);
         }
         private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }
 

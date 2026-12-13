@@ -447,6 +447,13 @@ namespace BBPC.UnityRuntime
 
         // Pasos del driver (solo Development Build): bossmatch = clic en Battle, bosscancel = clic en Cancelar.
         public void DriverMatch() { if (Debug.isDebugBuild) StartMatch(); }
+        public void DriverRelic(string what)
+        {
+            if (!Debug.isDebugBuild) return; string nm = what == "use10" ? "Use10" : "RelicUsageButton"; Button hit = null;
+            foreach (var b in FindObjectsOfType<Button>(true)) if (b.name == nm) { hit = b; break; }
+            if (hit == null && nm == "RelicUsageButton") { var rb = Find(hud, nm); if (rb != null) hit = rb.GetComponent<Button>() ?? rb.GetComponentInChildren<Button>(true); }
+            if (hit != null) { hit.onClick.Invoke(); Debug.Log("[BBPC.Boss] driver relic " + nm); } else Debug.Log("[BBPC.Boss] driver relic: " + nm + " no encontrado");
+        }
         public void DriverCancel() { if (Debug.isDebugBuild) OnCancel(); }
 
         private void OnMatchAck()

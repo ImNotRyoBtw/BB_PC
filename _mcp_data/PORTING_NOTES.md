@@ -618,3 +618,7 @@ anim.json en packs UiPacks b055f16c (level14) y b055f1a0 (level16) via wb-draft/
 - EntryEffects/*/ee.json (APK, rellenados con ee_fill_particles.py) no traian psId/emitterId: parcheados con script one-off (UnityPy, ruta GameObject -> pid de resources.assets); nodos con particleSystem ahora llevan psId y subEmitters[].emitterId.
 - RecoveredEntryEffectPlayer.BuildNode: subExternal=true al aplicar y llama RecoveredStageParticles.LinkSubEmitters (ahora internal) -> AddSubEmitter (type/properties/probabilidad), igual que en stages.
 - Falta: EntryEffectWorker.cs (bundles descargados) aun no exporta psId/emitterId (StageParticleWorker/UiPackWorker si); ee_fill_particles.py sin actualizar (si se regenera ee.json, repetir el parche).
+
+## 2026-12-12 BossFight parte 6 (Claude Code)
+- RecoveredBossFightBattle: curva OUT 1041, BossIcon fit 520, sin YOU/artist en carga; RoomEnd: WinParticles; RecoveredRelicUsage.BindBossFight + pack nuevo UiPacks\b055f1b0... (ForBossfight, UiPackWorker raiz unica; el pack d652b8af no lo traia).
+- Falta: RelicPart (banda "Using N G"), ShowSummonReward, YOU count==2 sin captura, particulas win con cuadrados blancos. Informe: analysis\agent-reports\bossfight-v4-20261212.md parte 6.

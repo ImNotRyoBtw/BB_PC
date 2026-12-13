@@ -148,6 +148,7 @@ namespace BBPC.UnityRuntime
                         case "createroom": { var pr0 = FindObjectOfType<RecoveredPrivateRoom>(); if (pr0 != null) pr0.CreateThen(null); Log(n + " createroom " + (pr0 != null)); step = Wait(3f); break; } // crea sala privada de prueba (POST room/create real; luego se sale con la partida)
                         case "bossfight": { var bfe = FindObjectOfType<RecoveredFrontend>(); RecoveredBossFight.Open(bfe); Log(n + " bossfight open"); step = Wait(1f); break; }
                         case "bossmatch": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverMatch(); Log(n + " bossmatch"); step = Wait(1f); break; }
+                        case "bossrelic": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverRelic(s.Length > 1 ? s[1] : ""); Log(n + " bossrelic"); step = Wait(1f); break; } // bossrelic [open|use10]: clic en RelicUsageButton / Use10 del dialogo (solo Dev)
                         case "bosscancel": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverCancel(); Log(n + " bosscancel"); step = Wait(1f); break; }
                         case "worldboss": { var wfe = FindObjectOfType<RecoveredFrontend>(); RecoveredWorldBoss.Open(wfe); Log(n + " worldboss open"); step = Wait(1f); break; }
                         case "themedopen": { var tfe = FindObjectOfType<RecoveredFrontend>(); bool tok = tfe != null && tfe.ShopScreen != null && tfe.ShopScreen.DebugOpenThemed(s.Length > 1 ? (int)F(s[1]) : 0); Log(n + " themedopen " + tok); step = Wait(3f); break; }

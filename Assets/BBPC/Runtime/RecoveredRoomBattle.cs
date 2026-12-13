@@ -234,7 +234,7 @@ namespace BBPC.UnityRuntime
             if (udp != null) udp.RivalKey = hud.RivalKey;
             if (hud != null) raceCoin = RecoveredRaceCoin.Attach(fe, pr, hud, me.stage_info.stage.game_config, me.play_type); // Race Coin con evento (VSPlayRoomCoinManager.InitCoinModel)
             if (hud != null) race = RecoveredVsRace.Create(fe, hud, me.play_type == 2); // VSRacePresenter (solo S22/RunSeason)
-            if (race != null) RecoveredVsPlatform.Attach(fe, race, me.play_type, me.rank_info != null ? me.rank_info.rank : -1, rv != null && rv.rank_info != null ? rv.rank_info.rank : -1); // RoleDecorContainer.RefreshSkateboard (plataformas por rango, solo S22)
+            if (race != null) RecoveredVsPlatform.Attach(fe, race, me.play_type, me.rank_info != null ? me.rank_info.rank : SelfSeasonRank(), rv != null && rv.rank_info != null ? rv.rank_info.rank : -1); // RoleDecorContainer.RefreshSkateboard (plataformas por rango, solo S22)
             // PkSliders (UI/Stage/PKSliders): solo con pk_phases_v2 del 1210 (PlayRoomPkPresenter); la sala 1040 no trae fases
             if (hud != null && sim1210 != null && sim1210.pk_phases_v2 != null && sim1210.pk_phases_v2.Length > 0)
             {
@@ -478,6 +478,8 @@ namespace BBPC.UnityRuntime
             var se = fe.Services.Season; if (se == null || string.IsNullOrEmpty(se.raw)) return null;
             try { object rec; var d = RecoveredConfiguration.Parse(se.raw).Values; if (!d.TryGetValue("record", out rec)) return null; var rd = rec as System.Collections.Generic.Dictionary<string, object>; object ri; if (rd == null || !rd.TryGetValue(key, out ri)) return null; return ri as System.Collections.Generic.Dictionary<string, object>; } catch { return null; }
         }
+        // VSHelper.GetSelfRank = rango propio de la temporada (battle/season record.rank_info); la sala 1210 simulada no trae rank_info del jugador
+        private int SelfSeasonRank() { var d = SeasonRank("rank_info"); object v; if (d == null || !d.TryGetValue("rank", out v)) return -1; try { return Convert.ToInt32(v); } catch (Exception) { return -1; } }
         private string Slots(string[] ids, int n) { var sb = new StringBuilder("["); for (int i = 0; i < n; i++) { if (i > 0) sb.Append(','); sb.Append(i < ids.Length ? Q(ids[i]) : "null"); } return sb.Append(']').ToString(); }
 
 

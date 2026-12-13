@@ -10,10 +10,10 @@ namespace BBPC.UnityRuntime
     //   - Ejector (cohete huo01, controller baiyin) activo si rank != 800; BeatGodEjector (jiezoudashi-huo01, controller jiezoudashi) solo con rank 800.
     //   - SetAnimator(true) habilita el Animator de Content (clip RoleDecor: bob y 0 -> 0,3 -> 0, 2 s, loop) que mueve a la vez el Role y el Vehicle: aqui el bob tambien se aplica al rol (delta sobre su localPosition).
     // Datos de level11 (pack ed25f945... generado por tools\uipack\level_vs_platform.py): Vehicle BF pos (0,1;0) scale 0,9 / Boss pos (-0,1;0) scale (-0,9;0,9); Body pos (1,6;-2,1), sortingOrder -200; ejectores back/front -201/-199.
-    // Posicion: el Role del original esta en RaceComponent.position (+-0,5;-0,5) (VSRacePresenter.Awake S22) y el Vehicle NO se mueve con ello (no esta en resetTrans), asi que la plataforma queda a (Body - rolPos) del origen del rol.
+    // Posicion: el Role del original esta en RaceComponent.position (+-0,5;-0,5; ahora aplicada a los actores en RecoveredVsRace.Place) (VSRacePresenter.Awake S22) y el Vehicle NO se mueve con ello (no esta en resetTrans), asi que la plataforma queda a (Body - rolPos) del origen del rol.
     // El swap de carrera (+-3,08, RecoveredVsRace) mueve BfRoot/BossRoot: la plataforma sigue su posicion (el contenedor entero se mueve en el original).
     // NO portado: tag del rol Parkour/ParkourFixed (sin plataforma en el original; el conversor no exporta el tag), ruedas Wheel1/2 (inactivas, skateboardObjDict sin llamadores), SetSpeedUpActive (JiaSu1/boostaura: VSRacePresenter no lo llama; sin runtime de particulas),
-    //   SetDecorMirrorWithEffect (espejo de decors/animator del rol en el swap), modo god (IsGod: el port no tiene RoleGodMode en la sala).
+    //   SetHorizontalKeyRevers/DealPlayEffect del espejo (el espejo del sprite esta en RecoveredVsRace), modo god (IsGod: el port no tiene RoleGodMode en la sala).
     public sealed class RecoveredVsPlatform : MonoBehaviour
     {
         public const string PackMd5 = "ed25f945b0a716c2c3c124bf32d288f6";
@@ -96,7 +96,7 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < 2; i++)
             {
                 var s = sides[i]; if (s == null) continue; var role = i == 0 ? roles.BfRoot : roles.BossRoot; if (role == null) continue;
-                if (role != s.lastRole) { s.lastRole = role; s.applied = 0f; Resort(s, role); } // UpdateRoleFromPrefab: la plataforma queda en el contenedor; el rol nuevo hereda la posicion
+                if (role != s.lastRole) { s.lastRole = role; Resort(s, role); } // UpdateRoleFromPrefab: la plataforma queda en el contenedor; ReplaceActor copia la posicion del actor anterior (bob incluido: applied se conserva)
                 if (!s.shown) continue;
                 float bob = s.content != null ? s.content.localPosition.y : 0f; // Content.Animator (RoleDecor)
                 var p = role.transform.localPosition; p.y += bob - s.applied; role.transform.localPosition = p; s.applied = bob;
@@ -109,6 +109,7 @@ namespace BBPC.UnityRuntime
         {
             var rs = role.GetComponentsInChildren<SpriteRenderer>(true); int min = int.MaxValue; int layer = 0; foreach (var r in rs) { if (r.sortingOrder < min) { min = r.sortingOrder; layer = r.sortingLayerID; } }
             if (min == int.MaxValue) { min = 0; }
+            foreach (var t in s.root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = role.layer; // la camara del escenario solo dibuja la capa del rol
             for (int i = 0; i < s.renderers.Count; i++) { s.renderers[i].sortingLayerID = layer; s.renderers[i].sortingOrder = min - 1 + (s.baseOrders[i] + 199); }
         }
 

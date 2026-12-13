@@ -212,7 +212,7 @@ namespace BBPC.UnityRuntime
                 if (role != null && role.animation != null && !string.IsNullOrEmpty(role.animation.md5) && role.rid != "__DEFAULT_BF__")
                 {
                     string err = null; yield return RecoveredDynamicRoles.PrepareRole(role.rid, role.animation.url, role.animation.md5, null, e => err = e, () => this == null || !alive || g != gen, "BF");
-                    if (!alive || g != gen) yield break;
+                    if (!alive || g != gen || slot == null) yield break; // el slot puede destruirse durante la descarga (pantalla cerrada): NRE en slot.gameObject
                     if (err != null) { Debug.LogWarning("[BBPC.VsLoading] rol " + role.rid + " no cargado: " + err); continue; }
                     actor = RecoveredDynamicRoles.InstantiateRole(role.animation.md5, "bf_play", slot);
                     if (actor == null) { Debug.LogWarning("[BBPC.VsLoading] rol " + role.rid + " sin prefab bf_play"); continue; }

@@ -582,3 +582,12 @@ Lista Trial invertida (X arriba) con header/halo/CurrentMark; reliquias con prem
 
 ## 3v3 parte 9 (12-dic)
 - "SHIT" = hit_3 de ui_config white (Miss), no bug; botplay se aplica a la proxima partida (ponerlo justo tras el click). PK 3v3: RecoveredPkSliders.AttachTeam + SetTeamHits (TvHud.PkRoot, TvRoom.pk_phases_v2, pack 94 + anim.json por level_anim.py). Falta: TeamVSPKAnimationController/Legacy/Race, red de puntos PK, maximos exactos, playType 2. bg_s28_dogma_2 verificado a +155 s. Informe: analysis/agent-reports/teamvs-match-20261212.md
+
+## 2026-12-12 Tienda Legacy (obrero shop-legacy)
+- Probabilidad de Legacy/Premium: el boton "Probability" del AllBFDisplay abre PrizePoolDetailsDialog (lightdialog28, pack f9945c71...) y no ExplainDialog: nuevo `RecoveredPrizePool.cs` (filas PoolGlPanel, display_probability, titulo+cover de la fila); cableado en RecoveredShopScreen (legacyDialog.OnProbability). Themed lottery sigue con ExplainDialog (Ghidra: ThemedLotteryPresenter tambien usa PrizePoolDetailsDialog; sin foto, sin tocar).
+- Premium: boton "10Button VIP" (ptype 6, diario gratis) en NotFinished y Finished (VIPDrawButton 0x28FC410): caption draw_xtimes, "Free" si canDraw, cuenta atras en Time, Fake -> toast shop_draw_after. last_ts=-1 => Free (log+foto; el Ghidra literal daria false). POST real solo al pulsar.
+- RecoveredUiPacks.ConvertBundle: stage/bundle por PID y no pisa un pack ya publicado (hipotesis de FileNotFound en arranque en frio = dos BB_PC.exe convirtiendo a la vez; en frio con un solo proceso no reproduce).
+- Muestra: _mcp_data/server_replies/v4_shop_vs_legacy_zones.json. Sin endpoints nuevos para Legacy.
+
+## 3v3 parte 10 (12-dic)
+- PK 3v3: maximos del slider por CellType (RecoveredPkSliders.Build, team), checkpoints de hold FAKEU (RecoveredTeamVsBattle.LoadRecords; sim JSON con ts/key/ts_hit_end), Concurrent scale playType 2 = (-1,1,1) (desensamblado de PkSliders.Init). SIN compilar/probar (lock ocupado). No portado: TeamVSPKAnimationController, IconInfo.xFlip. Detalle: analysis/agent-reports/teamvs-match-20261212.md (Parte 10).

@@ -170,3 +170,13 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - Partículas: SubModule en entry effects (EntryEffectWorker psId/emitterId), TextureSheet modo Sprites (StageParticleWorker exporta atlas) — particles-*.md. Humo regresión OK (humo-20261212.md partes 5-6).
 - /common/prompt portado (PromptDialog; prefab con sprites nulos). Fondos de evento: VS (prefab y vs_panel_bg), sala boss (background_pack), TEAMVS_BANNER (sin pack para verificar) — ui-bundles-v4-20261213.md.
 - Race Coin VS (game_config.race_coin del servidor, PlayRoomConfig de evento, fallbacks Texture/<id> y coinLight); Fever inalcanzable en S28 (IsSeasonIndex(16)) — racecoin-20261213.md.
+
+## 13 dic 2026 (tarde) — bugs del usuario
+- BossFight (654bed5, aa28c3a, 527fc5c): Leave confirm (vs_ask_exit_room), Summon X/Leaderboard, relics reales (cuenta port=0; móvil 68 es otra cuenta), botones Edit Team/EE/Emoji/?/Invitar(950 dry), Boss Assault oculto sin boss_assault, iniciar solo (mínimo 2 solo en clan), slots vacíos "Awaits" sin rango, VS panel oculto, 3v3 season_id (item not exist), SUMMON 3v3 (min_rank 100).
+- Legacy (041e3e0): scroll AllBF vertical, diálogos sobre sprites del cover (orden 40 = constante del port), X roja guanbi.
+- Online no pausa al minimizar (1dfecb2). Sala privada (5b39be1, d5fa15a): IN 1221 GameInvalidEnd → aviso + salir (pantalla negra), phase_score PK + pk_results en 1130, actores BF/Boss = roles reales del 1040. Sin probar con 2 cuentas.
+- Plataformas 1v1 S22 (786c3fe, 565718c): RoleDecorMirror Vehicle por rango, Race role 0.75/(±0.5,-0.5), espejo en swap. Rival sin rango = sin plataforma (Ghidra).
+- Relics END (ea13b68): fila type 12/15 RelicParent + RelicCenter.Update en BossFight/WB/TeamVs; 1v1 sin evidencia.
+- Botones (2912dff, 188692b): sin listeners ausentes en Home/VS/3v3/WB/Trial/sala privada; paso driver deadbtns/btnsweep.
+- Login: original solo SDK (user/login id_token); usuario NO quiere importar cuenta.
+- Pendiente: prueba real 2 cuentas (PK slider, 1131, skins), relics 1v1, God trial, posición plataforma vs foto.

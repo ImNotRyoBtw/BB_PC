@@ -153,3 +153,13 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - Canciones: re-auditoría 27/27 representantes (fallos-canciones-20261211.md). Avisos bpm/audio/hold0 ya no cuentan como FAIL.
 - Pendiente con evidencia del usuario: BossFight/3v3 (grabar con Frida), TaskCenterDialog (bundle con hash desconocido), bolas moradas VS (no reproducido), nameframe del toast (no reproducido).
 - Reglas: lock también para tests; `bbpc_cli build` borra TEMP (usar test --rebuild); disco C: ~8 GB libres.
+
+## 12 dic 2026 (coordinador) — logs Frida V4 + fotos (Bossfight, 3v3, Clan, Godtrial_y_Summon, Shop_legacys)
+- Inventario: frida-v4-resumen.md. Todo lo online nuevo en dry-run/simulado con respuestas grabadas (Sim\*.json, _mcp_data\server_replies\v4_*).
+- BossFight: emparejar/cancelar (1032/1034/1000, SendUnverified por defecto), partida sim 1040→1131→1180, roles, LifeBar, RoomEnd (bossfight-v4-20261212.md).
+- 3v3: match, carga con roles, HUD, NPC, cambio de fondo, PK (max por lado, FAKEU holds), END (teamvs-match-20261212.md partes 1-10). Falta: animaciones NPC/PK (en curso), modo real.
+- NoDeath en todos los modos online + Trial (usuario: online no se muere).
+- ui_config white/black aplicado a etiquetas de golpe, números, combo, cuenta atrás y covers (uiconfig-hit-20261212.md).
+- Summon tasks, GodLeaderboard, Trial list/comentarios (summon-godtrial-20261212.md); Clan notice/Clan Call/GodSlaying room/Super Boss open (clan-20261212.md); Legacy Probability + tirada gratis ptype 6 (shop-legacy-20261212.md).
+- Otros: Matt centrado en lotería temática; parser .bpm alineado (bpm-audit); arranque en frío 9–19 s → 7,2 s (carga-frio); Ajustes versión; runInBackground=1.
+- Sin evidencia/no portable: TaskCenterDialog (sin prefab), DualPressure (sin consumidor).

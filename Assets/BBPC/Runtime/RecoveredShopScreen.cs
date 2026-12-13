@@ -66,7 +66,7 @@ namespace BBPC.UnityRuntime
             statusLabel.fontSize = 24; statusLabel.alignment = TextAnchor.LowerCenter; statusLabel.color = Color.yellow; statusLabel.raycastTarget = false; statusLabel.text = "";
             labelGo.transform.SetAsLastSibling();
             prefetch = true;
-            try { legacyDialog = frontend.gameObject.AddComponent<RecoveredLegacyDialog>(); legacyDialog.Initialize(frontend, page.Root.transform); legacyDialog.OnProbability = z => { if (explainDialog != null) explainDialog.Open(z); }; legacyDialog.Sliders = sliderData; legacyDialog.Cells = cells; legacyDialog.Covers = covers; }
+            try { legacyDialog = frontend.gameObject.AddComponent<RecoveredLegacyDialog>(); legacyDialog.Initialize(frontend, page.Root.transform); legacyDialog.OnProbability = z => RecoveredPrizePool.Show(frontend, z.probabilities, covers); legacyDialog.Sliders = sliderData; legacyDialog.Cells = cells; legacyDialog.Covers = covers; }
             catch (Exception e) { Debug.LogException(e); if (legacyDialog != null) Destroy(legacyDialog); legacyDialog = null; }
             try { explainDialog = frontend.gameObject.AddComponent<RecoveredExplainDialog>(); explainDialog.Initialize(frontend, page.Root.transform, covers, cells); }
             catch (Exception e) { Debug.LogException(e); explainDialog = null; }

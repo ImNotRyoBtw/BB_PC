@@ -80,6 +80,7 @@ namespace BBPC.UnityRuntime
             // One button per guess (1 and 10). Premium has two 10-draw payments; the free daily one (ptype 6) is not wired yet.
             BindButton(main + "NotFinished/1Button", zone, 1);
             BindButton(main + "NotFinished/10Button", zone, 10);
+            if (premium) { BindVip(main + "NotFinished/10Button VIP", zone); BindVip(main + "Finished/10Button VIP", zone); }
             AddExhibition(main + "Container/PrefabParent", zone);
             if (premium)
             {
@@ -148,7 +149,7 @@ namespace BBPC.UnityRuntime
         public void Close()
         {
             if (tree != null && tree.Root != null) { tree.Root.SetActive(false); Destroy(tree.Root); }
-            tree = null; armed = null;
+            tree = null; armed = null; vips.Clear();
         }
 
         private Transform Find(string path) => tree?.Root.transform.Find(path);
@@ -202,8 +203,43 @@ namespace BBPC.UnityRuntime
             });
         }
 
+        // VIPDrawButton (Ghidra 0x28FC410/0x28FC6E0): payment ptype 6 (diario gratis). Caption = "Haz un draw N veces"; parent/Text "free" visible si canDraw, parent/Time cuenta atras si no;
+        // Fake (boton transparente) visible si !canDraw y muestra el toast shop_draw_after(tiempo restante). Foto original: last_ts=-1 (nunca usado) -> "Free".
+        private readonly List<KeyValuePair<Transform, RecoveredPayment>> vips = new List<KeyValuePair<Transform, RecoveredPayment>>(); private float vipAt;
+        private void BindVip(string path, RecoveredRaffleZone zone)
+        {
+            var node = Find(path); if (node == null) return;
+            RecoveredPayment payment = null;
+            if (zone.payments != null) foreach (var p in zone.payments) if (p != null && p.ptype == 6) { payment = p; break; }
+            if (payment == null) { node.gameObject.SetActive(false); return; }
+            var cap = node.Find("Text"); if (cap != null && cap.TryGetComponent<Text>(out var ct)) ct.text = RecoveredLocalization.Text(payment.guess < 2 ? "draw_xtime" : "draw_xtimes", "Draw _$$_ Times").Replace("_$$_", payment.guess.ToString());
+            if (cap != null && cap.TryGetComponent<Text>(out var ct2)) ct2.horizontalOverflow = HorizontalWrapMode.Overflow; // con Wrap "veces" caia a 2a linea y se recortaba; el original muestra 1 linea (tamano de fuente efectivo menor: no recuperado)
+            var button = node.GetComponent<Button>();
+            if (button != null) { button.interactable = true; button.transition = Selectable.Transition.None; button.onClick.RemoveAllListeners(); button.onClick.AddListener(() => { if (!busy && VipCanDraw(payment)) StartCoroutine(Spin(zone, payment)); }); }
+            var fake = node.Find("Fake")?.GetComponent<Button>();
+            if (fake != null) { fake.interactable = true; fake.transition = Selectable.Transition.None; fake.onClick.RemoveAllListeners(); fake.onClick.AddListener(() => RecoveredToast.Show(frontend, RecoveredLocalization.Text("shop_draw_after", "Free in _$$_").Replace("_$$_", RecoveredTimeText.RemainingString(VipRemaining(payment))))); }
+            vips.Add(new KeyValuePair<Transform, RecoveredPayment>(node, payment)); RefreshVip(node, payment);
+        }
+        private long VipNow() { long? n = Services != null ? Services.CurrentServerTimestamp : null; return n ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
+        private long VipRemaining(RecoveredPayment p) => (p.interval ?? -1) + (p.last_ts ?? -1) - VipNow();
+        private bool VipCanDraw(RecoveredPayment p) => (p.last_ts ?? -1) <= 0 || VipRemaining(p) < 1;
+        private void RefreshVip(Transform node, RecoveredPayment p)
+        {
+            if (node == null) return;
+            bool can = VipCanDraw(p);
+            var parentGo = node.Find("parent"); var free = parentGo != null ? parentGo.Find("Text") : null; var time = parentGo != null ? parentGo.Find("Time") : null;
+            if (free != null) free.gameObject.SetActive(can);
+            if (time != null) { time.gameObject.SetActive(!can); if (!can && time.TryGetComponent<Text>(out var tt)) tt.text = RecoveredTimeText.RemainingString(VipRemaining(p)); }
+            var button = node.GetComponent<Button>(); if (button != null) button.enabled = can;
+            var fk = node.Find("Fake"); if (fk != null) fk.gameObject.SetActive(!can);
+        }
+
         private void Disarm() { if (armedLabel != null && armedText != null) armedLabel.text = armedText; armed = null; armedLabel = null; armedText = null; }
-        private void Update() { if (armed != null && Time.unscaledTime - armedAt >= 4f) Disarm(); }
+        private void Update()
+        {
+            if (armed != null && Time.unscaledTime - armedAt >= 4f) Disarm();
+            if (vips.Count > 0 && Time.unscaledTime - vipAt >= 1f) { vipAt = Time.unscaledTime; for (int i = vips.Count - 1; i >= 0; i--) { if (vips[i].Key == null) vips.RemoveAt(i); else RefreshVip(vips[i].Key, vips[i].Value); } }
+        }
         private void Say(string message) { Debug.Log("[BBPC.Legacy] " + message); if (status != null) status.text = message ?? ""; }
 
         private IEnumerator Spin(RecoveredRaffleZone zone, RecoveredPayment payment)

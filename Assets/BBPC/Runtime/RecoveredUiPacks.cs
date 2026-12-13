@@ -99,7 +99,7 @@ namespace BBPC.UnityRuntime
         {
             if (RecoveredContentBytes.Hash(bytes, true) != md5) return "MD5 del bundle no coincide";
             string exe = Path.Combine(converter, "UiPackWorker.exe"); if (!File.Exists(exe)) return "falta UiPackWorker.exe";
-            string stage = Path.Combine(root, md5 + ".tmp"), final = Path.Combine(root, md5), bundle = Path.Combine(root, md5 + ".bundle");
+            string uniq = System.Diagnostics.Process.GetCurrentProcess().Id.ToString(), stage = Path.Combine(root, md5 + "." + uniq + ".tmp"), final = Path.Combine(root, md5), bundle = Path.Combine(root, md5 + "." + uniq + ".bundle"); // nombres por proceso: dos BB_PC.exe a la vez no se pisan el stage
             Directory.CreateDirectory(root); if (Directory.Exists(stage)) Directory.Delete(stage, true);
             File.WriteAllBytes(bundle, bytes);
             try
@@ -111,6 +111,7 @@ namespace BBPC.UnityRuntime
                     if (!process.WaitForExit(120000)) { try { process.Kill(); } catch (Exception) { } return "timeout del conversor"; }
                     if (process.ExitCode != 0 || !File.Exists(Path.Combine(stage, "pack.json"))) { string e = err.Result; return "conversor fallo (" + process.ExitCode + ") " + (e.Length > 300 ? e.Substring(0, 300) : e); }
                 }
+                if (File.Exists(Path.Combine(final, "pack.json"))) { Directory.Delete(stage, true); return null; } // otro proceso ya publico el pack: no se borra bajo sus pies
                 if (Directory.Exists(final)) Directory.Delete(final, true);
                 Directory.Move(stage, final); return null;
             }

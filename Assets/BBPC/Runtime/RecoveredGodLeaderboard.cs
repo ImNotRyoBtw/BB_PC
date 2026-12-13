@@ -18,14 +18,14 @@ namespace BBPC.UnityRuntime
     // NO portado: NextPowerIn (tiempo hasta el siguiente poder, lo calcula GodLeaderboardPollingService), polling incremental (IncrementalInfo).
     public sealed class RecoveredGodLeaderboard : MonoBehaviour
     {
-        public static RecoveredGodLeaderboard Current;
+        public static RecoveredGodLeaderboard Current; private int sortOrder = 90;
         private string simTasks; private RecoveredFrontend fe; private RecoveredUiTree dlg; private RecoveredCoverCache covers; private GodData data; private readonly List<GameObject> built = new List<GameObject>(); private Sprite[] medals = new Sprite[3];
 
-        public static RecoveredGodLeaderboard Open(RecoveredFrontend f, string simFile = null)
+        public static RecoveredGodLeaderboard Open(RecoveredFrontend f, string simFile = null, int order = 90)
         {
             if (Current != null) return Current;
             var go = new GameObject("BBPC.GodLeaderboard"); go.transform.SetParent(f.transform, false);
-            var c = go.AddComponent<RecoveredGodLeaderboard>(); c.fe = f; c.simTasks = simFile != null ? System.IO.Path.Combine(System.IO.Path.GetDirectoryName(simFile) ?? "", "summon_tasks.json") : null; Current = c;
+            var c = go.AddComponent<RecoveredGodLeaderboard>(); c.fe = f; c.simTasks = simFile != null ? System.IO.Path.Combine(System.IO.Path.GetDirectoryName(simFile) ?? "", "summon_tasks.json") : null; Current = c; c.sortOrder = order;
             try { c.Build(simFile); } catch (Exception e) { Debug.LogWarning("[BBPC.God] " + e); Destroy(go); return null; }
             return c;
         }
@@ -36,7 +36,7 @@ namespace BBPC.UnityRuntime
 
         private void Build(string simFile)
         {
-            dlg = RecoveredRenameDialog.Build(fe, RecoveredSummon.Pack, "GodLeaderboardDialog", 90); if (dlg == null) throw new InvalidOperationException("escena ausente");
+            dlg = RecoveredRenameDialog.Build(fe, RecoveredSummon.Pack, "GodLeaderboardDialog", sortOrder); if (dlg == null) throw new InvalidOperationException("escena ausente");
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); covers.AllowRemote = Application.isPlaying;
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredSummon.Pack });
             for (int i = 0; i < 3; i++) medals[i] = pack != null ? RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:jb" + (i + 1) + "_" + new[] { "-8796792606536705854", "-4625822498617754533", "-4790161913726880098" }[i]) : null;

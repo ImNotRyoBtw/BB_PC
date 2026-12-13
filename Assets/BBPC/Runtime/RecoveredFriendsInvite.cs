@@ -17,7 +17,8 @@ namespace BBPC.UnityRuntime
         private RecoveredUiTree invTree; private Transform invHolder; private bool invOpening; private RecoveredUiData invPack; private List<RecoveredFriendInfo> guildMembers; private int guildShown; private bool guildTabOn;
         public bool InvitationOpen { get { return invTree != null || invOpening; } }
 
-        public void OpenGameInvitation() { if (!InvitationOpen) StartCoroutine(OpenInvitation()); }
+        public bool InviteSendDry; // BossFight: invitacion 950 sin verificar con ese modo -> solo log (dry-run)
+        public void OpenGameInvitation(bool dry = false) { if (!InvitationOpen) { InviteSendDry = dry; StartCoroutine(OpenInvitation()); } }
 
         private IEnumerator OpenInvitation()
         {
@@ -161,7 +162,7 @@ namespace BBPC.UnityRuntime
             if (ws == null || string.IsNullOrEmpty(id)) return;
             invitedPlayers.Add(id);
             var hi = cell != null ? cell.Find("hasInvited") : null; if (hi != null) hi.gameObject.SetActive(true); var ib = cell != null ? cell.Find("InviteGame") : null; if (ib != null) ib.gameObject.SetActive(false);
-            if (dryRunSocial) { Debug.Log("[BBPC.Friends] invitacion de clan (dry-run, no enviada) a " + id + " refer_type=3"); return; }
+            if (dryRunSocial || InviteSendDry) { Debug.Log("[BBPC.Friends] invitacion de clan (dry-run, no enviada) a " + id + " refer_type=3"); return; }
             string cid = ws.SendFriendGameInvite(id, 3); Debug.Log("[BBPC.Friends] invitacion de clan enviada a " + id + " refer_type=3 client_id=" + cid);
         }
 
@@ -221,7 +222,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Friends] invitar a sala: click id=" + id + " refer_type=" + refer);
             if (ws == null || string.IsNullOrEmpty(id)) { Debug.LogWarning("[BBPC.Friends] invitar (sala): sin WS o sin player_id"); return; }
             invitedPlayers.Add(id); if (cell != null) MarkInvited(cell);
-            if (dryRunSocial) { Debug.Log("[BBPC.Friends] invitacion de sala (dry-run, no enviada) a " + id + " refer_type=" + refer); return; }
+            if (dryRunSocial || InviteSendDry) { Debug.Log("[BBPC.Friends] invitacion de sala (dry-run, no enviada) a " + id + " refer_type=" + refer); return; }
             string cid = ws.SendFriendGameInvite(id, refer);
             Debug.Log("[BBPC.Friends] invitacion de sala enviada a " + id + " refer_type=" + refer + " client_id=" + cid);
         }

@@ -38,7 +38,7 @@ namespace BBPC.UnityRuntime
         [Serializable] public class Env { public int status, err_code; public string message; public Data data; }
 
         // IN 1010 (PlayerJoin) / estados de sala: payload.room.players = 3 ranuras (null = vacia). Log real: server_replies\bossfight_ws_real.log.
-        public class SlotPlayer { public RecoveredServerUser user; public int relation; }
+        public class SlotPlayer { public RecoveredServerUser user; public int relation; public RecoveredBattleRank rank_info; }
         public class SlotBoss { public int duty, status, online, hit_type, latency_type, faction; }
         public class Slot { public SlotPlayer player; public SlotBoss boss_fight; }
         public class WsRoom { public string id; public int battle_id, version; public Slot[] players; }
@@ -148,14 +148,16 @@ namespace BBPC.UnityRuntime
         private void OpenPrepare()
         {
             scene = Build("Main Canvas", SceneOrder); bg = Build("BG Canvas", SceneOrder + 1); hud = Build("UI Canvas", HudOrder);
-            Wire(hud, "ReturnButton", () => StartCoroutine(Leave()));
+            Wire(hud, "ReturnButton", AskLeave); // BossFightPreparePresenter.__c -> OnlineVsDialogHelper.ExitInquiry: dialogo vs_ask_exit_room (ok/cancel); ok = ExitGameRoomIfPossible
             Wire(hud, "ReadyButton", () => { Debug.Log("[BBPC.Boss] guest_click_get_ready"); SendStatus(2); });
             Wire(hud, "CancelButton", () => { Debug.Log("[BBPC.Boss] guest_click_cancel_ready"); SendStatus(1); });
             Wire(hud, "BattleButton", StartMatch);
             Wire(hud, "ExplainButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); ShowWeeklyBosses(); }); // BosssfightModeInfoPresenter.<Awake>b__7_0: SE_Tap + WeeklyBossesDialog.RefreshData(bosses)
+            WireRoomButtons();
             if (!weeklyShown) ShowWeeklyBosses(); // Start: si !HintTagHelper.IsWeeklyBossesShowed -> ShowWeeklyBossesDialog (flag estatico en memoria, HintTagHelper+0x61)
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
             foreach (var n in new[] { "LoadingIndicator", "SpriteLoadingIndicator" }) { HideAll(scene, n); HideAll(hud, n); }
+            HideVsPanelCanvases();
             Debug.Log("[BBPC.Boss] Prepare abierto");
             StartCoroutine(HolidaySpritesRoutine());
             StartCoroutine(CollectionRoutine());
@@ -325,12 +327,10 @@ namespace BBPC.UnityRuntime
                 {
                     if (b == null) continue;
                     var cell = RecoveredUiBuilder.Build(pack, cs, content.transform, fe.PortraitCamera); RecoveredUiBuilder.UseAuthoredLayoutRoot(cell, cs.name, content.transform); cell.Root.SetActive(true);
-                    var le = cell.Root.GetComponent<LayoutElement>() ?? cell.Root.AddComponent<LayoutElement>(); le.ignoreLayout = true;
-                    var crt = (RectTransform)cell.Root.transform; crt.anchorMin = crt.anchorMax = new Vector2(0f, 1f); crt.pivot = new Vector2(0f, 1f); crt.sizeDelta = new Vector2(600f, 130f); crt.localScale = Vector3.one; crt.anchoredPosition = new Vector2(40f, -90f - n * (130f + 175f));
+                    // Content = VerticalLayoutGroup (padding 40/0/90/90, spacing 175) + ContentSizeFitter del prefab: las celdas las coloca el layout (WeeklyBossesDialog.RefreshData solo las instancia bajo Content); sin ignoreLayout ni posiciones manuales.
                     var cv = cell.Find("BFCover"); if (cv != null) CoverFill(cv.transform, b, cov, rarity);
                     var bn = cell.Find("BossNameText"); if (bn != null && bn.TryGetComponent<Text>(out var bnt)) bnt.text = b.title ?? ""; n++;
                 }
-            if (content != null) { var rt = (RectTransform)content.transform; rt.sizeDelta = new Vector2(rt.sizeDelta.x, 90f + n * (130f + 175f) + 90f); }
             Debug.Log("[BBPC.Boss] WeeklyBossesDialog abierto jefes=" + n);
         }
 
@@ -383,10 +383,15 @@ namespace BBPC.UnityRuntime
                 var box = info.transform.Find("InfoCell/RoleInfo/NameTextBgImage/NameBoxComponent");
                 if (box != null) { box.gameObject.SetActive(has); if (has) { var u = s.player.user; RecoveredNameBox.Bind(box, covers, u.name_box, u.screen_name, u.guild != null && !string.IsNullOrEmpty(u.guild.guild_name) ? u.guild.guild_name : null, false); } }
                 if (box != null) { var fo = box.Find("FriendOrEmoji"); if (fo != null) { bool me = has && s.player.user.auid == self; fo.gameObject.SetActive(has); var fb = fo.Find("FriendButton"); if (fb != null) fb.gameObject.SetActive(!me); var em = fo.Find("EmoticonComponent"); if (em != null) em.gameObject.SetActive(false); } } // FriendOrEmojiComponent.RefreshMode: el propio no muestra FriendButton (emoji propio: pendiente)
+                { // PlayerInfoCell.Refresh: RankImageComponent/RankEffectController solo con jugador; ranura vacia = sin iconos de rango (el prefab los trae activos por defecto)
+                    var ri = info.transform.Find("InfoCell/RoleInfo/RankImageComponent"); var re = info.transform.Find("InfoCell/RoleInfo/RankEffectController");
+                    var rk = has ? s.player.rank_info : null; if (ri != null) ri.gameObject.SetActive(rk != null); if (re != null) re.gameObject.SetActive(rk != null);
+                    if (rk != null) { RecoveredNameBox.ApplyRank(ri, rk.rank, rk.level, rk.rank_num); if (re != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(re, rk.rank); } catch (Exception ex) { Debug.LogWarning("[BBPC.Boss] RankEffect: " + ex.Message); } } }
+                }
                 var you = info.transform.Find("InfoCell/RoleInfo/YouImage"); if (you != null) you.gameObject.SetActive(has && s.player.user.auid == self);
                 var inv = info.transform.Find("InviteButton"); if (inv != null) { inv.gameObject.SetActive(!has);
-                    // BossFightPreparePresenter (Ghidra 0x..4757): en sala de clan el "+" abre DialogTool.ShowGuildGameInvitationDialog (Clan Call). Sala no de clan (invitar amigos) NO cableada aqui.
-                    if (godSlaying && inv.TryGetComponent<Button>(out var ib)) { ib.interactable = true; ib.transition = Selectable.Transition.None; ib.onClick.RemoveAllListeners(); ib.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); var fdc = FindObjectOfType<RecoveredFriendsDialog>(); if (fdc != null) fdc.OpenClanCall(); else Debug.LogWarning("[BBPC.Boss] Clan Call: sin RecoveredFriendsDialog"); }); } }
+                    // BossFightPreparePresenter (Ghidra 0x..4757): en sala de clan el "+" abre DialogTool.ShowGuildGameInvitationDialog (Clan Call). Sala normal: Awake b__15_0 = Tracker click_invite_friend -> GuildManager.InitGuildInfoWithUserRetry -> ShowInvite -> GameInvitationDialog (con clan) o CreateFriendsDialog; el 950 queda en dry-run (InviteSendDry) hasta verificarlo con BossFight.
+                    if (inv.TryGetComponent<Button>(out var ib)) { ib.interactable = true; ib.transition = Selectable.Transition.None; ib.onClick.RemoveAllListeners(); ib.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); var fdc = FindObjectOfType<RecoveredFriendsDialog>(); if (fdc == null) { Debug.LogWarning("[BBPC.Boss] Invite: sin RecoveredFriendsDialog"); return; } if (godSlaying) fdc.OpenClanCall(); else { Debug.Log("[BBPC.Boss] Tracker battle_mode/boss_fight_home/click_invite_friend -> GameInvitationDialog (950 en dry-run)"); fdc.OpenGameInvitation(true); } }); } }
                 var st = info.transform.Find("StateText");
                 if (st != null && st.TryGetComponent<Text>(out var tx))
                 {
@@ -416,7 +421,8 @@ namespace BBPC.UnityRuntime
                 if (s.player.user.auid == self) { host = s.boss_fight != null && s.boss_fight.duty == 1; selfReady = st == 2; }
                 if (st != 2) waiting.Add(s.player.user.screen_name ?? "");
             }
-            bool ready = waiting.Count < 1 && count >= MinPlayers;
+            bool needMin = godSlaying; // RefreshButton (Ghidra 0x26C866C): el minimo (BossFightManager.MinPlayers) solo se aplica con GameStartInfo.BossFight.GuildGodSlayingRoom; en sala normal se puede ir solo (ready = nadie sin status 2)
+            bool ready = waiting.Count < 1 && (!needMin || count >= MinPlayers);
             var rb = Find(hud, "ReadyBattleButton");
             var bat = Find(hud, "BattleButton"); var rdy = Find(hud, "ReadyButton"); var cancel = Find(hud, "CancelButton"); var wait = Find(hud, "WaitText"); var relic = Find(hud, "RelicUsageButton");
             if (bat != null) bat.SetActive(host); if (rdy != null) rdy.SetActive(!host); if (wait != null) wait.SetActive(host && !ready); if (relic != null) { if (host) RecoveredRelicUsage.BindBossFight(fe, relic.transform); else relic.SetActive(false); } // RelicUsageButton.Refresh(BossFightEntry.SummonEntry)
@@ -425,7 +431,7 @@ namespace BBPC.UnityRuntime
                 if (bat != null) { if (bat.TryGetComponent<Button>(out var bb)) bb.enabled = ready; }
                 if (wait != null && wait.TryGetComponent<Text>(out var wt))
                     wt.text = waiting.Count > 0 ? RecoveredLocalization.Text("vs_online_waiting_ready", "Waiting for _$$_").Replace("_$$_", string.Join(", ", waiting.ToArray()))
-                        : count < MinPlayers ? RecoveredLocalization.Text("vs_room_require_players", "Requires _$$_ players").Replace("_$$_", (MinPlayers - count).ToString()) : RecoveredLocalization.Text("vs_online_ready", "Ready");
+                        : needMin && count < MinPlayers ? RecoveredLocalization.Text("vs_room_require_players", "Requires _$$_ players").Replace("_$$_", (MinPlayers - count).ToString()) : RecoveredLocalization.Text("vs_online_ready", "Ready");
             }
             else if (rdy != null)
             {
@@ -634,6 +640,56 @@ namespace BBPC.UnityRuntime
             else Debug.LogWarning("[BBPC.Boss] boton ausente: " + name);
         }
 
+        // En el original BossFightPrepare es una escena aparte: el panel VS (boton 3v3, mi rango...) no se ve. Aqui Prepare cuelga de la pagina VS; los Canvas del panel con sorting >= escena que no son nuestros se desactivan mientras dura la sala.
+        private readonly List<Canvas> hiddenVs = new List<Canvas>();
+        private void HideVsPanelCanvases()
+        {
+            foreach (var cv in Parent.GetComponentsInChildren<Canvas>(true))
+            {
+                if (!cv.enabled || !cv.overrideSorting || cv.sortingOrder < SceneOrder) continue;
+                bool ours = false; foreach (var t in new[] { scene, bg, hud, matchTree10, matchTree30 }) if (t != null && t.Root != null && cv.transform.IsChildOf(t.Root.transform)) ours = true;
+                if (ours) continue;
+                Debug.Log("[BBPC.Boss] canvas del panel VS oculto: " + cv.transform.name + " order=" + cv.sortingOrder); cv.enabled = false; hiddenVs.Add(cv);
+            }
+        }
+        // ---- botones de la sala (PersonalEditorButtons + Assault + salir) ----
+        private RecoveredBattleTeamDialog teamDlg; private RecoveredUiTree exitTree;
+        private void WireRoomButtons()
+        {
+            // PersonalEditorButtons: TeamButton = StartEditor (status 3 al abrir, FinishEditor host ? 2 : 1 al cerrar) + BattleBFTeamEditDialog (el mismo del panel VS); EntryEffectButton = EntryEffectShopDialog; EditEmojiButton = EditEmoticonDialog.
+            Wire(hud, "TeamButton", () =>
+            {
+                if (teamDlg == null) { teamDlg = gameObject.AddComponent<RecoveredBattleTeamDialog>(); teamDlg.Initialize(fe); teamDlg.OrderOffset = 40; }
+                Debug.Log("[BBPC.Boss] Edit Team (BattleBFTeamEditDialog)"); teamDlg.Open(); if (teamDlg.IsOpen) { SendStatus(3); StartCoroutine(WatchTeamClose()); }
+            });
+            Wire(hud, "EntryEffectButton", () => { Debug.Log("[BBPC.Boss] Entry Effect (EntryEffectShopDialog)"); RecoveredEntryEffectDialog.Open(fe); });
+            Wire(hud, "EditEmojiButton", () => { var pr = FindObjectOfType<RecoveredPrivateRoom>(); if (pr != null) { Debug.Log("[BBPC.Boss] Edit Emoji (EditEmoticonDialog)"); pr.OpenEmojiEditorFromHome(); } else Debug.LogWarning("[BBPC.Boss] EditEmoji: sin RecoveredPrivateRoom"); });
+            // BossAssaultPresenter.Refresh (Ghidra 0x2C1C910): assaultButton activo solo si BossFightRoundModel.BossAssault (JSON boss_fight.boss_assault) != null (el servidor lo envia al vencer a todos los jefes); si no, oculto.
+            bool assault = createResp != null && System.Text.RegularExpressions.Regex.IsMatch(createResp, @"""boss_assault""\s*:\s*\{");
+            var ab = Find(bg, "AssultButton"); if (ab != null) { ab.SetActive(assault); Debug.Log("[BBPC.Boss] AssultButton " + (assault ? "visible (boss_assault presente)" : "oculto (sin boss_assault)")); }
+            if (assault) Wire(bg, "AssultButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Debug.Log("[BBPC.Boss] Tracker battle_mode/boss_fight_home/click_boss_assault -> BossAssaultDialog (no portado)"); });
+        }
+        private IEnumerator WatchTeamClose()
+        {
+            yield return null; while (teamDlg != null && teamDlg.IsOpen && !leaving) yield return null;
+            if (!leaving) { bool host = false; string self = fe.Services.Identity.Auid; if (lastPlayers != null) foreach (var sl in lastPlayers) if (sl != null && sl.player != null && sl.player.user != null && sl.player.user.auid == self) host = sl.boss_fight != null && sl.boss_fight.duty == 1; SendStatus(host ? 2 : 1); }
+        }
+        // OnlineVsDialogHelper.ExitInquiry: BaseDialog con vs_ask_exit_room, ok = salir (flujo actual Leave), cancel = quedarse.
+        private void AskLeave()
+        {
+            if (exitTree != null || leaving) return;
+            RecoveredSoundManager.PlayOneShot("SE_Tap");
+            var t = RecoveredRenameDialog.Build(fe, RecoveredErrorDialog.PackMd5, "BaseDialog", 200);
+            if (t == null) { StartCoroutine(Leave()); return; }
+            exitTree = t; var cl = t.Find("CloseButton"); if (cl != null) cl.SetActive(false); var ca = t.Find("CancelButton"); if (ca != null) ca.SetActive(true);
+            RecoveredRenameDialog.SetText(t.Find("TitleText") != null ? t.Find("TitleText").transform : null, RecoveredLocalization.Text("tips", "Tips"));
+            RecoveredRenameDialog.SetText(t.Find("MessageText") != null ? t.Find("MessageText").transform : null, RecoveredLocalization.Text("vs_ask_exit_room", "Leave this room?"));
+            RecoveredRenameDialog.SetText(t.Find("DoneText") != null ? t.Find("DoneText").transform : null, RecoveredLocalization.Text("ok", "OK"));
+            RecoveredRenameDialog.SetText(t.Find("CancelText") != null ? t.Find("CancelText").transform : null, RecoveredLocalization.Text("cancel", "Cancel"));
+            RecoveredRenameDialog.Wire(t.Find("CancelButton"), () => { RecoveredRenameDialog.Close(exitTree); exitTree = null; });
+            RecoveredRenameDialog.Wire(t.Find("DoneButton"), () => { RecoveredRenameDialog.Close(exitTree); exitTree = null; StartCoroutine(Leave()); });
+        }
+
         public IEnumerator Leave()
         {
             if (leaving || env == null) yield break; leaving = true;
@@ -653,7 +709,8 @@ namespace BBPC.UnityRuntime
         private void OnDestroy()
         {
             if (Current == this) Current = null; if (sock != null) sock.Close();
-            foreach (var t in new[] { scene, bg, hud, matchTree10, matchTree30 }) if (t != null && t.Root != null) { t.Root.SetActive(false); Destroy(t.Root); }
+            foreach (var hc in hiddenVs) if (hc != null) hc.enabled = true;
+            foreach (var t in new[] { scene, bg, hud, matchTree10, matchTree30, exitTree }) if (t != null && t.Root != null) { t.Root.SetActive(false); Destroy(t.Root); }
         }
     }
 }

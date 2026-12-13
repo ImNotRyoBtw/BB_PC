@@ -296,7 +296,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.TeamVs] dry-run WS OUT 1034 RoomMatchCancel need_ack payload={\"battle_id\":0} (no enviado); IN 1 ack(1034); WS cerrado por el servidor");
             yield return new WaitForSecondsRealtime(0.5f); // ack ~0,2 s en el log real (#2649 -> #2654)
             matching = false;
-            if (RecoveredTeamVsPrepare.SimFile == null) { string b = null; yield return fe.Services.FetchObserved(RecoveredReadContracts.TeamVsInfo, v => b = v); Debug.Log("[BBPC.TeamVs] GET teamvs/info tras cancelar (" + (b != null ? b.Length : 0) + " B)"); }
+            if (RecoveredTeamVsPrepare.SimFile == null) { string b = null; yield return fe.Services.FetchObserved(RecoveredReadContracts.TeamVsInfo, v => b = v, new Dictionary<string, string> { { "season_id", (fe.Services.Season != null ? fe.Services.Season.season_id : 0).ToString() } }); Debug.Log("[BBPC.TeamVs] GET teamvs/info tras cancelar (" + (b != null ? b.Length : 0) + " B)"); }
             else Debug.Log("[BBPC.TeamVs] GET teamvs/info tras cancelar (simulador: omitido)");
             Close();
         }

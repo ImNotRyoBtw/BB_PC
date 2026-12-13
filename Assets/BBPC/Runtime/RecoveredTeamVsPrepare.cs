@@ -37,7 +37,7 @@ namespace BBPC.UnityRuntime
         {
             string body = null;
             if (!string.IsNullOrEmpty(SimFile)) body = System.IO.File.ReadAllText(SimFile);
-            else yield return fe.Services.FetchObserved(RecoveredReadContracts.TeamVsInfo, v => body = v);
+            else yield return fe.Services.FetchObserved(RecoveredReadContracts.TeamVsInfo, v => body = v, new Dictionary<string, string> { { "season_id", (fe.Services.Season != null ? fe.Services.Season.season_id : 0).ToString() } }); // TeamVSHelper.Get3V3InfoRequest: GET teamvs/info?...&season_id=<season> (LOG_NET_uddp_2 #47, V4 #1627); sin season_id el servidor responde err_code 6 "item not exist"
             Env env = null; if (body != null) { try { env = SongCatalog.Read<Env>(body); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVs] info ilegible: " + e.Message); } }
             if (env == null || env.data == null)
             {

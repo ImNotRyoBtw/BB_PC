@@ -113,6 +113,12 @@ namespace BBPC.UnityRuntime
                 Debug.Log("[BBPC.Relic] Use25 reliquias " + have25 + "/" + need25 + (need25 <= have25 ? " valido" : " invalido"));
             }
             if (entry.god_slaying != null && entry.god_slaying.use_relics != null && entry.god_slaying.use_relics.Length > 0) RecoveredRenameDialog.Wire(tree.Find("Use25"), () => ShowGodSlaying(fe, entry.god_slaying));
+            // OwnedRelicDisplayComponent.Start (Ghidra): relics.text = RelicCountObservable (VSGameManager, = battle/season "relics"); sin esto queda el "99999" del prefab.
+            { var orc = tree.Find("OwnedRelicDisplayComponent"); if (orc != null) foreach (var otx in orc.GetComponentsInChildren<Text>(true)) otx.text = (d != null ? d.relics : 0).ToString(); }
+            // SummonIntroductionDialogBase.<Start>b__20_2 (CloseButton): Tracker relic_window/use_no_relic + SE_Tap + RelicUsage = 0 + cierra.
+            RecoveredRenameDialog.Wire(tree.Find("CloseButton"), () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); pick("use_no_relic", 0); });
+            // SummonIntroductionDialogBase.__c.<Start>b__20_3 (Leaderboard): Tracker relic_window/click_rank + SE_Tap + DialogManager.GetDialog<GodLeaderboardDialog>().Show (GET battle/summon/leaderboard).
+            RecoveredRenameDialog.Wire(tree.Find("Leaderboard"), () => { Debug.Log("[BBPC.Relic] Tracker battle_mode/relic_window/click_rank"); RecoveredSoundManager.PlayOneShot("SE_Tap"); RecoveredGodLeaderboard.Open(fe, null, 100); });
             Trial(fe, tree, entry.trial, root);
             var dump = new List<string>(); foreach (var t in root.GetComponentsInChildren<Button>(true)) dump.Add(t.name); Debug.Log("[BBPC.Relic] dialogo abierto; botones=" + string.Join(",", dump.ToArray()) + " relics=" + (d != null ? d.relics : -1));
         }

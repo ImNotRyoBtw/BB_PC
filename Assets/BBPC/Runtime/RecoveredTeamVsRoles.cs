@@ -92,6 +92,8 @@ namespace BBPC.UnityRuntime
         }
 
         // TeamMidEffectController.PlayerInfo (Ally/Container): actores de rol del equipo propio (ally) o rival, con su lado izquierdo (los del equipo propio van a la izquierda)
+        // RoleDecorContainer del jugador (emoticonos): placa NameRankInfo del slot con ese auid.
+        public Transform InfoOf(string auid) { foreach (var s in slots) if (s.p != null && s.p.player != null && s.p.player.user != null && s.p.player.user.auid == auid) return s.info != null ? s.info : s.container; return null; }
         public IList<KeyValuePair<GameObject, bool>> Actors(bool ally)
         {
             var l = new List<KeyValuePair<GameObject, bool>>(); foreach (var s in slots) if (s.actor != null && s.ally == ally) l.Add(new KeyValuePair<GameObject, bool>(s.actor, s.left != raceSwapped)); return l;

@@ -78,7 +78,20 @@ namespace BBPC.UnityRuntime
             s.NoDeath = true; // TeamVSPlayRoomPresenter no referencia vida/Revive (Ghidra): sin input no hay muerte ni overlay Revive, la partida corre hasta el final
             hud = TvHud.Create(fe, pr, stage, s.FinishDuration, room, season);
             roles = TvRoles.Begin(fe, room, selfIdx); roles.ComboProvider = ComboSum; if (hud != null && hud.Mc != null) roles.AttachHud(hud.Mc); else Debug.LogWarning("[BBPC.TeamVsRoles] sin HUD: roles no montados");
+            AttachEmoji();
             AttachPk(s);
+        }
+        // TeamVSEmoticonPresenters: EmojiButton/MuteButton (AppLocation.TeamVS = 9). Rivales simulados solo en Development Build con el sim.
+        private void AttachEmoji()
+        {
+            if (hud == null || hud.Mc == null || roles == null) return;
+            var pres = hud.Mc.Find("UI/VSTeamEmoticonPresenters"); var sp = selfIdx >= 0 ? room.players[selfIdx] : null; string me = sp != null && sp.player != null && sp.player.user != null ? sp.player.user.auid : fe.Services.Identity.Auid; var rr = roles;
+            var em = RecoveredBattleEmoji.Attach(fe, pres, a => rr.InfoOf(a), me, 9, "BBPC.TeamVsHud"); if (em == null) return;
+            if (Debug.isDebugBuild && RecoveredTeamVsPrepare.SimFile != null)
+            {
+                var riv = new List<string>(); for (int i = 0; i < room.players.Length; i++) { var p = room.players[i]; if (p != null && !p.self && p.player != null && p.player.user != null && !string.IsNullOrEmpty(p.player.user.auid)) riv.Add(p.player.user.auid); }
+                if (riv.Count > 0) { em.SimRivals(riv, 12f, 4f); em.SimRivals(new List<string> { riv[riv.Count - 1] }, 45f, 4f); } // 2 antes y 1 despues del mute del test
+            }
         }
 
         // TeamPkPresenter (PKSliders del HUD level22): fases de pk_phases_v2 del 1040; aliados = faccion propia (no yo), rivales = la otra; puntos GetScore (hit_result 3/4/5 -> 1/2/3, checkpoints de hold = 3).

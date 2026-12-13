@@ -199,6 +199,7 @@ namespace BBPC.UnityRuntime
             }
         }
 
+        public Transform InfoOf(string auid) { if (slots != null) foreach (var s in slots) if (s != null && s.p != null && s.p.player != null && s.p.player.user != null && s.p.player.user.auid == auid) return s.info != null ? s.info : s.container; return null; } // emoticonos: placa del jugador
         public void Dispose() { alive = false; if (root != null) Destroy(root.gameObject); Destroy(gameObject); }
     }
 }

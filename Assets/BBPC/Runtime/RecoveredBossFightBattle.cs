@@ -349,6 +349,7 @@ namespace BBPC.UnityRuntime
                 if (has) { var u = room[i].player.user; var role = u.battle_bfs != null && u.battle_bfs.Length > 0 && u.battle_bfs[0] != null ? u.battle_bfs[0] : u.bf; BindHead(h, covers, role != null ? role.head_icon : null); }
             }
             if (roles != null) roles.AttachHud(mc, new[] { RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:1_71"), RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:2_58"), RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:3_65") }); // PlayerNameRoleComponent.Init: contenedores + NameRankInfo1..3
+            { var rr = roles; var pres = P("UI/BossFightEmoticonPresenters"); if (pres != null && rr != null) RecoveredBattleEmoji.Attach(fe, pres, x => rr.InfoOf(x), self >= 0 && self < room.Length && room[self] != null && room[self].player != null && room[self].player.user != null ? room[self].player.user.auid : fe.Services.Identity.Auid, 8, "BBPC.BossHud"); } // BossFightEmoticonPresenters; play_mode 8 como el WS-OUT real de BossFightWebSocket (LOG_NET_udp_V4:2669)
             Debug.Log("[BBPC.BossHud] HUD montado dificultad=" + stage.CurrentDifficulty + " total=" + totalScore + " tipo=" + winType + " coef=" + coefficient + " ref=" + refScore + " duracion=" + dur + " ms");
         }
 

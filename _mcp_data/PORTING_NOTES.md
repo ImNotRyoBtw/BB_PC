@@ -640,3 +640,15 @@ EntryEffectWorker.cs exporta psId y subEmitters[].emitterId (como StageParticleW
 - Los ~51 bundles `beatmusic/ui/android_*` de los logs V4 NO son descargas: son entradas de la respuesta /app_config/dynamic (linea 61 V4, 53 V4_2). Casi todos ya los usa el port por config (season_hotfix_bundle, collection_info.remote_prefab, season_guides, holiday_activity).
 - Nuevo: fondo VS de evento (holiday_background_replacement[activity_id].background_prefab_pack, `<X>_VSBG`): RecoveredHolidayVsBackground.cs + UiPackWorker raiz `bg:<name>` (tools\uipack, fuera de git). Probado con BBPC_SIM_HOLIDAY=blackfriday_2026 (no hay evento vigente hoy).
 - Falta: background_pack (sprites BOSSFIGHT_*/VS_PANEL_BG/TEAMVS_BANNER, HolidaySpriteReplacer) y playroom_config (PlayRoomConfig coin sprites/audio; el port no tiene monedas VS). Informe: analysis\agent-reports\ui-bundles-v4-20261213.md
+
+## 13-dic background_pack de evento (Claude Code)
+- RecoveredHolidaySprites.cs + RecoveredBossFight.HolidaySpritesRoutine: sustituye BgImage/Stage/NameImage/BgLightImage de BossFightPrepare por los 4 sprites bossfight_* del background_pack del evento. UiPackWorker acepta raiz `sprites:all`. Prueba: BBPC_SIM_HOLIDAY=blackfriday_2026 BBPC_BOSS_SIM=1.
+- Monedas VS (Race Coin/PlayRoomConfig *26Config) NO portadas: dependen de VSRaceCoinModel en el config del stage (StagePackWorker, zona MCP). Detalle en analysis\agent-reports\ui-bundles-v4-20261213.md.
+- Los logs de bbpc_cli test estan en %TEMP%\bbpc_mcp\Player.log (no en LocalLow).
+
+## 13-dic Race Coin de VS (obrero)
+- race_coin NO esta en bundles de stage: viene en game_config.race_coin del JSON del servidor (GameConfigure [JsonProperty("race_coin")]; muestra real en Sim\ws_1040_in_worldboss.json, stage 425V/JdaY, 69 note_config). StagePackWorker/zona MCP NO tocados.
+- SongCatalog.SongGameConfig.race_coin; RecoveredRaceCoin.cs (monedas sobre notas con (ts,key) exacto, sprite coin/coin-h del PlayRoomConfig, contador CoinUI, SE); UiPackWorker raiz "config:all" (Sprites + AudioClip->wav, copia fmod.dll). Hook: RoomBattle.AttachSession + RecoveredPlayRoom.NoteSpawned.
+- Falta: Coin Frenzy/Fever (bpm aparte + CoinFrenzyPresenter), moneda del rival, VSScoreChange/sync, TeamVS/Boss, fallback sin playroom_config. Test: BBPC_SIM_HOLIDAY=blackfriday_2026 + pasos `vs1040 ws_1040_in_vs_racecoin_diag.json; wait 60; vs1042`.
+
+- (13-dic) Race Coin parte 2: RecoveredRaceCoin.cs (fever .bpm cargado + FeverGate, moneda rival, fallback Resources Texture/<id>), RecoveredRoomBattle.cs (fever_hit/fever_start_ts). Ronda CoinFrenzy no portada: exige season_id==16 (hoy 28). Falta: HitCell.coinLight, captura nitida de moneda. Ver analysis/agent-reports/racecoin-20261213.md

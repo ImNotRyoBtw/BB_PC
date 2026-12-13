@@ -8,9 +8,9 @@ namespace BBPC.UnityRuntime
 {
     // IN 1131 GameResult de WorldBoss (LOG_NET_v4:23909): event_detail{scores[],rewards[],point,result,likes[],condition_meet[],fever_hits[],fever_start_ts}.
     public sealed class WbScore { public int score, perfect, great, good, miss, rank; public string player_id; }
-    public sealed class WbReward { public int type, diamond; public string[] args; }
+    public sealed class WbReward { public int type, diamond; public string[] args; public TvRewInner reward; } // reward = RewardModel anidado (type 12 -> {type:15 reliquia, quantity}; LOG_NET_udp_V4_2 #2435)
     public sealed class WbLike { public int delay; public string from, to; }
-    public sealed class WbEnd { public WbScore[] scores; public WbReward[] rewards; public int point, result; public WbLike[] likes; public int[] condition_meet; public long fever_start_ts; }
+    public sealed class WbEnd { public WbScore[] scores; public WbReward[] rewards; public int point, result; public int? relics; public WbLike[] likes; public int[] condition_meet; public long fever_start_ts; }
     public sealed class WbEndPayload { public WbEnd event_detail; }
     public sealed class WbEndMsg { public int type; public string player_id; public WbEndPayload payload; }
     [Serializable] public sealed class WbExtra { public string[] bgSpritesForRank, iconSpritesForRank, friendButtonSprites; public string liked0, liked1; }

@@ -58,7 +58,7 @@ namespace BBPC.UnityRuntime
             string ct = ""; if (conds != null) for (int i = 0; i < conds.Length; i++) if (conds[i] != null) ct += (i > 0 ? "\n" : "") + RecoveredLocalization.Text("win_condition_type_" + conds[i].type, "").Replace("_$$_", conds[i].value.ToString());
             Txt(frp != null ? frp.Find("ConditionText") : null, ct);
             RefreshSongInfo(frp != null ? frp.Find("VSSongCell") : null, boss);
-            RefreshScore(); RefreshRewards();
+            RefreshScore(); RefreshRewards(); RecoveredRelicUsage.UpdateRelics(fe, end.relics);
             var okb = P("Content/OKButton"); if (okb != null)
             {
                 Txt(okb.Find("OKText"), RecoveredLocalization.Text("ok", "OK")); On(okb.Find("LoadingIndicator"), false);
@@ -119,14 +119,16 @@ namespace BBPC.UnityRuntime
         {
             var content = P("Content/Reward/Scroll View/Viewport/Content"); var tpl = content != null ? content.Find("MissionDiamondCell") : null; if (end.rewards == null || tpl == null) return;
             var merged = new List<WbReward>();
-            foreach (var r in end.rewards) { if (r == null || r.diamond <= 0) continue; WbReward m = null; foreach (var x in merged) if (x.type == r.type && string.Join(",", x.args ?? new string[0]) == string.Join(",", r.args ?? new string[0])) m = x; if (m != null) m.diamond += r.diamond; else merged.Add(new WbReward { type = r.type, diamond = r.diamond, args = r.args }); }
+            foreach (var r in end.rewards) { bool rel = r != null && r.reward != null && r.reward.type == 15; if (r == null || (r.diamond <= 0 && !rel)) continue; WbReward m = null; foreach (var x in merged) if (x.type == r.type && string.Join(",", x.args ?? new string[0]) == string.Join(",", r.args ?? new string[0])) m = x; if (m == null) { m = new WbReward { type = r.type, args = r.args }; merged.Add(m); } m.diamond += Math.Max(0, r.diamond); if (rel) { if (m.reward == null) m.reward = new TvRewInner { type = 15 }; m.reward.quantity += Math.Max(1, r.reward.quantity); } }
             foreach (var r in merged)
             {
                 var cell = Instantiate(tpl.gameObject, content, false); cell.SetActive(true); Txt(F(cell.transform, "MissionTitle"), RewardText(r));
                 var rp = F(cell.transform, "RewardParent"); if (rp == null || wbPack == null) continue;
                 var rd = BuildPrefab(wbPack, "MissionDiamondCellRewards", rp);
                 foreach (var n in new[] { "DiamondParent", "KeepsakeParent", "RelicParent" }) On(F(rd.transform, n), false);
-                var dp = F(rd.transform, "DiamondParent"); if (dp != null) { dp.gameObject.SetActive(true); Txt(F(dp, "NumText"), r.diamond.ToString()); }
+                var dp = F(rd.transform, "DiamondParent"); if (dp != null && r.diamond > 0) { dp.gameObject.SetActive(true); Txt(F(dp, "NumText"), r.diamond.ToString()); }
+                if (r.reward != null && r.diamond > 0) rd = BuildPrefab(wbPack, "MissionDiamondCellRewards", rp); // diamante + reliquia en la misma fila: un RewardDisplay por premio (como team_vs_reward)
+                if (r.reward != null) { foreach (var n in new[] { "DiamondParent", "KeepsakeParent", "RelicParent" }) On(F(rd.transform, n), false); var rl = F(rd.transform, "RelicParent"); if (rl != null) { rl.gameObject.SetActive(true); Txt(F(rl, "NumText"), r.reward.quantity.ToString()); } } // RewardModel type 15 (reliquia de invocacion): RelicParent del RewardDisplay
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)content);
         }

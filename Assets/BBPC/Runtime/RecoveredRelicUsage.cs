@@ -20,6 +20,14 @@ namespace BBPC.UnityRuntime
     // NO portado: la lista de recompensas (RewardDisplay) del dialogo ni los sprites fewer/more/notEnoughRelic; el uso de reliquias en el match (MatchStartInfo.Versus.Match(UseRelicCount)) no se envia a match/v2.
     public static class RecoveredRelicUsage
     {
+        // RelicCenter.Update(relics) del END (BossFightAssaultEnd/BossFightRoomEnd/TeamVSRoomEnd Start, VSHelper.ReportResult): solo si event_detail.relics trae valor (Nullable<int>). Sin GET: el contador vive en battle/season data.relics (se re-pide al abrir el panel VS).
+        // Datos reales: LOG_NET_udp_V4_2 #2435 (relics 68 -> 69, reward {type:12, reward:{type:15}}) y #3834 (69 -> 70); el siguiente GET battle/season (#2575/#3942) ya devuelve el mismo total.
+        public static void UpdateRelics(RecoveredFrontend fe, int? relics)
+        {
+            var se = fe != null && fe.Services != null ? fe.Services.Season : null; if (!relics.HasValue || se == null || string.IsNullOrEmpty(se.raw)) return;
+            var rx = new System.Text.RegularExpressions.Regex("\"relics\"\\s*:\\s*-?\\d+"); if (!rx.IsMatch(se.raw)) { Debug.LogWarning("[BBPC.Relic] RelicCenter.Update: battle/season sin data.relics"); return; }
+            se.raw = rx.Replace(se.raw, "\"relics\":" + relics.Value, 1); Debug.Log("[BBPC.Relic] RelicCenter.Update(" + relics.Value + ") desde el END");
+        }
         public static int UseRelicCount; // 0 = ninguna (UseRelicCount Nullable<int>)
         public static int BossUseRelicCount; // RelicUsageButton de BossFightPreparePresenter (gameMode 1): 0 = ninguna; va en el 1032 como "relics" solo si >0
         public const string BossPack = "b055f1b01d2e3a4b5c6d7e8f9a0b1c2d"; // pack de SummonIntroductionDialogForBossfight (UiPackWorker sobre summondialog d652b8af, raiz unica)

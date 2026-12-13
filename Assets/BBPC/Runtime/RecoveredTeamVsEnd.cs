@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
     public sealed class TvEndScore { public int score, perfect, great, good, miss, rank; public string player_id; }
     public sealed class TvEndLike { public int delay; public string from, to; }
     public sealed class TvEndReward { public int type, diamond; public string[] args; public TvRewInner reward; }
-    public sealed class TvEndDetail { public TvEndScore[] scores; public TvEndReward[] rewards; public int point, result, relics; public TvEndLike[] likes; }
+    public sealed class TvEndDetail { public TvEndScore[] scores; public TvEndReward[] rewards; public int point, result; public int? relics; public TvEndLike[] likes; }
     public sealed class TvEndPayload { public TvEndDetail event_detail; }
     public sealed class TvEndMsg { public int type; public TvEndPayload payload; }
 
@@ -69,7 +69,7 @@ namespace BBPC.UnityRuntime
             helper = RecoveredVsLoading.Helper(fe, transform, stage, Base);
             Debug.Log("[BBPC.TeamVsEnd] Tracker battle_mode/team_vs_end/enter");
             On(P("Canvas/Content/BlackMask"), true);
-            RefreshResult(); RefreshSongInfo(); RefreshScore(); RefreshRewards();
+            RefreshResult(); RefreshSongInfo(); RefreshScore(); RefreshRewards(); RecoveredRelicUsage.UpdateRelics(frontend, end.relics);
             On(P("Canvas/Content/Parent/AnimationMask"), false);
             var okb = P("Canvas/Content/OKButton"); if (okb != null)
             {

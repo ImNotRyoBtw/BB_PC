@@ -13,7 +13,7 @@ namespace BBPC.UnityRuntime
     // (5..100; el 100 lleva client_offset) -> IN 1042 {event_detail.start_ts} -> OUT 1160 -> partida solo por UDP -> OUT 1130 GameResultReport -> IN 1130 -> OUT 1132 -> IN 1131 GameResult.
     public sealed class RecoveredBattleUdpServer { public string host, ip; public int port; }
     public sealed class RecoveredBattlePing { public string ip; public int interval, high_latency_threshold, other_high_latency_threshold; }
-    public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; public int fever_hit; public long fever_start_ts; }
+    public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; public int fever_hit; public long fever_start_ts; public RecoveredVs1210Pk[] pk_phases_v2; }
     public sealed class RecoveredBattleRank { public int rank, min_star, level, star, bonus_point, rank_num; public long update_ts; }
     public sealed class RecoveredBattleRoomResult { public int result, result_status, rival_score, rival_perfect, rival_great, rival_good, rival_miss; public string rival_auid; }
     public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public RecoveredBattleRoomResult battle; }
@@ -46,6 +46,7 @@ namespace BBPC.UnityRuntime
         public event Action<string> ReturnedToRoom; // IN 1180 propio (room de la siguiente batalla): el llamador vuelve a mostrar la sala
 
         private RecoveredFrontend fe; private RecoveredRoomSocket sock; private string roomId; private int battleId;
+        private RecoveredVs1210Pk[] roomPk; private int[] pkSelf, pkRival; private readonly object pkLock = new object(); private bool invalidEnd;
         private RecoveredRoomUdp udp; private RecoveredBattleMsg start; private RecoveredBattlePlayer me;
         private int duty, totalMax = 1, ownScore, ownCombo; private float loadStarted; private bool sent1130, sent1132, gotOwn1130;
         private RecoveredVsHud hud; private RecoveredPkSliders pk; private RecoveredVsRace race; private IVsLoadView vsLoad; private bool returning; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1; private RecoveredVs1210Match sim1210; private WbProc simRecord; private readonly List<int[]> procAct = new List<int[]>(); private readonly Dictionary<RecoveredStageNote, int> procIdx = new Dictionary<RecoveredStageNote, int>(); private readonly Dictionary<int, int> procChk = new Dictionary<int, int>(); private readonly List<int[]> pkHits = new List<int[]>(); private readonly List<string> procCombo = new List<string>(), procMiss = new List<string>();
@@ -82,6 +83,7 @@ namespace BBPC.UnityRuntime
             if (type == 1042 && State == Stage.Ready) { RecoveredBattleMsg m = Parse(json); if (m != null && m.payload != null && m.payload.event_detail != null) StartCoroutine(RunMatch(m.payload.event_detail.start_ts)); return; }
             if (type == 1130 && State == Stage.Reporting) { OnOtherReport(json); return; }
             if (type == 1131 && (State == Stage.Reporting || State == Stage.Playing)) { OnGameResult(json); return; }
+            if (type == 1221 && !sim && State != Stage.Idle && State != Stage.Done) { OnInvalidEnd(); return; } // WSMessageType.GameInvalidEnd -> OnlineVSGameManager.InvalidEnd (0x26D6xxx)
             if (type == 1170) { Debug.Log("[BBPC.RoomBattle] IN 1170 (RequestNextBattleInfo, sala " + roomId + ")"); return; }
             if (type == 1180 && awaitingNext) { OnNextBattle(json); return; }
         }
@@ -129,6 +131,8 @@ namespace BBPC.UnityRuntime
             else if (!string.IsNullOrEmpty(host) && !string.IsNullOrEmpty(pid))
                 udp = RecoveredRoomUdp.Open(ServerNow, host, us.port, start.payload.room.utoken, pid, ev.ping_config != null ? ev.ping_config.interval : 1000, ev.ping_config != null ? ev.ping_config.high_latency_threshold : 100);
             else Debug.LogWarning("[BBPC.RoomBattle] sin udp_server o player_id: no hay UDP");
+            roomPk = !sim && ev.pk_phases_v2 != null && ev.pk_phases_v2.Length > 0 ? ev.pk_phases_v2 : null; pkSelf = new int[roomPk != null ? roomPk.Length : 0]; pkRival = new int[pkSelf.Length]; // IN 1040 event_detail.pk_phases_v2 (LOG_NET_v2:745)
+            if (udp != null && roomPk != null) udp.RivalPhase = (score, ts) => { int pi = PkPhaseOf(ts); if (pi >= 0) lock (pkLock) pkRival[pi] = score; }; // DealHitNoteAction -> PlayRoomPkPresenter.RefreshRivalPkScore(hitAction.PhaseScore, ts): score<0 se ignora
             var priv = RecoveredPrivateRoom.Current; if (priv != null) priv.SetBattleVisible(false);
             if (sim1210 != null) { RecoveredWebSocket.SetLocation(4, 2, roomId); udp = RecoveredRoomUdp.OpenSim("sim-self"); } else if (!sim) RecoveredWebSocket.SetLocation(5, 2, roomId); // GameLocation.Loading (LOG_NET_v2: ws#1 930 app 5 game 2 al cargar, game 3 al jugar, 4 en el resultado)
             if (sim1210 != null && RecoveredVsMatching.Current != null) vsLoad = RecoveredVsMatching.Current.Reveal(me, Rival(), me.stage_info.stage, sim1210.delay); // 1v1: la revelacion del rival ocurre en la propia escena VSLoading (level7)
@@ -384,7 +388,9 @@ namespace BBPC.UnityRuntime
                     procCombo.Add("{\"ts\":" + th + ",\"combo\":" + s.Score.CurrentCombo + "}");
                 }
             }
-            udp.AddAction(new RoomUdpHitAction { Type = 1, Key = n.Action.key, Ts = (int)n.Action.ts, TsHitOffset = (int)s.TimeMs, HitResult = (int)q, Score = ownScore, Combo = ownCombo, PhaseScore = -1 });
+            // PlayRoomPkPresenter.CalculatePkScore (via OnlineVSPlayRoomPresenter.<InitializeViewModel>b__0): solo notas isPkNode (ts dentro de una fase PK); suma GetScore (3/4/5 -> 1/2/3) a la fase y envia su total como phase_score; el resto -1.
+            int phaseScore = -1, pph = PkPhaseOf((int)n.Action.ts); if (pph >= 0) { if (q == HitQuality.Good || q == HitQuality.Great || q == HitQuality.Perfect) pkSelf[pph] += (int)q - 2; phaseScore = pkSelf[pph]; }
+            udp.AddAction(new RoomUdpHitAction { Type = 1, Key = n.Action.key, Ts = (int)n.Action.ts, TsHitOffset = (int)s.TimeMs, HitResult = (int)q, Score = ownScore, Combo = ownCombo, PhaseScore = phaseScore });
         }
 
         private void OnPlayState(RecoveredPlayState st)
@@ -395,6 +401,39 @@ namespace BBPC.UnityRuntime
             // El jugador deja los resultados: el original pide la siguiente batalla con OUT 1180 {battle_id,status:0} (GoToNextBattle, LOG_NET_v2:19257) y vuelve a la sala con el IN 1180 propio (battle_id+1).
             if (got1131 && sock != null && State != Stage.Done && !awaitingNext) { awaitingNext = true; if (udp != null) { udp.Close(); udp = null; } fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState; sock.Send(1180, "{\"battle_id\":" + battleId + ",\"status\":0}"); StartCoroutine(NextTimeout()); return; }
             EndBattle();
+        }
+
+        private int PkPhaseOf(int ts)
+        {
+            if (roomPk == null) return -1;
+            for (int i = 0; i < roomPk.Length; i++) { var ph = roomPk[i]; if (ph != null && ph.phase != null && ts >= ph.phase.start && ts <= ph.phase.end) return i; }
+            return -1;
+        }
+        // pk_results del 1130 (VSResultBattleInfoModel.PkData por fase de pk_phases_v2, PlayRoomPkPresenter.GetSelfPkData): result Fail 0/Draw 1/Win 2 con comparacion estricta del score de fase propio vs el del rival (phase_score de sus hit actions).
+        private string RoomPkResultsJson()
+        {
+            if (roomPk == null) return "";
+            var sb = new StringBuilder(",\"pk_results\":["); int c = 0;
+            for (int i = 0; i < roomPk.Length; i++)
+            {
+                var ph = roomPk[i]; if (ph == null || ph.phase == null) continue; int mine = pkSelf[i], rv; lock (pkLock) rv = pkRival[i];
+                var rs = ph.resolutions != null && ph.resolutions.Length > 0 ? ph.resolutions[0] : null;
+                if (c++ > 0) sb.Append(',');
+                sb.Append("{\"result\":").Append(mine > rv ? 2 : mine == rv ? 1 : 0).Append(",\"score\":").Append(mine);
+                if (rs != null) { sb.Append(",\"display_type\":").Append(rs.display_type); if (rs.box_id != null) sb.Append(",\"box_id\":").Append(Q(rs.box_id)); }
+                sb.Append('}');
+            }
+            return sb.Append(']').ToString();
+        }
+        // IN 1221 GameInvalidEnd (OnlineVSGameManager.InvalidEnd, Ghidra _global/OnlineVSGameManager.c:3195): IsGameInvalidEnd = true, alerta "server_error_invalid_data" (CreateAlertDialog) -> OK: ExitGameRoom + ArenaTransition -> pestana principal de batalla.
+        private void OnInvalidEnd()
+        {
+            if (invalidEnd) return; invalidEnd = true; Debug.LogWarning("[BBPC.RoomBattle] IN 1221 GameInvalidEnd (estado " + State + "): el servidor invalido la partida; salgo de la sala");
+            StopAllCoroutines(); awaitingNext = false; State = Stage.Reporting;
+            if (udp != null) { udp.Close(); udp = null; } if (fe.PlayRoom != null) { fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState; }
+            if (hud != null) { hud.Dispose(); hud = null; }
+            Action leave = () => { if (fe.PlayRoom != null && fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); EndBattle(); };
+            var priv = RecoveredPrivateRoom.Current; if (priv != null) priv.ShowBattleNotice("server_error_invalid_data", "Invalid game data", leave); else leave();
         }
 
         private void OnEnded(RecoveredStageResult r)
@@ -507,9 +546,9 @@ namespace BBPC.UnityRuntime
             if (rk != null) sb.Append(",\"rank_info\":").Append(RankJson(rk)); else if (me != null && me.rank_info != null) sb.Append(",\"rank_info\":").Append(RankJson(me.rank_info));
             if (mrk != null) sb.Append(",\"max_rank_info\":").Append(RankJson(mrk));
             if (rival != null) { sb.Append(",\"rival_auid\":").Append(Q(rival.user.auid)); if (rival.rank_info != null) sb.Append(",\"rival_rank_info\":").Append(RankJson(rival.rank_info)); }
-            sb.Append(",\"rival_score\":").Append(rivalScore)
+            sb.Append(",\"rival_score\":").Append(rivalScore).Append(RoomPkResultsJson())
               .Append("},\"back_run\":0,\"net_unstable\":0,\"c_count\":").Append(r.clickCount).Append("},\"status\":0}");
-            // pk_results (VSResultBattleInfoModel.PkData, solo stages con pk_phases_v2): no portado (el port no tiene el PK de fases); en stages sin PK el log tampoco lo trae.
+            // pk_results: ver RoomPkResultsJson (fases de pk_phases_v2 del IN 1040).
             Debug.Log("[BBPC.RoomBattle] fin de partida: score=" + own + "/" + fullScore + " (" + score.ToString("0.###", inv) + ") rival(UDP)=" + rivalScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " -> OUT 1130");
             // El log muestra 1130 dos veces con ~1 s de diferencia; se reenvia una vez si no llega el 1130 propio.
             sock.Send(1130, sb.ToString()); timesSent1130 = 1; sent1130 = true;

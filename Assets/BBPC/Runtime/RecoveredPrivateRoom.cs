@@ -445,7 +445,7 @@ namespace BBPC.UnityRuntime
             RecoveredRoomWsMsg w = null; try { w = SongCatalog.Read<RecoveredRoomWsMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.Room] WS ilegible: " + e.Message); }
             if (w == null) return;
             if (w.type == 3020 && inRoom && hud != null) { ShowRoomEmoji(w, json); } // IN 3020: burbuja ShowEmoticonComponent sobre quien lo envia (RoleQueue.ShowEmoji, needAutoHide=false->true en sala)
-            if (w.type == 1040 || w.type == 1041 || w.type == 1110 || w.type == 1042 || w.type == 1130 || w.type == 1131 || w.type == 1170 || w.type == 1180) { if (w.type == 1040) EnsureBattle(); if (battle != null) battle.OnWs(w.type, json); return; }
+            if (w.type == 1040 || w.type == 1041 || w.type == 1110 || w.type == 1042 || w.type == 1130 || w.type == 1131 || w.type == 1170 || w.type == 1180 || w.type == 1221) { if (w.type == 1040) EnsureBattle(); if (battle != null) battle.OnWs(w.type, json); return; }
             if ((w.type == 1050 || w.type == 1060) && battle != null && battle.Active) battle.OnWs(w.type, json); // PlayerExit durante la carga VS: OnlineLoadingPresenter (vs_return_by_player_exit)
             if (w.type == 1070) { Debug.Log("[BBPC.Room] 1070 RoomDismiss"); ShowRoomDismissed(); return; }
             var room = w.payload != null ? w.payload.room : null;

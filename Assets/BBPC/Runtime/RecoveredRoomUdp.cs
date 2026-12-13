@@ -42,6 +42,7 @@ namespace BBPC.UnityRuntime
         public int RivalNetState { get; private set; }
         // Pulsacion del rival: OnlineVSPlayRoomPresenter.DealRemoteHitActions (type 0 = toque vacio -> VSPlayRivalKeyClickEffect(key,true)) y DealHitNoteAction (nota con hit_result 3/4/5 -> (key,false)). Se invoca en el hilo principal.
         public Action<int, bool> RivalKey;
+        public Action<int, int> RivalPhase; // (phase_score, ts) de cada hit action rival con phase_score >= 0 (RefreshRivalPkScore); se invoca en el hilo de red
 
         // Solo Development Build (paso "vssim" del driver): sin socket; los paquetes del rival se inyectan en el mismo buzon que usa el hilo de recepcion.
         public bool Sim { get; private set; }
@@ -170,7 +171,7 @@ namespace BBPC.UnityRuntime
                     if (m.Id <= last) continue; last = m.Id;
                     foreach (var a in m.Actions)
                     {
-                        RivalActions++; RivalScore = a.Score; RivalCombo = a.Combo;
+                        RivalActions++; RivalScore = a.Score; RivalCombo = a.Combo; if (a.Type == 1 && a.PhaseScore >= 0 && RivalPhase != null) RivalPhase(a.PhaseScore, a.Ts);
                         if (RivalKey != null) { if (a.Type == 0) RivalKey(a.Key, true); else if (a.HitResult >= 3 && a.HitResult <= 5) RivalKey(a.Key, false); }
                         if (a.Type == 1) { if (a.HitResult == 5) RivalPerfect++; else if (a.HitResult == 4) RivalGreat++; else if (a.HitResult == 3) RivalGood++; else if (a.HitResult == 2) RivalMiss++; }
                     }

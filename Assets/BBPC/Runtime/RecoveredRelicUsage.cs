@@ -10,7 +10,8 @@ namespace BBPC.UnityRuntime
     public sealed class SummonEntryData { public int min_rank; public SummonRewardEntry[] rewards; public int[] use_relics; public SummonGodSlaying god_slaying; public RecoveredTrial.Entry trial; }
     public sealed class Battle1v1Entry { public SummonEntryData summon_entry; }
     public sealed class SeasonRelicEnv { public int status; public SeasonRelicData data; }
-    public sealed class SeasonRelicData { public int relics, divinity; public Battle1v1Entry battle_1v1_entry; }
+    public sealed class BossFightEntryRelic { public SummonEntryData summon_entry; }
+    public sealed class SeasonRelicData { public int relics, divinity; public Battle1v1Entry battle_1v1_entry; public BossFightEntryRelic boss_fight_entry; }
 
     // RelicUsageButton del panel VS (VSNormalPanel.relicUsageButton 0x88, nodo "RelicUsageButton" de la pagina VS de sharedassets3). Ghidra VSNormalPanel._LoadData: RelicUsageButton.Refresh(VSGameManager.CurrentSeasonModel.battle_1v1_entry.summon_entry).
     // Refresh: visible si model.MinRank <= rango del jugador (season record.rank_info.rank); OnEnable: UseNoParent activo, UseFew/UseMore apagados; RefreshRelicUsage(n): UseNoParent solo con n==0/null, el texto "{0}" del
@@ -20,6 +21,8 @@ namespace BBPC.UnityRuntime
     public static class RecoveredRelicUsage
     {
         public static int UseRelicCount; // 0 = ninguna (UseRelicCount Nullable<int>)
+        public static int BossUseRelicCount; // RelicUsageButton de BossFightPreparePresenter (gameMode 1): 0 = ninguna; va en el 1032 como "relics" solo si >0
+        public const string BossPack = "b055f1b01d2e3a4b5c6d7e8f9a0b1c2d"; // pack de SummonIntroductionDialogForBossfight (UiPackWorker sobre summondialog d652b8af, raiz unica)
         private static Transform Find(Transform t, string n) { if (t == null) return null; foreach (Transform c in t) { if (c.name == n) return c; var r = Find(c, n); if (r != null) return r; } return null; }
 
         public static void Bind(RecoveredFrontend fe, Transform page, RecoveredSeasonData se)
@@ -34,7 +37,21 @@ namespace BBPC.UnityRuntime
             if (!show) return;
             Apply(btn, UseRelicCount);
             if (btn.TryGetComponent<Button>(out var b) || (b = btn.GetComponentInChildren<Button>(true)) != null)
-            { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => ShowDialog(fe, btn, d, entry)); }
+            { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => ShowDialog(fe, btn, d, entry, RecoveredSummon.Pack, "SummonIntroductionDialogForBattle", n => UseRelicCount = n)); }
+        }
+
+        // BossFightPreparePresenter.relicUsageButton (RelicUseGameMode 1): VSGameManager.CurrentSeasonModel.BossFightEntry.SummonEntry (boss_fight_entry.summon_entry del battle/season; V4_2: min_rank 100, use_relics [3,10]).
+        public static void BindBossFight(RecoveredFrontend fe, Transform btn)
+        {
+            if (btn == null) return; var se = fe.Services.Season; SeasonRelicData d = null;
+            try { if (se != null && !string.IsNullOrEmpty(se.raw)) { var env = SongCatalog.Read<SeasonRelicEnv>(se.raw); d = env != null ? env.data : null; } } catch (Exception e) { Debug.LogWarning("[BBPC.Relic] season (bossfight): " + e.Message); }
+            var entry = d != null && d.boss_fight_entry != null ? d.boss_fight_entry.summon_entry : null;
+            bool show = entry != null && se != null && entry.min_rank <= se.player_rank; if (entry != null && Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_RELIC_SIM") == "1") show = true;
+            Debug.Log("[BBPC.Relic] BossFight RelicUsageButton " + (show ? "visible" : "oculto") + " min_rank=" + (entry != null ? entry.min_rank : -1) + " rank=" + (se != null ? se.player_rank : -1) + " relics=" + (d != null ? d.relics : -1));
+            btn.gameObject.SetActive(show); if (!show) { BossUseRelicCount = 0; return; }
+            if (d != null && BossUseRelicCount > d.relics) BossUseRelicCount = 0; Apply(btn, BossUseRelicCount);
+            if (btn.TryGetComponent<Button>(out var b) || (b = btn.GetComponentInChildren<Button>(true)) != null)
+            { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => ShowDialog(fe, btn, d, entry, BossPack, "SummonIntroductionDialogForBossfight", n => BossUseRelicCount = n)); }
         }
         private static string Names(Transform t) { var s = new List<string>(); foreach (Transform c in t) s.Add(c.name + (c.gameObject.activeSelf ? "" : "(off)")); return string.Join(",", s.ToArray()); }
 
@@ -63,11 +80,11 @@ namespace BBPC.UnityRuntime
             });
         }
 
-        private static void ShowDialog(RecoveredFrontend fe, Transform btn, SeasonRelicData d, SummonEntryData entry)
+        private static void ShowDialog(RecoveredFrontend fe, Transform btn, SeasonRelicData d, SummonEntryData entry, string pack, string scene, Action<int> setCount)
         {
             Debug.Log("[BBPC.Relic] Tracker battle_mode/relic_window/enter");
-            var tree = RecoveredRenameDialog.Build(fe, RecoveredSummon.Pack, "SummonIntroductionDialogForBattle", 95); if (tree == null) return; var root = tree.Root;
-            Action<string, int> pick = (tracker, n) => { Debug.Log("[BBPC.Relic] Tracker battle_mode/relic_window/" + tracker); UseRelicCount = n; Apply(btn, n); UnityEngine.Object.Destroy(root); };
+            var tree = RecoveredRenameDialog.Build(fe, pack, scene, 95); if (tree == null) return; var root = tree.Root;
+            Action<string, int> pick = (tracker, n) => { Debug.Log("[BBPC.Relic] Tracker battle_mode/relic_window/" + tracker); setCount(n); Apply(btn, n); UnityEngine.Object.Destroy(root); };
             { // Refresh: rewardParent recibe una RewardDisplay por recompensa del SummonEntryModel (type/quantity)
                 var rp = tree.Find("RewardParent"); if (rp != null && entry.rewards != null)
                 {
@@ -87,7 +104,7 @@ namespace BBPC.UnityRuntime
             if (opts.Length > 0) setX("Use1", opts[0]); if (opts.Length > 1) setX("Use10", opts[1]);
             if (entry.god_slaying != null && entry.god_slaying.use_relics != null && entry.god_slaying.use_relics.Length > 0) setX("Use25", entry.god_slaying.use_relics[0]);
             RecoveredRenameDialog.Wire(tree.Find("Use1"), () => pick("use_" + (opts.Length > 0 ? opts[0] : 3) + "_relic", opts.Length > 0 ? opts[0] : 3));
-            RecoveredRenameDialog.Wire(tree.Find("Use"), () => pick("use_" + (opts.Length > 1 ? opts[1] : 10) + "_relic", opts.Length > 1 ? opts[1] : 10));
+            RecoveredRenameDialog.Wire(tree.Find("Use10") ?? tree.Find("Use"), () => pick("use_" + (opts.Length > 1 ? opts[1] : 10) + "_relic", opts.Length > 1 ? opts[1] : 10));
             { var gp25 = tree.Find("25Parent"); if (gp25 != null) gp25.SetActive(entry.god_slaying != null); } // godSlayingButtonParent activo si hay god_slaying (SummonIntroductionDialogBase.Refresh)
             if (entry.god_slaying != null && entry.god_slaying.use_relics != null && entry.god_slaying.use_relics.Length > 0)
             { // GodSlayingButton.<Refresh>b__10_0 (RelicCountObservable): Button.enabled = UseRelics[0] <= reliquias; imagen = buttonValidSprite (button01, el del prefab) o buttonInvalidSprite (button03). Valid ya es el sprite del nodo.

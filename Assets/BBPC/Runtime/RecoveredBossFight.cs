@@ -395,7 +395,7 @@ namespace BBPC.UnityRuntime
 
         // BossFightPreparePresenter.RefreshButton() + RefreshButton(host, ready) (Ghidra 0x26C866C / 0x26C8CAC): host = duty 1 del jugador propio.
         // battleButton activo si host; readyButton si !host; waitText si host && !ready; host: battleButton.enabled=ready; invitado: ready.enabled=!selfReady, cancel activo si selfReady, texto vs_online_ready/vs_online_is_ready.
-        // ready = ningun jugador sin status 2 y >= MinPlayers. Faltan: stateSprite del boton y RelicUsageButton.Refresh (no hay datos de reliquias).
+        // ready = ningun jugador sin status 2 y >= MinPlayers. Falta: stateSprite del boton.
         private void RefreshButtons(Slot[] slots)
         {
             string self = fe.Services.Identity.Auid; bool host = false, selfReady = false; int count = 0; var waiting = new List<string>();
@@ -409,7 +409,7 @@ namespace BBPC.UnityRuntime
             bool ready = waiting.Count < 1 && count >= MinPlayers;
             var rb = Find(hud, "ReadyBattleButton");
             var bat = Find(hud, "BattleButton"); var rdy = Find(hud, "ReadyButton"); var cancel = Find(hud, "CancelButton"); var wait = Find(hud, "WaitText"); var relic = Find(hud, "RelicUsageButton");
-            if (bat != null) bat.SetActive(host); if (rdy != null) rdy.SetActive(!host); if (wait != null) wait.SetActive(host && !ready); if (relic != null) relic.SetActive(host);
+            if (bat != null) bat.SetActive(host); if (rdy != null) rdy.SetActive(!host); if (wait != null) wait.SetActive(host && !ready); if (relic != null) { if (host) RecoveredRelicUsage.BindBossFight(fe, relic.transform); else relic.SetActive(false); } // RelicUsageButton.Refresh(BossFightEntry.SummonEntry)
             if (host)
             {
                 if (bat != null) { if (bat.TryGetComponent<Button>(out var bb)) bb.enabled = ready; }
@@ -433,12 +433,12 @@ namespace BBPC.UnityRuntime
             sock.Send(1036, "{\"battle_id\":" + env.data.room.battle_id + ",\"status\":" + status + (string.IsNullOrEmpty(info) ? "" : ",\"udp_info\":" + info) + "}");
         }
         // BossFightPreparePresenter.StartMatch -> SendStartMatch (WS 1032 RoomHostMatch, need_ack): payload = dict de estado AppManager {background,server_id:-1,app_location:7,game_location:1,is_ad_showing,token:<sala>} + udp_info
-        // + "relics" (solo si >0; no portado: el boton Summon/RelicUsage no tiene pack) + battle_id (V4_2 #1160, #2509). IN 1032 {match_ts} + IN 1 ack request_type 1032 -> OUT 1000 game_location 5 + pantalla de busqueda (#1161-#1167).
+        // + "relics" (solo si >0; RecoveredRelicUsage.BossUseRelicCount, V4_2 #2509/#2540: "relics":3|10 tras udp_info) + battle_id (V4_2 #1160, #2509). IN 1032 {match_ts} + IN 1 ack request_type 1032 -> OUT 1000 game_location 5 + pantalla de busqueda (#1161-#1167).
         // Politica (12-dic, coordinador): la partida BossFight (IN 1040..1131) NO esta portada -> 1032 real dejaria al usuario emparejado con jugadores reales sin poder jugar. Siempre dry-run con ack simulado salvo BBPC_BOSS_MATCH_REAL=1 (Dev). Pasar a SendVerified cuando la partida este portada.
         private void StartMatch()
         {
             if (env == null || matchOpen || (sock == null && !Debug.isDebugBuild)) return; var info = sock != null ? sock.UdpInfoJson : null; // sock == null = sala simulada (BBPC_BOSS_SIM, solo Dev)
-            string pl = "{\"background\":false,\"server_id\":-1,\"app_location\":" + AppLoc + ",\"game_location\":1,\"is_ad_showing\":false,\"token\":\"" + env.data.room.id + "\"" + (string.IsNullOrEmpty(info) ? "" : ",\"udp_info\":" + info) + ",\"battle_id\":" + battleId + "}";
+            string pl = "{\"background\":false,\"server_id\":-1,\"app_location\":" + AppLoc + ",\"game_location\":1,\"is_ad_showing\":false,\"token\":\"" + env.data.room.id + "\"" + (string.IsNullOrEmpty(info) ? "" : ",\"udp_info\":" + info) + (RecoveredRelicUsage.BossUseRelicCount > 0 ? ",\"relics\":" + RecoveredRelicUsage.BossUseRelicCount : "") + ",\"battle_id\":" + battleId + "}";
             matchOpen = true; matchReal = sock != null && RecoveredNetPolicy.SendUnverified("BBPC_BOSS_MATCH_REAL");
             Debug.Log("[BBPC.Boss] POST-WS 1032 RoomHostMatch host_click_start need_ack " + (matchReal ? "REAL" : "dry-run (NO enviado)") + " payload=" + pl);
             if (matchReal) sock.Send(1032, pl, true); else StartCoroutine(SimAck());
@@ -596,15 +596,17 @@ namespace BBPC.UnityRuntime
                 }
                 actors[idx].Add(actor); yield return null;
             }
-            if (idx == 3 && gen == roleGen[idx] && actors[idx].Count > 0 && actors[idx][0] != null) { yield return null; yield return null; PlaceYou(queue, actors[idx][0]); }
+            if (idx == 3 && gen == roleGen[idx] && actors[idx].Count > 0 && actors[idx][0] != null) { yield return null; yield return null; PlaceYou(queue, actors[idx][0], actors[idx].Count); }
         }
         // PlayerInfoCell.RefreshIsYou (0x2C04...): isYou.position = (x del GetTagObject = 1er BoyAnimator del RoleQueue, techo del primer SpriteRenderer + 0,35 u); ortho/5 como RecoveredVsLoading.PlaceYou.
-        private void PlaceYou(Transform queue, GameObject tag)
+        private void PlaceYou(Transform queue, GameObject tag, int count)
         {
             if (tag.name.Contains("_ugoku") && tag.transform.childCount > 0) tag = tag.transform.GetChild(0).gameObject;
             var info = queue.parent != null ? queue.parent.parent : null; var you = info != null ? info.Find("YouImage") : null; var sr = tag.GetComponentInChildren<SpriteRenderer>(); if (you == null || sr == null) return;
             var b = sr.bounds; var tp = tag.transform.position; float k = fe.PortraitCamera.orthographicSize / 5f; you.gameObject.SetActive(true);
             you.position = new Vector3(tp.x, b.center.y + b.extents.y + 0.35f * k, tp.z); Debug.Log("[BBPC.Boss] YouImage colocado sobre el rol propio " + you.position);
+            // RefreshIsYou 0x2A5494: si GetTagObject().count == 2 (dos BoyAnimator) -> anchoredPosition = (0, y) (desensamblado: fmov s0,wzr; y intacta)
+            if (count == 2 && you is RectTransform yr) { var ap = yr.anchoredPosition; yr.anchoredPosition = new Vector2(0f, ap.y); Debug.Log("[BBPC.Boss] YouImage count==2: anchoredPosition.x = 0"); }
         }
         private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }
 

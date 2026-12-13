@@ -106,9 +106,9 @@ namespace BBPC.UnityRuntime
             var info = C10("BossInfoCell"); var normal = info != null ? info.Find("Normal") : null; On(normal, true);
             if (normal != null)
             {
-                Txt(normal.Find("BossNameText"), boss != null ? boss.title : ""); Txt(normal.Find("SongNameText"), st.title); Txt(normal.Find("SingerNameText"), st.artist);
+                Txt(normal.Find("BossNameText"), boss != null ? boss.title : ""); Txt(normal.Find("SongNameText"), st.title); Txt(normal.Find("SingerNameText"), ""); // singerNameText = StageMetaModel.BossName (0xA8, BossInfoComponent.RefreshUI); el stage del boss no lo trae, no st.artist
                 var d = normal.Find("DifficultyText"); if (d != null && d.TryGetComponent<Text>(out var dt)) { d.gameObject.SetActive(true); RecoveredDifficultyStyles.ApplyLabel(dt, st.CurrentDifficulty); }
-                var ic = normal.Find("BossIcon"); if (ic != null && boss != null && boss.icon != null && ic.TryGetComponent<RawImage>(out var raw)) { ic.gameObject.SetActive(true); var b = ic.GetComponent<RecoveredCoverBinding>() ?? ic.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, boss.icon, raw, null); }
+                var ic = normal.Find("BossIcon"); if (ic != null && boss != null && boss.icon != null && ic.TryGetComponent<RawImage>(out var raw)) { ic.gameObject.SetActive(true); var b = ic.GetComponent<RecoveredCoverBinding>() ?? ic.gameObject.AddComponent<RecoveredCoverBinding>(); b.useAuthoredBox = true; b.Bind(covers, boss.icon, raw, null, false, true); } // LoadTextureCommon(referenceSize): ajuste uniforme dentro de la caja 520x520 del BossIcon
             }
             var conds = ev.bossfight != null ? ev.bossfight.win_conditions : null; On(C30("ConditionBg"), conds != null && conds.Length > 0);
             Txt(C30("WinConditionText"), conds != null && conds.Length > 0 ? CondText(conds[0]) : ""); var w2 = C30("WinConditionText2"); On(w2, conds != null && conds.Length > 1); if (conds != null && conds.Length > 1) Txt(w2, CondText(conds[1]));
@@ -121,8 +121,13 @@ namespace BBPC.UnityRuntime
                 string cn = cell == 0 ? "LeftCell" : cell == 1 ? "MiddleCell" : "RightCell"; var rc = C10(cn); var q = rc != null ? rc.Find("RoleQueue") : null;
                 if (q != null) { var bp = new RecoveredBattlePlayer { user = p.player.user, rank_info = p.player.rank_info }; StartCoroutine(helper.LoadRoles(q, RecoveredVsLoading.RolesOf(bp), rc)); }
             }
+            youTags.Clear(); CollectYou(bf.MatchTree10.Root.transform); CollectYou(bf.MatchTree30.Root.transform); HideYou();
             Debug.Log("[BBPC.BossBattle] BossFightLoading montado (celdas=" + pl.Length + ")");
         }
+
+        private readonly List<Transform> youTags = new List<Transform>();
+        private void CollectYou(Transform t) { foreach (Transform c in t) { if (c.name == "YouImage") youTags.Add(c); CollectYou(c); } }
+        private void HideYou() { foreach (var y in youTags) if (y != null && y.gameObject.activeSelf) y.gameObject.SetActive(false); } // los restos de la busqueda (PlaceYou asincrono) se limpian al pasar a carga
 
         private static string CondText(WbWinCondition c) { return RecoveredLocalization.Text("win_condition_type_" + c.type, "").Replace("_$$_", c.value.ToString()); }
 
@@ -133,7 +138,7 @@ namespace BBPC.UnityRuntime
             RecoveredNameBox.Bind(Fnd(c, "NameBoxComponent"), covers, u.name_box, u.screen_name, guild, false);
             var rank = Fnd(c, "RankImageComponent"); var eff = Fnd(c, "RankEffectController");
             if (rk != null) { RecoveredNameBox.ApplyRank(rank, rk.rank, rk.level, rk.rank_num); if (eff != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(eff, rk.rank); } catch (Exception e) { Debug.LogWarning("[BBPC.BossBattle] RankEffect: " + e.Message); } } }
-            var fo = Fnd(c, "FriendOrEmoji"); On(fo, false); On(Fnd(c, "YouImage"), isSelf);
+            var fo = Fnd(c, "FriendOrEmoji"); On(fo, false); On(Fnd(c, "YouImage"), false); // foto 05:38:06: la carga no muestra YOU (ni el de la busqueda ni el de las celdas)
         }
 
         private void SetProgress(int cell, int pct)
@@ -142,19 +147,26 @@ namespace BBPC.UnityRuntime
             if (s != null && s.TryGetComponent<Slider>(out var sl)) { if (!s.gameObject.activeSelf) s.gameObject.SetActive(true); sl.value = Mathf.Clamp(pct, 0, 100); }
         }
 
+        // Curva de loading_progress propio (V4_2: OUT 1041 #1212-#1303, t relativo a IN 1040 #1204 = +170307 ms): (segundos, %). La sim carga de cache al instante, asi que la barra sigue la curva real, limitada por el progreso real de la carga.
+        private static readonly float[] CurveT = { 2.867f, 3.917f, 5.032f, 5.127f, 5.210f, 5.280f, 6.546f, 7.878f, 8.042f, 9.920f };
+        private static readonly int[] CurveP = { 5, 10, 15, 25, 50, 60, 70, 85, 95, 100 };
+
         private IEnumerator LoadFlow()
         {
             RecoveredStageContent.RoomBattleStage = true;
             fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = me.stage }, true));
-            float t0 = Time.realtimeSinceStartup; int sent = 0; int[] marks = { 5, 10, 15, 25, 50, 60, 70, 80, 90, 100 };
+            float t0 = Time.realtimeSinceStartup; int sent = 0; bool prepared = false;
             while (true)
             {
-                if (fe.Phase == FrontendPhase.PlayRoom && fe.PlayRoom.State == RecoveredPlayState.Prepared) break;
+                if (fe.Phase == FrontendPhase.PlayRoom && fe.PlayRoom.State == RecoveredPlayState.Prepared) prepared = true;
                 if (Time.realtimeSinceStartup - t0 > 3f && (fe.Phase == FrontendPhase.MainRoom || fe.Phase == FrontendPhase.Splash)) { Debug.LogWarning("[BBPC.BossBattle] la carga fallo: " + fe.TutorialPreparationError); End(); yield break; }
                 if (Time.realtimeSinceStartup - t0 > 240f) { Debug.LogWarning("[BBPC.BossBattle] carga > 240 s: aborto"); End(); yield break; }
-                int own = Math.Min(95, (int)(fe.LoadingProgress * 100f));
+                float t = Time.realtimeSinceStartup - loadStarted; int curve = 0; for (int k = 0; k < CurveT.Length; k++) if (CurveT[k] <= t) curve = CurveP[k];
+                int real = prepared ? 100 : Math.Min(95, (int)(fe.LoadingProgress * 100f)); int own = Math.Min(curve, real);
+                if (prepared && own >= 100) break;
+                HideYou();
                 if (bf != null && bf.MatchTree30 != null) { SetProgress(1, own); SetOthers(own); if (fe.Loading != null && fe.Loading.Root.activeSelf) fe.Loading.Root.SetActive(false); }
-                while (sent < marks.Length && marks[sent] <= own) { Debug.Log("[BBPC.BossBattle] SIM OUT 1041 loading_progress " + marks[sent] + " (no enviado)"); sent++; }
+                while (sent < CurveP.Length && CurveP[sent] <= own && CurveP[sent] < 100) { Debug.Log("[BBPC.BossBattle] SIM OUT 1041 loading_progress " + CurveP[sent] + " (no enviado)"); sent++; }
                 yield return null;
             }
             AttachSession(); State = Stage.Ready;

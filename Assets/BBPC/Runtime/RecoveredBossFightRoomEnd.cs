@@ -9,7 +9,7 @@ namespace BBPC.UnityRuntime
     // BossFightRoomEnd (level16 de data.unity3d = BossFightRoomEndPresenter, pack b055f1a0 generado con tools\uipack\level_to_pack.py level16 Canvas). Reutiliza los tipos de 1131 de WorldBoss (WbEnd/WbScore/WbReward).
     // Ghidra BossFightRoomEndPresenter: Init -> SavePlayerLikeInfo -> DealDummyLikes -> Deal -> RefreshScoreImpl (3 celdas PlayerResultFirst/Second/Third por rank) -> DealRewards -> ShowResultEffect -> ShowSummonReward -> GoToNextGame.
     // Premios: filas MissionDiamondCell (in-scene, plantilla apagada) con el texto de app_config/dynamic boss_fight_reward y MissionDiamondCellRewards (prefab de sharedassets16, tomado del pack de WorldBoss b055f18a).
-    // NO portado: animaciones (Animator Clear/Lighting y PlayerResultScrollerAnimation: el pack no trae anim.json), WinParticleEffect, ShowSummonReward (reward type 12), emoticonos y boton de amigo/like por WS, TryShowPassiveAD, textura de like (sprite liked1).
+    // Animator Clear/Lighting: anim.json de level16 (AttachAnims); WinParticleEffect portado (PlayEffect). NO portado: ShowSummonReward (reward type 12: DialogTool.ShowSummonRewardDialog, SummonRewardDialog del pack d652b8af con la RewardModel type 15; sin ejemplo visual), emoticonos y boton de amigo/like por WS, TryShowPassiveAD, textura de like (sprite liked1).
     public sealed class BossFightRoomEnd : MonoBehaviour
     {
         public const string Pack = "b055f1a01d2e3a4b5c6d7e8f9a0b1c2d", WbPack = RecoveredWorldBossRoomEnd.Pack;
@@ -157,7 +157,26 @@ namespace BBPC.UnityRuntime
         }
 
         // ShowSceneTrans (ArenaTransition.Close) -> ShowResultEffect (sin animaciones: ver cabecera).
-        public void PlayEffect() { On(P("Content/BlackMask"), false); }
+        public void PlayEffect() { On(P("Content/BlackMask"), false); if (hasWon) StartCoroutine(WinParticles()); }
+
+        // WinParticleEffect.ShowWinParticles (Ghidra, igual que WorldBoss): apaga las 4, 0,5 s, SE_Win_Arena, 0,05 s, activa 1 (0,34 s), 2 (0,34 s), 3 (0,385 s), 4. WinParticleN = UIParticle (scale 120/120/120/240) con LevelUpParticle; se recrean con RecoveredRankFx "win".
+        private IEnumerator WinParticles()
+        {
+            yield return new WaitForSecondsRealtime(0.5f);
+            RecoveredSoundManager.PlayOneShot("SE_Win_Arena"); yield return new WaitForSecondsRealtime(0.05f);
+            var host = P("Content/Particals"); float[] gap = { 0.34f, 0.34f, 0.385f, 0f };
+            for (int i = 1; i <= 4 && alive; i++)
+            {
+                var par = host != null ? host.Find("WinParticle" + i) : null;
+                if (par != null)
+                {
+                    par.gameObject.SetActive(true); foreach (Transform c in par) c.gameObject.SetActive(false);
+                    var h = new GameObject("BBPC_WinFx" + i, typeof(RectTransform)); h.layer = par.gameObject.layer; h.transform.SetParent(par, false); var rt = (RectTransform)h.transform; rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = Vector2.zero; rt.sizeDelta = Vector2.zero; rt.localScale = Vector3.one;
+                    try { h.AddComponent<RecoveredRankFx>().Build("win", null, i == 4 ? 240f : 120f); } catch (Exception e) { Debug.LogWarning("[BBPC.BossEnd] WinParticle" + i + ": " + e.Message); }
+                }
+                Debug.Log("[BBPC.BossEnd] WinParticle" + i); if (gap[i - 1] > 0) yield return new WaitForSecondsRealtime(gap[i - 1]);
+            }
+        }
 
         private void OnOk()
         {

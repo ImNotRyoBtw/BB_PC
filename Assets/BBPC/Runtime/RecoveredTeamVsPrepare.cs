@@ -73,7 +73,7 @@ namespace BBPC.UnityRuntime
             // TeamVSUIConfig: Background = sprite "bg" (828x1792, sharedassets del bundle -> Sprites/config_bg.png), Header = prefab Character (Banner + Title animado) como primer hijo de Objects
             var bgImg = bg.GetComponent<Image>(); var dir = RecoveredUiPacks.FindDirectory(Pack); var bgf = dir != null ? System.IO.Path.Combine(dir, "Sprites/config_bg.png") : null;
             if (bgImg != null && bgf != null && System.IO.File.Exists(bgf)) { var bt = new Texture2D(2, 2, TextureFormat.RGBA32, false); bt.LoadImage(System.IO.File.ReadAllBytes(bgf)); bgImg.sprite = Sprite.Create(bt, new Rect(0, 0, bt.width, bt.height), new Vector2(0.5f, 0.5f), 100f); bgImg.type = Image.Type.Simple; bgImg.enabled = true; }
-            var objects = bg.Find("Scroll View/Viewport/Content/Objects"); var hdr = Cell("Character", objects); if (hdr != null) hdr.transform.SetSiblingIndex(0);
+            var objects = bg.Find("Scroll View/Viewport/Content/Objects"); var hdr = Cell("Character", objects); if (hdr != null) hdr.transform.SetSiblingIndex(0); if (hdr != null) StartCoroutine(HolidayBanner(hdr));
             for (int f = 0; f < 2; f++)
             {
                 string suffix = f == 0 ? "Boss" : "BF";
@@ -106,6 +106,14 @@ namespace BBPC.UnityRuntime
         {
             if (anim == null || anim.animators == null || t == null) return;
             foreach (var a in anim.animators) { GameObject go; if (t.Objects.TryGetValue(a.owner, out go) && go != null) RecoveredUiClipPlayer.Attach(go, anim, a, pack); }
+        }
+
+        // HolidaySpriteReplacer del prefab Character (typetree S28_config_teamvs): key 5 TEAMVS_BANNER -> Image Banner <- teamvs_banner del background_pack del evento.
+        private IEnumerator HolidayBanner(GameObject hdr)
+        {
+            Dictionary<string, Sprite> sp = null; yield return RecoveredHolidaySprites.Load(fe, r => sp = r);
+            if (sp == null || this == null || hdr == null) yield break;
+            var b = hdr.transform.Find("Banner"); if (b != null) RecoveredHolidaySprites.Replace(sp, "teamvs_banner", b.gameObject);
         }
 
         private GameObject Cell(string scene, Transform parent)

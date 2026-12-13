@@ -14,7 +14,7 @@ namespace BBPC.UnityRuntime
     //  - Recogida (GameStageViewModel.DealRecord -> DealCoinCell): nota moneda propia con acierto (no Miss), una vez por nota: selfCoinCount+1 (ReactiveProperty -> CoinUI texto) y PlayCoinSound(self): PlayOneShot(audioClip del PlayRoomConfig, vol 1). La moneda no cambia el score.
     //  - PlayRoomConfig = MonoBehaviour del bundle holiday_activity[id].playroom_config (*26Config: Sprite coin / coin-h + AudioClip SE) -> pack "config:all" (UiPackWorker).
     //  - Rival: DealCoinCell(isCPU) sin Miss -> RivalNormalCoin+1 (rivalCoinCount; sin sonido: PlayCoinSound solo suena si isSelf). CoinUIPresenter.Awake en VS 1v1 solo se suscribe a selfCoinCount y oculta el layout del otro lado: no hay contador rival en pantalla.
-    //  - Sprite: GetSpriteWithDefault(default, light) = lightSprite/darkSprite (PlayRoomConfig) o Resources "Texture/<id>" / "Texture/<id>_dark" (base: christmas_2023, winter_2023; PNG exportados a StreamingAssets/Recovered606/RaceCoin) o el sprite del prefab (HitCell.coinLight, no extraido).
+    //  - Sprite: GetSpriteWithDefault(default, light) = lightSprite/darkSprite (PlayRoomConfig) o Resources "Texture/<id>" / "Texture/<id>_dark" (base: christmas_2023, winter_2023; PNG exportados a StreamingAssets/Recovered606/RaceCoin) o HitCell.coinLight del prefab (coinLight.png/coinLight_dark.png).
     //  - Fever: VSRaceCoinManager.LoadBeatMap carga el .bpm de fever (game_config.race_coin.fever.beatmap, mismo cifrado que los charts) al preparar; DealRaceCoin solo lo juega tras el reporte si fever_hit!=0 (servidor), IsSeasonIndex(16) (season_id==16) y CoinFrenzy existe (FeverGate). CoinFrenzy (nodo de level11) no se porta: la season 16 no existe hoy.
     // NO portado: CoinFrenzyPresenter (ronda de fever), VSScoreChangePresenter (sync de monedas por red).
     public sealed class RecoveredRaceCoin
@@ -95,6 +95,9 @@ namespace BBPC.UnityRuntime
             bool l = light == null, d = dark == null;
             if (l) light = ResSprite(activity); if (d) dark = ResSprite(activity + "_dark");
             if ((l && light != null) || (d && dark != null)) Debug.Log("[BBPC.RaceCoin] fallback Texture/" + activity + " (StreamingAssets/Recovered606/RaceCoin): coin=" + (l && light != null) + " coin-h=" + (d && dark != null));
+            // Ultimo fallback: HitCell/SingleHitBeatmapCell.coinLight del prefab de nota (resources.assets MB 5874 -> Sprite huobi01 dorado; MB 5873 -> huobi02 gris = celda rival; asignacion propia/rival inferida).
+            bool pl = false, pd = false; if (light == null) { light = ResSprite("coinLight"); pl = light != null; } if (dark == null) { dark = ResSprite("coinLight_dark"); pd = dark != null; }
+            if (pl || pd) Debug.Log("[BBPC.RaceCoin] fallback coinLight del prefab (StreamingAssets/Recovered606/RaceCoin): coin=" + pl + " coin-h=" + pd + " (activity " + activity + ")");
         }
         private static Sprite ResSprite(string name)
         {

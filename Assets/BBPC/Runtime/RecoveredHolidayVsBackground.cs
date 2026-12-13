@@ -2,13 +2,14 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace BBPC.UnityRuntime
 {
     // VSPanelBgPresident.TryReplaceForHolidayIfValid -> GetHolidayBGInfo -> HolidayHelper.GetVSDynamicBackground: con un evento vigente
     // (Season.activity_id) el fondo de la pagina VS se sustituye por el prefab de /app_config/dynamic holiday_background_replacement[activity_id].background_prefab_pack
     // (bundle android_<X>_VSBG; SpriteRenderers animados). El pack se convierte con UiPackWorker (raiz "bg:<name>" -> anim.json bgs[]) y se monta con RecoveredVsBackground.
-    // NO portado: background_pack (sprites BOSSFIGHT_*/VS_PANEL_BG/TEAMVS_BANNER del dict HolidaySprites) -> bossfight/teamvs.
+    // Sin prefab: sprite VS_PANEL_BG del background_pack sobre la Image BackGround (school_2026, halloweenreturn_2026).
     // Prueba: BBPC_SIM_HOLIDAY=<activity_id> fuerza el id (solo diagnostico; sin la variable se usa el activity_id real del servidor).
     public sealed class RecoveredHolidayVsBackground : MonoBehaviour
     {
@@ -41,7 +42,16 @@ namespace BBPC.UnityRuntime
             while (hl != null && Time.unscaledTime - t0 < 90f && (hl.Pending || Time.unscaledTime - t0 < 5f)) yield return null;
             var all = D(s.DynamicConfiguration.Values, "holiday_background_replacement");
             var android = D(D(D(all, id), "background_prefab_pack"), "android"); string name = S(D(D(all, id), "background_prefab_pack"), "name");
-            if (android == null || name == null) { Debug.Log("[BBPC.HolidayBg] sin holiday_background_replacement para " + id); yield break; }
+            if (android == null || name == null)
+            {
+                // GetHolidayBGInfo: sin prefab de fondo -> BgInfo(sprite VS_PANEL_BG del background_pack, null); SetBG: Image.sprite = sprite, color blanco.
+                Debug.Log("[BBPC.HolidayBg] sin background_prefab_pack para " + id + ": VS_PANEL_BG del background_pack");
+                Dictionary<string, Sprite> sps = null; yield return RecoveredHolidaySprites.Load(frontend, r => sps = r);
+                Sprite vp; var page0 = frontend.Navigation.Pages[MainPage.Versus]; var bg0 = page0 != null ? page0.Find("BackGround") : null; Image im0;
+                if (sps == null || !sps.TryGetValue("vs_panel_bg", out vp) || vp == null || bg0 == null || !bg0.TryGetComponent(out im0)) { Debug.Log("[BBPC.HolidayBg] sin sprite vs_panel_bg"); yield break; }
+                var old = bg0.GetComponent<RecoveredVsBackground>(); if (old != null && old.Instance != null) { Destroy(old.Instance); old.Instance = null; }
+                im0.sprite = vp; im0.color = Color.white; Debug.Log("[BBPC.HolidaySprites] vs_panel_bg -> BackGround (" + vp.rect.width + "x" + vp.rect.height + ")"); yield break;
+            }
             var pack = new RemoteSongFile { url = S(android, "url"), md5 = S(android, "md5") };
             if (!RecoveredReadContracts.ValidRemoteFile(pack)) { Debug.LogWarning("[BBPC.HolidayBg] descriptor invalido"); yield break; }
             yield return RecoveredUiPacks.Ensure(pack, new[] { "bg:" + name });

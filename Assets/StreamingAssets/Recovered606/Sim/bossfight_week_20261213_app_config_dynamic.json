@@ -1,0 +1,1214 @@
+{
+ "status": 1,
+ "data": {
+  "boss_fight_reward": {
+   "1": {
+    "desc_without_args": "Finish Song"
+   },
+   "2": {
+    "desc_without_args": "Clear!"
+   },
+   "3": {
+    "desc_with_args": "Personal High Score *_$$_"
+   },
+   "4": {
+    "desc_without_args": "Team High Score"
+   },
+   "8": {
+    "desc_without_args": "Get Collections"
+   },
+   "9": {
+    "desc_without_args": "Defeat all the players"
+   },
+   "10": {
+    "desc_without_args": "Defeat invading BOSS"
+   },
+   "12": {
+    "desc_without_args": "Obtained Summon Relic"
+   }
+  },
+  "season_guides": {
+   "27": {
+    "season": 27,
+    "dialog": {
+     "color": "#FEB400",
+     "use_no_title": false,
+     "background_music": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/KnvIzXUkjcKvT9NiEGF4XTgpUlzU6mFKWSP8I45COkIWacr3id1tB5CRVckQsgxsW6FRai6KfO3ub9FrKUKDIp1T5VcZPSEefqvhRwFeEUpP.bpmd",
+      "md5": "59707ed92c8e503acb51d48bb286f268"
+     },
+     "remote_background_prefab_override": {
+      "name": "S27_SeasonIntroductionDialogBackgroundPreset",
+      "android": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S27_SeasonIntroductionDialogBackgroundPreset_1b3db02897.assetbundle",
+       "md5": "1b3db028977c8e5d95609fb579a6f8b8"
+      },
+      "ios": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S27_SeasonIntroductionDialogBackgroundPreset_0c00425d88.assetbundle",
+       "md5": "0c00425d88b938d5f466bbcb0462d7c8"
+      }
+     }
+    },
+    "pages": [
+     {
+      "display_type": 0,
+      "color_title": "#FF5E33",
+      "title": "Temporada _$$_",
+      "button_text": "Iniciar",
+      "button_delay_ts": 1400,
+      "mute_bgm": false,
+      "remote_prefab_override": {
+       "name": "S27_SeasonIntroductionPageTitlePreset",
+       "android": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S27_SeasonIntroductionPageTitlePreset_69c07c19d6.assetbundle",
+        "md5": "69c07c19d63f2045f6978c7594edcdbb"
+       },
+       "ios": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S27_SeasonIntroductionPageTitlePreset_da1a6d675c.assetbundle",
+        "md5": "da1a6d675c774d3ff645b8df56959952"
+       }
+      }
+     },
+     {
+      "display_type": 2,
+      "color_title": "#FF5E33",
+      "title": "Welcome to the Corrupted World!",
+      "button_text": "Toca para continuar",
+      "button_delay_ts": 2400,
+      "mute_bgm": true,
+      "resource": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/NvNFeWt61cveU8pFnbFartjzsOjUw4tNKIdRfWNc6BU2kFdpIv6UvRfa7SkQcGOfnWcL3tBgiOjc5DIE5tQWUe1tqbFamT03TkvhYmFlOU0j.bpma",
+       "md5": "1d9f6fec860b6a1737de20be8040f90d"
+      },
+      "is_loop": true
+     },
+     {
+      "display_type": 2,
+      "color_title": "#FF5E33",
+      "title": "Defeat New Bosses",
+      "button_text": "Toca para continuar",
+      "button_delay_ts": 2400,
+      "mute_bgm": true,
+      "resource": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/RQbUYzUW4uVju9QtDwIlNFvMS9vTjriGnhPvIRqTPltzxF6btmehp3fwZtjaizph3luQNcBDtxdUpWTXOILnUPYsWecrYs6gTmjhWOF3rt3q.bpma",
+       "md5": "b7911049051c0cca3966cf22cc09fb0b"
+      },
+      "is_loop": true
+     },
+     {
+      "display_type": 2,
+      "color_title": "#FF5E33",
+      "title": "New 3V3 Battle - Anti Narrator VS Whitty",
+      "button_text": "Toca para continuar",
+      "button_delay_ts": 2400,
+      "mute_bgm": true,
+      "resource": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/B8XUbmuEYi9zFdBupmslRfO6HR5u08Fd7cOaU8xhKNckeSLBcDRukWf9XfPqU5LcELUd6T43fmLi8jsZKUx1sOdiPpFd1c3eujahwkFVeUvD.bpma",
+       "md5": "aa0f37df5078bb98708af8b4969c69a8"
+      },
+      "is_loop": true
+     },
+     {
+      "display_type": 4,
+      "color_title": "#FF5E33",
+      "title": "New Limited Characters!",
+      "button_text": "Toca para continuar",
+      "button_delay_ts": 4000,
+      "mute_bgm": false,
+      "remote_prefab_override": {
+       "name": "S27_SeasonIntroductionPageHeroImagePreset",
+       "android": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S27_SeasonIntroductionPageHeroImagePreset_507663cc56.assetbundle",
+        "md5": "507663cc56dfbc4e767d2ae33f7b7f16"
+       },
+       "ios": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S27_SeasonIntroductionPageHeroImagePreset_f14caa592f.assetbundle",
+        "md5": "f14caa592fcf2723bff5d863e3cc90b5"
+       }
+      }
+     },
+     {
+      "display_type": 3,
+      "color_title": "#FF5E33",
+      "title": "Reach High Rank!",
+      "button_text": "GO",
+      "button_delay_ts": 2500,
+      "mute_bgm": false,
+      "remote_prefab_override": {
+       "name": "S27_SeasonIntroductionPageNameBoxPreset",
+       "android": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S27_SeasonIntroductionPageNameBoxPreset_5f77b7a6df.assetbundle",
+        "md5": "5f77b7a6dfd40d2a016538c9d334d729"
+       },
+       "ios": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S27_SeasonIntroductionPageNameBoxPreset_e3daa397e8.assetbundle",
+        "md5": "e3daa397e8104cf76437e20d416fad41"
+       }
+      },
+      "name_boxes": [
+       {
+        "user": {
+         "screen_name": "<redacted>",
+         "name_box": {
+          "box_id": "s27_nameframe_master",
+          "box_title": "S27 Beat Master",
+          "unlock_status": false,
+          "draw_info": {
+           "type": 0
+          },
+          "fore_box": {
+           "urls": [
+            "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s27_master.png"
+           ],
+           "uri": "/mtools/beatmusic/image/s27_master.png"
+          },
+          "color": "#FFD700"
+         }
+        },
+        "rank_info": {
+         "rank": 600
+        }
+       },
+       {
+        "user": {
+         "screen_name": "<redacted>",
+         "name_box": {
+          "box_id": "s27_nameframe_lmaster",
+          "box_title": "S27 Legendary Master",
+          "unlock_status": false,
+          "draw_info": {
+           "type": 0
+          },
+          "fore_box": {
+           "urls": [
+            "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s27_imaster.png"
+           ],
+           "uri": "/mtools/beatmusic/image/s27_imaster.png"
+          },
+          "color": "#FFD700"
+         }
+        },
+        "rank_info": {
+         "rank": 700
+        }
+       },
+       {
+        "user": {
+         "screen_name": "<redacted>",
+         "name_box": {
+          "box_id": "s27_nameframe_god",
+          "box_title": "Beat God",
+          "unlock_status": false,
+          "draw_info": {
+           "type": 0
+          },
+          "fore_box": {
+           "urls": [
+            "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s27_god.png"
+           ],
+           "uri": "/mtools/beatmusic/image/s27_god.png"
+          },
+          "color": "#FFD700"
+         }
+        },
+        "rank_info": {
+         "rank": 800
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "28": {
+    "season": 28,
+    "dialog": {
+     "color": "#FEB400",
+     "use_no_title": false,
+     "background_music": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/9n6FNnu47f2NhE7FE4txnHw3fG1iK9t3RI53TBxu0nuPkTVDUqQuwPUnwcpOi9BfjGtL1T9Xf4eu0ViPnF5gF6afQWsZ4ij4T0xhMvFLYH01.bpmd",
+      "md5": "333e56acd566c912c3254ddfaa59d8b8"
+     },
+     "remote_background_prefab_override": {
+      "name": "S28_SeasonIntroductionDialogBackgroundPreset",
+      "android": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S28_SeasonIntroductionDialogBackgroundPreset_456fcb35b9.assetbundle",
+       "md5": "456fcb35b93cb9b01b73ea4aafdc71fb"
+      },
+      "ios": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S28_SeasonIntroductionDialogBackgroundPreset_3433a0c95b.assetbundle",
+       "md5": "3433a0c95b4585b442bf1797251734a7"
+      }
+     }
+    },
+    "pages": [
+     {
+      "display_type": 0,
+      "color_title": "#FF5E33",
+      "title": "Temporada _$$_",
+      "button_text": "Iniciar",
+      "button_delay_ts": 1400,
+      "mute_bgm": false,
+      "remote_prefab_override": {
+       "name": "S28_SeasonIntroductionPageTitlePreset",
+       "android": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S28_SeasonIntroductionPageTitlePreset_8cc1567ea5.assetbundle",
+        "md5": "8cc1567ea57623fe6793d3e5b177db7b"
+       },
+       "ios": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S28_SeasonIntroductionPageTitlePreset_9320009943.assetbundle",
+        "md5": "93200099438f309f84236299e721f65c"
+       }
+      }
+     },
+     {
+      "display_type": 2,
+      "color_title": "#FF5E33",
+      "title": "Race Around the World with Sonic!",
+      "button_text": "Toca para continuar",
+      "button_delay_ts": 2400,
+      "mute_bgm": true,
+      "resource": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/1dmI0OSWmId0tK5U2NiE5cjliknc61FEwFXNcvkfjDFOmCe2UXvSRqt7bIezSYPT29U0lh6nfmOSx7S6OIM3S6qhjVtW2fEetxQhvrFxaUe4.bpma",
+       "md5": "02b05b4e73221de92d8eb0c82b3e131c"
+      },
+      "is_loop": true
+     },
+     {
+      "display_type": 2,
+      "color_title": "#FF5E33",
+      "title": "Take On New BOSSes!",
+      "button_text": "Toca para continuar",
+      "button_delay_ts": 2400,
+      "mute_bgm": true,
+      "resource": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/ZO3TQVfaqURlfe1FlDtB7UMDtZlU2EFKGcrQSY5UlVH8etkZFqvcm4SQEcwXc4Qce5UW0FjqUrNHR2UY8fajF51T1WtGqcqWiEOhxzFVKUw4.bpma",
+       "md5": "513a64058d47f315a6cb2bd02ebba68e"
+      },
+      "is_loop": true
+     },
+     {
+      "display_type": 2,
+      "color_title": "#FF5E33",
+      "title": "New 3V3 Battle: Metal Sonic VS Sonic",
+      "button_text": "Toca para continuar",
+      "button_delay_ts": 2400,
+      "mute_bgm": true,
+      "resource": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/animation/E8btgPcdGUBaH7OT4vua5IQBi3wUrYUbPu3wulPtkLU1VIx4iQzt0rcLxTaNU6EF4RtnKUGOfxaUmvUleT0RfbvtGvfDETapcnlhOVFQ1UzZ.bpma",
+       "md5": "95eb66e54b985a446752266043a37916"
+      },
+      "is_loop": true
+     },
+     {
+      "display_type": 4,
+      "color_title": "#FF5E33",
+      "title": "New Season and Event-Limited Characters!",
+      "button_text": "Toca para continuar",
+      "button_delay_ts": 4000,
+      "mute_bgm": false,
+      "remote_prefab_override": {
+       "name": "S28_SeasonIntroductionPageHeroImagePreset",
+       "android": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S28_SeasonIntroductionPageHeroImagePreset_5d66b62d59.assetbundle",
+        "md5": "5d66b62d5988d83906140277ecf4a80a"
+       },
+       "ios": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S28_SeasonIntroductionPageHeroImagePreset_2069e68ca7.assetbundle",
+        "md5": "2069e68ca79c3929ef47fa527b207ca1"
+       }
+      }
+     },
+     {
+      "display_type": 3,
+      "color_title": "#FF5E33",
+      "title": "Climb the Ranks!",
+      "button_text": "GO",
+      "button_delay_ts": 2500,
+      "mute_bgm": false,
+      "remote_prefab_override": {
+       "name": "S28_SeasonIntroductionPageNameBoxPreset",
+       "android": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S28_SeasonIntroductionPageNameBoxPreset_ad9396c007.assetbundle",
+        "md5": "ad9396c007426c61cb66c9c341809b3b"
+       },
+       "ios": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S28_SeasonIntroductionPageNameBoxPreset_167320fb18.assetbundle",
+        "md5": "167320fb182401c6f48554e759732ef9"
+       }
+      },
+      "name_boxes": [
+       {
+        "user": {
+         "screen_name": "<redacted>",
+         "name_box": {
+          "box_id": "s28_nameframe_master",
+          "box_title": "S28 Beat Master",
+          "unlock_status": false,
+          "draw_info": {
+           "type": 0
+          },
+          "fore_box": {
+           "urls": [
+            "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s28_master.png"
+           ],
+           "uri": "/mtools/beatmusic/image/s28_master.png"
+          },
+          "color": "#FFD700"
+         }
+        },
+        "rank_info": {
+         "rank": 600
+        }
+       },
+       {
+        "user": {
+         "screen_name": "<redacted>",
+         "name_box": {
+          "box_id": "s28_nameframe_lmaster",
+          "box_title": "S28 Legendary Master",
+          "unlock_status": false,
+          "draw_info": {
+           "type": 0
+          },
+          "fore_box": {
+           "urls": [
+            "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s28_imaster.png"
+           ],
+           "uri": "/mtools/beatmusic/image/s28_imaster.png"
+          },
+          "color": "#FFD700"
+         }
+        },
+        "rank_info": {
+         "rank": 700
+        }
+       },
+       {
+        "user": {
+         "screen_name": "<redacted>",
+         "name_box": {
+          "box_id": "s28_nameframe_god",
+          "box_title": "Beat God",
+          "unlock_status": false,
+          "draw_info": {
+           "type": 0
+          },
+          "fore_box": {
+           "urls": [
+            "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s28_god.png"
+           ],
+           "uri": "/mtools/beatmusic/image/s28_god.png"
+          },
+          "color": "#FFD700"
+         }
+        },
+        "rank_info": {
+         "rank": 800
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "collection_info": {
+   "collect_s27": {
+    "description": "Apocalypse III",
+    "remote_prefab": {
+     "name": "S27RoleDialogRemote",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S27RoleDialogRemote_d8b8baabb0.assetbundle",
+      "md5": "d8b8baabb05fcea2255c9b013ef81071"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S27RoleDialogRemote_ef14dfc2ae.assetbundle",
+      "md5": "ef14dfc2aee899314e463ea1c78dbb1f"
+     }
+    },
+    "collection_descriptor": {
+     "auto_unlock_count": 0,
+     "rids": [
+      "bf_s27_3v3_bf",
+      "bf_s27_3v3_whitty",
+      "bf_s27_andrix",
+      "bf_s27_corruptro",
+      "bf_s27_dsuki",
+      "bf_s27_glitchtco",
+      "bf_s27_homura",
+      "bf_s27_pibbybluey",
+      "bf_s27_pibbyflutter",
+      "bf_s27_pibbypeppa",
+      "bf_s27_pibby",
+      "bf_s27_teto"
+     ]
+    }
+   },
+   "bossfight_s27": {
+    "remote_prefab": {
+     "name": "S27BossClearDialogRemote",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S27BossClearDialogRemote_b446763021.assetbundle",
+      "md5": "b44676302182b8dfb224f519a53f069e"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S27BossClearDialogRemote_7691081359.assetbundle",
+      "md5": "769108135934d71b3acb284fe036315c"
+     }
+    }
+   },
+   "school_2026": {
+    "description": "<color=#FF7171>After</color>-School Remix BOSS",
+    "entry_cover": {
+     "uri": "/mtools/beatmusic/image/bossentrance_9d51ad0146.png",
+     "urls": [
+      "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/bossentrance_9d51ad0146.png"
+     ]
+    },
+    "remote_prefab": {
+     "name": "School26BossClearDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_School26BossClearDialog_2f3391e012.assetbundle",
+      "md5": "2f3391e01220b7f935682e8b83d3beef"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_School26BossClearDialog_45aafc0d46.assetbundle",
+      "md5": "45aafc0d465cd595fd93c0be35451289"
+     }
+    }
+   },
+   "bloodmoon_2026": {
+    "description": "<color=#FF3D3D>Bloodmoon</color> BOSS",
+    "entry_cover": {
+     "uri": "/mtools/beatmusic/image/bossentrance_764ba70d51.png",
+     "urls": [
+      "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/bossentrance_764ba70d51.png"
+     ]
+    },
+    "remote_prefab": {
+     "name": "BloodMoon26BossClearDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BloodMoon26BossClearDialog_a6e5f641d9.assetbundle",
+      "md5": "a6e5f641d9e5f226587e7efed9382a01"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BloodMoon26BossClearDialog_83d519f347.assetbundle",
+      "md5": "83d519f347b45fbbd0b099eba22db1c9"
+     }
+    }
+   },
+   "collect_s28": {
+    "description": "Grand Dash",
+    "remote_prefab": {
+     "name": "S28RoleDialogRemote",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S28RoleDialogRemote_01c7b820b0.assetbundle",
+      "md5": "01c7b820b01e3991cd344f09baf05ef2"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S28RoleDialogRemote_6d729be536.assetbundle",
+      "md5": "6d729be536a08e9f7cc826555daceddf"
+     }
+    },
+    "collection_descriptor": {
+     "auto_unlock_count": 0,
+     "rids": [
+      "bf_s28_3v3_metalsonic",
+      "bf_s28_3v3_sonic",
+      "bf_s28_bird",
+      "bf_s28_blackimpostor",
+      "bf_s28_circleprisoner",
+      "bf_s28_geometry",
+      "bf_s28_jason",
+      "bf_s28_knux",
+      "bf_s28_mariomadness",
+      "bf_s28_nikku",
+      "bf_s28_sans"
+     ]
+    }
+   },
+   "bossfight_s28": {
+    "remote_prefab": {
+     "name": "S28BossClearDialogRemote",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S28BossClearDialogRemote_b6ac5dcaab.assetbundle",
+      "md5": "b6ac5dcaab9260679ed02b150f4bd5bd"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S28BossClearDialogRemote_43f75d5e7f.assetbundle",
+      "md5": "43f75d5e7f506c642e78868b4fdd831b"
+     }
+    }
+   },
+   "halloweenreturn_2026": {
+    "description": "Halloween Phase 1",
+    "entry_cover": {
+     "uri": "/mtools/beatmusic/image/entrance_bbd2c1917c.png",
+     "urls": [
+      "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/entrance_bbd2c1917c.png"
+     ]
+    },
+    "remote_prefab": {
+     "name": "Halloween24BossClearDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Halloween24BossClearDialog_94998447d4.assetbundle",
+      "md5": "94998447d4268cf1c763d093edbfd38c"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Halloween24BossClearDialog_14e5cabd09.assetbundle",
+      "md5": "14e5cabd09f6071cfaf2cac9f435d977"
+     }
+    }
+   },
+   "halloween_2026": {
+    "description": "<color=#FF983D>Halloween</color> Phase <color=#FF983D>2</color> BOSS",
+    "entry_cover": {
+     "uri": "/mtools/beatmusic/image/bossentrance_bf86216f97.png",
+     "urls": [
+      "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/bossentrance_bf86216f97.png"
+     ]
+    },
+    "remote_prefab": {
+     "name": "Halloween26BossClearDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Halloween26BossClearDialog_8499fb5ce7.assetbundle",
+      "md5": "8499fb5ce7576491e53be4b969a249d2"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Halloween26BossClearDialog_0f2563f28f.assetbundle",
+      "md5": "0f2563f28fe7f8b236f164133ca9f42e"
+     }
+    }
+   },
+   "blackfriday_2026": {
+    "description": "<color=\"#00F6FAFF\">Funkin'</color> Black Friday BOSS",
+    "entry_cover": {
+     "uri": "/mtools/beatmusic/image/bossentrance_272c557d47.png",
+     "urls": [
+      "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/bossentrance_272c557d47.png"
+     ]
+    },
+    "remote_prefab": {
+     "name": "BlackFriday26BossClearDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BlackFriday26BossClearDialog_cae54020e1.assetbundle",
+      "md5": "cae54020e1ac7f51408f177015cdc1f4"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BlackFriday26BossClearDialog_4238931beb.assetbundle",
+      "md5": "4238931beb13d48a97a28ee1f5decbe7"
+     }
+    }
+   }
+  },
+  "holiday_activity": {
+   "school_2026": {
+    "entry_cover": {
+     "uri": "/mtools/beatmusic/image/entrance_9355de5110.png",
+     "urls": [
+      "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/entrance_9355de5110.png"
+     ]
+    },
+    "entry_title": "<color=#FF7171>After</color>-School Remix",
+    "entry_title_color": "#C74640",
+    "entry_time_color": "#FF7139",
+    "popup_window": {
+     "name": "School26PopupDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_School26PopupDialog_db950beb20.assetbundle",
+      "md5": "db950beb20f23e1ef60d3fcfe731ea31"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_School26PopupDialog_4656949339.assetbundle",
+      "md5": "46569493398ac3ecb47debf420e6efb9"
+     }
+    },
+    "main_window": {
+     "name": "School26EventDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_School26EventDialog_d6cf5e6061.assetbundle",
+      "md5": "d6cf5e60612c352371dab54a2b8ff3d0"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_School26EventDialog_72e45a50ea.assetbundle",
+      "md5": "72e45a50eaaa1e1c7f8a6f917497a478"
+     }
+    },
+    "token_not_enough_message": "Not enough Bullet Coins",
+    "playroom_config": {
+     "name": "School26Config",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_School26Config_d6d13e5953.assetbundle",
+      "md5": "d6d13e5953d5cad6bb9cb276ede301e7"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_School26Config_97cc8001d2.assetbundle",
+      "md5": "97cc8001d25b90767c8ea36186f68e96"
+     }
+    }
+   },
+   "bloodmoon_2026": {
+    "entry_cover": {
+     "uri": "/mtools/beatmusic/image/entrance_f8907aefc7.png",
+     "urls": [
+      "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/entrance_f8907aefc7.png"
+     ]
+    },
+    "entry_title": "<color=#FF3D3D>Bloodmoon</color> Rising",
+    "entry_title_color": "#C74640",
+    "entry_time_color": "#FF7139",
+    "popup_window": {
+     "name": "BloodMoon26PopupDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BloodMoon26PopupDialog_a8196000b8.assetbundle",
+      "md5": "a8196000b805cf3a0d89bff65ba874da"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BloodMoon26PopupDialog_6aee37b0af.assetbundle",
+      "md5": "6aee37b0afe63bb85f541e74a2916bb1"
+     }
+    },
+    "main_window": {
+     "name": "BloodMoon26EventDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BloodMoon26EventDialog_2a2ef5ceab.assetbundle",
+      "md5": "2a2ef5ceab435cb60cbc666d73b745ed"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BloodMoon26EventDialog_a9c71079fd.assetbundle",
+      "md5": "a9c71079fdaaa0aaf7089b40f6aedf2f"
+     }
+    },
+    "token_not_enough_message": "Not enough Bloodmoon Coins",
+    "playroom_config": {
+     "name": "BloodMoon26Config",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BloodMoon26Config_fd2f1fbdd0.assetbundle",
+      "md5": "fd2f1fbdd04e7860b4df30dc834f9d54"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BloodMoon26Config_f465a0cd60.assetbundle",
+      "md5": "f465a0cd60cddb9ef2a378c756bee069"
+     }
+    }
+   },
+   "halloweenreturn_2026": {
+    "entry_cover": {
+     "uri": "/mtools/beatmusic/image/entrance_f5e0deca38.png",
+     "urls": [
+      "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/entrance_f5e0deca38.png"
+     ]
+    },
+    "entry_title": "Halloween Phase 1",
+    "entry_title_color": "#C74640",
+    "entry_time_color": "#FF7139",
+    "popup_window": {
+     "name": "Halloween24PopupDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Halloween24PopupDialog_6fa65d84a9.assetbundle",
+      "md5": "6fa65d84a9ebed598b895988b4d13fb8"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Halloween24PopupDialog_8a154adc7d.assetbundle",
+      "md5": "8a154adc7d09b38e42ad377eebf2f7da"
+     }
+    },
+    "main_window": {
+     "name": "Halloween24EventDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Halloween24EventDialog_3e37435241.assetbundle",
+      "md5": "3e3743524123a1efbb09c65670ca8e3a"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Halloween24EventDialog_55f2eb98b0.assetbundle",
+      "md5": "55f2eb98b0308a53fb8c518c16adbc52"
+     }
+    },
+    "token_not_enough_message": "Not enough Jack-o'-Lanterns",
+    "playroom_config": {
+     "name": "Halloween24Config",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Halloween24Config_055cbeee79.assetbundle",
+      "md5": "055cbeee79a107af76ff9a7467469a5d"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Halloween24Config_bf5157af06.assetbundle",
+      "md5": "bf5157af065cbe249705aa5377f41770"
+     }
+    }
+   },
+   "halloween_2026": {
+    "entry_cover": {
+     "uri": "/mtools/beatmusic/image/entrance_af468ce9b5.png",
+     "urls": [
+      "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/entrance_af468ce9b5.png"
+     ]
+    },
+    "entry_title": "<color=#FF983D>Halloween</color> Phase <color=#FF983D>2</color>",
+    "entry_title_color": "#C74640",
+    "entry_time_color": "#FF7139",
+    "popup_window": {
+     "name": "Halloween26PopupDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Halloween26PopupDialog_c93e29cdb3.assetbundle",
+      "md5": "c93e29cdb3201a7725e04e286c3a376a"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Halloween26PopupDialog_062be8b373.assetbundle",
+      "md5": "062be8b373dda05cac43aecbd8da23ed"
+     }
+    },
+    "main_window": {
+     "name": "Halloween26EventDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Halloween26EventDialog_73e4e7ff50.assetbundle",
+      "md5": "73e4e7ff505d781860e286dd1071f67d"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Halloween26EventDialog_c5a14815bb.assetbundle",
+      "md5": "c5a14815bb2bcf164f27d4f4de5fe0fb"
+     }
+    },
+    "token_not_enough_message": "Not enough Trickster Pumpkins",
+    "playroom_config": {
+     "name": "Halloween26Config",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Halloween26Config_974a2282f2.assetbundle",
+      "md5": "974a2282f25f792a444a6e802b927f98"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Halloween26Config_b6ccda4adb.assetbundle",
+      "md5": "b6ccda4adbb2f823e19a5be758816d15"
+     }
+    }
+   },
+   "blackfriday_2026": {
+    "entry_cover": {
+     "uri": "/mtools/beatmusic/image/entrance_d8944187c2.png",
+     "urls": [
+      "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/entrance_d8944187c2.png"
+     ]
+    },
+    "entry_title": "<color=\"#00F6FAFF\">Funkin'</color> Black Friday",
+    "entry_title_color": "#C74640",
+    "entry_time_color": "#FF7139",
+    "popup_window": {
+     "name": "BlackFriday26PopupDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BlackFriday26PopupDialog_1e00b304e4.assetbundle",
+      "md5": "1e00b304e4b651da158eda28ea91b690"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BlackFriday26PopupDialog_ecbbeb2537.assetbundle",
+      "md5": "ecbbeb2537e187a33607cddf376600a3"
+     }
+    },
+    "main_window": {
+     "name": "BlackFriday26EventDialog",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BlackFriday26EventDialog_fff0af2d79.assetbundle",
+      "md5": "fff0af2d79090d81aef9d8b7a69f9b35"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BlackFriday26EventDialog_ac5f279792.assetbundle",
+      "md5": "ac5f279792419c5eb7e54a29a2bef13e"
+     }
+    },
+    "token_not_enough_message": "Not enough Discount Coupons",
+    "playroom_config": {
+     "name": "BlackFriday26Config",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BlackFriday26Config_3475540915.assetbundle",
+      "md5": "3475540915cd9f385e4cec6395f78f1c"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BlackFriday26Config_e0dd39de09.assetbundle",
+      "md5": "e0dd39de092d6c1bd9079f99b762a438"
+     }
+    }
+   }
+  },
+  "holiday_background_replacement": {
+   "beachparty_2026": {
+    "background_pack": {
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BeachParty_228b6e4311.assetbundle",
+      "md5": "228b6e4311ac12723841ffe01a796bf9"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BeachParty_7f39553193.assetbundle",
+      "md5": "7f39553193a835297496d1f1ff9dc38a"
+     }
+    },
+    "background_prefab_pack": {
+     "name": "BeachParty_VSBG",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BeachParty_VSBG_a5eca5b1d2.assetbundle",
+      "md5": "a5eca5b1d2901ae23998af50082ce491"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BeachParty_VSBG_fdc4c2e2e2.assetbundle",
+      "md5": "fdc4c2e2e24450b7615c1e89270f30dc"
+     }
+    }
+   },
+   "piratebash_2026": {
+    "background_pack": {
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_PirateBash_618d8db33c.assetbundle",
+      "md5": "618d8db33c8059f9d492f5c12bb00c0c"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_PirateBash_12fd2280e6.assetbundle",
+      "md5": "12fd2280e6ecd9bc824049d52a17ed55"
+     }
+    },
+    "background_prefab_pack": {
+     "name": "PirateBash_VSBG",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_PirateBash_VSBG_efcf3a1850.assetbundle",
+      "md5": "efcf3a18508dd64cb81460b5e7edcfe5"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_PirateBash_VSBG_b03a1ff56f.assetbundle",
+      "md5": "b03a1ff56fda62a1a97f17ceeb30bde1"
+     }
+    }
+   },
+   "school_2026": {
+    "background_pack": {
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_School26_186334d528.assetbundle",
+      "md5": "186334d528a864ea816c8433c8363628"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_School26_23b045b0ad.assetbundle",
+      "md5": "23b045b0ad25ddefccbe16ed3d5b22c5"
+     }
+    }
+   },
+   "bloodmoon_2026": {
+    "background_pack": {
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BloodMoon_4d3a0b517a.assetbundle",
+      "md5": "4d3a0b517a688b0244f3153c97fc1076"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BloodMoon_988d0cc64a.assetbundle",
+      "md5": "988d0cc64aab6ad4ccee0681d4046509"
+     }
+    },
+    "background_prefab_pack": {
+     "name": "BloodMoon_VSBG_2",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BloodMoon_VSBG_2_b7fd6b9d59.assetbundle",
+      "md5": "b7fd6b9d59f678c3c932e89c4d47c656"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BloodMoon_VSBG_2_6c133eee5d.assetbundle",
+      "md5": "6c133eee5d5e08b3c92328bc938ca010"
+     }
+    }
+   },
+   "halloweenreturn_2026": {
+    "background_pack": {
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Halloween_f4beaa81bb.assetbundle",
+      "md5": "f4beaa81bb974ab6297126e654ff61d2"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Halloween_5e6fa6e491.assetbundle",
+      "md5": "5e6fa6e491120239f8392fcb5c95b21d"
+     }
+    }
+   },
+   "halloween_2026": {
+    "background_pack": {
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Halloween_0769cd9a31.assetbundle",
+      "md5": "0769cd9a3173e505f2d9c4533dba612b"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Halloween_031d603489.assetbundle",
+      "md5": "031d6034897da98b72cbdf62ad4cd2ae"
+     }
+    },
+    "background_prefab_pack": {
+     "name": "Halloween_VSBG",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Halloween_VSBG_1078ea4349.assetbundle",
+      "md5": "1078ea4349d548e7a01345b019317ef0"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Halloween_VSBG_38d3bbe1c0.assetbundle",
+      "md5": "38d3bbe1c03a0952180b223d97fb1ca5"
+     }
+    }
+   },
+   "blackfriday_2026": {
+    "background_pack": {
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BlackFriday_85a30956ee.assetbundle",
+      "md5": "85a30956ee673adcc125e13fd3531424"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BlackFriday_404b3c7d5d.assetbundle",
+      "md5": "404b3c7d5d1c503051c69e98389b6f71"
+     }
+    },
+    "background_prefab_pack": {
+     "name": "BlackFriday_VSBG",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_BlackFriday_VSBG_e72222ca63.assetbundle",
+      "md5": "e72222ca634e2eb6974292d8a9e9408b"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_BlackFriday_VSBG_a9e2812ac8.assetbundle",
+      "md5": "a9e2812ac8ca5fdb9a03998ad46f1970"
+     }
+    }
+   }
+  },
+  "localized_string": {
+   "holiday": {
+    "space_travel_2026": {
+     "popup_title": "Space Travel",
+     "main_title": "Space Travel Lucky Board"
+    },
+    "valentine_2026": {
+     "popup_title": "Valentine's Day",
+     "main_title": "Lucky Valentine's Day"
+    },
+    "beatspring_2026": {
+     "popup_title": "Beat Spring",
+     "main_title": "Beat Spring Lucky Board"
+    },
+    "easter_2026": {
+     "popup_title": "Easter2026",
+     "main_title": "Easter2026 Lucky Board"
+    },
+    "beatultra_2026": {
+     "popup_title": "Golden Week Ultra",
+     "main_title": "Golden Week Ultra Lucky Board"
+    },
+    "madnessbegins_2026": {
+     "popup_title": "Madness Begins",
+     "main_title": "Madness Begins Lucky Board"
+    },
+    "beatquest_2026": {
+     "popup_title": "Beat Quest",
+     "main_title": "Beat Quest Lucky Board"
+    },
+    "beachparty_2026": {
+     "popup_title": "Beach Party",
+     "main_title": "Beach Party Lucky Board"
+    },
+    "piratebash_2026": {
+     "popup_title": "Pirate Bash",
+     "main_title": "Pirate Bash Lucky Board"
+    },
+    "school_2026": {
+     "popup_title": "<color=#FF7171>After</color>-School Remix",
+     "main_title": "<color=#FF7171>After</color>-School Remix Lucky Board"
+    },
+    "bloodmoon_2026": {
+     "popup_title": "<color=#FF3D3D>Bloodmoon</color> Rising",
+     "main_title": "<color=#FF3D3D>Bloodmoon</color> Lucky Board"
+    },
+    "halloweenreturn_2026": {
+     "popup_title": "Halloween Phase 1",
+     "main_title": "Halloween Phase 1 Lucky Board"
+    },
+    "halloween_2026": {
+     "popup_title": "<color=#FF983D>Halloween</color> Phase <color=#FF983D>2</color>",
+     "main_title": "<color=#FF983D>Halloween</color> Phase <color=#FF983D>2</color> Lucky Board"
+    },
+    "blackfriday_2026": {
+     "popup_title": "<color=\"#00F6FAFF\">Funkin'</color> Black Friday",
+     "popup_title_no_richtext": "Funkin' Black Friday",
+     "main_title": "<color=\"#00F6FAFF\">Funkin'</color> Black Friday",
+     "main_title_no_richtext": "Funkin' Black Friday"
+    }
+   },
+   "guild": {
+    "name_limit": "Up to 10 characters"
+   }
+  },
+  "world_boss_reward": {
+   "-1": {
+    "desc_without_args": "Avaliable reward is 0, you can't get reward this time."
+   },
+   "2": {
+    "desc_without_args": "Clear"
+   },
+   "3": {
+    "desc_without_args": "Individual High Score"
+   },
+   "4": {
+    "desc_without_args": "Team High Score"
+   },
+   "5": {
+    "desc_with_args": "No._$$_"
+   },
+   "6": {
+    "desc_without_args": "Survive"
+   },
+   "7": {
+    "desc_without_args": "Defeat"
+   }
+  },
+  "beatmusic_test_configa": {
+   "a": "b",
+   "1": 2
+  },
+  "team_vs_reward": {
+   "4": {
+    "desc_without_args": "Team Wins!"
+   },
+   "5": {
+    "desc_with_args": "No._$$_"
+   },
+   "8": {
+    "desc_without_args": "Get Collections"
+   },
+   "12": {
+    "desc_without_args": "Obtained Summon Relic"
+   }
+  },
+  "team_vs": {
+   "27": {
+    "fight_for": "Fight For _$$_",
+    "win": "_$$_ <color=#63DE21>Wins!</color>",
+    "lose": "_$$_ <color=#606060>Loses!</color>",
+    "faction": {
+     "0": {
+      "name": "Anti Narrator",
+      "color": "#E00883"
+     },
+     "1": {
+      "name": "Whitty",
+      "color": "#ED241B"
+     }
+    }
+   },
+   "28": {
+    "fight_for": "Fight For _$$_",
+    "win": "_$$_ <color=#63DE21>Wins!</color>",
+    "lose": "_$$_ <color=#606060>Loses!</color>",
+    "faction": {
+     "0": {
+      "name": "Metal Sonic",
+      "color": "#F42D66"
+     },
+     "1": {
+      "name": "Sonic",
+      "color": "#1E6FFF"
+     }
+    }
+   }
+  },
+  "world_battle": {
+   "27": {
+    "world_rank_desc": "During the current season, using the season-limited BF with the corresponding logo in position 1 will be considered as participating in battle with the corresponding faction. In 3v3 battles, you will directly represent the selected faction. Victory in battle will award faction contribution points. Each cycle, all players' faction contribution points will determine the outcome of the faction battle. If a faction loses when it is significantly ahead, the battle situation will be reversed in an instant.\n\nChoose your faction and start fighting!",
+    "factions": {
+     "-1": {
+      "name": "Corruptor",
+      "color": "#EE0000"
+     },
+     "1": {
+      "name": "Survivor",
+      "color": "#20C9FA"
+     }
+    },
+    "ranks": {
+     "-2": {
+      "title": "Ultimate Corrupted"
+     },
+     "-1": {
+      "title": "Corrupter Storm"
+     },
+     "0": {
+      "title": "Temporary Peace"
+     },
+     "1": {
+      "title": "Survivor Break"
+     },
+     "2": {
+      "title": "Survivor New World"
+     }
+    }
+   }
+  },
+  "season_hotfix_bundle": {
+   "27": {
+    "main": {
+     "name": "S27_config",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S27_config_b60ebf8dd4.assetbundle",
+      "md5": "b60ebf8dd4ba2b5fbb6efa27cdc5869c"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S27_config_a033724ef2.assetbundle",
+      "md5": "a033724ef2a1fe6768fef50d99ec2c39"
+     }
+    },
+    "attract": {
+     "name": "S27_config_attract",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S27_config_attract_79b1856112.assetbundle",
+      "md5": "79b1856112d8d70a5256fde093cd289f"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S27_config_attract_740b301cd6.assetbundle",
+      "md5": "740b301cd6884d15070ec0a265a60c62"
+     }
+    },
+    "teamvs": {
+     "name": "S27_config_teamvs",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S27_config_teamvs_5f56e5acfc.assetbundle",
+      "md5": "5f56e5acfc2c2a2237063b2c03034828"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S27_config_teamvs_e11efc6c7b.assetbundle",
+      "md5": "e11efc6c7b3d9e90b0c909717b26a734"
+     }
+    }
+   },
+   "28": {
+    "main": {
+     "name": "S28_config",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S28_config_572752e70c.assetbundle",
+      "md5": "572752e70c39b34b28d5c844febb0b1b"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S28_config_707f196913.assetbundle",
+      "md5": "707f19691316a29efa582085e2383682"
+     }
+    },
+    "attract": {
+     "name": "S28_config_attract",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S28_config_attract_2a803361cb.assetbundle",
+      "md5": "2a803361cbfafaadbd942269585b0e08"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S28_config_attract_d1ff127cb4.assetbundle",
+      "md5": "d1ff127cb4aee026707d8ef68269a066"
+     }
+    },
+    "teamvs": {
+     "name": "S28_config_teamvs",
+     "android": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_S28_config_teamvs_c3c6ba9df4.assetbundle",
+      "md5": "c3c6ba9df48d43a08de924d262a94885"
+     },
+     "ios": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_S28_config_teamvs_c9481129af.assetbundle",
+      "md5": "c9481129aff4dc431cb5f64d70fc0b05"
+     }
+    }
+   }
+  }
+ }
+}

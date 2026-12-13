@@ -1,0 +1,3006 @@
+{
+ "status": 1,
+ "data": {
+  "season_id": 28,
+  "start_ts": 1792735200000,
+  "end_ts": 1797566400000,
+  "bossfight_collection_id": "bossfight_s28",
+  "version": "6.0.6",
+  "rank_rewards": [
+   {
+    "rank_info": {
+     "rank": 100,
+     "min_star": 0,
+     "level": 3,
+     "star": 3
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 100,
+     "min_star": 0,
+     "level": 2,
+     "star": 3
+    },
+    "rewards": [
+     {
+      "type": 1,
+      "quantity": 300
+     }
+    ],
+    "status": 0
+   },
+   {
+    "rank_info": {
+     "rank": 100,
+     "min_star": 0,
+     "level": 1,
+     "star": 3
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 200,
+     "min_star": 0,
+     "level": 3,
+     "star": 3
+    },
+    "rewards": [
+     {
+      "type": 1,
+      "quantity": 500
+     }
+    ],
+    "status": 0
+   },
+   {
+    "rank_info": {
+     "rank": 200,
+     "min_star": 0,
+     "level": 2,
+     "star": 3
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 200,
+     "min_star": 0,
+     "level": 1,
+     "star": 3
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 300,
+     "min_star": 0,
+     "level": 4,
+     "star": 3
+    },
+    "rewards": [
+     {
+      "type": 2,
+      "role": {
+       "rid": "bf_s28_circleprisoner",
+       "type": 0,
+       "rarity": 5,
+       "rarity_v2": 20,
+       "title": "Circle Prisoner as BF",
+       "icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_s28_circleprisoner.png"
+        ],
+        "uri": "/mtools/beatmusic/role/bf_s28_circleprisoner.png"
+       },
+       "head_icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-bf_s28_circleprisoner_iconO.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-bf_s28_circleprisoner_iconO.png"
+       },
+       "head_icon_dark": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-bf_s28_circleprisoner_iconG.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-bf_s28_circleprisoner_iconG.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_s28_circleprisoner",
+        "md5": "12f0d590bf20f997b46a0738fb7d7cfb"
+       }
+      }
+     }
+    ],
+    "status": 0
+   },
+   {
+    "rank_info": {
+     "rank": 300,
+     "min_star": 0,
+     "level": 3,
+     "star": 3
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 300,
+     "min_star": 0,
+     "level": 2,
+     "star": 3
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 300,
+     "min_star": 0,
+     "level": 1,
+     "star": 3
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 400,
+     "min_star": 0,
+     "level": 4,
+     "star": 3
+    },
+    "rewards": [
+     {
+      "type": 2,
+      "role": {
+       "rid": "bf_s28_nikku",
+       "type": 0,
+       "rarity": 5,
+       "rarity_v2": 20,
+       "title": "Nikku as BF",
+       "icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_s28_nikku.png"
+        ],
+        "uri": "/mtools/beatmusic/role/bf_s28_nikku.png"
+       },
+       "head_icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/nikku_iconO.png"
+        ],
+        "uri": "mtools/beatmusic/resource/nikku_iconO.png"
+       },
+       "head_icon_dark": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/nikku_iconG.png"
+        ],
+        "uri": "mtools/beatmusic/resource/nikku_iconG.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_s28_nikku1020_ugoku",
+        "md5": "752195f7083a013e6ee68f085f98a5c3"
+       }
+      }
+     }
+    ],
+    "status": 0
+   },
+   {
+    "rank_info": {
+     "rank": 400,
+     "min_star": 0,
+     "level": 3,
+     "star": 3
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 400,
+     "min_star": 0,
+     "level": 2,
+     "star": 3
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 400,
+     "min_star": 0,
+     "level": 1,
+     "star": 3
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 500,
+     "min_star": 0,
+     "level": 4,
+     "star": 4
+    },
+    "highlight": 1,
+    "rewards": [
+     {
+      "type": 2,
+      "role": {
+       "rid": "bf_s28_jason",
+       "type": 0,
+       "rarity": 5,
+       "rarity_v2": 20,
+       "title": "Jason as BF",
+       "icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_s28_jason.png"
+        ],
+        "uri": "/mtools/beatmusic/role/bf_s28_jason.png"
+       },
+       "head_icon": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-bf_s28_jason_iconO.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-bf_s28_jason_iconO.png"
+       },
+       "head_icon_dark": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-bf_s28_jason_iconG.png"
+        ],
+        "uri": "mtools/beatmusic/resource/icon-bf_s28_jason_iconG.png"
+       },
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_s28_jason1021",
+        "md5": "8525baade8111ad91e630ce3920ab0df"
+       }
+      }
+     }
+    ],
+    "status": 0
+   },
+   {
+    "rank_info": {
+     "rank": 500,
+     "min_star": 0,
+     "level": 3,
+     "star": 4
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 500,
+     "min_star": 0,
+     "level": 2,
+     "star": 4
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 500,
+     "min_star": 0,
+     "level": 1,
+     "star": 4
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 550,
+     "min_star": 0,
+     "level": 4,
+     "star": 5
+    },
+    "rewards": [
+     {
+      "type": 1,
+      "quantity": 1500
+     }
+    ],
+    "status": 0
+   },
+   {
+    "rank_info": {
+     "rank": 550,
+     "min_star": 0,
+     "level": 3,
+     "star": 5
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 550,
+     "min_star": 0,
+     "level": 2,
+     "star": 5
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 550,
+     "min_star": 0,
+     "level": 1,
+     "star": 5
+    }
+   },
+   {
+    "rank_info": {
+     "rank": 600,
+     "min_star": 0,
+     "star": 24
+    },
+    "rewards": [
+     {
+      "type": 3,
+      "name_box": {
+       "box_id": "s28_nameframe_master",
+       "box_title": "S28 Beat Master",
+       "unlock_status": false,
+       "draw_info": {
+        "type": 0
+       },
+       "fore_box": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s28_master.png"
+        ],
+        "uri": "/mtools/beatmusic/image/s28_master.png"
+       },
+       "color": "#FFD700"
+      }
+     }
+    ],
+    "status": 0
+   },
+   {
+    "rank_info": {
+     "rank": 700,
+     "min_star": 25,
+     "star": 49
+    },
+    "rewards": [
+     {
+      "type": 3,
+      "name_box": {
+       "box_id": "s28_nameframe_lmaster",
+       "box_title": "S28 Legendary Master",
+       "unlock_status": false,
+       "draw_info": {
+        "type": 0
+       },
+       "fore_box": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s28_imaster.png"
+        ],
+        "uri": "/mtools/beatmusic/image/s28_imaster.png"
+       },
+       "color": "#FFD700"
+      }
+     }
+    ],
+    "status": 0,
+    "rank_description": "Get 25+ stars as a Beat Master "
+   },
+   {
+    "rank_info": {
+     "rank": 800,
+     "min_star": 0,
+     "rank_num": 500
+    },
+    "rewards": [
+     {
+      "type": 3,
+      "name_box": {
+       "box_id": "s28_nameframe_god",
+       "box_title": "Beat God",
+       "unlock_status": false,
+       "draw_info": {
+        "type": 0
+       },
+       "fore_box": {
+        "urls": [
+         "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s28_god.png"
+        ],
+        "uri": "/mtools/beatmusic/image/s28_god.png"
+       },
+       "color": "#FFD700"
+      }
+     }
+    ],
+    "status": 0,
+    "rank_description": "①Get 50+ stars as a Legendary Master  ②Top 500 globally",
+    "reward_description": "    <b><color=yellow>At the end of the season</color></b>, players who rank as Beat God can get the exclusive name frame of Beat God. \n(<b><color=yellow>Players who have reached Beat God rank but are not Beat God at the end of the season cannot obtain it</color></b>)\n    Hold on to the last minute for this honor!"
+   }
+  ],
+  "title": "Grand Dash",
+  "collection_id": "collect_s28",
+  "record": {
+   "rank_info": {
+    "rank": 100,
+    "level": 3,
+    "star": 0,
+    "bonus_point": 0
+   },
+   "max_rank_info": {
+    "rank": 100,
+    "level": 3,
+    "star": 0,
+    "bonus_point": 0
+   },
+   "wins": 0,
+   "fails": 0,
+   "boss_assault_kills": 0,
+   "divinity_display_times": 0
+  },
+  "vs_pass": {
+   "is_premium": false,
+   "exp": 0,
+   "level_tasks": [
+    {
+     "level": 1,
+     "exp_by_diamond": 5.0,
+     "min_exp": 0,
+     "free": [
+      {
+       "receive_id": "1_free_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "bf_s28_bird",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "Red as BF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_s28_bird.png"
+          ],
+          "uri": "/mtools/beatmusic/role/bf_s28_bird.png"
+         },
+         "head_icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-bf_s28_bird_iconO.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-bf_s28_bird_iconO.png"
+         },
+         "head_icon_dark": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-bf_s28_bird_iconG.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-bf_s28_bird_iconG.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_s28_bird1020_ugoku",
+          "md5": "1007e5cf6e7235e5c199137312405d53"
+         }
+        }
+       },
+       "status": 2
+      },
+      {
+       "receive_id": "1_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 2
+       },
+       "status": 2
+      },
+      {
+       "receive_id": "1_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 2
+       },
+       "status": 2
+      },
+      {
+       "receive_id": "1_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 2
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "1_premium_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "bf_vspass_documicgf",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "Documic GF as BF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_documicgf_ugoku.png"
+          ],
+          "uri": "/mtools/beatmusic/role/cover_bf_documicgf_ugoku.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_documicgf_ugoku",
+          "md5": "f99d09a9d3fd2dc97de4dcf8b42da1fe"
+         }
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "1_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 3
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "1_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 3
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "1_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 100
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "exp_by_diamond": 5.0,
+     "min_exp": 100,
+     "free": [
+      {
+       "receive_id": "2_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "2_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 100
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "exp_by_diamond": 5.0,
+     "min_exp": 200,
+     "free": [
+      {
+       "receive_id": "3_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 100
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "3_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "exp_by_diamond": 5.0,
+     "min_exp": 300,
+     "free": [
+      {
+       "receive_id": "4_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 100
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "4_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 5,
+     "exp_by_diamond": 5.0,
+     "min_exp": 400,
+     "free": [
+      {
+       "receive_id": "5_free_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "bf_vspass_fuzz",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "Fuzz as BF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_fuzzassets.png"
+          ],
+          "uri": "/mtools/beatmusic/role/cover_bf_fuzzassets.png"
+         },
+         "head_icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-fuzz_iconO.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-fuzz_iconO.png"
+         },
+         "head_icon_dark": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-fuzz_iconG.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-fuzz_iconG.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_fuzzassets",
+          "md5": "e41e32d89ee68cb621e84727c7e2df9d"
+         },
+         "decor_info": {
+          "2": {
+           "mflag": 18,
+           "anchor": [
+            0.0,
+            0.91
+           ]
+          },
+          "7": {
+           "mflag": 16,
+           "anchor": [
+            -0.789,
+            -0.314
+           ]
+          },
+          "9": {
+           "mflag": 16,
+           "anchor": [
+            0.156,
+            -0.963
+           ]
+          }
+         }
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "5_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "5_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 1
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "5_premium_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "bf_vspass_gustavo",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "Gustavo as BF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_gustavo.png"
+          ],
+          "uri": "/mtools/beatmusic/role/cover_bf_gustavo.png"
+         },
+         "head_icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-gustavo_iconO.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-gustavo_iconO.png"
+         },
+         "head_icon_dark": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-gustavo_iconG.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-gustavo_iconG.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_gustavo",
+          "md5": "0917c1d2f691b4e9db4ea95cbac4007e"
+         }
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "5_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "5_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "5_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 6,
+     "exp_by_diamond": 5.0,
+     "min_exp": 500,
+     "free": [
+      {
+       "receive_id": "6_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "6_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 7,
+     "exp_by_diamond": 5.0,
+     "min_exp": 600,
+     "free": [
+      {
+       "receive_id": "7_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "7_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "7_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "7_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 3
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "7_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 3
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "7_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 8,
+     "exp_by_diamond": 5.0,
+     "min_exp": 700,
+     "free": [
+      {
+       "receive_id": "8_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "8_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 9,
+     "exp_by_diamond": 5.0,
+     "min_exp": 800,
+     "free": [
+      {
+       "receive_id": "9_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "9_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 10,
+     "exp_by_diamond": 6.0,
+     "min_exp": 900,
+     "free": [
+      {
+       "receive_id": "10_free_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "gf_vspass_paper",
+         "type": 2,
+         "rarity": 1,
+         "title": "Paper GF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_gf_run.png"
+          ],
+          "uri": "/mtools/beatmusic/role/cover_gf_run.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_run",
+          "md5": "98082e3eb6426bb1b62f92acc4b3f833"
+         },
+         "as_decor_info": {
+          "locations": [
+           {
+            "location": 2,
+            "anchor": [
+             -0.26,
+             0.033
+            ]
+           }
+          ],
+          "animation": {
+           "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_run",
+           "md5": "98082e3eb6426bb1b62f92acc4b3f833"
+          }
+         }
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "10_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "10_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 1
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "10_premium_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "bf_vspass_pails",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "Pails as BF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_pails.png"
+          ],
+          "uri": "/mtools/beatmusic/role/cover_bf_pails.png"
+         },
+         "head_icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-pails_iconO.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-pails_iconO.png"
+         },
+         "head_icon_dark": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-pails_iconG.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-pails_iconG.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_pails",
+          "md5": "707dd4e959dd49abc498b22fe9b2df82"
+         },
+         "decor_info": {
+          "2": {
+           "mflag": 18,
+           "anchor": [
+            0.0,
+            1.072
+           ]
+          },
+          "7": {
+           "mflag": 16,
+           "anchor": [
+            -0.646,
+            -0.345
+           ]
+          },
+          "9": {
+           "mflag": 16,
+           "anchor": [
+            0.212,
+            -1.026
+           ]
+          }
+         }
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "10_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "10_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "10_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 11,
+     "exp_by_diamond": 6.0,
+     "min_exp": 1000,
+     "free": [
+      {
+       "receive_id": "11_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "11_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 12,
+     "exp_by_diamond": 6.0,
+     "min_exp": 1100,
+     "free": [
+      {
+       "receive_id": "12_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "12_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "12_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "12_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "12_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "12_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 13,
+     "exp_by_diamond": 6.0,
+     "min_exp": 1200,
+     "free": [
+      {
+       "receive_id": "13_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 100
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "13_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 14,
+     "exp_by_diamond": 6.0,
+     "min_exp": 1300,
+     "free": [
+      {
+       "receive_id": "14_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "14_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 15,
+     "exp_by_diamond": 6.0,
+     "min_exp": 1400,
+     "free": [
+      {
+       "receive_id": "15_free_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "bf_vspass_champ",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "Champ as BF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_champ_ugoku.png"
+          ],
+          "uri": "/mtools/beatmusic/role/cover_bf_champ_ugoku.png"
+         },
+         "head_icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-champ_iconO.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-champ_iconO.png"
+         },
+         "head_icon_dark": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-champ_iconG.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-champ_iconG.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_champ_ugoku",
+          "md5": "cb7eb8862a4268dce9a99f5ffbc41153"
+         }
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "15_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "15_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 1
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "15_premium_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "bf_vspass_dsideomega",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "D-side Omega as BF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_dsideomega_ugoku.png"
+          ],
+          "uri": "/mtools/beatmusic/role/cover_bf_dsideomega_ugoku.png"
+         },
+         "head_icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-DsidesOmega_iconO.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-DsidesOmega_iconO.png"
+         },
+         "head_icon_dark": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-DsidesOmega_iconG.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-DsidesOmega_iconG.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_dsideomega_ugoku",
+          "md5": "c6e593f7987fee3d9037982850a315bf"
+         }
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "15_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "15_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "15_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 16,
+     "exp_by_diamond": 6.0,
+     "min_exp": 1500,
+     "free": [
+      {
+       "receive_id": "16_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "16_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 17,
+     "exp_by_diamond": 6.0,
+     "min_exp": 1600,
+     "free": [
+      {
+       "receive_id": "17_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "17_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "17_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "17_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "17_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "17_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 18,
+     "exp_by_diamond": 6.0,
+     "min_exp": 1700,
+     "free": [
+      {
+       "receive_id": "18_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "18_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "18_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "18_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 250
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 19,
+     "exp_by_diamond": 6.0,
+     "min_exp": 1800,
+     "free": [
+      {
+       "receive_id": "19_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 100
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "19_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 20,
+     "exp_by_diamond": 7.5,
+     "min_exp": 1900,
+     "free": [
+      {
+       "receive_id": "20_free_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "bf_vspass_draepostor",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "Draepostor as BF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_draepostor.png"
+          ],
+          "uri": "/mtools/beatmusic/role/cover_bf_draepostor.png"
+         },
+         "head_icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-draepostor_iconO.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-draepostor_iconO.png"
+         },
+         "head_icon_dark": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-draepostor_iconG.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-draepostor_iconG.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_draepostor",
+          "md5": "99c1a2b814ada6a7f1a881526ab619b7"
+         },
+         "decor_info": {
+          "2": {
+           "mflag": 18,
+           "anchor": [
+            0.068,
+            0.988
+           ]
+          },
+          "7": {
+           "mflag": 16,
+           "anchor": [
+            -0.749,
+            -0.223
+           ]
+          },
+          "9": {
+           "mflag": 16,
+           "anchor": [
+            0.421,
+            -0.93
+           ]
+          }
+         }
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "20_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 2
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "20_premium_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "bf_vspass_junioghost",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "Junio Ghost as BF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_junio-ghost1023_ugoku.png"
+          ],
+          "uri": "/mtools/beatmusic/role/cover_bf_junio-ghost1023_ugoku.png"
+         },
+         "head_icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-junioghost_iconO.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-junioghost_iconO.png"
+         },
+         "head_icon_dark": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-junioghost_iconG.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-junioghost_iconG.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_junio-ghost1023_ugoku",
+          "md5": "5884419877de4f0881e63eca49bdfd9a"
+         }
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "20_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 3
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "20_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 3
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "20_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 300
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 21,
+     "exp_by_diamond": 7.5,
+     "min_exp": 2000,
+     "free": [
+      {
+       "receive_id": "21_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 100
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "21_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 22,
+     "exp_by_diamond": 7.5,
+     "min_exp": 2100,
+     "free": [
+      {
+       "receive_id": "22_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "22_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "22_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "22_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "22_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "22_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 23,
+     "exp_by_diamond": 7.5,
+     "min_exp": 2200,
+     "free": [
+      {
+       "receive_id": "23_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "23_premium_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "gf_vspass_rouge",
+         "type": 2,
+         "rarity": 1,
+         "title": "Rouge GF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_gf_rouge.png"
+          ],
+          "uri": "/mtools/beatmusic/role/cover_gf_rouge.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_rouge_new_1023",
+          "md5": "591141ea9610c5fa911427899d082ad0"
+         },
+         "as_decor_info": {
+          "locations": [
+           {
+            "location": 2,
+            "anchor": [
+             -0.315,
+             -0.107
+            ]
+           }
+          ],
+          "animation": {
+           "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_rouge_new_1023",
+           "md5": "591141ea9610c5fa911427899d082ad0"
+          }
+         }
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "23_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "23_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "23_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 24,
+     "exp_by_diamond": 7.5,
+     "min_exp": 2300,
+     "free": [
+      {
+       "receive_id": "24_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "24_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 25,
+     "exp_by_diamond": 7.5,
+     "min_exp": 2400,
+     "free": [
+      {
+       "receive_id": "25_free_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "bf_vspass_zenon",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "Zenon as BF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_zenon.png"
+          ],
+          "uri": "/mtools/beatmusic/role/cover_bf_zenon.png"
+         },
+         "head_icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-zenon_iconO.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-zenon_iconO.png"
+         },
+         "head_icon_dark": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-zenon_iconG.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-zenon_iconG.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_zenon",
+          "md5": "4cfe257f82cbcaf88f3bafcd21a29e5c"
+         },
+         "decor_info": {
+          "7": {
+           "mflag": 16,
+           "anchor": [
+            -0.42,
+            -0.713
+           ]
+          },
+          "9": {
+           "mflag": 16,
+           "anchor": [
+            0.566,
+            -1.306
+           ]
+          }
+         }
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "25_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "25_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 2
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "25_premium_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "bf_vspass_homelander",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "Homelander as BF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_homelander_ugoku.png"
+          ],
+          "uri": "/mtools/beatmusic/role/cover_bf_homelander_ugoku.png"
+         },
+         "head_icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-homelander_iconO.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-homelander_iconO.png"
+         },
+         "head_icon_dark": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-homelander_iconG.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-homelander_iconG.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_homelander_ugoku",
+          "md5": "08fe1887dbd107286cee0c2f1b999f45"
+         }
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "25_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 3
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "25_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 3
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "25_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 26,
+     "exp_by_diamond": 7.5,
+     "min_exp": 2500,
+     "free": [
+      {
+       "receive_id": "26_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "26_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 27,
+     "exp_by_diamond": 7.5,
+     "min_exp": 2600,
+     "free": [
+      {
+       "receive_id": "27_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "27_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 28,
+     "exp_by_diamond": 7.5,
+     "min_exp": 2700,
+     "free": [
+      {
+       "receive_id": "28_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "28_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 29,
+     "exp_by_diamond": 7.5,
+     "min_exp": 2800,
+     "free": [
+      {
+       "receive_id": "29_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "29_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 30,
+     "exp_by_diamond": 7.5,
+     "min_exp": 2900,
+     "free": [
+      {
+       "receive_id": "30_free_3",
+       "reward": {
+        "type": 3,
+        "name_box": {
+         "box_id": "s28_vspass",
+         "box_title": "Grand Dash",
+         "unlock_status": false,
+         "draw_info": {
+          "type": 0
+         },
+         "fore_box": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s28_vspass.png"
+          ],
+          "uri": "/mtools/beatmusic/image/s28_vspass.png"
+         },
+         "color": "#FFD700"
+        },
+        "cover": {
+         "urls": [
+          "https://cdn.makeawesomeapps.com/mtools/beatmusic/image/s28_vspassx.png"
+         ],
+         "uri": "/mtools/beatmusic/image/s28_vspassx.png"
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "30_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 3
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "30_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 3
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "30_premium_2",
+       "reward": {
+        "type": 2,
+        "role": {
+         "rid": "bf_vspass_ewadard",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "Ewadard as BF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/cover_bf_ewadard_ugoku.png"
+          ],
+          "uri": "/mtools/beatmusic/role/cover_bf_ewadard_ugoku.png"
+         },
+         "head_icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-ewadard_iconO.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-ewadard_iconO.png"
+         },
+         "head_icon_dark": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-ewadard_iconG.png"
+          ],
+          "uri": "mtools/beatmusic/resource/icon-ewadard_iconG.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_ewadard_ugoku",
+          "md5": "4f06b79cd9f12da147aaa0d09cec47b5"
+         }
+        }
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "30_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 5
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "30_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 5
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "30_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 300
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 31,
+     "exp_by_diamond": 7.5,
+     "min_exp": 3050,
+     "free": [
+      {
+       "receive_id": "31_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "31_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 100
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 32,
+     "exp_by_diamond": 7.5,
+     "min_exp": 3200,
+     "free": [
+      {
+       "receive_id": "32_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "32_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 100
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 33,
+     "exp_by_diamond": 7.5,
+     "min_exp": 3350,
+     "free": [
+      {
+       "receive_id": "33_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "33_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 100
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 34,
+     "exp_by_diamond": 7.5,
+     "min_exp": 3500,
+     "free": [
+      {
+       "receive_id": "34_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "34_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 35,
+     "exp_by_diamond": 7.5,
+     "min_exp": 3650,
+     "free": [
+      {
+       "receive_id": "35_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "35_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "35_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "35_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "35_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "35_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 36,
+     "exp_by_diamond": 7.5,
+     "min_exp": 3800,
+     "free": [
+      {
+       "receive_id": "36_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "36_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 37,
+     "exp_by_diamond": 7.5,
+     "min_exp": 3950,
+     "free": [
+      {
+       "receive_id": "37_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "37_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 38,
+     "exp_by_diamond": 7.5,
+     "min_exp": 4100,
+     "free": [
+      {
+       "receive_id": "38_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "38_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 39,
+     "exp_by_diamond": 7.5,
+     "min_exp": 4250,
+     "free": [
+      {
+       "receive_id": "39_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "39_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 40,
+     "exp_by_diamond": 7.5,
+     "min_exp": 4400,
+     "free": [
+      {
+       "receive_id": "40_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "40_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "40_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "40_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "40_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "40_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 41,
+     "exp_by_diamond": 7.5,
+     "min_exp": 4550,
+     "free": [
+      {
+       "receive_id": "41_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "41_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 42,
+     "exp_by_diamond": 7.5,
+     "min_exp": 4700,
+     "free": [
+      {
+       "receive_id": "42_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "42_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 43,
+     "exp_by_diamond": 7.5,
+     "min_exp": 4850,
+     "free": [
+      {
+       "receive_id": "43_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "43_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 44,
+     "exp_by_diamond": 7.5,
+     "min_exp": 5000,
+     "free": [
+      {
+       "receive_id": "44_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "44_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 45,
+     "exp_by_diamond": 7.5,
+     "min_exp": 5150,
+     "free": [
+      {
+       "receive_id": "45_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "45_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "45_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "45_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "45_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "45_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 46,
+     "exp_by_diamond": 7.5,
+     "min_exp": 5300,
+     "free": [
+      {
+       "receive_id": "46_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "46_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 47,
+     "exp_by_diamond": 7.5,
+     "min_exp": 5450,
+     "free": [
+      {
+       "receive_id": "47_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "47_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 48,
+     "exp_by_diamond": 7.5,
+     "min_exp": 5600,
+     "free": [
+      {
+       "receive_id": "48_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "48_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 49,
+     "exp_by_diamond": 7.5,
+     "min_exp": 5750,
+     "free": [
+      {
+       "receive_id": "49_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 50
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "49_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 150
+       },
+       "status": 0
+      }
+     ]
+    },
+    {
+     "level": 50,
+     "exp_by_diamond": 7.5,
+     "min_exp": 5900,
+     "free": [
+      {
+       "receive_id": "50_free_4",
+       "reward": {
+        "type": 4,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "50_free_8",
+       "reward": {
+        "type": 8,
+        "quantity": 1
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "50_free_1",
+       "reward": {
+        "type": 1,
+        "quantity": 500
+       },
+       "status": 0
+      }
+     ],
+     "premium": [
+      {
+       "receive_id": "50_premium_4",
+       "reward": {
+        "type": 4,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "50_premium_8",
+       "reward": {
+        "type": 8,
+        "quantity": 2
+       },
+       "status": 0
+      },
+      {
+       "receive_id": "50_premium_1",
+       "reward": {
+        "type": 1,
+        "quantity": 1000
+       },
+       "status": 0
+      }
+     ]
+    }
+   ],
+   "exp_by_diamond": 5,
+   "has_purchased": false
+  },
+  "star_shield": 2,
+  "private_room": true,
+  "boss_fight_entry": {
+   "collection_id": "bossfight_s28",
+   "close_ts": 1797224400000,
+   "refresh_ts": 1797573600000,
+   "weeks": 7,
+   "assault": {
+    "cycle_id": "20261211",
+    "round_task_reset_ts": 1797570000000
+   },
+   "next_start_season_id": 29,
+   "summon_entry": {
+    "min_rank": 100,
+    "use_relics": [
+     3,
+     10
+    ]
+   }
+  },
+  "star_boost": {
+   "count": 2
+  },
+  "world_boss_entry": [
+   {
+    "season_id": 28,
+    "id": "worldboss_s28_halloween_zardy",
+    "period_id": "28_202612131200",
+    "start_ts": 1797163200000,
+    "close_ts": 1797163500000,
+    "highest_diamond": 2800,
+    "description": "Super Boss is a challenging new co-op mode. Matchmaking assembles a team of 9 players to take on a powerful Super Boss.\n*Gold rank or higher is required to participate.\n\nBasic Rules:\nSuper Boss features both [Individual Victory Conditions] and [Team Victory Conditions].\nMeeting either set of conditions counts as a victory. Meeting both grants bonus rewards.\nPlayers who place high on the leaderboard also receive [Individual Ranking Rewards]. The higher your rank, the better the rewards.\n\nMatchmaking Times:\nSuper Boss matchmaking is available daily from 00:00 to 00:05 and from 12:00 to 12:05 (UTC+0).\nYou can challenge the Super Boss once during each matchmaking window.\n\nReward Keys:\nClaiming Super Boss rewards consumes 1 key.\n3 keys are automatically granted every Friday at 00:00 (UTC+0). Any unused keys from the previous cycle expire when the new keys are granted.",
+    "description_guild": "Clan Super Boss is a challenging co-op mode where 5 to 9 members of the same clan team up to take on powerful Super Bosses.\n\nBasic Rules:\nClan Super Boss features both [Individual Victory Conditions] and [Team Victory Conditions].\nMeeting either set of conditions counts as a victory. Meeting both grants bonus rewards.\nPlayers who place high in the rankings also receive [Individual Ranking Rewards]. The higher your rank, the better the rewards.\n\nAvailability:\nClan Super Boss is available at any time during the season.\n\nReward Keys:\nClaiming Clan Super Boss rewards consumes 1 key. Clan Super Boss uses a separate set of keys from the standard Super Boss mode.\n3 keys are automatically granted every Friday at 00:00 (UTC+0). Any unused keys from the previous cycle expire when the new keys are granted.",
+    "role": {
+     "rid": "worldboss_s28_halloween_zardy",
+     "type": 0,
+     "rarity": 5,
+     "rarity_v2": 20,
+     "title": "Zardy",
+     "icon": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/worldzardy.png"
+      ],
+      "uri": "/mtools/beatmusic/role/worldzardy.png"
+     },
+     "head_icon": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/zardy_iconO.png"
+      ],
+      "uri": "mtools/beatmusic/resource/zardy_iconO.png"
+     },
+     "head_icon_dark": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/zardy_iconG.png"
+      ],
+      "uri": "mtools/beatmusic/resource/zardy_iconG.png"
+     },
+     "animation": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_s15superboss_bushwhack",
+      "md5": "ab6c8812c0c2bfeb60e5ba54ed027397"
+     }
+    },
+    "remaining_plays": 1,
+    "reward_receive": {
+     "current": 3,
+     "max": 3,
+     "next_ts": 1797552000000
+    },
+    "reward_receive_guild": {
+     "current": 3,
+     "max": 3,
+     "next_ts": 1797552000000
+    },
+    "play_mode": 0,
+    "min_rank": 300
+   },
+   {
+    "season_id": 28,
+    "id": "worldboss_s28_halloween_zardy",
+    "period_id": "28_202612140000",
+    "start_ts": 1797206400000,
+    "close_ts": 1797206700000,
+    "highest_diamond": 2800,
+    "description": "Super Boss is a challenging new co-op mode. Matchmaking assembles a team of 9 players to take on a powerful Super Boss.\n*Gold rank or higher is required to participate.\n\nBasic Rules:\nSuper Boss features both [Individual Victory Conditions] and [Team Victory Conditions].\nMeeting either set of conditions counts as a victory. Meeting both grants bonus rewards.\nPlayers who place high on the leaderboard also receive [Individual Ranking Rewards]. The higher your rank, the better the rewards.\n\nMatchmaking Times:\nSuper Boss matchmaking is available daily from 00:00 to 00:05 and from 12:00 to 12:05 (UTC+0).\nYou can challenge the Super Boss once during each matchmaking window.\n\nReward Keys:\nClaiming Super Boss rewards consumes 1 key.\n3 keys are automatically granted every Friday at 00:00 (UTC+0). Any unused keys from the previous cycle expire when the new keys are granted.",
+    "description_guild": "Clan Super Boss is a challenging co-op mode where 5 to 9 members of the same clan team up to take on powerful Super Bosses.\n\nBasic Rules:\nClan Super Boss features both [Individual Victory Conditions] and [Team Victory Conditions].\nMeeting either set of conditions counts as a victory. Meeting both grants bonus rewards.\nPlayers who place high in the rankings also receive [Individual Ranking Rewards]. The higher your rank, the better the rewards.\n\nAvailability:\nClan Super Boss is available at any time during the season.\n\nReward Keys:\nClaiming Clan Super Boss rewards consumes 1 key. Clan Super Boss uses a separate set of keys from the standard Super Boss mode.\n3 keys are automatically granted every Friday at 00:00 (UTC+0). Any unused keys from the previous cycle expire when the new keys are granted.",
+    "role": {
+     "rid": "worldboss_s28_halloween_zardy",
+     "type": 0,
+     "rarity": 5,
+     "rarity_v2": 20,
+     "title": "Zardy",
+     "icon": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/worldzardy.png"
+      ],
+      "uri": "/mtools/beatmusic/role/worldzardy.png"
+     },
+     "head_icon": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/zardy_iconO.png"
+      ],
+      "uri": "mtools/beatmusic/resource/zardy_iconO.png"
+     },
+     "head_icon_dark": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/zardy_iconG.png"
+      ],
+      "uri": "mtools/beatmusic/resource/zardy_iconG.png"
+     },
+     "animation": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_s15superboss_bushwhack",
+      "md5": "ab6c8812c0c2bfeb60e5ba54ed027397"
+     }
+    },
+    "remaining_plays": 1,
+    "reward_receive": {
+     "current": 3,
+     "max": 3,
+     "next_ts": 1797552000000
+    },
+    "reward_receive_guild": {
+     "current": 3,
+     "max": 3,
+     "next_ts": 1797552000000
+    },
+    "play_mode": 0,
+    "min_rank": 300
+   },
+   {
+    "season_id": 28,
+    "id": "worldboss_s28_halloween_zardy",
+    "period_id": "28_202612141200",
+    "start_ts": 1797249600000,
+    "close_ts": 1797249900000,
+    "highest_diamond": 2800,
+    "description": "Super Boss is a challenging new co-op mode. Matchmaking assembles a team of 9 players to take on a powerful Super Boss.\n*Gold rank or higher is required to participate.\n\nBasic Rules:\nSuper Boss features both [Individual Victory Conditions] and [Team Victory Conditions].\nMeeting either set of conditions counts as a victory. Meeting both grants bonus rewards.\nPlayers who place high on the leaderboard also receive [Individual Ranking Rewards]. The higher your rank, the better the rewards.\n\nMatchmaking Times:\nSuper Boss matchmaking is available daily from 00:00 to 00:05 and from 12:00 to 12:05 (UTC+0).\nYou can challenge the Super Boss once during each matchmaking window.\n\nReward Keys:\nClaiming Super Boss rewards consumes 1 key.\n3 keys are automatically granted every Friday at 00:00 (UTC+0). Any unused keys from the previous cycle expire when the new keys are granted.",
+    "description_guild": "Clan Super Boss is a challenging co-op mode where 5 to 9 members of the same clan team up to take on powerful Super Bosses.\n\nBasic Rules:\nClan Super Boss features both [Individual Victory Conditions] and [Team Victory Conditions].\nMeeting either set of conditions counts as a victory. Meeting both grants bonus rewards.\nPlayers who place high in the rankings also receive [Individual Ranking Rewards]. The higher your rank, the better the rewards.\n\nAvailability:\nClan Super Boss is available at any time during the season.\n\nReward Keys:\nClaiming Clan Super Boss rewards consumes 1 key. Clan Super Boss uses a separate set of keys from the standard Super Boss mode.\n3 keys are automatically granted every Friday at 00:00 (UTC+0). Any unused keys from the previous cycle expire when the new keys are granted.",
+    "role": {
+     "rid": "worldboss_s28_halloween_zardy",
+     "type": 0,
+     "rarity": 5,
+     "rarity_v2": 20,
+     "title": "Zardy",
+     "icon": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/worldzardy.png"
+      ],
+      "uri": "/mtools/beatmusic/role/worldzardy.png"
+     },
+     "head_icon": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/zardy_iconO.png"
+      ],
+      "uri": "mtools/beatmusic/resource/zardy_iconO.png"
+     },
+     "head_icon_dark": {
+      "urls": [
+       "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/zardy_iconG.png"
+      ],
+      "uri": "mtools/beatmusic/resource/zardy_iconG.png"
+     },
+     "animation": {
+      "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_s15superboss_bushwhack",
+      "md5": "ab6c8812c0c2bfeb60e5ba54ed027397"
+     }
+    },
+    "remaining_plays": 1,
+    "reward_receive": {
+     "current": 3,
+     "max": 3,
+     "next_ts": 1797552000000
+    },
+    "reward_receive_guild": {
+     "current": 3,
+     "max": 3,
+     "next_ts": 1797552000000
+    },
+    "play_mode": 0,
+    "min_rank": 300
+   }
+  ],
+  "team_vs_entry": {
+   "period_id": "28_2026121100",
+   "close_ts": 1797224400000,
+   "refresh_ts": 1797573600000,
+   "round_task_reset_ts": 1797570000000,
+   "next_start_season_id": 29,
+   "summon_entry": {
+    "min_rank": 100,
+    "use_relics": [
+     3,
+     10
+    ],
+    "rewards": [
+     {
+      "type": 1,
+      "quantity": 300
+     }
+    ]
+   }
+  },
+  "keepsake_tasks_id": "28",
+  "relics": 0,
+  "divinity": 0,
+  "battle_1v1_entry": {
+   "summon_entry": {
+    "min_rank": 300,
+    "rewards": [
+     {
+      "type": 4,
+      "quantity": 1
+     },
+     {
+      "type": 8,
+      "quantity": 1
+     },
+     {
+      "type": 1,
+      "quantity": 500
+     }
+    ],
+    "use_relics": [
+     3,
+     10
+    ],
+    "god_slaying": {
+     "min_rank": 300,
+     "rewards": [
+      {
+       "type": 1,
+       "quantity": 1500
+      }
+     ],
+     "use_relics": [
+      25
+     ]
+    },
+    "trial": {
+     "trial_id": "28_20261211",
+     "status": 3,
+     "end_ts": 1797552000000,
+     "target": 10,
+     "finish": 0,
+     "remaining_rewards": [
+      {
+       "type": 1,
+       "quantity": 1900
+      },
+      {
+       "type": 8,
+       "quantity": 4
+      },
+      {
+       "type": 4,
+       "quantity": 4
+      }
+     ]
+    }
+   }
+  },
+  "season_theme": 2
+ }
+}

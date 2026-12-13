@@ -246,6 +246,7 @@ namespace BBPC.UnityRuntime
                     if(request.result!=UnityWebRequest.Result.Success||request.responseCode!=200){attempt.failure="TransportOrHttp";Status="Solicitud no completada: "+request.result+"; HTTP "+request.responseCode+"; "+bytes.Length+" bytes recibidos";yield break;}
                     if(request.downloadedBytes>16*1024*1024){attempt.failure="ResponseLimit";Status="Respuesta supera límite de lectura local";yield break;}
                     body=request.downloadHandler.text;
+                    if(Debug.isDebugBuild){var dd=Environment.GetEnvironmentVariable("BBPC_DUMP_GET_DIR");if(!string.IsNullOrEmpty(dd)){try{System.IO.Directory.CreateDirectory(dd);System.IO.File.WriteAllText(System.IO.Path.Combine(dd,route.Trim('/').Replace('/','_')+"__"+(parameters!=null&&parameters.Count>0?string.Join("_",new List<string>(parameters.Values).ToArray()).Replace('/','-'):"")+".json"),body);}catch(Exception){}}} // solo Dev: volcado crudo de GET (archivo de semanas de evento)
                 }
                 long gt=RecoveredBoot.Begin();
                 // Validar y guardar la cache (parse del catalogo) en hilo secundario; el resultado se evalua abajo en el mismo orden.

@@ -596,3 +596,9 @@ Lista Trial invertida (X arriba) con header/halo/CurrentMark; reliquias con prem
 - PK 3v3 max por lado (282/282, 240/240), FAKEU hold checkpoints y marcador en vivo verificados en Player con teamvs sim; botplay on debe ir ANTES del click Random. Resultado Lose = 1131 grabado. Informe: analysis/agent-reports/teamvs-match-20261212.md (parte 10). Falta animacion PK (NPC) y xFlip de iconos.
 
 - (12-dic) Themed lottery: boton ? (ExplainButton) ahora abre RecoveredPrizePool (PrizePoolDetailsDialog) con zone.probabilities, como ThemedLotteryPresenter._Start_b__8_0. Archivo: RecoveredThemedDialog.cs. Texto explicativo inferior = expTextObj del prefab, visible al scroll.
+
+## 12-dic NPC/PK 3v3 (obrero opus-npc-pk)
+- `RecoveredPkSliders` (team): win_animation sobre los 3 roles perdedores (TeamActors <- `TvRoles.Actors`) + IntenseChasing en AttachTeam; `TvRoles.Update` sube NPC por suma de combos del lado (`TvBattle.ComboSum`). Sin tocar StagePackWorker/DynamicRoles/RoleAssets. Informe: analysis/agent-reports/teamvs-match-20261212.md parte 11. Falta: TeamRacePresenter, tween de nivel NPC, vehicle_motion (solo S14/S15 entry).
+
+## BossFight parte 4 (12-dic, claude-code obrero bossfight4)
+anim.json en packs UiPacks b055f16c (level14) y b055f1a0 (level16) via wb-draft/level_anim_multiroot.py; AttachAnims/ApplyRootClip en RecoveredBossFight.cs; YOU sobre rol (PlaceYou); DoMove por puntuacion en RecoveredWorldBossRoles.cs. Probar: BBPC_BOSS_SIM=1 BBPC_SIM_DIR=_mcp_data\server_replies. Falta verificacion visual de busqueda/carga/RoomEnd. Ver analysis/agent-reports/bossfight-v4-20261212.md parte 4.

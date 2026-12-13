@@ -499,6 +499,8 @@ class UiConv
   {
    // sufijo "?" = raiz opcional (p.ej. LogoS<n> del titulo de temporada): si no existe se omite.
    var rawName=rawName0;
+   // raiz "sprites:all" = bundle de solo Sprites (background_pack de HolidaySpriteReplacer): exporta todos los Sprite y una escena vacia (Load exige >=1 escena).
+   if(rawName=="sprites:all"){foreach(var f in manager.assetsFileList)foreach(var sp in f.Objects.OfType<Sprite>())Export(sp);scenes.Add(new JObject{{"name","Sprites"},{"objects",new JArray()}});Console.WriteLine("Sprites only");continue;}
    // prefijo "bg:" = prefab de SpriteRenderers (fondo VS de evento, <X>_VSBG): va a anim.json bgs[] ademas de scenes[] (Load exige >=1 escena).
    if(rawName.StartsWith("bg:")){var bgo=FindRoot(rawName.Substring(3));if(bgo==null)throw new InvalidDataException("Bg prefab not found: "+rawName);if(!bgRoots.Contains(bgo))bgRoots.Add(bgo);Console.WriteLine("Bg "+bgo.m_Name);rawName=rawName.Substring(3);}
    bool optional=rawName.EndsWith("?");string name=rawName.TrimEnd(new char[]{'?'});

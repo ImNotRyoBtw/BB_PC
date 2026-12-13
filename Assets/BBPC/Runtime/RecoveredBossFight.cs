@@ -136,6 +136,15 @@ namespace BBPC.UnityRuntime
             return tree;
         }
 
+        // HolidaySpriteReplacer del prefab BossFightPrepare (mapeo del typetree): 1 BgImage, 2 Stage, 3 NameImage, 4 BgLightImage <- bossfight_top_bg/bottom_bg/center_bar/light_effect del background_pack del evento.
+        private IEnumerator HolidaySpritesRoutine()
+        {
+            Dictionary<string, Sprite> sp = null; yield return RecoveredHolidaySprites.Load(fe, r => sp = r);
+            if (sp == null || this == null || leaving) yield break;
+            RecoveredHolidaySprites.Replace(sp, "bossfight_top_bg", Find(bg, "BgImage")); RecoveredHolidaySprites.Replace(sp, "bossfight_bottom_bg", Find(bg, "Stage"));
+            RecoveredHolidaySprites.Replace(sp, "bossfight_center_bar", Find(bg, "NameImage")); RecoveredHolidaySprites.Replace(sp, "bossfight_light_effect", Find(scene, "BgLightImage"));
+        }
+
         private void OpenPrepare()
         {
             scene = Build("Main Canvas", SceneOrder); bg = Build("BG Canvas", SceneOrder + 1); hud = Build("UI Canvas", HudOrder);
@@ -148,6 +157,7 @@ namespace BBPC.UnityRuntime
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
             foreach (var n in new[] { "LoadingIndicator", "SpriteLoadingIndicator" }) { HideAll(scene, n); HideAll(hud, n); }
             Debug.Log("[BBPC.Boss] Prepare abierto");
+            StartCoroutine(HolidaySpritesRoutine());
             StartCoroutine(CollectionRoutine());
             StartCoroutine(BossDisplayRoutine());
             if (lastPlayers != null) ShowSlots(lastPlayers); else if (godSlaying) ShowSlots(new Slot[3]); // sala de clan en dry-run: sin IN 1010 (no hay WS) las 3 ranuras vacias con su "+" (Clan Call)

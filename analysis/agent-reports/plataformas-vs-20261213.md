@@ -25,3 +25,9 @@
 - Corregido doble desplazamiento potencial: al cambiar de actor ya no se pone applied=0 (ReplaceActor copia la posicion del anterior).
 - NO portado: SetHorizontalKeyRevers (intercambia animaciones izq/der; BF -> status, Boss -> !status), DealPlayEffect de decors, ruedas, SetSpeedUp, god, tag Parkour.
 - Sin verificar: posicion exacta plataforma-rol (no hay foto 1v1 S22; la foto 3v3 uploads\3v3\...05-44-03.jpg tiene otro contenedor), oscilacion conjunta (el bob se aplica a rol y plataforma, no medido en capturas), rival con rango, fidelidad de la escala 0,75 (no medida).
+
+## Parte 3 (13-dic-2026): posicion de la plataforma (captura 20261213_105955_3.jpg)
+- typetree level11 (UnityPy, transforms locales): Roles/BF y Roles/Boss en (0,0,0) escala 1; RoleDecorContainer y RoleGodMode/Content en (0,0,0) escala 1; Vehicle BF (0,1;0;0) esc 0,9, Boss (-0,1;0) esc (-0,9;0,9;0,9); Body (1,6;-2,1;0) (Boss esc x -1). Mundo del Body = Roles/BF + (0,1+0,9*1,6; -0,9*2,1) = (1,54; -1,89). El rol (RaceComponent) esta en (0,5;-0,5) dentro del mismo contenedor -> plataforma = rol + (1,04; -1,39), a la derecha y debajo del origen del rol.
+- RecoveredVsPlatform: root = posicion mundo del rol - (0,5;-0,5), con la jerarquia local del pack (Vehicle 0,9, Body 1,6/-2,1): coincide con el typetree. No hay error de local/mundo ni de padre en la conversion: no se cambia codigo.
+- Por que sale a la izquierda y cortada en la captura 3: tras el swap el original mueve BF -3,08 en X (BF.moveTransform.DOLocalMoveX, RecoveredVsRace) y la plataforma va con el contenedor. Con captura vertical (aspecto 0,46) el escenario muestra poca anchura, asi que el BF queda medio fuera; el rol sale igual de cortado (captura 3). Camara del escenario = la del stage pack (la Main Camera de level11 es ortho 5, pos 0,0,-10, sin script de ajuste visto en el typetree).
+- Sin verificar: foto original 1v1 S22 para comparar (no existe); no se midio nada de fotos.

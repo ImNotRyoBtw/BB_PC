@@ -17,3 +17,10 @@
 - `RecoveredTeamVsEnd`: `relics` ahora `int?` + UpdateRelics (la reliquia en la lista ya estaba).
 - Sim: `bossfight_1131_in.json` ya llevaba el reward y relics:69.
 - No tocado: RecoveredRoomBattle (1v1, sin evidencia), RecoveredVsPlatform.
+
+## Parte 2 (13-dic-2026): verificacion en el sim
+- Build de HEAD (+ working tree) compilada; `BBPC_BOSS_SIM=1 BBPC_BOSS_SIM_SKIP=20`, `bossfight; bossmatch; waitlog BossEnd]~escena~montada` (capturas verticales, _mcp_data\shots\20261213_111156_1.jpg).
+- END de BossFight: filas "Clear!" 50, "Personal High Score *1" 30 y "Obtained Summon Relic" con el icono de RelicParent (moneda, x1). Texto = boss_fight_reward "12".desc_without_args.
+- Player.log: `[BBPC.Relic] battle/season raw "relics":0` antes y `RelicCenter.Update(69) desde el END` despues (0 -> 69; el sim trae relics:69). No hay POST.
+- Visto de paso (no de este cambio): NullReferenceException en RecoveredVsLoading.LoadRoles (RecoveredVsLoading.cs:219) durante la carga simulada; el END se monta igual. Sin investigar.
+- Diferencia: no hay foto original del END con fila de reliquia; el icono/orden salen del prefab (MissionDiamondCell + RewardDisplay).

@@ -61,7 +61,7 @@ namespace BBPC.UnityRuntime
         }
         // PkData por jugador/fase: puntos (ts, GetScore) de aliados (ally=true) y rivales; sustituyen a SyncPkScore/RefreshRivalPkScore (red) mientras no hay UDP/WS en vivo.
         // TeamVSPlayRoom: actores de rol del equipo propio (ally) o rival con su lado izquierdo; lo da TvRoles
-        public System.Func<bool, IList<KeyValuePair<GameObject, bool>>> TeamActors;
+        public System.Func<bool, IList<KeyValuePair<GameObject, bool>>> TeamActors; public System.Action<int> TeamRacePk; public System.Action TeamRaceLock; // TeamRacePresenter.LeadingEffect(result) / LockedPkRace
         public void SetTeamHits(IList<int[]> ally, IList<int[]> enemy)
         {
             foreach (var p in phases)
@@ -147,7 +147,7 @@ namespace BBPC.UnityRuntime
             var ph = phases[idx]; int s = ph.start, e = ph.end;
             if (t >= s - AdvancePrepareMs && t < s && cur != 1) { Prepare(ph); cur = 1; }
             if (t >= s && t <= e && cur != 2) { Show(); cur = 2; }
-            if (t > e && t <= e + FinishWaitMs && cur != 3) { cur = 3; if (chasing != null) chasing.FinishPk(); if (race != null) race.LockedPkRace(); } // FinishPk (_FinishPk_d__17): S22 -> IntenseChasing.FinishPk + VSRacePresenter.LockedPkRace (sin settlement/coin en theme 2)
+            if (t > e && t <= e + FinishWaitMs && cur != 3) { cur = 3; if (chasing != null) chasing.FinishPk(); if (race != null) race.LockedPkRace(); if (TeamRaceLock != null) TeamRaceLock(); } // FinishPk (_FinishPk_d__17): S22 -> IntenseChasing.FinishPk + VSRacePresenter.LockedPkRace (sin settlement/coin en theme 2)
             if (t <= e + FinishWaitMs) { if (cur == 2) InPk(t, ph); return; }
             if (!executing) { executing = true; Finish(ph); fe.StartCoroutine(ExecuteRoutine(ph)); }
             cur = 0;
@@ -193,7 +193,7 @@ namespace BBPC.UnityRuntime
                     float lim = ph.pack.DurationSec + 5f; while (!fin && lim > 0f) { lim -= Time.deltaTime; yield return null; }
                 }
             }
-            if (race != null) race.RefreshPkRace(result);
+            if (race != null) race.RefreshPkRace(result); if (TeamRacePk != null) TeamRacePk(result);
             if (chasing != null) chasing.ExecutePk();
             yield return new WaitForSeconds(1f);
             executing = false;

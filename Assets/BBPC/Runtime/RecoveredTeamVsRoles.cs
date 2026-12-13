@@ -35,7 +35,7 @@ namespace BBPC.UnityRuntime
 
         public static TvRoles Begin(RecoveredFrontend frontend, TvRoom room, int selfIdx)
         {
-            var go = new GameObject("BBPC_TeamVsRoles"); var w = go.AddComponent<TvRoles>(); w.fe = frontend;
+            var go = new GameObject("BBPC_TeamVsRoles"); var w = go.AddComponent<TvRoles>(); w.fe = frontend; w.raceOn = RecoveredIntenseChasing.IsSeason22(frontend);
             int selfFaction = selfIdx >= 0 && room.players[selfIdx].team_vs != null ? room.players[selfIdx].team_vs.faction : 0;
             for (int i = 0; i < room.players.Length; i++)
             {
@@ -94,7 +94,42 @@ namespace BBPC.UnityRuntime
         // TeamMidEffectController.PlayerInfo (Ally/Container): actores de rol del equipo propio (ally) o rival, con su lado izquierdo (los del equipo propio van a la izquierda)
         public IList<KeyValuePair<GameObject, bool>> Actors(bool ally)
         {
-            var l = new List<KeyValuePair<GameObject, bool>>(); foreach (var s in slots) if (s.actor != null && s.left == ally) l.Add(new KeyValuePair<GameObject, bool>(s.actor, s.left)); return l;
+            var l = new List<KeyValuePair<GameObject, bool>>(); foreach (var s in slots) if (s.actor != null && s.left == ally) l.Add(new KeyValuePair<GameObject, bool>(s.actor, s.left != raceSwapped)); return l;
+        }
+
+        // TeamRacePresenter (PlayRoom.S16Effect, solo isRacing = IsSeason22): SetScore(boss, bf) -> CheckLead (0x2807F50): sin lock/showingLeadEffect; el equipo que va por delante queda a la DERECHA
+        // (propio por delante -> status = !isRight; rival -> isRight; empate nada; aqui el equipo propio es la geometria izquierda -> status = propio por delante). SwitchPosition (_SwitchPosition_d__22): si currentStatue==status o isChanging nada;
+        // PrepareSwitch (oculta los NameRankInfo) + Sequence 0,5 s: bf/bossActingComponent y NPC DOLocalMoveX (status ? BF -2,9 / Boss +2,9 : 0) + escala x del contenedor (status ? -1 : 1); al acabar currentStatue = status y se muestran los nombres.
+        // LeadingEffect(type) (fin de fase PK): 0 (Fail) -> status isRight, 2 (Win) -> !isRight; FinishPk -> LockedPkRace (lockPkRace = true, nunca se libera). NO portado: ShowLeading (SetSpeedUpActive + DOLocalMoveX 0,3 s del lider),
+        // SetDecorMirrorWithEffect de los RoleDecorContainer (el port no tiene decor de skin en la sala).
+        private const float RaceShift = 2.9f, RaceSec = 0.5f; private bool raceSwapped, raceBusy, raceLocked, raceOn; private int raceP = 0, raceR = 0;
+        public void RaceScore(int own, int rival)
+        {
+            if (!raceOn || own == raceP && rival == raceR) return; raceP = own; raceR = rival;
+            if (raceLocked) return; if (rival < own) RaceSwitch(true); else if (own < rival) RaceSwitch(false);
+        }
+        public void RaceLock() { raceLocked = true; }
+        public void RacePk(int result) { if (!raceOn) return; if (result == 2) RaceSwitch(true); else if (result == 0) RaceSwitch(false); }
+        public void RaceDisable() { raceOn = false; }
+        private void RaceSwitch(bool status) { if (raceSwapped == status || raceBusy || !hudReady) return; StartCoroutine(RaceRoutine(status)); }
+        private IEnumerator RaceRoutine(bool status)
+        {
+            raceBusy = true; var items = new List<KeyValuePair<Transform, float>>(); var wasPos = new Dictionary<Slot, Vector3>();
+            foreach (var s in slots) if (s.container != null) { items.Add(new KeyValuePair<Transform, float>(s.container, s.left ? 1f : -1f)); wasPos[s] = s.container.position; if (s.info != null && s.nameplateFixed) s.info.gameObject.SetActive(false); } // PrepareSwitch: oculta el texto
+            foreach (var q in npcs) if (q.container != null) items.Add(new KeyValuePair<Transform, float>(q.container, q.left ? 1f : -1f));
+            var from = new List<Vector3>(); var fromS = new List<float>(); foreach (var it in items) { from.Add(it.Key.localPosition); fromS.Add(it.Key.localScale.x); }
+            Debug.Log("[BBPC.TeamVsRace] SwitchPosition status=" + status + " p=" + raceP + " r=" + raceR);
+            float dx = status ? RaceShift : -RaceShift;
+            for (float t = 0f; t < RaceSec; t += Time.deltaTime)
+            {
+                if (!alive) yield break; float k = Mathf.Clamp01(t / RaceSec), e = 1f - (1f - k) * (1f - k); // OutQuad (ease por defecto de DOTween)
+                for (int i = 0; i < items.Count; i++) { var tr = items[i].Key; if (tr == null) continue; var p = from[i]; p.x += items[i].Value * dx * e; tr.localPosition = p; var sc = tr.localScale; sc.x = Mathf.Lerp(fromS[i], -fromS[i], e); tr.localScale = sc; }
+                yield return null;
+            }
+            for (int i = 0; i < items.Count; i++) { var tr = items[i].Key; if (tr == null) continue; var p = from[i]; p.x += items[i].Value * dx; tr.localPosition = p; var sc = tr.localScale; sc.x = -fromS[i]; tr.localScale = sc; }
+            raceSwapped = status;
+            foreach (var kv in wasPos) { var s = kv.Key; if (s.container == null || s.info == null || !s.nameplateFixed) continue; s.fix += ToUi(s.container.position, s.info) - ToUi(kv.Value, s.info); s.info.gameObject.SetActive(true); } // ResetPosition: el texto vuelve sobre su rol
+            raceBusy = false;
         }
 
         private void Update()

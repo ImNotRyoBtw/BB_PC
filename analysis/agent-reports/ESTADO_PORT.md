@@ -163,3 +163,10 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - Summon tasks, GodLeaderboard, Trial list/comentarios (summon-godtrial-20261212.md); Clan notice/Clan Call/GodSlaying room/Super Boss open (clan-20261212.md); Legacy Probability + tirada gratis ptype 6 (shop-legacy-20261212.md).
 - Otros: Matt centrado en lotería temática; parser .bpm alineado (bpm-audit); arranque en frío 9–19 s → 7,2 s (carga-frio); Ajustes versión; runInBackground=1.
 - Sin evidencia/no portable: TaskCenterDialog (sin prefab), DualPressure (sin consumidor).
+
+## 13 dic 2026 (coordinador)
+- 3v3 sim completo hasta parte 14 (posiciones IsSeason22, carrera/ShowLeading, PK con max por lado, win_animation perdedor, entrada, cámara 6,5, emoji/mute) — teamvs-match-20261212.md.
+- BossFight sim partes 4-6: anims búsqueda/carga/resultados (level_anim_multiroot), DoMove, sim sin _mcp_data, waitlog en driver, carga visible, relics x3/x10 — bossfight-v4-20261212.md.
+- Partículas: SubModule en entry effects (EntryEffectWorker psId/emitterId), TextureSheet modo Sprites (StageParticleWorker exporta atlas) — particles-*.md. Humo regresión OK (humo-20261212.md partes 5-6).
+- /common/prompt portado (PromptDialog; prefab con sprites nulos). Fondos de evento: VS (prefab y vs_panel_bg), sala boss (background_pack), TEAMVS_BANNER (sin pack para verificar) — ui-bundles-v4-20261213.md.
+- Race Coin VS (game_config.race_coin del servidor, PlayRoomConfig de evento, fallbacks Texture/<id> y coinLight); Fever inalcanzable en S28 (IsSeasonIndex(16)) — racecoin-20261213.md.

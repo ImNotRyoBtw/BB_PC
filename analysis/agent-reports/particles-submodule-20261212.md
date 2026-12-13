@@ -1,0 +1,8 @@
+# SubModule (sub-emitters) en efectos de entrada/rango, 2026-12-12
+- Aviso: RecoveredParticleBuilder.ApplySystem (l.349) "[BBPC.RankFx] modulo activo sin mapear SubModule". Stages ya lo resolvian (RecoveredStageParticles.LinkSubEmitters, StageParticleWorker/UiPackWorker exportan psId/emitterId).
+- Efectos APK (EntryEffects/*/ee.json: beatgod, legend, left/right) venian de ee_fill_particles.py sin psId/emitterId. Parcheados (UnityPy, ruta GameObject -> pid resources.assets, 0 ambiguos): psId + subEmitters[].emitterId. Solo beatgod y legend tienen SubModule activo (type 0 Birth, props 0, prob 1).
+- Runtime: RecoveredEntryEffectPlayer.BuildNode pone subExternal y llama RecoveredStageParticles.LinkSubEmitters (ahora internal) -> AddSubEmitter. Commit 5fcbf1f. Compila (build hecha y copiada a Builds\claude-latest).
+- NO verificado: el guion 3v3 sim llego a la partida (GO!) sin disparar el efecto legend; Player.log sin "sin mapear" y sin "sub-emisor" (no se ejercito). Pendiente probar con un rol legend.
+- Falta: EntryEffectWorker.cs (bundles descargados) no exporta psId/emitterId; ee_fill_particles.py sin actualizar (si se regenera ee.json repetir parche).
+- Win particles (RankFx "win"): win.json Clouds usa material UIDefault (sharedassets16 pid 2): _MainTex NULL en el bundle (typetree), shader builtin 10770; RenderMode 4 (Mesh quad 10207), UVModule desactivado, startColor blanco alpha 1. Es decir el original tambien tendria quads blancos salvo que UIParticle aporte textura; sin evidencia de ello no se cambio. Glow (Default-Particle) ok. Falta evidencia visual del original.
+- Cuadrado blanco en la carga de BossFight (mano del rol rojo): no es RankFx; no diagnosticado (probable sprite/material de rol).

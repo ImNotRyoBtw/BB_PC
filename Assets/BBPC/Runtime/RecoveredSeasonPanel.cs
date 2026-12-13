@@ -29,6 +29,7 @@ namespace BBPC.UnityRuntime
             // Season hotfix (S28...): descarga/convierte el bundle y reemplaza el contenedor S25 sin bloquear (RecoveredSeasonHotfixLoader).
             loader = gameObject.AddComponent<RecoveredSeasonHotfixLoader>(); loader.Initialize(host);
             home = gameObject.AddComponent<RecoveredVsHome>(); home.Initialize(host);
+            gameObject.AddComponent<RecoveredHolidayVsBackground>().Initialize(host); // fondo VS de evento (VSPanelBgPresident.TryReplaceForHolidayIfValid)
         }
 
         // Los botones del override (SeasonPanelSelector.overrideContainer) sustituyen a los del contenedor por defecto.

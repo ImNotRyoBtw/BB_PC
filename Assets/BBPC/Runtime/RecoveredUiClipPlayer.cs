@@ -179,6 +179,7 @@ namespace BBPC.UnityRuntime
             Build(node, root.transform, anim, ui, layer, order, true);
             var image = backGround.GetComponent<Image>(); if (image != null) { image.sprite = null; image.color = new Color(0, 0, 0, 0); }
             var presenter = backGround.GetComponent<RecoveredVsBackground>() ?? backGround.AddComponent<RecoveredVsBackground>();
+            if (presenter.Instance != null) Destroy(presenter.Instance); // el fondo de evento sustituye al de season
             presenter.Instance = root; root.SetActive(backGround.activeInHierarchy);
         }
 

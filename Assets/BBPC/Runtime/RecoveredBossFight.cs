@@ -107,7 +107,7 @@ namespace BBPC.UnityRuntime
         {
             Debug.Log("[BBPC.Boss] WS IN " + (m != null && m.Length > 300 ? m.Substring(0, 300) : m));
             WsMsg w = null; try { w = SongCatalog.Read<WsMsg>(m); } catch (Exception e) { Debug.LogWarning("[BBPC.Boss] WS ilegible: " + e.Message); }
-            if (w != null && w.payload != null && w.payload.room != null && w.payload.room.players != null) { lastPlayers = w.payload.room.players; if (hud != null) ShowSlots(lastPlayers); }
+            if (w != null && w.payload != null && w.payload.room != null && w.payload.room.players != null && (env == null || w.payload.room.id == env.data.room.id)) { lastPlayers = w.payload.room.players; if (hud != null) ShowSlots(lastPlayers); }
             try { File.AppendAllText(Path.Combine(Application.persistentDataPath, "bossfight_ws.log"), m + "\n"); } catch { }
             if (w == null || env == null) return;
             // battle_id de la sala de espera (1010/1032/1034/1180 llevan room.battle_id; tras una partida sube a 2: V4_2 #2470). Los IN con otro token (sala de batalla b4MKNYC) no cuentan.
@@ -115,7 +115,35 @@ namespace BBPC.UnityRuntime
             int rq = w.type == 1 && w.payload != null && w.payload.event_detail != null ? w.payload.event_detail.request_type : 0;
             if (rq == 1032 && matchOpen && matchTree10 == null) OnMatchAck();
             else if (rq == 1034 && cancelling) OnCancelAck();
-            else if (w.type == 1040) Debug.LogWarning("[BBPC.Boss] IN 1040 (sala de batalla encontrada, V4_2 #1204): NO portado (carga 1041, 1042, partida UDP, 1130/1132/1131)");
+            else if (w.type == 1040)
+            {
+                // IN 1040 = sala de batalla encontrada (V4_2 #1204). Real solo con BBPC_BOSS_MATCH_REAL=1 (matchReal): carga 1041, 1042, partida (sin UDP de golpes), 1130/1132/1131, 1180.
+                if (!matchReal) Debug.LogWarning("[BBPC.Boss] IN 1040 recibido con el flag apagado (no deberia pasar): ignorado");
+                else if (cancelling) Debug.LogWarning("[BBPC.Boss] IN 1040 durante la cancelacion: ignorado");
+                else if (RecoveredBossFightBattle.Current == null) { RecoveredBossFightBattle.RealStart(fe, this, sock, m); }
+            }
+            else if (w.type == 1180 && awaitNext) { awaitNext = false; nextRoom = w.payload != null ? w.payload.room : null; gotNext = true; }
+            else if (RecoveredBossFightBattle.Current != null && RecoveredBossFightBattle.Current.IsReal) RecoveredBossFightBattle.Current.OnWs(w.type, rq, m);
+        }
+
+        // ---- Partida real (RecoveredBossFightBattle.real): salida/errores. El WS de sala usa token = sala de batalla durante la partida y vuelve al de espera con IN 1180 (V4_2 #2470).
+        private bool awaitNext, gotNext; private WsRoom nextRoom;
+        internal void RealAbort()
+        {
+            if (sock != null && env != null) { sock.SetRoomToken(env.data.room.id); RecoveredWebSocket.SetLocation(AppLoc, 1, env.data.room.id); sock.SendLocation(AppLoc, 1); }
+            ReturnFromBattle(null);
+        }
+        // GoToNextGame real: OUT 1180 {battle_id} need_ack con token de batalla -> IN 1180 (sala de espera, battle_id+1) -> Prepare.
+        internal void RealNext(int battleRoomBattleId) { StartCoroutine(RealNextRoutine(battleRoomBattleId)); }
+        private IEnumerator RealNextRoutine(int bid)
+        {
+            awaitNext = true; gotNext = false; nextRoom = null;
+            if (sock != null) { Debug.Log("[BBPC.Boss] REAL OUT 1180 {battle_id:" + bid + "} need_ack"); sock.Send(1180, "{\"battle_id\":" + bid + "}", true); }
+            float t0 = Time.realtimeSinceStartup; while (!gotNext && Time.realtimeSinceStartup - t0 < 10f && sock != null && !sock.ClosedByRemote) yield return null;
+            awaitNext = false;
+            if (!gotNext) Debug.LogWarning("[BBPC.Boss] sin IN 1180 en 10 s: vuelvo a Prepare igualmente");
+            if (sock != null && env != null) { sock.SetRoomToken(nextRoom != null && !string.IsNullOrEmpty(nextRoom.id) ? nextRoom.id : env.data.room.id); RecoveredWebSocket.SetLocation(AppLoc, 1, env.data.room.id); sock.SendLocation(AppLoc, 1); }
+            ReturnFromBattle(nextRoom);
         }
 
         private RecoveredUiTree Build(string sceneName, int order) { return Build(Pack, sceneName, order); }

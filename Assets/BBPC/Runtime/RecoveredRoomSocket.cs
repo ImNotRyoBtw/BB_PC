@@ -200,6 +200,9 @@ namespace BBPC.UnityRuntime
         private void Sleep(int ms) { for (int t = 0; t < ms && !stop; t += 50) Thread.Sleep(50); }
 
         // OUT 1000 PlayerGameLocationChange (BossFight V4_2 #1167/#1209/#1315/#2440/#2530): dict de estado de AppManager {background,server_id:-1,app_location,game_location,is_ad_showing,token:<sala>}, need_ack false.
+        // BossFight (V4_2 #1209..#2469): tras IN 1040 todos los OUT (1000/1041/930/1130/1132/1180) llevan token = sala de BATALLA (room.id del 1040); con IN 1180 vuelve la sala de espera.
+        public void SetRoomToken(string roomId) { if (!string.IsNullOrEmpty(roomId)) room = roomId; }
+        public string RoomToken { get { return room; } }
         public void SendLocation(int app, int game)
         {
             Send(1000, "{\"background\":false,\"server_id\":-1,\"app_location\":" + app + ",\"game_location\":" + game + ",\"is_ad_showing\":false,\"token\":\"" + Esc(room) + "\"}");

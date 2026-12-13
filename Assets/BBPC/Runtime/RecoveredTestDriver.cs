@@ -282,6 +282,9 @@ namespace BBPC.UnityRuntime
                         case "pause": { var pfe0 = FindObjectOfType<RecoveredFrontend>(); if (pfe0 != null && pfe0.PlayRoom != null) pfe0.PlayRoom.Pause(); Log(n + " pause"); break; }
                         case "resume": { var rfe0 = FindObjectOfType<RecoveredFrontend>(); if (rfe0 != null && rfe0.PlayRoom != null) rfe0.PlayRoom.Resume(); Log(n + " resume"); break; }
                         case "role": step = RoleTest(s); break;
+                        case "eeplay": { // eeplay <efecto empaquetado, p.ej. legend|beatgod>: preview del efecto en un canvas (solo driver)
+                            var eec = FindObjectOfType<Canvas>(); if (eec == null || s.Length < 2) { Log(n + " eeplay sin canvas/nombre"); break; }
+                            var eep = RecoveredEntryEffectPreview.Create(eec.rootCanvas.transform, Vector2.zero); if (s[1].StartsWith("md5=")) eep.Show(new RemoteSongFile { md5 = s[1].Substring(4), url = "https://cdn.makeawesomeapps.com/x" }, false); else eep.ShowShipped(s[1], false); Log(n + " eeplay " + s[1]); break; }
                         case "audit": step = Audit(s); break;
                         case "unsafe": allowRisky = s.Length > 1 && s[1].ToLowerInvariant() == "on"; Log("unsafe=" + allowRisky); break;
                         case "key": case "type": Log(n + " '" + cmd + "' ignorado (sin inyección de teclado)"); break;

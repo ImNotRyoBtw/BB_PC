@@ -16,6 +16,11 @@ class EntryEffectWorker
  static Dictionary<string,JObject> controllerOut=new Dictionary<string,JObject>();
  static JArray warnings=new JArray();
  static string Id(AssetStudio.Object o){return o.assetsFile.fileName+":"+o.m_PathID;}
+ static void SubIds(JObject sys,string psId)
+ {
+  var sm=sys["SubModule"] as JObject;if(sm==null||sm["subEmitters"]==null)return;string pre=psId.Substring(0,psId.LastIndexOf(':')+1);
+  foreach(JObject e in sm["subEmitters"]){var em=e["emitter"];if(em!=null&&(int)em["m_FileID"]==0&&(long)em["m_PathID"]!=0)e["emitterId"]=pre+(long)em["m_PathID"];}
+ }
  static string Hash(byte[] bytes){using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();}
  static string Md5(byte[] bytes){using(var h=MD5.Create())return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();}
  static void Warn(string w){warnings.Add(w);Console.Error.WriteLine("WARN "+w);}
@@ -236,7 +241,7 @@ class EntryEffectWorker
     }
     case ClassIDType.ParticleSystem:
     {
-     try{node["particleSystem"]=Data(o);}catch(InvalidDataException){node["particlePending"]=o.m_PathID;Warn("ParticleSystem "+Id(o)+" typetree mismatch: fill with ee_fill_particles.py");}break;
+     try{var psd=Data(o);node["psId"]=Id(o);SubIds(psd,Id(o));node["particleSystem"]=psd;}catch(InvalidDataException){node["particlePending"]=o.m_PathID;Warn("ParticleSystem "+Id(o)+" typetree mismatch: fill with ee_fill_particles.py");}break;
     }
     case ClassIDType.ParticleSystemRenderer:
     {

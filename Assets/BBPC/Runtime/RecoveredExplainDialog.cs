@@ -36,7 +36,7 @@ namespace BBPC.UnityRuntime
             tree = RecoveredUiBuilder.Build(data, scene, parent, frontend.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, scene.name, parent);
             RecoveredExplainDialog.FitRoot(tree.Root);
-            tree.Root.transform.SetAsLastSibling();
+            tree.Root.transform.SetAsLastSibling(); RecoveredLegacyDialog.SortAboveWorld(tree.Root);
             RectTransform content = null; Transform close = null, explain = null;
             foreach (var c in tree.Root.GetComponentsInChildren<Transform>(true)) { if (c.name == "Content" && content == null) content = c as RectTransform; if (c.name == "Close") close = c; if (c.name == "Explain") explain = c; }
             // El builder deja todo Button con interactable=false: sin esto la X no recibia clics (D4 "no se puede salir").

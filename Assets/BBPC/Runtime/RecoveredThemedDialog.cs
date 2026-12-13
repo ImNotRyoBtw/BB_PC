@@ -34,7 +34,7 @@ namespace BBPC.UnityRuntime
             tree = RecoveredUiBuilder.Build(pack, scene, parent, frontend.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, scene.name, parent);
             RecoveredExplainDialog.FitRoot(tree.Root);
-            tree.Root.transform.SetAsLastSibling();
+            tree.Root.transform.SetAsLastSibling(); RecoveredLegacyDialog.SortAboveWorld(tree.Root);
             foreach (var pair in tree.Objects)
             {
                 var n = pair.Value.name;
@@ -44,6 +44,7 @@ namespace BBPC.UnityRuntime
             string main = "Dialog/MainPanel/";
             var close = Find(main + "CloseButton")?.GetComponent<Button>() ?? Deep("CloseButton")?.GetComponent<Button>();
             if (close != null) { close.interactable = true; close.onClick.RemoveAllListeners(); close.onClick.AddListener(Close); }
+            if (close != null && close.TryGetComponent<Image>(out var closeImg) && closeImg.sprite == null) { var gs = RecoveredLegacyDialog.GuanbiSprite(); if (gs != null) closeImg.sprite = gs; } // MainDialog CloseButton del pack 17e5d1f6: sprite vacio en el export
             // RewardNameText (PreviewImage) lo rellena ShowCenterReward: ya no se oculta
             var ends = Deep("EndsIn"); if (ends != null && ends.TryGetComponent<Text>(out var et)) et.text = RecoveredLegacyDialog.RemainingText(zone.expiration);
             var roulette = Deep("Roulette"); var reward = roulette != null ? roulette.Find("RewardParent") : null;

@@ -47,7 +47,7 @@ namespace BBPC.UnityRuntime
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, "Get10RewardDialog", parent);
             root = tree.Root;
             var rect = (RectTransform)root.transform; rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero; rect.localScale = Vector3.one; // el prefab trae scale (0,0,1) en la raiz (se ve en tipo Dialog/Canvas)
-            root.transform.SetAsLastSibling();
+            root.transform.SetAsLastSibling(); RecoveredLegacyDialog.SortAboveWorld(root);
             // Los dialogos Legacy/Themed traen su propio Canvas (sub-canvas se dibuja sobre los graficos del canvas padre): la rejilla necesita el suyo por encima.
             var rcv = root.GetComponent<Canvas>() ?? root.AddComponent<Canvas>(); rcv.overrideSorting = true; rcv.sortingOrder = 950;
             if (root.GetComponent<GraphicRaycaster>() == null) root.AddComponent<GraphicRaycaster>();

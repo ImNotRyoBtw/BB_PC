@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace BBPC.UnityRuntime
@@ -53,7 +54,7 @@ namespace BBPC.UnityRuntime
             tree = RecoveredUiBuilder.Build(legacy, scene, parent, frontend.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, name, parent);
             RecoveredExplainDialog.FitRoot(tree.Root);
-            tree.Root.transform.SetAsLastSibling();
+            tree.Root.transform.SetAsLastSibling(); SortAboveWorld(tree.Root);
             foreach (var pair in tree.Objects)
             {
                 if (pair.Value.name == "LoadingIndicator") pair.Value.SetActive(false);
@@ -142,6 +143,25 @@ namespace BBPC.UnityRuntime
             if (!any || comp == null) return;
             for (int i = 0; i < comp.childCount; i++) { var c = comp.GetChild(i); if (c.name.Length == 1 && char.IsDigit(c.name[0])) c.gameObject.SetActive(c.name[0] - '0' == zone.probability_up_style); }
             var v = comp.Find("Text"); if (v != null && v.TryGetComponent<Text>(out var vt)) vt.text = zone.display_probability_up;
+        }
+
+        // Sprite guanbi (X roja) del CAB compartido: los CloseButton de VSLegacy*/ThemedLottery MainDialog pierden la referencia al exportar (Image.sprite vacio -> cuadrado blanco).
+        // En el original cada dialogo es su propio Canvas raiz (DialogManager) por encima de la pagina, y los SpriteRenderer del cover de la tienda (Matt/BF animados, SortingGroup 2 / orden 3) quedan DEBAJO.
+        // Anidado en el MainCanvas (orden 0) esos renderers se pintaban encima del dialogo ("personajes sobrepuestos"). Cada dialogo abierto toma un orden > 40 y mayor que el de los ya abiertos.
+        public static void SortAboveWorld(GameObject root)
+        {
+            if (root == null) return; var cv = root.GetComponent<Canvas>() ?? root.GetComponentInChildren<Canvas>(true); if (cv == null || cv.isRootCanvas) return; // Legacy/Themed: el Canvas esta en el hijo "Dialog"
+            int top = 40; var rc = cv.rootCanvas;
+            foreach (var other in rc.GetComponentsInChildren<Canvas>(true)) if (other != cv && other.overrideSorting && !other.transform.IsChildOf(cv.transform) && other.sortingOrder >= top) top = other.sortingOrder + 1;
+            cv.overrideSorting = true; cv.sortingOrder = top;
+        }
+        private static Sprite guanbi;
+        public static Sprite GuanbiSprite()
+        {
+            if (guanbi != null) return guanbi;
+            try { var a = Resources.Load<TextAsset>("RecoveredLegacy606/legacy"); if (a != null) guanbi = RecoveredUiBuilder.Asset<Sprite>(JsonUtility.FromJson<RecoveredUiData>(a.text), "CAB-5155187802c66d386d6fb97bed8bf8fe:Sprite:guanbi"); }
+            catch (Exception e) { Debug.LogWarning("[BBPC.Legacy] guanbi: " + e.Message); }
+            return guanbi;
         }
 
         public static string RemainingText(long expirationMs) => Remaining(expirationMs);

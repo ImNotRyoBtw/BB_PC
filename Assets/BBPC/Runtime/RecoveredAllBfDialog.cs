@@ -39,7 +39,7 @@ namespace BBPC.UnityRuntime
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, name, parent);
             RecoveredExplainDialog.FitRoot(tree.Root);
             tree.Root.transform.localScale = Vector3.one; // el prefab trae la raiz (Canvas) con scale 0
-            tree.Root.transform.SetAsLastSibling(); root = tree.Root;
+            tree.Root.transform.SetAsLastSibling(); root = tree.Root; RecoveredLegacyDialog.SortAboveWorld(root);
             var r = tree.Root.transform;
             var close = r.Find("BgPanel/CloseButton")?.GetComponent<Button>();
             if (close != null) { close.interactable = true; close.transition = Selectable.Transition.None; close.onClick.RemoveAllListeners(); close.onClick.AddListener(Close); }
@@ -47,6 +47,8 @@ namespace BBPC.UnityRuntime
             if (prob != null) { prob.interactable = true; prob.transition = Selectable.Transition.None; prob.onClick.RemoveAllListeners(); prob.onClick.AddListener(() => OnProbability?.Invoke(zone)); }
             var content = r.Find("BgPanel/BFs/Scroll View/Viewport/Content") as RectTransform;
             if (content == null) { Debug.LogWarning("[BBPC.AllBF] sin Content"); return; }
+            // Prefab: ScrollRect horizontal=1 vertical=1 pero con EnhancedScroller scrollDirection=Vertical (Awake 0x...: solo el eje del scroller); sin esto se movia en todas direcciones.
+            var sr0 = content.GetComponentInParent<ScrollRect>(); if (sr0 != null) { sr0.horizontal = false; sr0.vertical = true; }
             for (int i = content.childCount - 1; i >= 0; i--) { var c = content.GetChild(i).gameObject; c.SetActive(false); Destroy(c); }
             // EnhancedScroller da a cada celda el ancho completo del Content; aqui lo hace el VerticalLayoutGroup.
             var vlg = content.GetComponent<VerticalLayoutGroup>() ?? content.gameObject.AddComponent<VerticalLayoutGroup>(); vlg.childControlWidth = true; vlg.childForceExpandWidth = true; vlg.childControlHeight = true; vlg.childForceExpandHeight = false;

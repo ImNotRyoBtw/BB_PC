@@ -159,6 +159,7 @@ namespace BBPC.UnityRuntime
             }
             // EntryEffectPresenter.Init: carga la cache de EE de ambos jugadores durante la carga (VSRoleAssets.CalculateOffsetTs -> EntryEffectTs)
             RecoveredEntryEffectVs.Managed = true; eeSelf.Clear(); eeRival.Clear();
+            vsSelfMd5 = null; vsRivalMd5 = null; yield return PrepareVsRole(me, m => vsSelfMd5 = m); yield return PrepareVsRole(Rival(), m => vsRivalMd5 = m); // VSRoleAssets.LoadPlayerPrefabsWithRefresh / TryLoadRivalPrefabsIfNeed: roles del 1040 durante la carga
             { var rvp = Rival(); yield return RecoveredEntryEffectVs.Resolve(me.user != null ? me.user.entry_effects : null, "self", eeSelf, me.rank_info != null ? me.rank_info.rank : 0); yield return RecoveredEntryEffectVs.Resolve(rvp != null && rvp.user != null ? rvp.user.entry_effects : null, "rival", eeRival, rvp != null && rvp.rank_info != null ? rvp.rank_info.rank : 0); }
             { long off = RecoveredEntryEffectVs.OffsetMs(eeSelf, eeRival); eeShift = off > 0 ? off + 1800 : 0; Debug.Log("[BBPC.RoomBattle] EntryEffectTs=" + off + " ms -> desplazo countdown/inicio " + eeShift + " ms (OnlineVSGameManager.CalculateTs: EE + 0x708)"); }
             if (sim1210 != null && sim1210.pk_phases_v2 != null) yield return RecoveredPkSliders.PreloadBars(sim1210.pk_phases_v2); // TryLoadCommonModeAssets: pk_bar dentro de la carga
@@ -225,6 +226,7 @@ namespace BBPC.UnityRuntime
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             pr.InputObserved = OnInput; pr.StateChanged += OnPlayState;
             RecoveredBattlePlayer rv = Rival(); string self = SelfAuid();
+            ApplyVsRoles(pr, me.play_type == 2);
             pr.SetVsMode(true); s.NoDeath = true;
             hud = RecoveredVsHud.Create(fe, pr, me.play_type, rv != null && rv.user != null ? rv.user.screen_name ?? "" : "", GuildOf(me), GuildOf(rv), me.stage_info.stage.CurrentDifficulty, s.FinishDuration);
             if (hud != null) hud.OnQuit = QuitMatch;
@@ -403,6 +405,26 @@ namespace BBPC.UnityRuntime
             EndBattle();
         }
 
+        private string vsSelfMd5, vsRivalMd5;
+        private IEnumerator PrepareVsRole(RecoveredBattlePlayer p, Action<string> set)
+        {
+            var l = RecoveredVsLoading.RolesOf(p); var r = l.Count > 0 ? l[0] : null;
+            if (r == null || r.animation == null || string.IsNullOrEmpty(r.animation.md5) || r.rid == "__DEFAULT_BF__") yield break;
+            string err = null; yield return RecoveredDynamicRoles.PrepareRole(r.rid, r.animation.url, r.animation.md5, null, e => err = e, () => this == null, "BF");
+            if (err != null) Debug.LogWarning("[BBPC.RoomBattle] rol " + r.rid + " no cargado: " + err); else { set(r.animation.md5); Debug.Log("[BBPC.RoomBattle] rol de jugador listo: " + r.rid); }
+        }
+        private void ApplyVsRoles(RecoveredPlayRoom pr, bool selfBoss)
+        {
+            var rr = pr.Roles; if (rr == null) return;
+            for (int i = 0; i < 2; i++)
+            {
+                string md5 = i == 0 ? vsSelfMd5 : vsRivalMd5; if (md5 == null) continue; bool boss = i == 0 ? selfBoss : !selfBoss;
+                var parent = (boss ? rr.BossRoot : rr.BfRoot); var par = parent != null ? parent.transform.parent : null; if (par == null) continue;
+                var go = RecoveredDynamicRoles.InstantiateRole(md5, "bf_play", par);
+                if (go == null) { Debug.LogWarning("[BBPC.RoomBattle] rol " + md5 + " sin prefab bf_play"); continue; }
+                rr.ReplaceActor(boss ? 1 : 0, go); Debug.Log("[BBPC.RoomBattle] actor " + (boss ? "boss" : "bf") + " = rol del jugador " + (i == 0 ? "propio" : "rival"));
+            }
+        }
         private int PkPhaseOf(int ts)
         {
             if (roomPk == null) return -1;

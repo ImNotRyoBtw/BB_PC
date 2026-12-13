@@ -146,7 +146,19 @@ namespace BBPC.UnityRuntime
         {
             if(index<0||names==null||index>=names.Length)return;
             var old=actors[slot];if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);actors[slot]=null;}
-            var go=RecoveredRoleAssets.Instantiate(stage.bundleMd5,names[index],world.transform);if(go!=null)
+            var go=RecoveredRoleAssets.Instantiate(stage.bundleMd5,names[index],world.transform);InstallActor(slot,go);
+            if(slot==0)BfIndex=index;else if(slot==1)BossIndex=index;RoleChanges++;
+        }
+        // VS (VSRoleAssets.PlayerAsset/RivalAsset): el prefab del jugador (battle_bfs, bf_play) sustituye al BF_selfmade/BOSS_selfmade del stage, en la posicion y orientacion del actor del stage.
+        public void ReplaceActor(int slot,GameObject go)
+        {
+            if(go==null||stage==null)return;var old=actors[slot];
+            if(old!=null){go.transform.localPosition=old.root.transform.localPosition;var sc=go.transform.localScale;var os=old.root.transform.localScale;go.transform.localScale=new Vector3(Mathf.Abs(sc.x)*(os.x<0?-1f:1f),sc.y,sc.z);old.root.SetActive(false);DestroyOwned(old.root);actors[slot]=null;}
+            InstallActor(slot,go);RoleChanges++;
+        }
+        private void InstallActor(int slot,GameObject go)
+        {
+            if(go!=null)
             {
                 Layer(go);var animator=go.GetComponentInChildren<Animator>();var dynamicAnimator=go.GetComponentInChildren<RecoveredSpriteAnimator>(true);
                 // The rendered character may sit on a child of a wrapper rig (Peace's boss is a
@@ -170,7 +182,6 @@ namespace BBPC.UnityRuntime
                 actors[slot]=new Actor{root=go,animator=animator,dynamicAnimator=dynamicAnimator,nextIdle=time+(dance?60/bpm:idleInterval),girlDance=dance,nextLeft=false,passive=passive,passiveTimes=new float[passive.Length],passiveActive=passive.Select(a=>a.isActiveAndEnabled).ToArray(),passiveLast=time};
                 actors[slot].Play(dance?"IdleLeft":actors[slot].IdleState,time);
             }
-            if(slot==0)BfIndex=index;else if(slot==1)BossIndex=index;RoleChanges++;
         }
         private void ChangeBackground(int index)
         {

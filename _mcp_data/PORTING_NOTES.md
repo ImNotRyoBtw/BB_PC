@@ -653,3 +653,10 @@ EntryEffectWorker.cs exporta psId y subEmitters[].emitterId (como StageParticleW
 
 - (13-dic) Race Coin parte 2: RecoveredRaceCoin.cs (fever .bpm cargado + FeverGate, moneda rival, fallback Resources Texture/<id>), RecoveredRoomBattle.cs (fever_hit/fever_start_ts). Ronda CoinFrenzy no portada: exige season_id==16 (hoy 28). Falta: HitCell.coinLight, captura nitida de moneda. Ver analysis/agent-reports/racecoin-20261213.md
 - Race Coin parte 3: fallback christmas_2023/winter_2023 PNG en StreamingAssets/Recovered606/RaceCoin (RecoveredRaceCoin.ResSprite); probado con BBPC_SIM_HOLIDAY=christmas_2023 + waitlog 'sprite de moneda'. Ver analysis/agent-reports/racecoin-20261213.md parte 3.
+
+- (13-dic, Claude Code) HolidaySprites: VS_PANEL_BG aplicado en RecoveredHolidayVsBackground (sin prefab de fondo; probado halloweenreturn_2026); TEAMVS_BANNER en RecoveredTeamVsPrepare.HolidayBanner (sin pack con el sprite, no verificado). Race Coin: ultimo fallback coinLight/coinLight_dark (huobi01/02 de resources.assets MB 5874/5873) en StreamingAssets/Recovered606/RaceCoin. Ver analysis/agent-reports/ui-bundles-v4-20261213.md tanda 3.
+
+## 13-dic Sala privada (Claude Code, zona MCP autorizada 10-dic)
+- RecoveredRolePresentation: nuevo ReplaceActor(slot, go) + InstallActor (extraido de ChangeActor, sin cambio de comportamiento).
+- RecoveredRoomBattle: durante la carga PrepareRole(...,"BF") del primer battle_bfs de ambos jugadores del 1040; en AttachSession InstantiateRole(md5,"bf_play") sustituye BF_selfmade/BOSS_selfmade (VSRoleAssets.PlayerAsset/RivalAsset). Sin verificar en pantalla; reacciones (left/down...) del skin solo si su bf_play tiene esos estados.
+- Tambien: IN 1221 GameInvalidEnd, phase_score/pk_results (ver analysis/agent-reports/sala-privada-20261213.md).

@@ -13,7 +13,10 @@ namespace BBPC.UnityRuntime
     //  - Notas: Combine marca la accion cuyo (ts,key) coincide EXACTO con un NoteConfig; esa celda lleva la moneda: Image del HeadNode = GetSpriteWithDefault(coinLight, isPlayerCell): lightSprite ("coin") propio, darkSprite ("coin-h") rival.
     //  - Recogida (GameStageViewModel.DealRecord -> DealCoinCell): nota moneda propia con acierto (no Miss), una vez por nota: selfCoinCount+1 (ReactiveProperty -> CoinUI texto) y PlayCoinSound(self): PlayOneShot(audioClip del PlayRoomConfig, vol 1). La moneda no cambia el score.
     //  - PlayRoomConfig = MonoBehaviour del bundle holiday_activity[id].playroom_config (*26Config: Sprite coin / coin-h + AudioClip SE) -> pack "config:all" (UiPackWorker).
-    // NO portado: Coin Frenzy / Fever (beatmap aparte + CoinFrenzyPresenter), moneda del rival (rivalCoinCount), VSScoreChangePresenter (sync de monedas por red), icono por defecto sin PlayRoomConfig.
+    //  - Rival: DealCoinCell(isCPU) sin Miss -> RivalNormalCoin+1 (rivalCoinCount; sin sonido: PlayCoinSound solo suena si isSelf). CoinUIPresenter.Awake en VS 1v1 solo se suscribe a selfCoinCount y oculta el layout del otro lado: no hay contador rival en pantalla.
+    //  - Sprite: GetSpriteWithDefault(default, light) = lightSprite/darkSprite (PlayRoomConfig) o Resources "Texture/<id>" / "Texture/<id>_dark" (base: christmas_2023, winter_2023; exportados a Resources/Recovered606/Texture) o el sprite del prefab (HitCell.coinLight, no extraido).
+    //  - Fever: VSRaceCoinManager.LoadBeatMap carga el .bpm de fever (game_config.race_coin.fever.beatmap, mismo cifrado que los charts) al preparar; DealRaceCoin solo lo juega tras el reporte si fever_hit!=0 (servidor), IsSeasonIndex(16) (season_id==16) y CoinFrenzy existe (FeverGate). CoinFrenzy (nodo de level11) no se porta: la season 16 no existe hoy.
+    // NO portado: CoinFrenzyPresenter (ronda de fever), VSScoreChangePresenter (sync de monedas por red).
     public sealed class RecoveredRaceCoin
     {
         private static Dictionary<string, object> D(object o, string k) { var d = o as Dictionary<string, object>; object v; return d != null && d.TryGetValue(k, out v) ? v as Dictionary<string, object> : null; }
@@ -38,7 +41,7 @@ namespace BBPC.UnityRuntime
         private readonly RecoveredFrontend fe; private readonly RecoveredPlayRoom pr; private readonly RecoveredVsHud hud;
         private readonly HashSet<long> coins = new HashSet<long>(); private readonly HashSet<RecoveredStageNote> got = new HashSet<RecoveredStageNote>();
         private readonly Dictionary<RecoveredStageNote, RecoveredUiTree> live = new Dictionary<RecoveredStageNote, RecoveredUiTree>();
-        private Sprite light, dark; private AudioClip clip; private AudioSource src; private bool loaded; private int selfCoins; private string activity; private Action<RecoveredStageNote, HitQuality> prevJudged;
+        private Sprite light, dark; private AudioClip clip; private int rivalCoins; private SongRaceFever fever; private RecoveredBeatmap feverChart; private AudioSource src; private bool loaded; private int selfCoins; private string activity; private Action<RecoveredStageNote, HitQuality> prevJudged;
         private static long Key(int ts, int key) { return ((long)ts << 3) | (uint)key; }
 
         // Precarga del pack durante la carga de la partida (la conversion tarda >10 s la primera vez).
@@ -58,8 +61,8 @@ namespace BBPC.UnityRuntime
             var r = new RecoveredRaceCoin(fe, pr, hud) { activity = id };
             foreach (var c in m.note_config) if (c != null) r.coins.Add(Key(c.ts, c.key));
             var fever = m.fever; if (fever == null && m.fevers != null) foreach (var kv in m.fevers) { fever = kv.Value; break; }
-            Debug.Log("[BBPC.RaceCoin] actividad=" + id + " monedas=" + r.coins.Count + " check_offset=" + m.check_offset + " fever=" + (fever != null ? fever.id + " " + fever.duration + "ms (NO portado)" : "ninguno"));
-            r.Begin(playType, ConfigPack(fe, id)); return r;
+            Debug.Log("[BBPC.RaceCoin] actividad=" + id + " monedas=" + r.coins.Count + " check_offset=" + m.check_offset + " fever=" + (fever != null ? fever.id + " " + fever.duration + "ms" : "ninguno"));
+            r.fever = fever; r.Begin(playType, ConfigPack(fe, id)); if (fever != null && fever.beatmap != null) fe.StartCoroutine(r.LoadFever()); return r;
         }
 
         private RecoveredRaceCoin(RecoveredFrontend fe, RecoveredPlayRoom pr, RecoveredVsHud hud) { this.fe = fe; this.pr = pr; this.hud = hud; }
@@ -69,7 +72,7 @@ namespace BBPC.UnityRuntime
             pr.NoteSpawned += OnSpawn;
             var s = pr.Session; prevJudged = s.Judged; s.Judged = (n, q) => { if (prevJudged != null) prevJudged(n, q); OnJudged(n, q); };
             if (hud != null) hud.CoinUiShow(null);
-            if (pack == null) { Debug.LogWarning("[BBPC.RaceCoin] " + activity + ": sin playroom_config en /app_config/dynamic (original: Resources Texture/<id> + coinLight del prefab, no portado)"); loaded = true; return; }
+            if (pack == null) { Debug.LogWarning("[BBPC.RaceCoin] " + activity + ": sin playroom_config en /app_config/dynamic: GetSpriteWithDefault -> Resources Texture/<id>"); ResourceFallback(); loaded = true; if (hud != null) hud.CoinUiShow(light); return; }
             fe.StartCoroutine(LoadConfig(pack));
         }
 
@@ -81,9 +84,43 @@ namespace BBPC.UnityRuntime
             foreach (var a in data.assets) if (a.type == "Sprite") { var sp = RecoveredUiBuilder.Asset<Sprite>(data, a.id); if (a.name == "coin") light = sp; else if (a.name == "coin-h") dark = sp; }
             string adir = Path.Combine(RecoveredUiPacks.FindDirectory(pack.md5) ?? "", "audio"); string[] wavs = Directory.Exists(adir) ? Directory.GetFiles(adir, "*.wav") : new string[0]; // el bundle trae un unico AudioClip (PlayRoomConfig.audioClip; "SE" en School26, valentine_tap en BlackFriday26)
             if (wavs.Length > 0) clip = LoadWav(wavs[0], Path.GetFileNameWithoutExtension(wavs[0])); else Debug.LogWarning("[BBPC.RaceCoin] sin audio SE en el pack");
-            loaded = true; Debug.Log("[BBPC.RaceCoin] PlayRoomConfig " + pack.md5 + " coin=" + (light != null) + " coin-h=" + (dark != null) + " SE=" + (clip != null ? clip.length.ToString("0.00") + "s" : "no"));
+            ResourceFallback(); loaded = true; Debug.Log("[BBPC.RaceCoin] PlayRoomConfig " + pack.md5 + " coin=" + (light != null) + " coin-h=" + (dark != null) + " SE=" + (clip != null ? clip.length.ToString("0.00") + "s" : "no"));
             if (hud != null) hud.CoinUiShow(light);
             foreach (var kv in live) if (!kv.Key.Recycled) Apply(kv.Key, kv.Value);
+        }
+
+        // GetSpriteWithDefault: lightSprite/darkSprite nulos -> Resources.Load<Sprite>("Texture/<id>[_dark]"). Existen en la base solo christmas_2023 y winter_2023; si no, queda el sprite del prefab (HitCell.coinLight).
+        private void ResourceFallback()
+        {
+            if (light == null) light = ResSprite("Recovered606/Texture/" + activity);
+            if (dark == null) dark = ResSprite("Recovered606/Texture/" + activity + "_dark");
+            if (light != null || dark != null) Debug.Log("[BBPC.RaceCoin] Resources Texture/" + activity + ": coin=" + (light != null) + " coin-h=" + (dark != null));
+        }
+        private static Sprite ResSprite(string path) { var t = Resources.Load<Texture2D>(path); return t == null ? null : Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f); }
+
+        // VSRaceCoinManager.LoadBeatMap (0x26A6E34): BeatmapFetcher.FetchBeatmap del .bpm de fever (transporte md5 + basename/AES/XOR como los charts).
+        private IEnumerator LoadFever()
+        {
+            byte[] data = null; string err = null;
+            var it = RecoveredStageContent.Fetch(fever.beatmap, 2 * 1024 * 1024, b => data = b, e => err = e, () => false, true);
+            while (it.MoveNext()) yield return it.Current;
+            if (data == null) { Debug.LogWarning("[BBPC.RaceCoin] fever " + fever.id + ": " + err); yield break; }
+            try
+            {
+                feverChart = RecoveredBeatmap.Parse(new System.Text.UTF8Encoding(false, false).GetString(RecoveredContentBytes.Decode(fever.beatmap, data)));
+                Debug.Log("[BBPC.RaceCoin] fever " + fever.id + " .bpm ok: notas=" + feverChart.actions.Length + " total_time=" + feverChart.total_time + " bpm=" + feverChart.bpm + " PlayFinishDuration=" + FeverFinishMs + "ms");
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.RaceCoin] fever " + fever.id + " .bpm: " + e.Message); }
+        }
+        // CoinFrenzyPresenter.PlayFinishDuration (0x2D2799C): RaceCoinBeatMapModel.TotalTime si >0, si no fever.Duration si >0, si no 1000 (IsPlayFinish = tiempo > esto + 3000).
+        public float FeverFinishMs { get { if (feverChart != null && feverChart.total_time > 0) return feverChart.total_time; return fever != null && fever.duration > 0 ? fever.duration : 1000f; } }
+        public bool HasFever { get { return fever != null; } }
+        // VSPlayRoomCoinManager.DealRaceCoin (0x26A4F2C), llamado desde OnReportResultFinish tras el reporte: sin .bpm de fever / fever_hit==0 (ShowFrenzyType.NotShow) / season_id!=16 no hay ronda (se sigue a ArenaTransition -> resultado).
+        public bool FeverGate(int feverHit, long feverStartTs, int seasonId)
+        {
+            bool go = feverChart != null && feverHit != 0 && seasonId == 16;
+            Debug.Log("[BBPC.RaceCoin] fever gate: fever_hit=" + feverHit + " fever_start_ts=" + feverStartTs + " season_id=" + seasonId + " .bpm=" + (feverChart != null) + " -> " + (go ? "ronda CoinFrenzy (NO portada: sin nodo CoinFrenzy)" : "sin ronda (SendFeverResultIfNeed + finish)") + " monedas propias=" + selfCoins + " rival=" + rivalCoins);
+            return go;
         }
 
         private static AudioClip LoadWav(string path, string name)
@@ -119,13 +156,14 @@ namespace BBPC.UnityRuntime
         private void OnJudged(RecoveredStageNote n, HitQuality q)
         {
             live.Remove(n);
+            if (!n.Human && q != HitQuality.Miss && IsCoin(n) && got.Add(n)) { rivalCoins++; Debug.Log("[BBPC.RaceCoin] moneda rival " + rivalCoins + " ts=" + n.Action.ts + " key=" + n.Action.key); return; } // DealCoinCell(isCPU): RivalNormalCoin+1, sin sonido
             if (!n.Human || q == HitQuality.Miss || !IsCoin(n) || !got.Add(n)) return; // DealCoinCell(miss=true) sale sin contar; una vez por nota (recordedValidIDs)
             selfCoins++; if (hud != null) hud.CoinUiSelf(selfCoins);
             if (clip != null) { if (src == null) { src = fe.gameObject.AddComponent<AudioSource>(); src.playOnAwake = false; } src.PlayOneShot(clip, 1f); }
             Debug.Log("[BBPC.RaceCoin] moneda " + selfCoins + " ts=" + n.Action.ts + " key=" + n.Action.key + " q=" + q);
         }
 
-        public int SelfCoins { get { return selfCoins; } }
-        public void Dispose() { if (pr != null) { pr.NoteSpawned -= OnSpawn; } Debug.Log("[BBPC.RaceCoin] fin: monedas propias=" + selfCoins); }
+        public int SelfCoins { get { return selfCoins; } } public int RivalCoins { get { return rivalCoins; } }
+        public void Dispose() { if (pr != null) { pr.NoteSpawned -= OnSpawn; } Debug.Log("[BBPC.RaceCoin] fin: monedas propias=" + selfCoins + " rival=" + rivalCoins); }
     }
 }

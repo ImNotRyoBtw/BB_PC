@@ -13,7 +13,7 @@ namespace BBPC.UnityRuntime
     // (5..100; el 100 lleva client_offset) -> IN 1042 {event_detail.start_ts} -> OUT 1160 -> partida solo por UDP -> OUT 1130 GameResultReport -> IN 1130 -> OUT 1132 -> IN 1131 GameResult.
     public sealed class RecoveredBattleUdpServer { public string host, ip; public int port; }
     public sealed class RecoveredBattlePing { public string ip; public int interval, high_latency_threshold, other_high_latency_threshold; }
-    public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; }
+    public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; public int fever_hit; public long fever_start_ts; }
     public sealed class RecoveredBattleRank { public int rank, min_star, level, star, bonus_point, rank_num; public long update_ts; }
     public sealed class RecoveredBattleRoomResult { public int result, result_status, rival_score, rival_perfect, rival_great, rival_good, rival_miss; public string rival_auid; }
     public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public RecoveredBattleRoomResult battle; }
@@ -49,7 +49,7 @@ namespace BBPC.UnityRuntime
         private RecoveredRoomUdp udp; private RecoveredBattleMsg start; private RecoveredBattlePlayer me;
         private int duty, totalMax = 1, ownScore, ownCombo; private float loadStarted; private bool sent1130, sent1132, gotOwn1130;
         private RecoveredVsHud hud; private RecoveredPkSliders pk; private RecoveredVsRace race; private IVsLoadView vsLoad; private bool returning; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1; private RecoveredVs1210Match sim1210; private WbProc simRecord; private readonly List<int[]> procAct = new List<int[]>(); private readonly Dictionary<RecoveredStageNote, int> procIdx = new Dictionary<RecoveredStageNote, int>(); private readonly Dictionary<int, int> procChk = new Dictionary<int, int>(); private readonly List<int[]> pkHits = new List<int[]>(); private readonly List<string> procCombo = new List<string>(), procMiss = new List<string>();
-        private RecoveredRaceCoin raceCoin;
+        private RecoveredRaceCoin raceCoin, frenzyRc; private int feverHit; private long feverStartTs; // frenzyRc: Race Coin del stage ya terminado, vivo hasta el resultado (DealRaceCoin va tras el reporte)
         private RecoveredStageResult ended; private int lastProgressSent; private int timesSent1130; private double vsScore; private int comboTotal = 1, fullScore = 5000; private bool awaitingNext, got1131; private long sent1180Ts;
 
         public static RecoveredRoomBattle Create(RecoveredFrontend frontend, RecoveredRoomSocket socket, string room, int battle)
@@ -250,7 +250,7 @@ namespace BBPC.UnityRuntime
         public void CleanupNow() { Cleanup(); }
         private void Cleanup()
         {
-            if (raceCoin != null) { raceCoin.Dispose(); raceCoin = null; } if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } if (hud != null) { hud.Dispose(); hud = null; } if (vsResult != null) { vsResult.Dispose(); vsResult = null; }
+            if (raceCoin != null) { raceCoin.Dispose(); raceCoin = null; } frenzyRc = null; if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } if (hud != null) { hud.Dispose(); hud = null; } if (vsResult != null) { vsResult.Dispose(); vsResult = null; }
             if (fe != null && fe.PlayRoom != null) fe.PlayRoom.SetVsMode(false);
         }
 
@@ -399,7 +399,7 @@ namespace BBPC.UnityRuntime
 
         private void OnEnded(RecoveredStageResult r)
         {
-            ended = r; State = Stage.Reporting; if (raceCoin != null) { raceCoin.Dispose(); raceCoin = null; } if (hud != null) { hud.Dispose(); hud = null; } StartCoroutine(Report(r));
+            ended = r; State = Stage.Reporting; if (raceCoin != null) { raceCoin.Dispose(); frenzyRc = raceCoin; raceCoin = null; } if (hud != null) { hud.Dispose(); hud = null; } StartCoroutine(Report(r));
         }
 
         private static string Q(string v) { return v == null ? "null" : "\"" + v.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""; }
@@ -477,7 +477,7 @@ namespace BBPC.UnityRuntime
         {
             if (sim1210 != null) StartCoroutine(ReportMatch(r));
             GameObject waitDlg = null; if (sim1210 != null && sim1210.dummy != null && sim1210.dummy.result_delay > 0) waitDlg = RecoveredWaitForResultDialog.Show(fe, fe.transform, RecoveredLocalization.Text("vs_online_waiting_battle_result", "Waiting for the battle result...")); // ShowDummyWaitingResultDialog
-            if (sim) { yield return new WaitForSecondsRealtime(sim1210 != null && sim1210.dummy != null && sim1210.dummy.result_delay > 0 ? sim1210.dummy.result_delay / 1000f : 1f); if (waitDlg != null) Destroy(waitDlg); HandleResult(SimResult(r)); yield break; } // dummy.result_delay (VSMatchInfoModel.DummyModel): espera al resultado del rival simulado (ShowDummyWaitingResultDialog sin portar; uso inferido del nombre). kill_delay/fever_delay sin consumidor encontrado en Ghidra.
+            if (sim) { yield return new WaitForSecondsRealtime(sim1210 != null && sim1210.dummy != null && sim1210.dummy.result_delay > 0 ? sim1210.dummy.result_delay / 1000f : 1f); if (waitDlg != null) Destroy(waitDlg); if (int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_FEVER"), out feverHit)) feverStartTs = ServerNow() + 3000; HandleResult(SimResult(r)); yield break; } // dummy.result_delay (VSMatchInfoModel.DummyModel): espera al resultado del rival simulado (ShowDummyWaitingResultDialog sin portar; uso inferido del nombre). kill_delay/fever_delay sin consumidor encontrado en Ghidra.
             if (fe.PlayRoom.UsedBotplay) { Debug.Log("[BBPC.RoomBattle] botplay: no se envia 1130 (sin reporte real)"); yield break; }
             var inv = CultureInfo.InvariantCulture; var sb = new StringBuilder();
             // score/interrupt_score = suma float de VSScoreHelper (TryCachePlayResult 0x29E8834: score=RoundToInt(f), interrupt_score=f, full_score=dificultad*1000); combos = nodeCount (= total_combo_count)
@@ -530,6 +530,7 @@ namespace BBPC.UnityRuntime
             var m = Parse(json); string self = SelfAuid(); RecoveredBattleReport mine = null;
             RecoveredBattlePlayer pOwn = null, pRiv = null;
             if (m != null && m.payload != null && m.payload.room != null) foreach (var p in m.payload.room.players) if (p != null && p.user != null) { if (p.user.auid == self) { pOwn = p; mine = p.result; } else pRiv = p; } // 1131 trae user/rank_info de ambos
+            var ed = m != null && m.payload != null ? m.payload.event_detail : null; feverHit = ed != null ? ed.fever_hit : 0; feverStartTs = ed != null ? ed.fever_start_ts : 0; // OnlineVSEventDetailModel.FeverType (fever_hit) / FeverStartTs
             HandleResult(mine, pOwn, pRiv);
         }
 
@@ -543,6 +544,7 @@ namespace BBPC.UnityRuntime
                 txt = "Batalla de sala: " + (r >= 0 && r <= 2 ? names[r] : "?") + "  " + mine.score + " vs " + mine.battle.rival_score;
             }
             Debug.Log("[BBPC.RoomBattle] IN 1131 GameResult -> " + txt + " (resultado final del servidor)");
+            if (frenzyRc != null) { var ss = fe.Services != null ? fe.Services.Season : null; frenzyRc.FeverGate(feverHit, feverStartTs, ss != null ? ss.season_id : 0); frenzyRc = null; } // OnReportResultFinish -> DealRaceCoin
             if (ended != null) fe.Results.SetReportStatus(ended, txt);
             if (mine != null && mine.battle != null && me != null && me.stage_info != null && me.stage_info.stage != null)
             {

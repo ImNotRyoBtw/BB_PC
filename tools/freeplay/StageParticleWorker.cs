@@ -74,9 +74,26 @@ class StageParticleWorker
   var sm=sys["SubModule"] as JObject;if(sm==null||sm["subEmitters"]==null)return;string pre=psId.Substring(0,psId.LastIndexOf(':')+1);
   foreach(JObject e in sm["subEmitters"]){var em=e["emitter"];if(em!=null&&(int)em["m_FileID"]==0&&(long)em["m_PathID"]!=0)e["emitterId"]=pre+(long)em["m_PathID"];}
  }
+ // UVModule mode 1 (Sprites): el typetree solo trae PPtr<Sprite>. Se anade a cada entrada tex (atlas, ptextures/), texRect [x,y,w,h] (origen abajo-izq, como Sprite.Create), pivot (normalizado) y ppu.
+ static void SpriteInfo(JObject sys)
+ {
+  var uv=sys["UVModule"] as JObject;if(uv==null||uv["sprites"]==null)return;
+  foreach(JObject e in uv["sprites"])
+  {
+   try
+   {
+    var sp=Resolve(owner0,e["sprite"]) as Sprite;if(sp==null){Warn("UVModule sprite no resuelto");continue;}
+    Texture2D tex=null;Texture tx;if(sp.m_RD.texture.TryGet(out tx))tex=tx as Texture2D;if(tex==null){Warn("UVModule sprite sin textura: "+sp.m_Name);continue;}
+    var r=sp.m_RD.textureRect;
+    e["tex"]=ExportTexture(tex);e["texRect"]=new JArray(r.x,r.y,r.width,r.height);e["pivot"]=new JArray(sp.m_Pivot.X,sp.m_Pivot.Y);e["ppu"]=sp.m_PixelsToUnits;e["name"]=sp.m_Name;
+   }
+   catch(Exception ex){Warn("UVModule sprite: "+ex.Message);}
+  }
+ }
+ static AssetStudio.Object owner0;
  static JObject Entry(GameObject go,JObject sys,AssetStudio.Object pr,string psId)
  {
-  SubIds(sys,psId);JObject r=new JObject{["name"]=go.m_Name,["psId"]=psId,["particleSystem"]=sys};
+  SubIds(sys,psId);owner0=go;SpriteInfo(sys);JObject r=new JObject{["name"]=go.m_Name,["psId"]=psId,["particleSystem"]=sys};
   if(pr!=null){JObject d=Data(pr);var m=d["m_Mesh"] as JObject;if(m!=null){m["pid"]=m["m_PathID"];if((int)m["m_FileID"]==0&&(long)m["m_PathID"]!=0){m["file"]="pmeshes/"+(long)m["m_PathID"]+".json";PartMesh(pr,m);}}r["particleRenderer"]=d;r["particleMaterial"]=d["m_Materials"].Count()>0?ExportMaterial(pr,d["m_Materials"][0]):null;r["particleTrailMaterial"]=d["m_Materials"].Count()>1?ExportMaterial(pr,d["m_Materials"][1]):null;r["particleSorting"]=new JObject{["order"]=d["m_SortingOrder"],["layer"]=d["m_SortingLayerID"]};}
   return r;
  }

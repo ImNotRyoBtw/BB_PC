@@ -44,8 +44,8 @@ namespace BBPC.UnityRuntime
         {
             try
             {
-                string f = Path.Combine(directory, "particles.json"); if (!File.Exists(f) || File.ReadAllText(f).Contains("\"psId\"")) return false;
-                string t = File.ReadAllText(f); return t.Contains("\"m_RenderMode\":4") || t.Contains("\"SubModule\":{\"enabled\":true");
+                string f = Path.Combine(directory, "particles.json"); if (!File.Exists(f)) return false;
+                string t = File.ReadAllText(f); if (t.Contains("\"UVModule\":{\"enabled\":true,\"mode\":1") && !t.Contains("\"texRect\"")) return true; if (t.Contains("\"psId\"")) return false; return t.Contains("\"m_RenderMode\":4") || t.Contains("\"UVModule\":{\"enabled\":true,\"mode\":1") || t.Contains("\"SubModule\":{\"enabled\":true");
             }
             catch (Exception) { return false; }
         }
@@ -171,6 +171,35 @@ namespace BBPC.UnityRuntime
             }
         }
 
+        // UVModule mode 1 (Sprites): el worker exporta por sprite tex/texRect/pivot/ppu. Se crean los Sprite y se anaden al modulo; el material toma la textura del atlas
+        // (Unity lo hace solo en el original: ParticleSystemRenderer usa la textura del sprite) via MaterialPropertyBlock si el material no trae _MainTex.
+        static readonly Dictionary<string, Texture2D> spriteTex = new Dictionary<string, Texture2D>();
+        internal static void ApplySprites(ParticleSystem sys, ParticleSystemRenderer psr, Dictionary<string, object> ps, string dir)
+        {
+            var uv = Dic(ps, "UVModule"); if (uv == null || !Bool(uv, "enabled", false) || (int)Num(uv, "mode") != 1) return;
+            var list = Lst(uv, "sprites"); if (list == null) return;
+            var tsa = sys.textureSheetAnimation; Texture2D first = null; int added = 0;
+            foreach (var o in list)
+            {
+                var e = o as Dictionary<string, object>; string tf = Str(e, "tex"); var rc = Lst(e, "texRect"); var pv = Lst(e, "pivot"); if (tf == null || rc == null || pv == null) continue;
+                string key = dir + "|" + tf; Texture2D tex;
+                if (!spriteTex.TryGetValue(key, out tex))
+                {
+                    tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                    string fp = Path.Combine(dir, tf); if (!File.Exists(fp) || !ImageConversion.LoadImage(tex, File.ReadAllBytes(fp), true)) tex = null; spriteTex[key] = tex;
+                }
+                if (tex == null) continue;
+                var r = new Rect((float)(double)rc[0], (float)(double)rc[1], (float)(double)rc[2], (float)(double)rc[3]); if (r.width <= 0 || r.height <= 0) continue;
+                var sp = Sprite.Create(tex, r, new Vector2((float)(double)pv[0], (float)(double)pv[1]), Mathf.Max(0.01f, (float)Num(e, "ppu")), 0, SpriteMeshType.FullRect); sp.name = Str(e, "name") ?? "sprite";
+                tsa.AddSprite(sp); added++; if (first == null) first = tex;
+            }
+            if (added == 0) { if (warned.Add(dir + "|uvsp")) Debug.LogWarning("[BBPC.StageParticles] UVModule Sprites sin sprites exportados (re-exportar particles.json): " + sys.name); return; }
+            if (psr != null && psr.sharedMaterial != null && psr.sharedMaterial.mainTexture == null)
+            {
+                var mpb = new MaterialPropertyBlock(); mpb.SetTexture("_MainTex", first); psr.SetPropertyBlock(mpb);
+            }
+        }
+
         // Llamado por RecoveredDynamicRoles.Node tras crear el GameObject (antes de SetActive: playOnAwake arranca al activarse).
         public static void Attach(GameObject go, string nodeId, string directory)
         {
@@ -205,6 +234,7 @@ namespace BBPC.UnityRuntime
                 string pm = Str(n, "particleMaterial"); Material mat; if (pm != null && set.mats.TryGetValue(pm, out mat)) psr.sharedMaterial = mat;
                 string tm = Str(n, "particleTrailMaterial"); Material tmat; if (tm != null && psr != null && set.mats.TryGetValue(tm, out tmat)) psr.trailMaterial = tmat;
                 LinkSubEmitters(go, sys, n, ps);
+                ApplySprites(sys, psr, ps, directory);
                 if (Debug.isDebugBuild) { var pb = go.AddComponent<RecoveredStageParticleProbe>(); pb.ps = sys; pb.psr = psr; pb.label = Str(n, "name") + " mode=" + (rd != null ? (int)Num(rd, "m_RenderMode") : -1) + " shader=" + (psr != null && psr.sharedMaterial != null ? psr.sharedMaterial.shader.name : "-") + (bundleMesh != null ? " mesh=" + bundleMesh.name + "/" + bundleMesh.vertexCount : ""); }
                 var main = sys.main; main.playOnAwake = Bool(ps, "playOnAwake", true); main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
             }

@@ -594,3 +594,5 @@ Lista Trial invertida (X arriba) con header/halo/CurrentMark; reliquias con prem
 
 ## 3v3 parte 10 probada (12-dic, Claude Code)
 - PK 3v3 max por lado (282/282, 240/240), FAKEU hold checkpoints y marcador en vivo verificados en Player con teamvs sim; botplay on debe ir ANTES del click Random. Resultado Lose = 1131 grabado. Informe: analysis/agent-reports/teamvs-match-20261212.md (parte 10). Falta animacion PK (NPC) y xFlip de iconos.
+
+- (12-dic) Themed lottery: boton ? (ExplainButton) ahora abre RecoveredPrizePool (PrizePoolDetailsDialog) con zone.probabilities, como ThemedLotteryPresenter._Start_b__8_0. Archivo: RecoveredThemedDialog.cs. Texto explicativo inferior = expTextObj del prefab, visible al scroll.

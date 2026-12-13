@@ -61,7 +61,7 @@ namespace BBPC.UnityRuntime
             var hm = Deep("HaloMom"); haloMom = hm as RectTransform; drawMask = Deep("DrawingMaskImage")?.gameObject; skipButtonGo = Deep("SkipButton")?.gameObject;
             var sb = skipButtonGo != null ? skipButtonGo.GetComponent<Button>() : null; if (sb != null) { sb.interactable = true; sb.transition = Selectable.Transition.None; sb.onClick.RemoveAllListeners(); sb.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); skipRequested = true; }); }
             if (cellCount > 0) SetCurrentPos(0); // ThemedLotteryShowCase.Start -> SetCurrentPos(0)
-            var xb = Deep("ExplainButton"); if (xb != null && Explain != null && xb.TryGetComponent<Button>(out var eb)) { eb.interactable = true; eb.onClick.RemoveAllListeners(); eb.onClick.AddListener(() => { try { Explain.Open(zone); } catch (Exception e) { Debug.LogException(e); } }); }
+            var xb = Deep("ExplainButton"); if (xb != null && xb.TryGetComponent<Button>(out var eb)) { eb.interactable = true; eb.onClick.RemoveAllListeners(); eb.onClick.AddListener(() => { try { RecoveredPrizePool.Show(frontend, zone.probabilities, covers); } catch (Exception e) { Debug.LogException(e); } }); } // ThemedLotteryPresenter.showProbabilityButton (_Start_b__8_0 0x28DC1EC) -> CreateShowDetailsDialog().RefreshList(model.probabilities)
             // ThemedLotteryPresenter.RefreshUI (Ghidra): one NormalSlider per progress under drawProgressParent (SliderScrollView/Content).
             var sliderContent = Deep("SliderScrollView"); sliderContent = sliderContent != null ? sliderContent.Find("Viewport/Content") : null;
             RecoveredProgressSliders.Fill(frontend, covers, Sliders, sliderContent, zone.progresses);
@@ -279,7 +279,7 @@ namespace BBPC.UnityRuntime
         // Solo Development (driver): sorteo con el pago de ese guess (con BBPC_DRYRUN_LOTTERY = respuesta grabada, sin POST).
         public void DebugCenter(int type, int quantity) { if (centerPreview != null) ShowCenterReward(new RecoveredRewardModel { type = type, quantity = quantity }); }
         public void DebugSkip() { skipRequested = true; }
-        public void DebugExplain() { try { if (Explain != null && zoneOpen != null) Explain.Open(zoneOpen); } catch (Exception e) { Debug.LogException(e); } }
+        public void DebugExplain() { try { if (zoneOpen != null) RecoveredPrizePool.Show(frontend, zoneOpen.probabilities, covers); } catch (Exception e) { Debug.LogException(e); } }
         public void DebugDraw(int guess)
         {
             if (zoneOpen == null || zoneOpen.payments == null) return;

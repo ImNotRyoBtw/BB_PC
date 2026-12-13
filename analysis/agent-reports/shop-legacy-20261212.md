@@ -7,3 +7,10 @@ Cambios:
 3. RecoveredUiPacks.ConvertBundle: stage/bundle por PID y no pisa pack publicado. FileNotFound en frio NO reproducido (ui-v1 vaciado, 1 proceso, sin excepcion): es hipotesis (dos BB_PC.exe a la vez) + parche, no "arreglado". Excepcion citaba ThemedLottery (BindThemedPanel), no Legacy.
 Diferencias que quedan: cuenta de prueba tiene 0/10 y 0% prob-up (la del usuario 10/10 y 20%); caption VIP: original en fuente menor (no recuperado), port usa overflow sin wrap; Themed lottery sigue con ExplainDialog (Ghidra indica PrizePoolDetailsDialog, sin foto); no comparada la pantalla Finished con "All BFs unlocked" (cuenta de prueba no lo tiene); texto explicativo inferior del dialogo no verificado (requiere scroll). No se vio AllBF Bundle/VS Pass.
 Build copiada a Builds\claude-latest; lock liberado. Backups de packs: BBPC.Content606\ui-v1_bak_e505 / _5727 (borrables).
+
+## Loteria tematica: Probability (12-dic, tarde)
+1. Ghidra: ThemedLotteryPresenter.Start solo enlaza showProbabilityButton (campo 0x50) -> _Start_b__8_0 (0x28DC1EC) = DialogTool.CreateShowDetailsDialog().RefreshList(model+0x58 probabilities) = PrizePoolDetailsDialog. No hay ExplainDialog en ninguna clase ThemedLottery*; el unico boton "?" del prefab (ExplainButton) es ese.
+2. RecoveredThemedDialog.cs: ExplainButton y DebugExplain ahora llaman RecoveredPrizePool.Show(frontend, zone.probabilities, covers) (display_probability por fila, 0.50%/2.50%...). Campo Explain queda sin uso.
+3. Texto inferior: es el objeto expTextObj ("Explain") del prefab, SetAsLastSibling+activo tras las filas (ya portado); con scroll abajo se ve el texto original ("Lucky Point... Apple Inc") y Cerrar.
+4. Capturas: _mcp_data/shots/20261212_195329_2 (filas) y _4 (scroll al texto). Clic de tienda: 313 928 son coords de captura; en 1280x720 es 902 696. Fondo de la captura = dialogo de misiones (el clic no llego a abrir la ruleta; la apertura se fuerza con themedopen/themedexplain).
+Difiere/no verificado: no hay foto original de la loteria tematica; texto de la pestana es el mismo del prefab (no depende de la zona).

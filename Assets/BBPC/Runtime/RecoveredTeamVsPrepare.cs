@@ -12,12 +12,12 @@ namespace BBPC.UnityRuntime
     // Logica (Ghidra): FeaturedTaskShowcase.Refresh (faction: hito = primero con progreso < objetivo, recompensa[0] en RewardDisplay, Obtained si status==2, fill = progreso/objetivo, texto "{0}/{1} Wins"),
     // TaskProgressBar.Refresh (weekly: fill = progreso/total, un TeamVSTaskMilestone por tarea en x = ancho*objetivo/total, TaskMileStone: Amount = cantidad de la 1a recompensa, Obtained si status==2).
     // Faccion 0 = BF ("First", prefabs *BF_Remote), 1 = Boss ("Second", *Boss_Remote).
-    // Matchmaking 3v3: RecoveredTeamVsMatch (dry-run). NO portado: InfoButton (descripcion), RelicUsageButton (reliquias), TeamVSUIConfig (fondo remoto, animacion de recompensas, JumpScareWarning).
+    // Matchmaking 3v3: RecoveredTeamVsMatch (dry-run). RelicUsageButton = RecoveredRelicUsage.BindTeamVs. NO portado: TeamVSUIConfig (fondo remoto, animacion de recompensas, JumpScareWarning).
     public sealed class RecoveredTeamVsPrepare : MonoBehaviour
     {
         public const string Pack = "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c91";
         public class Task { public string tid; public int type, target, finish, status; public RecoveredTaskReward[] rewards; }
-        public class Entry { public string period_id; public long close_ts, refresh_ts, round_task_reset_ts; public int next_start_season_id; }
+        public class Entry { public string period_id; public long close_ts, refresh_ts, round_task_reset_ts; public int next_start_season_id; public SummonEntryData summon_entry; }
         public class Data { public Entry team_vs_entry; public Task[][] faction_tasks; public Task[][] round_tasks; public string description, description_guild; }
         public class Env { public int status; public Data data; }
 
@@ -97,6 +97,7 @@ namespace BBPC.UnityRuntime
                     RecoveredTeamVsMatch.Begin(fe, data.team_vs_entry != null ? data.team_vs_entry.period_id : null, k); // k: 0 First, -1 Random, 1 Second (dry-run; ver RecoveredTeamVsMatch)
                 });
             }
+            { var rub = tree.Find("RelicUsageButton"); RecoveredRelicUsage.BindTeamVs(fe, rub != null ? rub.transform : null, data.team_vs_entry != null ? data.team_vs_entry.summon_entry : null); }
             var info = bg.Find("Overlay/Top/InfoButton"); RecoveredShopDialogs.Wire(info, () => { Debug.Log("[BBPC.TeamVs] Tracker battle_mode/team_vs/show_introduction"); RecoveredDetailDialog.Show(fe, data.description, 960); }); // <Start>b__13_2: DialogTool.CreateDisplayDetailDialog(model.Description)
             RecoveredShopDialogs.Wire(bg.Find("Overlay/Top/ExitButton"), () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Close(); });
         }

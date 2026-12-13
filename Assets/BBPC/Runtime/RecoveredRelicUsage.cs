@@ -45,6 +45,7 @@ namespace BBPC.UnityRuntime
         {
             if (btn == null) return; var se = fe.Services.Season; SeasonRelicData d = null;
             try { if (se != null && !string.IsNullOrEmpty(se.raw)) { var env = SongCatalog.Read<SeasonRelicEnv>(se.raw); d = env != null ? env.data : null; } } catch (Exception e) { Debug.LogWarning("[BBPC.Relic] season (bossfight): " + e.Message); }
+            LogRaw(se);
             var entry = d != null && d.boss_fight_entry != null ? d.boss_fight_entry.summon_entry : null;
             bool show = entry != null && se != null && entry.min_rank <= se.player_rank; if (entry != null && Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_RELIC_SIM") == "1") show = true;
             Debug.Log("[BBPC.Relic] BossFight RelicUsageButton " + (show ? "visible" : "oculto") + " min_rank=" + (entry != null ? entry.min_rank : -1) + " rank=" + (se != null ? se.player_rank : -1) + " relics=" + (d != null ? d.relics : -1));
@@ -52,6 +53,24 @@ namespace BBPC.UnityRuntime
             if (d != null && BossUseRelicCount > d.relics) BossUseRelicCount = 0; Apply(btn, BossUseRelicCount);
             if (btn.TryGetComponent<Button>(out var b) || (b = btn.GetComponentInChildren<Button>(true)) != null)
             { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => ShowDialog(fe, btn, d, entry, BossPack, "SummonIntroductionDialogForBossfight", n => BossUseRelicCount = n)); }
+        }
+        public const string TeamPack = "b055f1b11d2e3a4b5c6d7e8f9a0b1c2d"; // pack de SummonIntroductionDialogForTeamVS (UiPackWorker sobre summondialog d652b8af, raiz unica)
+        public static int TeamUseRelicCount;
+        // TeamVSPreparePresenter.Start/_Refresh: relicUsageButton.Refresh(CurrentSeasonModel.TeamVSEntry.SummonEntry) (= team_vs_entry.summon_entry; el mismo en battle/teamvs/info). Refresh: visible si min_rank <= rango; modelo null -> solo rango > 800.
+        private static void LogRaw(RecoveredSeasonData se)
+        {
+            if (se != null && se.raw != null) { var rm = System.Text.RegularExpressions.Regex.Match(se.raw, @"""(relics|divinity)""\s*:\s*(null|-?[0-9]+)"); Debug.Log("[BBPC.Relic] battle/season raw " + (rm.Success ? rm.Value : "sin campo relics") + " len=" + se.raw.Length); }
+        }
+        public static void BindTeamVs(RecoveredFrontend fe, Transform btn, SummonEntryData entry)
+        {
+            if (btn == null) return; var se = fe.Services.Season; SeasonRelicData d = null; LogRaw(se);
+            try { if (se != null && !string.IsNullOrEmpty(se.raw)) { var env = SongCatalog.Read<SeasonRelicEnv>(se.raw); d = env != null ? env.data : null; } } catch (Exception e) { Debug.LogWarning("[BBPC.Relic] season (teamvs): " + e.Message); }
+            int rank = se != null ? se.player_rank : -1; bool show = entry != null ? entry.min_rank <= rank : rank > 800;
+            Debug.Log("[BBPC.Relic] TeamVS RelicUsageButton " + (show ? "visible" : "oculto") + " min_rank=" + (entry != null ? entry.min_rank : -1) + " rank=" + rank + " relics=" + (d != null ? d.relics : -1));
+            btn.gameObject.SetActive(show); if (!show) { TeamUseRelicCount = 0; return; }
+            if (d != null && TeamUseRelicCount > d.relics) TeamUseRelicCount = 0; Apply(btn, TeamUseRelicCount);
+            if (entry != null && (btn.TryGetComponent<Button>(out var b) || (b = btn.GetComponentInChildren<Button>(true)) != null))
+            { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => ShowDialog(fe, btn, d, entry, TeamPack, "SummonIntroductionDialogForTeamVS", n => TeamUseRelicCount = n)); }
         }
         private static string Names(Transform t) { var s = new List<string>(); foreach (Transform c in t) s.Add(c.name + (c.gameObject.activeSelf ? "" : "(off)")); return string.Join(",", s.ToArray()); }
 

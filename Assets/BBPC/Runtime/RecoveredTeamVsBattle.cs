@@ -9,7 +9,7 @@ using TvPlayer = BBPC.UnityRuntime.RecoveredTeamVsMatch.TvPlayer;
 
 namespace BBPC.UnityRuntime
 {
-    public sealed class TvAct { public int ts_hit_offset, hit_result; }
+    public sealed class TvAct { public int ts, key, ts_hit_offset, ts_hit_end, hit_result; }
     public sealed class TvMiss { public int ts; }
     public sealed class TvProc { public TvAct[] actions; public TvMiss[] miss_events; public int[] extra_hits; }
     public sealed class TvProcWrap { public TvProc process; }
@@ -110,6 +110,13 @@ namespace BBPC.UnityRuntime
                 bool ally = pl[i].team_vs != null && pl[i].team_vs.faction == faction; var dst = ally ? pkAlly : pkEnemy;
                 if (w.process.actions != null) foreach (var a in w.process.actions) if (a.hit_result >= 3 && a.hit_result <= 5) dst.Add(new[] { a.ts_hit_offset, a.hit_result - 2 });
                 if (w.process.extra_hits != null) foreach (var t in w.process.extra_hits) dst.Add(new[] { t, 3 });
+                // FAKEU (hit_type 0): sin combo_events; BaseFakeUserCenter.UpdateFakeUserScoreTo puntua cada checkpoint de los holds como Perfect (5 -> 3 pts) en ts+JudgeInterval*i (CheckpointTimes de la nota). hit_result ya derivado de ComputeHitResult (|ts-ts_hit_offset| vs 75/100/150).
+                if (pl[i].team_vs != null && pl[i].team_vs.hit_type == 0 && w.process.actions != null) foreach (var a in w.process.actions)
+                {
+                    if (a.ts_hit_end < 1) continue;
+                    foreach (var nt in fe.PlayRoom.Session.Notes) if (nt.Hold && nt.Action.ts == a.ts && nt.Action.key == a.key) { foreach (var ct in nt.CheckpointTimes) { dst.Add(new[] { ct, 3 }); l.Add(new KeyValuePair<int, float>(ct, (float)one)); } break; }
+                    l.Sort((x, y) => x.Key.CompareTo(y.Key));
+                }
             }
             Debug.Log("[BBPC.TeamVsBattle] registros cargados: " + n);
         }

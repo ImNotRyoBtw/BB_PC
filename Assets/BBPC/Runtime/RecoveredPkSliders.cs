@@ -54,7 +54,8 @@ namespace BBPC.UnityRuntime
         private void TeamStyle(Color selfColor, Color rivalColor, int playType, Texture selfIcon, Texture rivalIcon)
         {
             if (rivalText != null) rivalText.color = rivalColor; if (selfText != null) selfText.color = selfColor; // Init: Graphic.set_color(rColor/sColor) de cada Text de nombre
-            if (playType == 2) Debug.LogWarning("[BBPC.PkSliders] playType 2 (propio=Boss): PkSliders.Init cambia la escala de Concurrent con un valor no recuperado del decompilado; sin aplicar");
+            // PkSliders.Init (0x2814A40, desensamblado ARM64): playType 2 -> Concurrent.localScale = (-1,1,1) (fmov #-1,#1,#1); playType 1 -> Vector3.one; otro: sin cambio
+            if (playType == 2) concurrentObj.transform.localScale = new Vector3(-1f, 1f, 1f); else if (playType == 1) concurrentObj.transform.localScale = Vector3.one;
             Action<List<RawImage>, Texture> set = (l, t) => { if (t == null) return; foreach (var ri in l) { ri.texture = t; ri.enabled = true; } }; set(bfImages, selfIcon); set(bossImages, rivalIcon); // SetHeadIcon(IconInfo rival, IconInfo self)
             if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] team playType=" + playType + " nombres=" + (selfText != null ? selfText.text : "?") + "/" + (rivalText != null ? rivalText.text : "?"));
         }
@@ -119,6 +120,8 @@ namespace BBPC.UnityRuntime
                 if (!team && p.res != null && p.res.action_type == 3 && p.res.win_animation != null && !string.IsNullOrEmpty(p.res.win_animation.md5)) { p.loading = true; var pp = p; fe.StartCoroutine(RecoveredEntryEffectPlayer.Prepare(new RemoteSongFile { url = pp.res.win_animation.url, md5 = pp.res.win_animation.md5 }, pk0 => { pp.pack = pk0; pp.loading = false; }, err => { pp.loading = false; Debug.LogWarning("[BBPC.PkSliders] win_animation " + pp.res.win_animation.md5 + ": " + err); })); } // GetMidConfig (S12MidEffectConfig) del win_animation de la resolucion: precarga como los efectos de entrada
                 int count = 0; if (notes != null) foreach (var n in notes) if (n.Human && n.Action.ts >= p.start && n.Action.ts <= p.end) count += 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0);
                 p.selfMax = count * 3; p.rivalMax = count * 3;
+                // TeamVSPlayRoomPresenter.PreparePkAction: celdas de GetTeamPkNodeList (ts en [start,end]); Hit +1, Hold +NeedJudgeCount+1; CellType<2 (jugador) -> sCount, >=2 (CPU) -> rCount; PrepareSlider: max = cuenta*3
+                if (team && notes != null) { int sC = 0, rC = 0; foreach (var n in notes) if (n.Action.ts >= p.start && n.Action.ts <= p.end) { int c = 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0); if (n.Human) sC += c; else rC += c; } p.selfMax = sC * 3; p.rivalMax = rC * 3; }
                 if (rivalActions != null) foreach (var a in rivalActions) if (a.ts_hit_offset >= p.start && a.ts_hit_offset <= p.end && a.hit_result >= 3 && a.hit_result <= 5) p.rivalHits.Add(new[] { a.ts_hit_offset, (a.hit_result - 2) * (1 + Math.Max(a.hit_check_count, 0)) });
                 if (!string.IsNullOrEmpty(p.barMd5) && !string.IsNullOrEmpty(p.barUrl) && !barTried.Contains(p.barMd5.ToLowerInvariant())) fe.StartCoroutine(EnsureBar(p.barUrl, p.barMd5));
                 p.rivalHits.Sort((x, y) => x[0].CompareTo(y[0])); phases.Add(p);

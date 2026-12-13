@@ -29,7 +29,7 @@ namespace BBPC.UnityRuntime
         public class MatchData { public string ws_url; public Udp[] udp_servers; public int udp_timeout, sync_timeout, progress_report_interval; }
         public class MatchEnv { public int status, err_code; public string message; public MatchData data; }
         public class TvInner { public RecoveredServerUser user; public RecoveredBattleRank rank_info; }
-        public class TvTeam { public int faction, position, duty; }
+        public class TvTeam { public int faction, position, duty, hit_type; }
         public class TvPlayer { public bool self; public TvInner player; public TvTeam team_vs; }
         public class TvNpc { public string npc_id; public RemoteSongFile animation; }
         public class TvNpcBehavior { public int[] upgrade_combos; public int sarcasm_combo, sing_combo, follow_combo; }

@@ -151,6 +151,7 @@ namespace BBPC.UnityRuntime
                         case "bossmatch": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverMatch(); Log(n + " bossmatch"); step = Wait(1f); break; }
                         case "bossrelic": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverRelic(s.Length > 1 ? s[1] : ""); Log(n + " bossrelic"); step = Wait(1f); break; } // bossrelic [open|use10]: clic en RelicUsageButton / Use10 del dialogo (solo Dev)
                         case "bosscancel": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverCancel(); Log(n + " bosscancel"); step = Wait(1f); break; }
+                        case "deadbtns": { DeadButtons(s.Length > 1 ? s[1] : "x"); Log(n + " deadbtns"); step = Wait(0.3f); break; }
                         case "worldboss": { var wfe = FindObjectOfType<RecoveredFrontend>(); RecoveredWorldBoss.Open(wfe); Log(n + " worldboss open"); step = Wait(1f); break; }
                         case "themedopen": { var tfe = FindObjectOfType<RecoveredFrontend>(); bool tok = tfe != null && tfe.ShopScreen != null && tfe.ShopScreen.DebugOpenThemed(s.Length > 1 ? (int)F(s[1]) : 0); Log(n + " themedopen " + tok); step = Wait(3f); break; }
                         case "themedcenter": { var tfe3 = FindObjectOfType<RecoveredFrontend>(); var td3 = tfe3 != null && tfe3.ShopScreen != null ? tfe3.ShopScreen.ThemedForDebug : null; if (td3 != null && Debug.isDebugBuild) td3.DebugCenter(s.Length > 1 ? (int)F(s[1]) : 1, s.Length > 2 ? (int)F(s[2]) : 50); Log(n + " themedcenter"); step = Wait(2f); break; }
@@ -563,6 +564,35 @@ namespace BBPC.UnityRuntime
             Screen.SetResolution(Mathf.Max(320, w), Mathf.Max(240, h), FullScreenMode.Windowed);
             yield return null; yield return null; yield return new WaitForSecondsRealtime(.5f);
             Log("window " + Screen.width + "x" + Screen.height);
+        }
+
+        // Inventario de botones activos sin ningun listener (UnityEventBase.m_Calls.Count==0): candidatos a "boton que no hace nada".
+                private static string FirstHandler(object calls, System.Reflection.BindingFlags bf)
+        {
+            try
+            {
+                var lf = calls.GetType().GetField("m_RuntimeCalls", bf); var lst = lf.GetValue(calls) as System.Collections.IList; if (lst == null || lst.Count == 0) return "none";
+                var ic = lst[0]; var df = ic.GetType().GetField("Delegate", bf); var del = df != null ? df.GetValue(ic) as System.Delegate : null;
+                if (del == null) return ic.GetType().Name; var m = del.Method; return (m.DeclaringType != null ? m.DeclaringType.Name : "?") + "." + m.Name;
+            }
+            catch (System.Exception e) { return "err:" + e.GetType().Name; }
+        }
+        private void DeadButtons(string tag)
+        {
+            var bf = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            var f = typeof(UnityEngine.Events.UnityEventBase).GetField("m_Calls", bf); int total = 0, dead = 0;
+            foreach (var b in FindObjectsOfType<UnityEngine.UI.Button>())
+            {
+                if (!b.gameObject.activeInHierarchy) continue; total++;
+                object calls = f != null ? f.GetValue(b.onClick) : null; int cnt = -1;
+                if (calls != null) { cnt = 0; foreach (var fn in new[] { "m_PersistentCalls", "m_RuntimeCalls" }) { var lf = calls.GetType().GetField(fn, bf); var lst = lf != null ? lf.GetValue(calls) as System.Collections.ICollection : null; if (lst == null) { cnt = -1; break; } cnt += lst.Count; } }
+                if (cnt < 0) { Debug.Log("[BBPC.Dead] reflexion fallida " + b.name); continue; }
+                if (cnt > 0 && b.interactable) continue;
+                dead++;
+                var path = b.name; var t = b.transform.parent; int d = 0; while (t != null && d++ < 6) { path = t.name + "/" + path; t = t.parent; }
+                Debug.Log("[BBPC.Dead] " + tag + " " + path + " n=" + cnt + " h=" + FirstHandler(calls, bf) + " interactable=" + b.interactable);
+            }
+            Debug.Log("[BBPC.Dead] " + tag + " total=" + total + " dead=" + dead);
         }
 
         private IEnumerator Shot(string label)

@@ -22,7 +22,7 @@ namespace BBPC.UnityRuntime
         // Respuesta real grabada de godslaying/create (V4:1466, sanitizada; _mcp_data\server_replies\v4_godslaying_create.json). Se usa SOLO en dry-run (por defecto): no se envia el POST y la sala se monta con la respuesta grabada, sin WS/UDP.
         private const string RecordedGodSlayingCreate = "{\"status\":1,\"data\":{\"room\":{\"id\":\"gsJ4R6AH\",\"battle_id\":1,\"utoken\":\"gsJ4R6AH_1\",\"version\":0},\"ws_url\":\"wss://api.makeawesomeapps.com/ws/godslaying?ws_id=gsJ4R6AH\",\"udp_servers\":[{\"host\":\"la1.udp.makeawesomeapps.com\",\"ip\":\"165.154.135.58\",\"port\":5566}],\"udp_timeout\":500,\"sync_timeout\":3000}}";
         private bool godSlaying, godDry; private string guildId;
-        private const int LoadOrder10 = 150, LoadOrder30 = 160, AppLoc = 7; // AppLocation.VSBossFight = 7 (dump.cs; V4_2 #1160)
+        private const int LoadOrder10 = 300, LoadOrder30 = 310, AppLoc = 7; // AppLocation.VSBossFight = 7 (dump.cs; V4_2 #1160)
         private const int SceneOrder = 40, HudOrder = 46;
         public static RecoveredBossFight Current { get; private set; }
         // Lista blanca de escrituras del modo (la usa RecoveredServiceClient.PostJson junto a RecoveredReadContracts.IsAllowedWrite).
@@ -72,7 +72,7 @@ namespace BBPC.UnityRuntime
             var s = fe.Services;
             string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + (s.Season != null ? s.Season.season_id : 0) + "}";
             string resp = null;
-            string simDir = Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_BOSS_SIM") == "1" ? Environment.GetEnvironmentVariable("BBPC_SIM_DIR") : null; // solo Dev: sala simulada con la respuesta grabada (sin POST ni WS)
+            string simDir = Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_BOSS_SIM") == "1" ? Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim") : null; // solo Dev: sala simulada con la respuesta grabada (sin POST ni WS)
             if (godSlaying)
             {
                 body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + (s.Season != null ? s.Season.season_id : 0) + ",\"guild_id\":" + RecoveredRenameDialog.Quote(guildId) + "}";
@@ -119,13 +119,13 @@ namespace BBPC.UnityRuntime
         }
 
         private RecoveredUiTree Build(string sceneName, int order) { return Build(Pack, sceneName, order); }
-        private RecoveredUiTree Build(string packMd5, string sceneName, int order)
+        private RecoveredUiTree Build(string packMd5, string sceneName, int order, Transform par = null)
         {
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = packMd5 });
             if (pack == null) throw new InvalidOperationException("pack BossFightPrepare ausente: " + RecoveredUiPacks.LastError);
             var sc = Array.Find(pack.scenes, x => x.name == sceneName);
             if (sc == null) throw new InvalidOperationException("escena " + sceneName + " ausente");
-            var tree = RecoveredUiBuilder.Build(pack, sc, Parent, fe.PortraitCamera); tree.Root.transform.SetAsLastSibling();
+            var tree = RecoveredUiBuilder.Build(pack, sc, par != null ? par : Parent, fe.PortraitCamera); tree.Root.transform.SetAsLastSibling();
             var cgo = tree.Find(sceneName);
             if (cgo != null)
             {
@@ -165,7 +165,7 @@ namespace BBPC.UnityRuntime
             yield return SeasonalPanelRoutine();
             var s = fe.Services; string cid = null;
             if (s.Season != null && !string.IsNullOrEmpty(s.Season.raw)) { try { object o; if (RecoveredConfiguration.Parse(s.Season.raw).Values.TryGetValue("bossfight_collection_id", out o)) cid = o as string; } catch (Exception) { } }
-            string body = null; var sim = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_SIM_DIR") : null;
+            string body = null; var sim = Debug.isDebugBuild ? (Environment.GetEnvironmentVariable("BBPC_BOSS_SIM") == "1" ? Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim") : Environment.GetEnvironmentVariable("BBPC_SIM_DIR")) : null;
             if (!string.IsNullOrEmpty(sim) && File.Exists(Path.Combine(sim, "role_collection_bossfight_s28_LOG_NET_v3.json"))) body = File.ReadAllText(Path.Combine(sim, "role_collection_bossfight_s28_LOG_NET_v3.json"));
             else if (!string.IsNullOrEmpty(cid)) yield return s.FetchObserved(RecoveredReadContracts.RoleCollection, v => body = v, new Dictionary<string, string> { { "season_id", s.Season.season_id.ToString() }, { "collection_id", cid } });
             if (body == null || hud == null) yield break;
@@ -476,7 +476,7 @@ namespace BBPC.UnityRuntime
         private void ShowMatching()
         {
             if (matchTree10 != null) return;
-            matchTree10 = Build(LoadPack, "Canvas10", LoadOrder10); matchTree30 = Build(LoadPack, "Canvas30", LoadOrder30);
+            matchTree10 = Build(LoadPack, "Canvas10", LoadOrder10, fe.transform); matchTree30 = Build(LoadPack, "Canvas30", LoadOrder30, fe.transform); // bajo el frontend (como VsLoading): la pagina Versus se oculta al entrar en PlayRoom y la carga de la partida no se veia
             var co = Find(matchTree30, "CancelObject"); if (co != null) { co.SetActive(true); var tt = co.transform.Find("TimeText"); matchTime = tt != null ? tt.GetComponent<Text>() : null; }
             matchPack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = LoadPack }); matchAnim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(LoadPack));
             AttachAnims(matchTree10, matchAnim, matchPack); AttachAnims(matchTree30, matchAnim, matchPack); ApplyRootClip("Matching", 99f); // Animator raiz "Loading" (go5 de level14): estado Matching

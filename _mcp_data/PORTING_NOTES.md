@@ -603,3 +603,8 @@ Lista Trial invertida (X arriba) con header/halo/CurrentMark; reliquias con prem
 ## BossFight parte 4 (12-dic, claude-code obrero bossfight4)
 anim.json en packs UiPacks b055f16c (level14) y b055f1a0 (level16) via wb-draft/level_anim_multiroot.py; AttachAnims/ApplyRootClip en RecoveredBossFight.cs; YOU sobre rol (PlaceYou); DoMove por puntuacion en RecoveredWorldBossRoles.cs. Probar: BBPC_BOSS_SIM=1 BBPC_SIM_DIR=_mcp_data\server_replies. Falta verificacion visual de busqueda/carga/RoomEnd. Ver analysis/agent-reports/bossfight-v4-20261212.md parte 4.
 - (12-dic, 3v3 parte 12) TeamRace en TvRoles (swap de lado +-2,9 por liderazgo/PK, S22), combo_events reales en Sim\process_resource_v2_teamvs.json; winner branch/vehicle_motion verificados no-op en S28; DefaultTransformation NPC sin portar (material de escena). Detalle: analysis/agent-reports/teamvs-match-20261212.md parte 12.
+- (12-dic, 3v3 parte 13) RecoveredTeamVsRoles.cs: InitPosition rama IsSeason22 (0,58; Second y -1,35; Third (0,95;0,3)); Boss izq / BF der por defecto (CurrentSelfFaction solo fija isRight); el propio cambia de lado solo por SwitchPosition (CheckLead). ShowLeading portado; RacePk desbloquea (FinishPkRace) y se llama antes del kill effect. Falta: SetSpeedUpActive/SetDecorMirror (decor), cameras ortho 6,5 de TeamRacePresenter.Init.
+
+## BossFight parte 5 (12-dic)
+- BBPC_BOSS_SIM=1 ya no necesita BBPC_SIM_DIR (Recovered606\Sim incluye create y coleccion). Driver: waitlog (regex en el log del juego). BBPC_BOSS_SIM_MATCH=<s> alarga la busqueda.
+- Fix: pantalla Loading de BossFight colgaba de la pagina Versus (oculta en PlayRoom); ahora de fe.transform. Informe: analysis\agent-reports\bossfight-v4-20261212.md (parte 5).

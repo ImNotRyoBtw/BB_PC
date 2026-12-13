@@ -71,6 +71,7 @@ namespace BBPC.UnityRuntime
         }
         private IEnumerator Run()
         {
+            if (!logHooked) { Application.logMessageReceived += OnLogLine; logHooked = true; }
             Status("RUNNING"); pointer = new Vector2(Screen.width * .5f, Screen.height * .5f);
             string path = Path.Combine(folder, "script.txt");
             if (!File.Exists(path)) { Status("ERROR: falta script.txt"); yield break; }
@@ -274,6 +275,7 @@ namespace BBPC.UnityRuntime
                         case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;
                         case "play": step = PlaySong(s); break;
                         case "waitstate": step = WaitState(s); break;
+                        case "waitlog": step = WaitLog(s); break; // waitlog <regex sin espacios ('~' = espacio)> [timeout=S] [skip=N]: espera una linea nueva del log del juego
                         case "waitsong": step = WaitSong(s); break;
                         case "nofocuspause": { var nfe = FindObjectOfType<RecoveredFrontend>(); if (nfe != null && nfe.PlayRoom != null && nfe.PlayRoom.Audio != null) nfe.PlayRoom.Audio.PauseOnFocusLoss = false; Log(n + " PauseOnFocusLoss=false"); break; }
                         case "pause": { var pfe0 = FindObjectOfType<RecoveredFrontend>(); if (pfe0 != null && pfe0.PlayRoom != null) pfe0.PlayRoom.Pause(); Log(n + " pause"); break; }
@@ -516,6 +518,23 @@ namespace BBPC.UnityRuntime
         }
 
         // waitstate NAME [timeout=SECONDS]: waits until RecoveredPlayRoom.State == NAME (Closed|Prepared|Countdown|Playing|Paused|Dead|Results), logging each change.
+        private readonly List<string> logBuf = new List<string>(); private int logMark; private bool logHooked;
+        private void OnLogLine(string cond, string stack, LogType type) { if (cond.StartsWith("[BBPC.Driver]", StringComparison.Ordinal)) return; lock (logBuf) { logBuf.Add(cond); if (logBuf.Count > 4000) { logBuf.RemoveRange(0, 2000); logMark = Math.Max(0, logMark - 2000); } } }
+        private IEnumerator WaitLog(string[] s)
+        {
+            if (!logHooked) { Application.logMessageReceived += OnLogLine; logHooked = true; }
+            if (s.Length < 2) { Log("waitlog: falta el patron"); yield break; }
+            float timeout = 120f; int skip = 0; for (int i = 2; i < s.Length; i++) { if (s[i].StartsWith("timeout=", StringComparison.OrdinalIgnoreCase)) timeout = Mathf.Clamp(F(s[i].Substring(8)), 1f, 1800f); else if (s[i].StartsWith("skip=", StringComparison.OrdinalIgnoreCase)) skip = (int)F(s[i].Substring(5)); }
+            var rx = new Regex(s[1].Replace('~', ' '), RegexOptions.IgnoreCase); float t0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - t0 < timeout)
+            {
+                string hit = null;
+                lock (logBuf) { while (logMark < logBuf.Count) { string l = logBuf[logMark++]; if (rx.IsMatch(l)) { if (skip-- > 0) continue; hit = l; break; } } }
+                if (hit != null) { Log("waitlog: " + (hit.Length > 120 ? hit.Substring(0, 120) : hit)); yield break; }
+                yield return null;
+            }
+            Log("waitlog: tiempo agotado " + s[1]);
+        }
         private IEnumerator WaitState(string[] s)
         {
             var fe = FindObjectOfType<RecoveredFrontend>();

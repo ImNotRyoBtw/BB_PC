@@ -64,7 +64,8 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator SimFlow()
         {
-            yield return new WaitForSecondsRealtime(1.5f);
+            float hold = 1.5f; if (Debug.isDebugBuild) float.TryParse(Environment.GetEnvironmentVariable("BBPC_BOSS_SIM_MATCH"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out hold); if (hold < 0.1f) hold = 1.5f; // Dev: BBPC_BOSS_SIM_MATCH=<s> alarga la busqueda simulada (capturas)
+            yield return new WaitForSecondsRealtime(hold);
             start = Parse(SimText(fe, "bossfight_1040_in.json"));
             if (start == null || start.payload == null || start.payload.room == null || start.payload.room.players == null || start.payload.event_detail == null) { Debug.LogWarning("[BBPC.BossBattle] 1040 sin room/event_detail"); End(); yield break; }
             string self = fe.Services.Identity.Auid; var pl = start.payload.room.players;
@@ -75,7 +76,7 @@ namespace BBPC.UnityRuntime
               + " boss=" + (start.payload.event_detail.bossfight != null && start.payload.event_detail.bossfight.boss != null ? start.payload.event_detail.bossfight.boss.title : "?") + " auid=" + self);
             Debug.Log("[BBPC.BossBattle] SIM OUT 1000 game_location 2 (no enviado)");
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
-            helper = RecoveredVsLoading.Helper(fe, transform, me.stage, 150);
+            helper = RecoveredVsLoading.Helper(fe, transform, me.stage, 300);
             roles = WorldBossRoles.Begin(fe, pl, me, true); // BossFightManager._LoadPlayerRoleAssets: rol de cada jugador mientras carga la cancion
             State = Stage.Loading; loadStarted = Time.realtimeSinceStartup;
             try { ShowLoadingUi(); } catch (Exception e) { Debug.LogWarning("[BBPC.BossBattle] loading UI: " + e); }

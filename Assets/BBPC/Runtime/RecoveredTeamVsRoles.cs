@@ -12,19 +12,19 @@ namespace BBPC.UnityRuntime
     // Roles + NameRankInfoTeam de la partida 3v3 (TeamActingComponent, level22 Roles/BFs|Boss/*TeamActingComponent + MainCanvas/UI/Stage/BattlerInfo/Bosses|BFs/NameRankInfoTeam1..3).
     // Ghidra TeamActingComponent: Init(...) recorre CurrentPlayers (clave = 2*position + faccion; par = Boss, impar = BF) -> RefreshData(GetRanking(clave)): tabla 0x12A6054 (clave 0,1 -> First(4), 2,3 -> Second(5), 4,5 -> Third(3));
     // First -> playerInfos[0], Second -> [1], Third -> [2] (container N + NameRankInfoTeamN), UpdateSpriteGroupOrderWithOrder(container, ranking), SetName(nombre,isSelf,guild), RefreshTeamRank, SetPosition.
-    // InitPosition: escala 0,55 (no IsSeason22), First (0,05;-0,45), Second (0,6;-1,05), Third (0,95;0); Boss = x negada (y escala x -1). Solo se carga/pinta el primer rol (LoadFirstPrefabs, como el original).
-    // DIFERENCIA CONOCIDA (foto 05:46:51): el codigo/typetree pone Boss (faccion 0) a la izquierda y BF (faccion 1) a la derecha, pero en la foto el equipo propio (Sonic, faccion 1) esta a la IZQUIERDA y Metal Sonic a la derecha;
-    // no se encontro en Ghidra el mecanismo (TeamVSAnimationPresenter.selfLeft solo afecta a los efectos). Aqui el equipo propio siempre va a la izquierda (geometria "Boss") como en la foto.
+    // InitPosition (Ghidra 0x2AEC738; los vectores son readonly del ctor 0x2AEF648): IsSeason22 (S28 = theme 2) -> escala 0,58 y flightFirst (0,05;-0,45) / flightSecond (0,6;-1,35) / flightThird (0,95;0,3); no-S22 -> 0,55 y normal (0,05;-0,45)/(0,6;-1,05)/(0,95;0). Boss (asBoss) = x negada.
+    // LADO: hay 2 TeamActingComponent (asBoss true = pares/Boss, false = BF); Boss va a la IZQUIERDA y BF a la DERECHA por defecto (status false, sin swap), sea cual sea el equipo propio. TeamRacePresenter.Init: isRight = CurrentSelfFaction==1;
+    // el equipo propio solo cambia de lado por SwitchPosition (CheckLead: el que va por delante queda a la derecha), asi que la foto 05:46:51 (Sonic = BF a la izquierda) se explica por ir perdiendo.
     // NO portado: efecto de entrada (siluetas negras + banda de rango, TeamEntryEffectPresenter), RefreshTeamRank/SetOpposite, ConnectUI, emoticonos, rol "god", animaciones de ataque/PK (TeamAttackEffectPresenter, TeamVSPKAnimationController).
     public sealed class TvRoles : MonoBehaviour
     {
-        private static readonly Vector2[] Pos = { new Vector2(0.05f, -0.45f), new Vector2(0.6f, -1.05f), new Vector2(0.95f, 0f) }; // First, Second, Third (container 1, 2, 3)
+        private static readonly Vector2[] PosNormal = { new Vector2(0.05f, -0.45f), new Vector2(0.6f, -1.05f), new Vector2(0.95f, 0f) }, PosFlight = { new Vector2(0.05f, -0.45f), new Vector2(0.6f, -1.35f), new Vector2(0.95f, 0.3f) }; // First, Second, Third (container 1, 2, 3)
+        private bool s22, selfRight; private Vector2[] Pos { get { return s22 ? PosFlight : PosNormal; } } private float RoleScale { get { return s22 ? 0.58f : 0.55f; } }
         private static readonly int[] Rank = { 4, 5, 3 }; // NameRankInfo.Ranking de First/Second/Third
-        private const float RoleScale = 0.55f;
 
         private sealed class Slot
         {
-            public int idx, pos; public bool left, self; public TvPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried; public string md5; public RecoveredServerRole role; public Vector3 fix;
+            public int idx, pos; public bool left, self, ally; public TvPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried; public string md5; public RecoveredServerRole role; public Vector3 fix;
         }
 
         private sealed class Npc { public int faction; public bool left, ally; public string id, md5; public Transform container; public GameObject actor; public int level; public bool prepared; }
@@ -35,13 +35,13 @@ namespace BBPC.UnityRuntime
 
         public static TvRoles Begin(RecoveredFrontend frontend, TvRoom room, int selfIdx)
         {
-            var go = new GameObject("BBPC_TeamVsRoles"); var w = go.AddComponent<TvRoles>(); w.fe = frontend; w.raceOn = RecoveredIntenseChasing.IsSeason22(frontend);
-            int selfFaction = selfIdx >= 0 && room.players[selfIdx].team_vs != null ? room.players[selfIdx].team_vs.faction : 0;
+            var go = new GameObject("BBPC_TeamVsRoles"); var w = go.AddComponent<TvRoles>(); w.fe = frontend; w.raceOn = w.s22 = RecoveredIntenseChasing.IsSeason22(frontend);
+            int selfFaction = selfIdx >= 0 && room.players[selfIdx].team_vs != null ? room.players[selfIdx].team_vs.faction : 0; w.selfRight = selfFaction == 1; // TeamRacePresenter.Init: isRight
             for (int i = 0; i < room.players.Length; i++)
             {
                 var p = room.players[i]; if (p == null || p.team_vs == null || p.player == null || p.player.user == null) continue;
                 int pos = Mathf.Clamp(p.team_vs.position, 0, 2);
-                var s = new Slot { idx = i, pos = pos, p = p, self = i == selfIdx, left = (p.team_vs.faction == 0) == (selfFaction == 0) }; w.slots.Add(s);
+                var s = new Slot { idx = i, pos = pos, p = p, self = i == selfIdx, left = p.team_vs.faction == 0, ally = p.team_vs.faction == selfFaction }; w.slots.Add(s);
                 var roles = RecoveredVsLoading.RolesOf(new RecoveredBattlePlayer { user = p.player.user, rank_info = p.player.rank_info }); s.role = roles.Count > 0 ? roles[0] : null; // LoadFirstPrefabs
                 w.StartCoroutine(w.Prepare(s));
             }
@@ -50,7 +50,7 @@ namespace BBPC.UnityRuntime
             for (int i = 0; room.npcs != null && i < room.npcs.Length; i++)
             {
                 var n = room.npcs[i]; if (n == null || n.animation == null || string.IsNullOrEmpty(n.animation.md5)) continue;
-                var q = new Npc { faction = i, id = n.npc_id, ally = i == selfFaction, left = i == selfFaction }; w.npcs.Add(q); w.StartCoroutine(w.PrepareNpc(q, n.animation));
+                var q = new Npc { faction = i, id = n.npc_id, ally = i == selfFaction, left = i == 0 }; w.npcs.Add(q); w.StartCoroutine(w.PrepareNpc(q, n.animation));
             }
             // IN 1040 switches[] (ts ms de cancion, next_bg = bundle propio del fondo): se prepara al inicio y se cambia al llegar ts (TeamBgPresenter no investigado; fade original sin portar).
             for (int i = 0; room.switches != null && i < room.switches.Length; i++)
@@ -94,22 +94,51 @@ namespace BBPC.UnityRuntime
         // TeamMidEffectController.PlayerInfo (Ally/Container): actores de rol del equipo propio (ally) o rival, con su lado izquierdo (los del equipo propio van a la izquierda)
         public IList<KeyValuePair<GameObject, bool>> Actors(bool ally)
         {
-            var l = new List<KeyValuePair<GameObject, bool>>(); foreach (var s in slots) if (s.actor != null && s.left == ally) l.Add(new KeyValuePair<GameObject, bool>(s.actor, s.left != raceSwapped)); return l;
+            var l = new List<KeyValuePair<GameObject, bool>>(); foreach (var s in slots) if (s.actor != null && s.ally == ally) l.Add(new KeyValuePair<GameObject, bool>(s.actor, s.left != raceSwapped)); return l;
         }
 
         // TeamRacePresenter (PlayRoom.S16Effect, solo isRacing = IsSeason22): SetScore(boss, bf) -> CheckLead (0x2807F50): sin lock/showingLeadEffect; el equipo que va por delante queda a la DERECHA
-        // (propio por delante -> status = !isRight; rival -> isRight; empate nada; aqui el equipo propio es la geometria izquierda -> status = propio por delante). SwitchPosition (_SwitchPosition_d__22): si currentStatue==status o isChanging nada;
+        // (propio por delante -> status = !isRight; rival -> isRight; empate nada). SwitchPosition (_SwitchPosition_d__22): si currentStatue==status o isChanging nada;
         // PrepareSwitch (oculta los NameRankInfo) + Sequence 0,5 s: bf/bossActingComponent y NPC DOLocalMoveX (status ? BF -2,9 / Boss +2,9 : 0) + escala x del contenedor (status ? -1 : 1); al acabar currentStatue = status y se muestran los nombres.
-        // LeadingEffect(type) (fin de fase PK): 0 (Fail) -> status isRight, 2 (Win) -> !isRight; FinishPk -> LockedPkRace (lockPkRace = true, nunca se libera). NO portado: ShowLeading (SetSpeedUpActive + DOLocalMoveX 0,3 s del lider),
+        // LeadingEffect(type) (fin de fase PK): 0 (Fail) -> status isRight, 2 (Win) -> !isRight; FinishPk -> LockedPkRace (lockPkRace = true) y ExecutePk -> FinishPkRace (lo libera). ShowLeading portado (solo el movimiento; SetSpeedUpActive = vehiculo del skin, no existe en el port).
         // SetDecorMirrorWithEffect de los RoleDecorContainer (el port no tiene decor de skin en la sala).
         private const float RaceShift = 2.9f, RaceSec = 0.5f; private bool raceSwapped, raceBusy, raceLocked, raceOn; private int raceP = 0, raceR = 0;
         public void RaceScore(int own, int rival)
         {
             if (!raceOn || own == raceP && rival == raceR) return; raceP = own; raceR = rival;
-            if (raceLocked) return; if (rival < own) RaceSwitch(true); else if (own < rival) RaceSwitch(false);
+            if (raceLocked || raceShowing) return; if (rival < own) RaceSwitch(!selfRight); else if (own < rival) RaceSwitch(selfRight); // CheckLead: status = propio por delante ? !isRight : isRight
         }
         public void RaceLock() { raceLocked = true; }
-        public void RacePk(int result) { if (!raceOn) return; if (result == 2) RaceSwitch(true); else if (result == 0) RaceSwitch(false); }
+        // ExecutePk (0x27D...): FinishPkRace (lockPkRace=0) y luego LeadingEffect(type) sin esperar: 0 (Fail) -> DealLeadingEffect(isRight), 2 (Win) -> DealLeadingEffect(!isRight); ignora si showingLeadEffect.
+        public void RacePk(int result)
+        {
+            if (!raceOn) return; raceLocked = false; if (raceShowing || result != 0 && result != 2) return;
+            StartCoroutine(RaceDeal(result == 2 ? !selfRight : selfRight));
+        }
+        private bool raceShowing;
+        private IEnumerator RaceDeal(bool status)
+        {
+            raceShowing = true; // showingLeadEffect
+            if (raceSwapped != status && !raceBusy) yield return StartCoroutine(RaceRoutine(status)); while (raceBusy && alive) yield return null; // SwitchPosition
+            if (!alive) yield break;
+            // ShowLeading: el lider (status ? Boss : BF) hace SetSpeedUpActive(true) (vehiculo del skin; el port no tiene decor en la sala -> no aplica) y DOLocalMoveX(+0,5, 0,3 s); 3,5 s despues vuelve.
+            var mv = new List<Slot>(); foreach (var s in slots) if (s.container != null && (s.p.team_vs.faction == 0) == status) mv.Add(s);
+            Debug.Log("[BBPC.TeamVsRace] ShowLeading status=" + status + " lider=" + (status ? "Boss" : "BF") + " roles=" + mv.Count);
+            yield return StartCoroutine(MoveLead(mv, 0.5f, 0.3f)); yield return new WaitForSeconds(3.5f); if (!alive) yield break; yield return StartCoroutine(MoveLead(mv, -0.5f, 0.3f));
+            raceShowing = false;
+        }
+        private IEnumerator MoveLead(List<Slot> mv, float dx, float sec)
+        {
+            var prev = new Dictionary<Slot, Vector3>(); foreach (var s in mv) prev[s] = s.container.position; float done = 0f;
+            for (float t = 0f; t < sec && alive; t += Time.deltaTime)
+            {
+                float k = Mathf.Clamp01((t + Time.deltaTime) / sec), e = 1f - (1f - k) * (1f - k), step = dx * e - done; done += step; // OutQuad
+                foreach (var s in mv) { if (s.container == null) continue; var l = s.container.localPosition; l.x += step; s.container.localPosition = l; ShiftInfo(s, prev); }
+                yield return null;
+            }
+            float rest = dx - done; foreach (var s in mv) { if (s.container == null) continue; var l = s.container.localPosition; l.x += rest; s.container.localPosition = l; ShiftInfo(s, prev); }
+        }
+        private void ShiftInfo(Slot s, Dictionary<Slot, Vector3> prev) { if (s.info != null && s.nameplateFixed) s.fix += ToUi(s.container.position, s.info) - ToUi(prev[s], s.info); prev[s] = s.container.position; }
         public void RaceDisable() { raceOn = false; }
         private void RaceSwitch(bool status) { if (raceSwapped == status || raceBusy || !hudReady) return; StartCoroutine(RaceRoutine(status)); }
         private IEnumerator RaceRoutine(bool status)
@@ -181,7 +210,7 @@ namespace BBPC.UnityRuntime
                 c.localPosition = new Vector3(q.left ? -1.4f : 1.4f, 0.3f - 0.07f, 0f); c.localScale = new Vector3(0.9f * (q.left ? 1f : -1f), 0.9f, 0.9f);
                 var sg = c.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = WorldBossRoles.RoleOrderBase; q.container = c;
             }
-            hudReady = true; Debug.Log("[BBPC.TeamVsRoles] camara=" + stageCam.name + " contenedores=" + slots.Count + " (propio a la izquierda)");
+            hudReady = true; Debug.Log("[BBPC.TeamVsRoles] camara=" + stageCam.name + " contenedores=" + slots.Count + " (Boss izq, BF der; propio=" + (selfRight ? "BF der" : "Boss izq") + ")");
         }
 
         private static Transform F(Transform t, string path) { return t != null ? t.Find(path) : null; }

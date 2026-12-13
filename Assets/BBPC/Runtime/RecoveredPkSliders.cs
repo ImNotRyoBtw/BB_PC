@@ -161,6 +161,7 @@ namespace BBPC.UnityRuntime
         {
             int result = Total(ph) > ph.rivalScore ? 2 : Total(ph) < ph.rivalScore ? 0 : 1;
             if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] ExecutePk fase " + idx + " resultado=" + result + " (" + Total(ph) + " vs " + ph.rivalScore + ")");
+            if (team && TeamRacePk != null) TeamRacePk(result); // ExecutePk: FinishPkRace + LeadingEffect (Forget) antes del efecto de victoria
             if (team && result != 1 && ph.res != null && ph.res.action_type == 3)
             {
                 // TeamLegacyController._ShowEffectByWorldFaction_d__21 (solo Fail/Win, action_type 3) -> DealS21MidEffect -> TeamMidEffectController.GeneralKillEffectByMidConfig(config, selfWin = result==2):
@@ -193,7 +194,7 @@ namespace BBPC.UnityRuntime
                     float lim = ph.pack.DurationSec + 5f; while (!fin && lim > 0f) { lim -= Time.deltaTime; yield return null; }
                 }
             }
-            if (race != null) race.RefreshPkRace(result); if (TeamRacePk != null) TeamRacePk(result);
+            if (race != null) race.RefreshPkRace(result);
             if (chasing != null) chasing.ExecutePk();
             yield return new WaitForSeconds(1f);
             executing = false;

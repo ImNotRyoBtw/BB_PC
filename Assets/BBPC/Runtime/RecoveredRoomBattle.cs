@@ -91,7 +91,7 @@ namespace BBPC.UnityRuntime
         {
             var b = frontend.gameObject.AddComponent<RecoveredRoomBattle>(); b.fe = frontend; b.sim = true; b.roomId = "SIM"; b.battleId = 1;
             var m = Parse(json); if (m == null || m.payload == null || m.payload.room == null || m.payload.room.players == null || m.payload.room.players.Length == 0) { Debug.LogWarning("[BBPC.RoomBattle] vs1040: json sin players"); return b; }
-            foreach (var p in m.payload.room.players) if (p != null && p.user != null) { b.simSelf = p.user.auid; break; }
+            foreach (var p in m.payload.room.players) if (p != null && p.user != null && p.stage_info != null && p.stage_info.stage != null) { b.simSelf = p.user.auid; break; }
             b.StartLoading(json); return b;
         }
 

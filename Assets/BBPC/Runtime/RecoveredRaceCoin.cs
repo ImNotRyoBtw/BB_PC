@@ -14,7 +14,7 @@ namespace BBPC.UnityRuntime
     //  - Recogida (GameStageViewModel.DealRecord -> DealCoinCell): nota moneda propia con acierto (no Miss), una vez por nota: selfCoinCount+1 (ReactiveProperty -> CoinUI texto) y PlayCoinSound(self): PlayOneShot(audioClip del PlayRoomConfig, vol 1). La moneda no cambia el score.
     //  - PlayRoomConfig = MonoBehaviour del bundle holiday_activity[id].playroom_config (*26Config: Sprite coin / coin-h + AudioClip SE) -> pack "config:all" (UiPackWorker).
     //  - Rival: DealCoinCell(isCPU) sin Miss -> RivalNormalCoin+1 (rivalCoinCount; sin sonido: PlayCoinSound solo suena si isSelf). CoinUIPresenter.Awake en VS 1v1 solo se suscribe a selfCoinCount y oculta el layout del otro lado: no hay contador rival en pantalla.
-    //  - Sprite: GetSpriteWithDefault(default, light) = lightSprite/darkSprite (PlayRoomConfig) o Resources "Texture/<id>" / "Texture/<id>_dark" (base: christmas_2023, winter_2023; exportados a Resources/Recovered606/Texture) o el sprite del prefab (HitCell.coinLight, no extraido).
+    //  - Sprite: GetSpriteWithDefault(default, light) = lightSprite/darkSprite (PlayRoomConfig) o Resources "Texture/<id>" / "Texture/<id>_dark" (base: christmas_2023, winter_2023; PNG exportados a StreamingAssets/Recovered606/RaceCoin) o el sprite del prefab (HitCell.coinLight, no extraido).
     //  - Fever: VSRaceCoinManager.LoadBeatMap carga el .bpm de fever (game_config.race_coin.fever.beatmap, mismo cifrado que los charts) al preparar; DealRaceCoin solo lo juega tras el reporte si fever_hit!=0 (servidor), IsSeasonIndex(16) (season_id==16) y CoinFrenzy existe (FeverGate). CoinFrenzy (nodo de level11) no se porta: la season 16 no existe hoy.
     // NO portado: CoinFrenzyPresenter (ronda de fever), VSScoreChangePresenter (sync de monedas por red).
     public sealed class RecoveredRaceCoin
@@ -72,7 +72,7 @@ namespace BBPC.UnityRuntime
             pr.NoteSpawned += OnSpawn;
             var s = pr.Session; prevJudged = s.Judged; s.Judged = (n, q) => { if (prevJudged != null) prevJudged(n, q); OnJudged(n, q); };
             if (hud != null) hud.CoinUiShow(null);
-            if (pack == null) { Debug.LogWarning("[BBPC.RaceCoin] " + activity + ": sin playroom_config en /app_config/dynamic: GetSpriteWithDefault -> Resources Texture/<id>"); ResourceFallback(); loaded = true; if (hud != null) hud.CoinUiShow(light); return; }
+            if (pack == null) { Debug.LogWarning("[BBPC.RaceCoin] " + activity + ": sin playroom_config en /app_config/dynamic: GetSpriteWithDefault -> Texture/<id> (RaceCoin)"); ResourceFallback(); loaded = true; if (hud != null) hud.CoinUiShow(light); return; }
             fe.StartCoroutine(LoadConfig(pack));
         }
 
@@ -92,11 +92,16 @@ namespace BBPC.UnityRuntime
         // GetSpriteWithDefault: lightSprite/darkSprite nulos -> Resources.Load<Sprite>("Texture/<id>[_dark]"). Existen en la base solo christmas_2023 y winter_2023; si no, queda el sprite del prefab (HitCell.coinLight).
         private void ResourceFallback()
         {
-            if (light == null) light = ResSprite("Recovered606/Texture/" + activity);
-            if (dark == null) dark = ResSprite("Recovered606/Texture/" + activity + "_dark");
-            if (light != null || dark != null) Debug.Log("[BBPC.RaceCoin] Resources Texture/" + activity + ": coin=" + (light != null) + " coin-h=" + (dark != null));
+            bool l = light == null, d = dark == null;
+            if (l) light = ResSprite(activity); if (d) dark = ResSprite(activity + "_dark");
+            if ((l && light != null) || (d && dark != null)) Debug.Log("[BBPC.RaceCoin] fallback Texture/" + activity + " (StreamingAssets/Recovered606/RaceCoin): coin=" + (l && light != null) + " coin-h=" + (d && dark != null));
         }
-        private static Sprite ResSprite(string path) { var t = Resources.Load<Texture2D>(path); return t == null ? null : Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f); }
+        private static Sprite ResSprite(string name)
+        {
+            string f = Path.Combine(Application.streamingAssetsPath, "Recovered606", "RaceCoin", name + ".png"); if (!File.Exists(f)) return null;
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false); if (!t.LoadImage(File.ReadAllBytes(f))) return null;
+            return Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f);
+        }
 
         // VSRaceCoinManager.LoadBeatMap (0x26A6E34): BeatmapFetcher.FetchBeatmap del .bpm de fever (transporte md5 + basename/AES/XOR como los charts).
         private IEnumerator LoadFever()

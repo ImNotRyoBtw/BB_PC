@@ -652,3 +652,4 @@ EntryEffectWorker.cs exporta psId y subEmitters[].emitterId (como StageParticleW
 - Falta: Coin Frenzy/Fever (bpm aparte + CoinFrenzyPresenter), moneda del rival, VSScoreChange/sync, TeamVS/Boss, fallback sin playroom_config. Test: BBPC_SIM_HOLIDAY=blackfriday_2026 + pasos `vs1040 ws_1040_in_vs_racecoin_diag.json; wait 60; vs1042`.
 
 - (13-dic) Race Coin parte 2: RecoveredRaceCoin.cs (fever .bpm cargado + FeverGate, moneda rival, fallback Resources Texture/<id>), RecoveredRoomBattle.cs (fever_hit/fever_start_ts). Ronda CoinFrenzy no portada: exige season_id==16 (hoy 28). Falta: HitCell.coinLight, captura nitida de moneda. Ver analysis/agent-reports/racecoin-20261213.md
+- Race Coin parte 3: fallback christmas_2023/winter_2023 PNG en StreamingAssets/Recovered606/RaceCoin (RecoveredRaceCoin.ResSprite); probado con BBPC_SIM_HOLIDAY=christmas_2023 + waitlog 'sprite de moneda'. Ver analysis/agent-reports/racecoin-20261213.md parte 3.

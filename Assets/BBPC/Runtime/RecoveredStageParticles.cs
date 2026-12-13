@@ -144,7 +144,7 @@ namespace BBPC.UnityRuntime
 
         // ---- SubModule: emisores secundarios (psId / emitterId en particles.json). El emisor hijo cuelga del GameObject del padre: se enlaza al crearse el segundo de los dos. ----
 
-        static void LinkSubEmitters(GameObject go, ParticleSystem sys, Dictionary<string, object> n, Dictionary<string, object> ps)
+        internal static void LinkSubEmitters(GameObject go, ParticleSystem sys, Dictionary<string, object> n, Dictionary<string, object> ps)
         {
             string id = Str(n, "psId"); if (id == null) return;
             var sm = Dic(ps, "SubModule"); var subs = sm != null && Bool(sm, "enabled", false) ? Lst(sm, "subEmitters") : null;

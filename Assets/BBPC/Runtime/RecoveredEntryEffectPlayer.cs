@@ -277,6 +277,7 @@ namespace BBPC.UnityRuntime
                 var sys = go.GetComponent<ParticleSystem>() ?? go.AddComponent<ParticleSystem>(); var psr = go.GetComponent<ParticleSystemRenderer>();
                 sys.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 ParticleApplySystem(sys, ps, Str(n, "name"));
+                RecoveredStageParticles.LinkSubEmitters(go, sys, n, ps);
                 var pr = Dic(n, "particleRenderer"); if (pr != null) { ParticleApplyRenderer(psr, pr); psr.enabled = Bool(pr, "m_Enabled", true); psr.sortingOrder = (int)Num(Dic(n, "particleSorting"), "order"); }
                 string pm = Str(n, "particleMaterial"); Material mat; if (pm != null && pack.materials.TryGetValue(pm, out mat)) psr.sharedMaterial = mat;
                 var main = sys.main; main.playOnAwake = Bool(ps, "playOnAwake", true); main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate; systems.Add(sys);
@@ -293,7 +294,8 @@ namespace BBPC.UnityRuntime
         static void ParticleApplySystem(ParticleSystem ps, Dictionary<string, object> d, string name)
         {
             if (applySystem == null) applySystem = typeof(RecoveredParticleBuilder).GetMethod("ApplySystem", BindingFlags.NonPublic | BindingFlags.Static);
-            applySystem.Invoke(null, new object[] { ps, d, "entry_effect/" + name });
+            RecoveredParticleBuilder.subExternal = true; // SubModule lo enlaza RecoveredStageParticles.LinkSubEmitters (BuildNode)
+            try { applySystem.Invoke(null, new object[] { ps, d, "entry_effect/" + name }); } finally { RecoveredParticleBuilder.subExternal = false; }
         }
         static void ParticleApplyRenderer(ParticleSystemRenderer r, Dictionary<string, object> d)
         {

@@ -613,3 +613,8 @@ anim.json en packs UiPacks b055f16c (level14) y b055f1a0 (level16) via wb-draft/
 - TvRoles (RecoveredTeamVsRoles.cs): camara de roles a ortho 6,5 en S28 (TeamRacePresenter.cameras = Main+UICamera, typetree level22); PlayEntryEffects (entrada con silueta/efecto, ShowAllPlayerEntryEffect) llamado desde RecoveredTeamVsBattle.RunMatch.
 - TvHud: botones ojo (MuteButton) y emoji (EmojiButton) visibles, sin accion. Falta: emojis por red, mute rivales, SubModule de particulas del rank efecto, offset start_ts real.
 - Informe: analysis/agent-reports/teamvs-match-20261212.md (parte 14).
+
+## 2026-12-12 SubModule (sub-emitters) en efectos de entrada/rango
+- EntryEffects/*/ee.json (APK, rellenados con ee_fill_particles.py) no traian psId/emitterId: parcheados con script one-off (UnityPy, ruta GameObject -> pid de resources.assets); nodos con particleSystem ahora llevan psId y subEmitters[].emitterId.
+- RecoveredEntryEffectPlayer.BuildNode: subExternal=true al aplicar y llama RecoveredStageParticles.LinkSubEmitters (ahora internal) -> AddSubEmitter (type/properties/probabilidad), igual que en stages.
+- Falta: EntryEffectWorker.cs (bundles descargados) aun no exporta psId/emitterId (StageParticleWorker/UiPackWorker si); ee_fill_particles.py sin actualizar (si se regenera ee.json, repetir el parche).

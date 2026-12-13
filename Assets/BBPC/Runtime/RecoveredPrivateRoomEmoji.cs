@@ -65,7 +65,9 @@ namespace BBPC.UnityRuntime
             emoDlg = BuildDialog(EmojiPack, "EmoticonShopDialog", "EmoticonShopDialog", EmoOrder); if (emoDlg == null) yield break;
             Debug.Log("[BBPC.Room] emoji editor: propios=" + emoAll.Count + " tienda=" + emoGoods.Count);
             // EmoticonShopDialog.LoadGiftBagBanner: sin banners el bannerParent se oculta; EmojiButton (moneda dorada junto a la burbuja) visible; Slider = FixedSizedScrollerSlider (no portado).
-            Show(emoDlg, "Banner", false); // Slider = FixSizedScrollerSlider: se engancha en BuildShopGrid
+            Show(emoDlg, "Banner", false);
+            var emoBtn = emoDlg.Find("EmojiButton"); if (emoBtn != null && emoBtn.TryGetComponent<Button>(out var emoB)) emoB.enabled = false; // EmoticonComponent.InitUI(EditMode): emojiButton.enabled = (mode != EditMode) -> sin listener efectivo (Start b__14_0 solo para UseMode)
+            // Slider = FixSizedScrollerSlider: se engancha en BuildShopGrid
             var pw = emoDlg.Find("PopupWindow"); if (pw != null) pw.SetActive(false);
             var cb = emoDlg.Find("EditEmoticonCell"); if (cb != null) cb.SetActive(false); cb = emoDlg.Find("EditEmoticonCellRev"); if (cb != null) cb.SetActive(false);
             var bg = emoDlg.Find("bg"); if (bg != null && bg.TryGetComponent<Button>(out var bgb)) { bgb.transition = Selectable.Transition.None; bgb.onClick.RemoveAllListeners(); bgb.onClick.AddListener(CloseEmojiEditor); }

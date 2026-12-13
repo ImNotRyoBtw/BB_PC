@@ -14,3 +14,6 @@ Bosses (rid -> md5): polygonized d6c60eceb16f13eb9e44784c0b9aa153, slammed dd321
 Falta: bundles de stage (cancion) de los bosses/3v3 y raw crudo con ids en archive\_raw_get_20261213 (contiene datos de cuenta; no subir).
 
 Sim: BBPC_BOSS_SIM=1 ya lee solo de Sim\ (bossfight_create_real, role_collection); `teamvs sim` lee Sim\teamvs_info.json; no necesitan red. Sin fallback nuevo (los archivos con fecha son copias para referencia).
+
+## Stages (canciones)
+NO archivados: los ids de cancion (sid/aid) de los 6 bosses y del 3v3 no estan en ningun dato GET de esta semana. Revisado: `bossfight_create_real.json` (solo rid/title/icon/animation por boss), `teamvs_week_20261213_teamvs_info_s28.json` (solo period_id, tareas, summon_entry), battle_season, summon_leaderboard, role_collection y los 17 raw de `archive\_raw_get_20261213` (0 claves sid/aid/stage/song). El stage se asigna en el POST de matchmaking (bossfight create / teamvs match -> `stage:{sid,aid,bpm}`, como en `bossfight_1040_in.json`, `teamvs_room_1040.json`), que no se hizo (solo GET). Los `sid` hallados en Sim\ (m3Q4/bbA5, 8qE/pBK, v55) son de semanas anteriores. El catalogo `nnwc_stages.json` (1220 items) no enlaza stage con boss; adivinar por keywords seria inventar. Para archivarlos hace falta capturar un POST create/match (autorizacion del usuario) o un log real con `stage`.

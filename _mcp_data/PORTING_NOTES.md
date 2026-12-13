@@ -635,3 +635,8 @@ EntryEffectWorker.cs exporta psId y subEmitters[].emitterId (como StageParticleW
 ## 12-dic: particulas UVModule Sprites (obrero)
 - StageParticleWorker exporta por sprite tex/texRect/pivot/ppu (UVModule.sprites); RecoveredStageParticles.ApplySprites crea Sprite + AddSprite y pasa el atlas por MaterialPropertyBlock si el material no trae _MainTex. NeedsReexport regenera packs sin texRect.
 - Visto en Glitched Finn (xing/fushi) sin cuadrados blancos. Falta: UiPack/EntryEffect si algun dia usan mode 1; sprites rotados del atlas. Informe: analysis\agent-reports\particles-sprites-20261212.md
+
+## 13-dic: bundles UI de app_config/dynamic (obrero)
+- Los ~51 bundles `beatmusic/ui/android_*` de los logs V4 NO son descargas: son entradas de la respuesta /app_config/dynamic (linea 61 V4, 53 V4_2). Casi todos ya los usa el port por config (season_hotfix_bundle, collection_info.remote_prefab, season_guides, holiday_activity).
+- Nuevo: fondo VS de evento (holiday_background_replacement[activity_id].background_prefab_pack, `<X>_VSBG`): RecoveredHolidayVsBackground.cs + UiPackWorker raiz `bg:<name>` (tools\uipack, fuera de git). Probado con BBPC_SIM_HOLIDAY=blackfriday_2026 (no hay evento vigente hoy).
+- Falta: background_pack (sprites BOSSFIGHT_*/VS_PANEL_BG/TEAMVS_BANNER, HolidaySpriteReplacer) y playroom_config (PlayRoomConfig coin sprites/audio; el port no tiene monedas VS). Informe: analysis\agent-reports\ui-bundles-v4-20261213.md

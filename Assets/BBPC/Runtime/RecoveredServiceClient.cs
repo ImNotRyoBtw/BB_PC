@@ -1182,6 +1182,15 @@ namespace BBPC.UnityRuntime
             receive(body);
         }
         // UserNameManager.GetBoxModelList: GET /beatmusic/user/box/list -> {"items":[BoxModel]}; receive(body) o null.
+        // PromptManager.VerifyAppAvailable: GET /common/prompt -> receive(body) o null (sin red/identidad).
+        public IEnumerator GetCommonPrompt(Action<string> receive)
+        {
+            EnsureIdentity();
+            if (!Identity.HasPair || !TimeSynced || RecoveredStorage.Isolated) { receive(null); yield break; }
+            string body = null;
+            yield return Get(RecoveredReadContracts.CommonPrompt, v => body = v);
+            receive(body);
+        }
         public IEnumerator GetUserBoxes(Action<string> receive)
         {
             EnsureIdentity();

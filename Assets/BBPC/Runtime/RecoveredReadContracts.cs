@@ -157,6 +157,8 @@ namespace BBPC.UnityRuntime
         // Routes recovered from the 6.0.6 APIConst table (end.txt / analysis/m0/dumps/6.0.6/dump.cs).
         // AppConfigManager stores one flat key->value dictionary; /common/init/config shares that shape.
         public const string InitConfig="/common/init/config";
+        // PromptManager.VerifyAppAvailable (0x2C23E4C, desde MainViewController.Start): GET /common/prompt sin parametros extra; data = AlertModel {id,title,content,buttons[{type,name,open_url,local_open_url}],is_repeat,force,type}.
+        public const string CommonPrompt="/common/prompt";
         public const string Season="/beatmusic/battle/season",Mailbox="/beatmusic/battle/mailbox/mail",ActivityTasks="/beatmusic/battle/activity/tasks",ActivityRewards="/beatmusic/battle/activity/rewards",ActivityReward="/beatmusic/battle/activity/reward",KeepsakeTasks="/beatmusic/battle/keepsake/tasks",ItemOperation="/beatmusic/battle/item/operation";
         public const string FavoriteList="/beatmusic/favorite/list";
         public const string LeaderboardRegion="/beatmusic/leaderboard/region",LeaderboardWorld="/beatmusic/leaderboard/world",LeaderboardRules="/beatmusic/leaderboard/rules",LeaderboardChallenge="/beatmusic/leaderboard/challenge";
@@ -187,7 +189,7 @@ namespace BBPC.UnityRuntime
         private static readonly HashSet<string> ReadRoutes=new HashSet<string>
         {
             WorldBossLeaderboard,WorldBossLeaderboardGuild,TeamVsInfo,TrialList,TrialProcessResource,VsMatchV2,VsProcessResourceV2,SummonLeaderboard,SummonTasks,TrialComment,
-            Identity,Time,Catalog,Profile,Wealth,StageInfo,Config,DynamicConfig,Advertise,OwnRoles,InitConfig,
+            Identity,Time,Catalog,Profile,Wealth,StageInfo,Config,DynamicConfig,Advertise,OwnRoles,InitConfig,CommonPrompt,
             FavoriteList,LeaderboardRegion,LeaderboardWorld,LeaderboardRules,LeaderboardChallenge,TaskPeriodList,TaskBattle,SignIn,
             ShopGoods,ShopEntryEffect,StageFree,UserBoxList,RoomConfig,RoleCollection,RoleConfig,EmoticonList,ShopGoodsEmoticon,GamepadList,AdventureInfo,StoryList,StoryInfo,Season,KeepsakeTasks,FriendList,FriendSearch,FriendPending,GuildDetail,GuildIntro,GuildRecommend,GuildSearch,GuildApplyPending,GuildInvitePending,Mailbox,ActivityTasks,ActivityRewards
         };

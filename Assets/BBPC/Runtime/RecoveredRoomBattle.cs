@@ -234,6 +234,7 @@ namespace BBPC.UnityRuntime
             if (udp != null) udp.RivalKey = hud.RivalKey;
             if (hud != null) raceCoin = RecoveredRaceCoin.Attach(fe, pr, hud, me.stage_info.stage.game_config, me.play_type); // Race Coin con evento (VSPlayRoomCoinManager.InitCoinModel)
             if (hud != null) race = RecoveredVsRace.Create(fe, hud, me.play_type == 2); // VSRacePresenter (solo S22/RunSeason)
+            if (race != null) RecoveredVsPlatform.Attach(fe, race, me.play_type, me.rank_info != null ? me.rank_info.rank : -1, rv != null && rv.rank_info != null ? rv.rank_info.rank : -1); // RoleDecorContainer.RefreshSkateboard (plataformas por rango, solo S22)
             // PkSliders (UI/Stage/PKSliders): solo con pk_phases_v2 del 1210 (PlayRoomPkPresenter); la sala 1040 no trae fases
             if (hud != null && sim1210 != null && sim1210.pk_phases_v2 != null && sim1210.pk_phases_v2.Length > 0)
             {

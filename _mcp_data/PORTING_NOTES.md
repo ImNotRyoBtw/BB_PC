@@ -591,3 +591,6 @@ Lista Trial invertida (X arriba) con header/halo/CurrentMark; reliquias con prem
 
 ## 3v3 parte 10 (12-dic)
 - PK 3v3: maximos del slider por CellType (RecoveredPkSliders.Build, team), checkpoints de hold FAKEU (RecoveredTeamVsBattle.LoadRecords; sim JSON con ts/key/ts_hit_end), Concurrent scale playType 2 = (-1,1,1) (desensamblado de PkSliders.Init). SIN compilar/probar (lock ocupado). No portado: TeamVSPKAnimationController, IconInfo.xFlip. Detalle: analysis/agent-reports/teamvs-match-20261212.md (Parte 10).
+
+## 3v3 parte 10 probada (12-dic, Claude Code)
+- PK 3v3 max por lado (282/282, 240/240), FAKEU hold checkpoints y marcador en vivo verificados en Player con teamvs sim; botplay on debe ir ANTES del click Random. Resultado Lose = 1131 grabado. Informe: analysis/agent-reports/teamvs-match-20261212.md (parte 10). Falta animacion PK (NPC) y xFlip de iconos.

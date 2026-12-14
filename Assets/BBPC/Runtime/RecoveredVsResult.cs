@@ -61,7 +61,7 @@ namespace BBPC.UnityRuntime
         }
 
         // Pages.MainRoom.RewardModelExtension.MergeByQuantityIgnoreRefer (0x28A1xxx): por tipo; tipos 1,4,6,8,9,12-16 (mascara 0x1F352) se funden en uno con la suma (convert_refer ignorado); el resto queda tal cual.
-        // RewardParent mide 246 de ancho = 400 (vista de RewardDisplay) x 0,615 -> celda de 320 de alto. VSResultComponent.RefreshReward: por cada premio valido, RewardDisplay (InitGameObject + RefreshUI). Tipos sin vista en RewardDisplay.views (11 coleccion, 15 reliquia...) no pintan nada.
+        // VSResultComponent.RefreshReward: por cada premio valido, RewardDisplay (InitGameObject + RefreshUI) en RewardParent; views del prefab: 9, 11, 1, 15.
         private void Rewards(string path, RecoveredTaskReward[] list, RecoveredFrontend fe)
         {
             var par = P(path); Debug.Log("[BBPC.VsResult] extra_rewards=" + (list == null ? -1 : list.Length) + " parent=" + (par != null)); if (par == null || list == null) return; var merged = new System.Collections.Generic.List<RecoveredTaskReward>();
@@ -72,12 +72,32 @@ namespace BBPC.UnityRuntime
                 if (pure) foreach (var x in merged) if (x.type == r.type) { m = x; break; }
                 if (m != null) m.quantity += r.quantity; else merged.Add(pure ? new RecoveredTaskReward { type = r.type, quantity = r.quantity } : r);
             }
-            foreach (var r in merged)
-            {
-                var t = (RecoveredRewardType)r.type; if (t == RecoveredRewardType.Keepsake || r.type == 15) { Debug.Log("[BBPC.VsResult] premio tipo " + r.type + " sin vista en RewardDisplay (original no pinta)"); continue; }
-                var cell = RecoveredRewardDisplay.Create(fe, par, r, 320f, true); Debug.Log("[BBPC.VsResult] RewardDisplay tipo " + r.type + " x" + r.quantity + (cell != null ? "" : " (sin celda)"));
-            }
+            if (merged.Count > 0) { var pc = par.gameObject.GetComponent<Canvas>() ?? par.gameObject.AddComponent<Canvas>(); pc.overrideSorting = true; pc.sortingOrder = 160; } // el port dibuja los roles (SortingGroup 121+) por encima del Canvas del resultado (120); sin esto la celda queda tapada por el rol
+            foreach (var r in merged) Cell(par, r);
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)par);
+        }
+
+        // Prefab real del RewardDisplay del resultado VS (sharedassets9 MonoBehaviour 79, raiz "CoinBgImage", typetree): raiz 246x95 escala 0,8 con fondo teshuhuobidi; views {9 EventActivePoint, 11 Keepsake, 1 Diamond, 15 Relic}, referencedSize 80x80.
+        // Cada vista = Parent (stretch) con Image (x -75, 80x80; Diamond x -74 y -7,5 88x68 zuanshicg; Relic relicicon) + Text (x 20 y -14, 120x55, FORTE 60 best-fit 0..300, centrado, sombra estilo 3 negra (2,-2)).
+        private static Sprite Spr(string n) { var t = Resources.Load<Texture2D>("Recovered606/VsRewardCell/" + n); return t == null ? null : Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(.5f, .5f), 100f); }
+        private static RectTransform Rt(string name, Transform p, Vector2 amin, Vector2 amax, Vector2 pos, Vector2 size)
+        {
+            var g = new GameObject(name, typeof(RectTransform)); var r = (RectTransform)g.transform; r.SetParent(p, false); r.anchorMin = amin; r.anchorMax = amax; r.anchoredPosition = pos; r.sizeDelta = size; return r;
+        }
+        private void Cell(Transform par, RecoveredTaskReward r)
+        {
+            Sprite icon = null; Vector2 ipos = new Vector2(-75f, 0f), isize = new Vector2(80f, 80f);
+            if (r.type == 1) { icon = Spr("zuanshicg"); ipos = new Vector2(-74f, -7.5f); isize = new Vector2(88f, 68f); }
+            else if (r.type == 15) icon = Spr("relicicon");
+            else if (r.type == 11) { var tex = r.keepsake != null ? Resources.Load<Texture2D>("Recovered606/Keepsake/" + r.keepsake.id) : null; if (tex != null) icon = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, .5f), 100f); else Debug.LogWarning("[BBPC.VsResult] sin icono de coleccion " + (r.keepsake != null ? r.keepsake.id : "?")); }
+            else { Debug.Log("[BBPC.VsResult] premio tipo " + r.type + " sin vista en RewardDisplay (views 9/11/1/15)"); return; }
+            var root = Rt("CoinBgImage", par, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(246f, 95f)); root.localScale = new Vector3(.8f, .8f, 1f);
+            var bg = root.gameObject.AddComponent<Image>(); bg.sprite = Spr("teshuhuobidi"); bg.raycastTarget = false;
+            var half = Vector2.one * .5f; var ir = Rt("Image", root, half, half, ipos, isize); var im = ir.gameObject.AddComponent<Image>(); im.sprite = icon; im.raycastTarget = false;
+            var tr = Rt("Text", root, half, half, new Vector2(20f, -14f), new Vector2(120f, 55f)); var tx = tr.gameObject.AddComponent<Text>();
+            tx.font = Resources.Load<Font>("Recovered606/Fonts/resources.assets_913"); tx.fontSize = 60; tx.resizeTextForBestFit = true; tx.resizeTextMinSize = 0; tx.resizeTextMaxSize = 300; tx.alignment = TextAnchor.MiddleCenter; tx.supportRichText = true; tx.raycastTarget = false; tx.text = r.quantity.ToString();
+            var sh = tr.gameObject.AddComponent<RecoveredUiShadow>(); sh.style = 3; sh.effectColor = Color.black; sh.effectDistance = new Vector2(2f, -2f); sh.useGraphicAlpha = true;
+            Debug.Log("[BBPC.VsResult] RewardDisplay tipo " + r.type + " x" + r.quantity + (icon == null ? " (sin icono)" : ""));
         }
 
         private void Flip(string[] ids, string[] pa, string[] pb, string[] hlg)

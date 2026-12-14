@@ -142,7 +142,8 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredSignInBlock { public int signin_task_type; public RecoveredTaskPeriodItem[] tasks; }
     public sealed class RecoveredTaskPeriodBlock { public long expiration; public RecoveredTaskPeriodItem[] reward,point; }
     public sealed class RecoveredTaskPeriodItem { public string tid,desc; public int type,target,finish,status,need_ad; public bool need_progress; public RecoveredTaskReward[] rewards; }
-    public sealed class RecoveredTaskReward { public int type,quantity; public SongImage cover; public RecoveredServerRole role; public RecoveredServerBox name_box; public RecoveredServerDecor decor; public RecoveredServerEmoticon emoticon; public RecoveredServerEntryEffect entry_effect; }
+    public sealed class RecoveredRewardKeepsake { public string id; }
+    public sealed class RecoveredTaskReward { public int type,quantity; public RecoveredRewardKeepsake keepsake; public SongImage cover; public RecoveredServerRole role; public RecoveredServerBox name_box; public RecoveredServerDecor decor; public RecoveredServerEmoticon emoticon; public RecoveredServerEntryEffect entry_effect; }
     public sealed class RecoveredServerEmoticon { public string eid; public SongImage cover; }
     // OBSERVED: GET /beatmusic/task/period/list answers {signin:{tasks:[{tid,type,target,finish,status}]}}.
     public sealed class RecoveredSignInPayload { public RecoveredSignInTask[] tasks; }

@@ -51,7 +51,7 @@ namespace BBPC.UnityRuntime
         private int duty, totalMax = 1, ownScore, ownCombo; private float loadStarted; private bool sent1130, sent1132, gotOwn1130;
         private RecoveredVsHud hud; private RecoveredPkSliders pk; private RecoveredVsRace race; private IVsLoadView vsLoad; private bool returning; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1; private RecoveredVs1210Match sim1210; private WbProc simRecord; private readonly List<int[]> procAct = new List<int[]>(); private readonly Dictionary<RecoveredStageNote, int> procIdx = new Dictionary<RecoveredStageNote, int>(); private readonly Dictionary<int, int> procChk = new Dictionary<int, int>(); private readonly List<int[]> pkHits = new List<int[]>(); private readonly List<string> procCombo = new List<string>(), procMiss = new List<string>();
         private RecoveredRaceCoin raceCoin, frenzyRc; private int feverHit; private long feverStartTs; // frenzyRc: Race Coin del stage ya terminado, vivo hasta el resultado (DealRaceCoin va tras el reporte)
-        private RecoveredStageResult ended; private int lastProgressSent; private int timesSent1130; private double vsScore; private int comboTotal = 1, fullScore = 5000; private bool awaitingNext, got1131; private long sent1180Ts;
+        private RecoveredStageResult ended; private int lastProgressSent; private int timesSent1130; private double vsScore; private int dbgJ, dbgP, dbgM, dbgO; private int comboTotal = 1, fullScore = 5000; private bool awaitingNext, got1131; private long sent1180Ts;
 
         public static RecoveredRoomBattle Create(RecoveredFrontend frontend, RecoveredRoomSocket socket, string room, int battle)
         {
@@ -319,15 +319,15 @@ namespace BBPC.UnityRuntime
             {
                 yield return new WaitForSecondsRealtime(0.6f); if (udp == null) yield break; i++; int key = i % 4;
                 udp.InjectRival("sim-rival", new RoomUdpHitAction { Type = 0, Key = key, Score = score, Combo = combo });
-                if (i % 2 == 0) { score += 40; combo++; udp.InjectRival("sim-rival", new RoomUdpHitAction { Type = 1, Key = key, HitResult = 5, Score = score, Combo = combo }); }
+                if (i % 2 == 0) { score = Math.Min(fullScore, score + (int)Math.Round((double)fullScore / Math.Max(1, comboTotal))); combo++; /* mismo valor por perfect y tope dificultad*1000 que el jugador (VSScoreHelper.GetTotalScore) */ udp.InjectRival("sim-rival", new RoomUdpHitAction { Type = 1, Key = key, HitResult = 5, Score = score, Combo = combo }); }
                 if (i == 12) udp.InjectRivalNet("sim-rival", 1); if (i == 20) udp.InjectRivalNet("sim-rival", 0); if (i == 28 && hud != null) hud.SetRivalLeft(); /* solo sim: rival fuera */
             }
         }
-        // BBPC_SIM_EXTRA="tipo:cant,..." (sin comillas: el entorno del Player las pierde); ej. real LOG_NET_v2:18429 = 11:1,1:3,1:3,1:3,15:1 (type 1 con convert_refer = coleccion convertida en diamantes)
+        // BBPC_SIM_EXTRA="tipo:cant,..." (sin comillas: el entorno del Player las pierde); tipo:cant[:id_coleccion]; ej. real LOG_NET_v2:18429 = 11:1:s28_mariomadness,1:3,1:3,1:3,15:1 (type 1 con convert_refer = coleccion convertida en diamantes)
         private static RecoveredTaskReward[] SimExtra(string v)
         {
             if (string.IsNullOrEmpty(v)) return null; var l = new System.Collections.Generic.List<RecoveredTaskReward>();
-            foreach (var p in v.Split(',')) { var q = p.Split(':'); int t, n; if (q.Length == 2 && int.TryParse(q[0], out t) && int.TryParse(q[1], out n)) l.Add(new RecoveredTaskReward { type = t, quantity = n }); }
+            foreach (var p in v.Split(',')) { var q = p.Split(':'); int t, n; if (q.Length >= 2 && int.TryParse(q[0], out t) && int.TryParse(q[1], out n)) l.Add(new RecoveredTaskReward { type = t, quantity = n, keepsake = q.Length > 2 ? new RecoveredRewardKeepsake { id = q[2] } : null }); }
             return l.ToArray();
         }
         private RecoveredBattleReport SimResult(RecoveredStageResult r)
@@ -382,7 +382,7 @@ namespace BBPC.UnityRuntime
         private void OnJudged(RecoveredStageNote n, HitQuality q)
         {
             if (udp == null || !n.Human) return;
-            var s = fe.PlayRoom.Session; vsScore = Math.Min(fullScore, Math.Max(0.0, vsScore + HitVs(q))); // GameStageViewModel.VSAddPlayerScore 0x2CF8D3C: score<=0 -> 0 y tope TotalScore (VSScoreHelper+0x28)
+            var s = fe.PlayRoom.Session; dbgJ++; if (q == HitQuality.Perfect) dbgP++; else if (q == HitQuality.Miss) dbgM++; else dbgO++; vsScore = Math.Min(fullScore, Math.Max(0.0, vsScore + HitVs(q))); // GameStageViewModel.VSAddPlayerScore 0x2CF8D3C: score<=0 -> 0 y tope TotalScore (VSScoreHelper+0x28)
             ownScore = Live5000(0); ownCombo = s.Score.CurrentCombo;
             if (sim1210 != null) // registro de golpes propio (VSPlayerHitRecordModel, formato de process/resource/v2): accion al juzgar; los Miss van a miss_events; combo_events por cada combo
             {
@@ -581,7 +581,7 @@ namespace BBPC.UnityRuntime
             sb.Append(",\"rival_score\":").Append(rivalScore).Append(RoomPkResultsJson())
               .Append("},\"back_run\":0,\"net_unstable\":0,\"c_count\":").Append(r.clickCount).Append("},\"status\":0}");
             // pk_results: ver RoomPkResultsJson (fases de pk_phases_v2 del IN 1040).
-            Debug.Log("[BBPC.RoomBattle] fin de partida: score=" + own + "/" + fullScore + " (" + score.ToString("0.###", inv) + ") rival(UDP)=" + rivalScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " -> OUT 1130");
+            Debug.Log("[BBPC.RoomBattle] dbg judged=" + dbgJ + " P=" + dbgP + " M=" + dbgM + " other=" + dbgO + " comboTotal=" + comboTotal + " vsScore=" + vsScore.ToString("0.##") + " one=" + ((double)fullScore / comboTotal).ToString("0.###")); Debug.Log("[BBPC.RoomBattle] fin de partida: score=" + own + "/" + fullScore + " (" + score.ToString("0.###", inv) + ") rival(UDP)=" + rivalScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " -> OUT 1130");
             // El log muestra 1130 dos veces con ~1 s de diferencia; se reenvia una vez si no llega el 1130 propio.
             sock.Send(1130, sb.ToString()); timesSent1130 = 1; sent1130 = true;
             yield return new WaitForSecondsRealtime(1.0f);

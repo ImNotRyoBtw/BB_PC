@@ -16,7 +16,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; public int fever_hit; public long fever_start_ts; public RecoveredVs1210Pk[] pk_phases_v2; }
     public sealed class RecoveredBattleRank { public int rank, min_star, level, star, bonus_point, rank_num; public long update_ts; }
     public sealed class RecoveredBattleRoomResult { public int result, result_status, rival_score, rival_perfect, rival_great, rival_good, rival_miss; public string rival_auid; }
-    public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public RecoveredBattleRoomResult battle; }
+    public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public int? relics; public RecoveredBattleRoomResult battle; }
     public sealed class RecoveredBattlePlayer { public int location, status, duty, play_type, loading_progress; public SongItem stage_info; public RecoveredServerUser user; public RecoveredBattleReport result; public RecoveredBattleRank rank_info; }
     public sealed class RecoveredBattleRoom { public string id, utoken; public int battle_id; public RecoveredBattlePlayer[] players; }
     public sealed class RecoveredBattlePayload { public RecoveredBattleRoom room; public RecoveredBattleEvent event_detail; }
@@ -326,7 +326,7 @@ namespace BBPC.UnityRuntime
         private RecoveredBattleReport SimResult(RecoveredStageResult r)
         {
             int own = (int)Math.Round(vsScore), rs = udp != null ? udp.RivalScore : 0;
-            return new RecoveredBattleReport { score = own, perfect = r.perfect, great = r.great, good = r.good, miss = r.miss, battle = new RecoveredBattleRoomResult { result = own > rs ? 2 : own < rs ? 0 : 1, rival_score = rs, rival_perfect = udp != null ? udp.RivalPerfect : 0, rival_miss = udp != null ? udp.RivalMiss : 0 } };
+            int simRel; return new RecoveredBattleReport { relics = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_RELICS"), out simRel) ? (int?)simRel : null, score = own, perfect = r.perfect, great = r.great, good = r.good, miss = r.miss, battle = new RecoveredBattleRoomResult { result = own > rs ? 2 : own < rs ? 0 : 1, rival_score = rs, rival_perfect = udp != null ? udp.RivalPerfect : 0, rival_miss = udp != null ? udp.RivalMiss : 0 } };
         }
 
         private IEnumerator RunMatch(long startTs)
@@ -610,6 +610,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.RoomBattle] IN 1131 GameResult -> " + txt + " (resultado final del servidor)");
             if (frenzyRc != null) { var ss = fe.Services != null ? fe.Services.Season : null; frenzyRc.FeverGate(feverHit, feverStartTs, ss != null ? ss.season_id : 0); frenzyRc = null; } // OnReportResultFinish -> DealRaceCoin
             if (ended != null) fe.Results.SetReportStatus(ended, txt);
+            if (mine != null) RecoveredRelicUsage.UpdateRelics(fe, mine.relics); // VSReportHelper.UpdateResultIfInOnlineVSModel (0x27333B0): self RoomUserModel.Result(+0x50).Relics (OnlineVSBattleRoomResultModel+0xB8) -> RelicCenter.Update si HasValue; JSON: players[].result.relics (LOG_NET_v2:18429, 62)
             if (mine != null && mine.battle != null && me != null && me.stage_info != null && me.stage_info.stage != null)
             {
                 RecoveredBattlePlayer rv = Rival(); var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null;

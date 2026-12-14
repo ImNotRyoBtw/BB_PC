@@ -42,3 +42,27 @@ En V4/V4_2 solo hay teamvs/match + 1032 + 1034 (cancelaciones), nunca un IN 1040
 - process/resource/v2: el servidor devuelve {"processes":...} sin status; RecoveredServiceClient.Get lo rechazaba (status 0). Ahora se acepta para esa ruta. Compañeros = registros reproducidos; no se espera UDP/score de nadie.
 - Abort: ahora cierra el PlayRoom (ReturnToMenu) antes de volver a Prepare. Foco: SetVsMode(true) ya desactiva la pausa por foco.
 - Pendiente (entrega 2): YOU verde, badge 1, plataformas, skins dobles en Prepare, emoticonos.
+
+## Parte 4 - visual de la partida + cambios de prioridad (SIN compilar/probar la 2a tanda)
+- Hecho en codigo (1a tanda compilo OK; 2a tanda NO compilada: la build fallo con "script class layout incompatible", otra Unity.exe abierta): YOU verde (Color 0,1,0,1; resto blanco, PlayerScoreCell.RefreshName 0x2C30AE8); medalla de rango escala 1/0,9/0,8 (NameRankInfo.RefreshRank 0x2B07D9C); skins dobles: se limpian hijos con SpriteRenderer de la ranura antes de instanciar (RecoveredBossFight.LoadRoles).
+- Jugador propio duplicado: causa real = la sala 1040 trae 2 jugadores con hit_type 2 (RyoBtw y Senpai436017) y el ultimo ganaba (self#1 = otro). Ahora se identifica por auid (RecoveredBossFightBattle.Setup).
+- Pausa online: Pause() no hace nada en VsMode, boton oculto (Overlays.NoPause); clics muertos al minimizar: WindowsLaneInput.OnApplicationFocus ponia Reading=false y nunca volvia; con KeepReadingOnFocus (SetVsMode) se restaura.
+- FIGHT: ArenaTransition ya estaba en entrada y tras 1131; anadido al StartMatch (Matching->Loading, Ghidra WSMessageHandler.StartMatch 0x2C139D8) y a la salida (Leave, BossFightManager.DisconnectAndReturnTab 0x2975214).
+- Emoticonos: el original usa newType=1 (ctor) = PopupWindow con DOScale Y 0->1.66 y pivote (0.5,-0.1), Angle abajo: abre hacia arriba. Sin evidencia de apertura lateral; sin cambio. Plataformas: RoleDecorContainer.CheckSkateboardActive solo en IsInOnlineVSPlayMode/IsInTeamVSMode: no BossFight; sin cambio.
+- 1221: 1130 nuestro 936 B vs real 954 B, misma estructura de campos; sin diferencia estructural. El 1130 de run2 reportaba score=151 con 555 miss (sin botplay) y self erroneo (Senpai). Pendiente de probar real (NO ejecutado: bloqueado por permisos; se anadio log del cuerpo completo del 1130). Driver: pasos bossopen / bossclick <Boton>.
+
+## Parte 5 - sala con invitacion (port invitado / host)
+- Diagnostico (run2 bossfight_ws.log/Player.log): bA3NTDY ERA la sala del movil (ws 409: movil duty1; 416: 1032 del movil). El join (SetRoomToken) iba bien y el servidor acepto el 1036 status 2 del port (ws 415). Causa real: Player.log 7989 "IN 1040 recibido con el flag apagado: ignorado" -> el invitado no tenia matchReal y nunca entraba; los 1036 siguientes dan "game status wrong" y el 1111 "opponent left". b47EUMX es la sala propia del port tras el quit (14809/14995).
+- IN 1036 no trae players (solo event_detail.status + auid/player_id): el port no actualizaba el estado -> boton "Ready"/"not ready" congelados. Ahora OnWs actualiza el slot y refresca (RecoveredBossFight.cs).
+- Battle: faltaba el sprite de estado (Ghidra RefreshButton(host,ready) 0x26C8CAC: stateSprite[ready?0:1]); ahora anniukaishi/anniuhui (anniuhui del pack de sala privada, por analogia con BattleStatePresenter, no verificado en typetree).
+- Amigo: relation==1 (Relation.Friend, FriendOrEmojiComponent.RefreshRelation 0x2D88950) -> boton desactivado + sprite haoyou (el original NO lo oculta); si no, jiahaoyou.
+- Invitado + IN 1040: monta ShowMatching + RealStart sin pulsar Battle (joinRoom!=null). Pasos Dev nuevos: bossws, bossguest.
+- NO verificado: la prueba con bossopen cayo en el dialogo "Bosses This Week" (falta clic en Aceptar), sin capturas utiles; ultimo edit (PaintFriend/DriverGuest/bossguest) sin compilar. Pendiente: el original quiza muestre Matching al invitado con IN 1032.
+
+## Parte 6 - partidas reales (13-dic noche, build f33e336, BBPC_BOSS_MATCH_REAL=1, botplay)
+- Driver: `bossopen; bossclick CloseButton` (cierra "Bosses This Week"; el boton se llama CloseButton) y `bossmatch` (BattleButton no se encuentra por nombre con el dialogo diario encima; bossmatch llama StartMatch). Ojo: al arrancar hay un BossRewardDialog con "Reclamar" pendiente (no pulsado).
+- Partida 1 (stage Newsensical, bM9Q/ZR6z): 1040 -> 1041 -> 1042 -> 1130 (score 7000/7000, 840 perfect) -> ack -> 1132 -> IN 1131 (scores=3 rewards=3 result=2) -> RoomEnd montada, capturas: Clear!, RyoBtw 1o en verde, 7000, recompensas 50+30 gemas + reliquia. SIN 1221.
+- Partida 2 (KB8O/OrLa): 1130 enviado y ack OK, pero NO llego IN 1131 en 60 s -> abort. Solo llego un IN 1050 con players[0]=null (el otro humano de la sala salio); sospecha: el servidor no cierra con un rival ausente. El original envia 1132 y reenvia a ~3 s (#2406/#2430); el port reenvia una vez. No verificado que reenviar cada 3 s lo arregle.
+- Partida 3: carga fallida (conversion del stage NYOOOM: AnimatorOverrideController sin adaptador; zona MCP conversor). La 4a no se lanzo (bloqueada por permisos).
+- NO verificado: OK en RoomEnd -> 1180 -> vuelta a sala (el driver no llego a pulsar OKButton en una partida con 1131); clics tras perder foco (sin prueba; solo codigo).
+- Logs: archive\bossreal_20261213\run4 (Player.log, solo la carga fallida). Los logs de las partidas 1-2 se sobrescribieron al relanzar; los datos arriba salen de lo observado.

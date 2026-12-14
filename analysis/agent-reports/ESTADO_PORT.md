@@ -188,3 +188,4 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 
 ## 14 dic 2026
 - NYOOOM (gEG6/mJAW): conversor soporta AnimatorOverrideController (StagePackWorker.cs); carga hasta PlayRoom. Informe nyooom-aoc-20261214.md. Paso driver `playjob FILE`.
+- 1v1 resultado (14 dic): fila de extra_rewards en RecoveredVsResult (MergeByQuantityIgnoreRefer + RewardDisplay en RewardParent); diamantes pintan, 11/15 sin vista (como original); falta DiamondRewardBar/gain_diamond. Ver relics-1v1-20261214.md Parte 2.

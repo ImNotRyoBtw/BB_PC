@@ -16,7 +16,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; public int fever_hit; public long fever_start_ts; public RecoveredVs1210Pk[] pk_phases_v2; }
     public sealed class RecoveredBattleRank { public int rank, min_star, level, star, bonus_point, rank_num; public long update_ts; }
     public sealed class RecoveredBattleRoomResult { public int result, result_status, rival_score, rival_perfect, rival_great, rival_good, rival_miss; public string rival_auid; }
-    public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public int? relics; public RecoveredBattleRoomResult battle; }
+    public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public int? relics; public RecoveredTaskReward[] extra_rewards; public RecoveredBattleRoomResult battle; }
     public sealed class RecoveredBattlePlayer { public int location, status, duty, play_type, loading_progress; public SongItem stage_info; public RecoveredServerUser user; public RecoveredBattleReport result; public RecoveredBattleRank rank_info; }
     public sealed class RecoveredBattleRoom { public string id, utoken; public int battle_id; public RecoveredBattlePlayer[] players; }
     public sealed class RecoveredBattlePayload { public RecoveredBattleRoom room; public RecoveredBattleEvent event_detail; }
@@ -323,10 +323,17 @@ namespace BBPC.UnityRuntime
                 if (i == 12) udp.InjectRivalNet("sim-rival", 1); if (i == 20) udp.InjectRivalNet("sim-rival", 0); if (i == 28 && hud != null) hud.SetRivalLeft(); /* solo sim: rival fuera */
             }
         }
+        // BBPC_SIM_EXTRA="tipo:cant,..." (sin comillas: el entorno del Player las pierde); ej. real LOG_NET_v2:18429 = 11:1,1:3,1:3,1:3,15:1 (type 1 con convert_refer = coleccion convertida en diamantes)
+        private static RecoveredTaskReward[] SimExtra(string v)
+        {
+            if (string.IsNullOrEmpty(v)) return null; var l = new System.Collections.Generic.List<RecoveredTaskReward>();
+            foreach (var p in v.Split(',')) { var q = p.Split(':'); int t, n; if (q.Length == 2 && int.TryParse(q[0], out t) && int.TryParse(q[1], out n)) l.Add(new RecoveredTaskReward { type = t, quantity = n }); }
+            return l.ToArray();
+        }
         private RecoveredBattleReport SimResult(RecoveredStageResult r)
         {
             int own = (int)Math.Round(vsScore), rs = udp != null ? udp.RivalScore : 0;
-            int simRel; return new RecoveredBattleReport { relics = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_RELICS"), out simRel) ? (int?)simRel : null, score = own, perfect = r.perfect, great = r.great, good = r.good, miss = r.miss, battle = new RecoveredBattleRoomResult { result = own > rs ? 2 : own < rs ? 0 : 1, rival_score = rs, rival_perfect = udp != null ? udp.RivalPerfect : 0, rival_miss = udp != null ? udp.RivalMiss : 0 } };
+            int simRel; var simEx = Environment.GetEnvironmentVariable("BBPC_SIM_EXTRA"); return new RecoveredBattleReport { extra_rewards = SimExtra(simEx), relics = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_RELICS"), out simRel) ? (int?)simRel : null, score = own, perfect = r.perfect, great = r.great, good = r.good, miss = r.miss, battle = new RecoveredBattleRoomResult { result = own > rs ? 2 : own < rs ? 0 : 1, rival_score = rs, rival_perfect = udp != null ? udp.RivalPerfect : 0, rival_miss = udp != null ? udp.RivalMiss : 0 } };
         }
 
         private IEnumerator RunMatch(long startTs)
@@ -614,7 +621,7 @@ namespace BBPC.UnityRuntime
             if (mine != null && mine.battle != null && me != null && me.stage_info != null && me.stage_info.stage != null)
             {
                 RecoveredBattlePlayer rv = Rival(); var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null;
-                var own = new VsSideResult { name = su != null ? su.screen_name : "", guild = GuildOf(me), score = mine.score, perfect = mine.perfect, great = mine.great, good = mine.good, miss = mine.miss, player = pOwn ?? me };
+                var own = new VsSideResult { name = su != null ? su.screen_name : "", guild = GuildOf(me), score = mine.score, perfect = mine.perfect, great = mine.great, good = mine.good, miss = mine.miss, player = pOwn ?? me, rewards = mine.extra_rewards };
                 var riv = new VsSideResult { name = rv != null && rv.user != null ? rv.user.screen_name : "", guild = GuildOf(rv), score = mine.battle.rival_score, perfect = mine.battle.rival_perfect, great = mine.battle.rival_great, good = mine.battle.rival_good, miss = mine.battle.rival_miss, player = pRiv ?? rv };
                 if (vsResult != null) vsResult.Dispose();
                 vsResult = RecoveredVsResult.Show(fe, fe.PlayRoom, me.stage_info.stage, me.play_type, me.stage_info.stage.title, me.stage_info.stage.artist, me.stage_info.stage.CurrentDifficulty, own, riv, () => { if (fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); });

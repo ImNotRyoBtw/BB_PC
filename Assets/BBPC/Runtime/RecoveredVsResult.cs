@@ -6,13 +6,13 @@ using UnityEngine.UI;
 namespace BBPC.UnityRuntime
 {
     [Serializable] public sealed class VsRevData { public string[] rev, extra, hlg, swA, swB, xswA, xswB; }
-    public sealed class VsSideResult { public string name, guild; public int score, perfect, great, good, miss; public RecoveredBattlePlayer player; }
+    public sealed class VsSideResult { public string name, guild; public int score, perfect, great, good, miss; public RecoveredBattlePlayer player; public RecoveredTaskReward[] rewards; }
 
     // Pantalla de resultado VS (escena VersusPlayRoomEnd = level9, VSPlayRoomEndPresenter). Pack 5f0c2a7e... (level_to_pack + level_vsrev.py).
     // Ghidra: InitUI (titulo/artista/dificultad, OK="ok"), UpdatePlayerResult/UpdateScores (score + P/G/g/M en %, 1 decimal, AwayFromZero; "0%" si total 0), VSMatchResult.GetPlayerResultType (Win si propio>rival,
     // Draw si iguales (redondeado), Lose si menor), IsNarrowScore (|dif| <= narrow_win_score_gap; defecto del original 100, valor de servidor no confirmado), VSResultComponent.UpdateRoleBF (vs_you_win/vs_narrow_win/vs_you_lose/vs_narrow_lose),
     // SetResultBackground + VSReversController (Revers si playType 1; ExtraRevers si Lose en playType 2 / no-Lose en playType 1; SetDraw oculta los 2 primeros reversibles).
-    // NO portado: iconos de rango, cola de roles, NameBox decorado, emoji/like/amigo, barra de diamantes, favoritos, nombre de role.
+    // RefreshReward (InitPlayerResult): players[].result.extra_rewards (+EventActivePoint, sin portar) -> MergeByQuantityIgnoreRefer -> RewardDisplay en PlayerResult/RewardParent. NO portado: barra de diamantes (DiamondRewardBar/gain_diamond), iconos de rango, cola de roles, NameBox decorado, emoji/like/amigo, barra de diamantes, favoritos, nombre de role.
     public sealed class RecoveredVsResult : MonoBehaviour
     {
         public const string Pack = "5f0c2a7e9b1d4e38a6c4d2f0b7e91a35";
@@ -30,6 +30,7 @@ namespace BBPC.UnityRuntime
         private void Txt(string path, string v) { var t = P(path); if (t != null) { var x = t.GetComponent<Text>(); if (x != null) x.text = v; } }
         private void Off(string path) { var t = P(path); if (t != null) t.gameObject.SetActive(false); }
 
+        private RecoveredFrontend fe0;
         private void Side(string side, VsSideResult s, int type, bool narrow)
         {
             string b = "Content/Reversible/Content/" + side;
@@ -51,11 +52,32 @@ namespace BBPC.UnityRuntime
                 foreach (var h in new[] { "RightTextBgImage/NameBoxComponentR", "LeftTextBgImage/NameBoxComponentL" }) Txt(b + "/RoleRankInfo/" + h + "/NameParent/NameText", s.name);
                 Off(b + "/RoleRankInfo/NameText"); Off(b + "/RoleRankInfo/RoleQueue"); Off(b + "/RoleRankInfo/RoleContainer");
             }
+            if (side == "PlayerResult") Rewards(b + "/RewardParent", s.rewards, fe0);
             Off(b + "/LoadingSlider"); Off(b + "/ArenaWins"); Off(b + "/RoleRankInfo/LeftTextBgImage/LikeButton");
             // UpdateRoleBF: solo el resultado propio se ve (RivalResult/MainResult viene apagado en el prefab).
             foreach (var k in new[] { "WIn", "Lose", "Draw" }) Off(b + "/MainResult/" + k);
             string tip = type == 0 ? "WIn" : type == 1 ? "Lose" : "Draw"; var tg = P(b + "/MainResult/" + tip); if (tg != null) tg.gameObject.SetActive(true);
             if (type != 2) { string key = type == 0 ? (narrow ? "vs_narrow_win" : "vs_you_win") : (narrow ? "vs_narrow_lose" : "vs_you_lose"); var tt = tg != null ? tg.Find(type == 0 ? "WinResultText" : "LoseResultText") : null; if (tt != null) tt.GetComponent<Text>().text = RecoveredLocalization.Text(key, key); }
+        }
+
+        // Pages.MainRoom.RewardModelExtension.MergeByQuantityIgnoreRefer (0x28A1xxx): por tipo; tipos 1,4,6,8,9,12-16 (mascara 0x1F352) se funden en uno con la suma (convert_refer ignorado); el resto queda tal cual.
+        // RewardParent mide 246 de ancho = 400 (vista de RewardDisplay) x 0,615 -> celda de 320 de alto. VSResultComponent.RefreshReward: por cada premio valido, RewardDisplay (InitGameObject + RefreshUI). Tipos sin vista en RewardDisplay.views (11 coleccion, 15 reliquia...) no pintan nada.
+        private void Rewards(string path, RecoveredTaskReward[] list, RecoveredFrontend fe)
+        {
+            var par = P(path); Debug.Log("[BBPC.VsResult] extra_rewards=" + (list == null ? -1 : list.Length) + " parent=" + (par != null)); if (par == null || list == null) return; var merged = new System.Collections.Generic.List<RecoveredTaskReward>();
+            foreach (var r in list)
+            {
+                if (r == null || r.type <= 0 || r.quantity <= 0) continue;
+                bool pure = r.type < 17 && ((1 << r.type) & 0x1F352) != 0; RecoveredTaskReward m = null;
+                if (pure) foreach (var x in merged) if (x.type == r.type) { m = x; break; }
+                if (m != null) m.quantity += r.quantity; else merged.Add(pure ? new RecoveredTaskReward { type = r.type, quantity = r.quantity } : r);
+            }
+            foreach (var r in merged)
+            {
+                var t = (RecoveredRewardType)r.type; if (t == RecoveredRewardType.Keepsake || r.type == 15) { Debug.Log("[BBPC.VsResult] premio tipo " + r.type + " sin vista en RewardDisplay (original no pinta)"); continue; }
+                var cell = RecoveredRewardDisplay.Create(fe, par, r, 320f, true); Debug.Log("[BBPC.VsResult] RewardDisplay tipo " + r.type + " x" + r.quantity + (cell != null ? "" : " (sin celda)"));
+            }
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)par);
         }
 
         private void Flip(string[] ids, string[] pa, string[] pb, string[] hlg)
@@ -67,7 +89,7 @@ namespace BBPC.UnityRuntime
 
         private void Build(RecoveredFrontend fe, RecoveredPlayRoom pr, int playType, string title, string artist, int difficulty, VsSideResult own, VsSideResult rival, Action ok)
         {
-            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack }); if (pack == null) { Debug.LogWarning("[BBPC.VsResult] " + RecoveredUiPacks.LastError); return; }
+            fe0 = fe; var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack }); if (pack == null) { Debug.LogWarning("[BBPC.VsResult] " + RecoveredUiPacks.LastError); return; }
             tree = RecoveredUiBuilder.Build(pack, pack.scenes[0], pr.transform, fe.PortraitCamera); tree.Root.transform.SetAsLastSibling();
             var cgo = tree.Find("Canvas"); root = cgo.transform; cgo.transform.SetParent(tree.Root.transform, false);
             var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 120;

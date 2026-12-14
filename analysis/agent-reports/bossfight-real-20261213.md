@@ -36,3 +36,9 @@ En V4/V4_2 solo hay teamvs/match + 1032 + 1034 (cancelaciones), nunca un IN 1040
 - Aceptar 951 con app_location=7 (el IN llegaba: Player.log "951 invitacion recibida app_location=7"): antes enviaba 952 y luego llamaba room/join de SALA PRIVADA (equivocado). Ahora, con el flag, POST bossfight/join {client_id, season_id, room_id=token} (Ghidra BossFightManager.TryPostJoinGameRoomRequest 0x29886F4) y monta Prepare con la respuesta igual que create (RecoveredBossFight.OpenJoin). Sin flag: log dry-run. El 952 se sigue enviando como antes.
 - No verificado: is_invite del quit tras unirse (se deja false), marco de dificultad (ver abajo).
 - Marco "Insane" vs "Nightmare": no localizado. El stage del boss llega con difficulty=5, difficulty_v2=7 y el port usa v2 -> dif=7 (Nightmare) en HUD y DifficultyText; Ghidra StageMetaModel.CurrentDifficulty coincide. En loading (BossInfoComponent) el original solo pone texto/sombra, sin marco; el BorderImage solo existe en RoomEnd (animator Omega). Falta saber en que pantalla lo ve el usuario.
+
+## Parte 3 - primera partida real (entrega 1)
+- Score: original BossFightMatchResult.AddPlayerScore (0x2C01E78) acumula con suelo 0 y techo maxScore (miss SI resta, pero nunca baja de 0). Aplicado en HUD (propio y registros) y en el 1130 (score = acumulado propio, no la formula lineal).
+- process/resource/v2: el servidor devuelve {"processes":...} sin status; RecoveredServiceClient.Get lo rechazaba (status 0). Ahora se acepta para esa ruta. Compañeros = registros reproducidos; no se espera UDP/score de nadie.
+- Abort: ahora cierra el PlayRoom (ReturnToMenu) antes de volver a Prepare. Foco: SetVsMode(true) ya desactiva la pausa por foco.
+- Pendiente (entrega 2): YOU verde, badge 1, plataformas, skins dobles en Prepare, emoticonos.

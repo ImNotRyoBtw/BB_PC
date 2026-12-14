@@ -189,3 +189,5 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 ## 14 dic 2026
 - NYOOOM (gEG6/mJAW): conversor soporta AnimatorOverrideController (StagePackWorker.cs); carga hasta PlayRoom. Informe nyooom-aoc-20261214.md. Paso driver `playjob FILE`.
 - 1v1 resultado (14 dic): fila de extra_rewards en RecoveredVsResult (MergeByQuantityIgnoreRefer + RewardDisplay en RewardParent); diamantes pintan, 11/15 sin vista (como original); falta DiamondRewardBar/gain_diamond. Ver relics-1v1-20261214.md Parte 2.
+- 14 dic VS score: all-perfect (vssim+botplay, dif normal) = 2000 exacto; denominador (CheckPointCount: hold=cp+1) y suma por checkpoint con calidad de la cabeza = original. 4408 = juego manual con heads Great/Good. Sin cambios de codigo. Informe vs-score-20261214.md
+- 14 dic VS score: pendiente  0e resultado por calidad real (Summary cuenta IsValid como perfect).

@@ -260,7 +260,8 @@ namespace BBPC.UnityRuntime
                 try
                 {
                     var envelope=JsonUtility.FromJson<ResponseStatus>(body);if(envelope!=null)attempt.envelopeStatus=envelope.status;
-                    if(envelope==null||envelope.status!=1||attempt.errCode!=-999&&attempt.errCode!=0)throw new FormatException("Application envelope rejected");
+                    bool bareProc=route==RecoveredReadContracts.VsProcessResourceV2&&attempt.errCode==-999&&body!=null&&body.StartsWith("{\"processes\"",StringComparison.Ordinal); // LOG_NET_udp_V4_2 #1281: la respuesta real es {"processes":{...}} sin status/err_code
+                    if(!bareProc&&(envelope==null||envelope.status!=1||attempt.errCode!=-999&&attempt.errCode!=0))throw new FormatException("Application envelope rejected");
                     if(cache&&!attempt.cacheUsed)
                     {
                         // Never replace a known-good cache with an app error or incomplete JSON.

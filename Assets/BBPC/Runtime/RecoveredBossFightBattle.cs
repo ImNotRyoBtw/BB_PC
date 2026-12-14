@@ -90,7 +90,7 @@ namespace BBPC.UnityRuntime
         private void Abort(string why)
         {
             if (aborted || State == Stage.Done) return; aborted = true; Debug.LogWarning("[BBPC.BossBattle] REAL abortada: " + why);
-            var owner = bf; End(); if (owner != null) owner.RealAbort();
+            var owner = bf; if (roomEnd != null) { roomEnd.Dispose(); roomEnd = null; } if (fe != null && fe.PlayRoom != null && fe.PlayRoom.State != RecoveredPlayState.Closed && fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); /* cierra el PlayRoom (pantalla negra sin esto) */ End(); if (owner != null) owner.RealAbort();
         }
 
         private static BfMsg Parse(string json) { try { return SongCatalog.Read<BfMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.BossBattle] json ilegible: " + e.Message); return null; } }
@@ -263,7 +263,7 @@ namespace BBPC.UnityRuntime
             var pr = fe.PlayRoom; var s = pr.Session;
             comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = me.stage.CurrentDifficulty * 1000; ownScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000
             foreach (var n in s.Notes) if (!n.Human) bossNodes += n.Hold ? 1 + n.Checkpoints.Length : 1;
-            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) ownScore += HitVs(q); };
+            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) ownScore = Math.Min(fullScore, Math.Max(0, ownScore + HitVs(q))); }; // BossFightMatchResult.AddPlayerScore (Ghidra 0x2C01E78): acumulado con suelo 0 y techo maxScore
             LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true); pr.Session.NoDeath = true; // modos online: sin muerte/Revive (Revive solo en GameStageController, freeplay; Ghidra NMNH/Game/PlayRoom/GameStageController.c)
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             var ev = start.payload.event_detail;
@@ -295,7 +295,7 @@ namespace BBPC.UnityRuntime
             var s = fe.PlayRoom.Session; int done = 0; // BossScore = RivalScore (suma del reparto de los nodos CPU del jefe)
             foreach (var n in s.Notes) if (!n.Human && n.Complete) done += n.Hold ? 1 + n.Checkpoints.Length : 1;
             int bossScore = bossNodes > 0 ? (int)((float)fullScore * Math.Min(done, bossNodes) / bossNodes) : 0;
-            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] += l[cursor[i]++].Value; }
+            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] = Math.Min(fullScore, Math.Max(0, scores[i] + l[cursor[i]++].Value)); }
             if (selfIdx >= 0) scores[selfIdx] = ownScore;
             var ints = new int[scores.Length]; for (int i = 0; i < ints.Length; i++) ints[i] = (int)Math.Round(scores[i]);
             hud.SetTime(s.TimeMs); hud.Refresh(bossScore, ints);
@@ -311,7 +311,7 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator Report(RecoveredStageResult r)
         {
-            double one = (double)fullScore / Math.Max(1, r.nodeCount); double score = one * (r.perfect + 0.75 * r.great + 0.5 * r.good - r.miss); int own = (int)Math.Round(score); int bid = start.payload.room.battle_id;
+            double one = (double)fullScore / Math.Max(1, r.nodeCount); double score = ownScore; int own = (int)Math.Round(score); int bid = start.payload.room.battle_id;
             if (real) { yield return ReportReal(r, score, own, bid); yield break; }
             Debug.Log("[BBPC.BossBattle] SIM OUT 1130 GameResultReport (no enviado) score=" + own + "/" + fullScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " battle_id=" + bid);
             yield return new WaitForSecondsRealtime(0.36f); Debug.Log("[BBPC.BossBattle] SIM OUT 1132 {battle_id:" + bid + "} (no enviado)");

@@ -180,3 +180,11 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - Botones (2912dff, 188692b): sin listeners ausentes en Home/VS/3v3/WB/Trial/sala privada; paso driver deadbtns/btnsweep.
 - Login: original solo SDK (user/login id_token); usuario NO quiere importar cuenta.
 - Pendiente: prueba real 2 cuentas (PK slider, 1131, skins), relics 1v1, God trial, posición plataforma vs foto.
+
+## 14 dic 2026
+- Relics 1v1: IN 1131 players[].result.relics (int?) -> RecoveredRelicUsage.UpdateRelics en RecoveredRoomBattle.HandleResult (VSReportHelper 0x27333B0). Informe relics-1v1-20261214.md.
+- Falta: fila extra_rewards (type 15/keepsake/diamond) del 1v1 (VSReportRewardInfo); sin probar en Player aun.
+- Prueba: vssim con BBPC_SIM_RELICS=N.
+
+## 14 dic 2026
+- NYOOOM (gEG6/mJAW): conversor soporta AnimatorOverrideController (StagePackWorker.cs); carga hasta PlayRoom. Informe nyooom-aoc-20261214.md. Paso driver `playjob FILE`.

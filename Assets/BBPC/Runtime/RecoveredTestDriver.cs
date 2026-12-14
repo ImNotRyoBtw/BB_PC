@@ -282,6 +282,7 @@ namespace BBPC.UnityRuntime
                         case "bossclick": { if (!Debug.isDebugBuild) break; UnityEngine.UI.Button bcb = null; foreach (var b in FindObjectsOfType<UnityEngine.UI.Button>()) if (b.name == s[1] && b.gameObject.activeInHierarchy) { bcb = b; break; } if (bcb != null) bcb.onClick.Invoke(); Log(n + " bossclick " + s[1] + " " + (bcb != null)); step = Wait(1f); break; }
                         case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;
                         case "play": step = PlaySong(s); break;
+                        case "playjob": step = PlayJob(s); break;
                         case "waitstate": step = WaitState(s); break;
                         case "waitlog": step = WaitLog(s); break; // waitlog <regex sin espacios ('~' = espacio)> [timeout=S] [skip=N]: espera una linea nueva del log del juego
                         case "waitsong": step = WaitSong(s); break;
@@ -377,6 +378,25 @@ namespace BBPC.UnityRuntime
         // unlock_status=false and the restriction is ad-gated (RecoveredServiceClient.EnsureStageAccess; one unlock is permanent for the account)
         // -> converter/assets -> PlayRoom Prepared. With `start` it then calls PlayRoom.StartPreparedPlayback (countdown + play; combine with `botplay on`).
         // Must be run on the Home/Freeplay page (Phase MainRoom). The phase log of the load goes to BBPC.Logs/songload.
+        // playjob FILE: SongItem JSON (job.json["item"]) -> PrepareRemoteStageFlow directo (stages fuera del catalogo propio: boss/VS).
+        private IEnumerator PlayJob(string[] s)
+        {
+            var fe = FindObjectOfType<RecoveredFrontend>(); if (fe == null) yield break;
+            SongItem item = null; try { item = SongCatalog.Read<SongItem>(System.IO.File.ReadAllText(s[1])); } catch (Exception e) { Log("playjob: " + e.Message); yield break; }
+            if (item == null || item.stage == null) { Log("playjob: JSON sin stage"); yield break; }
+            item.restriction = new SongRestriction { unlock_status = true };
+            Log("playjob: " + item.stage.sid + "/" + item.stage.aid);
+            fe.StartCoroutine(fe.PrepareRemoteStageFlow(item, true));
+            float t0 = Time.realtimeSinceStartup; bool prep = false;
+            while (Time.realtimeSinceStartup - t0 < 200f)
+            {
+                if (fe.Phase == FrontendPhase.SongPreparation) prep = true;
+                if (fe.Phase == FrontendPhase.PlayRoom && fe.PlayRoom.State == RecoveredPlayState.Prepared) { Log("playjob: PlayRoom listo"); yield break; }
+                if (prep && fe.Phase == FrontendPhase.MainRoom) { Log("playjob: fallo: " + (fe.TutorialPreparationError ?? "?")); yield break; }
+                yield return null;
+            }
+            Log("playjob: timeout");
+        }
         private IEnumerator PlaySong(string[] s)
         {
             var fe = FindObjectOfType<RecoveredFrontend>();

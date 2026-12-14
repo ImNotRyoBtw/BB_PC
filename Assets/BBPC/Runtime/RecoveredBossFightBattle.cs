@@ -108,7 +108,8 @@ namespace BBPC.UnityRuntime
         {
             if (start == null || start.payload == null || start.payload.room == null || start.payload.room.players == null || start.payload.event_detail == null) { Debug.LogWarning("[BBPC.BossBattle] 1040 sin room/event_detail"); if (real) Abort("1040 sin room/event_detail"); else End(); yield break; }
             string self = fe.Services.Identity.Auid; var pl = start.payload.room.players;
-            for (int i = 0; i < pl.Length; i++) if (pl[i] != null && pl[i].boss_fight != null && pl[i].boss_fight.hit_type == 2) { me = pl[i]; selfIdx = i; } // hit_type 2 = jugador local, 1 = registro (BossFightManager.GetSelfPlayer)
+            string myAuid = fe.Services.Identity.Auid; for (int i = 0; i < pl.Length; i++) if (pl[i] != null && pl[i].player != null && pl[i].player.user != null && pl[i].player.user.auid == myAuid) { me = pl[i]; selfIdx = i; break; } // el jugador local se identifica por auid (hit_type 2 = jugador en vivo: la sala puede traer 2 reales)
+            if (me == null) for (int i = 0; i < pl.Length; i++) if (pl[i] != null && pl[i].boss_fight != null && pl[i].boss_fight.hit_type == 2) { me = pl[i]; selfIdx = i; break; } // hit_type 2 = jugador local, 1 = registro (BossFightManager.GetSelfPlayer)
             if (me == null || me.stage == null) { Debug.LogWarning("[BBPC.BossBattle] 1040 sin jugador propio (hit_type 2) con stage"); if (real) Abort("1040 sin jugador propio"); else End(); yield break; }
             { var gc = me.stage.game_config; if (gc != null && gc.vs_asset != null && !string.IsNullOrEmpty(gc.vs_asset.url)) gc.asset = gc.vs_asset; } // GameConfigure.get_CurrentAsset
             Debug.Log("[BBPC.BossBattle] " + (real ? "REAL" : "SIM") + " IN 1040 sala=" + start.payload.room.id + " battle_id=" + start.payload.room.battle_id + " jugadores=" + pl.Length + " self#" + selfIdx + " stage=" + me.stage.sid + "/" + me.stage.aid + " dif=" + me.stage.CurrentDifficulty
@@ -118,7 +119,10 @@ namespace BBPC.UnityRuntime
             helper = RecoveredVsLoading.Helper(fe, transform, me.stage, 300);
             roles = WorldBossRoles.Begin(fe, pl, me, true); // BossFightManager._LoadPlayerRoleAssets: rol de cada jugador mientras carga la cancion
             State = Stage.Loading; loadStarted = Time.realtimeSinceStartup;
-            try { ShowLoadingUi(); } catch (Exception e) { Debug.LogWarning("[BBPC.BossBattle] loading UI: " + e); }
+            bool midDone = false; // BossFightWSMessageHandler.StartMatch (0x2C139D8): ArenaTransitionDialog (FIGHT); en el punto medio se pasa de Matching a Loading
+            RecoveredArenaTransition.Play(fe, fe.transform, () => { try { ShowLoadingUi(); } catch (Exception e) { Debug.LogWarning("[BBPC.BossBattle] loading UI: " + e); } midDone = true; });
+            float tw = Time.realtimeSinceStartup; while (!midDone && Time.realtimeSinceStartup - tw < 5f) yield return null;
+            if (!midDone) { try { ShowLoadingUi(); } catch (Exception e) { Debug.LogWarning("[BBPC.BossBattle] loading UI: " + e); } }
             yield return LoadFlow();
         }
 
@@ -354,7 +358,7 @@ namespace BBPC.UnityRuntime
             string rk = SeasonRankJson("rank_info", false), mrk = SeasonRankJson("max_rank_info", true); if (rk != null) sb.Append(",\"rank_info\":").Append(rk); if (mrk != null) sb.Append(",\"max_rank_info\":").Append(mrk);
             sb.Append("},\"back_run\":0,\"net_unstable\":0,\"c_count\":").Append(r.clickCount).Append("},\"battle_id\":").Append(bid).Append("}");
             Debug.Log("[BBPC.BossBattle] REAL OUT 1130 GameResultReport score=" + own + "/" + fullScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " battle_id=" + bid + " body=" + sb.Length + " B");
-            sock.Send(1130, sb.ToString(), true);
+            Debug.Log("[BBPC.BossBattle] REAL OUT 1130 body=" + sb); sock.Send(1130, sb.ToString(), true);
             float t0 = Time.realtimeSinceStartup; while (!got1130Ack && !got1131 && Time.realtimeSinceStartup - t0 < 5f) yield return null;
             sock.Send(1132, "{\"battle_id\":" + bid + "}"); Debug.Log("[BBPC.BossBattle] REAL OUT 1132 (ack 1130=" + got1130Ack + ")");
             float t1 = Time.realtimeSinceStartup; bool resent = false;
@@ -478,7 +482,7 @@ namespace BBPC.UnityRuntime
             order.Sort((a, b) => sc[b] != sc[a] ? sc[b].CompareTo(sc[a]) : (a == selfIdx ? -1 : b == selfIdx ? 1 : b.CompareTo(a))); // celdas 1..3 por puntuacion (empate: propio primero)
             for (int k = 0; k < order.Count && k < nameTexts.Count; k++)
             {
-                int pi = order[k]; if (nameTexts[k] != null) nameTexts[k].text = pi == selfIdx ? "YOU" : names[pi]; // PlayerScoreCell.RefreshName(name, self) -> "YOU"
+                int pi = order[k]; if (nameTexts[k] != null) { nameTexts[k].text = pi == selfIdx ? "YOU" : names[pi]; nameTexts[k].color = pi == selfIdx ? new Color(0f, 1f, 0f, 1f) : Color.white; } // PlayerScoreCell.RefreshName(name, self): "YOU" en Color(0,1,0,1), resto Color(1,1,1,1) (Ghidra 0x2C30AE8)
                 if (scoreTexts[k] != null) scoreTexts[k].text = sc[pi].ToString();
             }
             if (roles != null) roles.RefreshScore(sc);

@@ -150,6 +150,8 @@ namespace BBPC.UnityRuntime
                         case "bossfight": { var bfe = FindObjectOfType<RecoveredFrontend>(); RecoveredBossFight.Open(bfe); Log(n + " bossfight open"); step = Wait(1f); break; }
                         case "bossmatch": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverMatch(); Log(n + " bossmatch"); step = Wait(1f); break; }
                         case "bossrelic": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverRelic(s.Length > 1 ? s[1] : ""); Log(n + " bossrelic"); step = Wait(1f); break; } // bossrelic [open|use10]: clic en RelicUsageButton / Use10 del dialogo (solo Dev)
+                        case "bossguest": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverGuest(); Log(n + " bossguest"); break; }
+                        case "bossws": { if (!Debug.isDebugBuild || RecoveredBossFight.Current == null) break; RecoveredBossFight.Current.DriverWs(s[1]); Log(n + " bossws " + s[1]); step = Wait(1.5f); break; } // inyecta lineas IN (bossfight_ws.log) en OnWs; ROOMID = sala actual
                         case "bosscancel": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverCancel(); Log(n + " bosscancel"); step = Wait(1f); break; }
                         case "deadbtns": { DeadButtons(s.Length > 1 ? s[1] : "x"); Log(n + " deadbtns"); step = Wait(0.3f); break; }
                         case "worldboss": { var wfe = FindObjectOfType<RecoveredFrontend>(); RecoveredWorldBoss.Open(wfe); Log(n + " worldboss open"); step = Wait(1f); break; }
@@ -276,6 +278,8 @@ namespace BBPC.UnityRuntime
                         case "gpuse": { int want = s.Length > 1 ? (int)F(s[1]) : 0, seen = 0; var dlg = GameObject.Find("GamePadListDialog"); if (dlg != null) foreach (var b in dlg.GetComponentsInChildren<Button>()) if (b.name == "Use" && b.gameObject.activeInHierarchy && seen++ == want) { b.onClick.Invoke(); Log(n + " gpuse " + want); break; } step = Wait(3f); break; }
                         case "gpclose": { var dlg3 = GameObject.Find("GamePadListDialog"); Button cb = null; if (dlg3 != null) foreach (var b in dlg3.GetComponentsInChildren<Button>()) if (b.name == "Close") cb = b; Log(n + " gpclose " + (cb != null)); if (cb != null) cb.onClick.Invoke(); step = Wait(1f); break; }
                         case "gpscroll": { var dlg2 = GameObject.Find("GamePadListDialog"); var gsr = dlg2 != null ? dlg2.GetComponentInChildren<ScrollRect>() : null; if (gsr != null) gsr.verticalNormalizedPosition = Mathf.Clamp01(F(s[1])); Log(n + " gpscroll " + (gsr != null)); step = Wait(1f); break; }
+                        case "bossopen": { if (!Debug.isDebugBuild) break; var bfe = FindObjectOfType<RecoveredFrontend>(); RecoveredBossFight.Open(bfe); Log(n + " bossopen"); step = Wait(2f); break; }
+                        case "bossclick": { if (!Debug.isDebugBuild) break; UnityEngine.UI.Button bcb = null; foreach (var b in FindObjectsOfType<UnityEngine.UI.Button>()) if (b.name == s[1] && b.gameObject.activeInHierarchy) { bcb = b; break; } if (bcb != null) bcb.onClick.Invoke(); Log(n + " bossclick " + s[1] + " " + (bcb != null)); step = Wait(1f); break; }
                         case "botplay": step = Botplay(s.Length > 1 && s[1].ToLowerInvariant() == "on"); break;
                         case "play": step = PlaySong(s); break;
                         case "waitstate": step = WaitState(s); break;

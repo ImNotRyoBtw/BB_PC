@@ -32,6 +32,7 @@ namespace BBPC.UnityRuntime
         public readonly Button StartButton;
         public readonly GameObject StartRoot;
         public Action Pause,Resume,Retry,Exit;
+        public bool NoPause; // online: sin boton de pausa
         public int CountdownSounds {get;private set;}
         public RecoveredStageOverlays(RecoveredUiTree view,RecoveredUiTree result,Camera camera,AudioSource effectSource)
         {
@@ -120,12 +121,12 @@ namespace BBPC.UnityRuntime
         {
             var mask=play.Find("Mask");mask.SetActive(paused);play.Find("tipObject")?.SetActive(false);
             StartRoot.SetActive(paused);StartButton.gameObject.SetActive(paused);StartButton.interactable=true;
-            pauseRoot.SetActive(!paused);pauseLabel.text="Ⅱ";
+            pauseRoot.SetActive(!paused&&!NoPause);pauseLabel.text="Ⅱ";
             PauseButton.onClick.RemoveAllListeners();PauseButton.onClick.AddListener(()=>{if(paused)Resume?.Invoke();else Pause?.Invoke();});
         }
         public void ShowStart(){Hide();ShowPaused(true);}
         public void HideCountdown(){CountdownView.Root.SetActive(false);play.Find("Mask").SetActive(false);StartRoot.SetActive(false);}
         public void Hide(){showingDeath=false;RevivePending=false;CountdownView.Root.SetActive(false);DeathView.Root.SetActive(false);play.Find("Mask").SetActive(false);StartRoot.SetActive(false);sound.Stop();pauseRoot.SetActive(false);}
-        public void Playing(){HideCountdown();pauseRoot.SetActive(true);ShowPaused(false);}
+        public void Playing(){HideCountdown();pauseRoot.SetActive(!NoPause);ShowPaused(false);}
     }
 }

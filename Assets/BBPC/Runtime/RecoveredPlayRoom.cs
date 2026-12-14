@@ -105,7 +105,7 @@ namespace BBPC.UnityRuntime
         }
         // Partida VS de sala: el HUD de freeplay (Health/Score/Time) se sustituye por el de OnlineVSPlayRoom (RecoveredVsHud) y no se muestra la pantalla de resultados de freeplay.
         public bool VsMode {get;private set;}
-        public void SetVsMode(bool on){VsMode=on;if(Audio!=null)Audio.PauseOnFocusLoss=!on; /* partidas online (sala privada, 3v3, BossFight, WorldBoss, Trial): no se pausan al minimizar; freeplay si */foreach(var n in new[]{"Health","Score","Time"}){var g=View.Find(n);if(g!=null)g.SetActive(!on);}}
+        public void SetVsMode(bool on){VsMode=on;if(Audio!=null)Audio.PauseOnFocusLoss=!on; /* partidas online (sala privada, 3v3, BossFight, WorldBoss, Trial): no se pausan al minimizar; freeplay si */if(Overlays!=null)Overlays.NoPause=on;if(InputSource!=null)InputSource.KeepReadingOnFocus=on;foreach(var n in new[]{"Health","Score","Time"}){var g=View.Find(n);if(g!=null)g.SetActive(!on);}}
         private static void Hide(RecoveredUiTree tree,string name){var go=tree.Find(name);if(go!=null)go.SetActive(false);}
         public void SampleInput(LaneContact contact,float time)
         {
@@ -150,6 +150,7 @@ namespace BBPC.UnityRuntime
         }
         public void Pause()
         {
+            if(VsMode)return; // online no se puede pausar (original)
             if(State!=RecoveredPlayState.Playing&&State!=RecoveredPlayState.Countdown)return;
             InputSource.Reading=false;Audio.Pause();
             if(Countdown!=null)Countdown.Paused=true;Overlays.HideCountdown();Overlays.ShowPaused(true);SetState(RecoveredPlayState.Paused);

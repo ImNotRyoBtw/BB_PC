@@ -49,9 +49,9 @@ namespace BBPC.UnityRuntime
         public class SlotBoss { public int duty, status, online, hit_type, latency_type, faction; }
         public class Slot { public SlotPlayer player; public SlotBoss boss_fight; }
         public class WsRoom { public string id; public int battle_id, version; public Slot[] players; }
-        public class WsEvent { public int request_type; }
+        public class WsEvent { public int request_type, status; }
         public class WsPayload { public WsRoom room; public WsEvent event_detail; }
-        public class WsMsg { public int type; public string token; public WsPayload payload; }
+        public class WsMsg { public int type; public string token, auid, player_id; public WsPayload payload; }
 
         private Action onCreated; private RecoveredFrontend fe; private RecoveredUiTree scene, bg, hud; private RecoveredRoomSocket sock; private Env env; private bool leaving; private Slot[] lastPlayers; private RecoveredCoverCache covers; private readonly List<GameObject>[] actors = { new List<GameObject>(), new List<GameObject>(), new List<GameObject>(), new List<GameObject>() }; private readonly int[] roleGen = new int[4]; private readonly string[] roleSig = new string[4]; // idx 3 = MiddleCell de la pantalla de busqueda
         private RecoveredUiTree matchTree10, matchTree30; private Text matchTime; private float matchStart; private bool matchOpen, matchReal, cancelling; private int battleId;
@@ -124,6 +124,15 @@ namespace BBPC.UnityRuntime
             if (w != null && w.payload != null && w.payload.room != null && w.payload.room.players != null && (env == null || w.payload.room.id == env.data.room.id)) { lastPlayers = w.payload.room.players; if (hud != null) ShowSlots(lastPlayers); }
             try { File.AppendAllText(Path.Combine(Application.persistentDataPath, "bossfight_ws.log"), m + "\n"); } catch { }
             if (w == null || env == null) return;
+            // IN 1036 (cambio de estado de un jugador): el payload NO trae la lista de jugadores (run2 bossfight_ws.log), solo event_detail.status + auid/player_id del emisor.
+            // BossFightManager actualiza el estado de ese jugador en su diccionario (DictionaryReplaceEvent -> Prepare refresca estado/botones; 0x40c en Start b__19_3).
+            if (w.type == 1036 && w.payload != null && w.payload.event_detail != null && w.payload.room != null && w.payload.room.id == env.data.room.id && lastPlayers != null)
+            {
+                bool hit = false;
+                foreach (var sl in lastPlayers) { var u = sl != null && sl.player != null ? sl.player.user : null; if (u == null || sl.boss_fight == null) continue; if ((!string.IsNullOrEmpty(w.auid) && u.auid == w.auid) || (!string.IsNullOrEmpty(w.player_id) && u.player_id == w.player_id)) { sl.boss_fight.status = w.payload.event_detail.status; hit = true; } }
+                Debug.Log("[BBPC.Boss] IN 1036 status=" + w.payload.event_detail.status + " de " + w.player_id + (hit ? "" : " (jugador no encontrado en la sala)"));
+                if (hit && hud != null) ShowSlots(lastPlayers);
+            }
             // battle_id de la sala de espera (1010/1032/1034/1180 llevan room.battle_id; tras una partida sube a 2: V4_2 #2470). Los IN con otro token (sala de batalla b4MKNYC) no cuentan.
             if (w.payload != null && w.payload.room != null && w.payload.room.id == env.data.room.id && w.payload.room.battle_id > 0) battleId = w.payload.room.battle_id;
             int rq = w.type == 1 && w.payload != null && w.payload.event_detail != null ? w.payload.event_detail.request_type : 0;
@@ -132,9 +141,15 @@ namespace BBPC.UnityRuntime
             else if (w.type == 1040)
             {
                 // IN 1040 = sala de batalla encontrada (V4_2 #1204). Real solo con BBPC_BOSS_MATCH_REAL=1 (matchReal): carga 1041, 1042, partida (sin UDP de golpes), 1130/1132/1131, 1180.
-                if (!matchReal) Debug.LogWarning("[BBPC.Boss] IN 1040 recibido con el flag apagado (no deberia pasar): ignorado");
+                // Invitado (entro con OpenJoin = bossfight/join real): el host dispara 1032 y el invitado recibe el 1040 sin haber pulsado Battle; monta la pantalla de carga como lo hace el host tras el ack del 1032.
+                bool guestReal = joinRoom != null && sock != null && !matchOpen;
+                if (!matchReal && !guestReal) Debug.LogWarning("[BBPC.Boss] IN 1040 recibido con el flag apagado (no deberia pasar): ignorado");
                 else if (cancelling) Debug.LogWarning("[BBPC.Boss] IN 1040 durante la cancelacion: ignorado");
-                else if (RecoveredBossFightBattle.Current == null) { RecoveredBossFightBattle.RealStart(fe, this, sock, m); }
+                else if (RecoveredBossFightBattle.Current == null)
+                {
+                    if (guestReal) { matchOpen = true; matchReal = true; Debug.Log("[BBPC.Boss] invitado: IN 1040 del host -> carga de la partida"); try { ShowMatching(); } catch (Exception e) { Debug.LogWarning("[BBPC.Boss] pantalla de carga (invitado) fallo: " + e); CloseMatching(); } }
+                    RecoveredBossFightBattle.RealStart(fe, this, sock, m);
+                }
             }
             else if (w.type == 1180 && awaitNext) { awaitNext = false; nextRoom = w.payload != null ? w.payload.room : null; gotNext = true; }
             else if (RecoveredBossFightBattle.Current != null && RecoveredBossFightBattle.Current.IsReal) RecoveredBossFightBattle.Current.OnWs(w.type, rq, m);
@@ -424,7 +439,7 @@ namespace BBPC.UnityRuntime
                 var info = Find(hud, "PlayerInfo" + (i + 1)); if (info == null) continue;
                 var box = info.transform.Find("InfoCell/RoleInfo/NameTextBgImage/NameBoxComponent");
                 if (box != null) { box.gameObject.SetActive(has); if (has) { var u = s.player.user; RecoveredNameBox.Bind(box, covers, u.name_box, u.screen_name, u.guild != null && !string.IsNullOrEmpty(u.guild.guild_name) ? u.guild.guild_name : null, false); } }
-                if (box != null) { var fo = box.Find("FriendOrEmoji"); if (fo != null) { bool me = has && s.player.user.auid == self; fo.gameObject.SetActive(has); var fb = fo.Find("FriendButton"); if (fb != null) fb.gameObject.SetActive(!me); var em = fo.Find("EmoticonComponent"); if (em != null) em.gameObject.SetActive(false); } } // FriendOrEmojiComponent.RefreshMode: el propio no muestra FriendButton (emoji propio: pendiente)
+                if (box != null) { var fo = box.Find("FriendOrEmoji"); if (fo != null) { bool me = has && s.player.user.auid == self; fo.gameObject.SetActive(has); var fb = fo.Find("FriendButton"); if (fb != null) { fb.gameObject.SetActive(!me); if (!me && has) PaintFriend(fb, s.player.relation == 1); } var em = fo.Find("EmoticonComponent"); if (em != null) em.gameObject.SetActive(false); } } // FriendOrEmojiComponent.RefreshMode: el propio no muestra FriendButton (emoji propio: pendiente)
                 { // PlayerInfoCell.Refresh: RankImageComponent/RankEffectController solo con jugador; ranura vacia = sin iconos de rango (el prefab los trae activos por defecto)
                     var ri = info.transform.Find("InfoCell/RoleInfo/NameTextBgImage/RankImageComponent"); var re = info.transform.Find("InfoCell/RoleInfo/NameTextBgImage/RankEffectController"); // jerarquia real del prefab (inspect): ambos cuelgan de NameTextBgImage
                     var rk = has ? s.player.rank_info : null; if (ri != null) ri.gameObject.SetActive(rk != null); if (re != null) re.gameObject.SetActive(rk != null);
@@ -447,8 +462,16 @@ namespace BBPC.UnityRuntime
             RefreshButtons(slots);
         }
 
+        // FriendOrEmojiComponent.RefreshRelation (Ghidra 0x2D88950): Relation.Friend (1, viene en players[].player.relation del servidor) -> Button.enabled=false + sprite[0] (haoyou); sin relacion -> sprite[1] (jiahaoyou).
+        private void PaintFriend(Transform fb, bool friend)
+        {
+            if (fb.TryGetComponent<Button>(out var b)) b.enabled = !friend;
+            if (!fb.TryGetComponent<Image>(out var im)) return;
+            var sp = RecoveredUiPacks.Find(RecoveredUiPacks.Load(new RemoteSongFile { md5 = friend ? RecoveredPrivateRoom.RoomPack : Pack }), friend ? "haoyou" : "jiahaoyou"); if (sp != null) im.sprite = sp; else Debug.LogWarning("[BBPC.Boss] sprite amigo ausente");
+        }
+
         // BossFightManager.MinPlayers (static int en .cctor, Ghidra 0x2979A04) = 3.
-        private const int MinPlayers = 3;
+        private const int MinPlayers = 3; private Sprite battleOnSprite;
 
         // BossFightPreparePresenter.RefreshButton() + RefreshButton(host, ready) (Ghidra 0x26C866C / 0x26C8CAC): host = duty 1 del jugador propio.
         // battleButton activo si host; readyButton si !host; waitText si host && !ready; host: battleButton.enabled=ready; invitado: ready.enabled=!selfReady, cancel activo si selfReady, texto vs_online_ready/vs_online_is_ready.
@@ -470,7 +493,16 @@ namespace BBPC.UnityRuntime
             if (bat != null) bat.SetActive(host); if (rdy != null) rdy.SetActive(!host); if (wait != null) wait.SetActive(host && !ready); if (relic != null) { if (host) RecoveredRelicUsage.BindBossFight(fe, relic.transform); else relic.SetActive(false); } // RelicUsageButton.Refresh(BossFightEntry.SummonEntry)
             if (host)
             {
-                if (bat != null) { if (bat.TryGetComponent<Button>(out var bb)) bb.enabled = ready; }
+                if (bat != null)
+                {
+                    if (bat.TryGetComponent<Button>(out var bb)) bb.enabled = ready;
+                    // RefreshButton(host, ready) (Ghidra 0x26C8CAC): battleButton.image.sprite = stateSprite[ready ? 0 : 1] (mismo par que BattleStatePresenter: anniukaishi / anniuhui gris).
+                    if (bat.TryGetComponent<Image>(out var bi))
+                    {
+                        if (battleOnSprite == null && bi.sprite != null) battleOnSprite = bi.sprite;
+                        var sp = ready ? battleOnSprite : RecoveredUiPacks.Find(RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredPrivateRoom.RoomPack }), "anniuhui"); if (sp != null) bi.sprite = sp;
+                    }
+                }
                 if (wait != null && wait.TryGetComponent<Text>(out var wt))
                     wt.text = waiting.Count > 0 ? RecoveredLocalization.Text("vs_online_waiting_ready", "Waiting for _$$_").Replace("_$$_", string.Join(", ", waiting.ToArray()))
                         : needMin && count < MinPlayers ? RecoveredLocalization.Text("vs_room_require_players", "Requires _$$_ players").Replace("_$$_", (MinPlayers - count).ToString()) : RecoveredLocalization.Text("vs_online_ready", "Ready");
@@ -512,6 +544,8 @@ namespace BBPC.UnityRuntime
             if (hit == null && nm == "RelicUsageButton") { var rb = Find(hud, nm); if (rb != null) hit = rb.GetComponent<Button>() ?? rb.GetComponentInChildren<Button>(true); }
             if (hit != null) { hit.onClick.Invoke(); Debug.Log("[BBPC.Boss] driver relic " + nm); } else Debug.Log("[BBPC.Boss] driver relic: " + nm + " no encontrado");
         }
+        public void DriverGuest() { if (Debug.isDebugBuild && env != null) joinRoom = env.data.room.id; } // solo Dev: simula haber entrado por bossfight/join (prueba del IN 1040 de invitado)
+        public void DriverWs(string file) { if (!Debug.isDebugBuild || env == null) return; foreach (var ln in File.ReadAllLines(file)) if (ln.Trim().Length > 2) OnWs(ln.Replace("ROOMID", env.data.room.id)); } // solo Dev: reinyecta mensajes IN grabados (ROOMID = sala actual)
         public void DriverCancel() { if (Debug.isDebugBuild) OnCancel(); }
 
         private void OnMatchAck()
@@ -645,6 +679,7 @@ namespace BBPC.UnityRuntime
                 slot.localScale = Vector3.one * 145f;
                 var sg = slot.GetComponent<SortingGroup>() ?? slot.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = (idx == 3 ? LoadOrder10 : HudOrder) + orders[i];
                 var role = roles[i]; GameObject actor = null;
+                for (int ci = slot.childCount - 1; ci >= 0; ci--) { var ch = slot.GetChild(ci); if (ch.GetComponentInChildren<SpriteRenderer>(true) != null && !actors[idx].Contains(ch.gameObject)) Destroy(ch.gameObject); } // un solo rol por ranura: limpia restos de una carga anterior (skins dobles en Prepare)
                 if (role != null && role.animation != null && !string.IsNullOrEmpty(role.animation.md5) && role.rid != "__DEFAULT_BF__")
                 {
                     string err = null; yield return RecoveredDynamicRoles.PrepareRole(role.rid, role.animation.url, role.animation.md5, null, e => err = e, () => this == null || gen != roleGen[idx], "BF");
@@ -745,7 +780,7 @@ namespace BBPC.UnityRuntime
             string resp = null; yield return s.PostBossAction(RouteQuit, body, v => resp = v);
             Debug.Log("[BBPC.Boss] quit -> " + (resp == null ? "null" : resp.Length > 200 ? resp.Substring(0, 200) : resp));
             try { File.WriteAllText(Path.Combine(Application.persistentDataPath, "bossfight_quit.json"), resp ?? ""); } catch { }
-            Destroy(gameObject);
+            var self0 = this; RecoveredArenaTransition.Play(fe, fe.transform, () => { if (self0 != null) Destroy(self0.gameObject); }); // DisconnectAndReturnTab/ShowMainBattleTab (Ghidra BossFightManager 0x2975214): ArenaTransition al salir de BossFight
         }
 
         private void OnDestroy()

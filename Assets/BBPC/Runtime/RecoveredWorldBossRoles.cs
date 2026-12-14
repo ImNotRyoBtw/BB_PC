@@ -102,7 +102,7 @@ namespace BBPC.UnityRuntime
         private void RefreshRank(Slot s, int rank)
         {
             if (s.rank == rank || s.number == null) return; s.rank = rank;
-            if (rank < 3) { if (rankSprites != null && rank < rankSprites.Length) s.number.sprite = rankSprites[rank]; s.number.enabled = true; if (s.num != null) s.num.enabled = false; }
+            if (rank < 3) { if (rankSprites != null && rank < rankSprites.Length) s.number.sprite = rankSprites[rank]; if (bossFight) s.number.rectTransform.localScale = Vector3.one * (rank == 0 ? 1f : rank == 1 ? 0.9f : 0.8f); /* NameRankInfo.RefreshRank (0x2B07D9C): escala 1 / 0,9 / 0,8 */ s.number.enabled = true; if (s.num != null) s.num.enabled = false; }
             else { if (s.num != null) { s.num.text = (rank + 1).ToString(); s.num.enabled = true; } s.number.enabled = false; }
         }
 

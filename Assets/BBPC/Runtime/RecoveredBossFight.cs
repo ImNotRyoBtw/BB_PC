@@ -21,12 +21,19 @@ namespace BBPC.UnityRuntime
         public const string RouteGodSlayingCreate = "/beatmusic/battle/godslaying/create";
         // Respuesta real grabada de godslaying/create (V4:1466, sanitizada; _mcp_data\server_replies\v4_godslaying_create.json). Se usa SOLO en dry-run (por defecto): no se envia el POST y la sala se monta con la respuesta grabada, sin WS/UDP.
         private const string RecordedGodSlayingCreate = "{\"status\":1,\"data\":{\"room\":{\"id\":\"gsJ4R6AH\",\"battle_id\":1,\"utoken\":\"gsJ4R6AH_1\",\"version\":0},\"ws_url\":\"wss://api.makeawesomeapps.com/ws/godslaying?ws_id=gsJ4R6AH\",\"udp_servers\":[{\"host\":\"la1.udp.makeawesomeapps.com\",\"ip\":\"165.154.135.58\",\"port\":5566}],\"udp_timeout\":500,\"sync_timeout\":3000}}";
-        private bool godSlaying, godDry; private string guildId;
+        private bool godSlaying, godDry; private string guildId, joinRoom;
+        // Aceptar 951 (app_location 7): BossFightManager.TryPostJoinGameRoomRequest = POST bossfight/join {client_id,season_id,room_id}; respuesta = BossFightRoomModel igual que create. Solo con BBPC_BOSS_MATCH_REAL=1.
+        public static void OpenJoin(RecoveredFrontend frontend, string roomToken)
+        {
+            if (Current != null) { Debug.Log("[BBPC.Boss] join ignorado: ya hay sala"); return; }
+            var go = new GameObject("BBPC.BossFight"); go.transform.SetParent(frontend.transform, false);
+            var c = go.AddComponent<RecoveredBossFight>(); c.fe = frontend; c.joinRoom = roomToken; Current = c; c.StartCoroutine(c.Create());
+        }
         private const int LoadOrder10 = 300, LoadOrder30 = 310, AppLoc = 7; // AppLocation.VSBossFight = 7 (dump.cs; V4_2 #1160)
         private const int SceneOrder = 40, HudOrder = 46;
         public static RecoveredBossFight Current { get; private set; }
         // Lista blanca de escrituras del modo (la usa RecoveredServiceClient.PostJson junto a RecoveredReadContracts.IsAllowedWrite).
-        public static bool IsAllowed(string route) { return route == RouteCreate || route == RouteInfo || route == RouteQuit || route == RouteGodSlayingCreate || route == RecoveredFriendsDialog.RouteGodSlayingQuit; } // godslaying/quit: lista blanca, pero solo se envia con RecoveredNetPolicy (dry-run por defecto)
+        public static bool IsAllowed(string route) { return route == RouteCreate || route == RouteJoin || route == RouteInfo || route == RouteQuit || route == RouteGodSlayingCreate || route == RecoveredFriendsDialog.RouteGodSlayingQuit; } // godslaying/quit: lista blanca, pero solo se envia con RecoveredNetPolicy (dry-run por defecto)
 
         [Serializable] public class Img { public string[] urls; public string uri; }
         [Serializable] public class Anim { public string url; public string md5; }
@@ -79,6 +86,13 @@ namespace BBPC.UnityRuntime
                 godDry = !RecoveredNetPolicy.SendUnverified("BBPC_GODSLAYING_REAL");
                 if (godDry) { Debug.Log("[BBPC.GuildRoom] POST " + RouteGodSlayingCreate + " (dry-run, NO enviado; sala con la respuesta grabada V4:1466) body=" + body); resp = RecordedGodSlayingCreate; }
                 else { Debug.Log("[BBPC.GuildRoom] POST " + RouteGodSlayingCreate + " (REAL, BBPC_GODSLAYING_REAL) body=" + body); yield return s.PostBossAction(RouteGodSlayingCreate, body, v => resp = v); }
+            }
+            else
+            if (joinRoom != null)
+            {
+                body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + (s.Season != null ? s.Season.season_id : 0) + ",\"room_id\":" + RecoveredRenameDialog.Quote(joinRoom) + "}";
+                Debug.Log("[BBPC.Boss] POST " + RouteJoin + " (REAL, BBPC_BOSS_MATCH_REAL) body=" + body);
+                yield return s.PostBossAction(RouteJoin, body, v => resp = v);
             }
             else
             if (!string.IsNullOrEmpty(simDir)) resp = File.ReadAllText(Path.Combine(simDir, "bossfight_create_real.json")); else
@@ -419,7 +433,7 @@ namespace BBPC.UnityRuntime
                 var you = info.transform.Find("InfoCell/RoleInfo/YouImage"); if (you != null) you.gameObject.SetActive(has && s.player.user.auid == self);
                 var inv = info.transform.Find("InviteButton"); if (inv != null) { inv.gameObject.SetActive(!has);
                     // BossFightPreparePresenter (Ghidra 0x..4757): en sala de clan el "+" abre DialogTool.ShowGuildGameInvitationDialog (Clan Call). Sala normal: Awake b__15_0 = Tracker click_invite_friend -> GuildManager.InitGuildInfoWithUserRetry -> ShowInvite -> GameInvitationDialog (con clan) o CreateFriendsDialog; el 950 queda en dry-run (InviteSendDry) hasta verificarlo con BossFight.
-                    if (inv.TryGetComponent<Button>(out var ib)) { ib.interactable = true; ib.transition = Selectable.Transition.None; ib.onClick.RemoveAllListeners(); ib.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); var fdc = FindObjectOfType<RecoveredFriendsDialog>(); if (fdc == null) { Debug.LogWarning("[BBPC.Boss] Invite: sin RecoveredFriendsDialog"); return; } if (godSlaying) fdc.OpenClanCall(); else { Debug.Log("[BBPC.Boss] Tracker battle_mode/boss_fight_home/click_invite_friend -> GameInvitationDialog (950 en dry-run)"); fdc.OpenGameInvitation(true); } }); } }
+                    if (inv.TryGetComponent<Button>(out var ib)) { ib.interactable = true; ib.transition = Selectable.Transition.None; ib.onClick.RemoveAllListeners(); ib.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); var fdc = FindObjectOfType<RecoveredFriendsDialog>(); if (fdc == null) { Debug.LogWarning("[BBPC.Boss] Invite: sin RecoveredFriendsDialog"); return; } if (godSlaying) fdc.OpenClanCall(); else { bool invDry = !RecoveredNetPolicy.SendUnverified("BBPC_BOSS_MATCH_REAL"); Debug.Log("[BBPC.Boss] Tracker battle_mode/boss_fight_home/click_invite_friend -> GameInvitationDialog (950 " + (invDry ? "en dry-run" : "REAL") + ")"); fdc.OpenGameInvitation(invDry); } }); } }
                 var st = info.transform.Find("StateText");
                 if (st != null && st.TryGetComponent<Text>(out var tx))
                 {

@@ -30,3 +30,9 @@ Si falla, Player.log en %USERPROFILE%\AppData\LocalLow\DefaultCompany\BB_PC\Play
 
 ## 3v3 (TeamVs): PENDIENTE, sin evidencia
 En V4/V4_2 solo hay teamvs/match + 1032 + 1034 (cancelaciones), nunca un IN 1040 de 3v3; uploads\3v3 son solo fotos. No hay contrato real de la partida 3v3 (UDP si/no, 1130, 1131), asi que no se implementa sin inventar. Hoy: RecoveredTeamVsMatch/Battle siguen en dry-run (sim). Necesario: una captura Frida de una 3v3 completa (1040 -> 1131).
+
+## Parte 2 (13-dic noche): invitaciones BossFight
+- 950 (invitar): con BBPC_BOSS_MATCH_REAL=1 ya NO es dry-run (RecoveredBossFight -> OpenGameInvitation(dry=!flag)); formato = SendFriendGameInvite (player_id, app_location 7, game_location, token = room.id, refer_type 1), el mismo que el 950 grabado de sala privada (LOG_NET v1: no hay 950 de BossFight grabado; sin flag sigue dry-run).
+- Aceptar 951 con app_location=7 (el IN llegaba: Player.log "951 invitacion recibida app_location=7"): antes enviaba 952 y luego llamaba room/join de SALA PRIVADA (equivocado). Ahora, con el flag, POST bossfight/join {client_id, season_id, room_id=token} (Ghidra BossFightManager.TryPostJoinGameRoomRequest 0x29886F4) y monta Prepare con la respuesta igual que create (RecoveredBossFight.OpenJoin). Sin flag: log dry-run. El 952 se sigue enviando como antes.
+- No verificado: is_invite del quit tras unirse (se deja false), marco de dificultad (ver abajo).
+- Marco "Insane" vs "Nightmare": no localizado. El stage del boss llega con difficulty=5, difficulty_v2=7 y el port usa v2 -> dif=7 (Nightmare) en HUD y DifficultyText; Ghidra StageMetaModel.CurrentDifficulty coincide. En loading (BossInfoComponent) el original solo pone texto/sombra, sin marco; el BorderImage solo existe en RoomEnd (animator Omega). Falta saber en que pantalla lo ve el usuario.

@@ -266,7 +266,7 @@ namespace BBPC.UnityRuntime
             RecoveredFriendInfo who = null;
             if (player != null) { try { var d = RecoveredReadContracts.ReadFriendList("{\"status\":1,\"data\":{\"friends\":[" + player + "]}}"); if (d != null && d.friends != null && d.friends.Length > 0) who = d.friends[0]; } catch (Exception e) { Debug.LogWarning("[BBPC.Friends] 951 player ilegible: " + e.Message); } }
             string token = RecoveredWebSocket.StrField(restG, "token") ?? "", guildId = guild != null ? RecoveredWebSocket.StrField(guild, "guild_id") : null;
-            int appLoc = (int)LongOf(restG, "app_location"), refer = (int)LongOf(restG, "refer_type");
+            int appLoc = (int)LongOf(restG, "app_location"); inviteAppLoc = appLoc; int refer = (int)LongOf(restG, "refer_type");
             string inviter = who != null && who.user != null ? who.user.player_id : null;
             if (string.IsNullOrEmpty(inviter)) { Debug.LogWarning("[BBPC.Friends] 951 sin player.player_id; ignorada"); inviteShowing = false; yield break; }
             try
@@ -312,10 +312,15 @@ namespace BBPC.UnityRuntime
             if (dryRunSocial || !RecoveredNetPolicy.SendVerified("BBPC_SOCIAL_REAL")) { Debug.Log("[BBPC.Friends] 952 reply=" + reply + " (dry-run, no enviada)"); ws = null; }
             if (ws != null) ws.SendFriendInviteReply(inviter, guildId, token, refer, reply);
             if (reply == 1) CloseAll(); // OnApply: JoinOnlineGame(..., onSuccess=DialogManager.DismissAllDialog): no quedan paneles (amigos/busqueda/solicitudes) bajo la sala
-            if (reply == 1 && RecoveredPrivateRoom.Current != null) RecoveredPrivateRoom.Current.JoinByToken(token); // aceptar -> room/join
+            if (reply == 1 && inviteAppLoc == 7)
+            { // JoinOnlineGameImpl -> JoinBossFight: POST bossfight/join (cambia estado: solo con BBPC_BOSS_MATCH_REAL=1)
+                if (RecoveredNetPolicy.SendUnverified("BBPC_BOSS_MATCH_REAL")) RecoveredBossFight.OpenJoin(frontend, token);
+                else Debug.Log("[BBPC.Friends] aceptar invitacion BossFight: POST bossfight/join room_id=" + token + " (dry-run, no enviado)");
+            }
+            else if (reply == 1 && RecoveredPrivateRoom.Current != null) RecoveredPrivateRoom.Current.JoinByToken(token); // aceptar -> room/join
         }
         private void CloseInvite() { Kill(ref inviteTree); if (inviteHolder != null) Destroy(inviteHolder.gameObject); inviteHolder = null; inviteShowing = false; }
-        private Transform inviteHolder;
+        private Transform inviteHolder; private int inviteAppLoc;
         // Canvas de pantalla completa (ScreenSpaceCamera, 828x1792 match 1 como las paginas) por encima de la UI del port.
         private Transform Overlay(string name, int sorting)
         {

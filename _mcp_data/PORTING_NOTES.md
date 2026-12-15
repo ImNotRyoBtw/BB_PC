@@ -680,3 +680,6 @@ Auditoria: ningun stage usa ColorActivator/BlackAndWhite/ScreenEffect/Erosion/NP
 
 - 15-dic Boss Assault: RecoveredBossAssault.cs (BossAssaultDialog: bosses rotando, reset_in, Invade/Info/Exit; sin tareas = SeasonReward/WeeklyReward ocultos). Pack b5b1c3b9 = bundle Android bossassaultdialog (UiPacks). Click Invade = dry-run (con >=2 jugadores en sala: alert cannot_assault_with_other_players). Paso driver `bossassault` (BBPC_BOSS_SIM=1). Falta: celda de jefe (corregida con typetree), tareas win/round (sin JSON real), AssaultTips/BossFightAssaultEndPresenter/partida. Informe: analysis/agent-reports/boss-assault-20261215.md
 - 15-dic Oh God No: particulas LiZi (bg2) funcionan en runtime (probe n=29 visible=True, brasas pequenas en captura). Sin cambios de codigo; ver analysis/agent-reports/particulas-ohgodno-20261215.md
+
+## 15-dic-2026 optim conversion
+StagePackWorker.cs: solo instrumentacion timing (sprites_atlasEncodeCpu). Worker CPU-bound (decode 10 s + encode 26 s CPU en 2 nucleos); PNG propio y paralelizar decode descartados. Informe: analysis/agent-reports/optim-conversion-20261215.md

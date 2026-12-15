@@ -199,3 +199,4 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - Driver Dev: pasos `minrestore` y `lanestate`. Pendiente: verificar visualmente brillo Crown; WorldBoss/TeamVs/VsLoading usan escala 150 por defecto (original 80/100).
 - 15 dic (rank-effect): escala del RankEffectController segun typetree: WB Loading/End, TeamVs Match/End, Trial = 80; VsLoading = 100 (antes 150). Ver analysis\agent-reports\rank-effect-20261215.md. Verificado solo WB Loading (captura, rango forzado 550); VS/TeamVs/RoomEnd/clics de carril tras minimizar sin verificar.
 - 15-dic 3v3: auditoria PK/NPC (CalculatePkScore = GetScore 1/2/3 por jugador y fase, igual que el port) y modo real documentado en teamvs-match Parte 15; modo real NO implementado (falta log de UDP/WS en vivo).
+- 15 dic: barrido de huecos (analysis/agent-reports/huecos-20261215.md): los huecos VS matching/carga ya estaban portados, solo comentarios obsoletos corregidos; sin cambio de codigo.

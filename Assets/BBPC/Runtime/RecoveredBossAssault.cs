@@ -52,7 +52,7 @@ namespace BBPC.UnityRuntime
             var wr = tree.Find("WeeklyReward"); if (wr != null) wr.SetActive(nRound > 0);
             var rs = tree.Find("ResetText");
             long now = fe.Services.CurrentServerTimestamp ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            string rem = RecoveredBattlePassHelpers.RemainingTime(reset - now);
+            string rem = RecoveredTimeText.RemainingString(reset - now);
             if (rs != null) { rs.SetActive(true); RecoveredRenameDialog.SetText(rs.transform, RecoveredLocalization.Text("reset_in", "Reset in") + " <color=#FC7828>" + (rem ?? "") + "</color>"); }
             var nt = tree.Find("NameText"); if (nt != null && !string.IsNullOrEmpty(selfName)) RecoveredRenameDialog.SetText(nt.transform, selfName);
             // BossDisplayCell: rotacion de jefes cada 5 s (igual que la sala).
@@ -60,14 +60,7 @@ namespace BBPC.UnityRuntime
             var bosses = e != null && e.data != null && e.data.boss_fight != null ? e.data.boss_fight.bosses : null;
             Transform cont = null; foreach (var t in tree.Root.GetComponentsInChildren<Transform>(true)) if (t.name == "RoleDecorContainer" && t.parent != null && t.parent.name == "BossTransform") { cont = t; break; }
             if (bosses == null || bosses.Length == 0 || cont == null) yield break;
-            var bdc = tree.Find("BossDisplayCell"); var sg = bdc != null ? bdc.GetComponent<SortingGroup>() : null; if (sg != null) sg.sortingOrder = 2101; 
-            // MaskSprite (Animator) del prefab = mascara del Bg/light de la celda (el pack los exporta como SpriteRenderer): se convierte en SpriteMask y Bg/light solo se ven dentro.
-            var ms = tree.Find("MaskSprite"); var msr = ms != null ? ms.GetComponent<SpriteRenderer>() : null;
-            if (msr != null && msr.sprite != null)
-            {
-                var mask = ms.AddComponent<SpriteMask>(); mask.sprite = msr.sprite; mask.isCustomRangeActive = false; msr.enabled = false;
-                foreach (var nm in new[] { "Bg", "light" }) { var g = tree.Find(nm); var r = g != null ? g.GetComponent<SpriteRenderer>() : null; if (r != null && g.transform.IsChildOf(ms.transform.parent)) r.maskInteraction = SpriteMaskInteraction.VisibleInsideMask; }
-            }
+            var bdc = tree.Find("BossDisplayCell"); var sg = bdc != null ? bdc.GetComponent<SortingGroup>() : null; if (sg != null) sg.sortingOrder = 2099; // typetree real: canvas del dialogo order 100 y SortingGroup de BossDisplayCell 99 (celda justo debajo del canvas); aqui canvas 2100 -> 2099. MaskSprite es SpriteRenderer normal (order 19, maskInteraction 0), no mascara. 
             int i = 0; GameObject actor = null; var tried = new System.Collections.Generic.HashSet<string>();
             while (!closed && tried.Count < bosses.Length)
             {

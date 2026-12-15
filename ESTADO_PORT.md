@@ -1,3 +1,4 @@
 - 15-dic: re-auditoria dirigida de los 62 stages con fallo de carga: 62/62 PASS en build claude-latest (analysis/agent-reports/fallos-conversion-20261215.md Parte 2); cuello de botella en frio = sprites/atlas (71 de 78 s de conversion).
 - 15-dic Particulas Oh God No (4mbk/moDE): runtime las instancia (probe n=29 visible); sin cambios de codigo. Informe analysis/agent-reports/particulas-ohgodno-20261215.md
 - 15-dic: optim conversion en frio: medido, worker ya CPU-bound (2 nucleos); sin cambio de salida (solo timing sprites_atlasEncodeCpu). Ver analysis/agent-reports/optim-conversion-20261215.md
+- 15-dic verif-visibles: VSWinEffect/LuckyWheel/SignInDialog no vigentes S28; VSComesoon solo pre-temporada; ExtraGoodsCell (ruleta Halloween) falta: parche sin compilar en analysis/agent-reports/verif-visibles-20261215*.

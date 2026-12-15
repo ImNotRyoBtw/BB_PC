@@ -445,8 +445,10 @@ namespace BBPC.UnityRuntime
             RecoveredRoomWsMsg w = null; try { w = SongCatalog.Read<RecoveredRoomWsMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.Room] WS ilegible: " + e.Message); }
             if (w == null) return;
             if (w.type == 3020 && inRoom && hud != null) { ShowRoomEmoji(w, json); } // IN 3020: burbuja ShowEmoticonComponent sobre quien lo envia (RoleQueue.ShowEmoji, needAutoHide=false->true en sala)
-            if (w.type == 1040 || w.type == 1041 || w.type == 1110 || w.type == 1042 || w.type == 1130 || w.type == 1131 || w.type == 1170 || w.type == 1180 || w.type == 1221) { if (w.type == 1040) EnsureBattle(); if (battle != null) battle.OnWs(w.type, json); return; }
+            if (w.type == 1040 || w.type == 1041 || w.type == 1110 || w.type == 1042 || w.type == 1130 || w.type == 1131 || w.type == 1170 || w.type == 1180 || w.type == 1220 || w.type == 1221) { if (w.type == 1040) EnsureBattle(); if (battle != null) battle.OnWs(w.type, json); return; }
             if ((w.type == 1050 || w.type == 1060) && battle != null && battle.Active) battle.OnWs(w.type, json); // PlayerExit durante la carga VS: OnlineLoadingPresenter (vs_return_by_player_exit)
+            if (w.type == 1070 && battle != null && (battle.State == RecoveredRoomBattle.Stage.Loading || battle.State == RecoveredRoomBattle.Stage.Ready)) { battle.OnWs(1070, json); return; } // durante la carga: OnlineLoadingPresenter lo trata como 1220
+            if (w.type == 1111) { OnCommonNotify(json); return; }
             if (w.type == 1070) { Debug.Log("[BBPC.Room] 1070 RoomDismiss"); ShowRoomDismissed(); return; }
             var room = w.payload != null ? w.payload.room : null;
             if (room == null || !inRoom || hud == null) return;
@@ -537,6 +539,7 @@ namespace BBPC.UnityRuntime
 
         // Solo pruebas del driver (roomteam / roomrivalleft / roomfail).
         public void DebugClickTeam() { var go = hud != null ? hud.Find("TeamButton") : null; if (go != null && go.TryGetComponent<Button>(out var b)) b.onClick.Invoke(); else Debug.LogWarning("[BBPC.Room] debug: sin TeamButton"); }
+        public void DriverWs(string json) { if (Debug.isDebugBuild) OnWs(json); } // paso wsinject del driver (solo Dev)
         public void DebugBattle(string what) { EnsureBattle(); if (battle != null) battle.DebugSim(what); }
 
         // ---- salir ----
@@ -579,6 +582,15 @@ namespace BBPC.UnityRuntime
         {
             yield return null; while (roomTeam != null && roomTeam.IsOpen && inRoom) yield return null;
             if (inRoom) SendPlayerState(isHost ? 2 : 1);
+        }
+
+        // IN 1111 CommonNotify: OnlineVSGameManager.WSOnMessagePrepare (0x457) llama a WSClose (desuscribe y cierra el WS, WSState = Close); el presentador de la sala reacciona al WSClose con ShowGameInterruptedDialog
+        // (igual que el cierre remoto de WatchSocket): "vs_game_Interrupted_*" + OK -> ExitGameRoom + lista principal. El msg del servidor solo se usa en la rama GodSlaying (HandleCommonErrorFromMainThread).
+        private void OnCommonNotify(string json)
+        {
+            if (!inRoom) return; Debug.LogWarning("[BBPC.Room] IN 1111 CommonNotify: WS de sala cerrado, dialogo de partida interrumpida");
+            if (sock != null) { sock.Received -= OnWs; sock.Close(); sock = null; }
+            RecoveredOnlineAlert.ShowGameInterrupted(frontend, () => StartCoroutine(Leave(false)));
         }
 
         // OnlineVsDialogHelper.ShowRoomDismissTipDialog (IN 1070): "vs_room_dismissed" + OK -> ExitPrivateRoom.

@@ -181,6 +181,18 @@ namespace BBPC.UnityRuntime
         {
             int i = m.IndexOf("\"type\":"); string t = i >= 0 ? m.Substring(i + 7, Math.Min(6, m.Length - i - 7)) : "?";
             if (!t.StartsWith("930") && !t.StartsWith("910")) Debug.Log("[BBPC.WB] WS IN type=" + t + " len=" + m.Length);
+            if (t.StartsWith("1070") || t.StartsWith("1011")) DismissRoom(t.StartsWith("1070") ? "vs_room_has_left" : "vs_game_Interrupted_title", t.StartsWith("1070") ? "Room owner has left" : "Game Disconnected");
+        }
+
+        // WorldBossWSMessageHandler.HandleWSEvent (0x42e / 0x3f3): StopCurrentTransition + DismissGameRoom(I18N): alerta, ExitGameRoom (cierra el WS) y ArenaTransition -> pestana principal.
+        private bool dismissed;
+        private void DismissRoom(string key, string fallback)
+        {
+            if (dismissed) return; dismissed = true; var f = fe; var self0 = this; Debug.LogWarning("[BBPC.WB] DismissGameRoom: " + key);
+            if (sock != null) { sock.Close(); sock = null; }
+            RecoveredWebSocket.SetLocation(RecoveredWebSocket.TabAppLocation, 1, "");
+            RecoveredTipsDialog.Show(f, f.transform, RecoveredLocalization.Text(key, fallback), null, null, false, 2200);
+            RecoveredArenaTransition.Play(f, f.transform, () => { busy = false; if (self0 != null) Destroy(self0.gameObject); });
         }
 
         public IEnumerator Leave()

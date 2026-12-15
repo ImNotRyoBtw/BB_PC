@@ -18,7 +18,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredWebSocket : MonoBehaviour
     {
         public const int CloseAppWithAlert = 99, GetClientStatus = 930, ServerPostAppHint = 939, AppHint = 941, PlayerReceiveToSummonWaiting = 973,
-            FriendApply = 943, FriendSendGameInvite = 950, FriendReceiveGameInvite = 951, FriendSendGameInviteReply = 952, PrivateMessage = 954, PrivateMessageResponse = 955, PrivateMessageIgnore = 956, CommonAck = 1, SendEmoticon = 3020, RequestAppHint = 940;
+            FriendApply = 943, FriendSendGameInvite = 950, FriendReceiveGameInvite = 951, FriendSendGameInviteReply = 952, PrivateMessage = 954, PrivateMessageResponse = 955, PrivateMessageIgnore = 956, CommonAck = 1, SendEmoticon = 3020, RequestAppHint = 940, GuildInviteNotification = 803, GuildApplyApprovedNotification = 807, GlobalLike = 958, GlobalLikeResponse = 959;
         // AppManager.CurrentAppLocation/CurrentGameLocation/GetTokenFromAppLocation: en el log real (invitacion desde la sala) 5/1/token de sala; sin sala el token es vacio.
         public static int AppLocationValue = -1, GameLocationValue = 1; public static string LocationToken = ""; public static bool IsAdShowing;
         // AppManager.ChangeLocation(app, game) -> WSSendClientStatus (930) solo si cambia (AppManager.ChangeAppLocation/ChangeGameLocation: "if same return"). Valores y pantallas: Ghidra AppManager / LoadingPresenter / SceneHelper / GameStageController
@@ -48,6 +48,10 @@ namespace BBPC.UnityRuntime
         public static bool? PendingSignInReward { get; private set; }
         public static bool? PendingPeriodicTaskReward { get; private set; }
         public static event Action<bool?, bool?> ServerAppHint;
+        // 807 GuildApplyApprovedNotification {player} y 959 GlobalLikeResponse {source,target} (hilo principal; payload JSON). Consumidor: RecoveredWsNotices.
+        public static event Action<string> GuildApplyApproved, GlobalLikeReceived;
+        // Solo pruebas del driver (Dev Build): inyecta un IN como si llegara por el WS de app.
+        public static void DriverIn(string json) { var ws = Instance; if (Debug.isDebugBuild && ws != null) ws.HandleIn(json); }
         public static event Action SummonWaiting; // 973: RecoveredSummon muestra SummonInvitationDialog
         // SummonHelper.SendSummonReply (WS 974 PlayerSendSummonReply, need_ack): payload {type: GodReply 1 Accept / 2 Reject / 3 Block}; log real v3_2 #129: {"type":2}
         public string SendSummonReply(int reply) { Debug.Log("[BBPC.WS] 974 SummonReply type=" + reply); return Send(974, "{\"type\":" + reply + "}", true); }
@@ -235,6 +239,11 @@ namespace BBPC.UnityRuntime
                     { string pl = PayloadObject(json); Debug.Log("[BBPC.WS] 951 invitacion recibida app_location=" + LongField(pl, "app_location") + " game_location=" + LongField(pl, "game_location")); main.Enqueue(() => { if (FriendInviteReceived != null) FriendInviteReceived(pl); }); break; }
                 case PrivateMessage: case PrivateMessageResponse:
                     { string pl = PayloadObject(json), t = type.ToString(); Debug.Log("[BBPC.WS] " + type + " mensaje privado recibido eid=" + (StrField(pl, "eid") ?? "?") + " type=" + LongField(pl, "type")); main.Enqueue(() => { if (PrivateMessageReceived != null) PrivateMessageReceived(t, pl); }); break; }
+                case GuildApplyApprovedNotification:
+                    { string pl = PayloadObject(json); main.Enqueue(() => { if (GuildApplyApproved != null) GuildApplyApproved(pl); }); break; }
+                case GlobalLikeResponse:
+                    { string pl = PayloadObject(json); main.Enqueue(() => { if (GlobalLikeReceived != null) GlobalLikeReceived(pl); }); break; }
+                case GuildInviteNotification: Debug.Log("[BBPC.WS] 803 GuildInviteNotification: GuildInvitationMessageDialog no portado"); break;
                 case SendEmoticon: Debug.Log("[BBPC.WS] stub 3020 emoticon recibido (no portado)"); break;
             }
         }

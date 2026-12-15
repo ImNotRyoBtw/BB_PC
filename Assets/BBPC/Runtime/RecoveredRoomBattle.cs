@@ -83,6 +83,7 @@ namespace BBPC.UnityRuntime
             if (type == 1042 && State == Stage.Ready) { RecoveredBattleMsg m = Parse(json); if (m != null && m.payload != null && m.payload.event_detail != null) StartCoroutine(RunMatch(m.payload.event_detail.start_ts)); return; }
             if (type == 1130 && State == Stage.Reporting) { OnOtherReport(json); return; }
             if (type == 1131 && (State == Stage.Reporting || State == Stage.Playing)) { OnGameResult(json); return; }
+            if ((type == 1220 || type == 1070) && (State == Stage.Loading || State == Stage.Ready)) { OnRoomEndedInLoading(type); return; } // OnlineLoadingPresenter (0x4c4 GameEndInLoading / 0x42e RoomDismiss): hasBrokeLoad + cancela la carga + ShowRoomDismissTipDialog
             if (type == 1221 && !sim && State != Stage.Idle && State != Stage.Done) { OnInvalidEnd(); return; } // WSMessageType.GameInvalidEnd -> OnlineVSGameManager.InvalidEnd (0x26D6xxx)
             if (type == 1170) { Debug.Log("[BBPC.RoomBattle] IN 1170 (RequestNextBattleInfo, sala " + roomId + ")"); return; }
             if (type == 1180 && awaitingNext) { OnNextBattle(json); return; }
@@ -645,6 +646,13 @@ namespace BBPC.UnityRuntime
             var priv = RecoveredPrivateRoom.Current; FailExit = true;
             if (priv != null) priv.ShowBattleNotice("vs_return_by_load_fail", "Loading failed", EndBattle); else EndBattle();
         }
+        // IN 1220 GameEndInLoading / 1070 RoomDismiss durante la carga: hasBrokeLoad = true, CTS de la carga cancelado, ShowRoomDismissTipDialog ("vs_room_dismissed" + OK -> ExitGameRoom + ArenaTransition -> lista principal).
+        private void OnRoomEndedInLoading(int type)
+        {
+            if (FailExit) return; FailExit = true; Debug.LogWarning("[BBPC.RoomBattle] IN " + type + " durante la carga: carga cancelada, sala terminada");
+            StopAllCoroutines(); if (udp != null) { udp.Close(); udp = null; }
+            var priv = RecoveredPrivateRoom.Current; if (priv != null) priv.ShowBattleNotice("vs_room_dismissed", "Room owner left, tap to exit", EndBattle); else EndBattle();
+        }
         // IN 1050/1060 con el rival ya fuera mientras carga: ShowLoadAssetsFailDialog("vs_return_by_player_exit") -> OK -> OUT 1110 + espera de IN 1110 -> vuelta a la sala (OnlineLoadingPresenter.AttemptBackToPrepareRoom).
         // OnlineVSPlayRoomPresenter.AddQuitActionToVSNetGroup b__182_0 (QuitAction): isWaitQuit = isGameInterrupted = true; host (duty 1) -> WSWaitServerResponseDialog que espera IN 1180 (0x49C)
         // -> ShowOnlinePrepareRoom (vuelta a la sala), si falla ExitPrivateRoom; invitado -> ExitPrivateRoom directo. No envia nada por WS. El dialogo de espera no se porta (queda la espera de 10 s de NextTimeout).
@@ -674,7 +682,7 @@ namespace BBPC.UnityRuntime
         // Solo pruebas del driver: simula el rival que sale / el fallo de carga sin red de batalla.
         public void DebugSim(string what)
         {
-            State = Stage.Loading;
+            State = Stage.Loading; if (what == "idle") return; // idle: solo estado Loading (para inyectar IN 1220/1070 con wsinject)
             if (what == "fail") LoadFailed(); else OnPlayerExit("{\"type\":1050,\"payload\":{\"room\":{\"players\":[]}}}");
         }
         private void Abort() { EndBattle(); }

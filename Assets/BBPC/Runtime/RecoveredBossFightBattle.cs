@@ -17,7 +17,7 @@ namespace BBPC.UnityRuntime
     // (Sim\process_resource_v2_bossfight.json). Nada de esto envia por red: 1041/1000/1130/1132/1180/process-report son solo log "SIM OUT ... (no enviado)".
     public sealed class BfBoss { public string rid, title; public SongImage icon; }
     public sealed class BfInfo { public BfBoss boss; public WbWinCondition[] win_conditions; }
-    public sealed class BfEvent { public BfInfo bossfight; public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; }
+    public sealed class BfEvent { public BfInfo bossfight; public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; public int action; public string msg; }
     public sealed class BfRoom { public string id, utoken; public int battle_id, version; public WbPlayer[] players; }
     public sealed class BfPayload { public BfRoom room; public BfEvent event_detail; }
     public sealed class BfMsg { public int type; public string auid, player_id; public BfPayload payload; }
@@ -76,6 +76,7 @@ namespace BBPC.UnityRuntime
         {
             if (type == 1050) { Debug.Log("[BBPC.BossBattle] IN 1050 PlayerExit durante la partida: ignorado (BossFightWSMessageHandler.HandleWSEvent 0x2C12F60 no tiene caso 0x41a; el original sigue esperando el 1131 con el dialogo de espera)"); return; }
             if (!real || State == Stage.Done) return;
+            if (type == 1111) { OnCommonNotify(json); return; }
             if (type == 1042) { var m = Parse(json); if (m != null && m.payload != null && m.payload.event_detail != null && !got1042) { got1042 = true; startTsReal = m.payload.event_detail.start_ts; } }
             else if (type == 1131) { if (!got1131) { got1131 = true; json1131 = json; } }
             else if (type == 1221) { Debug.LogWarning("[BBPC.BossBattle] IN 1221 GameInvalidEnd: salgo de la partida"); Abort("1221 GameInvalidEnd"); }
@@ -88,6 +89,24 @@ namespace BBPC.UnityRuntime
         }
 
         // Salida limpia si la partida real falla/queda colgada: restaura el token de la sala de espera y vuelve a Prepare.
+        // IN 1070/1011 (BossFightWSMessageHandler -> DismissGameRoom) o 1111 con action 1: la sala desaparece; cierra PlayRoom y limpia sin volver a Prepare (el llamador sale de la sala).
+        internal void RoomGone()
+        {
+            if (aborted || State == Stage.Done) return; aborted = true;
+            if (roomEnd != null) { roomEnd.Dispose(); roomEnd = null; } if (fe != null && fe.PlayRoom != null && fe.PlayRoom.State != RecoveredPlayState.Closed && fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); End();
+        }
+        // IN 1111 CommonNotify fuera de Prepare (HandleWSEvent 0x457): StopCurrentTransition; WSCommonErrorException(event_detail) -> OnlineVSHelper.DealWSCommonErrorIfNeed (action 1 DisconnectAndReturnTab = salir de la sala; 2 ReturnToPrepare; 0 nada)
+        // y ShowSimpleErrorDialog(ex) con el msg del servidor (no es clave i18n; si viene vacio el original usa el mensaje de la excepcion: aqui vs_internet_error).
+        private void OnCommonNotify(string json)
+        {
+            var m = Parse(json); var d = m != null && m.payload != null ? m.payload.event_detail : null; int act = d != null ? d.action : 0;
+            string msg = d != null && !string.IsNullOrEmpty(d.msg) ? d.msg : RecoveredLocalization.Text("vs_internet_error", "An Internet error occured");
+            Debug.LogWarning("[BBPC.BossBattle] IN 1111 CommonNotify action=" + act + " msg=" + msg);
+            if (act == 1) { if (bf != null) bf.DismissRoomText(msg); return; }
+            if (act == 2) Abort("1111 ReturnToPrepare");
+            if (fe != null) RecoveredTipsDialog.Show(fe, fe.transform, msg, null, null, false, 2200);
+        }
+
         private void Abort(string why)
         {
             if (aborted || State == Stage.Done) return; aborted = true; Debug.LogWarning("[BBPC.BossBattle] REAL abortada: " + why);

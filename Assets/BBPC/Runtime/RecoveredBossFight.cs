@@ -124,6 +124,8 @@ namespace BBPC.UnityRuntime
             if (w != null && w.payload != null && w.payload.room != null && w.payload.room.players != null && (env == null || w.payload.room.id == env.data.room.id)) { lastPlayers = w.payload.room.players; if (hud != null) ShowSlots(lastPlayers); }
             try { File.AppendAllText(Path.Combine(Application.persistentDataPath, "bossfight_ws.log"), m + "\n"); } catch { }
             if (w == null || env == null) return;
+            if (w.type == 1070 || w.type == 1011) { DismissRoom(w.type == 1070 ? "vs_room_has_left" : "vs_game_Interrupted_title", w.type == 1070 ? "Room owner has left" : "Game Disconnected"); return; } // BossFightWSMessageHandler.HandleWSEvent 0x2C12F60 (0x42e / 0x3f3): StopCurrentTransition + DismissGameRoom(I18N)
+            if (w.type == 1111 && RecoveredBossFightBattle.Current == null) { Debug.Log("[BBPC.Boss] IN 1111 CommonNotify en Prepare (CurrentLocation==1): el original retorna sin hacer nada"); return; }
             // IN 1036 (cambio de estado de un jugador): el payload NO trae la lista de jugadores (run2 bossfight_ws.log), solo event_detail.status + auid/player_id del emisor.
             // BossFightManager actualiza el estado de ese jugador en su diccionario (DictionaryReplaceEvent -> Prepare refresca estado/botones; 0x40c en Start b__19_3).
             if (w.type == 1036 && w.payload != null && w.payload.event_detail != null && w.payload.room != null && w.payload.room.id == env.data.room.id && lastPlayers != null)
@@ -153,6 +155,20 @@ namespace BBPC.UnityRuntime
             }
             else if (w.type == 1180 && awaitNext) { awaitNext = false; nextRoom = w.payload != null ? w.payload.room : null; gotNext = true; }
             else if (RecoveredBossFightBattle.Current != null) RecoveredBossFightBattle.Current.OnWs(w.type, rq, m);
+        }
+
+        // BossFightWSMessageHandler.DismissGameRoom(message) (0x2C13854): ChangeLocation(-1), CreateAlertDialog(message) sin callback, BossFightManager.ExitGameRoom (cierra el WS) y ArenaTransition -> pestana principal.
+        // La alerta cuelga de fe.transform (no de la sala): sigue visible sobre la pestana tras destruir la sala.
+        private bool dismissed;
+        internal void DismissRoom(string key, string fallback) { DismissRoomText(RecoveredLocalization.Text(key, fallback)); }
+        internal void DismissRoomText(string msg)
+        {
+            if (dismissed) return; dismissed = true; var f = fe; var self0 = this;
+            Debug.LogWarning("[BBPC.Boss] DismissGameRoom: " + msg); if (RecoveredBossFightBattle.Current != null) RecoveredBossFightBattle.Current.RoomGone();
+            if (sock != null) { sock.Close(); sock = null; }
+            RecoveredWebSocket.SetLocation(RecoveredWebSocket.TabAppLocation, 1, "");
+            RecoveredTipsDialog.Show(f, f.transform, msg, null, null, false, 2200);
+            RecoveredArenaTransition.Play(f, f.transform, () => { if (self0 != null) Destroy(self0.gameObject); });
         }
 
         // ---- Partida real (RecoveredBossFightBattle.real): salida/errores. El WS de sala usa token = sala de batalla durante la partida y vuelve al de espera con IN 1180 (V4_2 #2470).

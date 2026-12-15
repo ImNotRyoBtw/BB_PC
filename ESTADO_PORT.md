@@ -1,1 +1,2 @@
 - 15-dic: re-auditoria dirigida de los 62 stages con fallo de carga: 62/62 PASS en build claude-latest (analysis/agent-reports/fallos-conversion-20261215.md Parte 2); cuello de botella en frio = sprites/atlas (71 de 78 s de conversion).
+- 15-dic Particulas Oh God No (4mbk/moDE): runtime las instancia (probe n=29 visible); sin cambios de codigo. Informe analysis/agent-reports/particulas-ohgodno-20261215.md

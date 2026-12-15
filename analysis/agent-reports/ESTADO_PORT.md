@@ -203,3 +203,4 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - 15 dic (BossFight 1050): el original ignora IN 1050 (PlayerExit) en partida y espera el 1131 con WaitForResultDialog sin timeout (cancel a los 10 s => salir); port igual, sin abort a los 60 s. RankChange/MasterChange: escala 500 (typetree). Ver bossfight-real-20261213.md Parte 8.
 - Role Challenge (15-dic): vigente en datos (rol bf_varevil challenge mode1) pero sin logs de entrada/partida/report ni prefab de boton; NO portado. Ver rolechallenge-20261215.md
 - Arena/Buzon (15-dic): Arena sin vigencia (0 trafico battle/arena, sin entrada UI) -> no portado; Buzon = flujo automatico sin lista, solo GET vacio grabado -> ya cubierto por FetchMailbox. Ver arena-buzon-20261215.md
+- 15-dic stage-effects: ColorActivator/BlackAndWhite/ErosionEffectCell/ScreenEffect/NPC*/FateEffect = 0 canciones afectadas (audit 3305); solo modos Corrupt/WorldBoss/VS NPC. Ver stage-effects-20261215.md.

@@ -245,7 +245,7 @@ namespace BBPC.UnityRuntime
         //   Finished (tiene todo): sprite extra (choujianganniu2) + RefreshExtraGoodsCell (S8HolidayDrawButton 0x293DC60) con shop[0] = CommonGoodsModel (get_CommonGoodsModel = primera de VSActivityManager).
         //   ExtraGoodsCell.RefreshUI (0x267D348): CostPointText = quantity, TimesText = purchased"/"limit, BuyButton+TimesText visibles si purchased<limit y pstatus!=0, LimitImage el inverso; premio por RewardDisplay.
         //   Click de compra: SE_Tap + TaskCenterHelper.CheckActivePointAndObtainReward(AsCommonGoods: Type=3, ID=gid, Cost=quantity) -> POST battle/activity/reward (dry-run, no se envia).
-        // NO portado: SetGrayOn/Off del dialogo (setEffectOn/Off) y la sustitucion del coste por goods.quantity en SetFinished.
+        // NO portado: setEffectOn/Off (UnityEvents del prefab, el pack no los exporta).
         private void RefreshDrawButton(Transform page, RouletteGoods[] shop)
         {
             Transform dp = null, cell = null, btn = null;
@@ -257,6 +257,9 @@ namespace BBPC.UnityRuntime
             if (!finished || g == null || g.reward == null) { cell.gameObject.SetActive(false); return; }
             if (btn != null && btn.TryGetComponent<Image>(out var bi)) { var sp = RecoveredUiPacks.Find(cellPack, "choujianganniu2"); if (sp != null) bi.sprite = sp; }
             cell.gameObject.SetActive(true);
+            // SetFinished (Ghidra): coste del boton = goods.quantity (MaxInt si purchased>=limit); interactable = purchased<limit.
+            if (dp != null && dp.TryGetComponent<Text>(out var dtx2)) dtx2.text = "x" + (g.purchased >= g.limit ? int.MaxValue : g.quantity);
+            if (btn != null && btn.TryGetComponent<Button>(out var dbn)) dbn.interactable = g.purchased < g.limit;
             var cost = cell.Find("CostPointText"); if (cost != null && cost.TryGetComponent<Text>(out var ct)) ct.text = g.quantity.ToString();
             var times = cell.Find("TimesText"); if (times != null && times.TryGetComponent<Text>(out var tt)) tt.text = g.purchased + "/" + g.limit;
             bool can = g.purchased < g.limit && g.pstatus != 0;

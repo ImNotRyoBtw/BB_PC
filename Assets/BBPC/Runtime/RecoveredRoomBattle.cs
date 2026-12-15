@@ -51,7 +51,7 @@ namespace BBPC.UnityRuntime
         private int duty, totalMax = 1, ownScore, ownCombo; private float loadStarted; private bool sent1130, sent1132, gotOwn1130;
         private RecoveredVsHud hud; private RecoveredPkSliders pk; private RecoveredVsRace race; private IVsLoadView vsLoad; private bool returning; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1; private RecoveredVs1210Match sim1210; private WbProc simRecord; private readonly List<int[]> procAct = new List<int[]>(); private readonly Dictionary<RecoveredStageNote, int> procIdx = new Dictionary<RecoveredStageNote, int>(); private readonly Dictionary<int, int> procChk = new Dictionary<int, int>(); private readonly List<int[]> pkHits = new List<int[]>(); private readonly List<string> procCombo = new List<string>(), procMiss = new List<string>();
         private RecoveredRaceCoin raceCoin, frenzyRc; private int feverHit; private long feverStartTs; // frenzyRc: Race Coin del stage ya terminado, vivo hasta el resultado (DealRaceCoin va tras el reporte)
-        private RecoveredStageResult ended; private int lastProgressSent; private int timesSent1130; private double vsScore; private int dbgJ, dbgP, dbgM, dbgO; private int comboTotal = 1, fullScore = 5000; private bool awaitingNext, got1131; private long sent1180Ts;
+        private RecoveredStageResult ended; private int lastProgressSent; private int timesSent1130; private double vsScore; private int comboTotal = 1, fullScore = 5000; private bool awaitingNext, got1131; private long sent1180Ts;
 
         public static RecoveredRoomBattle Create(RecoveredFrontend frontend, RecoveredRoomSocket socket, string room, int battle)
         {
@@ -382,7 +382,7 @@ namespace BBPC.UnityRuntime
         private void OnJudged(RecoveredStageNote n, HitQuality q)
         {
             if (udp == null || !n.Human) return;
-            var s = fe.PlayRoom.Session; dbgJ++; if (q == HitQuality.Perfect) dbgP++; else if (q == HitQuality.Miss) dbgM++; else dbgO++; vsScore = Math.Min(fullScore, Math.Max(0.0, vsScore + HitVs(q))); // GameStageViewModel.VSAddPlayerScore 0x2CF8D3C: score<=0 -> 0 y tope TotalScore (VSScoreHelper+0x28)
+            var s = fe.PlayRoom.Session; vsScore = Math.Min(fullScore, Math.Max(0.0, vsScore + HitVs(q))); // GameStageViewModel.VSAddPlayerScore 0x2CF8D3C: score<=0 -> 0 y tope TotalScore (VSScoreHelper+0x28)
             ownScore = Live5000(0); ownCombo = s.Score.CurrentCombo;
             if (sim1210 != null) // registro de golpes propio (VSPlayerHitRecordModel, formato de process/resource/v2): accion al juzgar; los Miss van a miss_events; combo_events por cada combo
             {
@@ -581,7 +581,7 @@ namespace BBPC.UnityRuntime
             sb.Append(",\"rival_score\":").Append(rivalScore).Append(RoomPkResultsJson())
               .Append("},\"back_run\":0,\"net_unstable\":0,\"c_count\":").Append(r.clickCount).Append("},\"status\":0}");
             // pk_results: ver RoomPkResultsJson (fases de pk_phases_v2 del IN 1040).
-            Debug.Log("[BBPC.RoomBattle] dbg judged=" + dbgJ + " P=" + dbgP + " M=" + dbgM + " other=" + dbgO + " comboTotal=" + comboTotal + " vsScore=" + vsScore.ToString("0.##") + " one=" + ((double)fullScore / comboTotal).ToString("0.###")); Debug.Log("[BBPC.RoomBattle] fin de partida: score=" + own + "/" + fullScore + " (" + score.ToString("0.###", inv) + ") rival(UDP)=" + rivalScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " -> OUT 1130");
+            Debug.Log("[BBPC.RoomBattle] fin de partida: score=" + own + "/" + fullScore + " (" + score.ToString("0.###", inv) + ") rival(UDP)=" + rivalScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " -> OUT 1130");
             // El log muestra 1130 dos veces con ~1 s de diferencia; se reenvia una vez si no llega el 1130 propio.
             sock.Send(1130, sb.ToString()); timesSent1130 = 1; sent1130 = true;
             yield return new WaitForSecondsRealtime(1.0f);

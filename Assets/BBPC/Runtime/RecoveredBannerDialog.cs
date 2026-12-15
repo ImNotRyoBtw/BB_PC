@@ -125,6 +125,8 @@ namespace BBPC.UnityRuntime
             if (f.Navigation == null || f.Navigation.Current != MainPage.Home) yield break;
             for (int i = 0; i < tasks.Count && i < 3; i++)
             {
+                // 3v3: los popups de Home no se superponen a Prepare/Matching/partida (la cola es de MainRoom).
+                while (RecoveredTeamVsPrepare.Current != null || RecoveredTeamVsMatch.Current != null || RecoveredTeamVsBattle.Current != null || (f.PlayRoom != null && f.PlayRoom.State != RecoveredPlayState.Closed)) yield return null; // CheckPopups solo en MainRoom/Home: nunca sobre una partida ni su resultado (VS/freeplay)
                 var go = tasks[i]();
                 if (go == null) continue;
                 while (go != null && go.activeSelf) yield return null; // WaitForDismiss

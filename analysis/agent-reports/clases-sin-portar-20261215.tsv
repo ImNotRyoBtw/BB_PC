@@ -1,0 +1,1185 @@
+DecorAsset	VIEJA	editor de anclas de decoración (AssetsTools)
+AnchorInfo	VIEJA	editor de anclas de decoración (AssetsTools)
+BFAnchor	VIEJA	editor de anclas de decoración (AssetsTools)
+BFAnchorOperation	VIEJA	editor de anclas de decoración (AssetsTools)
+BFOperation	VIEJA	editor de anclas de decoración (AssetsTools)
+DecorAnchorHelper	VIEJA	editor de anclas de decoración (AssetsTools)
+DecorAnchorOperation	VIEJA	editor de anclas de decoración (AssetsTools)
+DecorOperation	VIEJA	editor de anclas de decoración (AssetsTools)
+MatrixHelper	LIB	utilidad de SwitchModel/lista genérica
+MainMenu	LIB	demo de EnhancedScroller, no es juego
+CellButtonIntegerClickedDelegate	LIB	demo de EnhancedScroller, no es juego
+CellButtonTextClickedDelegate	LIB	demo de EnhancedScroller, no es juego
+Chat	LIB	demo de EnhancedScroller, no es juego
+DemoController	LIB	demo de EnhancedScroller, no es juego
+FlickSnap	LIB	demo de EnhancedScroller, no es juego
+RowCellView	LIB	demo de scroller
+SelectedChangedDelegate	LIB	demo de EnhancedScroller, no es juego
+SelectedDelegate	LIB	demo de EnhancedScroller, no es juego
+ReturnToMainMenu	LIB	demo de EnhancedScroller, no es juego
+CellViewFooter	LIB	demo de EnhancedScroller, no es juego
+CellViewHeader	LIB	demo de EnhancedScroller, no es juego
+CellViewRow	LIB	demo de EnhancedScroller, no es juego
+FooterData	LIB	demo de EnhancedScroller, no es juego
+HeaderData	LIB	demo de EnhancedScroller, no es juego
+MultipleCellTypesDemo	LIB	demo de EnhancedScroller, no es juego
+RowData	LIB	demo de EnhancedScroller, no es juego
+DetailCellView	LIB	demo de EnhancedScroller, no es juego
+DetailData	LIB	demo de EnhancedScroller, no es juego
+MasterCellView	LIB	demo de EnhancedScroller, no es juego
+MasterData	LIB	demo de EnhancedScroller, no es juego
+ScrollRectEx	LIB	demo de EnhancedScroller, no es juego
+RemoteImage	LIB	demo de EnhancedScroller, no es juego
+RemoteImageList	LIB	demo de EnhancedScroller, no es juego
+RemoteImageSize	LIB	demo de EnhancedScroller, no es juego
+InventoryCellView	LIB	demo de EnhancedScroller, no es juego
+InventoryData	LIB	demo de EnhancedScroller, no es juego
+SelectionDemo	LIB	demo de EnhancedScroller, no es juego
+PlayWin	LIB	demo de EnhancedScroller, no es juego
+SlotCellView	LIB	demo de EnhancedScroller, no es juego
+SlotController	LIB	demo de EnhancedScroller, no es juego
+SlotData	LIB	demo de EnhancedScroller, no es juego
+SnappingDemo	LIB	demo de EnhancedScroller, no es juego
+SimpleDemo	LIB	demo de EnhancedScroller, no es juego
+CellViewInstantiated	LIB	scroller genérico EnhancedUI
+CellViewReused	LIB	scroller genérico EnhancedUI
+CellViewVisibilityChangedDelegate	LIB	scroller genérico EnhancedUI
+CellViewWillRecycleDelegate	LIB	scroller genérico EnhancedUI
+EnhancedScrollerCellView	LIB	scroller genérico EnhancedUI
+ScrollerScrolledDelegate	LIB	scroller genérico EnhancedUI
+ScrollerScrollingChangedDelegate	LIB	scroller genérico EnhancedUI
+ScrollerSnappedDelegate	LIB	scroller genérico EnhancedUI
+ScrollerTweeningChangedDelegate	LIB	scroller genérico EnhancedUI
+ConsoleProRemoteServer	VIEJA	debug: consola remota
+BaseChannel	LIB	librería LiteNetLib/NTP genérica
+ConnectionRequest	LIB	librería LiteNetLib/NTP genérica
+EventBasedNatPunchListener	LIB	librería LiteNetLib/NTP genérica
+EventBasedNetListener	LIB	librería LiteNetLib/NTP genérica
+InvalidPacketException	LIB	librería LiteNetLib/NTP genérica
+NatPunchModule	LIB	librería LiteNetLib/NTP genérica
+NetConnectAcceptPacket	LIB	librería LiteNetLib/NTP genérica
+NetConnectRequestPacket	LIB	librería LiteNetLib/NTP genérica
+NetConstants	LIB	librería LiteNetLib/NTP genérica
+NetDebug	LIB	librería LiteNetLib/NTP genérica
+NetEvent	LIB	librería LiteNetLib/NTP genérica
+NetManager	LIB	librería LiteNetLib/NTP genérica
+NetPacket	LIB	librería LiteNetLib/NTP genérica
+NetPacketPool	LIB	librería LiteNetLib/NTP genérica
+NetPacketReader	LIB	librería LiteNetLib/NTP genérica
+NetPeer	LIB	librería LiteNetLib/NTP genérica
+NetSocket	LIB	librería LiteNetLib/NTP genérica
+NetStatistics	LIB	librería LiteNetLib/NTP genérica
+NetUtils	LIB	librería LiteNetLib/NTP genérica
+ReliableChannel	LIB	librería LiteNetLib/NTP genérica
+SequencedChannel	LIB	librería LiteNetLib/NTP genérica
+TooBigPacketException	LIB	librería LiteNetLib/NTP genérica
+Crc32cLayer	LIB	librería LiteNetLib/NTP genérica
+PacketLayerBase	LIB	librería LiteNetLib/NTP genérica
+XorEncryptLayer	LIB	librería LiteNetLib/NTP genérica
+CRC32C	LIB	librería LiteNetLib/NTP genérica
+FastBitConverter	LIB	librería LiteNetLib/NTP genérica
+InvalidTypeException	LIB	librería LiteNetLib/NTP genérica
+NetDataReader	LIB	librería LiteNetLib/NTP genérica
+NetDataWriter	LIB	librería LiteNetLib/NTP genérica
+NetPacketProcessor	LIB	librería LiteNetLib/NTP genérica
+NetSerializer	LIB	librería LiteNetLib/NTP genérica
+NtpPacket	LIB	librería LiteNetLib/NTP genérica
+NtpRequest	LIB	librería LiteNetLib/NTP genérica
+ParseException	LIB	librería LiteNetLib/NTP genérica
+CommonAppSo	SDK	configuración de scheme/SDK
+SeasonHotfixAttractSo	CUBIERTA	SeasonHotfix portado (RecoveredSeasonHotfixLoader)
+SeasonHotfixTeamVSSo	CUBIERTA	SeasonHotfix portado (RecoveredSeasonHotfixLoader)
+EntryIconHelper	CUBIERTA	iconos de entrada de modo; sprites directos
+InputHelper	CUBIERTA	entrada de input; RecoveredGamePad/WindowsLaneInput
+AnimationManager	LIB	scroll genérico magnetic
+ChangeCheckCallback	LIB	scroll genérico magnetic
+ColorChanger	LIB	scroll genérico magnetic
+ExtensionMethods	LIB	scroll genérico magnetic
+MagneticScrollRect	LIB	scroll genérico magnetic
+MyMath	LIB	scroll genérico magnetic
+SafeOperations	LIB	scroll genérico magnetic
+SelectionChangeEvent	LIB	scroll genérico magnetic
+SwipeDetection	LIB	scroll genérico magnetic
+ArenaDynamicBFGroup	CUBIERTA	DTO de Arena; RecoveredArenaTransition
+ArenaLoadingPanel	CUBIERTA	DTO de Arena; RecoveredArenaTransition
+ArenaStaticBFGroup	CUBIERTA	DTO de Arena; RecoveredArenaTransition
+ArenaTipButton	CUBIERTA	DTO de Arena; RecoveredArenaTransition
+ArenaEntryModel	CUBIERTA	DTO de Arena; RecoveredArenaTransition
+ArenaModel	CUBIERTA	DTO de Arena; RecoveredArenaTransition
+ArenaPendingInfoModel	CUBIERTA	DTO de Arena; RecoveredArenaTransition
+ArenaRecordModel	CUBIERTA	DTO de Arena; RecoveredArenaTransition
+EmbeddedAttribute	LIB	atributo del compilador
+BaseGameModeMatchInfoModel	CUBIERTA	modelo de partida VS; RecoveredTeamVsMatch
+DynamicCollectionListModel	LIB	DTO genérico para datos de listas
+InGameBackgroundModel	CUBIERTA	fondo de partida; RecoveredBgVideo/ChangeBackground
+LeaderInfoModel	CUBIERTA	ranking; RecoveredLeaderboard
+LeaderModelV2	CUBIERTA	ranking; RecoveredLeaderboard
+PingConfigModel	CUBIERTA	restricciones de red; RecoveredNetPolicy
+RoleChallengeAsset	PORTAR	reto de roles; solo menciones sueltas en 5 archivos
+RoleCollectionDescriptorModel	CUBIERTA	banner/colección; RecoveredRoleCollectDialog
+SwitchModel	LIB	utilidad de SwitchModel/lista genérica
+BattleRoomResultScoreModel	CUBIERTA	DTO BossFight; RecoveredBossFight*
+BattleRoomUserGameModelV2	CUBIERTA	DTO BossFight; RecoveredBossFight*
+BossAssaultTaskModel	CUBIERTA	DTO BossFight; RecoveredBossFight*
+BossFightEntryModel	CUBIERTA	relaciones de Bossfight; RecoveredBossFight
+BossFightEventDetailModel	CUBIERTA	DTO BossFight; RecoveredBossFight*
+BossFightInfo	CUBIERTA	DTO BossFight; RecoveredBossFight*
+BossFightMatchInfoModel	CUBIERTA	DTO BossFight; RecoveredBossFight*
+BossFightModeInfoModel	CUBIERTA	DTO BossFight; RecoveredBossFight*
+NPCBehaviorModel	CUBIERTA	DTO BossFight; RecoveredBossFight*
+RoomModelV2	CUBIERTA	DTO BossFight; RecoveredBossFight*
+RoomRoleModel	CUBIERTA	DTO BossFight; RecoveredBossFight*
+TeamVSModeInfoModel	CUBIERTA	DTO BossFight; RecoveredBossFight*
+UDPServerModel	CUBIERTA	DTO BossFight; RecoveredBossFight*
+ArrangeStateInfoModel	CUBIERTA	DTO de configuración; RecoveredConfiguration
+HolidayBackgroundReplacementModel	CUBIERTA	evento festivo; RecoveredHolidayEvent
+RemoteBundleItemInfo	CUBIERTA	descarga/ficheros; RecoveredServiceClient
+RemoteBundleItemModel	CUBIERTA	descarga/ficheros; RecoveredServiceClient
+RemoteDataPackModelBase	CUBIERTA	descarga/ficheros; RecoveredServiceClient
+SeasonHotfixBundleConfigModel	CUBIERTA	config SeasonHotfix; RecoveredSeasonHotfixLoader
+TeamVSTermModel	CUBIERTA	Vs Pass/term; RecoveredVsPass
+WorldBattleModel	CUBIERTA	config remota; RecoveredServiceClient/SeasonHotfix
+PKPhaseModelV2	CUBIERTA	PK ya replicado (commit 52a15bd)
+PKPhaseResultResolutionModel	CUBIERTA	PK ya replicado (commit 52a15bd)
+PhaseModel	CUBIERTA	PK ya replicado (commit 52a15bd)
+RoleChallengeInfoModel	PORTAR	reto de roles; solo menciones sueltas en 5 archivos
+RoleChallengeModel	PORTAR	reto de roles; solo menciones sueltas en 5 archivos
+RoleChallengePreviewModel	PORTAR	reto de roles; solo menciones sueltas en 5 archivos
+BaseTeamVSProgressModel	CUBIERTA	DTO TeamVS; RecoveredVs*/TeamVs*
+MileStoneTaskModel	CUBIERTA	Vs Pass/term; RecoveredVsPass
+TeamVSEntryModel	CUBIERTA	DTO TeamVS; RecoveredVs*/TeamVs*
+TeamVSInfoModel	CUBIERTA	DTO TeamVS; RecoveredVs*/TeamVs*
+TeamVSMatchInfoModel	CUBIERTA	DTO TeamVS; RecoveredVs*/TeamVs*
+TeamVSRoundRewardProgressModel	CUBIERTA	DTO TeamVS; RecoveredVs*/TeamVs*
+TeamVSSeasonRewardProgressModel	CUBIERTA	DTO TeamVS; RecoveredVs*/TeamVs*
+WorldBossHealthInfoModel	CUBIERTA	DTO WorldBoss; RecoveredWorldBoss*
+WorldBossMatchInfoModel	CUBIERTA	DTO WorldBoss; RecoveredWorldBoss*
+WorldBossModeInfoModel	CUBIERTA	DTO WorldBoss; RecoveredWorldBoss*
+WorldBossRoomModel	CUBIERTA	DTO WorldBoss; RecoveredWorldBoss*
+TransformExtensions	LIB	extensión genérica de Transform
+MpegFile	LIB	decoder MP3 genérico
+MpegFrameDecoder	LIB	decoder MP3 genérico
+BitReservoir	LIB	decoder MP3 genérico
+FrameBase	LIB	decoder MP3 genérico
+Huffman	LIB	decoder MP3 genérico
+ID3Frame	LIB	decoder MP3 genérico
+LayerDecoderBase	LIB	decoder MP3 genérico
+LayerIDecoder	LIB	decoder MP3 genérico
+LayerIIDecoder	LIB	decoder MP3 genérico
+LayerIIDecoderBase	LIB	decoder MP3 genérico
+LayerIIIDecoder	LIB	decoder MP3 genérico
+MpegFrame	LIB	decoder MP3 genérico
+MpegStreamReader	LIB	decoder MP3 genérico
+RiffHeaderFrame	LIB	decoder MP3 genérico
+VBRInfo	LIB	decoder MP3 genérico
+ADCanNotDisplayException	SDK	publicidad MAX/ADs
+ADConfig	SDK	publicidad MAX/ADs
+ADConfigHelper	SDK	publicidad MAX/ADs
+ADConfigItem	SDK	publicidad MAX/ADs
+ADConfigManager	SDK	publicidad MAX/ADs
+ADException	SDK	publicidad MAX/ADs
+ADIDItem	SDK	publicidad MAX/ADs
+ADLoadErrorException	SDK	publicidad MAX/ADs
+ADManager	SDK	publicidad MAX/ADs
+ADMediationItem	SDK	publicidad MAX/ADs
+ADSource	SDK	publicidad MAX/ADs
+BannerConfigItem	SDK	publicidad MAX/ADs
+BaseADLoader	SDK	publicidad MAX/ADs
+MaxADLoader	SDK	publicidad MAX/ADs
+MaxPlatform	SDK	publicidad MAX/ADs
+DiskSpaceNotEnoughException	CUBIERTA	bundles/caché; RecoveredCachePrune
+AudioMixerConfig	CUBIERTA	audio; RecoveredSoundManager
+StoreReviewManager	SDK	configuración de scheme/SDK
+Achievement	SDK	configuración de scheme/SDK
+AdvProgress	CUBIERTA	progreso de Adventure; RecoveredAdventure
+AdventureModel	CUBIERTA	progreso de Adventure; RecoveredAdventure
+AssetCache	CUBIERTA	bundles/caché; RecoveredCachePrune
+AuditionModel	PORTAR	modelo de Audition (YID) sin menciones en port; verificar uso
+BeatmapAmbientModel	CUBIERTA	beatmap/recursos; RecoveredBeatmap/StageContent
+BeatmapResourceManager	CUBIERTA	beatmap/recursos; RecoveredBeatmap/StageContent
+BoxModelList	CUBIERTA	beatmap/recursos; RecoveredBeatmap/StageContent
+CacheManager	CUBIERTA	bundles/caché; RecoveredCachePrune
+Constants	LIB	utilidad de SwitchModel/lista genérica
+CustomCacheableDownloadHandler	LIB	utilidad de SwitchModel/lista genérica
+EntryModel	CUBIERTA	helper de Trial/Guild; RecoveredTrial
+FileFetcher	CUBIERTA	descarga/ficheros; RecoveredServiceClient
+FilterModel	CUBIERTA	filtro de catálogo; verificar RecoveredCatalogView
+FreePlayProgressModel	CUBIERTA	progreso Freeplay; RecoveredFreeplayValidation
+GamingPerformanceHelper	SDK	configuración de scheme/SDK
+Mp3Utils	LIB	utilidad de SwitchModel/lista genérica
+PlatformRemoteLocationModel	CUBIERTA	descarga/ficheros; RecoveredServiceClient
+PlayModeHelper	LIB	PlayMode genérico
+ProfileChangeModel	CUBIERTA	perfil/renombrado; RecoveredRenameDialog
+ProgressIcon	CUBIERTA	barra de progreso; RecoveredProgressSliders
+RemoteLocationModel	CUBIERTA	descarga/ficheros; RecoveredServiceClient
+RestrictionModel	CUBIERTA	restricciones de red; RecoveredNetPolicy
+SettingDialog	PORTAR	diálogo de ajustes sin equivalente nombrado en port; verificar
+SettingManager	PORTAR	diálogo de ajustes sin equivalente nombrado en port; verificar
+SimpleResultPostResponseModel	CUBIERTA	resultado; RecoveredResult606
+StageInfoFetcher	CUBIERTA	descarga/ficheros; RecoveredServiceClient
+StoriesManager	CUBIERTA	historias; RecoveredStoryView
+StoryInfoFetcher	CUBIERTA	historias; RecoveredStoryView
+SubMarkModel	CUBIERTA	datos de sub-marcas de catálogo
+TimeCorrectionManager	LIB	helper de tiempo genérico
+ToastManager	CUBIERTA	toasts; RecoveredToast
+UDIDManager	SDK	configuración de scheme/SDK
+URIHelper	LIB	utilidad de SwitchModel/lista genérica
+UnityWebRequestCachingExtensions	LIB	utilidad de SwitchModel/lista genérica
+BeatmapCellConstant	CUBIERTA	celdas beatmap; RecoveredBeatmap
+BeatmapCellHelper	CUBIERTA	celdas beatmap; RecoveredBeatmap
+BeatmapCellUtility	CUBIERTA	celdas beatmap; RecoveredBeatmap
+BossFightPromoteKillAnim	CUBIERTA	remate de jefe; RecoveredBossFightBattle
+CellCollisionDetection	CUBIERTA	celdas beatmap; RecoveredBeatmap
+CellLiveController	CUBIERTA	celdas beatmap; RecoveredBeatmap
+CellPositionController	CUBIERTA	celdas beatmap; RecoveredBeatmap
+CellReusePool	CUBIERTA	celdas beatmap; RecoveredBeatmap
+CellUIConstant	CUBIERTA	celdas beatmap; RecoveredBeatmap
+CoinFrenzyViewModel	PORTAR	modo frenzy/oro; port tiene fever/RaceCoin parcial (RoomBattle:53)
+CountdownAperture	CUBIERTA	contador de inicio; RecoveredCountdown
+CountdownSpritePresenter	CUBIERTA	contador de inicio; RecoveredCountdown
+DPSFrenzyCellLiveController	PORTAR	modo frenzy/oro; port tiene fever/RaceCoin parcial (RoomBattle:53)
+DPSFrenzyDataProvider	PORTAR	modo frenzy/oro; port tiene fever/RaceCoin parcial (RoomBattle:53)
+DPSFrenzyPresenter	PORTAR	modo frenzy/oro; port tiene fever/RaceCoin parcial (RoomBattle:53)
+EnumExtension	CUBIERTA	utilidad de carril; RecoveredStageSession
+ExtraDataProvider	PORTAR	modo frenzy/oro; port tiene fever/RaceCoin parcial (RoomBattle:53)
+FightPrefabsList	CUBIERTA	prefabs de pelea; RecoveredRolePresentation
+FlipFixer	CUBIERTA	utilidad de carril; RecoveredStageSession
+GameBeatmapCellDefine	CUBIERTA	celdas beatmap; RecoveredBeatmap
+GameDetailConstant	CUBIERTA	celdas beatmap; RecoveredBeatmap
+GameObjectRandomSelector	CUBIERTA	utilidad de carril; RecoveredStageSession
+GameStateMachine	CUBIERTA	estados de partida/teclas; RecoveredStageSession
+GameUtilities	CUBIERTA	utilidad de carril; RecoveredStageSession
+GoldCellLiveController	PORTAR	modo frenzy/oro; port tiene fever/RaceCoin parcial (RoomBattle:53)
+GoldDataProvider	PORTAR	modo frenzy/oro; port tiene fever/RaceCoin parcial (RoomBattle:53)
+HitBeatmapCellModel	CUBIERTA	celdas beatmap; RecoveredBeatmap
+HoldBeatmapCellModel	CUBIERTA	celdas beatmap; RecoveredBeatmap
+IdleKeyState	CUBIERTA	estados de partida/teclas; RecoveredStageSession
+KeyState	CUBIERTA	estados de partida/teclas; RecoveredStageSession
+KeyStateMachine	CUBIERTA	estados de partida/teclas; RecoveredStageSession
+ObjectPool	CUBIERTA	utilidad de carril; RecoveredStageSession
+PlayRoomHealth	CUBIERTA	salud/tiempo/toques; RecoveredHealth/StageSession
+PlayRoomLeanTouches	CUBIERTA	salud/tiempo/toques; RecoveredHealth/StageSession
+PlayRoomReviveAlertContainer	CUBIERTA	Revive/alerta; RecoveredRankRevive/RevivePreview
+PlayRoomTime	CUBIERTA	salud/tiempo/toques; RecoveredHealth/StageSession
+PlayRoomTouches	CUBIERTA	salud/tiempo/toques; RecoveredHealth/StageSession
+SpriteNumberDisplay	CUBIERTA	utilidad de carril; RecoveredStageSession
+TouchingInvalidKeyState	CUBIERTA	estados de partida/teclas; RecoveredStageSession
+TouchingLineHitKeyState	CUBIERTA	estados de partida/teclas; RecoveredStageSession
+TouchingSingleHitKeyState	CUBIERTA	estados de partida/teclas; RecoveredStageSession
+TouchingValidKeyState	CUBIERTA	estados de partida/teclas; RecoveredStageSession
+EnemyRound	CUBIERTA	estados de partida; RecoveredStageSession
+GameOverState	CUBIERTA	estados de partida; RecoveredStageSession
+GamePauseState	CUBIERTA	estados de partida; RecoveredStageSession
+GamePlayingState	CUBIERTA	estados de partida; RecoveredStageSession
+GameQuiteState	CUBIERTA	estados de partida; RecoveredStageSession
+GameRestartState	CUBIERTA	estados de partida; RecoveredStageSession
+GameRound	CUBIERTA	estados de partida; RecoveredStageSession
+GameRoundMachine	CUBIERTA	estados de partida; RecoveredStageSession
+PlayerRound	CUBIERTA	estados de partida; RecoveredStageSession
+TogetherRound	CUBIERTA	estados de partida; RecoveredStageSession
+AndroidUtil	SDK	utilidades nativas/Android/store review
+WSCommonErrorException	LIB	excepción de WebSocket genérica
+PerformanceHelper	SDK	utilidades nativas/Android/store review
+AndroidNativeUtility	SDK	utilidades nativas/Android/store review
+StoreReviewHelper	SDK	utilidades nativas/Android/store review
+AndroidVibration	SDK	vibración Android
+CollectionUnlockRoleRespModel	CUBIERTA	cartas/sumon; RecoveredRoleCollectDialog
+CollectionUnlockRoleRespModelV2	CUBIERTA	cartas/sumon; RecoveredRoleCollectDialog
+LeaderBoardRulesRespModel	CUBIERTA	ranking; RecoveredLeaderboard
+RoleUnlockStatusModel	CUBIERTA	cartas/sumon; RecoveredRoleCollectDialog
+SignInRewardRespModel	CUBIERTA	recompensas SignIn; RecoveredSignIn
+SignInTaskRespModel	CUBIERTA	recompensas SignIn; RecoveredSignIn
+StageUnlockRespModel	CUBIERTA	desbloqueo de stage; RecoveredStageUnlock
+StoryRespModel	CUBIERTA	historias; RecoveredStoryView
+UserInfoModel	CUBIERTA	perfil/renombrado; RecoveredRenameDialog
+AppsFlyerObjectScriptDeepLink	SDK	AppsFlyer deep link
+AppInitHelper	SDK	configuración de scheme/SDK
+LoginManager	SDK	login Google/plataforma
+LoginResponseModel	CUBIERTA	estado de cuenta/login; RecoveredSignIn
+SignInHelper	SDK	login Google/plataforma
+SignInPlatformException	SDK	login Google/plataforma
+SignInPlatformRequestInfoModel	SDK	login Google/plataforma
+SignInPlatformUserModel	SDK	login Google/plataforma
+SimpleSignInListener	SDK	login Google/plataforma
+AndroidGooglePlaySingInListener	SDK	login Google/plataforma
+AndroidGoogleSignInNativeUtility	SDK	login Google/plataforma
+AndroidUMPListener	SDK	login Google/plataforma
+GoogleUserInfoModel	SDK	login Google/plataforma
+UMPHelper	SDK	consentimiento UMP
+iOSUMPListener	SDK	consentimiento UMP
+ActionEvent	CUBIERTA	mensajes UDP; RecoveredRoomUdpProto
+CoinSyncMessage	CUBIERTA	mensajes UDP; RecoveredRoomUdpProto
+GlobalMessage	CUBIERTA	mensajes UDP; RecoveredRoomUdpProto
+clase	categoria	motivo
+HitAction	CUBIERTA	RecoveredRoomUdp: acciones de golpe UDP
+NPCSync	CUBIERTA	RecoveredRoomUdpProto: sync de NPC en UDP
+PkResult	CUBIERTA	RecoveredRoomUdpProto: resultado PK en UDP
+ProtobufConvert	LIB	conversor protobuf genérico
+RecordMessage	CUBIERTA	RecoveredRoomUdpProto: mensaje de registro UDP
+StatsDetail	CUBIERTA	RecoveredResult606: estadísticas de resultado
+UDPPacket	CUBIERTA	RecoveredRoomUdp: paquete UDP
+AnimUtility	LIB	utilidad de animación genérica
+AppStoreHelper	SDK	helper de tienda de apps
+BaseUtilities	LIB	utilidades base genéricas
+DeepCopy	LIB	copia profunda genérica
+MobileShakeUtilities	SDK	sensor de agitado móvil
+NetworkReachabilityHelper	SDK	comprobación de conectividad de plataforma
+ObjectExtensions	LIB	extensiones genéricas
+PlayerPrefNormalBool	LIB	wrapper PlayerPrefs genérico
+PlayerPrefNormalFloat	LIB	wrapper PlayerPrefs genérico
+PlayerPrefNormalLong	LIB	wrapper PlayerPrefs genérico
+PlayerPrefNormalString	LIB	wrapper PlayerPrefs genérico
+PlayerPrefsReactivePropertyBool	LIB	PlayerPrefs reactivo (UniRx)
+PlayerPrefsReactivePropertyFloat	LIB	PlayerPrefs reactivo (UniRx)
+PlayerPrefsReactivePropertyInt	LIB	PlayerPrefs reactivo (UniRx)
+PlayerPrefsReactivePropertyLong	LIB	PlayerPrefs reactivo (UniRx)
+PlayerPrefsReactivePropertyString	LIB	PlayerPrefs reactivo (UniRx)
+SingletonHelper	LIB	singleton genérico
+SingletonMonoHelper	LIB	singleton MonoBehaviour genérico
+SpriteStateDictionary	LIB	diccionario genérico de sprites por estado
+UnityPing	LIB	ping de red genérico
+OpenURLResolveResult	SDK	resultado de abrir URL (plataforma)
+BehaviourAbilityScope	LIB	scope genérico de UniRx/Unity
+BoolCriticalSection	LIB	sección crítica genérica
+AnimationAsset	LIB	asset de animación genérico
+BattleActivePointTaskModel	VIEJA	tareas de evento de puntos activos (antiguo)
+BattleActiveRewardsModel	VIEJA	recompensas de evento de puntos activos (antiguo)
+CollectionHelper	LIB	helper genérico de colecciones
+CustomSlider	LIB	slider UI genérico
+DecorInfoModel	CUBIERTA	RecoveredPrivateRoomDecor: datos de decoración
+DecorLocationInfo	CUBIERTA	RecoveredPrivateRoomDecor: ubicación de decoración
+DecorModeList	CUBIERTA	RecoveredPrivateRoomDecor: modo decoración
+DecorTripletCellView	CUBIERTA	RecoveredPrivateRoomDecor: celda decoración
+EntryEffectModel	CUBIERTA	RecoveredEntryEffectDialog: modelo de efecto de entrada
+GetRewardDialogBase	CUBIERTA	RecoveredGetRewardView/RewardsDialog: diálogo de recompensa
+KeepsakeModel	CUBIERTA	RecoveredKeepsakeTab: modelo de recuerdo
+NavigationBarButtonsContainer	CUBIERTA	RecoveredNavigation: barra de navegación
+OpenConditionModel	CUBIERTA	RecoveredStageUnlock: condiciones de apertura
+PrizeModel	CUBIERTA	RecoveredPrizePool: modelo de premio
+RegionModel	LIB	modelo de región genérico
+RewardAdjustmentModel	CUBIERTA	RecoveredRewardsDialog: ajuste de recompensa
+RewardModelList	CUBIERTA	RecoveredRewardDisplay: lista de recompensas
+RewardModelResponse	CUBIERTA	RecoveredServiceClient: respuesta de recompensa API
+RewardReceiveModel	CUBIERTA	RecoveredClaimReward: recepción de recompensa
+RoleAsDecorInfo	CUBIERTA	RecoveredPrivateRoomDecor: rol como decoración
+RoleCellSlider	CUBIERTA	RecoveredRoleCollectDialog: slider de celda de rol
+SectionModel	LIB	modelo de sección genérico
+SignInDialog	CUBIERTA	RecoveredSignIn: diálogo de firma diaria
+SignInManager	CUBIERTA	RecoveredSignIn: gestor de firma diaria
+TeamTripleCellView	CUBIERTA	RecoveredTeamVsRoles: celda de equipo
+WinActionModel	LIB	modelo genérico de acción
+AccountTransferHelper	SDK	transferencia de cuenta (login/plataforma)
+AccountTransferInfo	SDK	transferencia de cuenta
+AccountTransferInstructionDialog	SDK	transferencia de cuenta
+AccountTransferSuccessHintDialog	SDK	transferencia de cuenta
+ChooseBattlePassProductDialog	CUBIERTA	RecoveredBattlePassDialog: compra de pase
+RemoteBossClearDialog	CUBIERTA	RecoveredBossFightRoomEnd: diálogo de boss limpiado
+BossFightRewardExtension	LIB	extensión de recompensa genérica
+MergedBossFightRewardModel	CUBIERTA	RecoveredBossReward: recompensa de boss
+LightWeightControllerBase	LIB	base UI genérica
+SafeAreaControllerBase	LIB	safe area genérica
+TabGroup	LIB	grupo de pestañas genérico
+VideoRepeatController	CUBIERTA	RecoveredBgVideo: repetición de video
+EnhancedScrollerSafeArea	LIB	scroller/safe area genérico
+LayoutElementSafeArea	LIB	safe area genérica
+SpacingSafeArea	LIB	safe area genérica
+TransformSafeArea	LIB	safe area genérica
+EntryEffectListModel	CUBIERTA	RecoveredEntryEffectDialog: lista de efectos de entrada
+BaseAddFriendCell	CUBIERTA	RecoveredFriendsDialog: celda de amigos
+BaseBuddyListCell	CUBIERTA	RecoveredFriendsSocial: celda de lista de amigos
+HolidayEntryDisplay	CUBIERTA	RecoveredHolidayEvent: entrada de evento
+HolidayEventDialogBase	CUBIERTA	RecoveredHolidayEvent: diálogo de evento
+HolidayEventDialogElement	CUBIERTA	RecoveredHolidayEvent: elemento de evento
+HolidayEventDialogPageBase	CUBIERTA	RecoveredHolidayEvent: página de evento
+HolidayEventDialogTab	CUBIERTA	RecoveredHolidayEvent: pestaña de evento
+HolidayEventPopupDialogBase	CUBIERTA	RecoveredHolidayEvent: popup de evento
+HolidayFontUpdater	LIB	actualizador de fuente
+HolidayRoulettePresenter	CUBIERTA	RecoveredHolidayEvent: ruleta del evento (menciona Roulette)
+IncomingHolidayPlaceholder	CUBIERTA	RecoveredHolidayEvent: placeholder de evento
+ToggleAnimation	LIB	animación de toggle genérica
+HolidayBossClearDialog	CUBIERTA	RecoveredBossFight: boss de evento limpiado
+HolidayEventLuckyWheelPage	PORTAR	ruleta de la suerte del evento; no hay LuckyWheel en port
+HolidayEventSignInPage	CUBIERTA	RecoveredHolidayEvent: firma de evento
+HolidayExchangeShopPage	CUBIERTA	RecoveredHolidayEvent: tienda de intercambio
+HolidayEventExchangeCell	CUBIERTA	RecoveredHolidayEvent: celda de intercambio
+HolidayEventExchangeScroller	LIB	scroller genérico de intercambio
+HolidayEventSignInCell	CUBIERTA	RecoveredHolidayEvent: celda de firma
+HolidayEventSignInScroller	LIB	scroller genérico de firma
+S8HolidayDrawButton	VIEJA	botón de sorteo de temporada S8
+S9HolidayEventDialog	VIEJA	diálogo de evento de temporada S9
+S9HolidayEventPopupDialog	VIEJA	popup de evento de temporada S9
+LotteryRewardsShowcaseBase	CUBIERTA	RecoveredRewardDisplay: vitrina de recompensas de lotería
+PeriodicTaskData	CUBIERTA	RecoveredPeriodicTasks: datos de tarea periódica
+PeriodicTasksHelper	CUBIERTA	RecoveredPeriodicTasks: helper de tareas
+SignInData	CUBIERTA	RecoveredPeriodicTasks: datos de firma
+BaseSignInPanel	CUBIERTA	RecoveredPeriodicTasks: panel de firma
+NewbieSignInPanel	CUBIERTA	RecoveredPeriodicTasks: firma de novato
+PeriodicSignInPanel	CUBIERTA	RecoveredPeriodicTasks: panel de firma periódica
+PeriodicTaskDialogTabButton	CUBIERTA	RecoveredPeriodicTasks: pestaña de tareas
+PeriodicTaskPanel	CUBIERTA	RecoveredPeriodicTasks: panel de tareas periódicas
+PeriodicTaskProgressBar	CUBIERTA	RecoveredPeriodicTasks: barra de progreso
+PeriodicTaskModel	CUBIERTA	RecoveredPeriodicTasks: modelo de tarea
+PeriodicTaskRespModel	CUBIERTA	RecoveredPeriodicTasks: respuesta API tareas
+SignInTaskModel	CUBIERTA	RecoveredPeriodicTasks: modelo de firma
+PopupHelper	CUBIERTA	RecoveredHomeDialogs: cola de popups (parcial)
+PopupManager	CUBIERTA	RecoveredHomeDialogs: gestor de popups (parcial)
+PopupQueueHelper	CUBIERTA	RecoveredVsPopupQueue: cola de popups
+PopupTaskFactory	CUBIERTA	RecoveredVsPopupQueue: fábrica de popups
+AttractPopupRegistry	PORTAR	registro de popups de atracción; sin equivalente en port
+LoginTipsRegistry	CUBIERTA	RecoveredTipsDialog: tips de login
+ShopPopupRegistry	CUBIERTA	RecoveredShopPopups: popups de tienda
+SeasonDescriptionRegistry	CUBIERTA	RecoveredSeasonIntroduction: descripción de temporada
+WorldFactionPopupRegistry	CUBIERTA	RecoveredWorldBoss: popups de facción
+FreeSongFinishedMark	CUBIERTA	RecoveredFreeSongDialog: marca de canción gratis
+FreeSongProgressBar	CUBIERTA	RecoveredFreeSongDialog: barra de progreso
+PushViewDialog	SDK	vista de push/notificaciones
+BFTicketPresenter	CUBIERTA	RecoveredRewardDisplay: presenter de ticket BF
+DecorCoverPresenter	CUBIERTA	RecoveredRewardDisplay: presenter de cubierta decor
+DiamondPresenter	CUBIERTA	RecoveredRewardDisplay: presenter de diamantes
+DiamondPresenterWithSmallIcon	CUBIERTA	RecoveredRewardDisplay: presenter de diamantes
+ImmutableObjectPresenter	LIB	presenter genérico
+KeepStarPresenterWithMultiplier	CUBIERTA	RecoveredRewardDisplay: presenter de estrellas
+KeepStarPresenterWithName	CUBIERTA	RecoveredRewardDisplay: presenter de estrellas
+KeepsakePresenter	CUBIERTA	RecoveredKeepsakeTab: presenter de recuerdo
+NameBoxPresenter	CUBIERTA	RecoveredNameBox: caja de nombre
+RarityPresenter	CUBIERTA	RecoveredRarity: rareza
+StarBoosterPresenterWithMultiplier	CUBIERTA	RecoveredStarBoosterDialog: booster de estrellas
+StarBoosterPresenterWithName	CUBIERTA	RecoveredStarBoosterDialog: booster de estrellas
+RoleChallengeButton	PORTAR	modo RoleChallenge: botón de entrada; sin port
+RoleChallengeDisplay	PORTAR	modo RoleChallenge: visualización de roles
+RoleChallengeDisplayDialog	PORTAR	modo RoleChallenge: diálogo
+RoleChallengeUnlockedDialog	PORTAR	modo RoleChallenge: desbloqueo
+BasePeriodicDisplayButtonStyle	CUBIERTA	RecoveredSeasonPanel: estilo de botón
+BaseSeasonPanelButtonEventHandler	CUBIERTA	RecoveredSeasonPanel: botones de panel temporada
+HolidayButtonEventHandler	CUBIERTA	RecoveredSeasonPanel: botón de evento
+HolidayButtonStateSelector	CUBIERTA	RecoveredSeasonPanel: estados de botón
+TeamVSButtonEventHandler	CUBIERTA	RecoveredVsHome: botón VS
+TeamVSButtonStateSelector	CUBIERTA	RecoveredVsHome: estados de botón VS
+WorldBossButtonStateSelector	CUBIERTA	RecoveredWorldBoss: estados de botón
+ShopDrawButton	CUBIERTA	RecoveredSummon: botón de sorteo
+VSLegacyRoleExhibitionContainer	VIEJA	tienda VS legacy
+CategoryDisplayInfo	VIEJA	tienda VS legacy
+TagDisplayInfo	VIEJA	tienda VS legacy
+ChainedProgressBarBase	CUBIERTA	RecoveredProgressSliders: barra de progreso
+TaskMileStoneBase	CUBIERTA	RecoveredPeriodicTasks: hitos de tarea
+ThemedLotteryDrawButton	CUBIERTA	RecoveredThemedDialog: sorteo temático
+DebugTipsDialog	VIEJA	debug
+ErrorTipWithCanvasDialog	CUBIERTA	RecoveredErrorDialog: diálogo de error
+BaseConfig	CUBIERTA	RecoveredConfiguration: configuración
+Bg	CUBIERTA	RecoveredRolePresentation.ChangeBackground: fondo de partida
+ChallengeModeResultReporter	CUBIERTA	RecoveredResult606: reporte de resultados
+PlayRoomConfigHelper	CUBIERTA	RecoveredStageSession: configuración de sala
+PlayRoomTips	PORTAR	tips dentro de la partida (verificar uso)
+SingleplayerResultReporter	CUBIERTA	RecoveredResult606: reporte de resultados
+SingleplayerResultTracker	CUBIERTA	RecoveredResult606: seguimiento de resultados
+StoryModeResultReporter	CUBIERTA	RecoveredResult606: reporte de story
+VideoMaskPresenter	CUBIERTA	RecoveredBgVideo: máscara de video
+FilterView	CUBIERTA	RecoveredCatalogView: filtro de canciones
+ArenaDialog	PORTAR	modo Arena: diálogo principal sin equivalente en port
+TipButton	LIB	botón de tip genérico
+BaseSettlementDisplay	PORTAR	liquidación del modo RoleChallenge
+DefendSettlementDisplay	PORTAR	liquidación RoleChallenge (defensa)
+EndRoomAudioEventObserver	PORTAR	audio de fin de sala RoleChallenge
+JumpscareSettlementDisplay	PORTAR	liquidación RoleChallenge (jumpscare)
+RPGModeSettlementDisplay	PORTAR	liquidación RoleChallenge (RPG)
+NoviceGiftBagDialog	CUBIERTA	RecoveredShopDialogs: bolsa de regalo novato (IAP)
+RemovePopUpAdsDialog	SDK	quitar anuncios (IAP/ads)
+PlayRoomDecorAsset	LIB	asset de decor genérico
+ConfigurationObj	LIB	objeto de configuración genérico
+GamePadAppearanceConfig	CUBIERTA	RecoveredGamePad: apariencia de gamepad
+GamePadBundleModel	CUBIERTA	RecoveredGamePad: modelo de bundle gamepad
+JumpScarePresenter	PORTAR	jumpscare RoleChallenge
+NoteBoard	PORTAR	tablero de notas RoleChallenge (verificar)
+RoleChallengePlayRoomManager	PORTAR	gestor de sala RoleChallenge
+RoleChallengePlayroomEndPresenter	PORTAR	fin de sala RoleChallenge
+RoleChallengePresenter	PORTAR	presenter RoleChallenge
+RoleChallengeReport	PORTAR	reporte RoleChallenge
+ScareObject	PORTAR	objeto de susto RoleChallenge
+S10BossClearDialog	VIEJA	boss limpiado de temporada S10
+S10RoleDialog	VIEJA	diálogo de rol temporada S10
+GiantExecutionManager	PORTAR	ejecución gigante (S11); sin equivalente
+VSEnhanceKillPresenter	PORTAR	efecto enhance kill VS (S11)
+VSEnhanceScalePresenter	PORTAR	efecto escala enhance VS (S11)
+VSTomJerryPresenter	PORTAR	efecto Tom&Jerry VS (S12)
+BossFightNpcPresenter	CUBIERTA	RecoveredBossFightBattle: NPC de boss
+ComboCountManager	PORTAR	contador de combo (verificar)
+ComboInfo	PORTAR	info de combo
+GameEndEffect	PORTAR	efecto de fin de partida
+GlobalMessageHandler	PORTAR	mensajes globales en partida (verificar)
+VSNpcPresenter	CUBIERTA	RecoveredTeamVsBattle: NPC VS
+WorldBossNpcPresenter	CUBIERTA	RecoveredWorldBossBattle: NPC boss mundial
+PKAnimationControllerBase	CUBIERTA	RecoveredPkSliders: animación PK
+PlayerAnimationInfoBase	CUBIERTA	RecoveredPkSliders: info animación PK
+VSPKAnimationController	CUBIERTA	RecoveredPkSliders: animación PK VS
+SliderUIInfo	LIB	struct de UI genérica
+TitleUIInfo	LIB	struct de UI genérica
+TeamCoinPresenter	PORTAR	monedas del tour por equipos (S16)
+TeamTourPresenter	PORTAR	tour por equipos (S16)
+TourInfo	PORTAR	info de tour (S16)
+VSCoinPresenter	PORTAR	monedas VS tour (S16)
+VSTourNpcPresenter	PORTAR	NPC del tour VS (S16)
+VSTourPresenter	PORTAR	tour VS (S16)
+PrizeBoxPanel	PORTAR	caja de premios (S17)
+PrizeWheelPanel	PORTAR	ruleta de premios (S17)
+S17NPCDisplay	PORTAR	NPC de efecto S17
+S17NPCEffect	PORTAR	efecto NPC S17
+S17TeamNPCEffect	PORTAR	efecto NPC por equipo S17
+GodLoadBasePanel	PORTAR	carga de dioses (S18)
+GodLoadTeamVsPanel	PORTAR	carga de dioses VS (S18)
+GodParticleAlign	PORTAR	partículas de dios (S18)
+GodSkillPresenter	PORTAR	habilidad de dios (S18)
+GiantManager	PORTAR	gestor de gigante (S19)
+GiantPresenter	PORTAR	presenter gigante (S19)
+GodSlayPresenter	PORTAR	slay de dios (S19)
+GodSlayTip	PORTAR	tip de slay (S19)
+TeamGiantManager	PORTAR	gigante por equipos (S19)
+TeamGiantPresenter	PORTAR	gigante por equipos (S19)
+TeamGodSlayPresenter	PORTAR	slay por equipos (S19)
+NPCSingPresenter	PORTAR	NPC que canta (S20)
+BossWorldEffect	CUBIERTA	RecoveredWorldBossRoles: efecto boss mundial (S21)
+S9BossClearDialog	VIEJA	boss limpiado temporada S9
+S9RoleDialog	VIEJA	diálogo de rol temporada S9
+KeyNoteSprites	CUBIERTA	RecoveredNoteEffects: sprites de notas
+AssaultCell	CUBIERTA	RecoveredBossFight: modo Asalto (parcial, verificar)
+AssaultRewardProgressModel	CUBIERTA	RecoveredBossFight: progreso de asalto (parcial)
+AssaultSkillPresenter	CUBIERTA	RecoveredBossFight: skills de asalto (parcial)
+AssaultUnlockDialog	CUBIERTA	RecoveredBossFight: desbloqueo de asalto (parcial)
+TaskAnimationData	LIB	datos de animación genérica
+BundleResolvingException	LIB	excepción genérica de carga
+PreloadableRemoteGameObjectRequests	LIB	red genérica de remote resource
+RemoteBundleAsPathRequest	LIB	request genérica de bundles
+RemoteResourceRequestExtension	LIB	extensión genérica de requests
+DebugDialogV2	VIEJA	panel de debug/editor
+DebugExpander	VIEJA	panel de debug
+DebugFeedbackPanel	VIEJA	panel de debug
+DebugGameRoomPanel	VIEJA	panel de debug
+DebugGeneralPanel	VIEJA	panel de debug
+DebugIAPPanel	VIEJA	panel de debug
+DebugInformationPanel	VIEJA	panel de debug
+DebugUserPanel	VIEJA	panel de debug
+DebugUtilitiesADPanel	VIEJA	panel de debug
+DebugUtilitiesPanel	VIEJA	panel de debug
+DebugVSBeatGodPanel	VIEJA	panel de debug
+DebugVSBeatGodTrialPanel	VIEJA	panel de debug
+DebugVSGameRoomMatchPanel	VIEJA	panel de debug
+DebugVSGameRoomPanel	VIEJA	panel de debug
+DebugVSGameRoomVideoPanel	VIEJA	panel de debug
+DebugVSGameRoomWorldBossPanel	VIEJA	panel de debug
+DebugVSGuildPanel	VIEJA	panel de debug
+DebugVSPanel	VIEJA	panel de debug
+Battle1v1EntryModel	CUBIERTA	RecoveredTeamVsMatch: entrada batalla 1v1
+BFStoreModel	CUBIERTA	RecoveredShopScreen: modelo de tienda BF
+ColorsConfig	LIB	config de colores genérica
+CommonGoodsModel	CUBIERTA	RecoveredShopView: modelo de mercancía
+DiamondModel	CUBIERTA	RecoveredDiamondRewardDialog: modelo de diamantes
+DiscountModel	CUBIERTA	RecoveredShopDialogs: descuentos
+EmoticonShopModel	CUBIERTA	RecoveredBattleEmoji: tienda de emoticonos
+EntryEffectInfoModel	CUBIERTA	RecoveredEntryEffectDialog: info de efecto
+GetRewardModel	CUBIERTA	RecoveredGetRewardView: modelo de recompensa
+PaymentModel	SDK	modelo de pago (IAP)
+PidReward	CUBIERTA	RecoveredPidWins: recompensa por PID
+ProgressModel	LIB	modelo de progreso genérico
+RotateRewards	CUBIERTA	RecoveredRewardDisplay: recompensas rotativas
+ShopConfigModel	CUBIERTA	RecoveredShopScreen: config de tienda
+ShopDecorGoodsModel	CUBIERTA	RecoveredShopDialogs: mercancía decor
+ShopEmoticonGoodsModel	CUBIERTA	RecoveredBattleEmoji: mercancía emoticonos
+ShopRoleGoodsModel	CUBIERTA	RecoveredShopView: mercancía de roles
+DiskUtils	LIB	utilidad de disco genérica
+IsExternalInit	LIB	atributo compilador
+NullableAttribute	LIB	atributo compilador
+NullableContextAttribute	LIB	atributo compilador
+CascadedDismissdDialogTrigger	LIB	trigger UI genérico
+CascadedDismissdDialogTriggerHelper	LIB	helper UI genérico
+HolidayFont	CUBIERTA	RecoveredHolidaySprites: fuente de evento
+PlayerDeath	PORTAR	overlay de muerte en partida (verificar)
+RemoteFont	LIB	carga genérica de fuentes
+CellViewMainHeader	CUBIERTA	RecoveredResultPanel: cabecera de resultados
+CellViewResultHeader	CUBIERTA	RecoveredResultPanel: cabecera de resultados
+NoneCellView	LIB	celda vacía genérica
+ResultTextPresenter	CUBIERTA	RecoveredResultPanel: texto de resultado
+ResultViewController	CUBIERTA	RecoveredResultPanel: resultados
+SprunkiCellView	CUBIERTA	RecoveredResultPanel: celda de lista (verificar)
+StoryHeaderView	CUBIERTA	RecoveredStoryView: cabecera story
+StoryModeController	CUBIERTA	RecoveredStoryView: controlador story
+LoopData	LIB	scroller EnhanceScroll
+LoopItem	LIB	scroller EnhanceScroll
+LoopScrollView	LIB	scroller EnhanceScroll
+DrawPolygon	LIB	UI Extensions de Unity
+I18NUtils	CUBIERTA	localizacion; port RecoveredLocalization
+LocalizationManager	CUBIERTA	localizacion; port RecoveredLocalization
+LocalizationStringReference	CUBIERTA	localizacion; port RecoveredLocalization
+StringUtils	LIB	utilidad de cadenas
+AnimatorExtensions	LIB	extensiones Animator genericas
+DoTweenExtension	LIB	extension DOTween
+ExceptionExtensions	LIB	extension de excepciones
+EnhancedScrollerDelegateExtension	LIB	extension EnhancedScroller
+EnhancedScrollerRefreshEventPopulator	LIB	EnhancedScroller refresco
+ReverseDelegate	LIB	delegado generico scroller
+WhenDelegate	LIB	delegado generico scroller
+ComboEvent	CUBIERTA	evento combo; battle VS del port
+ExtraCameraDelayedDisplay	PORTAR	camara extra con retardo; sin equivalente por nombre
+FreeMovesEvent	PORTAR	evento movimientos libres; no hallado en port
+GodEffectsEvent	PORTAR	efecto de dios en battle; no hallado en port
+MissEvent	CUBIERTA	evento miss; BossFightBattle/RoomBattle
+ProcessInfo	LIB	modelo generico sin nombre claro; verificar
+RaceCoinFever	CUBIERTA	RecoveredRaceCoin
+StarBoosterUsedResponseModel	CUBIERTA	respuesta StarBooster; RecoveredDealReward
+TestBFLevelUpButton	VIEJA	boton de prueba BF level up
+VSHitRecordHelper	CUBIERTA	registro de golpes; RecoveredRoomBattle
+VSMatchArenaInfo	CUBIERTA	DTO match VS; RecoveredVsMatch
+VSMatchRequestResult	CUBIERTA	DTO match VS; RecoveredVsMatch
+VSNextActivityModel	CUBIERTA	DTO VS; RecoveredVs*
+VSOperationModel	CUBIERTA	DTO VS; RecoveredVs*
+VSPlayerEmoticonRecordActionModel	CUBIERTA	emoticono VS; RecoveredBattleEmoji
+VSPlayerHitRecordActionModel	CUBIERTA	registro de golpes; RecoveredRoomBattle
+VSPlayerHitRecordModelV2	CUBIERTA	registro de golpes; RecoveredRoomBattle
+VSRankDiffModel	CUBIERTA	DTO rango; RecoveredRankChange
+VSReportResponseModel	CUBIERTA	DTO reporte; RecoveredVsResult
+VSReportRewardInfo	CUBIERTA	DTO recompensa reporte; RecoveredRewardDisplay
+VSResultBattleRoomInfoModel	CUBIERTA	DTO resultado; RecoveredResult606
+VSRivalModel	CUBIERTA	DTO rival; RecoveredVsMatch
+VSSeasonShortModel	CUBIERTA	DTO temporada; RecoveredSeason
+WorldBossGuildLeaderboardItemCell	CUBIERTA	RecoveredWorldBossLeaderboard
+WorldBossLeaderboardGuildPanel	CUBIERTA	RecoveredWorldBossLeaderboard
+WorldBossLeaderboardItemCell	CUBIERTA	RecoveredWorldBossLeaderboard
+GuildWorldBossPrepareDisplayDialog	CUBIERTA	RecoveredWorldBoss prepare
+JumpscareHintDialog	PORTAR	dialogo pista de susto; no hallado
+WorldBossLeaderboardPlaceholderDialog	CUBIERTA	RecoveredWorldBossLeaderboard
+BaseMultiplayerRoleAssets	CUBIERTA	RecoveredRoleAssets
+BusEventTimeSyncEventDisposable	LIB	disposable de eventos Rx
+RoleDisplayPresenter	CUBIERTA	RecoveredRolePresentation
+AssaultTips	PORTAR	consejos de pantalla de asalto; no hallado
+BossFightAssaultEndPresenter	CUBIERTA	RecoveredBossFightRoomEnd
+BossFightEndHelper	CUBIERTA	RecoveredBossFightRoomEnd
+BossFightFakeUserCenter	CUBIERTA	usuarios falsos BF; RecoveredBossFight
+BossFightFinalResult	CUBIERTA	RecoveredBossFightRoomEnd
+BossFightPlayRoomPresenter	CUBIERTA	RecoveredBossFightBattle
+BossFightRoleAnimationPresenter	CUBIERTA	RecoveredBossFightBattle
+BossFightWSMessageSender	CUBIERTA	RecoveredBossFight socket
+PlayerResultAssaultCell	CUBIERTA	RecoveredBossFightRoomEnd
+WaitingForDuelReplyState	PORTAR	estado espera respuesta duelo; no hallado
+DuelRequestDialog	PORTAR	dialogo solicitud duelo; no hallado
+WSPlayerReceiveDuelApplyModel	CUBIERTA	DTO duelo; RecoveredFriendApply (verificar)
+WSPlayerReceiveDuelRequestModel	CUBIERTA	DTO duelo; RecoveredFriendApply (verificar)
+GameCreateType	CUBIERTA	enum creacion sala; RecoveredPrivateRoom
+GameStartInfoExtension	CUBIERTA	extension DTO inicio; RecoveredPrivateRoom
+MatchStartInfoExtension	CUBIERTA	extension DTO inicio; RecoveredVsMatch
+GuildEligibilityHelper	CUBIERTA	RecoveredGuild
+SelfGuildData	CUBIERTA	RecoveredGuild
+GuildEligibilityComponent	CUBIERTA	RecoveredGuild
+GuildGodSlayingButtonStateSelector	PORTAR	modo guild god-slaying; no hallado
+GuildGodSlayingLoadPanel	PORTAR	modo guild god-slaying; no hallado
+GuildGodSlayingModeInfoPresenter	PORTAR	modo guild god-slaying; no hallado
+GuildPrivateRoomButtonStateSelector	CUBIERTA	RecoveredGuildRooms
+GuildAddFriendCell	CUBIERTA	RecoveredFriendsInvite
+GuildAddFriendCellDisplay	CUBIERTA	RecoveredFriendsInvite
+GuildFriendsExpandCell	CUBIERTA	RecoveredFriendsDialog
+GuildFriendsScrollView	CUBIERTA	RecoveredFriendsDialog
+GuildGameInviteMessageDialog	CUBIERTA	RecoveredGuildDialogs
+GuildInvitationMessageDialog	CUBIERTA	RecoveredGuildDialogs
+GuildPlayerMessageDialog	CUBIERTA	RecoveredGuildDialogs
+GuildEligibilityModel	CUBIERTA	RecoveredGuild
+GuildGameModeInfoModel	CUBIERTA	RecoveredGuild
+GuildInfoModel	CUBIERTA	RecoveredGuild
+GuildInvitationModel	CUBIERTA	RecoveredGuild
+GuildLeaderModel	CUBIERTA	RecoveredGuild
+GuildLevelModel	CUBIERTA	RecoveredGuild
+GuildPendingEvent	CUBIERTA	RecoveredGuild
+GuildRequestModel	CUBIERTA	RecoveredGuild
+WSPayloadGuildApplyApprovedMessageModel	CUBIERTA	RecoveredGuild WS
+WSPayloadGuildInvitationMessageModel	CUBIERTA	RecoveredGuild WS
+FeverHitInfoModel	CUBIERTA	RecoveredRoomBattle fever
+WSBaseEventDetailModel	CUBIERTA	RecoveredWebSocket
+WSBossFightRoomMessageModel	CUBIERTA	RecoveredBossFight WS
+AppEventDetailModel	CUBIERTA	RecoveredWebSocket
+ExtraInfo	CUBIERTA	DTO WS generico
+WSBaseMessageWithRefer	CUBIERTA	RecoveredWebSocket
+WSCommonErrorModel	CUBIERTA	RecoveredWebSocket
+WSPayloadClientMessageIgnoreEventModel	CUBIERTA	RecoveredBattleEmoji WS
+WSPayloadClientPrivateMessageEventModel	CUBIERTA	RecoveredPrivateRoom WS
+WSPayloadTeamVSStartGameModel	CUBIERTA	RecoveredTeamVsMatch
+WSPayloadVSStartGameModel	CUBIERTA	RecoveredVsMatch
+WSPayloadWorldBossStartGameModel	CUBIERTA	RecoveredWorldBoss
+ActiveStartState	CUBIERTA	RecoveredSummon
+BeingSummonedSubState	CUBIERTA	RecoveredSummon
+FinishSummoningEventArgs	LIB	args de evento
+IntermediateWebSocketClient	CUBIERTA	RecoveredWebSocket / RecoveredSummon
+BeingSummonedPresenter	CUBIERTA	RecoveredSummon
+DivinityCenter	CUBIERTA	RecoveredSummon / RecoveredGodLeaderboard
+OnFinishInitEventArgs	LIB	args de evento
+GodLeaderboardMyPart	CUBIERTA	RecoveredGodLeaderboard
+GodLeaderboardScroller	CUBIERTA	RecoveredGodLeaderboard
+GodLeaderboardRespModel	CUBIERTA	RecoveredGodLeaderboard
+SendWaitingToSummonModel	CUBIERTA	RecoveredSummon
+SummonGameModeStartInfoModel	CUBIERTA	RecoveredSummon
+SummonRewardModel	CUBIERTA	RecoveredSummonTasks
+SummonTasksModel	CUBIERTA	RecoveredSummonTasks
+SwitchToIntermediateModel	CUBIERTA	RecoveredSummon
+UDPPingModel	CUBIERTA	RecoveredRoomUdp
+WSPayloadSummonReplyModel	CUBIERTA	RecoveredSummon
+WSSwitchToModeSpecificPayloadModel	CUBIERTA	RecoveredSummon
+RelicExtension	CUBIERTA	RecoveredRelicUsage
+TeamVSAppearanceSelector	CUBIERTA	RecoveredTeamVsRoles
+TeamVSPrepareRewardDialog	CUBIERTA	RecoveredTeamVsPrepare
+TeamVSRoleAssets	CUBIERTA	RecoveredTeamVsRoles
+TeamVSWSMessageSender	CUBIERTA	RecoveredTeamVsBattle
+TeamVSBeatmapNoteSplitter	PORTAR	reparto de notas entre jugadores; no hallado
+TeamVSFakeUserCenter	CUBIERTA	RecoveredTeamVsBattle
+TeamVSFinalResult	CUBIERTA	RecoveredTeamVsEnd
+TeamVSPlayerResult	CUBIERTA	RecoveredTeamVsEnd
+TeamVSFactionTaskShowcase	CUBIERTA	RecoveredTeamVsPrepare
+TeamVSPrepareRewardPresenter	CUBIERTA	RecoveredTeamVsPrepare
+TeamVSTaskProgressBar	CUBIERTA	RecoveredTeamVsPrepare
+TeamVSFightPlayerInfo	CUBIERTA	RecoveredTeamVsPrepare
+TeamVSFightPlayerInfoPresenter	CUBIERTA	RecoveredTeamVsPrepare
+TeamAttackEffectPresenter	PORTAR	efecto de ataque de equipo; no hallado
+TeamPrefabsInfo	CUBIERTA	RecoveredTeamVsBattle
+TeamVSAnimationPresenter	CUBIERTA	RecoveredTeamVsBattle
+TeamVSEndPresenter	CUBIERTA	RecoveredTeamVsEnd
+TeamVSPlayRoomHelper	CUBIERTA	RecoveredTeamVsBattle
+BaseTrialStateViewModel	CUBIERTA	RecoveredTrial
+WaitingForOpenStateViewModel	CUBIERTA	RecoveredTrial
+TrialCommentListModel	CUBIERTA	RecoveredTrialComment
+TrialCommentModel	CUBIERTA	RecoveredTrialComment
+TrialCommentRespModel	CUBIERTA	RecoveredTrialComment
+TrialLevelInfoModel	CUBIERTA	RecoveredTrialList
+TrialListRespModel	CUBIERTA	RecoveredTrialList
+TrialPrepareListPollingService	CUBIERTA	RecoveredPeriodicTasks (verificar)
+TrialPrepareListRespModel	CUBIERTA	RecoveredTrialList
+TrialPrepareSongStatusModel	CUBIERTA	RecoveredTrialList
+TrialRecordInfoModel	CUBIERTA	RecoveredTrialProgress
+TrialRecordingSongInfoModel	CUBIERTA	RecoveredTrialProgress
+TrialRecordingSongModel	CUBIERTA	RecoveredTrialProgress
+TrialRequestHelper	CUBIERTA	RecoveredTrial
+TrialSkillEffectModel	CUBIERTA	RecoveredTrialBattle
+LevelListViewModel	CUBIERTA	RecoveredTrialList
+CommentListViewModel	CUBIERTA	RecoveredTrialComment
+TrialModeLocalInfo	CUBIERTA	RecoveredTrial
+TrialSongInfoCompletedView	CUBIERTA	RecoveredTrialList
+RecordingSongViewModel	CUBIERTA	RecoveredTrialProgress
+BaseTrialRecordingInfoView	CUBIERTA	RecoveredTrialProgress
+TrialGodProgressView	CUBIERTA	RecoveredTrialProgress
+TrialPrepareChooseSongView	CUBIERTA	RecoveredTrialList
+TrialPrepareGodView	CUBIERTA	RecoveredTrialList
+TrialPrepareSongCellView	CUBIERTA	RecoveredTrialList
+TrialPrepareSongRecordInfoView	CUBIERTA	RecoveredTrialProgress
+TrialRecordingInfoNotRecordedView	CUBIERTA	RecoveredTrialProgress
+TrialRecordingInfoRecordedView	CUBIERTA	RecoveredTrialProgress
+AddBlessingRewardDialog	PORTAR	dialogo recompensa bendicion; no hallado
+BlessingRewardAdjustmentButtonView	PORTAR	boton ajuste bendicion; no hallado
+AutoDebug	VIEJA	depuracion automatica de trial
+RecordingSkills	CUBIERTA	RecoveredTrialBattle
+RestoreSkills	CUBIERTA	RecoveredTrialBattle
+SkillButton	CUBIERTA	RecoveredTrialBattle
+SwitchRoleButton	CUBIERTA	RecoveredTrialBattle
+TrialAnimationPresenter	CUBIERTA	RecoveredTrialBattle
+TrialStartPanel	CUBIERTA	RecoveredTrialBattle
+EvaluationButtons	CUBIERTA	RecoveredTrialEvaluate
+TrialMessageDialog	CUBIERTA	RecoveredTrialEvaluate
+TrialResultPresenter	CUBIERTA	RecoveredTrialResult
+BossFightUDPLagLogger	VIEJA	logger diagnostico de lag
+OnlineVSUDPLagLogger	VIEJA	logger diagnostico de lag
+TeamVSUDPLagLogger	VIEJA	logger diagnostico de lag
+WebSocketEvents	CUBIERTA	RecoveredWebSocket
+PlayRoomTimeCoordinator	CUBIERTA	RecoveredWorldBossBattle (sincronia tiempo)
+WorldBossProgress	CUBIERTA	RecoveredWorldBoss
+WorldBossRoleAssets	CUBIERTA	RecoveredWorldBossRoles
+WorldBossWSMessageSender	CUBIERTA	RecoveredWorldBossSocket
+PlayerClassDisplay	CUBIERTA	RecoveredWorldBossLoading
+WorldBossAnimationPresenter	CUBIERTA	RecoveredWorldBossBattle
+WorldBossCoinManager	CUBIERTA	RecoveredWorldBossBattle / RecoveredRaceCoin
+WorldBossEffectPresenter	CUBIERTA	RecoveredWorldBossBattle
+WorldBossEntryEffectPresenter	CUBIERTA	RecoveredEntryEffectPlayer
+WorldBossFinalResult	CUBIERTA	RecoveredWorldBossRoomEnd
+WorldBossPlayerResult	CUBIERTA	RecoveredWorldBossRoomEnd
+WorldBossUDPLagLogger	VIEJA	logger diagnostico de lag
+WorldBossRPGManager	PORTAR	actividad RPG del world boss; no hallado
+GuildWorldBossPrepareDetailDisplay	CUBIERTA	RecoveredWorldBoss prepare
+WorldBossFightPlayerInfoCell	CUBIERTA	RecoveredWorldBoss prepare
+WorldBossFightPlayerInfoPresenter	CUBIERTA	RecoveredWorldBoss prepare
+WinConditionItem	CUBIERTA	RecoveredWorldBossRoomEnd
+ApocalypseRoleConfig	VIEJA	config de evento Apocalypse antiguo
+CommonModeExtraInfo	CUBIERTA	RecoveredVsMatch DTO
+PingResponse	CUBIERTA	RecoveredRoomUdp / RecoveredPrivateRoom ping
+SeasonCountdownTimer	CUBIERTA	RecoveredSeasonPanel / RecoveredCountdown
+BasePKPhaseReplacer	PORTAR	intro PK con video; no hallado
+BaseSwitchReplacer	CUBIERTA	intro de temporada: RecoveredSeasonIntroduction
+PKPhaseVideoModel	PORTAR	intro de temporada: PKPhaseVideoModel/BaseSwitchReplacer (no verificado)
+EmptyMailHandler	PORTAR	buzon: reclamo/abrir correo; solo endpoint mailbox en port
+MailHandler	PORTAR	buzon: reclamo/abrir correo; solo endpoint mailbox en port
+MailHandlerSelector	PORTAR	buzon: reclamo/abrir correo; solo endpoint mailbox en port
+MailItemModel	PORTAR	buzon: reclamo/abrir correo; solo endpoint mailbox en port
+MailListRespModel	PORTAR	buzon: reclamo/abrir correo; solo endpoint mailbox en port
+MailOpenRespModel	PORTAR	buzon: reclamo/abrir correo; solo endpoint mailbox en port
+AnimationHandleExtension	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+AttachmentAnimatorDescriptor	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+ColorActivatorBase	PORTAR	tinte/color de NPC y efectos (activadores de color)
+ColorTransform	PORTAR	tinte/color de NPC y efectos (activadores de color)
+ColorTransformBase	PORTAR	tinte/color de NPC y efectos (activadores de color)
+ColorTransformExtension	LIB	utilidad generica Unity/JSON/UI
+GameNPCInfo	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+GraphicColorNode	PORTAR	tinte/color de NPC y efectos (activadores de color)
+KeepsakeHelper	CUBIERTA	RecoveredKeepsakeTab
+MaterialColorActivator	PORTAR	tinte/color de NPC y efectos (activadores de color)
+NPCAnimationHelper	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCAnimationInfo	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCAnimationNode	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCAsset	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCAttachmentInfo	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCBundleConfig	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCComponent	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCContainerComponent	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCEffectClip	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCEmoticonComponent	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCExtraAnimation	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCFacingComponent	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCInfoModel	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCLevelInfo	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCPositioningComponent	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCResourceManager	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NodeAnimationBoneFinder	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NodeAnimationInfo	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NodeAttachmentInfo	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+ParticleSystemColorActivator	PORTAR	tinte/color de NPC y efectos (activadores de color)
+SpriteColorListener	PORTAR	tinte/color de NPC y efectos (activadores de color)
+SpriteColorNode	PORTAR	tinte/color de NPC y efectos (activadores de color)
+NPCAttackConfig	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCS14AnimationController	PORTAR	NPC de temporada 14-16 (controladores de animacion)
+S14NPCInfo	PORTAR	NPC de temporada 14-16 (controladores de animacion)
+NPCS15AnimationController	PORTAR	NPC de temporada 14-16 (controladores de animacion)
+S15NPCInfo	PORTAR	NPC de temporada 14-16 (controladores de animacion)
+NPCS16AnimationController	PORTAR	NPC de temporada 14-16 (controladores de animacion)
+VSCellPositionController	CUBIERTA	celdas/recycle PlayRoom: RecoveredStageSession/RecoveredPlayRoom
+VSCellStateController	CUBIERTA	celdas/recycle PlayRoom: RecoveredStageSession/RecoveredPlayRoom
+VSNetStatIcon	CUBIERTA	indicador de red/lag (RecoveredLag)
+VSPlayRoomCustomTipGroup	CUBIERTA	hint de playroom: RecoveredHintTag
+WorldFactionExtension	CUBIERTA	RecoveredWorldBoss*/HolidayEvent (WorldFaction referenciado)
+WorldFactionManager	CUBIERTA	RecoveredWorldBoss*/HolidayEvent (WorldFaction referenciado)
+WorldFactionRankInfoModel	CUBIERTA	RecoveredWorldBoss*/HolidayEvent (WorldFaction referenciado)
+WorldFactionRankModel	CUBIERTA	RecoveredWorldBoss*/HolidayEvent (WorldFaction referenciado)
+BannerSprite	CUBIERTA	RecoveredWorldBoss*/HolidayEvent (WorldFaction referenciado)
+WorldFactionBar	CUBIERTA	RecoveredWorldBoss*/HolidayEvent (WorldFaction referenciado)
+WorldFactionCurrentRankBar	CUBIERTA	RecoveredWorldBoss*/HolidayEvent (WorldFaction referenciado)
+WorldFactionRankChangedHintDialog	CUBIERTA	RecoveredWorldBoss*/HolidayEvent (WorldFaction referenciado)
+WorldFactionRankInfoDialog	CUBIERTA	RecoveredWorldBoss*/HolidayEvent (WorldFaction referenciado)
+WorldFactionalTeamVSTopArea	CUBIERTA	RecoveredWorldBoss*/HolidayEvent (WorldFaction referenciado)
+ControllerWithContentExtension	CUBIERTA	intro de temporada: RecoveredSeasonIntroduction
+IntroductionPageElementBase	CUBIERTA	intro de temporada: RecoveredSeasonIntroduction
+IntroductionPageSelectable	CUBIERTA	intro de temporada: RecoveredSeasonIntroduction
+SeasonIntroductionBuilder	CUBIERTA	intro de temporada: RecoveredSeasonIntroduction
+SeasonIntroductionDialogBGMPlayer	CUBIERTA	intro de temporada: RecoveredSeasonIntroduction
+IntroductionPageBFNameboxContainerS9	CUBIERTA	intro de temporada: RecoveredSeasonIntroduction
+IntroductionPageClickSuspendedButton	CUBIERTA	intro de temporada: RecoveredSeasonIntroduction
+IntroductionPageMusicPlayer	CUBIERTA	intro de temporada: RecoveredSeasonIntroduction
+IntroductionPageNamebox	CUBIERTA	intro de temporada: RecoveredSeasonIntroduction
+AssetBundleRequest	LIB	libreria UWebCache de terceros (cache/red)
+AudioClipRequest	LIB	libreria UWebCache de terceros (cache/red)
+BytesRequest	LIB	libreria UWebCache de terceros (cache/red)
+CacheInfo	LIB	libreria UWebCache de terceros (cache/red)
+CacherSettings	LIB	libreria UWebCache de terceros (cache/red)
+DiskCacheFileInfo	LIB	libreria UWebCache de terceros (cache/red)
+DiskCacheInfo	LIB	libreria UWebCache de terceros (cache/red)
+DiskCacher	LIB	libreria UWebCache de terceros (cache/red)
+HitStatistics	LIB	libreria UWebCache de terceros (cache/red)
+RequestData	LIB	libreria UWebCache de terceros (cache/red)
+RequestDataConvertHanlder	LIB	delegado generico de UWebCache
+RequestEventHanlder	LIB	delegado generico de UWebCache
+RequestProgressEventHanlder	LIB	delegado generico de UWebCache
+RequestSet	LIB	clase generada/compiler-generated o delegado
+RequestThumbnailEventHanlder	LIB	delegado generico de UWebCache
+TaskLimiter	LIB	libreria UWebCache de terceros (cache/red)
+TaskResult	LIB	libreria UWebCache de terceros (cache/red)
+TextRequest	LIB	libreria UWebCache de terceros (cache/red)
+Utils	LIB	libreria UWebCache de terceros (cache/red)
+WebCacher	LIB	libreria UWebCache de terceros (cache/red)
+AdventureAssetManager	CUBIERTA	RecoveredAdventure
+AndroidAppSignatureUtil	SDK	Android/plataforma (SO, CPU, idioma, clipboard)
+AndroidHelper	SDK	Android/plataforma (SO, CPU, idioma, clipboard)
+AndroidPushManager	SDK	Android/plataforma (SO, CPU, idioma, clipboard)
+AppAckModel	CUBIERTA	modelo WS app (RecoveredWebSocket)
+AppErrorMessageModel	CUBIERTA	RecoveredWebSocket (modelos WS app/mensajes)
+AppFriendApplyPassModel	CUBIERTA	RecoveredWebSocket (modelos WS app/mensajes)
+AppHintMessageModel	CUBIERTA	RecoveredWebSocket (modelos WS app/mensajes)
+AppWSEvent	CUBIERTA	RecoveredWebSocket (modelos WS app/mensajes)
+AppWSEventBus	CUBIERTA	RecoveredWebSocket (modelos WS app/mensajes)
+ArenaDetailDialog	PORTAR	modo Arena (ticket/rondas/record) sin portar; verificar vigencia
+ArenaManager	PORTAR	modo Arena (ticket/rondas/record) sin portar; verificar vigencia
+ArenaRecordDialog	PORTAR	modo Arena (ticket/rondas/record) sin portar; verificar vigencia
+ArenaResultDialog	PORTAR	modo Arena (ticket/rondas/record) sin portar; verificar vigencia
+ArenaWSEvent	PORTAR	modo Arena (ticket/rondas/record) sin portar; verificar vigencia
+ArenaWSEventBus	PORTAR	modo Arena (ticket/rondas/record) sin portar; verificar vigencia
+AskDeleteAccountDialog	SDK	login/Apple/cuenta/GDPR/version de plataforma
+AssetCacheConfig	CUBIERTA	RecoveredCachePrune / ClearCache
+AssetPathCenter	CUBIERTA	RecoveredStorage/RecoveredContentBytes (rutas/descargas)
+AssetTest	VIEJA	clase de test/debug de desarrollo
+AssetUtils	CUBIERTA	RecoveredStorage/RecoveredContentBytes (rutas/descargas)
+AttackDefendEffectConfig	PORTAR	config de efectos de ataque/defensa VS
+AttractDialogEffectSelector	VIEJA	efecto/feature de prueba o sin uso en port
+AudioLatencyHelper	CUBIERTA	latencia de audio (RecoveredAudioPlayback)
+AwardDisplayCell	CUBIERTA	RecoveredRewardDisplay/RewardDisplay
+BFEditTypeExtension	SDK	deep link/migracion AppsFlyer/URL externa
+BFStoreDetaillPanel	CUBIERTA	RecoveredShopDialogs (tienda BF)
+BackgroundEffectConfig	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+BaseEffectConfig	LIB	base de datos de config/efectos vacia (solo ctor)
+BaseInfoComponent	LIB	base de datos de config/efectos vacia (solo ctor)
+BaseKillConfig	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+BaseProgressComponent	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+BaseUDPEventCenter	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+BattleMessageActionType	LIB	base de datos de config/efectos vacia (solo ctor)
+BattlePassDataModel	CUBIERTA	RecoveredBattlePass*
+BattlePassDiamondExchangeModel	CUBIERTA	RecoveredBattlePass*
+BattlePassHelper	CUBIERTA	RecoveredBattlePass*
+BattlePassKeyRewardView	CUBIERTA	RecoveredBattlePass*
+BattlePassLevelModel	CUBIERTA	RecoveredBattlePass*
+BattlePassRewardContainer	CUBIERTA	RecoveredBattlePass*
+BattlePassRewardDecorView	CUBIERTA	RecoveredBattlePass*
+BattlePassRewardDiamondView	CUBIERTA	RecoveredBattlePass*
+BattlePassRewardEmoticonView	CUBIERTA	RecoveredBattlePass*
+BattlePassRewardNameBoxView	CUBIERTA	RecoveredBattlePass*
+BattlePassRewardRoleView	CUBIERTA	RecoveredBattlePass*
+BattlePassRewardStarBoosterView	CUBIERTA	RecoveredBattlePass*
+BattlerInfoGroup	CUBIERTA	RecoveredBattleTeamDialog
+BeginnerGuiderHelper	PORTAR	logica de cancelacion/intento de carga de tutorial BPM; revisar
+BlackAndWhite	PORTAR	efecto de pantalla blanco y negro; sin GrayFactor en port
+BlackRendering	PORTAR	efecto de pantalla blanco y negro; sin GrayFactor en port
+BossClearDialogBase	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+BossExtraConfig	CUBIERTA	config de jefe (RecoveredBossFight)
+BossFightCoinPresenter	CUBIERTA	RecoveredEntryEffectDialog/Player
+BossFightEmojiEndRoomPresenters	CUBIERTA	RecoveredBattleEmoji (emoticonos/likes fin de sala)
+BossFightEntryEffectPresenter	CUBIERTA	RecoveredEntryEffectDialog/Player
+BossFightPlayRoomUDPManager	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+BossFightPrepareRoomSeasonalPanel	CUBIERTA	RecoveredEntryEffectDialog/Player
+BossFightRoleAssets	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+BossFightVsLagPanel	CUBIERTA	indicador de red/lag (RecoveredLag)
+BossFightWSEvent	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+BossFightWSEventBus	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+CollectionDialogBase	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+CollectionDisplayCellBase	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+CollectionRolesModel	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+ColorArrayStorage	LIB	utilidad generica Unity/JSON/UI
+ConfirmTipsDialog	CUBIERTA	RecoveredPromptDialog / TipsDialog
+ConnectUIPresenter	CUBIERTA	icono de conexion online (RecoveredOnlineAlert/lag)
+ConsoleLogTool	VIEJA	clase de test/debug de desarrollo
+ConsoleProDebug	LIB	utilidad generica Unity/JSON/UI
+CorruptDisplay	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+CorruptedRoleDialog	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+CoverNetImage	CUBIERTA	carga de portada (RecoveredCoverCache)
+CrashlyticsHelper	SDK	Firebase/Crashlytics/IAP/analytics
+CustomChargingDialog	VIEJA	efecto/feature de prueba o sin uso en port
+DebugADLoadTIpWindowDialog	VIEJA	clase de test/debug de desarrollo
+DebugCodeLocation	VIEJA	clase de test/debug de desarrollo
+DebugDialog	VIEJA	clase de test/debug de desarrollo
+DebugFPS	VIEJA	clase de test/debug de desarrollo
+DebugOptional	VIEJA	clase de test/debug de desarrollo
+DebugRealtimeDialog	VIEJA	clase de test/debug de desarrollo
+DebugTackerDialog	VIEJA	clase de test/debug de desarrollo
+DecideButtonCell	PORTAR	efectos de decision de destino (Fate) sin mencion en port
+DecideFateDialog	PORTAR	efectos de decision de destino (Fate) sin mencion en port
+DecorAlertDialog	CUBIERTA	RecoveredPrivateRoomDecor (decor 56 refs)
+DecorButton	CUBIERTA	RecoveredPrivateRoomDecor (decor 56 refs)
+DecorCoverComponent	CUBIERTA	RecoveredPrivateRoomDecor (decor 56 refs)
+DecorHelper	CUBIERTA	RecoveredPrivateRoomDecor (decor 56 refs)
+DeleteAccountDialog	SDK	login/Apple/cuenta/GDPR/version de plataforma
+DetailIconCell	CUBIERTA	celda de icono de detalle (RecoveredDetailDialog)
+DeviceInfoUtils	SDK	Android/plataforma (SO, CPU, idioma, clipboard)
+DummyLike	VIEJA	clase de test/debug de desarrollo
+DummyPlay	VIEJA	clase de test/debug de desarrollo
+EffectTimeHelper	CUBIERTA	tiempos de efectos VS; sin verificar
+EmojiEndRoomPresenters	CUBIERTA	RecoveredBattleEmoji (emoticonos/likes fin de sala)
+EmoticonModel	CUBIERTA	RecoveredBattleEmoji (emoticonos/likes fin de sala)
+EndEffectConfig	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+EnumHelper	LIB	utilidad generica Unity/JSON/UI
+ErosionEffectCell	PORTAR	efecto de erosion de celdas; sin mencion en port
+Eventbus	LIB	utilidad generica Unity/JSON/UI
+ExtraGoodsCell	CUBIERTA	RecoveredShopDialogs (tienda BF)
+ExtraShopPresenter	CUBIERTA	RecoveredShopDialogs (tienda BF)
+FateEffectCell	PORTAR	efectos de decision de destino (Fate) sin mencion en port
+FightPlayerInfoPresenter	CUBIERTA	VS: RecoveredVsHud / BattleTeamDialog (presentador de jugadores)
+FirebaseHelper	SDK	Firebase/Crashlytics/IAP/analytics
+ForceUpdatePanel	SDK	login/Apple/cuenta/GDPR/version de plataforma
+FriendsExpandCell	CUBIERTA	RecoveredFriendsDialog/PrivateRoomUi (amigos, chat)
+GDPRDialog	SDK	login/Apple/cuenta/GDPR/version de plataforma
+GDPRHelper	SDK	login/Apple/cuenta/GDPR/version de plataforma
+GameMenuHandler	SDK	login/Apple/cuenta/GDPR/version de plataforma
+GlobalLikeModel	CUBIERTA	RecoveredFriendsDialog/PrivateRoomUi (amigos, chat)
+HeadIconComponent	CUBIERTA	RecoveredFriendsDialog/PrivateRoomUi (amigos, chat)
+HeadIconManager	CUBIERTA	RecoveredFriendsDialog/PrivateRoomUi (amigos, chat)
+HolidayDynamicBossClearDialog	CUBIERTA	RecoveredHolidayEvent
+HugeKillConfig	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+HugeKillConfigs	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+HugeProgressComponent	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+HugeRoleCollectionDialog	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+IAPHelper	SDK	Firebase/Crashlytics/IAP/analytics
+IAPManager	SDK	Firebase/Crashlytics/IAP/analytics
+IAndroidPushOpenURLListener	SDK	Android/plataforma (SO, CPU, idioma, clipboard)
+InquiryDialog	CUBIERTA	RecoveredPromptDialog / TipsDialog
+JsonTest	VIEJA	clase de test/debug de desarrollo
+JumpscareConfig	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+KeepStarComponent	CUBIERTA	RecoveredStarBoosterDialog
+KillEffectConfig	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+KillEffectPresenter	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+KillProgressComponent	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+KillProgressManager	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+LastReceiveInfo	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+LegendRoleCollectionDialog	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+LeoTest	VIEJA	clase de test/debug de desarrollo
+LifeBarComponent	CUBIERTA	RecoveredBossFightLifeBar
+LogEvent	SDK	Firebase/Crashlytics/IAP/analytics
+LogHelper	LIB	utilidad generica Unity/JSON/UI
+LoginMenuHandler	SDK	login/Apple/cuenta/GDPR/version de plataforma
+LotteryDrawButton	CUBIERTA	RecoveredLottery* (19 refs)
+LotteryDrawButtonBase	CUBIERTA	RecoveredLottery* (19 refs)
+LuckyWheelButton	CUBIERTA	RecoveredWheel (LuckyWheel, 17 refs wheel)
+LuckyWheelDialog	CUBIERTA	RecoveredWheel (LuckyWheel, 17 refs wheel)
+MBridgeRevenueManager	SDK	publicidad MAX/MBridge/revenue
+MBridgeRevenueParamsEntity	SDK	publicidad MAX/MBridge/revenue
+MBridgeSDKManager	SDK	publicidad MAX/MBridge/revenue
+MD5Exception	LIB	utilidad generica Unity/JSON/UI
+MD5Helper	LIB	utilidad generica Unity/JSON/UI
+MUnityDataSendBridge	SDK	publicidad MAX/MBridge/revenue
+MaskWithBubbles	CUBIERTA	RecoveredVsResult/ResultPanel (VSWin)
+MathUtils	LIB	utilidad generica Unity/JSON/UI
+MethodExtensionForUnity	LIB	utilidad generica Unity/JSON/UI
+MidEffectConfig	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+MidEffectConfigs	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+MigrateManager	SDK	deep link/migracion AppsFlyer/URL externa
+MissionDiamondCellTest	VIEJA	clase de test/debug de desarrollo
+MyClass	VIEJA	clase de test/debug de desarrollo
+NPCEndEffect	PORTAR	sistema NPC de partida (animacion/atributos/emoticonos) sin portar
+NPCTest	VIEJA	clase de test/debug de desarrollo
+NoPlayerInfoException	LIB	excepcion/modelo generico, sin logica de juego
+NoResponseException	LIB	excepcion/modelo generico, sin logica de juego
+NoStageInfoException	LIB	excepcion/modelo generico, sin logica de juego
+NodeSpriteHelper	CUBIERTA	sprites de nodo de efecto; sin verificar
+NonBreakingSpaceText	LIB	utilidad generica Unity/JSON/UI
+NotificationCenter	LIB	utilidad generica Unity/JSON/UI
+ObjectColorDictionary	LIB	utilidad generica Unity/JSON/UI
+OldVersionException	LIB	excepcion/modelo generico, sin logica de juego
+OnlineVSBattleRoomUserGameModel	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+OnlineVSFightLoadEffect	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+OnlineVSHelper	CUBIERTA	indicador de red/lag (RecoveredLag)
+OnlineVSJoinResponseModel	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+OnlineVSPlayRoomUDPManager	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+OnlineVSRoomLocationTracker	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+OnlineVSSocketModel	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+OnlineVSTimeSyncer	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+OnlineVSWSEvent	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+OnlineVSWSEventbus	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+OnlineVsLagPanel	CUBIERTA	indicador de red/lag (RecoveredLag)
+OpenURLDefine	SDK	deep link/migracion AppsFlyer/URL externa
+OpenUrl	SDK	deep link/migracion AppsFlyer/URL externa
+OpenUrlBusEvent	SDK	deep link/migracion AppsFlyer/URL externa
+OwnRoleAssetsModel	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+PkDisplayConfig	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+PlayRoomTouchHelper	CUBIERTA	RecoveredPlayRoom (touch)
+PlayerInfoComponent	CUBIERTA	RecoveredFriendsDialog/PrivateRoomUi (amigos, chat)
+PlayerPrefsSaveException	LIB	excepcion/modelo generico, sin logica de juego
+PolygonDrawer	LIB	utilidad generica Unity/JSON/UI
+PopupWindows	LIB	utilidad generica Unity/JSON/UI
+PrefKeyCenter	LIB	utilidad generica Unity/JSON/UI
+PreviewModel	CUBIERTA	RecoveredSkinPreview
+PrivateMessagePresenter	CUBIERTA	RecoveredFriendsDialog/PrivateRoomUi (amigos, chat)
+PurchaseResponseModel	CUBIERTA	RecoveredShopDialogs (tienda BF)
+PushHandler	SDK	Android/plataforma (SO, CPU, idioma, clipboard)
+QuaternionMyClassDictionary	LIB	utilidad generica Unity/JSON/UI
+ReportResultModel	CUBIERTA	RecoveredFeedbackDialog (reporte)
+RewardRawImageAnis	CUBIERTA	animacion de imagen de recompensa (RecoveredRewardDisplay)
+RoleDecorDecorPart	CUBIERTA	RecoveredPrivateRoomDecor (decor 56 refs)
+RoleHugeInfo	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+RoomFriendsHelper	CUBIERTA	RecoveredFriendsDialog/PrivateRoomUi (amigos, chat)
+SHHelper	LIB	utilidad generica Unity/JSON/UI
+SOCenter	LIB	utilidad generica Unity/JSON/UI
+SPSHImageResolver	LIB	utilidad generica Unity/JSON/UI
+STokenException	LIB	excepcion/modelo generico, sin logica de juego
+SafeAreaController	LIB	utilidad generica Unity/JSON/UI
+ScreenEffect	PORTAR	efecto de pantalla vibracion/parpadeo; sin mencion Flicker en port
+ScreenUtils	LIB	utilidad generica Unity/JSON/UI
+ScreenWipeManager	CUBIERTA	RecoveredTransitions (ButtonTransition/ScreenWipe)
+ScrollViewObject	LIB	utilidad generica Unity/JSON/UI
+SeasonPanelContainer	CUBIERTA	RecoveredSeasonPanel
+SelectionResizer	LIB	utilidad generica Unity/JSON/UI
+SerializableDictionaryBase	LIB	utilidad generica Unity/JSON/UI
+SerializableDictionaryExample	VIEJA	clase de test/debug de desarrollo
+SerializableHashSetBase	LIB	utilidad generica Unity/JSON/UI
+ServerLogManager	SDK	Firebase/Crashlytics/IAP/analytics
+ServerLogWrapper	SDK	Firebase/Crashlytics/IAP/analytics
+ServerLogWrapperEvent	SDK	Firebase/Crashlytics/IAP/analytics
+ShaderUtility	CUBIERTA	RecoveredFontWarmup/shader warmup
+ShopDiscountResponse	CUBIERTA	RecoveredShopDialogs (tienda BF)
+SignInZonePresenter	SDK	login/Apple/cuenta/GDPR/version de plataforma
+SimpleAlertDialog	CUBIERTA	RecoveredPromptDialog / TipsDialog
+SimplePushPerformListener	SDK	Android/plataforma (SO, CPU, idioma, clipboard)
+SimpleSHImage	LIB	utilidad generica Unity/JSON/UI
+SimpleSHSpriteRenderer	LIB	utilidad generica Unity/JSON/UI
+SimpleTest	VIEJA	clase de test/debug de desarrollo
+SliderSpriteConfig	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+SonicRushBossClearDialog	CUBIERTA	RecoveredSbfDialog (Sonic)
+SonicRushRoleDialog	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+StarBoosterComponent	CUBIERTA	RecoveredStarBoosterDialog
+StringColorArrayDictionary	LIB	utilidad generica Unity/JSON/UI
+StringHashSet	LIB	utilidad generica Unity/JSON/UI
+StringStringDictionary	LIB	utilidad generica Unity/JSON/UI
+StringToObjectConverter	LIB	utilidad generica Unity/JSON/UI
+TaskCenterButton	PORTAR	tareas/misiones (TaskCenter) poco cubiertas
+TaskCenterDialog	PORTAR	tareas/misiones (TaskCenter) poco cubiertas
+TeamDataProvider	CUBIERTA	RecoveredTeamVsRoles/Prepare
+TeamInfoComponent	CUBIERTA	RecoveredTeamVsRoles/Prepare
+TeamVSPlayRoomUDPManager	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+TeamVSVsLagPanel	CUBIERTA	indicador de red/lag (RecoveredLag)
+TestAnim	VIEJA	clase de test/debug de desarrollo
+TestDiskUtils	VIEJA	clase de test/debug de desarrollo
+TestDownload	VIEJA	clase de test/debug de desarrollo
+TextMover	VIEJA	clase de test/debug de desarrollo
+TimeSyncException	LIB	excepcion/modelo generico, sin logica de juego
+TimeSyncerExtensions	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+TouchButton	LIB	utilidad generica Unity/JSON/UI
+TransitionEffect	CUBIERTA	RecoveredTransitions (ButtonTransition/ScreenWipe)
+TrialResultModel	CUBIERTA	RecoveredTrialResult
+Triangulator	LIB	utilidad generica Unity/JSON/UI
+UDPPacketType	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+UICharItem	LIB	utilidad generica Unity/JSON/UI
+UIPolygon	LIB	utilidad generica Unity/JSON/UI
+UISelect	LIB	utilidad generica Unity/JSON/UI
+UI_FadeInFadeOut	VIEJA	clase de test/debug de desarrollo
+UnderAttackComponent	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+UnexpectedException	LIB	excepcion/modelo generico, sin logica de juego
+UniTaskTest	VIEJA	clase de test/debug de desarrollo
+UnityColorJsonConverterRGB	LIB	utilidad generica Unity/JSON/UI
+UnitySourceGeneratedAssemblyMonoScriptTypes_v1	LIB	utilidad generica Unity/JSON/UI
+VSComesoon	CUBIERTA	RecoveredVsResult/ResultPanel (VSWin)
+VSKillProgressPresenter	CUBIERTA	RecoveredProgressSliders/PkSliders (barras energia VS)
+VSPassRewardCellModel	CUBIERTA	RecoveredVsPass
+VSRoleCorruptPresenter	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+VSRoleFateEffectPresenter	PORTAR	presentador de efecto Fate (destino) sin portar
+VSRoleMobilePresenter	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+VSRoleScalePresenter	CUBIERTA	RecoveredRoleCollectDialog / RoleAssets
+VSRoomAsset	CUBIERTA	RecoveredPrivateRoomDecor (decor 56 refs)
+VSRoomDecorAssets	CUBIERTA	RecoveredPrivateRoomDecor (decor 56 refs)
+VSRoomDecorAssetsModel	CUBIERTA	RecoveredPrivateRoomDecor (decor 56 refs)
+VSSafeAreaController	LIB	utilidad generica Unity/JSON/UI
+VSSlotData	CUBIERTA	datos de slot VS (RecoveredVsHome, baja confianza)
+VSTaskCell	CUBIERTA	RecoveredVsPass
+VSTouchEffectController	CUBIERTA	RecoveredVsResult/ResultPanel (VSWin)
+VSWinActionManager	CUBIERTA	RecoveredVsResult/ResultPanel (VSWin)
+VSWinEffect	CUBIERTA	RecoveredVsResult/ResultPanel (VSWin)
+Vector2Converter	LIB	utilidad generica Unity/JSON/UI
+Vector4Converter	LIB	utilidad generica Unity/JSON/UI
+VersionHelper	SDK	login/Apple/cuenta/GDPR/version de plataforma
+WSArenaErrorModel	PORTAR	modo Arena (ticket/rondas/record) sin portar; verificar vigencia
+WSArenaEventDetailModel	PORTAR	modo Arena (ticket/rondas/record) sin portar; verificar vigencia
+WSClientAppInviteModel	CUBIERTA	RecoveredWebSocket (modelos WS app/mensajes)
+WSFriendEventDetailModel	CUBIERTA	RecoveredWebSocket (modelos WS app/mensajes)
+WSMessageClientModel	CUBIERTA	RecoveredWebSocket (modelos WS app/mensajes)
+WSMessageErrorModel	CUBIERTA	RecoveredWebSocket (modelos WS app/mensajes)
+WSMessageServerModel	CUBIERTA	RecoveredWebSocket (modelos WS app/mensajes)
+WSMessageSets	CUBIERTA	RecoveredWebSocket (modelos WS app/mensajes)
+WSPayloadArenaMessageModel	PORTAR	modo Arena (ticket/rondas/record) sin portar; verificar vigencia
+WSPayloadClientArenaEventModel	PORTAR	modo Arena (ticket/rondas/record) sin portar; verificar vigencia
+WSPayloadClientRoomEventModel	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+WSPayloadFriendMessageModel	CUBIERTA	RecoveredWebSocket (modelos WS app/mensajes)
+WSPayloadRoomMessageModel	CUBIERTA	RecoveredRoomUdp/RoomUdpProto (UDP/WS)
+WebSocketHelper	CUBIERTA	RecoveredWebSocket (modelos WS app/mensajes)
+WinAssetsModel	CUBIERTA	RecoveredVsResult/ResultPanel (VSWin)
+WorldBossPlayRoomUDPManager	CUBIERTA	RecoveredWorldBoss*/HolidayEvent (WorldFaction referenciado)
+WorldBossVsLagPanel	CUBIERTA	RecoveredWorldBoss*/HolidayEvent (WorldFaction referenciado)
+_PrivateImplementationDetails_	LIB	utilidad generica Unity/JSON/UI

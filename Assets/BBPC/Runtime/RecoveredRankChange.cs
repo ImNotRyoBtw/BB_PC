@@ -42,7 +42,7 @@ namespace BBPC.UnityRuntime
             if (rd != null) rd.gameObject.SetActive(!up); if (ru != null) ru.gameObject.SetActive(up); if (light != null) light.gameObject.SetActive(up);
             if (up && ns != null && ri != null && ri.TryGetComponent<Image>(out var d)) d.sprite = ns;
             yield return new WaitForSecondsRealtime(up ? 0.4f : 0.8f); // AnimationFinish
-            if (rec != null && nR > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rec, nR); } catch (Exception e) { Debug.LogWarning("[BBPC.RankChange] efecto: " + e.Message); } }
+            if (rec != null && nR > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rec, nR, 500f); } catch (Exception e) { Debug.LogWarning("[BBPC.RankChange] efecto: " + e.Message); } }
             if (tap != null) { tap.gameObject.SetActive(true); RecoveredRenameDialog.Wire(tap.gameObject, () => UnityEngine.Object.Destroy(tree.Root)); }
             if (rt != null && rt.TryGetComponent<Text>(out var tx2)) tx2.text = RankText(nR, nL);
         }

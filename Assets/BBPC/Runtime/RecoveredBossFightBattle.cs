@@ -74,6 +74,7 @@ namespace BBPC.UnityRuntime
         // IN de la sala de batalla (token = room.id del 1040): 1042 inicio, 1131 resultado, 1221 fin invalido, 1 {request_type 1130} ack del reporte.
         public void OnWs(int type, int requestType, string json)
         {
+            if (type == 1050) { Debug.Log("[BBPC.BossBattle] IN 1050 PlayerExit durante la partida: ignorado (BossFightWSMessageHandler.HandleWSEvent 0x2C12F60 no tiene caso 0x41a; el original sigue esperando el 1131 con el dialogo de espera)"); return; }
             if (!real || State == Stage.Done) return;
             if (type == 1042) { var m = Parse(json); if (m != null && m.payload != null && m.payload.event_detail != null && !got1042) { got1042 = true; startTsReal = m.payload.event_detail.start_ts; } }
             else if (type == 1131) { if (!got1131) { got1131 = true; json1131 = json; } }
@@ -316,7 +317,9 @@ namespace BBPC.UnityRuntime
         private IEnumerator Report(RecoveredStageResult r)
         {
             double one = (double)fullScore / Math.Max(1, r.nodeCount); double score = ownScore; int own = (int)Math.Round(score); int bid = start.payload.room.battle_id;
+            ShowWaiting(); // BossFightPlayerResultManager.ReportResult (0x2C02FB4): ShowWaitingResultDialog("vs_online_waiting_battle_result") antes de StartReportResult; sin timeout (solo el boton cancel tras 10 s)
             if (real) { yield return ReportReal(r, score, own, bid); yield break; }
+            if (Environment.GetEnvironmentVariable("BBPC_BOSS_SIM_HOLD") == "1") { Debug.Log("[BBPC.BossBattle] SIM HOLD: sin IN 1131 hasta cancelar"); while (waitDlg != null) yield return null; yield break; }
             Debug.Log("[BBPC.BossBattle] SIM OUT 1130 GameResultReport (no enviado) score=" + own + "/" + fullScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " battle_id=" + bid);
             yield return new WaitForSecondsRealtime(0.36f); Debug.Log("[BBPC.BossBattle] SIM OUT 1132 {battle_id:" + bid + "} (no enviado)");
             Debug.Log("[BBPC.BossBattle] SIM POST battle/process/report (no enviado)");
@@ -363,12 +366,20 @@ namespace BBPC.UnityRuntime
             sock.Send(1132, "{\"battle_id\":" + bid + "}"); Debug.Log("[BBPC.BossBattle] REAL OUT 1132 (ack 1130=" + got1130Ack + ")");
             float t1 = Time.realtimeSinceStartup, tn = t1 + 3f; int resends = 0; // V4_2 #2406/#2430 y #3809/#3829: el mismo client_id se reenvia a 3,0 s; el 1131 llega ~0,4 s despues. Mas alla del primer reenvio no hay evidencia: se repite cada 3 s hasta el 1131 (tope 60 s).
             while (!got1131 && Time.realtimeSinceStartup - t1 < 60f && !sock.ClosedByRemote) { if (Time.realtimeSinceStartup >= tn) { tn += 3f; resends++; sock.Send(1132, "{\"battle_id\":" + bid + "}"); Debug.Log("[BBPC.BossBattle] REAL OUT 1132 (reenvio " + resends + ")"); } yield return null; }
-            if (!got1131) { Abort(sock.ClosedByRemote ? "WS cerrado esperando 1131" : "sin IN 1131 en 60 s"); yield break; }
+            // sin tope de 60 s: el original no tiene timeout (RefreshButton a los 10 s deja salir al jugador, ver ShowWaiting)
+            while (!got1131 && !sock.ClosedByRemote && !aborted) { if (Time.realtimeSinceStartup >= tn) { tn += 3f; resends++; sock.Send(1132, "{\"battle_id\":" + bid + "}"); } yield return null; }
+            if (aborted) yield break;
+            if (!got1131) { Abort("WS cerrado esperando 1131"); yield break; }
             yield return ShowEnd(json1131);
         }
 
+        private GameObject waitDlg;
+        private void ShowWaiting() { DismissWaiting(); waitDlg = RecoveredWaitForResultDialog.Show(fe, fe.transform, RecoveredLocalization.Text("vs_online_waiting_battle_result", "Waiting for the battle result..."), () => { Debug.Log("[BBPC.BossBattle] play_end_wait_cancel: el jugador sale de la espera"); waitDlg = null; if (real) Abort("play_end_wait_cancel"); else { if (fe.PlayRoom != null && fe.PlayRoom.State != RecoveredPlayState.Closed && fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); End(); } }); }
+        private void DismissWaiting() { if (waitDlg != null) { Destroy(waitDlg); waitDlg = null; } }
+
         private IEnumerator ShowEnd(string json)
         {
+            DismissWaiting();
             if (roomEnd != null || ending) yield break; ending = true; reporting = false; if (hud != null) { hud.Dispose(); hud = null; }
             WbEndMsg m = null; try { m = SongCatalog.Read<WbEndMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.BossBattle] 1131 ilegible: " + e.Message); }
             if (m == null || m.payload == null || m.payload.event_detail == null) { Debug.LogWarning("[BBPC.BossBattle] 1131 sin event_detail"); if (real) Abort("1131 sin event_detail"); else End(); yield break; }
@@ -395,6 +406,7 @@ namespace BBPC.UnityRuntime
 
         public void End()
         {
+            DismissWaiting();
             if (State == Stage.Done) return; State = Stage.Done; RecoveredStageContent.RoomBattleStage = false;
             if (hud != null) { hud.Dispose(); hud = null; }
             if (roles != null) { roles.Dispose(); roles = null; }

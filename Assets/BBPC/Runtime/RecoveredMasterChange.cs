@@ -69,7 +69,7 @@ namespace BBPC.UnityRuntime
             On(rd, !up); On(ru, up); On(light, up);
             if (up) RecoveredNameBox.ApplyRank(rg, nR, nL, 0);
             yield return new WaitForSecondsRealtime(up ? 0.4f : 0.8f); // AnimationFinish
-            if (rec != null && nR > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rec, nR); } catch (Exception e) { Debug.LogWarning("[BBPC.MasterChange] efecto: " + e.Message); } }
+            if (rec != null && nR > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rec, nR, 500f); } catch (Exception e) { Debug.LogWarning("[BBPC.MasterChange] efecto: " + e.Message); } }
             RecoveredRenameDialog.SetText(F(root, "RankNameText"), RecoveredRankChange.RankText(nR, nL));
             if (!up) RecoveredNameBox.ApplyRank(rg, nR, nL, 0);
             // RankChangeEffect

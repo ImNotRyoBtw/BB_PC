@@ -152,7 +152,7 @@ namespace BBPC.UnityRuntime
                 }
             }
             else if (w.type == 1180 && awaitNext) { awaitNext = false; nextRoom = w.payload != null ? w.payload.room : null; gotNext = true; }
-            else if (RecoveredBossFightBattle.Current != null && RecoveredBossFightBattle.Current.IsReal) RecoveredBossFightBattle.Current.OnWs(w.type, rq, m);
+            else if (RecoveredBossFightBattle.Current != null) RecoveredBossFightBattle.Current.OnWs(w.type, rq, m);
         }
 
         // ---- Partida real (RecoveredBossFightBattle.real): salida/errores. El WS de sala usa token = sala de batalla durante la partida y vuelve al de espera con IN 1180 (V4_2 #2470).

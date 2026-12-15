@@ -11,7 +11,7 @@ namespace BBPC.UnityRuntime
     public static class RecoveredWaitForResultDialog
     {
         public const string Pack = "d1e55fbac22230707a71cb97c6f71451";
-        public static GameObject Show(RecoveredFrontend fe, Transform parent, string message)
+        public static GameObject Show(RecoveredFrontend fe, Transform parent, string message, Action onCancel = null)
         {
             try
             {
@@ -27,7 +27,7 @@ namespace BBPC.UnityRuntime
                 var cancel = tree.Find("CancelButton"); if (cancel != null) { cancel.SetActive(false); if (cancel.TryGetComponent<Button>(out var cb)) cb.enabled = false; }
                 var li = tree.Find("LoadingIndicator"); if (li != null) li.SetActive(true);
                 var host = root.AddComponent<RefreshHost>(); host.Cancel = cancel; // Show: Invoke("RefreshButton", 10f) -> activa y habilita el boton cancel
-                if (cancel != null && cancel.TryGetComponent<Button>(out var cb2)) cb2.onClick.AddListener(() => { if (root != null) UnityEngine.Object.Destroy(root); });
+                if (cancel != null && cancel.TryGetComponent<Button>(out var cb2)) cb2.onClick.AddListener(() => { if (root != null) UnityEngine.Object.Destroy(root); if (onCancel != null) onCancel(); }); // BossFight: _ShowWaitingResultDialog_b__14_0 (Ghidra 0x2C03134): Tracker play_end_wait_cancel, cancela WSSendCTS, ExitGameRoom, ChangeLocation(-1) + ArenaTransition a la pestana de batalla
                 Debug.Log("[BBPC.WaitResult] abierto: " + message);
                 return root;
             }

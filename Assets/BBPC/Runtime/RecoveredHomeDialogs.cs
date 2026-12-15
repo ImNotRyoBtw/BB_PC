@@ -173,7 +173,7 @@ namespace BBPC.UnityRuntime
             var b = t != null ? (t.GetComponent<Button>() ?? t.GetComponentInChildren<Button>(true)) : null;
             if (b == null) return;
             b.interactable = true;
-            b.onClick.AddListener(() => { if (name == "Feedback" || name == "PrivacyPolicy" || name == "TermOfUse") RecoveredSoundManager.Play(7); /* OnFeedBack/OnPolicy/OnTermsClicked: Play(Next) */ Debug.Log("[BBPC.Settings] " + name + ": sin accion en el port"); });
+            b.onClick.AddListener(() => { if (name == "Feedback" || name == "PrivacyPolicy" || name == "TermOfUse") RecoveredSoundManager.Play(7); /* OnFeedBack/OnPolicy/OnTermsClicked: Play(Next) */ if (name == "PrivacyPolicy") { Application.OpenURL("https://www.beatbittech.com/privacy"); return; } if (name == "TermOfUse") { Application.OpenURL("https://www.beatbittech.com/term"); return; } /* SetPanelDialog.OnPolicyClicked 0x2902B2C / OnTermsClicked 0x2902BC8: Application.OpenURL */ Debug.Log("[BBPC.Settings] " + name + ": sin accion en el port"); });
         }
         private void OpenOriginal(string name, string closePath, string resourcePath = "RecoveredHome606/dialogs")
         {

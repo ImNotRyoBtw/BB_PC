@@ -205,3 +205,4 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - Arena/Buzon (15-dic): Arena sin vigencia (0 trafico battle/arena, sin entrada UI) -> no portado; Buzon = flujo automatico sin lista, solo GET vacio grabado -> ya cubierto por FetchMailbox. Ver arena-buzon-20261215.md
 - 15-dic stage-effects: ColorActivator/BlackAndWhite/ErosionEffectCell/ScreenEffect/NPC*/FateEffect = 0 canciones afectadas (audit 3305); solo modos Corrupt/WorldBoss/VS NPC. Ver stage-effects-20261215.md.
 - Fallos de conversion re-chequeados 15-dic: causas CanvasRenderer/ParticleSystem/shader/layers ya resueltas en codigo; cache sin fallidos ni bundles de las canciones afectadas; falta re-auditoria overnight (fallos-conversion-20261215.md).
+- Huecos2 (15-dic): Ajustes Privacy/Terms abren URL (OpenURL beatbittech.com/privacy|term); Duelo/AssaultTips/JumpscareHint/PlayRoomTips/PlayPromote documentados no portados (sin evidencia o no vigentes). Ver huecos2-20261215.md

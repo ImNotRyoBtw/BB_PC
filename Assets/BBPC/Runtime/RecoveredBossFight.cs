@@ -744,8 +744,16 @@ namespace BBPC.UnityRuntime
             // BossAssaultPresenter.Refresh (Ghidra 0x2C1C910): assaultButton activo solo si BossFightRoundModel.BossAssault (JSON boss_fight.boss_assault) != null (el servidor lo envia al vencer a todos los jefes); si no, oculto.
             bool assault = createResp != null && System.Text.RegularExpressions.Regex.IsMatch(createResp, @"""boss_assault""\s*:\s*\{");
             var ab = Find(bg, "AssultButton"); if (ab != null) { ab.SetActive(assault); Debug.Log("[BBPC.Boss] AssultButton " + (assault ? "visible (boss_assault presente)" : "oculto (sin boss_assault)")); }
-            if (assault) Wire(bg, "AssultButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Debug.Log("[BBPC.Boss] Tracker battle_mode/boss_fight_home/click_boss_assault -> BossAssaultDialog (no portado)"); });
+            if (assault) Wire(bg, "AssultButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Debug.Log("[BBPC.Boss] Tracker battle_mode/boss_fight_home/click_boss_assault -> BossAssaultDialog"); OpenAssault(false); });
         }
+        // BossAssaultDialog (RecoveredBossAssault). dev=true solo desde el driver (abre aunque la respuesta no traiga boss_assault).
+        private void OpenAssault(bool dev)
+        {
+            int users = 0; if (lastPlayers != null) foreach (var sl in lastPlayers) if (sl != null && sl.player != null && sl.player.user != null && !string.IsNullOrEmpty(sl.player.user.auid)) users++; // BossFightManager.+0x38 Dictionary<string, BattleRoomUserGameModelV2> (jugadores de la sala)
+            string self = fe.Account != null && fe.Account.Profile != null ? fe.Account.Profile.screen_name : null; // UserProfileManager.profile.name
+            RecoveredBossAssault.Open(fe, createResp, dev && fe.Services.Season != null ? fe.Services.Season.raw : null, self, users, null);
+        }
+        public void DriverAssault() { if (Debug.isDebugBuild) OpenAssault(true); }
         private IEnumerator WatchTeamClose()
         {
             yield return null; while (teamDlg != null && teamDlg.IsOpen && !leaving) yield return null;

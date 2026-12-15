@@ -1,0 +1,115 @@
+{
+  "md5": "b5b1c3b97dcf93c0366edf9e98099735",
+  "scenes": [
+    "ShowEmoticonComponent",
+    "AssaultUnlockDialog",
+    "boom_effect",
+    "MileStoneBossAssault",
+    "BossAssaultDialog",
+    "SingleLineToastMessage",
+    "EmoticonUseCell",
+    "LikedToastMessage",
+    "FriendInvitationToastMessage",
+    "ToastMessageParent"
+  ],
+  "sprites": 105,
+  "animators": [
+    {
+      "object": "boom_effect",
+      "controller": "boom_effect",
+      "clips": [
+        "boom_effect"
+      ]
+    },
+    {
+      "object": "MaskSprite",
+      "controller": "MaskSprite",
+      "clips": [
+        "MaskSprite"
+      ]
+    },
+    {
+      "object": "RoleEntryAnim",
+      "controller": "",
+      "clips": []
+    },
+    {
+      "object": "RPGRoleEffect",
+      "controller": "RPGRoleEffect",
+      "clips": [
+        "HitBoss",
+        "ShieldBroken",
+        "SpellHealing",
+        "HitShield",
+        "JerryShow",
+        "TomShow",
+        "CheeseShow",
+        "CheeseShow13",
+        "TomShow13",
+        "JerryShow13"
+      ]
+    },
+    {
+      "object": "Boom",
+      "controller": "bird_kill",
+      "clips": [
+        "angry_bird"
+      ]
+    },
+    {
+      "object": "VS",
+      "controller": "VS",
+      "clips": [
+        "VS"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    }
+  ],
+  "warnings": [
+    "animator sin AnimatorController: RoleEntryAnim",
+    "particulas 1: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas 2: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
+    "particulas 1: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas 2: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
+    "particulas 1: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas 2: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3"
+  ]
+}

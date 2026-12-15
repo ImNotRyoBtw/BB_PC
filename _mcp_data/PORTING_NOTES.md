@@ -677,3 +677,5 @@ Auditoria: ningun stage usa ColorActivator/BlackAndWhite/ScreenEffect/Erosion/NP
 ## 15-dic re-auditoria dirigida (Claude Code)
 - 62 filas `load:` del overnight.jsonl re-corridas con `audit ... idx=... out=reaudit3` (timeout 240): 62/62 PASS, sin tocar StagePackWorker.cs. Cold max 119 s (Aoq/ejE), 95 s (zm8/RYR).
 - Tiempo cold: sprites 71 s de 78 s de conversion (atlasDecode 41 s). Candidato a optimizar. Falta: runtime ParticleSystem (visual), verificacion visual de las demas.
+
+- 15-dic Boss Assault: RecoveredBossAssault.cs (BossAssaultDialog: bosses rotando, reset_in, Invade/Info/Exit; sin tareas = SeasonReward/WeeklyReward ocultos). Pack b5b1c3b9 = bundle Android bossassaultdialog (UiPacks). Click Invade = dry-run (con >=2 jugadores en sala: alert cannot_assault_with_other_players). Paso driver `bossassault` (BBPC_BOSS_SIM=1). Falta: layout de la celda de jefe (cubre titulo/exit; SpriteMask aproximado), tareas win/round (sin JSON real), AssaultTips/BossFightAssaultEndPresenter/partida. Informe: analysis/agent-reports/boss-assault-20261215.md

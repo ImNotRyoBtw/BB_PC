@@ -152,6 +152,7 @@ namespace BBPC.UnityRuntime
                         case "bossrelic": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverRelic(s.Length > 1 ? s[1] : ""); Log(n + " bossrelic"); step = Wait(1f); break; } // bossrelic [open|use10]: clic en RelicUsageButton / Use10 del dialogo (solo Dev)
                         case "bossguest": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverGuest(); Log(n + " bossguest"); break; }
                         case "bossws": { if (!Debug.isDebugBuild || RecoveredBossFight.Current == null) break; RecoveredBossFight.Current.DriverWs(s[1]); Log(n + " bossws " + s[1]); step = Wait(1.5f); break; } // inyecta lineas IN (bossfight_ws.log) en OnWs; ROOMID = sala actual
+                        case "bossassault": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverAssault(); Log(n + " bossassault"); step = Wait(6f); break; }
                         case "bosscancel": { if (RecoveredBossFight.Current != null) RecoveredBossFight.Current.DriverCancel(); Log(n + " bosscancel"); step = Wait(1f); break; }
                         case "deadbtns": { DeadButtons(s.Length > 1 ? s[1] : "x"); Log(n + " deadbtns"); step = Wait(0.3f); break; }
                         case "worldboss": { var wfe = FindObjectOfType<RecoveredFrontend>(); RecoveredWorldBoss.Open(wfe); Log(n + " worldboss open"); step = Wait(1f); break; }

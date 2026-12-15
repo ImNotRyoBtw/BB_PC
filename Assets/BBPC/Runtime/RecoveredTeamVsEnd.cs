@@ -151,7 +151,7 @@ namespace BBPC.UnityRuntime
             var u = pl.player.user; var rk = pl.player.rank_info; string guild = u.guild != null ? u.guild.guild_name : null;
             RecoveredNameBox.Bind(F(c, "NameBoxComponent"), covers, u.name_box, u.screen_name, guild, false);
             var rank = F(c, "RankImageComponent"); var rEff = F(c, "RankEffectController");
-            if (rk != null) { RecoveredNameBox.ApplyRank(rank, rk.rank, rk.level, rk.rank_num); if (rEff != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rEff, rk.rank); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVsEnd] RankEffect: " + e.Message); } } }
+            if (rk != null) { RecoveredNameBox.ApplyRank(rank, rk.rank, rk.level, rk.rank_num); if (rEff != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rEff, rk.rank, 80f); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVsEnd] RankEffect: " + e.Message); } } }
             On(F(c, "FriendOrEmoji"), false); // boton amigo/emoji por WS: no portado
             var queue = F(c, "RoleQueue"); if (queue != null) queues.Add(queue);
             helper.StartCoroutine(RolesFlow(queue, new RecoveredBattlePlayer { user = u, rank_info = rk }));

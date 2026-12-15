@@ -122,7 +122,7 @@ namespace BBPC.UnityRuntime
                 var bg = info.Find(side + "TextBgImage"); if (bg == null) continue;
                 var rg = bg.Find("RankImageComponent" + side[0]); int rank = rk != null ? rk.rank : 0;
                 RecoveredNameBox.ApplyRank(rg, rank, rk != null ? rk.level : 0, rk != null ? rk.rank_num : 0);
-                var rec = bg.Find("RankEffectController"); if (rec != null && rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rec, rank); } catch (Exception e) { Debug.LogWarning("[BBPC.VsLoading] RankEffect: " + e.Message); } }
+                var rec = bg.Find("RankEffectController"); if (rec != null && rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rec, rank, 100f); } catch (Exception e) { Debug.LogWarning("[BBPC.VsLoading] RankEffect: " + e.Message); } }
                 string guild = u != null && u.guild != null ? u.guild.guild_name : null;
                 var nbx = bg.Find("NameBoxComponent" + side[0]);
                 RecoveredNameBox.Bind(nbx, covers, u != null ? u.name_box : null, u != null ? u.screen_name : "", guild, false);

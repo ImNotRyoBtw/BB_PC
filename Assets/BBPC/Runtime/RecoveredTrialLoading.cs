@@ -75,7 +75,7 @@ namespace BBPC.UnityRuntime
             {
                 int rank = rk != null ? rk.rank : 0;
                 RecoveredNameBox.ApplyRank(bg.Find("RankImageComponent"), rank, rk != null ? rk.level : 0, rk != null ? rk.rank_num : 0);
-                var rec = bg.Find("RankEffectController"); if (rec != null && rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rec, rank); } catch (Exception e) { Debug.LogWarning("[BBPC.TrialLoading] RankEffect: " + e.Message); } }
+                var rec = bg.Find("RankEffectController"); if (rec != null && rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rec, rank, 80f); } catch (Exception e) { Debug.LogWarning("[BBPC.TrialLoading] RankEffect: " + e.Message); } }
                 var nbx = bg.Find("NameBoxComponent"); if (!isYou) return; // (maker: sin RefreshUserData)
                 RecoveredNameBox.Bind(nbx, covers, u != null ? u.name_box : null, u != null ? u.screen_name : "", u != null && u.guild != null ? u.guild.guild_name : null, false);
                 var fo = nbx != null ? nbx.Find("FriendOrEmoji") : null; if (fo != null) fo.gameObject.SetActive(false);

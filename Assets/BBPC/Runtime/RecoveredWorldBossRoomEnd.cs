@@ -123,7 +123,7 @@ namespace BBPC.UnityRuntime
             var u = pl.player.user; var rk = pl.player.rank_info; var nb = F(c, "NameBoxComponent"); string guild = u.guild != null ? u.guild.guild_name : null;
             RecoveredNameBox.Bind(nb, covers, u.name_box, u.screen_name, guild, false);
             var rank = F(c, "RankImageComponent"); var rEff = F(c, "RankEffectController");
-            if (rk != null) { RecoveredNameBox.ApplyRank(rank, rk.rank, rk.level, rk.rank_num); if (rEff != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rEff, rk.rank); } catch (Exception e) { Debug.LogWarning("[BBPC.WBEnd] RankEffect: " + e.Message); } } }
+            if (rk != null) { RecoveredNameBox.ApplyRank(rank, rk.rank, rk.level, rk.rank_num); if (rEff != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(rEff, rk.rank, 80f); } catch (Exception e) { Debug.LogWarning("[BBPC.WBEnd] RankEffect: " + e.Message); } } }
             // FriendOrEmojiComponent.RefreshMode(isSelf, hasClicked=false, user, relation): propio = EmoticonComponent (no portado), otro = FriendButton con sprite segun relacion
             var foe = F(c, "FriendOrEmoji"); var emo = F(c, "EmoticonComponent"); var fb = F(c, "FriendButton"); if (emo != null) emo.gameObject.SetActive(false); if (fb != null) fb.gameObject.SetActive(false);
             if (!isSelf && fb != null)

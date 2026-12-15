@@ -166,7 +166,7 @@ namespace BBPC.UnityRuntime
             RecoveredNameBox.Bind(c.nameBox, covers, u.name_box, u.screen_name, guild, false);
             if (c.nameText != null) c.nameText.color = isMe ? MyColor : OthersColor;
             RecoveredNameBox.ApplyRank(c.rankImage, rk.rank, rk.level, rk.rank_num);
-            if (c.rankEffect != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(c.rankEffect, rk.rank); } catch (Exception e) { Debug.LogWarning("[BBPC.WBLoading] RankEffect: " + e.Message); } }
+            if (c.rankEffect != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(c.rankEffect, rk.rank, 80f); } catch (Exception e) { Debug.LogWarning("[BBPC.WBLoading] RankEffect: " + e.Message); } }
             var bp = new RecoveredBattlePlayer { user = u, rank_info = rk };
             helper.StartCoroutine(RolesFlow(c, bp));
         }

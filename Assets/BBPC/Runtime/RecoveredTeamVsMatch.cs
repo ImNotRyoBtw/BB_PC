@@ -222,7 +222,7 @@ namespace BBPC.UnityRuntime
             RecoveredNameBox.Bind(c.nameBox, covers, u.name_box, u.screen_name, guild, false);
             if (c.nameText != null) c.nameText.color = p.self ? new Color(0f, 1f, 0f, 1f) : Color.white;
             RecoveredNameBox.ApplyRank(c.rankImage, rk.rank, rk.level, rk.rank_num);
-            if (c.rankEffect != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(c.rankEffect, rk.rank); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVs] RankEffect: " + e.Message); } }
+            if (c.rankEffect != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(c.rankEffect, rk.rank, 80f); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVs] RankEffect: " + e.Message); } }
             helper.StartCoroutine(RolesFlow(c, new RecoveredBattlePlayer { user = u, rank_info = rk }));
         }
 

@@ -21,6 +21,21 @@ namespace BBPC.UnityRuntime
             RecoveredWebSocket.GlobalLikeReceived -= OnLike; RecoveredWebSocket.GlobalLikeReceived += OnLike;
         }
 
+        // DialogTool.CreateErrorDialog (0x2DF2xxx) para WSCommonErrorException: msg del servidor si no esta vacio; si no, por err_code (WSErrorCode): 1 vs_room_has_left, 3 vs_room_not_exist,
+        // 4 vs_room_is_playing, 11 vs_start_game_fail; 18 (MatchSuspensionPenalty) = "vs_suspension_penalty " + mm:ss (no portado: sin extra_info); otro -> "vs_network_error code:N".
+        public static string CommonErrorText(int errCode, string msg)
+        {
+            if (!string.IsNullOrEmpty(msg)) return msg;
+            switch (errCode)
+            {
+                case 1: return RecoveredLocalization.Text("vs_room_has_left", "The room has been left");
+                case 3: return RecoveredLocalization.Text("vs_room_not_exist", "The room does not exist");
+                case 4: return RecoveredLocalization.Text("vs_room_is_playing", "The room is playing");
+                case 11: return RecoveredLocalization.Text("vs_start_game_fail", "Failed to start the game");
+                default: return RecoveredLocalization.Text("vs_network_error", "Network error") + " code:" + (errCode != 0 ? errCode.ToString() : "");
+            }
+        }
+
         private static void OnGuildApproved(string payload)
         {
             if (RecoveredWebSocket.AppLocationValue >= 1) { Debug.Log("[BBPC.WS] 807 ignorado: CanShowPopup=false (app_location=" + RecoveredWebSocket.AppLocationValue + ")"); return; }

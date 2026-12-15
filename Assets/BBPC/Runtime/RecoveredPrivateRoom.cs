@@ -584,13 +584,16 @@ namespace BBPC.UnityRuntime
             if (inRoom) SendPlayerState(isHost ? 2 : 1);
         }
 
-        // IN 1111 CommonNotify: OnlineVSGameManager.WSOnMessagePrepare (0x457) llama a WSClose (desuscribe y cierra el WS, WSState = Close); el presentador de la sala reacciona al WSClose con ShowGameInterruptedDialog
-        // (igual que el cierre remoto de WatchSocket): "vs_game_Interrupted_*" + OK -> ExitGameRoom + lista principal. El msg del servidor solo se usa en la rama GodSlaying (HandleCommonErrorFromMainThread).
+        // IN 1111 CommonNotify: OnlineVSGameManager.WSOnMessagePrepare (0x26D62EC, case 0x457) llama a WSClose (cierra el WS, WSState = Close) y solo en GodSlaying usa event_detail (HandleCommonErrorFromMainThread).
+        // Ghidra: los unicos suscriptores de WSState.Close son OnlineVSPlayRoomPresenter (b__181_0 0x2E3xxxx: ShowGameInterruptedDialog, solo IsInVSOrOnlineVSPlayRoom) y OnlineRoomStatePresenter (espera de resultado);
+        // OnlinePreparePresenter (lobby de sala privada) NO se suscribe: en el lobby el WS se cierra sin dialogo (las acciones siguientes caducarian a los 5 s con vs_internet_error; el port no tiene esas esperas y las descarta).
         private void OnCommonNotify(string json)
         {
-            if (!inRoom) return; Debug.LogWarning("[BBPC.Room] IN 1111 CommonNotify: WS de sala cerrado, dialogo de partida interrumpida");
+            if (!inRoom) return;
+            bool playing = battle != null && (battle.State == RecoveredRoomBattle.Stage.Playing || battle.State == RecoveredRoomBattle.Stage.Reporting);
+            Debug.LogWarning("[BBPC.Room] IN 1111 CommonNotify: WS de sala cerrado (" + (playing ? "en partida: dialogo de partida interrumpida" : "lobby/carga: sin dialogo, como el original") + ")");
             if (sock != null) { sock.Received -= OnWs; sock.Close(); sock = null; }
-            RecoveredOnlineAlert.ShowGameInterrupted(frontend, () => StartCoroutine(Leave(false)));
+            if (playing) RecoveredOnlineAlert.ShowGameInterrupted(frontend, () => StartCoroutine(Leave(false)));
         }
 
         // OnlineVsDialogHelper.ShowRoomDismissTipDialog (IN 1070): "vs_room_dismissed" + OK -> ExitPrivateRoom.

@@ -17,7 +17,7 @@ namespace BBPC.UnityRuntime
     // Hilo propio (ClientWebSocket); el hilo principal procesa la cola en Update.
     public sealed class RecoveredWebSocket : MonoBehaviour
     {
-        public const int CloseAppWithAlert = 99, GetClientStatus = 930, ServerPostAppHint = 939, AppHint = 941, PlayerReceiveToSummonWaiting = 973,
+        public const int CloseAppWithAlert = 99, GetClientStatus = 930, ServerPostAppHint = 939, AppHint = 941, PlayerReceiveToSummonWaiting = 973, PlayerReceiveUDPPingRequest = 975, PlayerSendCancelWaitingSummon = 976, PlayerReceiveSwitchToGameWS = 979, PlayerReceiveShutdownGameWS = 981,
             FriendApply = 943, FriendSendGameInvite = 950, FriendReceiveGameInvite = 951, FriendSendGameInviteReply = 952, PrivateMessage = 954, PrivateMessageResponse = 955, PrivateMessageIgnore = 956, CommonAck = 1, SendEmoticon = 3020, RequestAppHint = 940, GuildInviteNotification = 803, GuildApplyApprovedNotification = 807, GlobalLike = 958, GlobalLikeResponse = 959;
         // AppManager.CurrentAppLocation/CurrentGameLocation/GetTokenFromAppLocation: en el log real (invitacion desde la sala) 5/1/token de sala; sin sala el token es vacio.
         public static int AppLocationValue = -1, GameLocationValue = 1; public static string LocationToken = ""; public static bool IsAdShowing;
@@ -49,11 +49,13 @@ namespace BBPC.UnityRuntime
         public static bool? PendingPeriodicTaskReward { get; private set; }
         public static event Action<bool?, bool?> ServerAppHint;
         // 807 GuildApplyApprovedNotification {player} y 959 GlobalLikeResponse {source,target} (hilo principal; payload JSON). Consumidor: RecoveredWsNotices.
-        public static event Action<string> GuildApplyApproved, GlobalLikeReceived;
+        public static event Action<string> GuildApplyApproved, GlobalLikeReceived, GuildInviteReceived, SummonUdpPing, SummonSwitchWs; public static event Action SummonShutdownWs;
         // Solo pruebas del driver (Dev Build): inyecta un IN como si llegara por el WS de app.
         public static void DriverIn(string json) { var ws = Instance; if (Debug.isDebugBuild && ws != null) ws.HandleIn(json); }
         public static event Action SummonWaiting; // 973: RecoveredSummon muestra SummonInvitationDialog
         // SummonHelper.SendSummonReply (WS 974 PlayerSendSummonReply, need_ack): payload {type: GodReply 1 Accept / 2 Reject / 3 Block}; log real v3_2 #129: {"type":2}
+        // UDPPingState (WS 920 PingUpload, need_ack): {udp_info:{ip:[rtt x5]}} (LOG_NET_v2:19359); lo llama RecoveredSummonFlow (hilo de PING).
+        public string SendUdpInfo(string bodyJson) { Debug.Log("[BBPC.WS] 920 PingUpload -> " + bodyJson); return Send(920, bodyJson, true); }
         public string SendSummonReply(int reply) { Debug.Log("[BBPC.WS] 974 SummonReply type=" + reply); return Send(974, "{\"type\":" + reply + "}", true); }
         private static bool? BoolField(string json, string key)
         {
@@ -228,6 +230,12 @@ namespace BBPC.UnityRuntime
                 case PlayerReceiveToSummonWaiting:
                     // AppManager._StartSubscribeWSAppFriendEvents_b__21_2: si CanShowPopup y CurrentAppLocation == -3 (pestana VS) -> DialogTool.CreateSummonInvitationDialog. Summon (invocacion) no esta portado: solo se registra.
                     Debug.Log("[BBPC.WS] 973 PlayerReceiveToSummonWaiting app_location=" + AppLocationValue); main.Enqueue(() => { if (SummonWaiting != null) SummonWaiting(); }); break;
+                case PlayerReceiveUDPPingRequest: // UDPPingState (d__7): payload UDPPingModel {udp_servers:[{host,ip,port}]}; el cliente hace PING UDP y responde OUT 920 {udp_info}
+                    { string pl = PayloadObject(json); Debug.Log("[BBPC.WS] 975 PlayerReceiveUDPPingRequest"); main.Enqueue(() => { if (SummonUdpPing != null) SummonUdpPing(pl); }); break; }
+                case PlayerReceiveSwitchToGameWS: // GlobalWebSocketState b__1_1: SwitchToIntermediateModel {ws_url} -> ModeSpecificWebSocketState (WS de partida)
+                    { string pl = PayloadObject(json); Debug.Log("[BBPC.WS] 979 PlayerReceiveSwitchToGameWS"); main.Enqueue(() => { if (SummonSwitchWs != null) SummonSwitchWs(pl); }); break; }
+                case PlayerReceiveShutdownGameWS: // ModeSpecificWebSocketState (__c b__? == 0x3d5): cierra el WS de partida
+                    Debug.Log("[BBPC.WS] 981 PlayerReceiveShutdownGameWS"); main.Enqueue(() => { if (SummonShutdownWs != null) SummonShutdownWs(); }); break;
                 case CommonAck:
                     { // WSSendMessageWithWaitResp espera la respuesta con el mismo client_id (log real: ninguna tras 950/954).
                         string rid = StrField(PayloadObject(json), "client_id") ?? StrField(json, "client_id"), what; pendingAcks.TryRemove(rid ?? "", out what);
@@ -243,7 +251,8 @@ namespace BBPC.UnityRuntime
                     { string pl = PayloadObject(json); main.Enqueue(() => { if (GuildApplyApproved != null) GuildApplyApproved(pl); }); break; }
                 case GlobalLikeResponse:
                     { string pl = PayloadObject(json); main.Enqueue(() => { if (GlobalLikeReceived != null) GlobalLikeReceived(pl); }); break; }
-                case GuildInviteNotification: Debug.Log("[BBPC.WS] 803 GuildInviteNotification: GuildInvitationMessageDialog no portado"); break;
+                case GuildInviteNotification:
+                    { string pl = PayloadObject(json); Debug.Log("[BBPC.WS] 803 GuildInviteNotification"); main.Enqueue(() => { if (GuildInviteReceived != null) GuildInviteReceived(pl); }); break; }
                 case SendEmoticon: Debug.Log("[BBPC.WS] stub 3020 emoticon recibido (no portado)"); break;
             }
         }

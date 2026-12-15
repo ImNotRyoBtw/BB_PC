@@ -683,3 +683,9 @@ Auditoria: ningun stage usa ColorActivator/BlackAndWhite/ScreenEffect/Erosion/NP
 
 ## 15-dic-2026 optim conversion
 StagePackWorker.cs: solo instrumentacion timing (sprites_atlasEncodeCpu). Worker CPU-bound (decode 10 s + encode 26 s CPU en 2 nucleos); PNG propio y paralelizar decode descartados. Informe: analysis/agent-reports/optim-conversion-20261215.md
+
+## Verif nucleo 15-dic
+KeyState FSM visual; GameRound* sin llamadores; constantes de juicio/blood verificadas contra Ghidra, sin cambios. Ver analysis/agent-reports/verif-nucleo-20261215.md
+
+## WS parte 2 15-dic
+803 GuildInvitationMessageDialog portado (RecoveredGuildInviteMsg.cs, partial de RecoveredFriendsDialog; evento RecoveredWebSocket.GuildInviteReceived). Summon 975/979/981 en RecoveredSummonFlow.cs (PING UDP + OUT 920 dry-run). 1111 corregido (WSClose; dialogo solo en partida) y CommonErrorText (RecoveredWsNotices). Falta: BeingSummonedPresenter/partida de dios, DecideFateDialog (1133) sin prefab. Ver analysis/agent-reports/ws-mensajes-20261215.md Parte 2.

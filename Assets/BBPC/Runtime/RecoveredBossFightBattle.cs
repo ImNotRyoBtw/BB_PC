@@ -17,7 +17,7 @@ namespace BBPC.UnityRuntime
     // (Sim\process_resource_v2_bossfight.json). Nada de esto envia por red: 1041/1000/1130/1132/1180/process-report son solo log "SIM OUT ... (no enviado)".
     public sealed class BfBoss { public string rid, title; public SongImage icon; }
     public sealed class BfInfo { public BfBoss boss; public WbWinCondition[] win_conditions; }
-    public sealed class BfEvent { public BfInfo bossfight; public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; public int action; public string msg; }
+    public sealed class BfEvent { public BfInfo bossfight; public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; public int action, err_code; public string msg; }
     public sealed class BfRoom { public string id, utoken; public int battle_id, version; public WbPlayer[] players; }
     public sealed class BfPayload { public BfRoom room; public BfEvent event_detail; }
     public sealed class BfMsg { public int type; public string auid, player_id; public BfPayload payload; }
@@ -100,7 +100,7 @@ namespace BBPC.UnityRuntime
         private void OnCommonNotify(string json)
         {
             var m = Parse(json); var d = m != null && m.payload != null ? m.payload.event_detail : null; int act = d != null ? d.action : 0;
-            string msg = d != null && !string.IsNullOrEmpty(d.msg) ? d.msg : RecoveredLocalization.Text("vs_internet_error", "An Internet error occured");
+            string msg = RecoveredWsNotices.CommonErrorText(d != null ? d.err_code : 0, d != null ? d.msg : null); // DialogTool.CreateErrorDialog(WSCommonErrorException): msg del servidor; vacio -> por err_code; resto "vs_network_error code:N"
             Debug.LogWarning("[BBPC.BossBattle] IN 1111 CommonNotify action=" + act + " msg=" + msg);
             if (act == 1) { if (bf != null) bf.DismissRoomText(msg); return; }
             if (act == 2) Abort("1111 ReturnToPrepare");

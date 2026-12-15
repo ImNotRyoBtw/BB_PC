@@ -30,12 +30,14 @@ namespace BBPC.UnityRuntime
         {
             RecoveredWebSocket.FriendInviteReceived += OnFriendInvite;
             RecoveredWebSocket.FriendApplyReceived += OnFriendApplyWs;
+            RecoveredWebSocket.GuildInviteReceived += OnGuildInviteWs;
             RecoveredWebSocket.PrivateMessageReceived += OnPrivateMessage;
         }
         private void OnDestroySocial()
         {
             RecoveredWebSocket.FriendInviteReceived -= OnFriendInvite;
             RecoveredWebSocket.FriendApplyReceived -= OnFriendApplyWs;
+            RecoveredWebSocket.GuildInviteReceived -= OnGuildInviteWs;
             RecoveredWebSocket.PrivateMessageReceived -= OnPrivateMessage;
         }
 

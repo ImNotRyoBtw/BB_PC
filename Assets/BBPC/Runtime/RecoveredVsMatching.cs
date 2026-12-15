@@ -9,7 +9,7 @@ namespace BBPC.UnityRuntime
     // Pantalla de matching del 1v1 (escena VSLoading = level7 de data.unity3d; VSLoadingPresenter). Pack 9a4f7c21... (level_to_pack.py level7 ScrollerCanvas Canvas10 Canvas30 + level_anim.py fusionado).
     // Ghidra VSLoadingPresenter.Start: Tracker battle_mode/matching_page/enter; roleQueue, enemyCell, nameInfo, whiteLight y songCell apagados; CancelButton activo (clic: Tracker click_cancel + CancelMatch -> SendCancelMatchActionRequest);
     // Update: VSGameManager.matchTime += deltaTime y timeText = TimeSpan.FromSeconds(t).ToString("mm\\:ss") (solo con textChange).
-    // NO portado: el slot scroller (VSSlotController/EnhancedScroller de roles al azar, ScrollerSnapped/SetMove/Miss), RelicPart, MatchAudio y el flujo de arena; las animaciones del pack (MatchLine/RedLight...) se reproducen tal cual.
+    // Portado: slot scroller (BuildSlots/BeginSnap), MatchAudio, Miss, EnemyCell con los roles del rival. NO portado: RelicPart y el flujo de arena (sin evidencia); las animaciones del pack (MatchLine/RedLight...) se reproducen tal cual.
     public interface IVsLoadView { void SetOwnProgress(int pct); void SetRivalProgress(int pct); void OwnLoaded(); void Dispose(); }
 
     public sealed class RecoveredVsMatching : MonoBehaviour, IVsLoadView
@@ -98,7 +98,7 @@ namespace BBPC.UnityRuntime
         // MatchGame: rellena RoleRankInfo izq/dcha (RefreshRankInfo/BoxData/LoadSelfPrefabs/SetAsBoyFriendText/RefreshIsYou, SetMirror solo en leftInfo; playType 2 -> propio a la izquierda) y VSSongCell.RefreshData; _MatchGame_b__54_0(delay): CancelButton se oculta tras delay ms (0 = ya).
         // ScrollerSnapped en la celda objetivo: SetDoNotNeedScroll, redBgImage ON, ChangeMatchStateToEnterVSPanel, Miss (0,8 s -> Red ON), DOSizeDelta(redBgImage, y=5802, 1,2 s), EnemyCell ON + Animator.Play(EnemyLeft si PlayType==1, si no EnemyRight);
         // OnComplete b__58_0: roleQueue ON, matchLine/scroller/redLightPart OFF, redLight.anchoredPosition=(0,80), whiteLight ON, nameInfo ON, redBgImage OFF, songCell ON, redObj OFF, Invoke LoadMatchAssets 1,2 s (sliders de carga).
-        // NO portado: el objeto enemigo (enemy_object del bundle "vs"/"roles", ChangeSprite(rid)+Reload con el rol real del rival), RelicPart, arena, GodLoad1V1Panel; el scroller se detiene a 1 s del match en vez del snap de EnhancedScroller sobre randomPos.
+        // El enemigo se monta con RoleQueue del rival (LoadRoles); el snap se hace sobre randomPos (BeginSnap). NO portado: RelicPart, arena, GodLoad1V1Panel.
         public bool Shown { get; private set; }
         private RecoveredVsLoading helper; private Transform infoL, infoR; private Slider selfSlider, rivalSlider; private RecoveredBattlePlayer me, rival; private SongMetadata stage; private bool selfLeft;
         public RecoveredVsMatching Reveal(RecoveredBattlePlayer self, RecoveredBattlePlayer rv, SongMetadata st, int delayMs)

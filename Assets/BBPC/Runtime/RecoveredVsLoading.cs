@@ -14,7 +14,7 @@ namespace BBPC.UnityRuntime
     // OnlineLoadingPresenter.InitData: playType 2 -> isBf=false: leftInfo = propio, rightInfo = rival; playType 1 -> isBf=true: leftInfo = rival, rightInfo = propio (RefreshRankInfo, RefreshBoxData,
     // LoadSelfPrefabs(roles, 0x15), SetMirror solo en leftInfo, RefreshIsYou(propio), SetAsBoyFriendText: left = BossName, right = BFName con "vs_as_sb"); VSSongCell.RefreshData (titulo, artista, dificultad, portada).
     // LoadAssets: progreso propio -> slider del info propio; IN 1041 del rival -> slider del rival. Tras cargar espera 32 s y, si no empezo la partida, activa ReturnButton.
-    // NO portado: MatchAudio (SE_Match_N en bucle), StopBGM, GodLoad1V1Panel (duelos), estilo de borde por dificultad del VSSongCell (queda el controller Omega del prefab), ArenaWins, rival offline (GetRivalOnline==3).
+    // Portado: MatchAudio, StopBGM, borde por dificultad. NO portado: GodLoad1V1Panel (duelos), ArenaWins (solo con VSGameManager+0x98=arena; RoleRankInfo.SetArenaWins; 1v1 normal lo oculta como aqui), rival offline (GetRivalOnline==3).
     public sealed class RecoveredVsLoading : MonoBehaviour, IVsLoadView
     {
         public const string Pack = "7c1d3e5a9b2f4d68a0e1c3b5d7f90a24";

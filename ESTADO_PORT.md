@@ -2,3 +2,5 @@
 - 15-dic Particulas Oh God No (4mbk/moDE): runtime las instancia (probe n=29 visible); sin cambios de codigo. Informe analysis/agent-reports/particulas-ohgodno-20261215.md
 - 15-dic: optim conversion en frio: medido, worker ya CPU-bound (2 nucleos); sin cambio de salida (solo timing sprites_atlasEncodeCpu). Ver analysis/agent-reports/optim-conversion-20261215.md
 - 15-dic verif-visibles: VSWinEffect/LuckyWheel/SignInDialog no vigentes S28; VSComesoon solo pre-temporada; ExtraGoodsCell (ruleta Halloween) falta: parche sin compilar en analysis/agent-reports/verif-visibles-20261215*.
+- 15-dic WS: 1220/1070 en carga, 1111, 1011/1070 Boss/WB, 807, 959 portados; ver analysis/agent-reports/ws-mensajes-20261215.md
+- 15-dic Addressables: el original NO tiene catalogo remoto (solo catalog.json local del APK, 72 bundles); nuevo RecoveredAddressables.Ensure(clave) convierte bundles locales bajo demanda (BossAssaultDialog, RoleChallengeDisplayDialog probados con captura). BeingSummonedPresenter/HugeKillConfigs/RoleGodMode NO son Addressables (data.unity3d). Ver analysis/agent-reports/addressables-20261215.md

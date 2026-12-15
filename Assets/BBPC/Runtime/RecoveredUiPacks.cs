@@ -98,11 +98,25 @@ namespace BBPC.UnityRuntime
         private static string ConvertBundle(string root, string converter, string md5, byte[] bytes, string[] roots = null)
         {
             if (RecoveredContentBytes.Hash(bytes, true) != md5) return "MD5 del bundle no coincide";
-            string exe = Path.Combine(converter, "UiPackWorker.exe"); if (!File.Exists(exe)) return "falta UiPackWorker.exe";
             string uniq = System.Diagnostics.Process.GetCurrentProcess().Id.ToString(), stage = Path.Combine(root, md5 + "." + uniq + ".tmp"), final = Path.Combine(root, md5), bundle = Path.Combine(root, md5 + "." + uniq + ".bundle"); // nombres por proceso: dos BB_PC.exe a la vez no se pisan el stage
             Directory.CreateDirectory(root); if (Directory.Exists(stage)) Directory.Delete(stage, true);
             File.WriteAllBytes(bundle, bytes);
-            try
+            try { return RunWorker(root, converter, md5, bundle, stage, final, roots); }
+            finally { try { File.Delete(bundle); } catch (Exception) { } }
+        }
+
+        // Conversion de un bundle LOCAL del APK (Addressables): la clave del pack es el hash del nombre del bundle (no su md5); el bundle original no se borra y su toastmessage hermano aporta los MonoScript.
+        // root/converter se pasan ya calculados: se llama desde un hilo (Application.*Path solo vale en el principal).
+        public static string ConvertLocal(string bundlePath, string key, string[] roots, string root, string converter)
+        {
+            string uniq = System.Diagnostics.Process.GetCurrentProcess().Id.ToString();
+            Directory.CreateDirectory(root); string stage = Path.Combine(root, key + "." + uniq + ".tmp"); if (Directory.Exists(stage)) Directory.Delete(stage, true);
+            return RunWorker(root, converter, key, bundlePath, stage, Path.Combine(root, key), roots);
+        }
+
+        private static string RunWorker(string root, string converter, string md5, string bundle, string stage, string final, string[] roots)
+        {
+            string exe = Path.Combine(converter, "UiPackWorker.exe"); if (!File.Exists(exe)) return "falta UiPackWorker.exe";
             {
                 var start = new ProcessStartInfo(exe, "\"" + bundle + "\" \"" + stage + "\" " + md5 + (roots != null ? " " + string.Join(" ", roots) : "")) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = converter, RedirectStandardOutput = true, RedirectStandardError = true };
                 using (var process = Process.Start(start))
@@ -115,8 +129,11 @@ namespace BBPC.UnityRuntime
                 if (Directory.Exists(final)) Directory.Delete(final, true);
                 Directory.Move(stage, final); return null;
             }
-            finally { try { File.Delete(bundle); } catch (Exception) { } }
         }
+
+        public static string UiRoot() { return Path.Combine(Application.persistentDataPath, "BBPC.Content606", "ui-v1"); }
+        public static string ConverterDir() { return Path.Combine(Application.streamingAssetsPath, "Recovered606", "UiConverter"); }
+        public static void Forget(string md5) { packs.Remove(md5.ToLowerInvariant()); }
 
         public static RecoveredUiData Load(RemoteSongFile pack)
         {

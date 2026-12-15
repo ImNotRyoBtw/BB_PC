@@ -150,6 +150,9 @@ namespace BBPC.UnityRuntime
             if(slot==0)BfIndex=index;else if(slot==1)BossIndex=index;RoleChanges++;
         }
         // VS (VSRoleAssets.PlayerAsset/RivalAsset): el prefab del jugador (battle_bfs, bf_play) sustituye al BF_selfmade/BOSS_selfmade del stage, en la posicion y orientacion del actor del stage.
+        // Trial (TrialAnimationPresenter/RestoreEmptyHit, Ghidra): el boss (rol del maker) NO se anima por las notas (VSRefresh solo toca boyAnimator); solo por free_moves[key] = BossAnimator.<Dir>Success (0 left,1 down,2 up,3 right).
+        public bool BossManual;
+        public void PlayBossKey(int key,float timestamp){if(key<0||key>3)return;actors[1]?.Play(new[]{"left","down","up","right"}[key]+"_success",timestamp/1000f);}
         public void ReplaceActor(int slot,GameObject go)
         {
             if(go==null||stage==null)return;var old=actors[slot];
@@ -239,7 +242,7 @@ namespace BBPC.UnityRuntime
             }
             time=timestamp/1000f;int role=note.RoleAnimation;string direction=new[]{"left","down","up","right"}[note.Action.key];string state=direction+(quality==HitQuality.Miss?"_fail":"_success");
             if(role==0||role==2||role==6||role==7)actors[0]?.Play(state,time);
-            if(role==0||role==1||role==5||role==7)actors[1]?.Play(state,time);
+            if(!BossManual&&(role==0||role==1||role==5||role==7))actors[1]?.Play(state,time);
             if(role==4||role==5||role==6||role==7)actors[2]?.Play(state,time);
             RefreshOthers(note,quality);
         }

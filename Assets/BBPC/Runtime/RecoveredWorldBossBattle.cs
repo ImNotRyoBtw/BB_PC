@@ -20,7 +20,9 @@ namespace BBPC.UnityRuntime
     public sealed class WbPayload { public WbRoom room; public WbEvent event_detail; }
     public sealed class WbAct { public int ts, key, ts_hit_offset, ts_hit_end, hit_result, hit_check_count; }
     public sealed class WbMiss { public int ts, key; }
-    public sealed class WbProc { public WbAct[] actions; public WbMiss[] miss_events; }
+    public sealed class WbFreeMove { public int ts, key; }
+    public sealed class WbGodEffect { public int ts, type; public string eff_id; }
+    public sealed class WbProc { public WbAct[] actions; public WbMiss[] miss_events; public WbFreeMove[] free_moves; public WbGodEffect[] god_effects; } // free_moves/god_effects: replay del maker en Trial (RestoreEmptyHit/RestoreGodSkill)
     public sealed class WbProcWrap { public WbProc process; }
     public sealed class WbProcRes { public Dictionary<string, WbProcWrap> processes; }
     public sealed class WbMsg { public int type; public string auid, player_id; public WbPayload payload; }

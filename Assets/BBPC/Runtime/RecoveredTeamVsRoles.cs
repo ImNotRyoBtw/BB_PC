@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
     // InitPosition (Ghidra 0x2AEC738; los vectores son readonly del ctor 0x2AEF648): IsSeason22 (S28 = theme 2) -> escala 0,58 y flightFirst (0,05;-0,45) / flightSecond (0,6;-1,35) / flightThird (0,95;0,3); no-S22 -> 0,55 y normal (0,05;-0,45)/(0,6;-1,05)/(0,95;0). Boss (asBoss) = x negada.
     // LADO: hay 2 TeamActingComponent (asBoss true = pares/Boss, false = BF); Boss va a la IZQUIERDA y BF a la DERECHA por defecto (status false, sin swap), sea cual sea el equipo propio. TeamRacePresenter.Init: isRight = CurrentSelfFaction==1;
     // el equipo propio solo cambia de lado por SwitchPosition (CheckLead: el que va por delante queda a la derecha), asi que la foto 05:46:51 (Sonic = BF a la izquierda) se explica por ir perdiendo.
-    // NO portado: efecto de entrada (siluetas negras + banda de rango, TeamEntryEffectPresenter), RefreshTeamRank/SetOpposite, ConnectUI, emoticonos, rol "god", animaciones de ataque/PK (TeamAttackEffectPresenter, TeamVSPKAnimationController).
+    // Portados: efecto de entrada (PlayEntryEffects), NPC lv1-3, TeamRace/ShowLeading, kill effect del PK. NO portado: RefreshTeamRank/SetOpposite, ConnectUI, emoticonos por red, rol "god", DefaultTransformation, PerformSongAndExit/NPCS14 (solo Season20; no corre en S28).
     public sealed class TvRoles : MonoBehaviour
     {
         private static readonly Vector2[] PosNormal = { new Vector2(0.05f, -0.45f), new Vector2(0.6f, -1.05f), new Vector2(0.95f, 0f) }, PosFlight = { new Vector2(0.05f, -0.45f), new Vector2(0.6f, -1.35f), new Vector2(0.95f, 0.3f) }; // First, Second, Third (container 1, 2, 3)

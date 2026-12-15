@@ -23,7 +23,7 @@ namespace BBPC.UnityRuntime
     // Nada se envia: todos los OUT son log "SIM OUT ... (no enviado)". Puntuaciones en vivo: propia = juicio real de la sesion; rivales reales = hit_result de sus actions + combo_events no cubiertos por una action (checkpoints de hold, Perfect) - miss;
     // FAKEU = calidad por ventanas de NoteJudgement (75/100/150 ms sobre ts_hit_offset-ts); sus hold checkpoints no estan en el registro (puntuacion en vivo por debajo de la final del 1131). El resultado FINAL sale siempre del 1131 grabado.
     // HUD (pack 7e4a1b0c...94 = level22 MainCanvas de data.unity3d via level_to_pack.py): ScoreGroup (BossScore = faccion 0 izquierda, BFScore = faccion 1 derecha, TeamVSLifeBar.RefreshTextUI), TeamVSLifeBar
-    // (UpdateLifeTypeA: max = dificultad*250, valor = (boss - bf) + max/2; con 0 = max 1, valor 0,5), TimeBar. NO portado: roles/NameRankInfoTeam en escena, NPC Metal Sonic/Sonic, cambio de fondo, PKSliders/TeamPKPresenter, emoticonos, cabezas animadas.
+    // (UpdateLifeTypeA: max = dificultad*250, valor = (boss - bf) + max/2; con 0 = max 1, valor 0,5), TimeBar. Roles/NPC (TvRoles), PkSliders/IntenseChasing/TeamRace y efecto de entrada YA portados (ver informe teamvs-match partes 11-14). NO portado: DefaultTransformation de NPC, SetSpeedUpActive/SetDecorMirrorWithEffect, IconInfo.xFlip, emoticonos por red, cabezas animadas.
     public sealed class RecoveredTeamVsBattle : MonoBehaviour
     {
         public const string HudPack = "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c94", EndPack = "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c93";

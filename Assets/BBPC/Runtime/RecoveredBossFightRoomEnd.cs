@@ -108,7 +108,7 @@ namespace BBPC.UnityRuntime
             var u = pl.player.user; var rk = pl.player.rank_info; string guild = u.guild != null ? u.guild.guild_name : null;
             RecoveredNameBox.Bind(F(c, "NameBoxComponent"), covers, u.name_box, u.screen_name, guild, false);
             var rank = F(c, "RankImageComponent"); var eff = F(c, "RankEffectController");
-            if (rk != null) { RecoveredNameBox.ApplyRank(rank, rk.rank, rk.level, rk.rank_num); if (eff != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(eff, rk.rank); } catch (Exception e) { Debug.LogWarning("[BBPC.BossEnd] RankEffect: " + e.Message); } } }
+            if (rk != null) { RecoveredNameBox.ApplyRank(rank, rk.rank, rk.level, rk.rank_num); if (eff != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(eff, rk.rank, 80f); } catch (Exception e) { Debug.LogWarning("[BBPC.BossEnd] RankEffect: " + e.Message); } } }
             var foe = F(c, "FriendOrEmoji"); On(foe, false); // boton amigo/emoji: no portado en esta pantalla
             var queue = F(c, "RoleQueue"); var yi = F(c, "YouImage");
             if (queue != null) { var bp = new RecoveredBattlePlayer { user = u, rank_info = rk }; helper.StartCoroutine(helper.LoadRoles(queue, RecoveredVsLoading.RolesOf(bp), yi != null && isSelf ? yi.parent : null)); }

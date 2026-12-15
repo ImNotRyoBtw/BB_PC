@@ -443,7 +443,7 @@ namespace BBPC.UnityRuntime
                 { // PlayerInfoCell.Refresh: RankImageComponent/RankEffectController solo con jugador; ranura vacia = sin iconos de rango (el prefab los trae activos por defecto)
                     var ri = info.transform.Find("InfoCell/RoleInfo/NameTextBgImage/RankImageComponent"); var re = info.transform.Find("InfoCell/RoleInfo/NameTextBgImage/RankEffectController"); // jerarquia real del prefab (inspect): ambos cuelgan de NameTextBgImage
                     var rk = has ? s.player.rank_info : null; if (ri != null) ri.gameObject.SetActive(rk != null); if (re != null) re.gameObject.SetActive(rk != null);
-                    if (rk != null) { RecoveredNameBox.ApplyRank(ri, rk.rank, rk.level, rk.rank_num); if (re != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(re, rk.rank); } catch (Exception ex) { Debug.LogWarning("[BBPC.Boss] RankEffect: " + ex.Message); } } }
+                    if (rk != null) { RecoveredNameBox.ApplyRank(ri, rk.rank, rk.level, rk.rank_num); if (re != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(re, rk.rank, 80f); } catch (Exception ex) { Debug.LogWarning("[BBPC.Boss] RankEffect: " + ex.Message); } } }
                 }
                 var you = info.transform.Find("InfoCell/RoleInfo/YouImage"); if (you != null) you.gameObject.SetActive(has && s.player.user.auid == self);
                 var inv = info.transform.Find("InviteButton"); if (inv != null) { inv.gameObject.SetActive(!has);

@@ -191,3 +191,9 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - 1v1 resultado (14 dic): fila de extra_rewards en RecoveredVsResult (MergeByQuantityIgnoreRefer + RewardDisplay en RewardParent); diamantes pintan, 11/15 sin vista (como original); falta DiamondRewardBar/gain_diamond. Ver relics-1v1-20261214.md Parte 2.
 - 14 dic VS score: all-perfect (vssim+botplay, dif normal) = 2000 exacto; denominador (CheckPointCount: hold=cp+1) y suma por checkpoint con calidad de la cabeza = original. 4408 = juego manual con heads Great/Good. Sin cambios de codigo. Informe vs-score-20261214.md
 - 14 dic VS score: pendiente  0e resultado por calidad real (Summary cuenta IsValid como perfect).
+- 15 dic: Resultado VS 1v1: DiamondRewardBar (gain_diamond + multiple_factors, cursor/x2..x5, sin POST/anuncio), vista 9 EventActivePoint, orden original roles/UI (Canvas 160 eliminado), vertical verificado en vssim (commit 8dd1e6f).
+- 15 dic: Pendiente resultado VS: reclamo del multiplicador (anuncio + POST), ease exacto del cursor, banner EX (RecoveredBannerDialog) lanza excepciones en vssim.
+- 15 dic: banner/popups de Home ya no salen sobre partida/resultado (RecoveredBannerDialog, espera PlayRoom.State==Closed).
+## 15 dic 2026
+- BossFight: sim OK -> 1180 -> Prepare verificado; 1132 reenvia cada 3 s hasta 1131 (evidencia: 1 reenvio a 3,0 s); rank effect escala 80 (typetree) en sala/carga/RoomEnd; WindowsLaneInput focus: Reading=True tras minimizar/restaurar. Ver Parte 7 de bossfight-real-20261213.md.
+- Driver Dev: pasos `minrestore` y `lanestate`. Pendiente: verificar visualmente brillo Crown; WorldBoss/TeamVs/VsLoading usan escala 150 por defecto (original 80/100).

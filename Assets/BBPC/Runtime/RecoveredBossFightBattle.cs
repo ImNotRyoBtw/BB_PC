@@ -180,7 +180,7 @@ namespace BBPC.UnityRuntime
             if (c == null) return; var u = p.player.user; var rk = p.player.rank_info; string guild = u.guild != null ? u.guild.guild_name : null;
             RecoveredNameBox.Bind(Fnd(c, "NameBoxComponent"), covers, u.name_box, u.screen_name, guild, false);
             var rank = Fnd(c, "RankImageComponent"); var eff = Fnd(c, "RankEffectController");
-            if (rk != null) { RecoveredNameBox.ApplyRank(rank, rk.rank, rk.level, rk.rank_num); if (eff != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(eff, rk.rank); } catch (Exception e) { Debug.LogWarning("[BBPC.BossBattle] RankEffect: " + e.Message); } } }
+            if (rk != null) { RecoveredNameBox.ApplyRank(rank, rk.rank, rk.level, rk.rank_num); if (eff != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(eff, rk.rank, 80f); } catch (Exception e) { Debug.LogWarning("[BBPC.BossBattle] RankEffect: " + e.Message); } } }
             var fo = Fnd(c, "FriendOrEmoji"); On(fo, false); On(Fnd(c, "YouImage"), false); // foto 05:38:06: la carga no muestra YOU (ni el de la busqueda ni el de las celdas)
         }
 
@@ -361,8 +361,8 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.BossBattle] REAL OUT 1130 body=" + sb); sock.Send(1130, sb.ToString(), true);
             float t0 = Time.realtimeSinceStartup; while (!got1130Ack && !got1131 && Time.realtimeSinceStartup - t0 < 5f) yield return null;
             sock.Send(1132, "{\"battle_id\":" + bid + "}"); Debug.Log("[BBPC.BossBattle] REAL OUT 1132 (ack 1130=" + got1130Ack + ")");
-            float t1 = Time.realtimeSinceStartup; bool resent = false;
-            while (!got1131 && Time.realtimeSinceStartup - t1 < 60f && !sock.ClosedByRemote) { if (!resent && Time.realtimeSinceStartup - t1 > 3f) { resent = true; sock.Send(1132, "{\"battle_id\":" + bid + "}"); Debug.Log("[BBPC.BossBattle] REAL OUT 1132 (reenvio)"); } yield return null; }
+            float t1 = Time.realtimeSinceStartup, tn = t1 + 3f; int resends = 0; // V4_2 #2406/#2430 y #3809/#3829: el mismo client_id se reenvia a 3,0 s; el 1131 llega ~0,4 s despues. Mas alla del primer reenvio no hay evidencia: se repite cada 3 s hasta el 1131 (tope 60 s).
+            while (!got1131 && Time.realtimeSinceStartup - t1 < 60f && !sock.ClosedByRemote) { if (Time.realtimeSinceStartup >= tn) { tn += 3f; resends++; sock.Send(1132, "{\"battle_id\":" + bid + "}"); Debug.Log("[BBPC.BossBattle] REAL OUT 1132 (reenvio " + resends + ")"); } yield return null; }
             if (!got1131) { Abort(sock.ClosedByRemote ? "WS cerrado esperando 1131" : "sin IN 1131 en 60 s"); yield break; }
             yield return ShowEnd(json1131);
         }

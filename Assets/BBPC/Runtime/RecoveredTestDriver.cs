@@ -286,6 +286,8 @@ namespace BBPC.UnityRuntime
                         case "waitstate": step = WaitState(s); break;
                         case "waitlog": step = WaitLog(s); break; // waitlog <regex sin espacios ('~' = espacio)> [timeout=S] [skip=N]: espera una linea nueva del log del juego
                         case "waitsong": step = WaitSong(s); break;
+                        case "lanestate": { var lfe = FindObjectOfType<RecoveredFrontend>(); var li = lfe != null && lfe.PlayRoom != null ? lfe.PlayRoom.InputSource : null; Log(n + " lanestate Reading=" + (li != null ? li.Reading.ToString() : "null") + " Keep=" + (li != null && li.KeepReadingOnFocus)); break; } // Dev: estado de la lectura de carriles (tras minimizar/restaurar)
+                        case "minrestore": step = MinRestore(); break; // Dev: minimiza la ventana propia (user32 ShowWindow) y la restaura 2 s despues: eventos de foco reales
                         case "nofocuspause": { var nfe = FindObjectOfType<RecoveredFrontend>(); if (nfe != null && nfe.PlayRoom != null && nfe.PlayRoom.Audio != null) nfe.PlayRoom.Audio.PauseOnFocusLoss = false; Log(n + " PauseOnFocusLoss=false"); break; }
                         case "pause": { var pfe0 = FindObjectOfType<RecoveredFrontend>(); if (pfe0 != null && pfe0.PlayRoom != null) pfe0.PlayRoom.Pause(); Log(n + " pause"); break; }
                         case "resume": { var rfe0 = FindObjectOfType<RecoveredFrontend>(); if (rfe0 != null && rfe0.PlayRoom != null) rfe0.PlayRoom.Resume(); Log(n + " resume"); break; }
@@ -551,6 +553,14 @@ namespace BBPC.UnityRuntime
         // waitstate NAME [timeout=SECONDS]: waits until RecoveredPlayRoom.State == NAME (Closed|Prepared|Countdown|Playing|Paused|Dead|Results), logging each change.
         private readonly List<string> logBuf = new List<string>(); private int logMark; private bool logHooked;
         private void OnLogLine(string cond, string stack, LogType type) { if (cond.StartsWith("[BBPC.Driver]", StringComparison.Ordinal)) return; lock (logBuf) { logBuf.Add(cond); if (logBuf.Count > 4000) { logBuf.RemoveRange(0, 2000); logMark = Math.Max(0, logMark - 2000); } } }
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
+        private IEnumerator MinRestore()
+        {
+            var h = System.Diagnostics.Process.GetCurrentProcess().MainWindowHandle; Log("minrestore: minimizo hwnd=" + h);
+            if (h == IntPtr.Zero) yield break; ShowWindow(h, 6); yield return new WaitForSecondsRealtime(2f); ShowWindow(h, 9); SetForegroundWindow(h); yield return new WaitForSecondsRealtime(1f); Log("minrestore: restaurada");
+        }
+
         private IEnumerator WaitLog(string[] s)
         {
             if (!logHooked) { Application.logMessageReceived += OnLogLine; logHooked = true; }

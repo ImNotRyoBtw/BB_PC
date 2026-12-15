@@ -36,7 +36,7 @@ namespace BBPC.UnityRuntime
         public void CancelContacts()
         { for(int slot=0;slot<5;slot++)if(State.HasSlot(slot))Emit(State.End(slot,true)); }
         public bool KeepReadingOnFocus; private bool lostWhileReading;
-        private void OnApplicationFocus(bool focus) { if(!focus){lostWhileReading=Reading;Reading=false;CancelContacts();} else if(lostWhileReading&&KeepReadingOnFocus){Reading=true;} lostWhileReading=false; } // online: no hay pausa, al volver el foco se reanuda la lectura (si no, los clics quedaban muertos) // Controller freezes the session; contacts are sampled on explicit resume.
+        private void OnApplicationFocus(bool focus) { Debug.Log("[BBPC.Input] focus=" + focus + " Reading=" + Reading + " lost=" + lostWhileReading + " keep=" + KeepReadingOnFocus); if(!focus){if(Reading)lostWhileReading=true;Reading=false;CancelContacts();} else {if(lostWhileReading&&KeepReadingOnFocus)Reading=true;lostWhileReading=false;} } // online: no hay pausa, al volver el foco se reanuda la lectura (si no, los clics quedaban muertos); un 2o evento focus=false (Unity lo repite al minimizar) no debe borrar lostWhileReading // Controller freezes the session; contacts are sampled on explicit resume.
         private void OnDisable() { CancelContacts(); }
     }
 }

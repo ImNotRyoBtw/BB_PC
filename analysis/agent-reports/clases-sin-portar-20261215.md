@@ -20,3 +20,7 @@ Método: 2041 clases únicas en `1_GHIDRA_legible_Assembly-CSharp` (4878 .c); el
 - **Frenzy/oro** (DPSFrenzy*, Gold*, CoinFrenzy) — Fever inalcanzable en S28 (IsSeasonIndex(16)).
 - **Fate** (DecideFateDialog…), color activators, BlackAndWhite, ErosionEffectCell, ScreenEffect.
 - **Duelo** (DuelRequestDialog, WaitingForDuelReplyState), Guild GodSlaying load/modeinfo, WorldBossRPGManager, Trial blessings, AssaultTips, BasePKPhaseReplacer/PKPhaseVideoModel, JumpscareHintDialog, TaskCenter (sin bundle), SettingDialog (verificar vs ajustes del port).
+
+## Verificación de las 616 "CUBIERTA" (cruce léxico, no de comportamiento) — `clases-cubiertas-verif-20261215.tsv`
+OK 265 · DTO 64 · PARCIAL 274 · NO 13. NO: VSWinEffect, familia Huge (RoleHugeInfo…), ExtraShopPresenter/ExtraGoodsCell, VSComesoon, NodeSpriteHelper, StateMachines GameRound/PlayerRound/EnemyRound/TogetherRound/GameRoundMachine.
+PARCIAL visibles: SignInDialog/paneles de check-in, LuckyWheel, Trial (votar/restart/grabación), WorldBoss anim/facción, TeamVS ShowWinnerEffect, KeyState FSM de toque, PlayRoomHealth ErrorTip, Holiday (roulette/boss clear), PopupManager genérico.

@@ -1,0 +1,617 @@
+clase	veredicto	evidencia
+SeasonHotfixAttractSo	PARCIAL	0/1 miembros en Runtime
+SeasonHotfixTeamVSSo	PARCIAL	0/2 miembros en Runtime
+EntryIconHelper	PARCIAL	iconos de modo sin verificar
+InputHelper	PARCIAL	OpenMultiTouch/CloseMultiTouch sin nombre equivalente verificado
+ArenaDynamicBFGroup	OK	RecoveredArenaTransition
+ArenaLoadingPanel	OK	RecoveredArenaTransition
+ArenaStaticBFGroup	OK	RecoveredArenaTransition (sin métodos; DTO vacío)
+ArenaTipButton	OK	RecoveredArenaTransition (DiamondsText/ArenaEntry en 9 archivos)
+ArenaEntryModel	OK	RecoveredArenaTransition (TicketCosts/MaxDiamond)
+ArenaModel	OK	RecoveredArenaTransition
+ArenaPendingInfoModel	PARCIAL	modelo pendiente de arena sin verificar
+ArenaRecordModel	PARCIAL	UsedTicket/WinCount sin verificar
+BaseGameModeMatchInfoModel	OK	udp_server/ping_config en RecoveredRoomBattle.cs
+InGameBackgroundModel	OK	3/3 miembros en Runtime; cita RecoveredBgVideo
+LeaderInfoModel	OK	3/3 miembros en Runtime; cita RecoveredLeaderboard
+LeaderModelV2	OK	3/4 miembros en Runtime; cita RecoveredLeaderboard
+PingConfigModel	OK	2/3 miembros en Runtime; cita RecoveredNetPolicy
+RoleCollectionDescriptorModel	PARCIAL	1/3 miembros en Runtime (sin verificar)
+BattleRoomResultScoreModel	OK	8/8 miembros en Runtime; cita RecoveredBossFight*
+BattleRoomUserGameModelV2	PARCIAL	DTO; campos sin verificar
+BossAssaultTaskModel	OK	4/7 miembros en Runtime; cita RecoveredBossFight*
+BossFightEntryModel	PARCIAL	2/6 miembros en Runtime (sin verificar)
+BossFightEventDetailModel	OK	27/40 miembros en Runtime; cita RecoveredBossFight*
+BossFightInfo	PARCIAL	0/1 miembros en Runtime
+BossFightMatchInfoModel	PARCIAL	2/8 miembros en Runtime (sin verificar)
+BossFightModeInfoModel	OK	2/2 miembros en Runtime; cita RecoveredBossFight*
+NPCBehaviorModel	PARCIAL	UpgradeCombos/SarcasmCombo sólo en 1 archivo
+RoomModelV2	OK	4/5 miembros en Runtime; cita RecoveredBossFight*
+RoomRoleModel	OK	8/14 miembros en Runtime; cita RecoveredBossFight*
+TeamVSModeInfoModel	PARCIAL	0/1 miembros en Runtime
+UDPServerModel	OK	1/1 miembros en Runtime; cita RecoveredBossFight*
+ArrangeStateInfoModel	OK	1/1 miembros en Runtime; cita RecoveredConfiguration
+HolidayBackgroundReplacementModel	OK	RecoveredHolidayVsBackground.cs (VSPanelBgPresident holiday bg)
+RemoteBundleItemInfo	OK	2/2 miembros en Runtime; cita RecoveredServiceClient
+RemoteBundleItemModel	OK	3/4 miembros en Runtime; cita RecoveredServiceClient
+RemoteDataPackModelBase	OK	2/2 miembros en Runtime; cita RecoveredServiceClient
+SeasonHotfixBundleConfigModel	OK	3/3 miembros en Runtime; cita RecoveredSeasonHotfixLoader
+TeamVSTermModel	OK	3/4 miembros en Runtime; cita RecoveredVsPass
+WorldBattleModel	PARCIAL	WorldRank/Factions/Ranks sin verificar
+PKPhaseModelV2	OK	3/6 miembros en Runtime; cita ?
+PKPhaseResultResolutionModel	OK	4/8 miembros en Runtime; cita ?
+PhaseModel	OK	3/4 miembros en Runtime; cita ?
+BaseTeamVSProgressModel	OK	1/1 miembros en Runtime; cita RecoveredVs*
+MileStoneTaskModel	PARCIAL	1/5 miembros en Runtime (sin verificar)
+TeamVSEntryModel	OK	4/7 miembros en Runtime; cita RecoveredVs*
+TeamVSInfoModel	PARCIAL	MixMilestoneWithProgress/GetTaskNearestToCompletion sin verificar
+TeamVSMatchInfoModel	OK	udp_server/ping_config en RecoveredRoomBattle.cs / RecoveredTeamVsMatch
+TeamVSRoundRewardProgressModel	OK	2/2 miembros en Runtime; cita RecoveredVs*
+TeamVSSeasonRewardProgressModel	OK	2/2 miembros en Runtime; cita RecoveredVs*
+WorldBossHealthInfoModel	PARCIAL	bf/boss hp sólo en RecoveredReadValidation.cs
+WorldBossMatchInfoModel	OK	udp_server/ping_config en RecoveredWorldBossBattle.cs (WbEvent)
+WorldBossModeInfoModel	OK	2/3 miembros en Runtime; cita RecoveredWorldBoss*
+WorldBossRoomModel	PARCIAL	2/6 miembros en Runtime (sin verificar)
+DiskSpaceNotEnoughException	PARCIAL	RecoveredCachePrune; aviso de disco lleno no verificado
+AudioMixerConfig	OK	1/2 miembros en Runtime; cita RecoveredSoundManager
+AdvProgress	OK	2/2 miembros en Runtime; cita RecoveredAdventure
+AdventureModel	PARCIAL	0/1 miembros en Runtime
+AssetCache	OK	DTO/clase sin miembros útiles; cita RecoveredCachePrune
+BeatmapAmbientModel	PARCIAL	5/12 miembros en Runtime (sin verificar)
+BeatmapResourceManager	PARCIAL	1/11 miembros en Runtime
+BoxModelList	OK	1/1 miembros en Runtime; cita RecoveredBeatmap
+CacheManager	PARCIAL	3/8 miembros en Runtime (sin verificar)
+EntryModel	OK	3/3 miembros en Runtime; cita RecoveredTrial
+FileFetcher	OK	4/6 miembros en Runtime; cita RecoveredServiceClient
+FilterModel	OK	4/8 miembros en Runtime; cita RecoveredCatalogView
+FreePlayProgressModel	OK	2/2 miembros en Runtime; cita RecoveredFreeplayValidation
+PlatformRemoteLocationModel	OK	2/2 miembros en Runtime; cita RecoveredServiceClient
+ProfileChangeModel	OK	1/1 miembros en Runtime; cita RecoveredRenameDialog
+ProgressIcon	OK	2/2 miembros en Runtime; cita RecoveredProgressSliders
+RemoteLocationModel	OK	1/2 miembros en Runtime; cita RecoveredServiceClient
+RestrictionModel	OK	5/5 miembros en Runtime; cita RecoveredNetPolicy
+SimpleResultPostResponseModel	OK	1/1 miembros en Runtime; cita RecoveredResult606
+StageInfoFetcher	OK	2/3 miembros en Runtime; cita RecoveredServiceClient
+StoriesManager	OK	RecoveredStoryView; fetch/story models en 50 archivos (sin verificar detalle)
+StoryInfoFetcher	OK	3/4 miembros en Runtime; cita RecoveredStoryView
+SubMarkModel	OK	2/2 miembros en Runtime; cita ?
+ToastManager	OK	2/2 miembros en Runtime; cita RecoveredToast
+BeatmapCellConstant	PARCIAL	0/1 miembros en Runtime
+BeatmapCellHelper	PARCIAL	0/1 miembros en Runtime
+BeatmapCellUtility	PARCIAL	0/1 miembros en Runtime
+BossFightPromoteKillAnim	OK	1/1 miembros en Runtime; cita RecoveredBossFightBattle
+CellCollisionDetection	PARCIAL	0/1 miembros en Runtime
+CellLiveController	PARCIAL	cola/combo de celdas parcial (RecoveredBeatmap)
+CellPositionController	PARCIAL	0/1 miembros en Runtime
+CellReusePool	PARCIAL	hay 'Pool' en 11 archivos; pool de celdas no confirmado
+CellUIConstant	PARCIAL	constantes de celda; valores sin verificar
+CountdownAperture	OK	RecoveredCountdown
+CountdownSpritePresenter	OK	RecoveredCountdown
+EnumExtension	OK	2/4 miembros en Runtime; cita RecoveredStageSession
+FightPrefabsList	PARCIAL	3/13 miembros en Runtime (sin verificar)
+FlipFixer	OK	1/1 miembros en Runtime; cita RecoveredStageSession
+GameBeatmapCellDefine	PARCIAL	2/5 miembros en Runtime (sin verificar)
+GameDetailConstant	PARCIAL	HitAfterDelta/HitScore; valores sin verificar
+GameObjectRandomSelector	OK	2/3 miembros en Runtime; cita RecoveredStageSession
+GameStateMachine	PARCIAL	sin FSM de estados (GamePlaying/GamePause/GameOver); no verificado en RecoveredStageSession
+GameUtilities	PARCIAL	CalculatePosition/TryShowRecommendDialog sin verificar
+HitBeatmapCellModel	PARCIAL	6/19 miembros en Runtime (sin verificar)
+HoldBeatmapCellModel	PARCIAL	8/30 miembros en Runtime (sin verificar)
+IdleKeyState	PARCIAL	sin FSM de estados de toque; comportamiento en RecoveredStageSession no verificado
+KeyState	PARCIAL	sin FSM de estados de toque; comportamiento en RecoveredStageSession no verificado
+KeyStateMachine	PARCIAL	sin FSM de estados de toque; comportamiento en RecoveredStageSession no verificado
+ObjectPool	PARCIAL	hay 'Pool' en 11 archivos; pool de celdas no confirmado
+PlayRoomHealth	PARCIAL	1/5 miembros en Runtime (sin verificar)
+PlayRoomLeanTouches	PARCIAL	bloqueo de toques por rects no encontrado; RecoveredGamePad no verificado
+PlayRoomReviveAlertContainer	PARCIAL	4/11 miembros en Runtime (sin verificar)
+PlayRoomTime	PARCIAL	6/15 miembros en Runtime (sin verificar)
+PlayRoomTouches	OK	RecoveredGamePad / WindowsLaneInput (toque)
+SpriteNumberDisplay	PARCIAL	1/3 miembros en Runtime (sin verificar)
+TouchingInvalidKeyState	PARCIAL	sin FSM de estados de toque; comportamiento en RecoveredStageSession no verificado
+TouchingLineHitKeyState	PARCIAL	sin FSM de estados de toque; comportamiento en RecoveredStageSession no verificado
+TouchingSingleHitKeyState	PARCIAL	sin FSM de estados de toque; comportamiento en RecoveredStageSession no verificado
+TouchingValidKeyState	PARCIAL	sin FSM de estados de toque; comportamiento en RecoveredStageSession no verificado
+EnemyRound	NO	0 aciertos de Round/EnemyRound/PlayerRound en Runtime
+GameOverState	OK	1/1 miembros en Runtime; cita RecoveredStageSession
+GamePauseState	OK	1/1 miembros en Runtime; cita RecoveredStageSession
+GamePlayingState	OK	1/1 miembros en Runtime; cita RecoveredStageSession
+GameQuiteState	OK	1/1 miembros en Runtime; cita RecoveredStageSession
+GameRestartState	OK	1/1 miembros en Runtime; cita RecoveredStageSession
+GameRound	NO	0 aciertos de Round/EnemyRound/PlayerRound en Runtime
+GameRoundMachine	NO	0 aciertos de Round/EnemyRound/PlayerRound en Runtime
+PlayerRound	NO	0 aciertos de Round/EnemyRound/PlayerRound en Runtime
+TogetherRound	NO	0 aciertos de Round/EnemyRound/PlayerRound/TogetherRound
+CollectionUnlockRoleRespModel	PARCIAL	0/1 miembros en Runtime
+CollectionUnlockRoleRespModelV2	PARCIAL	0/1 miembros en Runtime
+LeaderBoardRulesRespModel	OK	1/1 miembros en Runtime; cita RecoveredLeaderboard
+RoleUnlockStatusModel	OK	4/4 miembros en Runtime; cita RecoveredRoleCollectDialog
+SignInRewardRespModel	OK	1/1 miembros en Runtime; cita RecoveredSignIn
+SignInTaskRespModel	PARCIAL	0/1 miembros en Runtime
+StageUnlockRespModel	OK	2/3 miembros en Runtime; cita RecoveredStageUnlock
+StoryRespModel	PARCIAL	0/1 miembros en Runtime
+UserInfoModel	OK	2/2 miembros en Runtime; cita RecoveredRenameDialog
+LoginResponseModel	OK	2/2 miembros en Runtime; cita RecoveredSignIn
+ActionEvent	OK	1/2 miembros en Runtime; cita RecoveredRoomUdpProto
+CoinSyncMessage	OK	4/4 miembros en Runtime; cita RecoveredRoomUdpProto
+GlobalMessage	PARCIAL	3/10 miembros en Runtime (sin verificar)
+HitAction	OK	10/10 miembros en Runtime; cita RecoveredRoomUdp
+NPCSync	PARCIAL	0/1 miembros en Runtime
+PkResult	OK	2/2 miembros en Runtime; cita RecoveredRoomUdpProto
+RecordMessage	OK	1/1 miembros en Runtime; cita RecoveredRoomUdpProto
+StatsDetail	OK	4/4 miembros en Runtime; cita RecoveredResult606
+UDPPacket	OK	11/13 miembros en Runtime; cita RecoveredRoomUdp
+DecorInfoModel	OK	1/2 miembros en Runtime; cita RecoveredPrivateRoomDecor
+DecorLocationInfo	OK	2/2 miembros en Runtime; cita RecoveredPrivateRoomDecor
+DecorModeList	PARCIAL	0/1 miembros en Runtime
+DecorTripletCellView	OK	4/7 miembros en Runtime; cita RecoveredPrivateRoomDecor
+EntryEffectModel	OK	6/6 miembros en Runtime; cita RecoveredEntryEffectDialog
+GetRewardDialogBase	OK	6/12 miembros en Runtime; cita RecoveredGetRewardView
+KeepsakeModel	OK	DTO/clase sin miembros útiles; cita RecoveredKeepsakeTab
+NavigationBarButtonsContainer	PARCIAL	0/1 miembros en Runtime
+OpenConditionModel	PARCIAL	2/5 miembros en Runtime (sin verificar)
+PrizeModel	OK	3/3 miembros en Runtime; cita RecoveredPrizePool
+RewardAdjustmentModel	OK	2/2 miembros en Runtime; cita RecoveredRewardsDialog
+RewardModelList	PARCIAL	0/1 miembros en Runtime
+RewardModelResponse	OK	1/1 miembros en Runtime; cita RecoveredServiceClient
+RewardReceiveModel	OK	2/3 miembros en Runtime; cita RecoveredClaimReward
+RoleAsDecorInfo	OK	2/2 miembros en Runtime; cita RecoveredPrivateRoomDecor
+RoleCellSlider	PARCIAL	0/5 miembros en Runtime
+SignInDialog	PARCIAL	7/16 miembros en Runtime (sin verificar)
+SignInManager	OK	RecoveredSignIn/RecoveredPeriodicTasks; SignIn en 4 archivos
+TeamTripleCellView	OK	4/7 miembros en Runtime; cita RecoveredTeamVsRoles
+ChooseBattlePassProductDialog	PARCIAL	10/23 miembros en Runtime (sin verificar)
+RemoteBossClearDialog	PARCIAL	collection/win models sin nombres equivalentes; no verificado
+MergedBossFightRewardModel	OK	1/2 miembros en Runtime; cita RecoveredBossReward
+VideoRepeatController	PARCIAL	1/3 miembros en Runtime (sin verificar)
+EntryEffectListModel	OK	2/2 miembros en Runtime; cita RecoveredEntryEffectDialog
+BaseAddFriendCell	OK	2/4 miembros en Runtime; cita RecoveredFriendsDialog
+BaseBuddyListCell	OK	2/4 miembros en Runtime; cita RecoveredFriendsSocial
+HolidayEntryDisplay	OK	4/8 miembros en Runtime; cita RecoveredHolidayEvent
+HolidayEventDialogBase	PARCIAL	8/19 miembros en Runtime (sin verificar)
+HolidayEventDialogElement	OK	1/1 miembros en Runtime; cita RecoveredHolidayEvent
+HolidayEventDialogPageBase	OK	2/4 miembros en Runtime; cita RecoveredHolidayEvent
+HolidayEventDialogTab	PARCIAL	2/11 miembros en Runtime
+HolidayEventPopupDialogBase	OK	10/20 miembros en Runtime; cita RecoveredHolidayEvent
+HolidayRoulettePresenter	PARCIAL	16/36 miembros en Runtime (sin verificar)
+IncomingHolidayPlaceholder	PARCIAL	3/7 miembros en Runtime (sin verificar)
+HolidayBossClearDialog	PARCIAL	collection/win models sin nombres equivalentes; no verificado
+HolidayEventSignInPage	OK	3/5 miembros en Runtime; cita RecoveredHolidayEvent
+HolidayExchangeShopPage	OK	2/4 miembros en Runtime; cita RecoveredHolidayEvent
+HolidayEventExchangeCell	OK	7/14 miembros en Runtime; cita RecoveredHolidayEvent
+HolidayEventSignInCell	PARCIAL	5/15 miembros en Runtime (sin verificar)
+LotteryRewardsShowcaseBase	OK	1/1 miembros en Runtime; cita RecoveredRewardDisplay
+PeriodicTaskData	PARCIAL	5/11 miembros en Runtime (sin verificar)
+PeriodicTasksHelper	PARCIAL	0/5 miembros en Runtime
+SignInData	OK	4/4 miembros en Runtime; cita RecoveredPeriodicTasks
+BaseSignInPanel	PARCIAL	1/7 miembros en Runtime
+NewbieSignInPanel	PARCIAL	0/3 miembros en Runtime
+PeriodicSignInPanel	PARCIAL	0/3 miembros en Runtime
+PeriodicTaskDialogTabButton	OK	7/7 miembros en Runtime; cita RecoveredPeriodicTasks
+PeriodicTaskPanel	OK	8/15 miembros en Runtime; cita RecoveredPeriodicTasks
+PeriodicTaskProgressBar	OK	4/8 miembros en Runtime; cita RecoveredPeriodicTasks
+PeriodicTaskModel	OK	3/3 miembros en Runtime; cita RecoveredPeriodicTasks
+PeriodicTaskRespModel	OK	4/4 miembros en Runtime; cita RecoveredPeriodicTasks
+SignInTaskModel	OK	2/2 miembros en Runtime; cita RecoveredPeriodicTasks
+PopupHelper	OK	1/1 miembros en Runtime; cita RecoveredHomeDialogs
+PopupManager	PARCIAL	solo OncePerStartUp por diálogo (RecoveredBannerDialog/RecoveredSbfDialog); sin PopupManager/cola genérica
+PopupQueueHelper	PARCIAL	0/1 miembros en Runtime
+PopupTaskFactory	OK	1/1 miembros en Runtime; cita RecoveredVsPopupQueue
+LoginTipsRegistry	OK	3/3 miembros en Runtime; cita RecoveredTipsDialog
+ShopPopupRegistry	OK	3/5 miembros en Runtime; cita RecoveredShopPopups
+SeasonDescriptionRegistry	OK	3/3 miembros en Runtime; cita RecoveredSeasonIntroduction
+WorldFactionPopupRegistry	OK	3/3 miembros en Runtime; cita RecoveredWorldBoss
+FreeSongFinishedMark	OK	2/2 miembros en Runtime; cita RecoveredFreeSongDialog
+FreeSongProgressBar	OK	3/4 miembros en Runtime; cita RecoveredFreeSongDialog
+BFTicketPresenter	OK	5/8 miembros en Runtime; cita RecoveredRewardDisplay
+DecorCoverPresenter	OK	4/4 miembros en Runtime; cita RecoveredRewardDisplay
+DiamondPresenter	OK	4/6 miembros en Runtime; cita RecoveredRewardDisplay
+DiamondPresenterWithSmallIcon	OK	4/7 miembros en Runtime; cita RecoveredRewardDisplay
+KeepStarPresenterWithMultiplier	OK	4/4 miembros en Runtime; cita RecoveredRewardDisplay
+KeepStarPresenterWithName	OK	4/4 miembros en Runtime; cita RecoveredRewardDisplay
+KeepsakePresenter	OK	5/7 miembros en Runtime; cita RecoveredKeepsakeTab
+NameBoxPresenter	OK	4/4 miembros en Runtime; cita RecoveredNameBox
+RarityPresenter	OK	4/4 miembros en Runtime; cita RecoveredRarity
+StarBoosterPresenterWithMultiplier	OK	4/4 miembros en Runtime; cita RecoveredStarBoosterDialog
+StarBoosterPresenterWithName	OK	4/4 miembros en Runtime; cita RecoveredStarBoosterDialog
+BasePeriodicDisplayButtonStyle	OK	1/2 miembros en Runtime; cita RecoveredSeasonPanel
+BaseSeasonPanelButtonEventHandler	OK	1/1 miembros en Runtime; cita RecoveredSeasonPanel
+HolidayButtonEventHandler	OK	2/2 miembros en Runtime; cita RecoveredSeasonPanel
+HolidayButtonStateSelector	OK	3/5 miembros en Runtime; cita RecoveredSeasonPanel
+TeamVSButtonEventHandler	OK	2/2 miembros en Runtime; cita RecoveredVsHome
+TeamVSButtonStateSelector	OK	3/5 miembros en Runtime; cita RecoveredVsHome
+WorldBossButtonStateSelector	OK	3/5 miembros en Runtime; cita RecoveredWorldBoss
+ShopDrawButton	OK	8/12 miembros en Runtime; cita RecoveredSummon
+ChainedProgressBarBase	OK	1/1 miembros en Runtime; cita RecoveredProgressSliders
+TaskMileStoneBase	OK	1/1 miembros en Runtime; cita RecoveredPeriodicTasks
+ThemedLotteryDrawButton	OK	8/10 miembros en Runtime; cita RecoveredThemedDialog
+ErrorTipWithCanvasDialog	PARCIAL	RecoveredErrorDialog existe; 'ErrorTip' sin aciertos
+BaseConfig	OK	DTO/clase sin miembros útiles; cita RecoveredConfiguration
+Bg	OK	1/2 miembros en Runtime; cita RecoveredRolePresentation
+ChallengeModeResultReporter	PARCIAL	4/13 miembros en Runtime (sin verificar)
+PlayRoomConfigHelper	PARCIAL	0/1 miembros en Runtime
+SingleplayerResultReporter	PARCIAL	2/8 miembros en Runtime (sin verificar)
+SingleplayerResultTracker	PARCIAL	0/4 miembros en Runtime
+StoryModeResultReporter	PARCIAL	2/9 miembros en Runtime (sin verificar)
+VideoMaskPresenter	OK	2/3 miembros en Runtime; cita RecoveredBgVideo
+FilterView	OK	5/9 miembros en Runtime; cita RecoveredCatalogView
+NoviceGiftBagDialog	PARCIAL	10/23 miembros en Runtime (sin verificar)
+GamePadAppearanceConfig	OK	3/4 miembros en Runtime; cita RecoveredGamePad
+GamePadBundleModel	OK	4/4 miembros en Runtime; cita RecoveredGamePad
+BossFightNpcPresenter	PARCIAL	NPC S13 sin clase equivalente; no verificado
+VSNpcPresenter	PARCIAL	NPC S13 sin clase equivalente (RecoveredTeamVsBattle no verificado)
+WorldBossNpcPresenter	PARCIAL	NPC S13 sin clase equivalente; no verificado
+PKAnimationControllerBase	PARCIAL	'PKAnimation|S14NPC' en 1 archivo; PK replicado (52a15bd) sin clase de animación
+PlayerAnimationInfoBase	PARCIAL	'PKAnimation|S14NPC' en 1 archivo; no verificado
+VSPKAnimationController	PARCIAL	'PKAnimation|S14NPC' en 1 archivo; PK replicado (52a15bd) sin clase de animación
+BossWorldEffect	PARCIAL	0/5 miembros en Runtime
+KeyNoteSprites	OK	6/6 miembros en Runtime; cita RecoveredNoteEffects
+AssaultCell	OK	3/4 miembros en Runtime; cita RecoveredBossFight
+AssaultRewardProgressModel	PARCIAL	1/3 miembros en Runtime (sin verificar)
+AssaultSkillPresenter	PARCIAL	2/23 miembros en Runtime
+AssaultUnlockDialog	OK	6/12 miembros en Runtime; cita RecoveredBossFight
+Battle1v1EntryModel	OK	1/1 miembros en Runtime; cita RecoveredTeamVsMatch
+BFStoreModel	PARCIAL	1/3 miembros en Runtime (sin verificar)
+CommonGoodsModel	OK	5/7 miembros en Runtime; cita RecoveredShopView
+DiamondModel	OK	2/3 miembros en Runtime; cita RecoveredDiamondRewardDialog
+DiscountModel	OK	4/7 miembros en Runtime; cita RecoveredShopDialogs
+EmoticonShopModel	PARCIAL	0/2 miembros en Runtime
+EntryEffectInfoModel	OK	4/4 miembros en Runtime; cita RecoveredEntryEffectDialog
+GetRewardModel	PARCIAL	3/11 miembros en Runtime (sin verificar)
+PidReward	OK	2/3 miembros en Runtime; cita RecoveredPidWins
+RotateRewards	OK	3/4 miembros en Runtime; cita RecoveredRewardDisplay
+ShopConfigModel	PARCIAL	2/7 miembros en Runtime (sin verificar)
+ShopDecorGoodsModel	OK	5/5 miembros en Runtime; cita RecoveredShopDialogs
+ShopEmoticonGoodsModel	OK	4/5 miembros en Runtime; cita RecoveredBattleEmoji
+ShopRoleGoodsModel	OK	4/4 miembros en Runtime; cita RecoveredShopView
+HolidayFont	OK	1/1 miembros en Runtime; cita RecoveredHolidaySprites
+CellViewMainHeader	OK	2/4 miembros en Runtime; cita RecoveredResultPanel
+CellViewResultHeader	PARCIAL	10/22 miembros en Runtime (sin verificar)
+ResultTextPresenter	OK	3/3 miembros en Runtime; cita RecoveredResultPanel
+ResultViewController	PARCIAL	8/20 miembros en Runtime (sin verificar)
+SprunkiCellView	PARCIAL	5/13 miembros en Runtime (sin verificar)
+StoryHeaderView	OK	13/23 miembros en Runtime; cita RecoveredStoryView
+StoryModeController	PARCIAL	6/17 miembros en Runtime (sin verificar)
+I18NUtils	OK	RecoveredLocalization; texto dividido por clave
+LocalizationManager	PARCIAL	3/7 miembros en Runtime (sin verificar)
+LocalizationStringReference	OK	RecoveredLocalization
+ComboEvent	OK	1/1 miembros en Runtime; cita ?
+MissEvent	OK	1/1 miembros en Runtime; cita ?
+RaceCoinFever	OK	2/2 miembros en Runtime; cita RecoveredRaceCoin
+StarBoosterUsedResponseModel	PARCIAL	StarBooster en RecoveredStarBoosterDialog; respuesta de uso no confirmada
+VSHitRecordHelper	PARCIAL	CombineRecordToBeatMap/FakeBFBeatMap sólo 1 archivo
+VSMatchArenaInfo	PARCIAL	1/5 miembros en Runtime (sin verificar)
+VSMatchRequestResult	PARCIAL	1/3 miembros en Runtime (sin verificar)
+VSNextActivityModel	OK	1/2 miembros en Runtime; cita RecoveredVs*
+VSOperationModel	OK	4/7 miembros en Runtime; cita RecoveredVs*
+VSPlayerEmoticonRecordActionModel	OK	2/2 miembros en Runtime; cita RecoveredBattleEmoji
+VSPlayerHitRecordActionModel	OK	3/5 miembros en Runtime; cita RecoveredRoomBattle
+VSPlayerHitRecordModelV2	PARCIAL	0/1 miembros en Runtime
+VSRankDiffModel	PARCIAL	rank_diff sólo en RecoveredVsHome.cs
+VSReportResponseModel	OK	2/2 miembros en Runtime; cita RecoveredVsResult
+VSReportRewardInfo	OK	2/4 miembros en Runtime; cita RecoveredRewardDisplay
+VSResultBattleRoomInfoModel	OK	6/6 miembros en Runtime; cita RecoveredResult606
+VSRivalModel	OK	5/7 miembros en Runtime; cita RecoveredVsMatch
+VSSeasonShortModel	OK	2/3 miembros en Runtime; cita RecoveredSeason
+WorldBossGuildLeaderboardItemCell	OK	9/12 miembros en Runtime; cita RecoveredWorldBossLeaderboard
+WorldBossLeaderboardGuildPanel	OK	7/12 miembros en Runtime; cita RecoveredWorldBossLeaderboard
+WorldBossLeaderboardItemCell	OK	9/13 miembros en Runtime; cita RecoveredWorldBossLeaderboard
+GuildWorldBossPrepareDisplayDialog	OK	16/29 miembros en Runtime; cita RecoveredWorldBoss
+WorldBossLeaderboardPlaceholderDialog	OK	8/16 miembros en Runtime; cita RecoveredWorldBossLeaderboard
+BaseMultiplayerRoleAssets	PARCIAL	4/16 miembros en Runtime (sin verificar)
+RoleDisplayPresenter	PARCIAL	1/6 miembros en Runtime
+BossFightAssaultEndPresenter	OK	10/15 miembros en Runtime; cita RecoveredBossFightRoomEnd
+BossFightEndHelper	PARCIAL	likes/emoticon cacheados en RecoveredBossFightRoomEnd/TeamVsBattle; cache de fin no confirmado
+BossFightFakeUserCenter	PARCIAL	FakeUserHitRecord sólo 1 archivo
+BossFightFinalResult	OK	8/12 miembros en Runtime; cita RecoveredBossFightRoomEnd
+BossFightPlayRoomPresenter	PARCIAL	23/63 miembros en Runtime (sin verificar)
+BossFightRoleAnimationPresenter	PARCIAL	12/56 miembros en Runtime (sin verificar)
+BossFightWSMessageSender	OK	3/4 miembros en Runtime; cita RecoveredBossFight
+PlayerResultAssaultCell	OK	20/25 miembros en Runtime; cita RecoveredBossFightRoomEnd
+WSPlayerReceiveDuelApplyModel	OK	3/3 miembros en Runtime; cita RecoveredFriendApply
+WSPlayerReceiveDuelRequestModel	PARCIAL	RecoveredFriendApply existe; campo WSUrl/duel no encontrado
+GameCreateType	PARCIAL	motivo RecoveredPrivateRoom; solo 2/5 métodos por nombre
+GameStartInfoExtension	PARCIAL	motivo RecoveredPrivateRoom; solo 0/3 métodos por nombre
+MatchStartInfoExtension	OK	motivo RecoveredVsMatch; 1/1 métodos por nombre
+GuildEligibilityHelper	PARCIAL	motivo RecoveredGuild; solo 0/3 métodos por nombre
+SelfGuildData	PARCIAL	motivo RecoveredGuild; solo 3/11 métodos por nombre
+GuildEligibilityComponent	OK	motivo RecoveredGuild; 1/1 métodos por nombre
+GuildPrivateRoomButtonStateSelector	DTO	DTO sin métodos; motivo RecoveredGuildRooms existe
+GuildAddFriendCell	OK	motivo RecoveredFriendsInvite (heurística); 2/3 métodos por nombre
+GuildAddFriendCellDisplay	OK	motivo RecoveredFriendsInvite; 2/2 métodos por nombre
+GuildFriendsExpandCell	PARCIAL	motivo RecoveredFriendsDialog; solo 0/1 métodos por nombre
+GuildFriendsScrollView	PARCIAL	motivo RecoveredFriendsDialog; solo 0/1 métodos por nombre
+GuildGameInviteMessageDialog	OK	motivo RecoveredGuildDialogs; 1/1 métodos por nombre
+GuildInvitationMessageDialog	OK	motivo RecoveredGuildDialogs; 1/1 métodos por nombre
+GuildPlayerMessageDialog	DTO	DTO sin métodos; motivo RecoveredGuildDialogs existe
+GuildEligibilityModel	OK	motivo RecoveredGuild; 2/2 métodos por nombre
+GuildGameModeInfoModel	PARCIAL	motivo RecoveredGuild; solo 3/7 métodos por nombre
+GuildInfoModel	PARCIAL	motivo RecoveredGuild; solo 3/7 métodos por nombre
+GuildInvitationModel	OK	motivo RecoveredGuild; 3/3 métodos por nombre
+GuildLeaderModel	PARCIAL	motivo RecoveredGuild; solo 0/4 métodos por nombre
+GuildLevelModel	OK	motivo RecoveredGuild (heurística); 6/10 métodos por nombre
+GuildPendingEvent	OK	motivo RecoveredGuild; 3/3 métodos por nombre
+GuildRequestModel	OK	motivo RecoveredGuild; 2/2 métodos por nombre
+WSPayloadGuildApplyApprovedMessageModel	OK	motivo RecoveredGuild; 1/1 métodos por nombre
+WSPayloadGuildInvitationMessageModel	PARCIAL	motivo RecoveredGuild; solo 0/1 métodos por nombre
+FeverHitInfoModel	PARCIAL	motivo RecoveredRoomBattle; solo 0/2 métodos por nombre
+WSBaseEventDetailModel	PARCIAL	motivo RecoveredWebSocket; solo 5/11 métodos por nombre
+WSBossFightRoomMessageModel	OK	motivo RecoveredBossFight (heurística); 1/2 métodos por nombre
+AppEventDetailModel	DTO	DTO sin métodos; motivo RecoveredWebSocket existe
+ExtraInfo	DTO	DTO WS genérico; sin motivo de archivo; MaturityTime no encontrado
+WSBaseMessageWithRefer	OK	motivo RecoveredWebSocket; 1/1 métodos por nombre
+WSCommonErrorModel	PARCIAL	motivo RecoveredWebSocket; solo 2/7 métodos por nombre
+WSPayloadClientMessageIgnoreEventModel	PARCIAL	motivo RecoveredBattleEmoji; solo 1/4 métodos por nombre
+WSPayloadClientPrivateMessageEventModel	PARCIAL	motivo RecoveredPrivateRoom; solo 2/6 métodos por nombre
+WSPayloadTeamVSStartGameModel	PARCIAL	motivo RecoveredTeamVsMatch; solo 1/3 métodos por nombre
+WSPayloadVSStartGameModel	PARCIAL	motivo RecoveredVsMatch; solo 0/1 métodos por nombre
+WSPayloadWorldBossStartGameModel	PARCIAL	motivo RecoveredWorldBoss; solo 1/4 métodos por nombre
+ActiveStartState	OK	motivo RecoveredSummon; 2/2 métodos por nombre
+BeingSummonedSubState	PARCIAL	motivo RecoveredSummon; solo 2/12 métodos por nombre
+IntermediateWebSocketClient	PARCIAL	motivo RecoveredWebSocket; solo 0/3 métodos por nombre
+BeingSummonedPresenter	DTO	DTO sin métodos; motivo RecoveredSummon existe
+DivinityCenter	PARCIAL	motivo RecoveredSummon; solo 1/3 métodos por nombre
+GodLeaderboardMyPart	OK	motivo RecoveredGodLeaderboard; 1/1 métodos por nombre
+GodLeaderboardScroller	OK	motivo RecoveredGodLeaderboard (heurística); 4/6 métodos por nombre
+GodLeaderboardRespModel	PARCIAL	motivo RecoveredGodLeaderboard; solo 3/15 métodos por nombre
+SendWaitingToSummonModel	PARCIAL	motivo RecoveredSummon; solo 2/7 métodos por nombre
+SummonGameModeStartInfoModel	OK	motivo RecoveredSummon (heurística); 2/4 métodos por nombre
+SummonRewardModel	OK	motivo RecoveredSummonTasks; 2/2 métodos por nombre
+SummonTasksModel	OK	motivo RecoveredSummonTasks (heurística); 3/4 métodos por nombre
+SwitchToIntermediateModel	PARCIAL	motivo RecoveredSummon; solo 0/1 métodos por nombre
+UDPPingModel	PARCIAL	motivo RecoveredRoomUdp; solo 0/1 métodos por nombre
+WSPayloadSummonReplyModel	PARCIAL	motivo RecoveredSummon; solo 0/1 métodos por nombre
+WSSwitchToModeSpecificPayloadModel	PARCIAL	motivo RecoveredSummon; solo 0/1 métodos por nombre
+RelicExtension	OK	motivo RecoveredRelicUsage; 1/1 métodos por nombre
+TeamVSAppearanceSelector	DTO	DTO sin métodos; motivo RecoveredTeamVsRoles existe
+TeamVSPrepareRewardDialog	OK	motivo RecoveredTeamVsPrepare; 1/1 métodos por nombre
+TeamVSRoleAssets	PARCIAL	motivo RecoveredTeamVsRoles; solo 2/8 métodos por nombre
+TeamVSWSMessageSender	OK	motivo RecoveredTeamVsBattle; 1/1 métodos por nombre
+TeamVSFakeUserCenter	PARCIAL	RecoveredTeamVsBattle existe; FeverCellModels/LogFinalResult no encontrados
+TeamVSFinalResult	DTO	DTO sin métodos; motivo RecoveredTeamVsEnd existe
+TeamVSPlayerResult	PARCIAL	motivo RecoveredTeamVsEnd; solo 1/5 métodos por nombre
+TeamVSFactionTaskShowcase	DTO	DTO sin métodos; motivo RecoveredTeamVsPrepare existe
+TeamVSPrepareRewardPresenter	PARCIAL	motivo RecoveredTeamVsPrepare; solo 2/6 métodos por nombre
+TeamVSTaskProgressBar	DTO	DTO sin métodos; motivo RecoveredTeamVsPrepare existe
+TeamVSFightPlayerInfo	OK	motivo RecoveredTeamVsPrepare (heurística); 3/4 métodos por nombre
+TeamVSFightPlayerInfoPresenter	PARCIAL	motivo RecoveredTeamVsPrepare; solo 1/5 métodos por nombre
+TeamPrefabsInfo	PARCIAL	motivo RecoveredTeamVsBattle; solo 1/6 métodos por nombre
+TeamVSAnimationPresenter	PARCIAL	motivo RecoveredTeamVsBattle; solo 1/15 métodos por nombre
+TeamVSEndPresenter	PARCIAL	RecoveredTeamVsEnd existe; ShowWinnerEffect no encontrado
+TeamVSPlayRoomHelper	PARCIAL	RecoveredTeamVsBattle existe; SetEffectNodeToList no encontrado
+BaseTrialStateViewModel	OK	motivo RecoveredTrial (heurística); 1/2 métodos por nombre
+WaitingForOpenStateViewModel	DTO	DTO sin métodos; motivo RecoveredTrial existe
+TrialCommentListModel	PARCIAL	motivo RecoveredTrialComment; solo 2/10 métodos por nombre
+TrialCommentModel	PARCIAL	motivo RecoveredTrialComment; solo 4/9 métodos por nombre
+TrialCommentRespModel	PARCIAL	motivo RecoveredTrialComment; solo 3/7 métodos por nombre
+TrialLevelInfoModel	OK	motivo RecoveredTrialList (heurística); 9/18 métodos por nombre
+TrialListRespModel	PARCIAL	motivo RecoveredTrialList; solo 2/7 métodos por nombre
+TrialPrepareListPollingService	PARCIAL	RecoveredPeriodicTasks existe; ActionEvent/MyLevelProperty no encontrados
+TrialPrepareListRespModel	PARCIAL	motivo RecoveredTrialList; solo 5/14 métodos por nombre
+TrialPrepareSongStatusModel	PARCIAL	motivo RecoveredTrialList; solo 4/9 métodos por nombre
+TrialRecordInfoModel	PARCIAL	motivo RecoveredTrialProgress; solo 5/11 métodos por nombre
+TrialRecordingSongInfoModel	PARCIAL	motivo RecoveredTrialProgress; solo 4/10 métodos por nombre
+TrialRecordingSongModel	PARCIAL	motivo RecoveredTrialProgress; solo 3/10 métodos por nombre
+TrialRequestHelper	PARCIAL	RecoveredTrial*/RecoveredTrialComment existen; métodos Async de comentario no encontrados
+TrialSkillEffectModel	OK	motivo RecoveredTrialBattle (heurística); 5/10 métodos por nombre
+LevelListViewModel	PARCIAL	motivo RecoveredTrialList; solo 3/8 métodos por nombre
+CommentListViewModel	PARCIAL	RecoveredTrialComment existe; ViewModel de lista no verificado
+TrialModeLocalInfo	PARCIAL	motivo RecoveredTrial; solo 2/8 métodos por nombre
+TrialSongInfoCompletedView	OK	motivo RecoveredTrialList; 1/1 métodos por nombre
+RecordingSongViewModel	PARCIAL	motivo RecoveredTrialProgress; solo 3/15 métodos por nombre
+BaseTrialRecordingInfoView	PARCIAL	RecoveredTrialProgress existe; OnRecordingClick no encontrado
+TrialGodProgressView	OK	motivo RecoveredTrialProgress; 1/1 métodos por nombre
+TrialPrepareChooseSongView	PARCIAL	motivo RecoveredTrialList; solo 2/6 métodos por nombre
+TrialPrepareGodView	OK	motivo RecoveredTrialList (heurística); 1/2 métodos por nombre
+TrialPrepareSongCellView	PARCIAL	motivo RecoveredTrialList; solo 1/3 métodos por nombre
+TrialPrepareSongRecordInfoView	PARCIAL	motivo RecoveredTrialProgress; solo 0/2 métodos por nombre
+TrialRecordingInfoNotRecordedView	OK	motivo RecoveredTrialProgress; 1/1 métodos por nombre
+TrialRecordingInfoRecordedView	PARCIAL	motivo RecoveredTrialProgress; solo 1/3 métodos por nombre
+RecordingSkills	PARCIAL	RecoveredTrialBattle existe; AddEnergy no encontrado
+RestoreSkills	PARCIAL	RecoveredTrialBattle existe; DealSkill no encontrado
+SkillButton	OK	motivo RecoveredTrialBattle; 1/1 métodos por nombre
+SwitchRoleButton	DTO	DTO sin métodos; motivo RecoveredTrialBattle existe
+TrialAnimationPresenter	PARCIAL	RecoveredTrialBattle existe; 0/11 métodos por nombre
+TrialStartPanel	PARCIAL	motivo RecoveredTrialBattle; solo 0/1 métodos por nombre
+EvaluationButtons	PARCIAL	motivo RecoveredTrialEvaluate; solo 0/1 métodos por nombre
+TrialMessageDialog	OK	motivo RecoveredTrialEvaluate; 1/1 métodos por nombre
+TrialResultPresenter	DTO	DTO sin métodos; motivo RecoveredTrialResult existe
+WebSocketEvents	PARCIAL	RecoveredWebSocket existe; OnOpen/OnClose/OnError no encontrados por nombre
+PlayRoomTimeCoordinator	PARCIAL	motivo RecoveredWorldBossBattle; solo 3/12 métodos por nombre
+WorldBossProgress	PARCIAL	motivo RecoveredWorldBoss; solo 0/3 métodos por nombre
+WorldBossRoleAssets	DTO	DTO sin métodos; motivo RecoveredWorldBossRoles existe
+WorldBossWSMessageSender	OK	motivo RecoveredWorldBossSocket (heurística); 1/2 métodos por nombre
+PlayerClassDisplay	OK	motivo RecoveredWorldBossLoading; 1/1 métodos por nombre
+WorldBossAnimationPresenter	PARCIAL	RecoveredWorldBossBattle existe; 0/21 métodos por nombre
+WorldBossCoinManager	OK	motivo RecoveredWorldBossBattle (heurística); 3/5 métodos por nombre
+WorldBossEffectPresenter	PARCIAL	RecoveredWorldBossBattle existe; efectos de ataque no encontrados por nombre
+WorldBossEntryEffectPresenter	OK	motivo RecoveredEntryEffectPlayer; 2/2 métodos por nombre
+WorldBossFinalResult	DTO	DTO sin métodos; motivo RecoveredWorldBossRoomEnd existe
+WorldBossPlayerResult	PARCIAL	motivo RecoveredWorldBossRoomEnd; solo 1/5 métodos por nombre
+GuildWorldBossPrepareDetailDisplay	OK	motivo RecoveredWorldBoss (heurística); 3/6 métodos por nombre
+WorldBossFightPlayerInfoCell	OK	motivo RecoveredWorldBoss; 3/3 métodos por nombre
+WorldBossFightPlayerInfoPresenter	PARCIAL	motivo RecoveredWorldBoss; solo 1/6 métodos por nombre
+WinConditionItem	OK	motivo RecoveredWorldBossRoomEnd; 2/2 métodos por nombre
+CommonModeExtraInfo	PARCIAL	motivo RecoveredVsMatch; solo 1/5 métodos por nombre
+PingResponse	PARCIAL	motivo RecoveredRoomUdp; solo 0/1 métodos por nombre
+SeasonCountdownTimer	OK	motivo RecoveredSeasonPanel; 2/2 métodos por nombre
+BaseSwitchReplacer	DTO	DTO sin métodos; motivo RecoveredSeasonIntroduction existe
+KeepsakeHelper	OK	motivo RecoveredKeepsakeTab; 1/1 métodos por nombre
+VSCellPositionController	PARCIAL	motivo RecoveredStageSession; solo 0/1 métodos por nombre
+VSCellStateController	PARCIAL	motivo RecoveredStageSession; solo 1/5 métodos por nombre
+VSNetStatIcon	PARCIAL	RecoveredBattlePing/NetPolicy existen; icono de red no verificado
+VSPlayRoomCustomTipGroup	DTO	DTO sin métodos; motivo RecoveredHintTag existe
+WorldFactionExtension	PARCIAL	solo 3 archivos con 'WorldFaction'
+WorldFactionManager	PARCIAL	solo 3 archivos con 'WorldFaction'; ranking de facción por nombre no encontrado
+WorldFactionRankInfoModel	PARCIAL	motivo RecoveredWorldBoss*; solo 2/9 métodos por nombre
+WorldFactionRankModel	PARCIAL	ver WorldFactionManager
+BannerSprite	DTO	DTO sin métodos; motivo RecoveredWorldBoss* existe
+WorldFactionBar	OK	motivo RecoveredWorldBoss*; 1/1 métodos por nombre
+WorldFactionCurrentRankBar	OK	motivo RecoveredWorldBoss*; 1/1 métodos por nombre
+WorldFactionRankChangedHintDialog	DTO	DTO sin métodos; motivo RecoveredWorldBoss* existe
+WorldFactionRankInfoDialog	DTO	DTO sin métodos; motivo RecoveredWorldBoss* existe
+WorldFactionalTeamVSTopArea	DTO	DTO sin métodos; motivo RecoveredWorldBoss* existe
+ControllerWithContentExtension	PARCIAL	motivo RecoveredSeasonIntroduction; solo 0/1 métodos por nombre
+IntroductionPageElementBase	DTO	DTO sin métodos; motivo RecoveredSeasonIntroduction existe
+IntroductionPageSelectable	OK	motivo RecoveredSeasonIntroduction; 1/1 métodos por nombre
+SeasonIntroductionBuilder	PARCIAL	motivo RecoveredSeasonIntroduction; solo 1/10 métodos por nombre
+SeasonIntroductionDialogBGMPlayer	OK	motivo RecoveredSeasonIntroduction (heurística); 3/4 métodos por nombre
+IntroductionPageBFNameboxContainerS9	OK	motivo RecoveredSeasonIntroduction; 1/1 métodos por nombre
+IntroductionPageClickSuspendedButton	DTO	DTO sin métodos; motivo RecoveredSeasonIntroduction existe
+IntroductionPageMusicPlayer	DTO	DTO sin métodos; motivo RecoveredSeasonIntroduction existe
+IntroductionPageNamebox	DTO	DTO sin métodos; motivo RecoveredSeasonIntroduction existe
+AdventureAssetManager	PARCIAL	motivo RecoveredAdventure; solo 1/14 métodos por nombre
+AppAckModel	PARCIAL	motivo RecoveredWebSocket; solo 0/2 métodos por nombre
+AppErrorMessageModel	OK	motivo RecoveredWebSocket (heurística); 1/2 métodos por nombre
+AppFriendApplyPassModel	PARCIAL	motivo RecoveredWebSocket; solo 0/1 métodos por nombre
+AppHintMessageModel	PARCIAL	motivo RecoveredWebSocket; solo 0/1 métodos por nombre
+AppWSEvent	PARCIAL	RecoveredWebSocket existe; GetEventDetail no encontrado
+AppWSEventBus	PARCIAL	RecoveredWebSocket existe; bus de eventos por nombre no encontrado
+AssetCacheConfig	PARCIAL	motivo RecoveredCachePrune; solo 0/7 métodos por nombre
+AssetPathCenter	PARCIAL	motivo RecoveredStorage; solo 1/26 métodos por nombre
+AssetUtils	PARCIAL	RecoveredStorage existe; DownloadAsync/ReadAllBytesCompat no encontrados
+AudioLatencyHelper	OK	motivo RecoveredAudioPlayback (heurística); 2/3 métodos por nombre
+AwardDisplayCell	OK	motivo RecoveredRewardDisplay (heurística); 1/2 métodos por nombre
+BFStoreDetaillPanel	DTO	DTO sin métodos; motivo RecoveredShopDialogs existe
+BackgroundEffectConfig	PARCIAL	motivo RecoveredProgressSliders; solo 0/1 métodos por nombre
+BaseKillConfig	PARCIAL	motivo RecoveredProgressSliders; solo 1/4 métodos por nombre
+BaseProgressComponent	OK	motivo RecoveredProgressSliders (heurística); 1/2 métodos por nombre
+BaseUDPEventCenter	PARCIAL	RecoveredRoomUdp existe; SendPacket no encontrado
+BattlePassDataModel	DTO	DTO sin métodos; motivo RecoveredBattlePass* existe
+BattlePassDiamondExchangeModel	DTO	DTO sin métodos; motivo RecoveredBattlePass* existe
+BattlePassHelper	OK	motivo RecoveredBattlePass*; 5/5 métodos por nombre
+BattlePassKeyRewardView	PARCIAL	motivo RecoveredBattlePass*; solo 2/5 métodos por nombre
+BattlePassLevelModel	DTO	DTO sin métodos; motivo RecoveredBattlePass* existe
+BattlePassRewardContainer	PARCIAL	motivo RecoveredBattlePass*; solo 0/2 métodos por nombre
+BattlePassRewardDecorView	DTO	DTO sin métodos; motivo RecoveredBattlePass* existe
+BattlePassRewardDiamondView	DTO	DTO sin métodos; motivo RecoveredBattlePass* existe
+BattlePassRewardEmoticonView	DTO	DTO sin métodos; motivo RecoveredBattlePass* existe
+BattlePassRewardNameBoxView	DTO	DTO sin métodos; motivo RecoveredBattlePass* existe
+BattlePassRewardRoleView	DTO	DTO sin métodos; motivo RecoveredBattlePass* existe
+BattlePassRewardStarBoosterView	DTO	DTO sin métodos; motivo RecoveredBattlePass* existe
+BattlerInfoGroup	PARCIAL	motivo RecoveredBattleTeamDialog; solo 1/3 métodos por nombre
+BossClearDialogBase	OK	motivo RecoveredRoleCollectDialog; 1/1 métodos por nombre
+BossExtraConfig	DTO	DTO sin métodos; motivo RecoveredBossFight existe
+BossFightCoinPresenter	DTO	DTO sin métodos; motivo RecoveredEntryEffectDialog existe
+BossFightEmojiEndRoomPresenters	PARCIAL	motivo RecoveredBattleEmoji; solo 0/2 métodos por nombre
+BossFightEntryEffectPresenter	OK	motivo RecoveredEntryEffectDialog; 1/1 métodos por nombre
+BossFightPlayRoomUDPManager	PARCIAL	motivo RecoveredRoomUdp; solo 0/3 métodos por nombre
+BossFightPrepareRoomSeasonalPanel	OK	motivo RecoveredEntryEffectDialog; 1/1 métodos por nombre
+BossFightRoleAssets	PARCIAL	motivo RecoveredRoleCollectDialog; solo 1/4 métodos por nombre
+BossFightVsLagPanel	PARCIAL	panel de lag: solo RecoveredBattlePing/NetPolicy; panel no verificado
+BossFightWSEvent	PARCIAL	motivo RecoveredRoomUdp; solo 1/8 métodos por nombre
+BossFightWSEventBus	PARCIAL	RecoveredRoomUdp existe; bus por nombre no encontrado
+CollectionDialogBase	PARCIAL	motivo RecoveredRoleCollectDialog; solo 0/1 métodos por nombre
+CollectionDisplayCellBase	DTO	DTO sin métodos; motivo RecoveredRoleCollectDialog existe
+CollectionRolesModel	DTO	DTO sin métodos; motivo RecoveredRoleCollectDialog existe
+ConfirmTipsDialog	PARCIAL	motivo RecoveredPromptDialog; solo 0/2 métodos por nombre
+ConnectUIPresenter	OK	motivo RecoveredOnlineAlert; 2/2 métodos por nombre
+CorruptDisplay	PARCIAL	motivo RecoveredRoleCollectDialog; solo 1/14 métodos por nombre
+CorruptedRoleDialog	DTO	DTO sin métodos; motivo RecoveredRoleCollectDialog existe
+CoverNetImage	OK	motivo RecoveredCoverCache; 1/1 métodos por nombre
+DecorAlertDialog	OK	motivo RecoveredPrivateRoomDecor (heurística); 1/2 métodos por nombre
+DecorButton	OK	motivo RecoveredPrivateRoomDecor; 2/2 métodos por nombre
+DecorCoverComponent	PARCIAL	motivo RecoveredPrivateRoomDecor; solo 0/2 métodos por nombre
+DecorHelper	PARCIAL	motivo RecoveredPrivateRoomDecor; solo 0/6 métodos por nombre
+DetailIconCell	OK	motivo RecoveredDetailDialog; 1/1 métodos por nombre
+EffectTimeHelper	PARCIAL	tiempos de efecto VS no verificados
+EmojiEndRoomPresenters	DTO	DTO sin métodos; motivo RecoveredBattleEmoji existe
+EmoticonModel	DTO	DTO sin métodos; motivo RecoveredBattleEmoji existe
+EndEffectConfig	PARCIAL	motivo RecoveredProgressSliders; solo 0/3 métodos por nombre
+ExtraGoodsCell	NO	sin 'ExtraGoods' en Runtime
+ExtraShopPresenter	NO	sin 'ExtraShop'/'ExtraGoods' en Runtime; solo RecoveredShop* genéricos
+FightPlayerInfoPresenter	PARCIAL	motivo RecoveredVsHud; solo 1/5 métodos por nombre
+FriendsExpandCell	DTO	DTO sin métodos; motivo RecoveredFriendsDialog existe
+GlobalLikeModel	PARCIAL	motivo RecoveredFriendsDialog; solo 1/4 métodos por nombre
+HeadIconComponent	PARCIAL	motivo RecoveredFriendsDialog; solo 0/1 métodos por nombre
+HeadIconManager	PARCIAL	RecoveredFriendsDialog/HeadIcon existen; GetTextureByName no verificado
+HolidayDynamicBossClearDialog	OK	motivo RecoveredHolidayEvent; 2/2 métodos por nombre
+HugeKillConfig	DTO	DTO sin métodos; motivo RecoveredProgressSliders existe
+HugeKillConfigs	NO	sin 'huge' en Runtime; config de kill gigante no encontrada
+HugeProgressComponent	NO	sin 'huge' en Runtime
+HugeRoleCollectionDialog	DTO	DTO sin métodos; motivo RecoveredRoleCollectDialog existe
+InquiryDialog	DTO	DTO sin métodos; motivo RecoveredPromptDialog existe
+JumpscareConfig	PARCIAL	motivo RecoveredProgressSliders; solo 0/8 métodos por nombre
+KeepStarComponent	PARCIAL	motivo RecoveredStarBoosterDialog; solo 0/1 métodos por nombre
+KillEffectConfig	DTO	DTO sin métodos; motivo RecoveredProgressSliders existe
+KillEffectPresenter	PARCIAL	motivo RecoveredProgressSliders; solo 0/1 métodos por nombre
+KillProgressComponent	DTO	DTO sin métodos; motivo RecoveredProgressSliders existe
+KillProgressManager	PARCIAL	motivo RecoveredProgressSliders; solo 1/5 métodos por nombre
+LastReceiveInfo	PARCIAL	motivo RecoveredRoomUdp; solo 0/4 métodos por nombre
+LegendRoleCollectionDialog	DTO	DTO sin métodos; motivo RecoveredRoleCollectDialog existe
+LifeBarComponent	OK	motivo RecoveredBossFightLifeBar; 1/1 métodos por nombre
+LotteryDrawButton	PARCIAL	lotería en RecoveredHolidayEvent.cs (RouletteLottery); botón no verificado
+LotteryDrawButtonBase	PARCIAL	RecoveredHolidayEvent.cs/RecoveredLegacyDialog; 3/5 métodos por nombre
+LuckyWheelButton	PARCIAL	sin 'LuckyWheel'; la ruleta conocida es RouletteLottery en RecoveredHolidayEvent.cs (no verificada)
+LuckyWheelDialog	PARCIAL	sin 'LuckyWheel'; RouletteLottery en RecoveredHolidayEvent.cs (no verificada)
+MaskWithBubbles	PARCIAL	máscara/burbujas en RecoveredBossFightBattle/RecoveredBattleEmoji; efecto mid/finish no verificado
+MidEffectConfig	DTO	DTO sin métodos; motivo RecoveredProgressSliders existe
+MidEffectConfigs	OK	motivo RecoveredProgressSliders; 1/1 métodos por nombre
+NodeSpriteHelper	NO	sprites de nodo de efecto (GetEffectNodeSprite/Dps/Rpg) no encontrados
+OnlineVSBattleRoomUserGameModel	OK	motivo RecoveredRoomUdp (heurística); 11/17 métodos por nombre
+OnlineVSFightLoadEffect	OK	motivo RecoveredRoomUdp (heurística); 1/2 métodos por nombre
+OnlineVSHelper	PARCIAL	ping/red en RecoveredBattlePing y RecoveredNetPolicy; helper no verificado
+OnlineVSJoinResponseModel	OK	motivo RecoveredRoomUdp; 2/2 métodos por nombre
+OnlineVSPlayRoomUDPManager	PARCIAL	motivo RecoveredRoomUdp; solo 0/3 métodos por nombre
+OnlineVSRoomLocationTracker	PARCIAL	motivo RecoveredRoomUdp; solo 0/2 métodos por nombre
+OnlineVSSocketModel	PARCIAL	RecoveredRoomUdp existe; WSUrl/SyncTimeout no encontrados
+OnlineVSTimeSyncer	PARCIAL	motivo RecoveredRoomUdp; solo 3/12 métodos por nombre
+OnlineVSWSEvent	PARCIAL	motivo RecoveredRoomUdp; solo 1/9 métodos por nombre
+OnlineVSWSEventbus	PARCIAL	RecoveredRoomUdp existe; bus de mensajes por nombre no encontrado
+OnlineVsLagPanel	PARCIAL	panel de lag: solo RecoveredBattlePing/NetPolicy; panel no verificado
+OwnRoleAssetsModel	DTO	DTO sin métodos; motivo RecoveredRoleCollectDialog existe
+PkDisplayConfig	DTO	DTO sin métodos; motivo RecoveredProgressSliders existe
+PlayRoomTouchHelper	PARCIAL	motivo RecoveredPlayRoom; solo 0/1 métodos por nombre
+PlayerInfoComponent	DTO	DTO sin métodos; motivo RecoveredFriendsDialog existe
+PreviewModel	DTO	DTO sin métodos; motivo RecoveredSkinPreview existe
+PrivateMessagePresenter	OK	motivo RecoveredFriendsDialog (heurística); 1/2 métodos por nombre
+PurchaseResponseModel	OK	motivo RecoveredShopDialogs; 1/1 métodos por nombre
+ReportResultModel	OK	motivo RecoveredFeedbackDialog; 2/2 métodos por nombre
+RewardRawImageAnis	PARCIAL	motivo RecoveredRewardDisplay; solo 0/1 métodos por nombre
+RoleDecorDecorPart	PARCIAL	motivo RecoveredPrivateRoomDecor; solo 3/9 métodos por nombre
+RoleHugeInfo	NO	sin 'huge' en Runtime; escala gigante ausente
+RoomFriendsHelper	PARCIAL	motivo RecoveredFriendsDialog; solo 1/4 métodos por nombre
+ScreenWipeManager	PARCIAL	sin archivo de motivo; métodos 3/6 por nombre
+SeasonPanelContainer	PARCIAL	RecoveredSeasonPanel existe; CheckSeasonSpecialEntry no encontrado
+ShaderUtility	PARCIAL	RecoveredFontWarmup existe; TryPreWarmShaders no encontrado
+ShopDiscountResponse	DTO	DTO sin métodos; motivo RecoveredShopDialogs existe
+SimpleAlertDialog	PARCIAL	motivo RecoveredPromptDialog; solo 0/1 métodos por nombre
+SliderSpriteConfig	DTO	DTO sin métodos; motivo RecoveredProgressSliders existe
+SonicRushBossClearDialog	DTO	DTO sin métodos; motivo RecoveredSbfDialog existe
+SonicRushRoleDialog	DTO	DTO sin métodos; motivo RecoveredRoleCollectDialog existe
+StarBoosterComponent	PARCIAL	motivo RecoveredStarBoosterDialog; solo 0/1 métodos por nombre
+TeamDataProvider	PARCIAL	motivo RecoveredTeamVsRoles; solo 1/5 métodos por nombre
+TeamInfoComponent	PARCIAL	motivo RecoveredTeamVsRoles; solo 0/1 métodos por nombre
+TeamVSPlayRoomUDPManager	PARCIAL	motivo RecoveredRoomUdp; solo 0/3 métodos por nombre
+TeamVSVsLagPanel	PARCIAL	panel de lag: solo RecoveredBattlePing/NetPolicy; panel no verificado
+TimeSyncerExtensions	PARCIAL	motivo RecoveredRoomUdp; solo 0/1 métodos por nombre
+TransitionEffect	PARCIAL	sin archivo de motivo; métodos 3/4 por nombre
+TrialResultModel	DTO	DTO sin métodos; motivo RecoveredTrialResult existe
+UDPPacketType	DTO	DTO sin métodos; motivo RecoveredRoomUdp existe
+UnderAttackComponent	PARCIAL	motivo RecoveredProgressSliders; solo 1/8 métodos por nombre
+VSComesoon	NO	sin 'coming soon' en Runtime
+VSKillProgressPresenter	PARCIAL	motivo RecoveredProgressSliders; solo 0/3 métodos por nombre
+VSPassRewardCellModel	OK	motivo RecoveredVsPass (heurística); 5/7 métodos por nombre
+VSRoleCorruptPresenter	PARCIAL	motivo RecoveredRoleCollectDialog; solo 1/5 métodos por nombre
+VSRoleMobilePresenter	PARCIAL	RecoveredRoleCollectDialog existe; SetPlayerScore/SyncPosition no encontrados
+VSRoleScalePresenter	PARCIAL	combo/escala no encontrados por nombre; sin 'huge'
+VSRoomAsset	PARCIAL	motivo RecoveredPrivateRoomDecor; solo 1/5 métodos por nombre
+VSRoomDecorAssets	PARCIAL	motivo RecoveredPrivateRoomDecor; solo 0/2 métodos por nombre
+VSRoomDecorAssetsModel	DTO	DTO sin métodos; motivo RecoveredPrivateRoomDecor existe
+VSSlotData	DTO	DTO sin métodos; motivo RecoveredVsHome existe
+VSTaskCell	PARCIAL	motivo RecoveredVsPass; solo 0/1 métodos por nombre
+VSTouchEffectController	PARCIAL	motivo RecoveredVsResult; solo 1/3 métodos por nombre
+VSWinActionManager	PARCIAL	motivo RecoveredVsResult; solo 1/5 métodos por nombre
+VSWinEffect	NO	sin 'Victory/WinEffect'; efecto de victoria VS no encontrado
+WSClientAppInviteModel	OK	motivo RecoveredWebSocket (heurística); 4/5 métodos por nombre
+WSFriendEventDetailModel	OK	motivo RecoveredWebSocket; 1/1 métodos por nombre
+WSMessageClientModel	OK	motivo RecoveredWebSocket (heurística); 5/9 métodos por nombre
+WSMessageErrorModel	OK	motivo RecoveredWebSocket (heurística); 1/2 métodos por nombre
+WSMessageServerModel	OK	motivo RecoveredWebSocket (heurística); 4/8 métodos por nombre
+WSMessageSets	DTO	DTO sin métodos; motivo RecoveredWebSocket existe
+WSPayloadClientRoomEventModel	OK	motivo RecoveredRoomUdp (heurística); 5/9 métodos por nombre
+WSPayloadFriendMessageModel	PARCIAL	motivo RecoveredWebSocket; solo 0/1 métodos por nombre
+WSPayloadRoomMessageModel	OK	motivo RecoveredRoomUdp (heurística); 1/2 métodos por nombre
+WebSocketHelper	PARCIAL	motivo RecoveredWebSocket; solo 2/15 métodos por nombre
+WinAssetsModel	DTO	DTO sin métodos; motivo RecoveredVsResult existe
+WorldBossPlayRoomUDPManager	PARCIAL	motivo RecoveredWorldBoss*; solo 0/3 métodos por nombre
+WorldBossVsLagPanel	DTO	DTO sin métodos; motivo RecoveredWorldBoss* existe

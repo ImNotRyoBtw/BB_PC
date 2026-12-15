@@ -171,6 +171,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.RaceCoin] moneda " + selfCoins + " ts=" + n.Action.ts + " key=" + n.Action.key + " q=" + q);
         }
 
+        public Sprite LightSprite { get { return light; } } // GetSpriteWithDefault(default, light=true): icono de la actividad
         public int SelfCoins { get { return selfCoins; } } public int RivalCoins { get { return rivalCoins; } }
         public void Dispose() { if (pr != null) { pr.NoteSpawned -= OnSpawn; } Debug.Log("[BBPC.RaceCoin] fin: monedas propias=" + selfCoins + " rival=" + rivalCoins); }
     }

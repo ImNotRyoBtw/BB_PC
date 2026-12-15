@@ -16,7 +16,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; public int fever_hit; public long fever_start_ts; public RecoveredVs1210Pk[] pk_phases_v2; }
     public sealed class RecoveredBattleRank { public int rank, min_star, level, star, bonus_point, rank_num; public long update_ts; }
     public sealed class RecoveredBattleRoomResult { public int result, result_status, rival_score, rival_perfect, rival_great, rival_good, rival_miss; public string rival_auid; }
-    public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public int? relics; public RecoveredTaskReward[] extra_rewards; public RecoveredBattleRoomResult battle; }
+    public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public int? relics; public int? gain_diamond; public float[] multiple_factors; public RecoveredTaskReward[] extra_rewards; public RecoveredBattleRoomResult battle; }
     public sealed class RecoveredBattlePlayer { public int location, status, duty, play_type, loading_progress; public SongItem stage_info; public RecoveredServerUser user; public RecoveredBattleReport result; public RecoveredBattleRank rank_info; }
     public sealed class RecoveredBattleRoom { public string id, utoken; public int battle_id; public RecoveredBattlePlayer[] players; }
     public sealed class RecoveredBattlePayload { public RecoveredBattleRoom room; public RecoveredBattleEvent event_detail; }
@@ -227,7 +227,7 @@ namespace BBPC.UnityRuntime
             pr.InputObserved = OnInput; pr.StateChanged += OnPlayState;
             RecoveredBattlePlayer rv = Rival(); string self = SelfAuid();
             ApplyVsRoles(pr, me.play_type == 2);
-            pr.SetVsMode(true); s.NoDeath = true;
+            pr.SetVsMode(true); s.NoDeath = true; if (sim && pr.State == RecoveredPlayState.Paused) pr.Resume(); // solo sim: una perdida de foco ANTES de SetVsMode (PauseOnFocusLoss aun true en el freeplay previo) dejaba la partida simulada pausada (icono play) y nunca llegaba al resultado
             hud = RecoveredVsHud.Create(fe, pr, me.play_type, rv != null && rv.user != null ? rv.user.screen_name ?? "" : "", GuildOf(me), GuildOf(rv), me.stage_info.stage.CurrentDifficulty, s.FinishDuration);
             if (hud != null) hud.OnQuit = QuitMatch;
             if (hud != null) { var cv = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); cv.AllowRemote = Application.isPlaying; var mr = RecoveredVsLoading.RolesOf(me); var rr = RecoveredVsLoading.RolesOf(rv); hud.SetHeadIcons(cv, mr.Count > 0 ? mr[0] : null, rr.Count > 0 ? rr[0] : null); }
@@ -333,7 +333,7 @@ namespace BBPC.UnityRuntime
         private RecoveredBattleReport SimResult(RecoveredStageResult r)
         {
             int own = (int)Math.Round(vsScore), rs = udp != null ? udp.RivalScore : 0;
-            int simRel; var simEx = Environment.GetEnvironmentVariable("BBPC_SIM_EXTRA"); return new RecoveredBattleReport { extra_rewards = SimExtra(simEx), relics = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_RELICS"), out simRel) ? (int?)simRel : null, score = own, perfect = r.perfect, great = r.great, good = r.good, miss = r.miss, battle = new RecoveredBattleRoomResult { result = own > rs ? 2 : own < rs ? 0 : 1, rival_score = rs, rival_perfect = udp != null ? udp.RivalPerfect : 0, rival_miss = udp != null ? udp.RivalMiss : 0 } };
+            int simRel; var simEx = Environment.GetEnvironmentVariable("BBPC_SIM_EXTRA"); int simDia; bool hasDia = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_DIAMOND"), out simDia); /* solo sim: gain_diamond + multiple_factors reales de LOG_NET_v2:18429 */ return new RecoveredBattleReport { gain_diamond = hasDia ? (int?)simDia : null, multiple_factors = hasDia ? new float[] { 2, 3, 4, 5, 4, 3, 2 } : null, extra_rewards = SimExtra(simEx), relics = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_RELICS"), out simRel) ? (int?)simRel : null, score = own, perfect = r.perfect, great = r.great, good = r.good, miss = r.miss, battle = new RecoveredBattleRoomResult { result = own > rs ? 2 : own < rs ? 0 : 1, rival_score = rs, rival_perfect = udp != null ? udp.RivalPerfect : 0, rival_miss = udp != null ? udp.RivalMiss : 0 } };
         }
 
         private IEnumerator RunMatch(long startTs)
@@ -615,13 +615,14 @@ namespace BBPC.UnityRuntime
                 txt = "Batalla de sala: " + (r >= 0 && r <= 2 ? names[r] : "?") + "  " + mine.score + " vs " + mine.battle.rival_score;
             }
             Debug.Log("[BBPC.RoomBattle] IN 1131 GameResult -> " + txt + " (resultado final del servidor)");
+            Sprite evIcon = frenzyRc != null ? frenzyRc.LightSprite : null; int evPoint = frenzyRc != null ? frenzyRc.SelfCoins : -1; // VSPlayRoomCoinManager: !NoActivity -> EventActivePoint = selfCoinCount (+0x18 .Value)
             if (frenzyRc != null) { var ss = fe.Services != null ? fe.Services.Season : null; frenzyRc.FeverGate(feverHit, feverStartTs, ss != null ? ss.season_id : 0); frenzyRc = null; } // OnReportResultFinish -> DealRaceCoin
             if (ended != null) fe.Results.SetReportStatus(ended, txt);
             if (mine != null) RecoveredRelicUsage.UpdateRelics(fe, mine.relics); // VSReportHelper.UpdateResultIfInOnlineVSModel (0x27333B0): self RoomUserModel.Result(+0x50).Relics (OnlineVSBattleRoomResultModel+0xB8) -> RelicCenter.Update si HasValue; JSON: players[].result.relics (LOG_NET_v2:18429, 62)
             if (mine != null && mine.battle != null && me != null && me.stage_info != null && me.stage_info.stage != null)
             {
                 RecoveredBattlePlayer rv = Rival(); var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null;
-                var own = new VsSideResult { name = su != null ? su.screen_name : "", guild = GuildOf(me), score = mine.score, perfect = mine.perfect, great = mine.great, good = mine.good, miss = mine.miss, player = pOwn ?? me, rewards = mine.extra_rewards };
+                var own = new VsSideResult { name = su != null ? su.screen_name : "", guild = GuildOf(me), score = mine.score, perfect = mine.perfect, great = mine.great, good = mine.good, miss = mine.miss, player = pOwn ?? me, rewards = mine.extra_rewards, eventPoint = evPoint, eventIcon = evIcon, gainDiamond = mine.gain_diamond ?? 0, multiples = mine.multiple_factors };
                 var riv = new VsSideResult { name = rv != null && rv.user != null ? rv.user.screen_name : "", guild = GuildOf(rv), score = mine.battle.rival_score, perfect = mine.battle.rival_perfect, great = mine.battle.rival_great, good = mine.battle.rival_good, miss = mine.battle.rival_miss, player = pRiv ?? rv };
                 if (vsResult != null) vsResult.Dispose();
                 vsResult = RecoveredVsResult.Show(fe, fe.PlayRoom, me.stage_info.stage, me.play_type, me.stage_info.stage.title, me.stage_info.stage.artist, me.stage_info.stage.CurrentDifficulty, own, riv, () => { if (fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); });

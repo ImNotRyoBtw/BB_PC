@@ -689,3 +689,5 @@ KeyState FSM visual; GameRound* sin llamadores; constantes de juicio/blood verif
 
 ## WS parte 2 15-dic
 803 GuildInvitationMessageDialog portado (RecoveredGuildInviteMsg.cs, partial de RecoveredFriendsDialog; evento RecoveredWebSocket.GuildInviteReceived). Summon 975/979/981 en RecoveredSummonFlow.cs (PING UDP + OUT 920 dry-run). 1111 corregido (WSClose; dialogo solo en partida) y CommonErrorText (RecoveredWsNotices). Falta: BeingSummonedPresenter/partida de dios, DecideFateDialog (1133) sin prefab. Ver analysis/agent-reports/ws-mensajes-20261215.md Parte 2.
+
+- (15-dic, verif Trial/WB) RecoveredTrialEvaluate.cs: EvaluationButtons real (toggle, sprites zan01/zan02/cai01/cai02 del typetree, Done/CommentPart por voto). Falta: rol del maker en escena del Trial (free_moves/god_effects/emoticon_send del process), selector de stickers. Ver analysis/agent-reports/verif-trial-wb-20261215.md

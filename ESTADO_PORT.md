@@ -1,0 +1,1 @@
+- 15-dic: re-auditoria dirigida de los 62 stages con fallo de carga: 62/62 PASS en build claude-latest (analysis/agent-reports/fallos-conversion-20261215.md Parte 2); cuello de botella en frio = sprites/atlas (71 de 78 s de conversion).

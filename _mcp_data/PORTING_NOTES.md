@@ -660,3 +660,20 @@ EntryEffectWorker.cs exporta psId y subEmitters[].emitterId (como StageParticleW
 - RecoveredRolePresentation: nuevo ReplaceActor(slot, go) + InstallActor (extraido de ChangeActor, sin cambio de comportamiento).
 - RecoveredRoomBattle: durante la carga PrepareRole(...,"BF") del primer battle_bfs de ambos jugadores del 1040; en AttachSession InstantiateRole(md5,"bf_play") sustituye BF_selfmade/BOSS_selfmade (VSRoleAssets.PlayerAsset/RivalAsset). Sin verificar en pantalla; reacciones (left/down...) del skin solo si su bf_play tiene esos estados.
 - Tambien: IN 1221 GameInvalidEnd, phase_score/pk_results (ver analysis/agent-reports/sala-privada-20261213.md).
+- 13-dic BossFight parte 2: compilado/probado; ver analysis/agent-reports/bossfight-bugs-20261213.md (rank path, Awaits, RewardParent, season_id teamvs).
+
+- 14-dic NYOOOM: StagePackWorker.cs ahora resuelve AnimatorOverrideController (base + override de clips, id de controller = id del override). Driver: paso playjob FILE. Solo gEG6/mJAW afectaba (packs cacheados + audits). Falta ver NYOOOM en pantalla (bg posterior).
+
+- 14 dic: RecoveredVsResult.Rewards/extra_rewards 1v1 (zona libre; sin tocar archivos MCP). Falta DiamondRewardBar.
+
+## 15-dic VS resultado 1v1 (obrero)
+VsResult: DiamondRewardBar + vista 9 EventActivePoint + orden original de Canvas/roles (+110, nested canvases reaplicados por nombre). Tocado en zona MCP: solo RecoveredRaceCoin.LightSprite (accesor). No se toco StagePackWorker/RoleAssets/DynamicRoles/ChangeBackground. Falta: reclamo multiplicador. Detalle: analysis/agent-reports/relics-1v1-20261214.md Parte 3.
+
+## 15-dic stage-effects
+Auditoria: ningun stage usa ColorActivator/BlackAndWhite/ScreenEffect/Erosion/NPC* (0 "MonoBehaviour requires" en overnight.jsonl). Sin cambios en conversor. Falta: ver los 287 cancelados. Informe: analysis/agent-reports/stage-effects-20261215.md
+
+- 15-dic: re-chequeo fallos de conversion: sin cambios de codigo; ver analysis/agent-reports/fallos-conversion-20261215.md
+
+## 15-dic re-auditoria dirigida (Claude Code)
+- 62 filas `load:` del overnight.jsonl re-corridas con `audit ... idx=... out=reaudit3` (timeout 240): 62/62 PASS, sin tocar StagePackWorker.cs. Cold max 119 s (Aoq/ejE), 95 s (zm8/RYR).
+- Tiempo cold: sprites 71 s de 78 s de conversion (atlasDecode 41 s). Candidato a optimizar. Falta: runtime ParticleSystem (visual), verificacion visual de las demas.

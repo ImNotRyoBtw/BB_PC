@@ -214,7 +214,7 @@ namespace BBPC.UnityRuntime
             {
                 var mr = Dic(rd, "m_Mesh"); long mp = (long)Num(mr, "pid"); string mf = Str(mr, "file");
                 if (Num(mr, "m_FileID") == 0) { bundleMesh = LoadMesh(directory, mf); if (bundleMesh == null) { if (warned.Add(directory + "|mesh" + mf)) Debug.LogWarning("[BBPC.StageParticles] malla del bundle no exportada (" + (mf ?? "pid " + mp) + "), sistema omitido: " + Str(n, "name")); return; } }
-                else if (mp != 10210 && mp != 10207) { if (warned.Add(directory + "|mesh" + mp)) Debug.LogWarning("[BBPC.StageParticles] malla externa no soportada (pid " + mp + "), sistema omitido: " + Str(n, "name")); return; }
+                else if (mp != 10210 && mp != 10207 && mp != 532) { if (warned.Add(directory + "|mesh" + mp)) Debug.LogWarning("[BBPC.StageParticles] malla externa no soportada (pid " + mp + "), sistema omitido: " + Str(n, "name")); return; }
             }
             bool wasActive = go.activeSelf; go.SetActive(false); // Awake/playOnAwake deben ocurrir con la config final: se aplica inactivo y se restaura
             try

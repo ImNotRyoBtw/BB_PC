@@ -703,3 +703,6 @@ EntryEffectWorker: fallback huge_kill_configs.smallEvenConfig; RecoveredTrialBat
 
 ## 16-dic Trial kill divino (Claude Code, zona MCP autorizada)
 EntryEffectWorker.exe (tools\freeplay\EntryEffectWorker.cs, build_entry_effect_worker.ps1) recompilado con huge_kill_configs.smallEvenConfig; verificado en pantalla con driver trialsim (secuencia con `waitstate Prepared` antes de trialstart). Falta: escala local del killer, GodFly/particulas del RoleGodMode, IsGod real. Informe: analysis\agent-reports\godkill-summoned-20261215.md
+
+## 16-dic UiPackWorker crash (zona MCP autorizada)
+Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de image_data truncado (m_StreamData no parseado por AssetStudio). Fix en tools\uipack\UiPackWorker.cs (StreamEtc2: lee .resS por m_StreamData + EtcDec gestionado). 59/59 bundles Addressables convierten; otros packs solo ganan ptextures. Informe: analysis/agent-reports/uipackworker-crash-20261216.md. Falta: mirar particulas en pantalla.

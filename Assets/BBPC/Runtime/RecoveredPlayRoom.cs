@@ -251,10 +251,10 @@ namespace BBPC.UnityRuntime
             RecoveredDifficultyStyles.ApplyLabel(ResultDifficultyText,StageDifficulty);
             Text(resultHeader,"SongNameText",Content.Definition.title);Text(resultHeader,"ArtistText",Content.Definition.artist);
             Text(resultHeader,"ScoreText",result.score.ToString());Text(resultHeader,"PerfectScoreText",result.perfect.ToString());Text(resultHeader,"GreatScoreText",result.great.ToString());Text(resultHeader,"GoodScoreText",result.good.ToString());
-            { string[] hn={"PerfectScoreText","GreatScoreText","GoodScoreText"};for(int q=0;q<3;q++){var ht=resultHeader.Find(hn[q]);var cv=RecoveredUiConfig.ResultCover(q);if(ht!=null&&cv!=null&&ht.transform.parent!=null&&ht.transform.parent.TryGetComponent<Image>(out var him))him.sprite=cv;}} // SceneConfig.result[i].cover (variante ui_config)
+            // ResultHead (CellViewResultHeader) no tiene campo cover: solo ResultTextPresenter pone el texto; la cover de SceneConfig.result es de RoomEnd/VS/Trial (antes duplicaba "SICK!!" bajo el texto).
             BindResultProgressIndicators(result);
             Text(resultHeader,"ComboText",result.maxCombo.ToString());
-            localSummary.text="LOCAL  •  MISS "+result.miss+"  •  HP "+result.blood;
+            localSummary.text="LOCAL  •  MISS "+result.miss+"  •  HP "+result.blood;localSummary.enabled=false; // texto invento del port (no existe en el original); solapaba la lista de recomendaciones
             if(!VsMode)ResultView.Root.SetActive(true);ResultsShown?.Invoke();
         }
         private void BindResultProgressIndicators(RecoveredStageResult result)

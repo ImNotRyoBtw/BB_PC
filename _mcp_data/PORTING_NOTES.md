@@ -706,3 +706,11 @@ EntryEffectWorker.exe (tools\freeplay\EntryEffectWorker.cs, build_entry_effect_w
 
 ## 16-dic UiPackWorker crash (zona MCP autorizada)
 Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de image_data truncado (m_StreamData no parseado por AssetStudio). Fix en tools\uipack\UiPackWorker.cs (StreamEtc2: lee .resS por m_StreamData + EtcDec gestionado). 59/59 bundles Addressables convierten; otros packs solo ganan ptextures. Informe: analysis/agent-reports/uipackworker-crash-20261216.md. Falta: mirar particulas en pantalla.
+## 16-dic UiPackWorker crash 0xC0000005 (zona MCP autorizada): causa DecodeETC2A8 nativo en PartTexture con ETC2_RGBA8 truncada (m_StreamData no parseado). Fix tools/uipack/UiPackWorker.cs StreamEtc2 (.resS + EtcDec). 59/59 bundles convierten. Informe analysis/agent-reports/uipackworker-crash-20261216.md
+
+## 16-dic UI particulas (Claude Code)
+- UiPackWorker (fix ETC2 .resS) + marca `ptex.v1` (RecoveredUiPacks.Ensure regenera una vez packs persistentes con particles.json sin marca; el worker la escribe). Packs StreamingAssets con particulas reconvertidos (12): 33fc,3951,6bc3,7ecb,82d7,8cc8,a330,b0e2,c7a1,d652,e8e9 + 7a1e (BeingSummoned, via tools/uipack/level_particles.py level29 = particles.json+ptextures desde data.unity3d con UnityPy).
+- reconvert_all.py ahora salta packs sin 'scenes'. ~25 packs FAIL en reconvert (no dialog/toast bundle): no tocados.
+- Falta: shader "UI/Default"/'?' sin mapear en StageParticle (aviso); malla builtin 532 de Summon omitida.
+- 16-dic: packs level (5f0c,7c1d,9a4f,7a1e0c37,7a1e0c3c) con particles.json/ptextures (level_particles.py); RecoveredStageParticles acepta malla ext 532 (ETFX_AuraVerticalCentered). Falta b055f18a (mezcla level18+sharedassets).
+2026-12-16 Result freeplay: quitada cover ui_config del ResultHead (original no la usa ahi, duplicaba grafiti) y oculto WindowsLocalSummary; RecoveredPlayRoom.ShowResult. Falta: artista largo se envuelve (bestFit original).

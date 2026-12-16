@@ -3,7 +3,7 @@
 Port por ingeniería inversa de **Beat Battle (Beat Music) 6.0.6** (Android, Unity IL2CPP) a un proyecto Unity para Windows x64.
 El objetivo es la **fidelidad**: cada comportamiento sale del decompilado (Ghidra/dump.cs), del typetree real de los bundles o de logs de red reales, no de suposiciones.
 
-> Proyecto personal de preservación/estudio. Los assets del juego **no** se incluyen: se descargan del CDN oficial o se extraen del APK que tenga el usuario y se convierten en local.
+> Proyecto personal de preservación/estudio. Las canciones y personajes se descargan del CDN oficial y se convierten en local. **Ojo:** `Assets/StreamingAssets/Recovered606/UiPacks` sí incluye arte de UI ya convertido desde el APK (≈7 200 archivos) para que el proyecto compile sin el APK.
 
 ## Qué funciona
 
@@ -59,4 +59,4 @@ Variables útiles: `BBPC_SHOT_ASPECT=1` (capturas verticales), `BBPC_BOSS_SIM=1`
 
 - Nada inventado: sin evidencia (Ghidra, typetree o log real) no se porta; se documenta como pendiente.
 - Las acciones online que cambian estado van en *dry-run* salvo autorización explícita.
-- No se suben assets comerciales, credenciales ni datos de cuentas.
+- No se suben credenciales ni logs crudos de red (`raw*.txt` está en `.gitignore`). Las respuestas grabadas de `Sim/` y `_mcp_data/server_replies` conservan IDs de juego de la cuenta de pruebas.

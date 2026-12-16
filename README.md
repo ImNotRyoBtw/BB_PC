@@ -1,77 +1,62 @@
-# BB_PC — proyecto Unity del port 6.0.6
+# BB_PC — port nativo para Windows de Beat Battle 6.0.6
 
-Editor: Unity2022.3.62f3. Plataforma objetivo: Windows x64, scripting backend Mono. Objetivo completo y dependencias: [plan maestro](../../docs/implementation-plan.md). Esta base es parte permanente del port, no el producto final ni una demo sustitutiva.
+Port por ingeniería inversa de **Beat Battle (Beat Music) 6.0.6** (Android, Unity IL2CPP) a un proyecto Unity para Windows x64.
+El objetivo es la **fidelidad**: cada comportamiento sale del decompilado (Ghidra/dump.cs), del typetree real de los bundles o de logs de red reales, no de suposiciones.
 
-## Estado vigente P2 — parcial
+> Proyecto personal de preservación/estudio. Los assets del juego **no** se incluyen: se descargan del CDN oficial o se extraen del APK que tenga el usuario y se convierten en local.
 
-Se conservó Core P1 y se añadieron91 recursos originales, datos de138 objetos, Splash/MainRoom reconstruibles y el prefab de fila SongCellView como datos. Código y escena en el proyecto; recorrido hasta partida todavía bloqueado. [Informe/evidencia P2](../../docs/p2-report.md).
+## Qué funciona
 
-Compilación Core/Runtime/Editor PASS;4539 aserciones P1 +11 de selección/preparación y928 comprobaciones de artefactos. Esto **no acredita todavía importación, render ni Play Mode**: falta recibo del Editor gráfico. No se presupone bloqueo de licencia.
+| Área | Estado |
+|---|---|
+| Freeplay | Catálogo real, descarga de canciones, conversión de stages (sprites, animaciones, partículas, vídeo de fondo), chart `.bpm`, juicio de notas igual al original (75/100/150 ms, holds ±150/±60) |
+| VS 1v1 online | Emparejamiento, carga, partida por UDP/WS real, PK, plataformas por rango, resultado con recompensas, reliquias y barra de diamantes |
+| Sala privada | Crear/unirse, invitaciones, partida, emojis |
+| BossFight | Sala, emparejamiento con replays, partida real (1040→1131), resultados, Boss Assault (vista) |
+| WorldBoss / 3v3 / Trial | Flujo completo en simulación con respuestas grabadas; Trial con el rol del maker y kill divino |
+| Tienda, pase, misiones, check-in, eventos (ruleta Halloween), Summon, leaderboards, amigos, clan | Pantallas originales convertidas desde los bundles |
 
-1. Unity2022.3.62f3: Assets → Refresh; esperar compilación. Menú **BB_PC → P2 → Build and validate recovered scene** si no se ejecuta la validación automática.
-2. Abrir **Assets/BBPC/Scenes/RecoveredFrontend.unity** y Play.
-3. Inspeccionar Splash/MainRoom mediante controles temporales. Catálogo comunica la dependencia remota; no hay canciones inventadas ni partida simulada.
+Pendiente y detalle de cada área: [`analysis/agent-reports/ESTADO_PORT.md`](analysis/agent-reports/ESTADO_PORT.md).
 
-Resultados del Editor: analysis/p2/unity-results.json y splash.png/mainroom.png. Se conserva Untitled. Adaptaciones temporales de Canvas/cámara/fuente builtin y scripts no reconstruidos constan en el informe.
+## Cómo funciona
 
-Verificación actual: **rtk proxy python -B tools/p2/verify_project.py** y **rtk proxy python -B tools/p2/audit_delivery.py**. Los originales y recursos comerciales recuperados permanecen locales; no se incluyen DummyDll en Assets. Red: cero respuestas HTTP; socket local WinError10013 y alternativa web inaccesible. Servicios, catálogo real, caché, canción/chart, pipeline de partida, modos y progreso siguen pendientes.
+```
+APK / CDN ──► bundles Android ──► workers de conversión (tools/) ──► packs (PNG + JSON) ──► runtime Unity (Assets/BBPC/Runtime)
+                                                                                         ▲
+                       API HTTP + WebSocket + UDP del servidor real ─────────────────────┘
+```
 
-Lo siguiente es el registro histórico de P1; las limitaciones de presentación y el batch allí descritos no sustituyen este estado vigente.
+- **Runtime** (`Assets/BBPC/Runtime/Recovered*.cs`): reconstrucción de pantallas, partida y red. Los comentarios citan la dirección Ghidra de cada comportamiento.
+- **Conversores** (`tools/`): `StagePackWorker` (stages), `UiPackWorker` (UI/diálogos), `EntryEffectWorker`, `StageParticleWorker`, `GamePadWorker`, `StickerWorker`. Se compilan con mcs y su `.exe` va en `Assets/StreamingAssets/Recovered606/`.
+- **Addressables**: el original solo usa un `catalog.json` local del APK; `RecoveredAddressables` resuelve un prefab por clave y convierte su bundle al pedirlo.
+- **Simulación**: `Assets/StreamingAssets/Recovered606/Sim/` contiene respuestas reales grabadas para probar modos online sin tocar el servidor.
 
-## Estado comprobado P1 (histórico)
+## Compilar y probar
 
-Core, pruebas, adaptador Unity y herramientas Editor compilan sin warnings usando csc/Mono y las referencias del editor instalado. El código de producción pasa 11 comprobaciones integradas y 1493 casos diferenciales (4539 aserciones). [Recibos](../../analysis/implementation-p1/).
+Requiere **Unity 2022.3.62f3** (Windows, Mono) y Python 3.
 
-**Importación Unity no comprobada:** la única ejecución batch salió1 antes de importar por ausencia de licencia utilizable en ese entorno. No se concluye que la instalación del usuario carezca de licencia en otra sesión. [Log saneado](../../analysis/implementation-p1/unity-editor.log). No se alteraron permisos, licencias ni configuración global. No se construyó un player.
+```bash
+# compilar + lanzar + driver de pruebas (capturas en _mcp_data/shots)
+python ../../tools/handoff/bbpc_cli.py test "wait 240; botplay on; play SID AID timeout=200 start; wait 30; shot" --rebuild
+```
 
-La escena Bootstrap y sus .meta están escritos y referenciados en EditorBuildSettings. Contienen PortBootstrap; no hay canción, menú ni sesión fingida. La escena todavía requiere validación de importación/Play Mode en un Editor autorizado.
+El driver (`RecoveredTestDriver.cs`, solo en Development Build) tiene pasos para cada modo: `vssim`, `bossopen`, `bossmatch`, `trialsim`, `wsinject`, `aa <clave>`, `audit`…
+Variables útiles: `BBPC_SHOT_ASPECT=1` (capturas verticales), `BBPC_BOSS_SIM=1`, `BBPC_BOSS_MATCH_REAL=1` (partida BossFight real, solo dev).
 
-## Reproducción
+## Estructura
 
-Desde la raíz BB_PC, con Python y RTK ya instalados:
+| Ruta | Contenido |
+|---|---|
+| `Assets/BBPC/Runtime` | Código del port |
+| `Assets/BBPC/Core` | Núcleo sin Unity (reloj de audio, juicio, puntuación) |
+| `Assets/StreamingAssets/Recovered606` | Conversores compilados, packs UI propios, datos de simulación |
+| `tools/` | Fuentes de los conversores y scripts de extracción |
+| `analysis/agent-reports` | Informes de cada tarea (evidencia, qué se portó y qué no) |
+| `_mcp_data` | Notas de porting y respuestas de servidor grabadas |
+| `.claude/agents` | Definiciones de los agentes usados para el desarrollo |
 
-~~~text
-rtk proxy python -B tools/verify_port.py
-~~~
+## Reglas del proyecto
 
-Genera fixtures numéricas sintéticas desde los modelos M1 conservados, compila y ejecuta C# real, y compila Runtime/Editor contra las APIs locales. No descarga nada ni reescribe resultados M0/M1-A/Etapas1/2A. No ejecuta binarios del juego.
-
-Con licencia válida accesible al proceso batch:
-
-~~~text
-rtk proxy python -B tools/verify_port.py --unity
-~~~
-
-El entrypoint BBPC.EditorTools.ProjectValidation.Run selecciona StandaloneWindows64/Mono/.NETStandard2.1, corre las mismas pruebas, comprueba el adaptador del reloj y conserva/añade Bootstrap a las escenas de build. No compila un player ni inicia otro hito. Puede fallar por el bloqueo ya registrado. El script utiliza un entorno local de tarea y un log dentro del workspace; no modifica ACL ni intenta activar Unity.
-
-## Componentes de producción
-
-| Archivo | Implementación | Límite explícito |
-|---|---|---|
-| Core/RecoveredAudioClock.cs | PlayingTimestamp, GetTime y PlayingTime; conversiones ARM64, wrap, truncado y rebase | Recibe estado explícito. No inventa Prepare/Play/Pause/Resume, reproducción ni sincronizador de red |
-| Core/NoteJudgement.cs | Juicio tap, cabeza hold, búsqueda de checkpoint, cierre/calidad y deadline miss | Reglas funcionales; falta controlador completo, generación/sort de checkpoints, input y callbacks |
-| Core/GameplayTypes.cs | Enums separados, HitResult, Detection y ResultCounts | Snapshots del port; no son objetos IL2CPP ni recuperan su identidad/mutabilidad completa |
-| Core/NormalScoreLedger.cs | Registro normal, IDs, contadores, CPU, score/combo/sangre/gracia | No Challenge/online. Devuelve notificaciones, no ejecuta handlers desconocidos |
-| Runtime/UnityAudioClock.cs | AudioSettings.dspTime y Time.time exactos del motor | No usa timeAsDouble/unscaledTime ni reemplaza la suma por DSP |
-| Runtime/PortBootstrap.cs | Inicializa servicios del núcleo al cargar Bootstrap | Sin selección/carga automática de contenido ni modo jugable |
-
-La fuente de cada regla y su alcance están en [evidence-map.json](../../analysis/implementation-p1/evidence-map.json) y [M1-A](../../docs/m1/report.md). En P1 no se copiaron DummyDll ni assets comerciales a Assets; P2 incorpora recursos originales locales descritos arriba.
-
-## Reglas de integración
-
-El destino final del proyecto completo y fuente canónica de los cambios integrados es `C:/Users/elpri/Downloads/BB_PC/unity/BB_PC`, incluida su carpeta `Builds` para la entrega final. Las carpetas `analysis` y `validation` conservan evidencia y candidatos desechables; no son ramas de desarrollo. Toda corrección se realiza primero en este proyecto y después se sincroniza al candidato de forma controlada, conservando manifest, hashes y logs de validación. La validación de un snapshot integrado no demuestra que todas las novedades experimentales estén consolidadas: queda pendiente inventariar sus diferencias únicas y migrar lo necesario con procedencia, sin sobrescribir funcionalidades. Un build o una suite aprobada no acredita fidelidad al original sin auditoría de su evidencia y alcance.
-
-- El controlador conserva identidad de touch y aplica los estados/eventos observados. Un retorno DetectionState.Miss no muta por sí solo el modelo. No equivale a CellState.Miss.
-- HoldHead es solo la rama de cabeza; None significa seguir evaluando. FindCheckpoint supone que el caller ya comprobó cabeza, tecla e identidad de touch. QualityAfterCheckpoint recibe la validez de Count−3, todavía no implementada desde IsValidResult.
-- NormalRecord lleva snapshots coherentes de un modelo estable y contadores reales; nunca calcular conteos a partir de porcentajes. NormalScoreLedger es para una sesión nueva normal: persistir solo NormalScoreState sin los conjuntos de deduplicación no restaura una sesión.
-- RecordOutcome distingue aceptación y notificaciones Score/Blood/ResultChanged. Sus flags no prometen handlers ejecutados, UI actualizada ni orden externo completado. Modelos/handlers siguen pendientes. Los IDs usan Int32.ToString sin proveedor como el cuerpo nativo; la cultura de bootstrap del original aún no está recuperada.
-- RealTime exige proveedor explícito y falla si falta. No simula servidor, sesión rival ni autenticación. La unidad/epoch del proveedor todavía requiere evidencia.
-- El guardado, catálogo real, loaders, descifrado, presentación, personajes, modos y VS están registrados como pendientes en el plan maestro. No se crean clases vacías para declararlos terminados.
-
-## Validación y límites
-
-Los oráculos reutilizan los modelos Python derivados de M1-A, no el original ejecutado. Se comparan decisiones, cambios de estado, orden de muestras, tipos, enums, presencia de referencias y deduplicación. Esto prueba el código nuevo dentro de esa especificación; no acredita fidelidad total, sincronización audible, teclado, UI ni canción real.
-
-Se detectó y corrigió que Mono puede conservar precisión mayor en expresiones float. Float32Arithmetic fuerza el almacenamiento binario32 usando un struct explícito sin allocations, antes de comparar límites, igual que las instrucciones ARM64. El caso de borde queda en los fixtures. No se cambió el esperado para ocultarlo.
-
-Las carpetas Library/Temp/Logs/UserSettings/Builds y binarios de pruebas locales se excluyen de Git. Los .meta son parte del proyecto y sus GUID se conservan. No incluir muestras originales, capturas privadas ni recursos comerciales en este proyecto o una distribución.
+- Nada inventado: sin evidencia (Ghidra, typetree o log real) no se porta; se documenta como pendiente.
+- Las acciones online que cambian estado van en *dry-run* salvo autorización explícita.
+- No se suben assets comerciales, credenciales ni datos de cuentas.

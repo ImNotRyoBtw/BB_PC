@@ -9,7 +9,7 @@ namespace BBPC.UnityRuntime
     // BeingSummonedPresenter (Ghidra 0x2B89D60 Start, _Start_b__5_0/1/2, ManualCancelAsync 0x2B8A634): StopBGM; startTs = server timestamp; CancelButton -> SE_Tap + ManualCancelAsync;
     // cada 1 s TimeText = TimeSpan(ahora - startTs).ToString(@"mm\:ss"). ManualCancelAsync: cancelClickObj (Text del boton) off + cancelWaitingObj (LoadingIndicator) on + boton deshabilitado,
     // SummonManager.ManualCancelCurrentState (OUT 976 PlayerSendCancelWaitingSummon) y si ok -> SceneHelper.ShowMainBattleTab(1) (pestana VS); si falla restaura los tres.
-    // Sin red real: 976 queda en dry-run (sin captura del payload). NO portado: particulas del prefab (MagicDust/Cutters/..: sin particles.json en el pack), BeingSummonedState (errores -> ShowErrorAndReturnToTab).
+    // Sin red real: 976 queda en dry-run (sin captura del payload). Particulas del prefab: particles.json + ptextures del pack (tools/uipack/level_particles.py level29), las crea RecoveredStageParticles via RecoveredUiBuilder. NO portado: BeingSummonedState (errores -> ShowErrorAndReturnToTab).
     public sealed class RecoveredBeingSummoned : MonoBehaviour
     {
         public const string Pack = "7a1e0c1ed4f84b6a9e3d5c7b1f2a4d60";
@@ -34,6 +34,7 @@ namespace BBPC.UnityRuntime
                 var cgo = tree.Find(cn); if (cgo == null) continue; var cv = cgo.GetComponent<Canvas>(); int ord = cv.sortingOrder; cv.overrideSorting = true; cv.sortingOrder = 1000 + (cn == "Canvas10" ? 10 : 30);
                 var r = (RectTransform)cgo.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one; r.localPosition = new Vector3(r.localPosition.x, r.localPosition.y, 0f);
             }
+            foreach (var pr in tree.Root.GetComponentsInChildren<ParticleSystemRenderer>(true)) pr.sortingOrder += 1000; // particulas del prefab (particles.json) en la misma capa que sus sprites
             foreach (var sr in tree.Root.GetComponentsInChildren<SpriteRenderer>(true)) sr.sortingOrder += 1000; // entre BlackBackground (Canvas10) y la UI (Canvas30), como en la escena
             // La escena original usa Main Camera ortografica size 5 (1 unidad = 1/10 de la altura); el port renderiza en unidades UI (PortraitCamera size 896): el arte de sprites (shenzhaohuan) se escala por 896/5 para el mismo encuadre.
             var sz = tree.Find("shenzhaohuan"); if (sz != null && fe.PortraitCamera != null) { float k = fe.PortraitCamera.orthographicSize / 5f; sz.transform.localPosition *= k; sz.transform.localScale *= k; }

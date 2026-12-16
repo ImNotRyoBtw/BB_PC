@@ -14,112 +14,45 @@
     "DuelRequestDialog",
     "WaitingForDuelReplyDialog"
   ],
-  "sprites": 64,
+  "sprites": 78,
   "animators": [
     {
       "object": "BallImage",
-      "controller": "",
-      "clips": []
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
     },
     {
       "object": "BallImage",
-      "controller": "",
-      "clips": []
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
     },
     {
       "object": "BallImage",
-      "controller": "",
-      "clips": []
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
     },
     {
       "object": "BallImage",
-      "controller": "",
-      "clips": []
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
     }
   ],
   "warnings": [
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -8171431032214224266",
-    "external reference file=1 id=7946492027700445843 from MonoBehaviour 1237193362333382320",
-    "external reference file=1 id=8530243263752754441 from MonoBehaviour 7812374521201275191",
-    "external reference file=1 id=-5344466367943010276 from MonoBehaviour 2086146043198237265",
-    "external reference file=1 id=1919616387225298413 from MonoBehaviour -854355583110555313",
-    "external reference file=1 id=-171915723444315333 from Animator 2122816760516148387",
-    "animator sin AnimatorController: BallImage",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour -7135045551653734427",
-    "external reference file=1 id=-8758801304134894840 from MonoBehaviour 2711676472207953425",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour 345588345814172825",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 8496044719337680922",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour 4958723145272946381",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour 4007444777196802081",
-    "external reference file=1 id=2192232178573932904 from MonoBehaviour -1959477560746670944",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -2501924029142685030",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -1449799187668903706",
-    "external reference file=1 id=5190587098678609905 from MonoBehaviour -3459457083921108315",
-    "external reference file=1 id=-1066879722078336997 from MonoBehaviour -8713241968192164343",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour -471183622673550893",
-    "external reference file=1 id=7946492027700445843 from MonoBehaviour 456982015694948291",
-    "external reference file=1 id=8530243263752754441 from MonoBehaviour 6217734368794410594",
-    "external reference file=1 id=-5344466367943010276 from MonoBehaviour -4741873246430557611",
-    "external reference file=1 id=1919616387225298413 from MonoBehaviour -2957612773206907161",
-    "external reference file=1 id=-171915723444315333 from Animator 919650079345656380",
-    "animator sin AnimatorController: BallImage",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour -7369144144065891569",
-    "external reference file=1 id=-8758801304134894840 from MonoBehaviour 279713877369440398",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -4683329215990708180",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -5221838741593611853",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour -5964137035537706923",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour -8218130083115348127",
-    "external reference file=1 id=2192232178573932904 from MonoBehaviour -3896425111675019756",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -7419127416209886111",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 3155471750514876544",
-    "external reference file=1 id=5190587098678609905 from MonoBehaviour -4758137060656431416",
-    "external reference file=1 id=-1066879722078336997 from MonoBehaviour 3407684395504935252",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour 6941395643920485390",
-    "external reference file=1 id=-8758801304134894840 from MonoBehaviour 4920526239723122664",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour 7955558629154426493",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 6593757171758675765",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour -2969347106109235409",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour -3098724120505235315",
-    "external reference file=1 id=2192232178573932904 from MonoBehaviour 253131010898065524",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -1079747702005387382",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 188519510871111187",
-    "external reference file=1 id=5190587098678609905 from MonoBehaviour -2802504384580785178",
-    "external reference file=1 id=-1066879722078336997 from MonoBehaviour 5496973381148362822",
-    "external reference file=1 id=7946492027700445843 from MonoBehaviour -249087731454582223",
-    "external reference file=1 id=8530243263752754441 from MonoBehaviour -7506429237460916117",
-    "external reference file=1 id=-5344466367943010276 from MonoBehaviour -3799647990710398376",
-    "external reference file=1 id=1919616387225298413 from MonoBehaviour -4784647722391564054",
-    "external reference file=1 id=-171915723444315333 from Animator 459045233818347878",
-    "animator sin AnimatorController: BallImage",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour -8545868828069454580",
-    "external reference file=1 id=-8758801304134894840 from MonoBehaviour 4376581220475197992",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -4613461858368924539",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 7064555448542717701",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour -5456782242906155399",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour 3492047052442906552",
-    "external reference file=1 id=2192232178573932904 from MonoBehaviour -6005479341560843628",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -6524019194599941655",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 1162180128001427905",
-    "external reference file=1 id=5190587098678609905 from MonoBehaviour 7753734001404902121",
-    "external reference file=1 id=-1066879722078336997 from MonoBehaviour -4304271026271500917",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour -7187605877174313637",
-    "external reference file=1 id=7946492027700445843 from MonoBehaviour -2840328782850858074",
-    "external reference file=1 id=8530243263752754441 from MonoBehaviour -7606041278033609935",
-    "external reference file=1 id=-5344466367943010276 from MonoBehaviour -3544025234048414334",
-    "external reference file=1 id=1919616387225298413 from MonoBehaviour 6254810259513176243",
-    "external reference file=1 id=-171915723444315333 from Animator -435931473425567848",
-    "animator sin AnimatorController: BallImage",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour 4405442235709021312",
-    "external reference file=1 id=-8758801304134894840 from MonoBehaviour 8744687217256144342",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour 3601346026576778878",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour -2117630460911654407",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour -6030772469249388036",
-    "external reference file=1 id=6901270383998202774 from MonoBehaviour 1416395249080383319",
-    "external reference file=1 id=2192232178573932904 from MonoBehaviour -5244573872063198552",
-    "external reference file=1 id=-6932470282978226757 from MonoBehaviour -6842125963721460911",
-    "external reference file=1 id=-2320101112833093935 from MonoBehaviour 1971462895054973151",
-    "external reference file=1 id=5190587098678609905 from MonoBehaviour -5572800169001732558",
-    "external reference file=1 id=-1066879722078336997 from MonoBehaviour 5019204635302447002",
-    "external reference file=1 id=-9005729306063195331 from MonoBehaviour -1693698484013660954"
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3"
   ]
 }

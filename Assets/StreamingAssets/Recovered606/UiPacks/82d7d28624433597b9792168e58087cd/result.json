@@ -93,6 +93,7 @@
     }
   ],
   "warnings": [
-    "animator sin AnimatorController: RoleEntryAnim"
+    "animator sin AnimatorController: RoleEntryAnim",
+    "particle omitido XuanWo: Índice fuera de los límites de la matriz."
   ]
 }

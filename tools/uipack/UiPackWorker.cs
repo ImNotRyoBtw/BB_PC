@@ -13,9 +13,37 @@ class UiConv
  static readonly JArray animators=new JArray();static readonly JArray warnings=new JArray();
  // ParticleSystem (world-space en prefabs de UI, p.ej. ruleta EX Void Matt bajo un SortingGroup, sin UIParticle): typetree crudo + renderer + materiales -> particles.json (RecoveredStageParticles lo crea en runtime).
  static readonly JObject partNodes=new JObject();static readonly Dictionary<string,JObject> partMats=new Dictionary<string,JObject>();static readonly Dictionary<Texture2D,string> partTex=new Dictionary<Texture2D,string>();
+ static byte[] StreamEtc2(Texture2D t)
+ {
+  try
+  {
+   var sdj=Data(t)["m_StreamData"];string sdPath=sdj==null?null:(string)sdj["path"];long sdOff=sdj==null?0:(long)sdj["offset"],sdSize=sdj==null?0:(long)sdj["size"];if(sdSize==0||string.IsNullOrEmpty(sdPath))return null;
+   int need=((t.m_Width+3)/4)*((t.m_Height+3)/4)*16;if(sdSize<need)return null;
+   var rfr=(System.Collections.IDictionary)typeof(AssetsManager).GetField("resourceFileReaders",BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance).GetValue(manager);
+   string want=Path.GetFileName(sdPath);
+   foreach(System.Collections.DictionaryEntry kv in rfr){var rr=kv.Value as BinaryReader;if(rr==null||!string.Equals(Path.GetFileName(System.Convert.ToString(kv.Key)),want,StringComparison.OrdinalIgnoreCase))continue;
+    if(sdOff+need>rr.BaseStream.Length)return null;rr.BaseStream.Position=sdOff;var raw=rr.ReadBytes(need);return raw.Length<need?null:EtcDec.DecodeRgba8(raw,t.m_Width,t.m_Height);}
+  }catch(Exception ex){Console.Error.WriteLine("WARN StreamEtc2 "+t.m_Name+": "+ex.Message);}
+  return null;
+ }
  static string PartTexture(Texture2D t)
  {
   string f;if(partTex.TryGetValue(t,out f))return f;
+  // AssetStudio 0.16.47 deja image_data truncado (1B) en ETC2_RGBA8 con m_StreamData en .resS y Texture2DDecoderNative revienta con 0xC0000005 (no capturable): se recupera mip0 del .resS con m_StreamData (offset/size) y el decodificador gestionado EtcDec; si no se puede, se rechaza antes de decodificar (el llamador lo registra como WARN y sigue).
+  if(t.m_TextureFormat==TextureFormat.ETC2_RGBA8&&(t.image_data==null||t.image_data.Size<((t.m_Width+3)/4)*((t.m_Height+3)/4)*16))
+  {
+   f="ptextures/"+Safe(t.m_Name)+"__"+t.m_PathID.ToString("x")+".png";
+   byte[] px=StreamEtc2(t);
+   if(px==null)throw new InvalidDataException("Texture decode failed: "+t.m_Name+" (ETC2_RGBA8 truncada "+(t.image_data==null?0:t.image_data.Size)+"B, "+t.m_Width+"x"+t.m_Height+")");
+   Directory.CreateDirectory(Path.Combine(output,"ptextures"));
+   int W=t.m_Width,H=t.m_Height;
+   using(var img=new Image<SixLabors.ImageSharp.PixelFormats.Bgra32>(W,H))
+   {
+    for(int y=0;y<H;y++){int row=H-1-y;for(int x=0;x<W;x++){int i=(row*W+x)*4;img[x,y]=new SixLabors.ImageSharp.PixelFormats.Bgra32(px[i+2],px[i+1],px[i],px[i+3]);}}
+    using(var ms=new MemoryStream()){img.SaveAsPng(ms);File.WriteAllBytes(Path.Combine(output,f),ms.ToArray());}
+   }
+   partTex[t]=f;return f;
+  }
   f="ptextures/"+Safe(t.m_Name)+"__"+t.m_PathID.ToString("x")+".png";Directory.CreateDirectory(Path.Combine(output,"ptextures"));
   using(var png=t.ConvertToStream(ImageFormat.Png,true)){if(png==null)throw new InvalidDataException("Texture decode failed: "+t.m_Name);File.WriteAllBytes(Path.Combine(output,f),png.ToArray());}
   partTex[t]=f;return f;
@@ -517,7 +545,7 @@ class UiConv
    if(info["introBgPrefab"]!=null&&(string)info["introBgPrefab"]==g.m_Name){var flat=new JArray();FlattenBg(node,-1,flat);File.WriteAllText(Path.Combine(output,"bg_flat.json"),new JObject{{"nodes",flat}}.ToString(Formatting.None),new UTF8Encoding(false));}
   }
   File.WriteAllText(Path.Combine(output,"pad.v5"),"1");
-  if(partNodes.Count>0)Directory.CreateDirectory(Path.Combine(output,"pmeshes"));File.WriteAllText(Path.Combine(output,"particles.v1"),partNodes.Count>0?"1":"none");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"particles.json"),new JObject{{"version",1},{"nodes",partNodes},{"materials",new JArray(partMats.Values)}}.ToString(Formatting.None),new UTF8Encoding(false));
+  if(partNodes.Count>0)Directory.CreateDirectory(Path.Combine(output,"pmeshes"));File.WriteAllText(Path.Combine(output,"particles.v1"),partNodes.Count>0?"1":"none");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"ptex.v1"),"1");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"particles.json"),new JObject{{"version",1},{"nodes",partNodes},{"materials",new JArray(partMats.Values)}}.ToString(Formatting.None),new UTF8Encoding(false));
   File.WriteAllText(Path.Combine(output,"anim.json"),new JObject{{"clips",clipList},{"animators",animList},{"bgs",bgList}}.ToString(Formatting.None),new UTF8Encoding(false));
   var pack=new JObject{{"sourceVersion","6.0.6"},{"scenes",scenes},{"assets",new JArray(assets.Values)}};
   File.WriteAllText(Path.Combine(output,"pack.json"),pack.ToString(Formatting.None),new UTF8Encoding(false));

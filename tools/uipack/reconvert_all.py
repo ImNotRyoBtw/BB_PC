@@ -9,7 +9,8 @@ hint={'8cc8a349726c0202456795e8d1797a6f':'lightdialog11','7ecbb6f452d964c9e158ce
 for d in sorted(os.listdir(R+'UiPacks')):
     rj=R+'UiPacks/'+d+'/result.json'
     if not os.path.exists(rj): print(d,'SKIP no result.json');continue
-    scenes=json.load(open(rj,encoding='utf8'))['scenes']
+    scenes=json.load(open(rj,encoding='utf8')).get('scenes')
+    if not scenes: print(d,'SKIP sin scenes (level pack)');continue
     cands=[b for b in AA if d in b]+[b for b in AA if hint.get(d,'@@') in os.path.basename(b)]+[b for b in AA if d not in b]
     ok=None
     for b in cands:

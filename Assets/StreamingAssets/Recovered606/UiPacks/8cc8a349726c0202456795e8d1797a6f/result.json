@@ -5,7 +5,7 @@
     "TeamTripleCell",
     "EditEXBFLevelDialog"
   ],
-  "sprites": 107,
+  "sprites": 110,
   "animators": [
     {
       "object": "Content",
@@ -93,6 +93,7 @@
     }
   ],
   "warnings": [
-    "animator sin AnimatorController: RoleEntryAnim"
+    "animator sin AnimatorController: RoleEntryAnim",
+    "particle omitido XuanWo: Índice fuera de los límites de la matriz."
   ]
 }

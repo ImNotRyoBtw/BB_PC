@@ -13,3 +13,8 @@
 - Kill: log "[BBPC.TrialBattle] kill divino eff_sonic_s28 / corruptedworld / dutchman" con process sim (8 type1); NO hay captura del efecto (la 1a quedo tapada por la pantalla Summon, la 2a la partida sim termino antes). Sin verificar visualmente; el movimiento Y del killer asume escala local 1.
 ## No portado
 GodFly/godMaterial/particulas del RoleGodMode, reposicion de VSBattlerInfoText, camera scale, IsGod real (siempre smallEven), 976 real (payload sin captura).
+
+## Parte 2 (16-dic) - verificacion visual del kill divino
+- EntryEffectWorker.exe ya estaba recompilado (contiene smallEvenConfig); commit fbad189. El runtime lo usa (RecoveredEntryEffectPlayer.cs:73).
+- Prueba: `trialsim; trialopen; trialenter 0; botplay on; trialaccept; waitstate Prepared; trialstart; waitsong 27800; shot x4` (sin abrir Summon; el kill 1 esta en ts=29155). Log "kill divino eff_sonic_s28 dur=5 s". Capturas 20261216_004445_2..4: el killer (maker, izq.) sube en Y, aparecen las 7 esmeraldas sobre la victima y el killer queda en el aire con martillo/arma; no tapa ninguna pantalla.
+- Ghidra: GodKillEffect es una state machine UniTask opaca; el Y+2/0.5 s sale de DivineAttackState (no re-leido). La escala local del killer asumida 1 sigue sin contrastar; visualmente la subida es coherente. Sin cambios de codigo en esta parte.

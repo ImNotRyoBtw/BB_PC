@@ -223,3 +223,6 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - Godkill Trial + BeingSummoned (16-dic): ver analysis/agent-reports/godkill-summoned-20261215.md (kill via EntryEffectWorker huge_kill_configs; efecto sin verificar en captura; Summon screen level29 OK).
 - 16-dic: kill divino Trial verificado en pantalla (EntryEffectWorker.exe recompilado fbad189; capturas 20261216_004445_*). Ver godkill-summoned-20261215.md Parte 2.
 - 16-dic: UiPackWorker 0xC0000005 (lightdialog11/31) corregido: textura ETC2 truncada de particulas se recupera del .resS; 59/59 bundles convierten. Ver uipackworker-crash-20261216.md.
+- 16-dic ui-particulas: marca ptex.v1 + 12 packs StreamingAssets reconvertidos + particulas BeingSummoned; ver ui-particulas-20261216.md (commit 88d0cc6)
+16-dic Parte 2 ui-particulas: 5 packs level con particulas (VsResult/VsLoading/VsMatching/TrialResult/TrialLoading), malla 532 = ETFX_AuraVerticalCentered soportada; b055f18a pendiente. Ver ui-particulas-20261216.md
+- 16-dic result freeplay: cover ui_config duplicada bajo el texto SICK/GREAT/BAD y LOCAL summary solapando la lista, corregidos en RecoveredPlayRoom.ShowResult; ver freeplay-result-20261216.md

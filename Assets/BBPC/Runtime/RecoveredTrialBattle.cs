@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
         public static string SimProcessFile; // Development: process grabado (LOG_NET_v3 #212)
         public static double LiveScore = -1; public static int LiveFull;
         private RecoveredFrontend fe; private RecoveredTrialList.Level lv; private RecoveredVsHud hud; private WbProc proc; private List<KeyValuePair<int, float>> ghost; private int cursor; private double ghostScore, ownScore; private int comboTotal = 1, full = 3000; private bool attached, ended; private RecoveredTrialLoading loading;
-        private string[] makerMd5; private int bossCur; private int fmCur; private bool[] fmDone, geDone; // rol(es) del maker (record_info.battle_bfs) + replay: free_moves (BossAnimator) y god_effects type 2 (cambio de rol)
+        private string[] makerMd5; private int bossCur; private int fmCur; private bool[] fmDone, geDone; private readonly Dictionary<string, RecoveredEntryEffectPlayer.Pack> godPacks = new Dictionary<string, RecoveredEntryEffectPlayer.Pack>(); private bool godBusy; // rol(es) del maker (record_info.battle_bfs) + replay: free_moves (BossAnimator) y god_effects type 2 (cambio de rol)
         public class Env { public int status; public WbProcWrap data; }
 
         public static void Begin(RecoveredFrontend f, RecoveredTrialList.Level level)
@@ -29,6 +29,7 @@ namespace BBPC.UnityRuntime
             if (!string.IsNullOrEmpty(SimProcessFile)) body = System.IO.File.ReadAllText(SimProcessFile);
             else if (!string.IsNullOrEmpty(pid)) yield return fe.Services.FetchObserved(RecoveredReadContracts.TrialProcessResource, v => body = v, new Dictionary<string, string> { { "season_id", (fe.Services.Season != null ? fe.Services.Season.season_id : 0).ToString() }, { "process_id", pid } });
             try { var env = body != null ? SongCatalog.Read<Env>(body) : null; proc = env != null && env.data != null ? env.data.process : null; } catch (Exception e) { Debug.LogWarning("[BBPC.TrialBattle] process ilegible: " + e.Message); }
+            if (proc != null && proc.god_effects != null) { int g1 = 0, g2 = 0; foreach (var g in proc.god_effects) { if (g.type == 1) g1++; else if (g.type == 2) g2++; } Debug.Log("[BBPC.TrialBattle] god_effects type1=" + g1 + " type2=" + g2 + " skill_effects=" + (lv.skill_effects != null ? lv.skill_effects.Length : 0)); }
             Debug.Log("[BBPC.TrialBattle] process " + pid + " acciones=" + (proc != null && proc.actions != null ? proc.actions.Length : 0) + " miss=" + (proc != null && proc.miss_events != null ? proc.miss_events.Length : 0));
             RecoveredTrial.Pending = lv; loading = RecoveredTrialLoading.Show(fe, lv); // escena TrialLoading (level34)
             var bfs = lv.record_info != null ? lv.record_info.battle_bfs : null; makerMd5 = new string[bfs != null ? bfs.Length : 0];
@@ -38,6 +39,8 @@ namespace BBPC.UnityRuntime
                 yield return RecoveredDynamicRoles.PrepareRole(r.rid, r.animation.url, r.animation.md5, null, e => err = e, () => this == null, "BF");
                 if (err != null) Debug.LogWarning("[BBPC.TrialBattle] rol del maker " + r.rid + " no cargado: " + err); else makerMd5[i] = r.animation.md5;
             }
+            // TrialRoleAsset.LoadWinAsset: por cada skill_effect (eff_id -> animation) descarga el bundle del kill-effect (WinAssetsModel con HugeKillConfigs); falla = sin efecto (TrialGameManager.winAssets sin esa clave, DealSkill no hace nada).
+            StartCoroutine(LoadGodPacks()); // en paralelo con la preparacion del stage (el primer kill divino llega mucho despues del inicio)
             fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = lv.stage, restriction = new SongRestriction { unlock_status = true } }, true));
             float t0 = Time.realtimeSinceStartup;
             while (!ended)
@@ -52,6 +55,16 @@ namespace BBPC.UnityRuntime
             if (hud != null) { hud.Dispose(); hud = null; }
             if (fe.PlayRoom != null) fe.PlayRoom.SetVsMode(false);
             Destroy(gameObject);
+        }
+
+        private IEnumerator LoadGodPacks()
+        {
+            if (lv.skill_effects != null) foreach (var se in lv.skill_effects)
+            {
+                if (se == null || se.type != 1 || string.IsNullOrEmpty(se.eff_id) || se.animation == null || godPacks.ContainsKey(se.eff_id)) continue; string eid = se.eff_id, gerr = null; RecoveredEntryEffectPlayer.Pack gp = null;
+                yield return RecoveredEntryEffectPlayer.Prepare(se.animation, p => gp = p, e => gerr = e, () => this == null);
+                if (gp != null) godPacks[eid] = gp; else Debug.LogWarning("[BBPC.TrialBattle] kill divino " + eid + " no cargado: " + gerr);
+            }
         }
 
         private double Hit(HitQuality q) { double one = (double)full / comboTotal; switch (q) { case HitQuality.Perfect: return one; case HitQuality.Great: return one * 0.75; case HitQuality.Good: return one * 0.5; case HitQuality.Miss: return -one; default: return 0; } }
@@ -86,13 +99,41 @@ namespace BBPC.UnityRuntime
         }
 
         // TrialChallengePresenter.Update: RestoreEmptyHit (1 free_move por frame: primero no hecho con ts < playingTs -> boss key success), RestoreRoleSwitch (god_effects type 2: siguiente rol del maker).
-        // NO portado (sin runtime/datos en el port): RestoreGodSkill (type 1: HugeKillConfigs/RoleGodMode.DivineAttackState con eff_id), CheckEmoticonSimSend (emoticon_send_actions: stickers del maker).
+        // NO portado: CheckEmoticonSimSend (emoticon_send_actions: stickers del maker).
         private void Replay(float ts)
         {
             var fm = proc != null ? proc.free_moves : null;
             if (fm != null) for (int k = 0; k < fm.Length; k++) if (!fmDone[k] && fm[k].ts < ts) { fmDone[k] = true; fe.PlayRoom.Roles.PlayBossKey(fm[k].key, ts); break; }
             var ge = proc != null ? proc.god_effects : null;
+            if (ge != null) for (int k = 0; k < ge.Length; k++) if (!geDone[k] && ge[k].type == 1 && ts > ge[k].ts) // RestoreGodSkill: primer god_effect type 1 sin hacer -> DealSkill(eff_id): solo si hay WinAsset de ese id
+            {
+                geDone[k] = true; RecoveredEntryEffectPlayer.Pack gp; if (!string.IsNullOrEmpty(ge[k].eff_id) && godPacks.TryGetValue(ge[k].eff_id, out gp)) fe.StartCoroutine(GodKill(gp, ge[k].eff_id)); break;
+            }
             if (ge != null) for (int k = 0; k < ge.Length; k++) if (!geDone[k] && ge[k].type == 2 && ts > ge[k].ts) { geDone[k] = true; if (bossCur + 1 < makerMd5.Length) ApplyBoss(bossCur + 1); break; }
+        }
+
+        // RestoreSkills.GodKillEffect (0x2A97204, selfWin=false): killer = rol del maker (boss), victima = rol propio (BF). config = HugeKillConfigs.GetKillConfig(killerGod=false, victimGod=false) = smallEvenConfig (IsGod no se fija en Trial).
+        // 1) killer.RoleGodMode.DivineAttackState(true): sube localY a 2 en 0.5 s (DOLocalMoveY, OutQuad); 2) Delay 700 ms; 3) DismissUnderAttackEffect + ShowUnderAttackEffectWithDuration(config) sobre la victima y Delay(animDurationMs);
+        // 4) killer.DivineAttackState(false): vuelve a 0. NO portado: GodFly (flyAnimator), godMaterial, particulas lizi/quan del RoleGodMode y reposicion de VSBattlerInfoText (no hay RoleGodMode en los roles del port).
+        private IEnumerator GodKill(RecoveredEntryEffectPlayer.Pack pack, string id)
+        {
+            var rr = fe.PlayRoom != null ? fe.PlayRoom.Roles : null; if (rr == null || rr.BossRoot == null || rr.BfRoot == null) yield break;
+            if (godBusy) yield break; godBusy = true; var killer = rr.BossRoot.transform; var victim = rr.BfRoot; Debug.Log("[BBPC.TrialBattle] kill divino " + id + " dur=" + pack.DurationSec + " s");
+            float y0 = killer.localPosition.y; yield return Move(killer, y0, y0 + 2f);
+            yield return new WaitForSeconds(0.7f);
+            if (victim != null)
+            {
+                bool fin = false; var par = victim.transform.parent != null ? victim.transform.parent : victim.transform;
+                var pl = RecoveredEntryEffectPlayer.Play(pack, par, true, () => fin = true, victim.layer); pl.transform.localPosition = Vector3.zero; pl.AttachRole(victim);
+                float lim = pack.DurationSec + 5f; while (!fin && lim > 0f) { lim -= Time.deltaTime; yield return null; }
+            }
+            if (killer != null) yield return Move(killer, killer.localPosition.y, y0);
+            godBusy = false;
+        }
+        private static IEnumerator Move(Transform t, float from, float to)
+        {
+            for (float e = 0f; e < 0.5f && t != null; e += Time.deltaTime) { float k = e / 0.5f; k = 1f - (1f - k) * (1f - k); var p = t.localPosition; p.y = Mathf.Lerp(from, to, k); t.localPosition = p; yield return null; }
+            if (t != null) { var p = t.localPosition; p.y = to; t.localPosition = p; }
         }
 
         private void Tick()

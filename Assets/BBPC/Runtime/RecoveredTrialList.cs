@@ -11,7 +11,8 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredTrialList : MonoBehaviour
     {
         public class Rec { public string process_id; public int[] scores; public RecoveredServerRole[] battle_bfs; }
-        public class Level { public string level_id; public SongMetadata stage; public WbPlayerInner player; public Rec record_info; public int stars, high_score, upvote, downvote; public RecoveredTrial.Reward[][] progress_rewards; public RecoveredTrial.Reward[] rewards; }
+        public class Level { public string level_id; public SongMetadata stage; public WbPlayerInner player; public Rec record_info; public int stars, high_score, upvote, downvote; public RecoveredTrial.Reward[][] progress_rewards; public RecoveredTrial.Reward[] rewards; public SkillEffect[] skill_effects; }
+        public class SkillEffect { public int type; public string eff_id; public RemoteSongFile animation; } // TrialSkillEffectModel (TrialRoleAsset.LoadWinAsset: eff_id -> bundle de kill-effect)
         public class Data { public Level[] levels; }
         public class Env { public int status; public Data data; }
 

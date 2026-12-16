@@ -46,7 +46,7 @@ namespace BBPC.UnityRuntime
                 };
                 Wire(tree.Find("CancelButton"), () => finish("close", 2));
                 Wire(tree.Find("MoreButton"), () => finish("block", 2));
-                Wire(tree.Find("ConfirmButton"), () => { Debug.Log("[BBPC.Summon] go: OnApply -> SummonManager.PassiveStart: PassiveStartState.SendStart = SummonHelper.SendSummonReply(1 Accept) y espera 5 s el mensaje WS de confirmacion (Ghidra PassiveStartState._SendStart_d__1); los estados siguientes (GlobalWebSocketState -> ModeSpecificWebSocketState -> UDPPingState -> BeingSummonedState / ShowBeingSummonedWithTransition) NO portados: sin logs de aceptacion"); finish("go", 1); });
+                Wire(tree.Find("ConfirmButton"), () => { Debug.Log("[BBPC.Summon] go: OnApply -> SummonManager.PassiveStart: PassiveStartState.SendStart = SummonHelper.SendSummonReply(1 Accept) y espera 5 s el mensaje WS de confirmacion (Ghidra PassiveStartState._SendStart_d__1); los estados siguientes (GlobalWebSocketState -> ModeSpecificWebSocketState -> UDPPingState -> BeingSummonedState / ShowBeingSummonedWithTransition) NO portados: sin logs de aceptacion"); finish("go", 1); RecoveredBeingSummoned.Show(fe); /* ShowBeingSummonedWithTransition: pantalla de espera BeingSummonedRoom (red: dry-run) */ });
                 fe.StartCoroutine(Countdown(count, () => finish("close", 2), () => done));
                 return root;
             }

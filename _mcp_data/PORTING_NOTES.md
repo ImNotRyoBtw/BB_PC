@@ -714,3 +714,5 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 - Falta: shader "UI/Default"/'?' sin mapear en StageParticle (aviso); malla builtin 532 de Summon omitida.
 - 16-dic: packs level (5f0c,7c1d,9a4f,7a1e0c37,7a1e0c3c) con particles.json/ptextures (level_particles.py); RecoveredStageParticles acepta malla ext 532 (ETFX_AuraVerticalCentered). Falta b055f18a (mezcla level18+sharedassets).
 2026-12-16 Result freeplay: quitada cover ui_config del ResultHead (original no la usa ahi, duplicaba grafiti) y oculto WindowsLocalSummary; RecoveredPlayRoom.ShowResult. Falta: artista largo se envuelve (bestFit original).
+2026-12-18 Holiday boss clear: RecoveredBossFight.HolidayCollectionRoutine + Sim/role_collection_halloween2026_LogReal606.json + driver holclick. SIN compilar (licencia Unity ausente). Falta: verificar escena de celda en pack Halloween26BossClearDialog.
+- 18-dic: Trial muestra emoticon_send_actions del maker (RecoveredTrialBattle.Replay + RecoveredBattleEmoji.AttachReceiver); pack b055f18a con particles.json (nodos 'Escena/goN', RecoveredStageParticles.Attach sceneName). SIN COMPILAR/PROBAR. 4ea5 sin particulas (falta bundle).

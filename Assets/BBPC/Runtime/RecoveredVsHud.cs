@@ -68,6 +68,7 @@ namespace BBPC.UnityRuntime
         }
 
         // PkSliders (RecoveredPkSliders): raiz del prefab UI/Stage/PKSliders (apagado hasta ShowSlider) y datos del pack
+        public Transform Mc { get { return mc; } }
         public Transform PkRoot { get { return P("UI/Stage/PKSliders"); } }
         public RecoveredUiTree Tree { get { return tree; } } public RecoveredUiData PackData { get { return packData; } } public UcData AnimData { get { return animData; } }
 

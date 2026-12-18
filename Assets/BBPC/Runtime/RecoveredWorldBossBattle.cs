@@ -22,7 +22,11 @@ namespace BBPC.UnityRuntime
     public sealed class WbMiss { public int ts, key; }
     public sealed class WbFreeMove { public int ts, key; }
     public sealed class WbGodEffect { public int ts, type; public string eff_id; }
-    public sealed class WbProc { public WbAct[] actions; public WbMiss[] miss_events; public WbFreeMove[] free_moves; public WbGodEffect[] god_effects; } // free_moves/god_effects: replay del maker en Trial (RestoreEmptyHit/RestoreGodSkill)
+    public sealed class WbEmoSend { public int ts; public string eid; }
+    public sealed class WbEmoUrl { public string url, md5; }
+    public sealed class WbEmoAsset { public WbEmoUrl android; }
+    public sealed class WbEmoInfo { public string eid; public WbEmoAsset asset; }
+    public sealed class WbProc { public WbEmoSend[] emoticon_send_actions; public Dictionary<string, WbEmoInfo> emoticon_info; public WbAct[] actions; public WbMiss[] miss_events; public WbFreeMove[] free_moves; public WbGodEffect[] god_effects; } // free_moves/god_effects: replay del maker en Trial (RestoreEmptyHit/RestoreGodSkill)
     public sealed class WbProcWrap { public WbProc process; }
     public sealed class WbProcRes { public Dictionary<string, WbProcWrap> processes; }
     public sealed class WbMsg { public int type; public string auid, player_id; public WbPayload payload; }

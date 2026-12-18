@@ -201,11 +201,11 @@ namespace BBPC.UnityRuntime
         }
 
         // Llamado por RecoveredDynamicRoles.Node tras crear el GameObject (antes de SetActive: playOnAwake arranca al activarse).
-        public static void Attach(GameObject go, string nodeId, string directory)
+        public static void Attach(GameObject go, string nodeId, string directory, string sceneName = null)
         {
             if (string.IsNullOrEmpty(nodeId) || string.IsNullOrEmpty(directory)) return;
             var set = Load(directory); if (set == null) return;
-            object o; if (!set.nodes.TryGetValue(nodeId, out o)) return;
+            object o; if (!(sceneName != null && set.nodes.TryGetValue(sceneName + "/" + nodeId, out o)) && !set.nodes.TryGetValue(nodeId, out o)) return; // packs mezcla (level + sharedassets): ids repetidos entre escenas -> clave "Escena/goN"
             var n = (Dictionary<string, object>)o; var ps = Dic(n, "particleSystem"); if (ps == null) return;
             string pm0 = Str(n, "particleMaterial"); if (pm0 != null && !set.mats.ContainsKey(pm0)) { if (warned.Add(directory + "|" + pm0)) Debug.LogWarning("[BBPC.StageParticles] sin material soportado, sistemas omitidos: " + pm0 + " (" + Str(n, "name") + ")"); return; }
             var rd = Dic(n, "particleRenderer"); if (rd != null && (int)Num(rd, "m_RenderMode") == 5) return; // ParticleSystemRenderMode.None

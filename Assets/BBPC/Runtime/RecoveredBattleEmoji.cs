@@ -36,6 +36,13 @@ namespace BBPC.UnityRuntime
             return e;
         }
 
+        // Sin botones (Trial: solo recibe los emoticonos grabados del maker via CheckEmoticonSimSend -> notificacion 0xe -> EmoticonPresenters.AddObserver b__14_0).
+        public static RecoveredBattleEmoji AttachReceiver(RecoveredFrontend fe, Transform host, Func<string, Transform> anchorOf, string selfAuid, int playMode, string tag)
+        {
+            var e = host.gameObject.AddComponent<RecoveredBattleEmoji>(); e.fe = fe; e.anchorOf = anchorOf; e.selfAuid = selfAuid; e.playMode = playMode; e.logTag = tag;
+            e.emoPack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = EmojiPack }); return e;
+        }
+
         private void BindMute(Transform t)
         {
             if (t == null) return; muteImg = t.GetComponent<Image>();

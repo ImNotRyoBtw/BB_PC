@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
         public static string SimProcessFile; // Development: process grabado (LOG_NET_v3 #212)
         public static double LiveScore = -1; public static int LiveFull;
         private RecoveredFrontend fe; private RecoveredTrialList.Level lv; private RecoveredVsHud hud; private WbProc proc; private List<KeyValuePair<int, float>> ghost; private int cursor; private double ghostScore, ownScore; private int comboTotal = 1, full = 3000; private bool attached, ended; private RecoveredTrialLoading loading;
-        private string[] makerMd5; private int bossCur; private int fmCur; private bool[] fmDone, geDone; private readonly Dictionary<string, RecoveredEntryEffectPlayer.Pack> godPacks = new Dictionary<string, RecoveredEntryEffectPlayer.Pack>(); private bool godBusy; // rol(es) del maker (record_info.battle_bfs) + replay: free_moves (BossAnimator) y god_effects type 2 (cambio de rol)
+        private string[] makerMd5; private int bossCur; private int fmCur; private bool[] fmDone, geDone; private readonly Dictionary<string, RecoveredEntryEffectPlayer.Pack> godPacks = new Dictionary<string, RecoveredEntryEffectPlayer.Pack>(); private bool godBusy; private bool[] emDone; private string makerAuid; private RecoveredBattleEmoji emoji; private RectTransform emoAnchor; // rol(es) del maker (record_info.battle_bfs) + replay: free_moves (BossAnimator) y god_effects type 2 (cambio de rol)
         public class Env { public int status; public WbProcWrap data; }
 
         public static void Begin(RecoveredFrontend f, RecoveredTrialList.Level level)
@@ -79,8 +79,14 @@ namespace BBPC.UnityRuntime
             if (proc != null && proc.miss_events != null) foreach (var m in proc.miss_events) ghost.Add(new KeyValuePair<int, float>(m.ts, (float)-one));
             ghost.Sort((x, y) => x.Key.CompareTo(y.Key));
             pr.SetVsMode(true);
-            fmDone = new bool[proc != null && proc.free_moves != null ? proc.free_moves.Length : 0]; geDone = new bool[proc != null && proc.god_effects != null ? proc.god_effects.Length : 0];
+            fmDone = new bool[proc != null && proc.free_moves != null ? proc.free_moves.Length : 0]; geDone = new bool[proc != null && proc.god_effects != null ? proc.god_effects.Length : 0]; emDone = new bool[proc != null && proc.emoticon_send_actions != null ? proc.emoticon_send_actions.Length : 0];
             if (pr.Roles != null) { pr.Roles.BossManual = true; ApplyBoss(0); }
+            if (hud != null && hud.Mc != null && emDone.Length > 0) // el emoticono del maker cuelga del rol boss (RoleDecorContainer.ShowEmoji); aqui un ancla UI que sigue al boss en pantalla
+            {
+                var ag = new GameObject("BBPC.MakerEmoAnchor", typeof(RectTransform)); emoAnchor = (RectTransform)ag.transform; emoAnchor.SetParent(hud.Mc, false); emoAnchor.anchorMin = emoAnchor.anchorMax = new Vector2(.5f, .5f); emoAnchor.sizeDelta = Vector2.zero;
+                string maker = lv.player != null && lv.player.user != null ? lv.player.user.auid : "maker"; var an = emoAnchor;
+                emoji = RecoveredBattleEmoji.AttachReceiver(fe, hud.Mc, a => an, fe.Services.Identity.Auid, 1, "BBPC.TrialBattle"); makerAuid = maker;
+            }
             s.NoDeath = true; // TrialPlayRoomPresenter: currentBlood<1 solo incrementa un contador de PlayRoomCenter (+0x78); sin Revive/GameOver por vida (Ghidra TrialScene, grep Revive vacio)
             string rival = lv.player != null && lv.player.user != null ? System.Text.RegularExpressions.Regex.Replace(lv.player.user.screen_name ?? "", "<[^>]+>", "") : "";
             hud = RecoveredVsHud.Create(fe, pr, 1, rival, "", "", lv.stage.CurrentDifficulty, s.FinishDuration, RecoveredTrial.HudPack, lv.record_info != null ? lv.record_info.scores : null, lv.stars); // pack level36 MainCanvas (TrialChallengeRoom) con TrialCondition
@@ -99,9 +105,20 @@ namespace BBPC.UnityRuntime
         }
 
         // TrialChallengePresenter.Update: RestoreEmptyHit (1 free_move por frame: primero no hecho con ts < playingTs -> boss key success), RestoreRoleSwitch (god_effects type 2: siguiente rol del maker).
-        // NO portado: CheckEmoticonSimSend (emoticon_send_actions: stickers del maker).
+        // CheckEmoticonSimSend (0x2A9B8AC): 1o de emoticon_send_actions sin enviar con ts < playingTs -> emoticon_info[eid] -> notificacion 0xe (modelo, auid del maker) -> EmoticonPresenters: ajeno + mute = ignorar; si no RoleDecorContainer.ShowEmoji (2 s, autohide).
         private void Replay(float ts)
         {
+            var es = proc != null ? proc.emoticon_send_actions : null;
+            if (es != null && emoji != null) for (int k = 0; k < es.Length; k++) if (!emDone[k] && es[k].ts < ts)
+            {
+                emDone[k] = true; WbEmoInfo inf; if (proc.emoticon_info == null || es[k].eid == null || !proc.emoticon_info.TryGetValue(es[k].eid, out inf) || inf == null || inf.asset == null || inf.asset.android == null) break;
+                Debug.Log("[BBPC.TrialBattle] emoticono del maker " + es[k].eid + " ts=" + es[k].ts); emoji.Receive(makerAuid, "{\"eid\":\"" + es[k].eid + "\",\"asset\":{\"android\":{\"url\":\"" + inf.asset.android.url + "\",\"md5\":\"" + inf.asset.android.md5 + "\"}}}"); break;
+            }
+            if (emoAnchor != null && fe.PlayRoom.Roles != null && fe.PlayRoom.Roles.BossRoot != null && fe.PlayRoom.Roles.SceneCamera != null)
+            {
+                var vp = fe.PlayRoom.Roles.SceneCamera.WorldToViewportPoint(fe.PlayRoom.Roles.BossRoot.transform.position); var mr = ((RectTransform)emoAnchor.parent).rect;
+                emoAnchor.anchoredPosition = new Vector2((vp.x - .5f) * mr.width, (vp.y - .5f) * mr.height);
+            }
             var fm = proc != null ? proc.free_moves : null;
             if (fm != null) for (int k = 0; k < fm.Length; k++) if (!fmDone[k] && fm[k].ts < ts) { fmDone[k] = true; fe.PlayRoom.Roles.PlayBossKey(fm[k].key, ts); break; }
             var ge = proc != null ? proc.god_effects : null;

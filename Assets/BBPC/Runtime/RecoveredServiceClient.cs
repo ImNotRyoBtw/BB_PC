@@ -51,6 +51,8 @@ namespace BBPC.UnityRuntime
         public RecoveredConfiguration Configuration{get;private set;}
         public RecoveredConfiguration DynamicConfiguration{get;private set;}
         public RecoveredSeasonData Season{get;private set;}
+        // Solo Development Build (pruebas): carga una respuesta battle/season grabada si el servidor rechaza al cliente (temporada nueva, err 38).
+        public bool DebugSeasonFromFile(string path) { if (!UnityEngine.Debug.isDebugBuild || !System.IO.File.Exists(path)) return false; Season = RecoveredSeasonData.Parse(System.IO.File.ReadAllText(path)); return true; }
         public string SeasonRawJson{get;private set;}
         public RecoveredSeasonHotfix SeasonHotfix=>Season==null?null:RecoveredSeasonData.ReadHotfix(DynamicConfiguration,Season.season_id);
         // Original: al arrancar GET battle/season; al abrir VersusPanel GET battle/season?season_id=<actual> (LogReal606 ids 19/271).

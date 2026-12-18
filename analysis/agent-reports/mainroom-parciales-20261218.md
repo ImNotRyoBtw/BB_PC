@@ -6,3 +6,7 @@
    RemoteBossClearDialog: ya cubierto (OpenBossClear, informe bossclear-20261212).
 ## Estado de prueba
 NO compilado ni probado: Unity batchmode falla con "No valid Unity Editor license found" (Licensing: ULF/token ausente) en esta maquina, 2 intentos. Codigo revisado a mano. Pendiente al volver la licencia: `BBPC_BOSS_SIM=1 ... "bossopen; wait 20; shot; holclick; wait 15; shot"` y verificar que el pack Halloween26BossClearDialog trae la escena "BossClearCellRemote" (OpenBossClear la pide; si se llama distinta, ajustar).
+
+## Verificación 18-dic
+- Compilado y probado (BBPC_BOSS_SIM=1, bossopen -> pagina Versus, cierra WeeklyBosses, holclick). Fallos hallados: (a) el bundle Halloween26BossClearDialog NO trae BossClearCellRemote sino HolidayBossClearCell (typetree UnityPy) -> OpenBossClear ahora recibe cellName; (b) el servidor (S29) rechaza battle/season (err 38 "too lower version") -> sin Season.raw el boton Holiday se oculta; en Dev+BBPC_BOSS_SIM se usa extra_collection_id grabado halloween_2026. Driver: bossopen ahora selecciona la pagina Versus (antes el panel quedaba bajo una pagina inactiva).
+- Resultado: dialogo Halloween Phase 2 abre, 3 celdas, 0/3: _mcp_data\shots\20261218_121924_1.jpg. Boton Holiday: 20261218_120833_1.jpg.

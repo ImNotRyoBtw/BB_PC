@@ -14,3 +14,7 @@
 - Otros packs: 5b7c, ab45, cb20, d4f7, e5a8, b055f1b0/1 = 0 ParticleSystem. 4ea5 (privatemessage, rank effect MagicDust x34) tiene ParticleSystem y NO particles.json; no regenerable aqui: falta el .bundle (sin URL en logs/indice; Addressables/index.json solo da el nombre) y la copia en StreamingAssets impide la regeneracion automatica.
 ## Pendiente
 Compilar y probar: `trialsim; trialopen; trialenter 0; botplay on; trialaccept; waitstate Prepared; trialstart; waitsong 1600; shot; waitsong 2100; shot; waitsong 20700; shot` (emoticonos en ts 1249/1832/20275...). Probar tambien TeamVs/WorldBoss RoomEnd (b055f18a) por la nueva busqueda de nodos.
+
+## Verificación 18-dic
+- Compila (exit 0). Trial: con el servidor en S29 no hay season (err 38) -> "sin trial en season"; añadido paso driver `seasonsim` (Dev; RecoveredServiceClient.DebugSeasonFromFile con la season S28 grabada). La partida Trial corre (capturas _mcp_data\shots\20261218_123823_1..3.jpg) pero NO se vio ningun emoticono del maker a ts 1249/1832/20275 y el log no trae "emoticono del maker": Replay no llega a emitirlos (emoji/hud.Mc nulo o emoticon_info vacio). SIN RESOLVER; siguiente paso: log en la creacion de AttachReceiver y tras SongCatalog.Read de emoticon_info.
+- Pack b055f18a (WorldBoss/TeamVs END): NO probado.

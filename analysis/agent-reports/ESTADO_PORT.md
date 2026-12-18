@@ -226,3 +226,4 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - 16-dic ui-particulas: marca ptex.v1 + 12 packs StreamingAssets reconvertidos + particulas BeingSummoned; ver ui-particulas-20261216.md (commit 88d0cc6)
 16-dic Parte 2 ui-particulas: 5 packs level con particulas (VsResult/VsLoading/VsMatching/TrialResult/TrialLoading), malla 532 = ETFX_AuraVerticalCentered soportada; b055f18a pendiente. Ver ui-particulas-20261216.md
 - 16-dic result freeplay: cover ui_config duplicada bajo el texto SICK/GREAT/BAD y LOCAL summary solapando la lista, corregidos en RecoveredPlayRoom.ShowResult; ver freeplay-result-20261216.md
+- 18-dic mainroom parciales: Holiday/CollectButton del panel Boss ahora abre la coleccion halloween_2026 (HolidayCollectionRoutine, sin compilar: licencia Unity ausente); result freeplay/Sprunki/Novice/ChooseBP sin cambios (ver mainroom-parciales-20261218.md)

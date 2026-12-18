@@ -245,9 +245,35 @@ namespace BBPC.UnityRuntime
         public class ColRecv { public string receive_id; public RecoveredTaskReward reward; public int status; }
         public class ColItem { public int type, count; public string desc, open_url; public RecoveredServerRole role; public ColRecv reward; }
         public class ColData { public ColItem[] roles; } public class ColEnv { public int status; public ColData data; }
+        // HolidayEventBossClearButton (Ghidra 0x294A640 Init / GetDescription / EventHandler): boton Holiday solo si boss_fight_entry.extra_collection_id (BossFightEntryModel+0x30) y collection_info.<id> existe en la dynamic config
+        // (si no: SetActive(false)); NetImage = entry_cover, texto = description + " owned/max"; click -> GetBossClearDialog (remote_prefab de collection_info.<id>) = mismo dialogo de coleccion que el del jefe (GET role/collection {season_id, collection_id=<id>}).
+        private IEnumerator HolidayCollectionRoutine()
+        {
+            var s = fe.Services; string hid = null;
+            if (s.Season != null && !string.IsNullOrEmpty(s.Season.raw)) { try { object o; if (RecoveredConfiguration.Parse(s.Season.raw).Values.TryGetValue("boss_fight_entry", out o)) { var d = o as Dictionary<string, object>; if (d != null && d.TryGetValue("extra_collection_id", out o)) hid = o as string; } } catch (Exception) { } }
+            var hol = Find(hud, "Holiday"); var hb = hol != null ? hol.transform.Find("CollectButton") : null; if (hb == null) yield break;
+            var dyn = s.DynamicConfiguration != null ? s.DynamicConfiguration.Values : null; Dictionary<string, object> info = null;
+            { object o; var ci = dyn != null && dyn.TryGetValue("collection_info", out o) ? o as Dictionary<string, object> : null; if (ci != null && !string.IsNullOrEmpty(hid) && ci.TryGetValue(hid, out o)) info = o as Dictionary<string, object>; }
+            if (info == null) { hb.gameObject.SetActive(false); yield break; }
+            var li = hb.Find("LoadingIndicator"); if (li != null) li.gameObject.SetActive(false);
+            { object o; var ec = info.TryGetValue("entry_cover", out o) ? o as Dictionary<string, object> : null; var urls = ec != null && ec.TryGetValue("urls", out o) ? o as List<object> : null;
+              if (urls != null && urls.Count > 0 && hb.TryGetComponent<RawImage>(out var raw)) { var si = new SongImage { urls = new[] { urls[0] as string } }; if (ec.TryGetValue("uri", out o)) si.uri = o as string; RecoveredVisibleBind.Defer(hb.gameObject, covers, si, raw); } }
+            string desc = ""; { object o; if (info.TryGetValue("description", out o)) desc = o as string ?? ""; }
+            string body = null; var sim = Debug.isDebugBuild ? (Environment.GetEnvironmentVariable("BBPC_BOSS_SIM") == "1" ? Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim") : Environment.GetEnvironmentVariable("BBPC_SIM_DIR")) : null;
+            var simFile = !string.IsNullOrEmpty(sim) && hid == "halloween_2026" ? Path.Combine(sim, "role_collection_halloween2026_LogReal606.json") : null;
+            if (simFile != null && File.Exists(simFile)) body = File.ReadAllText(simFile);
+            else yield return s.FetchObserved(RecoveredReadContracts.RoleCollection, v => body = v, new Dictionary<string, string> { { "season_id", s.Season.season_id.ToString() }, { "collection_id", hid } });
+            ColEnv ce = null; if (body != null) { try { ce = SongCatalog.Read<ColEnv>(body); } catch (Exception e) { Debug.LogWarning("[BBPC.Boss] coleccion holiday ilegible: " + e.Message); } }
+            int max = 0, owned = 0; ColItem[] items = new ColItem[0];
+            if (ce != null && ce.data != null && ce.data.roles != null) { items = ce.data.roles; max = items.Length; foreach (var it in items) if (it != null && it.count > 0) owned++; }
+            var tx = hb.GetComponentInChildren<Text>(true); if (tx != null) tx.text = desc + " <color=#FFD015>" + (max > 0 ? owned + "/" + max : "") + "</color>";
+            if (hb.TryGetComponent<Button>(out var b)) { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { if (!clearOpen) StartCoroutine(OpenBossClear(items, hid, owned, max)); }); }
+            Debug.Log("[BBPC.Boss] coleccion holiday " + hid + ": " + owned + "/" + max);
+        }
         private IEnumerator CollectionRoutine()
         {
             yield return SeasonalPanelRoutine();
+            StartCoroutine(HolidayCollectionRoutine());
             var s = fe.Services; string cid = null;
             if (s.Season != null && !string.IsNullOrEmpty(s.Season.raw)) { try { object o; if (RecoveredConfiguration.Parse(s.Season.raw).Values.TryGetValue("bossfight_collection_id", out o)) cid = o as string; } catch (Exception) { } }
             string body = null; var sim = Debug.isDebugBuild ? (Environment.GetEnvironmentVariable("BBPC_BOSS_SIM") == "1" ? Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim") : Environment.GetEnvironmentVariable("BBPC_SIM_DIR")) : null;

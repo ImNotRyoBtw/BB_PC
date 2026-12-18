@@ -250,6 +250,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator HolidayCollectionRoutine()
         {
             var s = fe.Services; string hid = null;
+            if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_BOSS_SIM") == "1" && (s.Season == null || string.IsNullOrEmpty(s.Season.raw))) hid = "halloween_2026"; // Dev: season rechazada (S29); valor grabado
             if (s.Season != null && !string.IsNullOrEmpty(s.Season.raw)) { try { object o; if (RecoveredConfiguration.Parse(s.Season.raw).Values.TryGetValue("boss_fight_entry", out o)) { var d = o as Dictionary<string, object>; if (d != null && d.TryGetValue("extra_collection_id", out o)) hid = o as string; } } catch (Exception) { } }
             var hol = Find(hud, "Holiday"); var hb = hol != null ? hol.transform.Find("CollectButton") : null; if (hb == null) yield break;
             var dyn = s.DynamicConfiguration != null ? s.DynamicConfiguration.Values : null; Dictionary<string, object> info = null;
@@ -267,7 +268,7 @@ namespace BBPC.UnityRuntime
             int max = 0, owned = 0; ColItem[] items = new ColItem[0];
             if (ce != null && ce.data != null && ce.data.roles != null) { items = ce.data.roles; max = items.Length; foreach (var it in items) if (it != null && it.count > 0) owned++; }
             var tx = hb.GetComponentInChildren<Text>(true); if (tx != null) tx.text = desc + " <color=#FFD015>" + (max > 0 ? owned + "/" + max : "") + "</color>";
-            if (hb.TryGetComponent<Button>(out var b)) { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { if (!clearOpen) StartCoroutine(OpenBossClear(items, hid, owned, max)); }); }
+            if (hb.TryGetComponent<Button>(out var b)) { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { if (!clearOpen) StartCoroutine(OpenBossClear(items, hid, owned, max, "HolidayBossClearCell")); }); }
             Debug.Log("[BBPC.Boss] coleccion holiday " + hid + ": " + owned + "/" + max);
         }
         private IEnumerator CollectionRoutine()
@@ -313,7 +314,7 @@ namespace BBPC.UnityRuntime
         {
             var s = fe.Services; var seasonal = Find(hud, "Seasonal"); int sid = s.Season != null ? s.Season.season_id : 0;
             if (seasonal != null) foreach (Transform c in seasonal.transform) c.gameObject.SetActive(false);
-            bool extra = false; if (s.Season != null && !string.IsNullOrEmpty(s.Season.raw)) { try { var bfe = RecoveredConfiguration.Parse(s.Season.raw).Values; object o; if (bfe.TryGetValue("boss_fight_entry", out o)) { var d = o as Dictionary<string, object>; object x; if (d != null && d.TryGetValue("extra_collection_id", out x) && x is string && ((string)x).Length > 0) extra = true; } } catch (Exception) { } }
+            bool extra = Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_BOSS_SIM") == "1" && (s.Season == null || string.IsNullOrEmpty(s.Season.raw)); /* Dev: season rechazada por el servidor (S29) -> extra_collection_id grabado (LogReal606) */ if (s.Season != null && !string.IsNullOrEmpty(s.Season.raw)) { try { var bfe = RecoveredConfiguration.Parse(s.Season.raw).Values; object o; if (bfe.TryGetValue("boss_fight_entry", out o)) { var d = o as Dictionary<string, object>; object x; if (d != null && d.TryGetValue("extra_collection_id", out x) && x is string && ((string)x).Length > 0) extra = true; } } catch (Exception) { } }
             var hol = Find(hud, "Holiday"); if (hol != null) hol.SetActive(extra);
             var hf = s.SeasonHotfix; string name = "S" + sid + "_BOSSFIGHT_Remote";
             if (seasonal != null && hf != null && hf.Main != null && hf.Main.Valid)
@@ -337,7 +338,7 @@ namespace BBPC.UnityRuntime
         // BossClearButton.GetEventHandler -> ShowRemoteBossClearDialogAsync: prefab remoto dynamic config collection_info.<bossfight_collection_id>.remote_prefab (S28BossClearDialogRemote + BossClearCellRemote).
         // CellObjects/<rid>: sprite _s (derrotado, X roja) si count>0, si no _w (inferido de los sprites del bundle; sin Ghidra del generico BossClearDialog<T>). BossClearCell.Init: BFCover = jefe, BossNameText = titulo, KillTimesImage activo si count>0 + TimesText,
         // ownedObject si reward.status==2, RewardDisplayCell = reward (BF). OwnedText = owned/max.
-        private IEnumerator OpenBossClear(ColItem[] items, string cid, int owned, int max)
+        private IEnumerator OpenBossClear(ColItem[] items, string cid, int owned, int max, string cellName = "BossClearCellRemote") // el bundle Halloween26BossClearDialog trae HolidayBossClearCell (typetree), no BossClearCellRemote
         {
             clearOpen = true;
             var dyn = fe.Services.DynamicConfiguration != null ? fe.Services.DynamicConfiguration.Values : null; Dictionary<string, object> info = null, rp = null;
@@ -346,7 +347,7 @@ namespace BBPC.UnityRuntime
             Dictionary<string, object> an = null; string sceneName = null, md5 = null, url = null;
             if (rp != null) { object o; if (rp.TryGetValue("android", out o)) an = o as Dictionary<string, object>; if (rp.TryGetValue("name", out o)) sceneName = o as string; if (an != null) { if (an.TryGetValue("md5", out o)) md5 = o as string; if (an.TryGetValue("url", out o)) url = o as string; } }
             if (md5 == null || sceneName == null) { Debug.LogWarning("[BBPC.Boss] BossClear: sin remote_prefab en collection_info." + cid); clearOpen = false; yield break; }
-            yield return RecoveredUiPacks.Ensure(new RemoteSongFile { md5 = md5, url = url }, new[] { sceneName, "BossClearCellRemote" });
+            yield return RecoveredUiPacks.Ensure(new RemoteSongFile { md5 = md5, url = url }, new[] { sceneName, cellName });
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = md5 }); if (pack == null) { Debug.LogWarning("[BBPC.Boss] BossClear pack: " + RecoveredUiPacks.LastError); clearOpen = false; yield break; }
             var tree = RecoveredRenameDialog.Build(fe, md5, sceneName, 2000); if (tree == null) { clearOpen = false; yield break; }
             var li = tree.Find("LoadingIndicator"); if (li != null) li.SetActive(false);
@@ -361,7 +362,7 @@ namespace BBPC.UnityRuntime
                 if (sp != null) im.sprite = sp;
             }
             RecoveredRenameDialog.Wire(tree.Find("CloseButton"), () => { RecoveredRenameDialog.Close(tree); clearOpen = false; });
-            var content = tree.Find("Content"); var cs = Array.Find(pack.scenes, x => x.name == "BossClearCellRemote"); var cov = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); int n = 0;
+            var content = tree.Find("Content"); var cs = Array.Find(pack.scenes, x => x.name == cellName); var cov = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); int n = 0;
             if (content != null && cs != null)
             {
                 foreach (var it in items)

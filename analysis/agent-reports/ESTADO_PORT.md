@@ -231,3 +231,4 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - 2026-12-18 season29: battle/season da err_code 38 'too lower version' con v=6.0.6 (Play: 6.0.7); env BBPC_APP_VERSION anadido sin compilar; ver season29-20261218.md
 - 18-dic verificacion: Holiday boss clear OK en Player (celda HolidayBossClearCell, fix); stickers Trial sin resolver (no aparece emoticono); b055f18a sin probar; S29 rompe battle/season (ver informes)
 - 18-dic Verificacion 2: stickers del maker en Trial ARREGLADOS (receptor se creaba antes que el hud); WorldBoss RoomEnd con b055f18a ok (particulas adjuntas); ver stickers-partida-20261218.md
+- 2026-12-18 version-6.1: err 38 'too lower version' = v<minimo; default v=6.1 en CommonQuery (6.0.6/6.0.7 fallan, 6.1 y 7.7.7 OK). Dump 6.1 en analysis\m0\dumps\6.1. Ver analysis/agent-reports/version-6.1-20261218.md

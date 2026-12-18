@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
     // Matchmaking 3v3: RecoveredTeamVsMatch (dry-run). RelicUsageButton = RecoveredRelicUsage.BindTeamVs. NO portado: TeamVSUIConfig (fondo remoto, animacion de recompensas, JumpScareWarning).
     public sealed class RecoveredTeamVsPrepare : MonoBehaviour
     {
-        public const string Pack = "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c91";
+        public static string Pack { get { return RecoveredTeamVsSeason.PreparePack; } } public static string Scene { get { return RecoveredTeamVsSeason.PrepareScene; } }
         public class Task { public string tid; public int type, target, finish, status; public RecoveredTaskReward[] rewards; }
         public class Entry { public string period_id; public long close_ts, refresh_ts, round_task_reset_ts; public int next_start_season_id; public SummonEntryData summon_entry; }
         public class Data { public Entry team_vs_entry; public Task[][] faction_tasks; public Task[][] round_tasks; public string description, description_guild; }
@@ -24,7 +24,11 @@ namespace BBPC.UnityRuntime
         public static string SimFile; // Development: respuesta grabada
         public static RecoveredTeamVsPrepare Current { get; private set; }
         private RecoveredFrontend fe; private RecoveredUiTree tree; private RecoveredUiData pack; private UcData anim; private Data data;
-        private static readonly string[] FactionNames = { "Metal Sonic", "Sonic" }; // TeamVSUIConfig 28_TEAMVS.Factions: clave 0 = Metal Sonic (prefabs *Boss_Remote), 1 = Sonic (*BF_Remote)
+        private string FactionName(int k)
+        { // app_config/dynamic team_vs[season].faction[k].name (S28 Metal Sonic/Sonic, S29 Mr.L/MX); TeamVSUIConfig.Factions del bundle trae lo mismo
+            try { object o; var cfg = fe.Services != null ? fe.Services.DynamicConfiguration : null; if (cfg != null && cfg.Values.TryGetValue("team_vs", out o)) { var d = (Dictionary<string, object>)o; var tv = (Dictionary<string, object>)d[RecoveredTeamVsSeason.Id.ToString()]; var fd = (Dictionary<string, object>)tv["faction"]; var n = (string)((Dictionary<string, object>)fd[k.ToString()])["name"]; if (!string.IsNullOrEmpty(n)) return n; } } catch (Exception) { }
+            return RecoveredTeamVsSeason.Id >= 29 ? (k == 0 ? "Mr.L" : "MX") : (k == 0 ? "Metal Sonic" : "Sonic");
+        } // TeamVSUIConfig 28_TEAMVS.Factions: clave 0 = Metal Sonic (prefabs *Boss_Remote), 1 = Sonic (*BF_Remote)
 
         public static void Open(RecoveredFrontend f)
         {
@@ -64,11 +68,11 @@ namespace BBPC.UnityRuntime
 
         private void Build()
         {
-            pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "S28_TEAMVS_PREPARE_Remote") : null;
+            pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == Scene) : null;
             if (sc == null) throw new InvalidOperationException("pack TeamVS ausente: " + RecoveredUiPacks.LastError);
             anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(Pack));
             tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); Anim(tree); var root = tree.Root; root.SetActive(true); root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one; RecoveredShopDialogs.Layer(root, 930);
-            var top = tree.Find("S28_TEAMVS_PREPARE_Remote").transform; var bg = top.Find("Canvas/BG");
+            var top = tree.Find(Scene).transform; var bg = top.Find("Canvas/BG");
             var factionContent = bg.Find("Scroll View/Viewport/Content/Objects/Faction/Content"); var weeklyContent = bg.Find("Scroll View/Viewport/Content/Objects/Weekly/Content");
             // TeamVSUIConfig: Background = sprite "bg" (828x1792, sharedassets del bundle -> Sprites/config_bg.png), Header = prefab Character (Banner + Title animado) como primer hijo de Objects
             var bgImg = bg.GetComponent<Image>(); var dir = RecoveredUiPacks.FindDirectory(Pack); var bgf = dir != null ? System.IO.Path.Combine(dir, "Sprites/config_bg.png") : null;
@@ -89,7 +93,7 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < 3; i++)
             {
                 var b = bar != null ? bar.Find(btn[i]) : null; if (b == null) continue; int k = i == 0 ? 0 : i == 1 ? -1 : 1;
-                if (k >= 0) { var t = b.Find("Text"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = RecoveredLocalization.Text("3v3_fight_for_someone", "Fight For _$$_").Replace("_$$_", FactionNames[k]); }
+                if (k >= 0) { var t = b.Find("Text"); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = RecoveredLocalization.Text("3v3_fight_for_someone", "Fight For _$$_").Replace("_$$_", FactionName(k)); }
                 RecoveredShopDialogs.Wire(b, () =>
                 {
                     RecoveredSoundManager.PlayOneShot("SE_Tap"); long nw = fe.Services.CurrentServerTimestamp ?? 0;

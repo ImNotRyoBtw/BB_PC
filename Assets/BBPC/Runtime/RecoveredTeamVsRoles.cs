@@ -228,7 +228,7 @@ namespace BBPC.UnityRuntime
             if (gh != null) { bool g = !string.IsNullOrEmpty(guild); gh.gameObject.SetActive(g); if (g && gt != null) gt.GetComponent<Text>().text = guild; }
             var st = F(t, "GuildPart/Layout/SkillTimer"); if (st != null) st.gameObject.SetActive(false);
             var num = F(t, "Number"); var img = num != null ? num.GetComponent<Image>() : null;
-            if (img != null) { var spr = TvHud.FactionIcon(s.p.team_vs.faction == 0 ? "icon-metalsonic" : "icon-sonic"); if (spr != null) { img.sprite = spr; img.enabled = true; } else img.enabled = false; }
+            if (img != null) { var spr = TvHud.FactionIcon(RecoveredTeamVsSeason.Icon(s.p.team_vs.faction == 0 ? 0 : 1)); if (spr != null) { img.sprite = spr; img.enabled = true; } else img.enabled = false; }
             var nm = F(t, "Number/Num"); if (nm != null) nm.gameObject.SetActive(false);
             t.gameObject.SetActive(false); // oculto hasta que el rol exista
         }

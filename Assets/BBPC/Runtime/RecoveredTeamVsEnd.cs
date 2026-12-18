@@ -27,7 +27,8 @@ namespace BBPC.UnityRuntime
     // emoticonos/amigos por WS, asamblado (useAssembled, faccion 0) del texto: se escribe la cadena completa en Parent/Text y se oculta "Text (1)" (sin verificar contra el original; la faccion 1 propia del log usa Text simple).
     public sealed class RecoveredTeamVsEnd : MonoBehaviour
     {
-        public const string Pack = "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c93", Scene = "S28_TEAMVS_END_Remote", CellScene = "PlayerResultCell_Remote", MissionScene = "TeamVSMissionDiamondCell", RewardsPack = "b055f18a1d2e3a4b5c6d7e8f9a0b1c2d";
+        public static string Pack { get { return RecoveredTeamVsSeason.EndPack; } } public static string Scene { get { return RecoveredTeamVsSeason.EndScene; } }
+        public const string CellScene = "PlayerResultCell_Remote", MissionScene = "TeamVSMissionDiamondCell", RewardsPack = "b055f18a1d2e3a4b5c6d7e8f9a0b1c2d";
         private const float ReferencedSize = 108f; // PlayerResultCell.referencedSize (typetree)
         private const int Base = 1000;
 

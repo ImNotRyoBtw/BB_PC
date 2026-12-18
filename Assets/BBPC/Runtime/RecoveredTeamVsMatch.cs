@@ -24,7 +24,8 @@ namespace BBPC.UnityRuntime
     // NO portado: otros jugadores reales (su 1041 no aparece en el log: sus celdas siguen la curva propia), godLoadPanel, partida.
     public sealed class RecoveredTeamVsMatch : MonoBehaviour
     {
-        public const string Pack = "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c92", Scene = "S28_TEAMVS_LOADING_Remote", RouteMatch = "/beatmusic/battle/teamvs/match", RouteQuit = "/beatmusic/battle/teamvs/quit";
+        public static string Pack { get { return RecoveredTeamVsSeason.LoadingPack; } } public static string Scene { get { return RecoveredTeamVsSeason.LoadingScene; } }
+        public const string RouteMatch = "/beatmusic/battle/teamvs/match", RouteQuit = "/beatmusic/battle/teamvs/quit";
         public class Udp { public string host, ip; public int port; }
         public class MatchData { public string ws_url; public Udp[] udp_servers; public int udp_timeout, sync_timeout, progress_report_interval; }
         public class MatchEnv { public int status, err_code; public string message; public MatchData data; }

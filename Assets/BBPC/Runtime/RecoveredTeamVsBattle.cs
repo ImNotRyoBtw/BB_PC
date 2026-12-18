@@ -26,7 +26,8 @@ namespace BBPC.UnityRuntime
     // (UpdateLifeTypeA: max = dificultad*250, valor = (boss - bf) + max/2; con 0 = max 1, valor 0,5), TimeBar. Roles/NPC (TvRoles), PkSliders/IntenseChasing/TeamRace y efecto de entrada YA portados (ver informe teamvs-match partes 11-14). NO portado: DefaultTransformation de NPC, SetSpeedUpActive/SetDecorMirrorWithEffect, IconInfo.xFlip, emoticonos por red, cabezas animadas.
     public sealed class RecoveredTeamVsBattle : MonoBehaviour
     {
-        public const string HudPack = "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c94", EndPack = "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c93";
+        public const string HudPack = "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c94";
+        public static string EndPack { get { return RecoveredTeamVsSeason.EndPack; } }
         public static RecoveredTeamVsBattle Current { get; private set; }
         public bool Loaded { get; private set; }
 
@@ -240,7 +241,7 @@ namespace BBPC.UnityRuntime
             return null;
         }
 
-        public static Texture FactionTexture(int f) { var sp = FactionIcon(f == 0 ? "icon-metalsonic" : "icon-sonic"); return sp != null ? sp.texture : null; }
+        public static Texture FactionTexture(int f) { var sp = FactionIcon(RecoveredTeamVsSeason.Icon(f)); return sp != null ? sp.texture : null; }
 
         private Transform P(string path) { if (mc == null) return null; var t = mc; foreach (var s in path.Split('/')) { t = t.Find(s); if (t == null) return null; } return t; }
 
@@ -299,7 +300,7 @@ namespace BBPC.UnityRuntime
                 var raw = h.GetComponent<RawImage>() ?? h.gameObject.AddComponent<RawImage>(); raw.texture = tex; raw.enabled = tex != null; if (tex == null) Debug.LogWarning("[BBPC.TeamVsHud] sin sprite " + sprite);
                 var an = h.GetComponent<Animator>(); if (an != null) an.enabled = false;
             };
-            head("TomHeadIcon", "icon-metalsonic"); head("JerryHeadIcon", "icon-sonic");
+            head("TomHeadIcon", RecoveredTeamVsSeason.Icon(0)); head("JerryHeadIcon", RecoveredTeamVsSeason.Icon(1));
             timeBar = P("UI/Stage/TimeBar/ProgressBar") != null ? P("UI/Stage/TimeBar/ProgressBar").GetComponent<Slider>() : null; timeText = P("UI/Stage/TimeBar/TimeText") != null ? P("UI/Stage/TimeBar/TimeText").GetComponent<Text>() : null;
             if (timeBar != null) timeBar.value = 0; if (timeText != null) timeText.text = "00:00";
             Debug.Log("[BBPC.TeamVsHud] HUD montado dificultad=" + stage.CurrentDifficulty + " ref=" + refScore + " duracion=" + dur + " ms nombres=" + (tv != null ? FName(tv, 0) + "/" + FName(tv, 1) : "?"));

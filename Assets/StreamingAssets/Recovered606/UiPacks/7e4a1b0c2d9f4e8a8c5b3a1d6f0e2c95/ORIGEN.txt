@@ -1,0 +1,4 @@
+Pack LOCAL de Team VS S29 (clave hex arbitraria, hermano de S28 ...91... ver RecoveredTeamVsSeason.cs).
+Origen: android_S29_config_teamvs_5dc4d89547.assetbundle (CDN beatmusic, season_hotfix_bundle[29].teamvs, 18-dic-2026).
+Generado con: UiPackWorker.exe <bundle> <salida> 7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c95 S29_TEAMVS_PREPARE_Remote FactionRewardBF_Remote FactionRewardBoss_Remote WeeklyRewardBF_Remote WeeklyRewardBoss_Remote MileStoneBF_Remote MileStoneBoss_Remote TeamVSMissionDiamondCell Character (BBPC_UI_DEPS=analysis\aa_android\toastmessage_assets_all_0a2378bc...bundle)
+Sprites/config_bg.png = Sprite bg (828x1792) del MonoBehaviour 29_TEAMVS (TeamVSUIConfig.Background), UnityPy. Factions: 0 Mr.L, 1 MX.

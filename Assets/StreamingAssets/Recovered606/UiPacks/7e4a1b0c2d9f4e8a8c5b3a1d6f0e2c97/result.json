@@ -1,0 +1,109 @@
+{
+  "md5": "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c97",
+  "scenes": [
+    "S29_TEAMVS_END_Remote",
+    "PlayerResultCell_Remote",
+    "TeamVSMissionDiamondCell"
+  ],
+  "sprites": 57,
+  "animators": [
+    {
+      "object": "ResultSummary",
+      "controller": "Result",
+      "clips": [
+        "Result"
+      ]
+    },
+    {
+      "object": "FirstWin",
+      "controller": "Result",
+      "clips": [
+        "Result"
+      ]
+    },
+    {
+      "object": "BG",
+      "controller": "WinLose",
+      "clips": [
+        "WinLose"
+      ]
+    },
+    {
+      "object": "FirstLose",
+      "controller": "Result",
+      "clips": [
+        "Result"
+      ]
+    },
+    {
+      "object": "BG",
+      "controller": "WinLose",
+      "clips": [
+        "WinLose"
+      ]
+    },
+    {
+      "object": "SecondWin",
+      "controller": "Result",
+      "clips": [
+        "Result"
+      ]
+    },
+    {
+      "object": "BG",
+      "controller": "WinLose",
+      "clips": [
+        "WinLose"
+      ]
+    },
+    {
+      "object": "SecondLose",
+      "controller": "Result",
+      "clips": [
+        "Result"
+      ]
+    },
+    {
+      "object": "BG",
+      "controller": "WinLose",
+      "clips": [
+        "WinLose"
+      ]
+    },
+    {
+      "object": "Lighting",
+      "controller": "Lighting",
+      "clips": [
+        "ResultLighting"
+      ]
+    },
+    {
+      "object": "BorderImage",
+      "controller": "Omega",
+      "clips": [
+        "Omega"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    }
+  ],
+  "warnings": [
+    "particle omitido Glow: Índice fuera de los límites de la matriz.",
+    "particle omitido Glow: Índice fuera de los límites de la matriz.",
+    "particle omitido Glow: Índice fuera de los límites de la matriz.",
+    "particle omitido Glow: Índice fuera de los límites de la matriz.",
+    "particulas 1: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas 2: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3"
+  ]
+}

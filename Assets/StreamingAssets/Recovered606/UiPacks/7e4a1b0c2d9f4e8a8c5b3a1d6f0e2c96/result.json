@@ -1,0 +1,188 @@
+{
+  "md5": "7e4a1b0c2d9f4e8a8c5b3a1d6f0e2c96",
+  "scenes": [
+    "S29_TEAMVS_LOADING_Remote",
+    "WinConditionLoading"
+  ],
+  "sprites": 67,
+  "animators": [
+    {
+      "object": "S29_TEAMVS_LOADING_Remote",
+      "controller": "Loading",
+      "clips": [
+        "Matching",
+        "Loading"
+      ]
+    },
+    {
+      "object": "MatchLine",
+      "controller": "MatchLine",
+      "clips": [
+        "MatchLine"
+      ]
+    },
+    {
+      "object": "Aura",
+      "controller": "01",
+      "clips": [
+        "01"
+      ]
+    },
+    {
+      "object": "VSDynamic",
+      "controller": "VSDynamic",
+      "clips": [
+        "VSDynamic"
+      ]
+    },
+    {
+      "object": "VS",
+      "controller": "vs",
+      "clips": [
+        "vs"
+      ]
+    },
+    {
+      "object": "IconParent",
+      "controller": "",
+      "clips": []
+    },
+    {
+      "object": "BorderImage",
+      "controller": "Omega",
+      "clips": [
+        "Omega"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "BallImage",
+      "controller": "BallImage",
+      "clips": [
+        "ball"
+      ]
+    },
+    {
+      "object": "RedBgImg",
+      "controller": "vsRedBg",
+      "clips": [
+        "vsRedBgImg"
+      ]
+    }
+  ],
+  "warnings": [
+    "animator sin AnimatorController: IconParent",
+    "particulas 1: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas 2: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
+    "particulas 1: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas 2: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
+    "particulas 1: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas 2: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
+    "particulas 1: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas 2: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
+    "particulas 1: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas 2: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
+    "particulas 1: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas 2: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
+    "particulas 1: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas 2: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
+    "particulas 1: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas 2: Texture decode failed: grab2",
+    "particulas MagicDust: Texture decode failed: sparkle",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas MagicDust: Texture decode failed: sparkle2",
+    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3"
+  ]
+}

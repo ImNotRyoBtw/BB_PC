@@ -230,3 +230,4 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - 18-dic Stickers del maker en Trial (CheckEmoticonSimSend) + particulas b055f18a (level_particles.py Escena=archivo): SIN COMPILAR (licencia Unity). Ver stickers-partida-20261218.md
 - 2026-12-18 season29: battle/season da err_code 38 'too lower version' con v=6.0.6 (Play: 6.0.7); env BBPC_APP_VERSION anadido sin compilar; ver season29-20261218.md
 - 18-dic verificacion: Holiday boss clear OK en Player (celda HolidayBossClearCell, fix); stickers Trial sin resolver (no aparece emoticono); b055f18a sin probar; S29 rompe battle/season (ver informes)
+- 18-dic Verificacion 2: stickers del maker en Trial ARREGLADOS (receptor se creaba antes que el hud); WorldBoss RoomEnd con b055f18a ok (particulas adjuntas); ver stickers-partida-20261218.md

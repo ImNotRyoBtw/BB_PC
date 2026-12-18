@@ -81,15 +81,16 @@ namespace BBPC.UnityRuntime
             pr.SetVsMode(true);
             fmDone = new bool[proc != null && proc.free_moves != null ? proc.free_moves.Length : 0]; geDone = new bool[proc != null && proc.god_effects != null ? proc.god_effects.Length : 0]; emDone = new bool[proc != null && proc.emoticon_send_actions != null ? proc.emoticon_send_actions.Length : 0];
             if (pr.Roles != null) { pr.Roles.BossManual = true; ApplyBoss(0); }
+            s.NoDeath = true; // TrialPlayRoomPresenter: currentBlood<1 solo incrementa un contador de PlayRoomCenter (+0x78); sin Revive/GameOver por vida (Ghidra TrialScene, grep Revive vacio)
+            string rival = lv.player != null && lv.player.user != null ? System.Text.RegularExpressions.Regex.Replace(lv.player.user.screen_name ?? "", "<[^>]+>", "") : "";
+            hud = RecoveredVsHud.Create(fe, pr, 1, rival, "", "", lv.stage.CurrentDifficulty, s.FinishDuration, RecoveredTrial.HudPack, lv.record_info != null ? lv.record_info.scores : null, lv.stars); // pack level36 MainCanvas (TrialChallengeRoom) con TrialCondition
             if (hud != null && hud.Mc != null && emDone.Length > 0) // el emoticono del maker cuelga del rol boss (RoleDecorContainer.ShowEmoji); aqui un ancla UI que sigue al boss en pantalla
             {
                 var ag = new GameObject("BBPC.MakerEmoAnchor", typeof(RectTransform)); emoAnchor = (RectTransform)ag.transform; emoAnchor.SetParent(hud.Mc, false); emoAnchor.anchorMin = emoAnchor.anchorMax = new Vector2(.5f, .5f); emoAnchor.sizeDelta = Vector2.zero;
                 string maker = lv.player != null && lv.player.user != null ? lv.player.user.auid : "maker"; var an = emoAnchor;
                 emoji = RecoveredBattleEmoji.AttachReceiver(fe, hud.Mc, a => an, fe.Services.Identity.Auid, 1, "BBPC.TrialBattle"); makerAuid = maker;
             }
-            s.NoDeath = true; // TrialPlayRoomPresenter: currentBlood<1 solo incrementa un contador de PlayRoomCenter (+0x78); sin Revive/GameOver por vida (Ghidra TrialScene, grep Revive vacio)
-            string rival = lv.player != null && lv.player.user != null ? System.Text.RegularExpressions.Regex.Replace(lv.player.user.screen_name ?? "", "<[^>]+>", "") : "";
-            hud = RecoveredVsHud.Create(fe, pr, 1, rival, "", "", lv.stage.CurrentDifficulty, s.FinishDuration, RecoveredTrial.HudPack, lv.record_info != null ? lv.record_info.scores : null, lv.stars); // pack level36 MainCanvas (TrialChallengeRoom) con TrialCondition
+            Debug.Log("[BBPC.TrialBattle] emoticonos del maker: acciones=" + emDone.Length + " info=" + (proc != null && proc.emoticon_info != null ? proc.emoticon_info.Count : -1) + " receptor=" + (emoji != null) + " hud.Mc=" + (hud != null && hud.Mc != null));
             if (pr.State == RecoveredPlayState.Prepared) pr.StartPreparedPlayback(); // TrialChallengePresenter.StartGame: cuenta atras automatica (CountDownContainer) al terminar la carga
             Debug.Log("[BBPC.TrialBattle] HUD adjunto; nodos=" + comboTotal + " full=" + full + " ghost eventos=" + ghost.Count);
         }
@@ -111,7 +112,7 @@ namespace BBPC.UnityRuntime
             var es = proc != null ? proc.emoticon_send_actions : null;
             if (es != null && emoji != null) for (int k = 0; k < es.Length; k++) if (!emDone[k] && es[k].ts < ts)
             {
-                emDone[k] = true; WbEmoInfo inf; if (proc.emoticon_info == null || es[k].eid == null || !proc.emoticon_info.TryGetValue(es[k].eid, out inf) || inf == null || inf.asset == null || inf.asset.android == null) break;
+                emDone[k] = true; WbEmoInfo inf; if (proc.emoticon_info == null || es[k].eid == null || !proc.emoticon_info.TryGetValue(es[k].eid, out inf) || inf == null || inf.asset == null || inf.asset.android == null) { Debug.LogWarning("[BBPC.TrialBattle] emoticono " + es[k].eid + " sin emoticon_info/asset.android"); break; }
                 Debug.Log("[BBPC.TrialBattle] emoticono del maker " + es[k].eid + " ts=" + es[k].ts); emoji.Receive(makerAuid, "{\"eid\":\"" + es[k].eid + "\",\"asset\":{\"android\":{\"url\":\"" + inf.asset.android.url + "\",\"md5\":\"" + inf.asset.android.md5 + "\"}}}"); break;
             }
             if (emoAnchor != null && fe.PlayRoom.Roles != null && fe.PlayRoom.Roles.BossRoot != null && fe.PlayRoom.Roles.SceneCamera != null)

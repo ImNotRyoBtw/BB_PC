@@ -311,6 +311,11 @@ class EntryEffectWorker
    if((string)job["mode"]=="pkbar"){PkBar(expected);return;}
    var cfgs=manager.assetsFileList.SelectMany(f=>f.Objects.OfType<MonoBehaviour>()).Where(m=>m.m_Name=="entry_effect_config"||m.m_Name=="s12_mid_effect_config").ToArray(); // s12_mid_effect_config: S12MidEffectConfig (BaseKillConfig : BaseEffectConfig, mismos campos 0x18..0x58) de los win_animation del PK
    if(job["configPathId"]!=null){long want=(long)job["configPathId"];cfgs=cfgs.Where(m=>m.m_PathID==want&&m.assetsFile.fileName=="resources.assets").ToArray();}
+   if(cfgs.Length!=1){
+    // Kill divino de Trial / efectos S26-S28: el bundle solo trae HugeKillConfigs. RestoreSkills.GodKillEffect -> HugeKillConfigs.GetKillConfig(killerGod, victimGod) (0x26B02C8); en Trial IsGod=false para ambos -> smallEvenConfig (+0x30).
+    var hks=manager.assetsFileList.SelectMany(f=>f.Objects.OfType<MonoBehaviour>()).Where(m=>m.m_Name=="huge_kill_configs"&&job["configPathId"]==null).ToArray();
+    if(hks.Length==1){var hkd=Data(hks[0]);var tgt=Resolve(hks[0],hkd["smallEvenConfig"]) as MonoBehaviour;if(tgt!=null)cfgs=new MonoBehaviour[]{tgt};}
+   }
    if(cfgs.Length!=1)throw new InvalidDataException("entry_effect_config count="+cfgs.Length);
    var cfgObj=cfgs[0];JObject cfg;
    if(job["configPathId"]!=null){

@@ -1,0 +1,45 @@
+{
+  "md5": "a77ac7d1a3c04e5b9d2f6e8b1c3a5d71",
+  "scenes": [
+    "AttractDialog"
+  ],
+  "sprites": 7,
+  "animators": [
+    {
+      "object": "S25",
+      "controller": "S15",
+      "clips": [
+        "S15"
+      ]
+    },
+    {
+      "object": "SeasonText",
+      "controller": "SeasonText",
+      "clips": [
+        "SeasonText"
+      ]
+    },
+    {
+      "object": "BattleButton",
+      "controller": "ButtonColor",
+      "clips": [
+        "ButtonColor"
+      ]
+    },
+    {
+      "object": "Text",
+      "controller": "TextColor",
+      "clips": [
+        "TextColor"
+      ]
+    },
+    {
+      "object": "CloseButton",
+      "controller": "ButtonColor",
+      "clips": [
+        "ButtonColor"
+      ]
+    }
+  ],
+  "warnings": []
+}

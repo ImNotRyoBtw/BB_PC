@@ -113,6 +113,7 @@ namespace BBPC.UnityRuntime
             if (f.Services != null) yield return f.Services.FetchPeriodicTasks(v => pd = v);
             bool onlyShop = Debug.isDebugBuild && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BBPC_TEST_SHOPPOP"));
             if (!onlyShop && PeriodicShouldShow(f, pd, false)) { long refresh = pd.refresh_ts; tasks.Add(() => { PeriodicExpiration = refresh; f.HomeDialogs.ShowDailyTasks(); return f.HomeDialogs.DialogRoot; }); }
+            var attractTask = onlyShop ? null : RecoveredAttractDialog.Pick(f, Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_TEST_ATTRACT") == "1"); if (attractTask != null) tasks.Insert(0, attractTask); // AttractPopupRegistry (Priority 0)
             var themedPop = RecoveredShopPopups.Pick(f, store, covers, 2, force); if (themedPop != null) tasks.Add(() => { var t = themedPop(); return t != null ? t.Root : null; });
             var banner = onlyShop ? null : RecoveredBannerDialog.Pick(f, store, covers, force); if (banner != null) tasks.Add(() => { var t = banner(); return t != null ? t.Root : null; });
             var legacyPop = RecoveredShopPopups.Pick(f, store, covers, 3, force); if (legacyPop != null) tasks.Add(() => { var t = legacyPop(); return t != null ? t.Root : null; });

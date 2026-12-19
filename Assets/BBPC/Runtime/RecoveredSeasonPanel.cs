@@ -46,7 +46,7 @@ namespace BBPC.UnityRuntime
             {
                 buttons[i] = find(Names[i]);
                 if (buttons[i] == null) throw new InvalidOperationException("SeasonPanel: falta " + Names[i]);
-                labels[i] = null; var t = buttons[i].transform.Find("OpenTimeText"); if (t != null) labels[i] = t.GetComponent<Text>();
+                labels[i] = null; var t = buttons[i].transform.Find("OpenTimeText"); if (t == null && Order[i] == SeasonButton.Holiday) t = buttons[i].transform.Find("Time"); /* HolidayDisplayButtonStyle.openTimeText en el prefab S29 es el hijo "Time" */ if (t != null) labels[i] = t.GetComponent<Text>();
                 var b = buttons[i].GetComponent<Button>(); int k = i;
                 if (b != null) { b.interactable = true; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { Debug.Log("[BBPC.Season] click " + Order[k] + " state=" + states[k]); if (Order[k] == SeasonButton.BossFight && states[k] == PeriodState.Opening) RecoveredBossFight.Open(frontend); if (Order[k] == SeasonButton.TeamVS && states[k] == PeriodState.Opening) RecoveredTeamVsPrepare.Open(frontend); if (Order[k] == SeasonButton.WorldBoss && frontend.Services != null && frontend.Services.Season != null && frontend.Services.Season.world_boss_entry != null) { RecoveredSoundManager.PlayOneShot("SE_Tap"); RecoveredWorldBoss.Open(frontend); } if (Order[k] == SeasonButton.Holiday && states[k] == PeriodState.Opening) RecoveredHolidayEvent.Open(frontend); }); } // WorldBossButtonEventHandler.ProceedToPageAsync (0x29097D8): solo exige WorldBossEntry != null; SE_Tap y WorldBossDisplayDialog (sin comprobar Opening)
                 buttons[i].SetActive(false);

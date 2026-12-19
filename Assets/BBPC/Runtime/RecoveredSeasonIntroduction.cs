@@ -258,6 +258,7 @@ namespace BBPC.UnityRuntime
                 foreach (var sc in o.scripts)
                 {
                     string n = sc.Substring(sc.LastIndexOf('.') + 1); var t = go.GetComponent<Text>();
+                    if (n.StartsWith("IntroductionPageBFNameboxContainerS")) SetupNamebox(p, go, anim); // ...S8 (S28), ...S9 (S29): una clase por temporada
                     switch (n)
                     {
                         case "IntroductionPageTitle": case "IntroductionPageTitleTimeline": if (t != null) { t.supportRichText = true; t.text = info.title ?? ""; if (hasCol) t.color = col; } break; // Title.SetTextContent (title_timeline ausente en los datos)
@@ -268,7 +269,6 @@ namespace BBPC.UnityRuntime
                         case "IntroductionPageHeroImage": SelectHero(go, g.season); break;
                         case "IntroductionPageElementEnableAfterVisible": p.enableAfterVisible.Add(go); break;
                         case "IntroductionPageVideoLocator": SetupVideo(p, go, videos); break;
-                        case "IntroductionPageBFNameboxContainerS8": SetupNamebox(p, go, anim); break;
                         case "AudioSource": if (go.name == "SE1" || go.name == "SE2") SetupHeroSe(p, go, anim); break; // AudioSource SE1/SE2 del Hero: clip SE_Intro_Namebox (typetree), playOnAwake
                         case "SeasonIntroductionPageNameboxEffectSelector": break; // seasonalNameBoxes[28] -> ShowcaseS28 (unico hijo del pack)
                     }

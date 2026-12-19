@@ -717,3 +717,10 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 2026-12-18 Holiday boss clear: RecoveredBossFight.HolidayCollectionRoutine + Sim/role_collection_halloween2026_LogReal606.json + driver holclick. SIN compilar (licencia Unity ausente). Falta: verificar escena de celda en pack Halloween26BossClearDialog.
 - 18-dic: Trial muestra emoticon_send_actions del maker (RecoveredTrialBattle.Replay + RecoveredBattleEmoji.AttachReceiver); pack b055f18a con particles.json (nodos 'Escena/goN', RecoveredStageParticles.Attach sceneName). SIN COMPILAR/PROBAR. 4ea5 sin particulas (falta bundle).
 - 18-dic S29: TeamVS por temporada (RecoveredTeamVsSeason.cs; packs locales 7e4a...95/96/97 desde android_S29_config_teamvs con UiPackWorker; config_bg via UnityPy 29_TEAMVS). Sims *_s29.json. season_theme=6 (Legacy II) sin datos legacy en GET. Falta: Legacy, Attract, XX day Christmas Eve. Informe: analysis/agent-reports/season29-20261218.md
+
+## S29 parte 3 (19-dic)
+- AttractDialog portado: `RecoveredAttractDialog.cs` (ShouldShow = StartTs<ahora && season_guides[season] && csid!=season; prioridad 0 en RecoveredPopupQueue; env BBPC_TEST_ATTRACT=1 fuerza). Pack del dialogo `UiPacks/a77ac7d1...` (AttractDialog del bundle lightdialog27, UiPackWorker con md5 propio). Override S29_ATTRACT: bundle attract convertido con raices `S29_ATTRACT av:all`.
+- UiPackWorker.cs (tools/uipack) nueva raiz `av:all`: VideoClip -> videos/*.mp4, AudioClip -> audio/*.wav (sin escena). Compilar con build_ui_worker.ps1.
+- SeasonPanel: HolidayEntryButton del prefab S29 usa hijo `Time` (no OpenTimeText) como openTimeText; ya muestra "Close in N Day(s)".
+- Intro: el script del contenedor de namebox es `IntroductionPageBFNameboxContainerS<n>` (S9 en S29); se detecta por prefijo.
+- Pendiente: texturas ETC2 crunched (formato 65) de particulas S29 teamvs (grab2/sparkle/lightning) no decodifican en AssetStudio (UnityPy si): decorativas en la pantalla de carga 3v3.

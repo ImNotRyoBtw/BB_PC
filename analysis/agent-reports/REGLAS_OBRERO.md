@@ -2,15 +2,12 @@
 
 ## Zona y git
 - Repo: C:\Users\elpri\Downloads\BB_PC\unity\BB_PC. Responde en español y breve. Nunca digas PASS.
-- Zona MCP prohibida: StagePackWorker.cs, RecoveredBgVideo.cs, RecoveredRoleAssets.cs, RecoveredDynamicRoles.cs, RecoveredRolePlayer.cs, RecoveredStageContent.cs, Packages/manifest.json.
+- Zona MCP ABIERTA (usuario, 13-dic; manda sobre CLAUDE.md): puedes tocar conversor/roles/video/manifest si hace falta para corregir algo y lo documentas en tu informe.
 - Toca solo tus archivos. Haz `git add <tus archivos>`, NUNCA `git add -A`.
-- Pie de commit: "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>".
+- Pie de commit: "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>".
 
 ## Build y pruebas
-- Lock de build OBLIGATORIO: `%TEMP%\bbpc_build.lock`.
-  - Si existe, NO compiles ni lances el juego: haz una espera larga y vuelve a mirar.
-  - Si no existe: `echo <nombre> > "$TEMP/bbpc_build.lock"`, luego compila, prueba y copia, y bórralo al final.
-  - Nunca dos BB_PC.exe a la vez.
+- Lock de build OBLIGATORIO: solo el atomico `bbpc_build.lockdir` (seccion "Lock ATOMICO" mas abajo). Nunca dos BB_PC.exe a la vez.
 - Usa pocos shells y nada de bucles de polling. Una prueba = un comando foreground con timeout ≥ 900000 ms. Comprueba `df -h /c` antes.
 - Comando de prueba (capturas VERTICALES, proporción real):
   `BBPC_SHOT_ASPECT=1 python C:\Users\elpri\Downloads\BB_PC\tools\handoff\bbpc_cli.py test "wait 60; wait 60; wait 60; wait 60; wait 60; wait 60; click X Y; wait 10; shot; ..." --rebuild --max 900`
@@ -72,3 +69,10 @@ Las fotos solo sirven para COMPARAR el resultado. Si de verdad no está en ningu
 - (11-dic) `bbpc_cli.py build` BORRA %TEMP%/bbpc_mcp al terminar: para copiar a Builds/claude-latest compila con `test "wait 10; shot" --rebuild` y copia antes de soltar el lock. Disco C: al 96%: no dejes copias ni descargas grandes en TEMP.
 
 - (11-dic) Arranque online medido: la home queda usable ~6-8,5 s tras abrir BB_PC.exe (antes 9-10 s; `wait 240` es muy conservador). Para `play` con driver se recomienda `wait 40` como minimo; no probado de extremo a extremo (si sale 'catalogo propio aun no recibido', sube a 60-90).
+
+## Ajustes 22-dic
+- Un solo proceso pesado a la vez en toda la maquina (Unity, BB_PC, Ghidra headless, cargas grandes de UnityPy): todos usan el mismo lock `bbpc_build.lockdir`.
+- Informes SOLO en `analysis/agent-reports/` del repo; 1-3 lineas al final de `analysis/agent-reports/ESTADO_PORT.md`.
+- No cierres procesos que no hayas abierto tu (javaw.exe es del usuario).
+- Partidas reales de VS: NO autorizadas. Solo simulador y GET. Auids y tokens siempre redactados.
+- Builds solo en `Builds\claude-latest`, nunca carpetas nuevas.

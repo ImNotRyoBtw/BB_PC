@@ -66,6 +66,9 @@ namespace BBPC.UnityRuntime
                 // ptex.v1 = texturas ETC2 de particulas recuperadas de .resS (UiPackWorker StreamEtc2); un pack persistente con particles.json sin marca se regenera una vez.
                 if (old != null && File.Exists(Path.Combine(old, "particles.json")) && !File.Exists(Path.Combine(old, "ptex.v1")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
                 { try { Directory.Delete(old, true); old = null; } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] ptex.v1: " + e.Message); } }
+                // crunch.v1 = worker que repone las texturas crunched (formatos 64/65) desde el .resS; solo se regeneran los packs persistentes que perdieron texturas.
+                if (old != null && !File.Exists(Path.Combine(old, "crunch.v1")) && File.Exists(Path.Combine(old, "result.json")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
+                { try { if (File.ReadAllText(Path.Combine(old, "result.json")).Contains("Texture decode failed")) { Directory.Delete(old, true); old = null; } } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] crunch.v1: " + e.Message); } }
                 // Packs con particles.json de mallas del bundle (render mode Mesh) exportados antes de pmeshes/: se regeneran una vez (ruleta EX Void Matt).
                 if (old != null && File.Exists(Path.Combine(old, "particles.json")) && !Directory.Exists(Path.Combine(old, "pmeshes")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
                 { try { if (File.ReadAllText(Path.Combine(old, "particles.json")).Contains("\"m_RenderMode\":4")) { Directory.Delete(old, true); old = null; } } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] pack sin mallas: " + e.Message); } }

@@ -13,6 +13,23 @@ class UiConv
  static readonly JArray animators=new JArray();static readonly JArray warnings=new JArray();
  // ParticleSystem (world-space en prefabs de UI, p.ej. ruleta EX Void Matt bajo un SortingGroup, sin UIParticle): typetree crudo + renderer + materiales -> particles.json (RecoveredStageParticles lo crea en runtime).
  static readonly JObject partNodes=new JObject();static readonly Dictionary<string,JObject> partMats=new Dictionary<string,JObject>();static readonly Dictionary<Texture2D,string> partTex=new Dictionary<Texture2D,string>();
+ // AssetStudio 0.16.47 parsea mal el Texture2D crunched (formatos 64/65) de 2022.3: image_data de 1 byte y m_StreamData null, asi que el unpack nunca recibia datos. El typetree si trae m_StreamData: se repone image_data desde el .resS y la ruta normal de AssetStudio (sprites y particulas) decodifica.
+ static void FixCrunch()
+ {
+  var rfr=(System.Collections.IDictionary)typeof(AssetsManager).GetField("resourceFileReaders",BindingFlags.NonPublic|BindingFlags.Public|BindingFlags.Instance).GetValue(manager);
+  var field=typeof(Texture2D).GetField("image_data");
+  foreach(var sf in manager.assetsFileList)foreach(var o in sf.Objects)
+  {
+   var t=o as Texture2D;if(t==null||(t.m_TextureFormat!=TextureFormat.ETC_RGB4Crunched&&t.m_TextureFormat!=TextureFormat.ETC2_RGBA8Crunched))continue;
+   try
+   {
+    var sd=Data(t)["m_StreamData"];if(sd==null)continue;string path=(string)sd["path"];long off=(long)sd["offset"],size=(long)sd["size"];
+    if(size<=0||string.IsNullOrEmpty(path)||(t.image_data!=null&&t.image_data.Size>=size))continue;
+    foreach(System.Collections.DictionaryEntry kv in rfr){var rr=kv.Value as BinaryReader;if(rr==null||!string.Equals(Path.GetFileName(System.Convert.ToString(kv.Key)),Path.GetFileName(path),StringComparison.OrdinalIgnoreCase)||off+size>rr.BaseStream.Length)continue;field.SetValue(t,new ResourceReader(rr,off,(int)size));break;}
+   }
+   catch(Exception ex){Console.Error.WriteLine("WARN FixCrunch "+t.m_Name+": "+ex.Message);}
+  }
+ }
  static byte[] StreamEtc2(Texture2D t)
  {
   try
@@ -516,7 +533,7 @@ class UiConv
   string bundle=args[0];output=Path.GetFullPath(args[1]);md5=args[2].ToLowerInvariant();Directory.CreateDirectory(output);
   var roots=new List<string>();for(int i=3;i<args.Length;i++)roots.Add(args[i]);
   manager=new AssetsManager();var load=new List<string>{bundle};var deps=Environment.GetEnvironmentVariable("BBPC_UI_DEPS");if(string.IsNullOrEmpty(deps)){try{var sib=Directory.GetFiles(Path.GetDirectoryName(Path.GetFullPath(bundle)),"toastmessage_assets_all_*.bundle");if(sib.Length>0&&Path.GetFileName(bundle).IndexOf("toastmessage_assets_all_",StringComparison.Ordinal)!=0)deps=sib[0];}catch(Exception){}} // por defecto: el CAB comun (toastmessage) junto al bundle de entrada, si existe: ahi viven los MonoScript de UnityEngine.UI de lightdialog28 y similares
-  if(!string.IsNullOrEmpty(deps))foreach(var dp in deps.Split(new char[]{';'}))if(dp.Length>0)load.Add(dp);manager.LoadFiles(load.ToArray()); // BBPC_UI_DEPS: bundles con los MonoScript externos (toastmessage...)
+  if(!string.IsNullOrEmpty(deps))foreach(var dp in deps.Split(new char[]{';'}))if(dp.Length>0)load.Add(dp);manager.LoadFiles(load.ToArray());FixCrunch(); // BBPC_UI_DEPS: bundles con los MonoScript externos (toastmessage...)
   Console.WriteLine("Files="+manager.assetsFileList.Count+" Objects="+manager.assetsFileList.Sum(f=>f.Objects.Count));
   var info=new JObject();if(roots.Count==0)roots=RootsFromHotfix(info);
   // Sin SeasonHotfixSo (packs de tienda: cover_res_pack): raices = GameObjects cuyo Transform no tiene padre (prefab raiz del bundle).
@@ -546,7 +563,7 @@ class UiConv
    // JsonUtility corta la recursion a ~7 niveles: copia plana (padre por indice) para los fondos de introduccion.
    if(info["introBgPrefab"]!=null&&(string)info["introBgPrefab"]==g.m_Name){var flat=new JArray();FlattenBg(node,-1,flat);File.WriteAllText(Path.Combine(output,"bg_flat.json"),new JObject{{"nodes",flat}}.ToString(Formatting.None),new UTF8Encoding(false));}
   }
-  File.WriteAllText(Path.Combine(output,"pad.v5"),"1");
+  File.WriteAllText(Path.Combine(output,"pad.v5"),"1");File.WriteAllText(Path.Combine(output,"crunch.v1"),"1");
   if(partNodes.Count>0)Directory.CreateDirectory(Path.Combine(output,"pmeshes"));File.WriteAllText(Path.Combine(output,"particles.v1"),partNodes.Count>0?"1":"none");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"ptex.v1"),"1");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"particles.json"),new JObject{{"version",1},{"nodes",partNodes},{"materials",new JArray(partMats.Values)}}.ToString(Formatting.None),new UTF8Encoding(false));
   File.WriteAllText(Path.Combine(output,"anim.json"),new JObject{{"clips",clipList},{"animators",animList},{"bgs",bgList}}.ToString(Formatting.None),new UTF8Encoding(false));
   var pack=new JObject{{"sourceVersion","6.0.6"},{"scenes",scenes},{"assets",new JArray(assets.Values)}};

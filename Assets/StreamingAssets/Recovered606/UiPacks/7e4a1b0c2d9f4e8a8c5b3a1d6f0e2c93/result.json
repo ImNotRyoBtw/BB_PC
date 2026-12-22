@@ -93,21 +93,9 @@
     }
   ],
   "warnings": [
-    "font without port equivalent: BAUHS93",
-    "font without port equivalent: 28 DAYS LATER",
     "particle omitido Glow: Índice fuera de los límites de la matriz.",
     "particle omitido Glow: Índice fuera de los límites de la matriz.",
     "particle omitido Glow: Índice fuera de los límites de la matriz.",
-    "particle omitido Glow: Índice fuera de los límites de la matriz.",
-    "particulas 1: Texture decode failed: grab2",
-    "particulas MagicDust: Texture decode failed: sparkle",
-    "particulas 2: Texture decode failed: grab2",
-    "particulas MagicDust: Texture decode failed: sparkle",
-    "particulas MagicDust: Texture decode failed: sparkle2",
-    "particulas MagicDust: Texture decode failed: sparkle2",
-    "particulas MagicDust: Texture decode failed: sparkle2",
-    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
-    "font without port equivalent: BAUHS93",
-    "font without port equivalent: BAUHS93"
+    "particle omitido Glow: Índice fuera de los límites de la matriz."
   ]
 }

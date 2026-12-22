@@ -40,12 +40,5 @@
       ]
     }
   ],
-  "warnings": [
-    "particulas MagicDust: Texture decode failed: sparkle2",
-    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
-    "particulas MagicDust: Texture decode failed: sparkle2",
-    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3",
-    "particulas MagicDust: Texture decode failed: sparkle2",
-    "particulas ShanDian: Texture decode failed: lightning_spritesheet_3x3"
-  ]
+  "warnings": []
 }

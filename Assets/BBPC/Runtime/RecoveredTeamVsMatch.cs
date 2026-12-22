@@ -222,8 +222,9 @@ namespace BBPC.UnityRuntime
             string guild = u.guild != null ? u.guild.guild_name : null;
             RecoveredNameBox.Bind(c.nameBox, covers, u.name_box, u.screen_name, guild, false);
             if (c.nameText != null) c.nameText.color = p.self ? new Color(0f, 1f, 0f, 1f) : Color.white;
-            RecoveredNameBox.ApplyRank(c.rankImage, rk.rank, rk.level, rk.rank_num);
-            if (c.rankEffect != null && rk.rank > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(c.rankEffect, rk.rank, 80f); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVs] RankEffect: " + e.Message); } }
+            int shown = RecoveredParticleBuilder.ForcedRank(rk.rank); // BBPC_FORCE_RANK (solo Development Build): 800+ para ver GodImage y sus rayos en la sala simulada
+            RecoveredNameBox.ApplyRank(c.rankImage, shown, rk.level, rk.rank_num);
+            if (c.rankEffect != null && shown > 0) { try { RecoveredParticleBuilder.ApplyRankEffect(c.rankEffect, shown, 80f); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVs] RankEffect: " + e.Message); } }
             helper.StartCoroutine(RolesFlow(c, new RecoveredBattlePlayer { user = u, rank_info = rk }));
         }
 

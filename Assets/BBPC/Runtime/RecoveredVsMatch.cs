@@ -16,13 +16,13 @@ namespace BBPC.UnityRuntime
     {
         public const string RouteMatch = "/beatmusic/battle/match/v2", RouteAction = "/beatmusic/battle/match/action";
         public static bool IsAllowed(string route) { return route == RouteAction || route == "/beatmusic/battle/report" || route == "/beatmusic/battle/process/report"; }
-        public static RecoveredVsMatch Current; public static bool SimMode;
+        public static RecoveredVsMatch Current; public static bool SimMode; public static string SimKey = "1"; // ws_1210_<k>.json + process_resource_v2_<k>.json
         public static void SaveReport(string name, string text) { Save(name, text); }
         public static byte[] Gzip(string text) { using (var ms = new MemoryStream()) { using (var gz = new System.IO.Compression.GZipStream(ms, System.IO.Compression.CompressionMode.Compress)) { var b = System.Text.Encoding.UTF8.GetBytes(text); gz.Write(b, 0, b.Length); } return ms.ToArray(); } }
         [Serializable] public class MatchData { public int type, udp_timeout, sync_timeout; public string ws_url; public RecoveredBattleUdpServer[] udp_servers; }
         [Serializable] public class MatchEnv { public int status, err_code; public string message; public MatchData data; }
 
-        private RecoveredFrontend fe; private RecoveredRoomSocket sock; private string got1210; private bool done;
+        private RecoveredFrontend fe; private RecoveredRoomSocket sock; private string got1210, got1040; private bool done;
 
         public static void Open(RecoveredFrontend frontend, string simDir = null)
         {
@@ -55,8 +55,8 @@ namespace BBPC.UnityRuntime
             SimMode = simDir != null;
             if (simDir != null)
             {
-                string k = "1"; try { json1210 = File.ReadAllText(Path.Combine(simDir, "ws_1210_" + k + ".json")); procJson = File.ReadAllText(Path.Combine(simDir, "process_resource_v2_" + k + ".json")); } catch (Exception e) { Fail(e.Message); yield break; }
-                Debug.Log("[BBPC.VsMatch] SIM: 1210 y process/resource/v2 grabados (sin red)"); yield return new WaitForSecondsRealtime(9f); // solo sim: tiempo para ver la pantalla de matching
+                string k = SimKey; try { json1210 = File.ReadAllText(Path.Combine(simDir, "ws_1210_" + k + ".json")); procJson = File.ReadAllText(Path.Combine(simDir, "process_resource_v2_" + k + ".json")); } catch (Exception e) { Fail(e.Message); yield break; }
+                Debug.Log("[BBPC.VsMatch] SIM: 1210 y process/resource/v2 grabados (sin red)"); { var lr = RecoveredLegacyRecorder.Begin(s, true); if (lr != null) { lr.AddWs(1210, json1210); lr.AddHttp("process_resource", procJson); } } yield return new WaitForSecondsRealtime(9f); // solo sim: tiempo para ver la pantalla de matching
             }
             else
             {
@@ -70,9 +70,17 @@ namespace BBPC.UnityRuntime
                 string pid = fe.Account != null && fe.Account.ServerProfile != null && fe.Account.ServerProfile.user != null ? fe.Account.ServerProfile.user.player_id : null;
                 sock = RecoveredRoomSocket.OpenMatch(s, env.data.ws_url, us != null ? (!string.IsNullOrEmpty(us.ip) ? us.ip : us.host) : null, us != null ? us.port : 0, pid);
                 if (sock == null) { Fail("WS de match no abierto"); yield break; }
-                sock.Received += m => { int t = (int)RecoveredWebSocket.LongFieldPublic(m, "type"); if (t == 1210) got1210 = m; else if (t == 1040 || t == 1042) Debug.LogWarning("[BBPC.VsMatch] IN " + t + ": partida online real sin log de match (no portado)"); };
+                sock.Received += m => { int t = (int)RecoveredWebSocket.LongFieldPublic(m, "type"); if (t == 1210) got1210 = m; else if (t == 1040) got1040 = m; };
                 float t0 = Time.realtimeSinceStartup;
-                while (got1210 == null && Time.realtimeSinceStartup - t0 < 60f && sock != null && !(sock.ClosedByRemote)) yield return null;
+                while (got1210 == null && got1040 == null && Time.realtimeSinceStartup - t0 < 60f && sock != null && !(sock.ClosedByRemote)) yield return null;
+                if (got1210 == null && got1040 != null)
+                {
+                    Debug.Log("[BBPC.VsMatch] IN 1040: rival humano -> carga de sala"); if (RecoveredVsMatching.Current != null) RecoveredVsMatching.Current.Dispose();
+                    var rb = RecoveredRoomBattle.StartMatch1040(fe, sock, got1040); if (rb == null) { Fail("1040 de match incompleto"); yield break; }
+                    done = true; sock.Received += m => { if (rb != null) rb.OnWs((int)RecoveredWebSocket.LongFieldPublic(m, "type"), m); };
+                    while (rb != null) yield return null;
+                    Destroy(gameObject); yield break;
+                }
                 if (got1210 == null) { Fail("sin 1210 (timeout/cierre)"); yield break; }
                 json1210 = got1210; Save("ws_1210.json", json1210);
                 var mm = SongCatalog.Read<RecoveredVs1210Msg>(json1210).payload.event_detail.match;
@@ -82,11 +90,13 @@ namespace BBPC.UnityRuntime
                 var q2 = new System.Collections.Generic.Dictionary<string, string> { { "season_id", (s.Season != null ? s.Season.season_id : 0).ToString() }, { "process_ids", mm.match_id } };
                 yield return s.FetchObserved(RecoveredReadContracts.VsProcessResourceV2, v => procJson = v, q2);
                 if (procJson == null) { Fail("process/resource/v2 sin respuesta"); yield break; }
-                Save("process_resource_v2.json", procJson);
+                Save("process_resource_v2.json", procJson); { var lr = RecoveredLegacyRecorder.Begin(s); if (lr != null) lr.AddHttp("process_resource", procJson); }
             }
             var b = RecoveredRoomBattle.StartLoadingFrom1210(fe, json1210, procJson); // la revelacion del rival continua en la misma pantalla (RecoveredVsMatching.Reveal, llamada desde RoomBattle.BeginLoading); se cierra al entrar a la partida (vsLoad.Dispose)
             if (b == null) { Fail("no se pudo iniciar la partida"); yield break; }
-            done = true; Debug.Log("[BBPC.VsMatch] partida iniciada (reportes battle/report y process/report NO enviados)");
+            done = true; Debug.Log("[BBPC.VsMatch] partida iniciada");
+            while (b != null) yield return null; // RoomBattle se destruye al salir de los resultados: sin esto Current seguia ocupado y el BattleButton no abria otra partida
+            Destroy(gameObject);
         }
     }
 }

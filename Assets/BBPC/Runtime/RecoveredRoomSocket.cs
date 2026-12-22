@@ -39,13 +39,13 @@ namespace BBPC.UnityRuntime
             var s = go.AddComponent<RecoveredRoomSocket>();
             s.keepAliveMs = ReadGamingInterval(services); s.udpHost = udpHost; s.udpPort = udpPort; s.services = services; s.room = roomId; s.battleId = battleId; s.auid = services.Identity.Auid; s.query = services.WebSocketQuery();
             s.url = wsUrl + (string.IsNullOrEmpty(s.query) ? "" : (wsUrl.Contains("?") ? "&" : "?") + s.query) + "&room_id=" + Uri.EscapeDataString(roomId) + "&battle_id=" + battleId;
-            s.rx = new Thread(s.RunRx) { IsBackground = true, Name = "BBPC.RoomWS" }; s.rx.Start();
+            s.legacy = RecoveredLegacyRecorder.Begin(services); s.rx = new Thread(s.RunRx) { IsBackground = true, Name = "BBPC.RoomWS" }; s.rx.Start();
             return s;
         }
 
         // WS de matchmaking 1v1 (battle/match/v2.data.ws_url = .../ws/room?ws_id&type=match&room_type=match; Logs_frida_v3 LOG_NET_uddp.txt:462-493): sin room_id/battle_id; el cliente hace PING UDP a udp_servers[0],
         // manda OUT 920 PingUpload {udp_info,match_elapsed} y responde 930 con app_location 4. IN 1210 = TransferToSimulation, IN 1040/1042 = partida online real; el servidor cierra el WS tras el 1210.
-        private bool matchMode; private System.Diagnostics.Stopwatch matchClock;
+        private bool matchMode; private RecoveredLegacyRecorder legacy; private System.Diagnostics.Stopwatch matchClock;
         public static RecoveredRoomSocket OpenMatch(RecoveredServiceClient services, string wsUrl, string udpHost, int udpPort, string playerId)
         {
             if (string.IsNullOrEmpty(wsUrl) || !wsUrl.StartsWith(AllowedPrefix, StringComparison.Ordinal)) { Debug.LogWarning("[BBPC.RoomWS] ws_url de match no permitida: " + wsUrl); return null; }
@@ -53,7 +53,7 @@ namespace BBPC.UnityRuntime
             var s = go.AddComponent<RecoveredRoomSocket>(); s.matchMode = true; s.matchClock = System.Diagnostics.Stopwatch.StartNew();
             s.keepAliveMs = ReadGamingInterval(services); s.udpHost = udpHost; s.udpPort = udpPort; s.playerId = playerId; s.services = services; s.room = ""; s.battleId = 0; s.auid = services.Identity.Auid; s.query = services.WebSocketQuery();
             s.url = wsUrl + (string.IsNullOrEmpty(s.query) ? "" : (wsUrl.Contains("?") ? "&" : "?") + s.query);
-            s.rx = new Thread(s.RunRx) { IsBackground = true, Name = "BBPC.MatchWS" }; s.rx.Start();
+            s.legacy = RecoveredLegacyRecorder.Begin(services); s.rx = new Thread(s.RunRx) { IsBackground = true, Name = "BBPC.MatchWS" }; s.rx.Start();
             new Thread(s.RunMatchPing) { IsBackground = true, Name = "BBPC.MatchPing" }.Start();
             return s;
         }
@@ -141,7 +141,7 @@ namespace BBPC.UnityRuntime
         {
             int type = (int)LongField(json, "type"); received++;
             Debug.Log("[BBPC.RoomWS] IN type=" + type + " len=" + json.Length);
-            inbox.Enqueue(json);
+            inbox.Enqueue(json); if (legacy != null) legacy.AddWs(type, json);
             if (type == 910) Interlocked.Increment(ref syncEchoes);
             // WSOnMessagePrepare 930: el servidor manda {server_id:N} cada 5 s y el cliente responde server_id N+1 (LOG_NET_v2:407/409, :506/508, :517/519...). Con un server_id fijo el servidor cierra el WS (~15 s).
             if (type == 930) Send(930, "{\"background\":false,\"server_id\":" + (LongField(json, "server_id") + 1) + ",\"app_location\":" + RecoveredWebSocket.AppLocationValue + ",\"game_location\":" + RecoveredWebSocket.GameLocationValue + ",\"is_ad_showing\":false,\"token\":\"" + Esc(room) + "\"}");

@@ -4,7 +4,9 @@ $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $studio='C:\Users\elpri\Downloads\AssetStudio.net472.v0.16.47'
 $mono='C:\Program Files\Unity 2022.3.62f3\Editor\Data\MonoBleedingEdge'
-$target=Join-Path $root 'unity/BB_PC/Assets/StreamingAssets/Recovered606/UiConverter'
+# El mismo script vive en <proyecto>/tools/uipack (raiz = proyecto Unity) y en BB_PC/tools/uipack (raiz = workspace).
+if(-not (Test-Path (Join-Path $root 'Assets'))){$root=Join-Path $root 'unity/BB_PC'}
+$target=Join-Path $root 'Assets/StreamingAssets/Recovered606/UiConverter'
 New-Item -ItemType Directory -Force -Path $target | Out-Null
 $references=@('AssetStudio.dll','AssetStudioUtility.dll','Newtonsoft.Json.dll','SixLabors.ImageSharp.dll','System.Memory.dll','System.Buffers.dll','System.Runtime.CompilerServices.Unsafe.dll','System.Numerics.Vectors.dll') | ForEach-Object {'-r:'+(Join-Path $studio $_)}
 & (Join-Path $mono 'bin/mono.exe') (Join-Path $mono 'lib/mono/4.5/mcs.exe') -langversion:latest ('-out:'+(Join-Path $target 'UiPackWorker.exe')) $references (Join-Path $PSScriptRoot 'UiPackWorker.cs')

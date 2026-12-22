@@ -124,7 +124,7 @@ namespace BBPC.UnityRuntime
                 p.selfMax = count * 3; p.rivalMax = count * 3;
                 // TeamVSPlayRoomPresenter.PreparePkAction: celdas de GetTeamPkNodeList (ts en [start,end]); Hit +1, Hold +NeedJudgeCount+1; CellType<2 (jugador) -> sCount, >=2 (CPU) -> rCount; PrepareSlider: max = cuenta*3
                 if (team && notes != null) { int sC = 0, rC = 0; foreach (var n in notes) if (n.Action.ts >= p.start && n.Action.ts <= p.end) { int c = 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0); if (n.Human) sC += c; else rC += c; } p.selfMax = sC * 3; p.rivalMax = rC * 3; }
-                if (rivalActions != null) foreach (var a in rivalActions) if (a.ts_hit_offset >= p.start && a.ts_hit_offset <= p.end && a.hit_result >= 3 && a.hit_result <= 5) p.rivalHits.Add(new[] { a.ts_hit_offset, (a.hit_result - 2) * (1 + Math.Max(a.hit_check_count, 0)) });
+                if (rivalActions != null) foreach (var a in rivalActions) if (a.ts >= p.start && a.ts <= p.end && a.hit_result >= 3 && a.hit_result <= 5) p.rivalHits.Add(new[] { a.ts_hit_offset, (a.hit_result - 2) * (1 + Math.Max(a.hit_check_count, 0)) });
                 if (!string.IsNullOrEmpty(p.barMd5) && !string.IsNullOrEmpty(p.barUrl) && !barTried.Contains(p.barMd5.ToLowerInvariant())) fe.StartCoroutine(EnsureBar(p.barUrl, p.barMd5));
                 p.rivalHits.Sort((x, y) => x[0].CompareTo(y[0])); phases.Add(p);
             }
@@ -149,7 +149,7 @@ namespace BBPC.UnityRuntime
             if (t >= s && t <= e && cur != 2) { Show(); cur = 2; }
             if (t > e && t <= e + FinishWaitMs && cur != 3) { cur = 3; if (chasing != null) chasing.FinishPk(); if (race != null) race.LockedPkRace(); if (TeamRaceLock != null) TeamRaceLock(); } // FinishPk (_FinishPk_d__17): S22 -> IntenseChasing.FinishPk + VSRacePresenter.LockedPkRace (sin settlement/coin en theme 2)
             if (t <= e + FinishWaitMs) { if (cur == 2) InPk(t, ph); return; }
-            if (!executing) { executing = true; Finish(ph); fe.StartCoroutine(ExecuteRoutine(ph)); }
+            if (!executing) { executing = true; Settle(ph); Finish(ph); fe.StartCoroutine(ExecuteRoutine(ph)); }
             cur = 0;
         }
 
@@ -219,6 +219,12 @@ namespace BBPC.UnityRuntime
         // PkSliders.FinishSlider (llamado desde ExecutePk tras la ventana de 2 s)
         private void Finish(Phase ph) { root.gameObject.SetActive(false); ResetSlider(); lastRivalSeen = -1; if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] FinishSlider fase " + idx + " propio=" + Total(ph) + " rival=" + ph.rivalScore); }
 
+        // Cierre de la fase: el lado CPU suma por nota marcada hasta ExecutePk, asi que entran todos sus golpes aunque el ultimo caiga en el mismo fotograma en que acaba InPk.
+        private static void Settle(Phase ph)
+        {
+            if (ph.rivalHits.Count > 0) { ph.rivalScore = 0; foreach (var h in ph.rivalHits) ph.rivalScore += h[1]; }
+            if (ph.allyHits.Count > 0) { ph.allyScore = 0; foreach (var h in ph.allyHits) ph.allyScore += h[1]; }
+        }
         private void InPk(float t, Phase ph)
         {
             // PkSliders.UpdateProgress: fillAmount del PlayTimeImage = (t-start)/(end-start)
@@ -228,11 +234,12 @@ namespace BBPC.UnityRuntime
         }
 
         // PlayRoomPkPresenter.CalculatePkScore (InnerHitResult 3/4/5 -> 1/2/3) + RefreshSliderScore + RefreshSliderAnim
+        // t = ts de la nota. El original suma mientras phaseIndex siga en la fase (tambien los 2 s de FinishPk: finales de hold que cruzan el limite) y solo refresca la barra en InPk (RefreshSliderScore 0x2817728: currentPkType == 2).
         public void SelfHit(float t, int quality)
         {
-            if (idx < 0 || cur != 2) return; var ph = phases[idx]; if (t < ph.start || t > ph.end) return;
+            if (idx < 0) return; var ph = phases[idx]; if (t < ph.start || t > ph.end) return;
             int pts = quality >= 3 && quality <= 5 ? quality - 2 : 0; if (pts == 0) return;
-            ph.selfScore += pts; Refresh(Total(ph), ph.rivalScore, ph); RefreshAnim(true, false);
+            ph.selfScore += pts; if (cur == 2) Refresh(Total(ph), ph.rivalScore, ph); RefreshAnim(true, false);
         }
 
         // PkSliders.RefreshScore

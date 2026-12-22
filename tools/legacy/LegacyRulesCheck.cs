@@ -52,6 +52,10 @@ static class LegacyRulesCheck
         add(3, Npc); add(1, Bg); add(5, Atk); add(2, new LegacyWinnerAction { type = LegacyActionType.Npc, npcIndex = 7 }); add(3, new LegacyWinnerAction { type = LegacyActionType.Npc, npcIndex = 8 }); add(4, new LegacyWinnerAction { type = LegacyActionType.Background }); add(9, null);
         Eq("0x26D1F88", "un campo por clase, mayor position, empate conserva el primero", string.Join(",", fields.Select(f => f.Key + ":" + f.Value.type + f.Value.npcIndex).ToArray()), "3:Npc0,4:Background0");
 
+        // ComputeHitResult 0x29F5C74
+        Eq("0x29F5C74", "grabado 4 manda", RecoveredLegacyRules.RecordedHitResult(4, 1000, 1000, 0), 4); Eq("0x29F5C74", "ausente, tap a 90 ms", RecoveredLegacyRules.RecordedHitResult(-1, 1000, 1090, 0), 4);
+        Eq("0x29F5C74", "None, hold a 150 ms", RecoveredLegacyRules.RecordedHitResult(1, 1000, 850, 1200), 5); Eq("0x29F5C74", "ausente, tap a 151 ms", RecoveredLegacyRules.RecordedHitResult(-1, 1000, 1151, 0), 2);
+
         // GetNpc 0x26D1C10
         var n0 = new RecoveredVsNpcInfo { npc_id = "n0", animation = new RecoveredVs1210Remote { url = "u0" } }; var n1 = new RecoveredVsNpcInfo { npc_id = "n1", animation = new RecoveredVs1210Remote { url = "u1" } };
         var res = new RecoveredVs1210PkResolution { npcs = new[] { n0, n1 }, npc_level = 2 };

@@ -132,6 +132,9 @@ namespace BBPC.UnityRuntime
         // VSGameManager.IsLegacyMixSeason 0x2A3FDB0: CurrentSeasonModel.Theme == 6
         public static bool IsLegacyMixSeason(string seasonJson) { return ThemeOf(seasonJson) == LegacyMixSeason; }
 
+        // VSHitRecordHelper.ComputeHitResult (6.0.6 0x29F5C74): el resultado grabado manda salvo None (1) o ausente (-1), que se juzga por tiempo.
+        public static int RecordedHitResult(int recorded, int ts, int tsHitOffset, int tsHitEnd) { return recorded != 1 && recorded != -1 ? recorded : (int)JudgeTimedHit(ts, tsHitOffset, tsHitEnd >= 1); }
+
         // VSHitRecordHelper.JudgeTimedHit 0x2A27794 con la tabla GameDetailConstant.HitAfterDelta (0x2D3878C). hold: solo Perfect dentro de la ventana Good, si no Miss.
         public static HitQuality JudgeTimedHit(int noteTime, int touchTime, bool hold)
         {

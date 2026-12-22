@@ -19,8 +19,17 @@ namespace BBPC.UnityRuntime
         public static RecoveredVsMatch Current; public static bool SimMode; public static string SimKey = "1"; // ws_1210_<k>.json + process_resource_v2_<k>.json
         public static void SaveReport(string name, string text) { Save(name, text); }
         public static byte[] Gzip(string text) { using (var ms = new MemoryStream()) { using (var gz = new System.IO.Compression.GZipStream(ms, System.IO.Compression.CompressionMode.Compress)) { var b = System.Text.Encoding.UTF8.GetBytes(text); gz.Write(b, 0, b.Length); } return ms.ToArray(); } }
-        [Serializable] public class MatchData { public int type, udp_timeout, sync_timeout; public string ws_url; public RecoveredBattleUdpServer[] udp_servers; }
-        [Serializable] public class MatchEnv { public int status, err_code; public string message; public MatchData data; }
+        // Sin [Serializable]: DataContractJsonSerializer exigiria todos los campos y una respuesta sin err_code/message/udp_timeout salia "ilegible" (match real de 22-dic).
+        public class MatchData { public int type, udp_timeout, sync_timeout; public string ws_url, match_id; public RecoveredBattleUdpServer[] udp_servers; }
+        public class MatchEnv { public int status, err_code; public string message; public MatchData data; }
+
+        // Objeto "data" de la respuesta, tal cual (los DTO del 1210 leen el mismo VSMatchInfoModel).
+        private static string DataOf(string json)
+        {
+            int i = json.IndexOf("\"data\"", StringComparison.Ordinal); i = i < 0 ? -1 : json.IndexOf('{', i); if (i < 0) return "null"; int depth = 0; bool text = false;
+            for (int j = i; j < json.Length; j++) { char c = json[j]; if (text) { if (c == '\\') j++; else if (c == '"') text = false; } else if (c == '"') text = true; else if (c == '{') depth++; else if (c == '}' && --depth == 0) return json.Substring(i, j - i + 1); }
+            return "null";
+        }
 
         private RecoveredFrontend fe; private RecoveredRoomSocket sock; private string got1210, got1040; private bool done;
 
@@ -61,9 +70,14 @@ namespace BBPC.UnityRuntime
             else
             {
                 string resp = null; var q = new System.Collections.Generic.Dictionary<string, string> { { "season_id", (s.Season != null ? s.Season.season_id : 0).ToString() }, { "stoken", "" } };
-                yield return s.FetchObserved(RecoveredReadContracts.VsMatchV2, v => resp = v, q);
+                string again = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_VS_RESUME") : null; // prueba: seguir un emparejamiento type 0 ya concedido en vez de pedir otro
+                if (!string.IsNullOrEmpty(again)) resp = File.ReadAllText(again); else yield return s.FetchObserved(RecoveredReadContracts.VsMatchV2, v => resp = v, q);
                 if (resp == null) { RecoveredTipsDialog.ShowServerError(fe, fe.Navigation.Pages[MainPage.Versus].Root.transform, null); Fail("match/v2 sin respuesta"); yield break; }
                 Save("match_v2.json", resp); MatchEnv env = null; try { env = SongCatalog.Read<MatchEnv>(resp); } catch (Exception e) { Debug.LogWarning("[BBPC.VsMatch] match/v2 ilegible: " + e.Message); }
+                { var lm = RecoveredLegacyRecorder.Begin(s); if (lm != null) lm.AddHttp("match_v2", resp); }
+                // VSMatchType (dump 6.1): Simulation 0 / Online 1. DealMatchInfo (0x2A117A4): type 1 -> TryTransferToOnline (WS); type 0 -> el rival (ficticio en rangos bajos) ya viene en data y se carga su registro por match_id, igual que tras un 1210.
+                if (env != null && env.data != null && env.data.type == 0 && !string.IsNullOrEmpty(env.data.match_id)) got1210 = "{\"type\":1210,\"payload\":{\"event_detail\":{\"match\":" + DataOf(resp) + "}}}";
+                else {
                 if (env == null || env.data == null || string.IsNullOrEmpty(env.data.ws_url)) { Fail("match/v2 sin ws_url"); yield break; }
                 RecoveredWebSocket.SetLocation(4, 1); // Create1v1MatchGame: ChangeAppLocation(4)
                 var us = env.data.udp_servers != null && env.data.udp_servers.Length > 0 ? env.data.udp_servers[0] : null;
@@ -80,6 +94,7 @@ namespace BBPC.UnityRuntime
                     done = true; sock.Received += m => { if (rb != null) rb.OnWs((int)RecoveredWebSocket.LongFieldPublic(m, "type"), m); };
                     while (rb != null) yield return null;
                     Destroy(gameObject); yield break;
+                }
                 }
                 if (got1210 == null) { Fail("sin 1210 (timeout/cierre)"); yield break; }
                 json1210 = got1210; Save("ws_1210.json", json1210);

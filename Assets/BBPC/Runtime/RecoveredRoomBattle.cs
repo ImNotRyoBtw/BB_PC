@@ -246,7 +246,7 @@ namespace BBPC.UnityRuntime
             if (hud != null && sim1210 != null && sim1210.pk_phases_v2 != null && sim1210.pk_phases_v2.Length > 0)
             {
                 string sn = "YOU", rn = rv != null && rv.user != null ? rv.user.screen_name ?? "" : ""; var mr2 = RecoveredVsLoading.RolesOf(me); var rr2 = RecoveredVsLoading.RolesOf(rv);
-                pk = RecoveredPkSliders.Attach(fe, hud, sim1210.pk_phases_v2, sn, rn, simRecord != null ? simRecord.actions : null, s.Notes);
+                PrepareRecord(s.Notes); pk = RecoveredPkSliders.Attach(fe, hud, sim1210.pk_phases_v2, sn, rn, simRecord != null ? simRecord.actions : null, s.Notes);
                 if (pk != null) pk.SetRace(race, me.play_type == 2);
                 if (pk != null) pk.SetHeadIcons(fe.GetComponent<RecoveredCoverCache>(), mr2.Count > 0 ? mr2[0] : null, rr2.Count > 0 ? rr2[0] : null);
             }
@@ -298,11 +298,28 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.RoomBattle] vssim: partida simulada (sin red) playType=" + simPlayType);
         }
         // Rival = registro grabado: cada accion se reproduce a su ts_hit_offset (HitActions Type 1 con el puntaje acumulado y HitResult del registro; 5 perfect, 4 great, 3 good, 2 miss); miss_events restan y cortan el combo (igual que WorldBoss).
+        private List<int[]> recordChecks; // (ts, key) de los checkpoints de hold que puntua el rival grabado
+        // Registro del rival -> lo que puntua su lado CPU. CombineRecordToBeatMap (0x29F5808) pone vsHitResult = ComputeHitResult y vsCheckHitCount (ausente = -1, ctor 0x29F2D8C; los rivales ficticios no traen ninguno).
+        // VSCellStateController.DealHoldCellModelHit: con cabeza distinta de Miss, cada checkpoint i vale Perfect al llegar a ts + intervalo*(i+1) - 60 (HoldIntermediateCheckDelta 0x2D0E7BC), hasta vsCheckHitCount o, si es -1, mientras no pase ts_hit_end + 60.
+        private void PrepareRecord(IList<RecoveredStageNote> notes)
+        {
+            if (recordChecks != null || notes == null || simRecord == null || simRecord.actions == null) return; recordChecks = new List<int[]>();
+            foreach (var a in simRecord.actions)
+            {
+                int limit = a.hit_result == 0 ? -1 : a.hit_check_count; a.hit_result = RecoveredLegacyRules.RecordedHitResult(a.hit_result == 0 ? -1 : a.hit_result, a.ts, a.ts_hit_offset, a.ts_hit_end);
+                RecoveredStageNote note = null; foreach (var n in notes) if (n.Hold && n.Action.ts == a.ts && n.Action.key == a.key) { note = n; if (!n.Human) break; }
+                if (note == null || a.hit_result == 2) continue; int done = 0;
+                foreach (int t in note.CheckpointTimes) { if (limit >= 0 ? done >= limit : a.ts_hit_end + 60 <= t - 60) break; recordChecks.Add(new[] { Math.Max(t - 60, a.ts_hit_offset), a.key }); done++; }
+                a.hit_check_count = done;
+            }
+        }
         private IEnumerator SimRecorded()
         {
+            PrepareRecord(fe.PlayRoom != null && fe.PlayRoom.Session != null ? fe.PlayRoom.Session.Notes : null);
             var ev = new List<KeyValuePair<int, RoomUdpHitAction>>(); double one = (double)fullScore / Math.Max(1, comboTotal), score = 0; int combo = 0;
             var acts = new List<KeyValuePair<int, int[]>>(); // (ts, {tipo 0=accion 1=miss, key, hit_result})
             if (simRecord.actions != null) foreach (var a in simRecord.actions) acts.Add(new KeyValuePair<int, int[]>(a.ts_hit_offset, new[] { 0, a.key, a.hit_result }));
+            if (recordChecks != null) foreach (var c in recordChecks) acts.Add(new KeyValuePair<int, int[]>(c[0], new[] { 0, c[1], 5 }));
             if (simRecord.miss_events != null) foreach (var m in simRecord.miss_events) acts.Add(new KeyValuePair<int, int[]>(m.ts, new[] { 1, m.key, 2 }));
             acts.Sort((x, y) => x.Key.CompareTo(y.Key));
             foreach (var kv in acts)
@@ -340,7 +357,7 @@ namespace BBPC.UnityRuntime
         private RecoveredBattleReport SimResult(RecoveredStageResult r)
         {
             int own = (int)Math.Round(vsScore), rs = udp != null ? udp.RivalScore : 0;
-            int simRel; var simEx = Environment.GetEnvironmentVariable("BBPC_SIM_EXTRA"); int simDia; bool hasDia = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_DIAMOND"), out simDia); /* solo sim: gain_diamond + multiple_factors reales de LOG_NET_v2:18429 */ return new RecoveredBattleReport { gain_diamond = hasDia ? (int?)simDia : null, multiple_factors = hasDia ? new float[] { 2, 3, 4, 5, 4, 3, 2 } : null, extra_rewards = SimExtra(simEx), relics = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_RELICS"), out simRel) ? (int?)simRel : null, score = own, perfect = r.perfect, great = r.great, good = r.good, miss = r.miss, battle = new RecoveredBattleRoomResult { result = own > rs ? 2 : own < rs ? 0 : 1, rival_score = rs, rival_perfect = udp != null ? udp.RivalPerfect : 0, rival_miss = udp != null ? udp.RivalMiss : 0 } };
+            int simRel; var simEx = Environment.GetEnvironmentVariable("BBPC_SIM_EXTRA"); int simDia; bool hasDia = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_DIAMOND"), out simDia); /* solo sim: gain_diamond + multiple_factors reales de LOG_NET_v2:18429 */ return new RecoveredBattleReport { gain_diamond = hasDia ? (int?)simDia : null, multiple_factors = hasDia ? new float[] { 2, 3, 4, 5, 4, 3, 2 } : null, extra_rewards = SimExtra(simEx), relics = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_RELICS"), out simRel) ? (int?)simRel : null, score = own, perfect = r.perfect, great = r.great, good = r.good, miss = r.miss, battle = new RecoveredBattleRoomResult { result = own > rs ? 2 : own < rs ? 0 : 1, rival_score = rs, rival_perfect = udp != null ? udp.RivalPerfect : 0, rival_great = udp != null ? udp.RivalGreat : 0, rival_good = udp != null ? udp.RivalGood : 0, rival_miss = udp != null ? udp.RivalMiss : 0 } };
         }
 
         private IEnumerator RunMatch(long startTs)
@@ -394,7 +411,7 @@ namespace BBPC.UnityRuntime
             if (sim1210 != null) // registro de golpes propio (VSPlayerHitRecordModel, formato de process/resource/v2): accion al juzgar; los Miss van a miss_events; combo_events por cada combo
             {
                 int th = (int)s.TimeMs;
-                if (q != HitQuality.Miss) pkHits.Add(new[] { th, (int)q }); if (q != HitQuality.Miss && pk != null) pk.SelfHit(th, (int)q); // PlayRoomPkPresenter.CalculatePkScore: cada juicio suma PlayRoomPkManager.GetScore (InnerHitResult 3/4/5 -> 1/2/3) a la fase actual
+                if (q != HitQuality.Miss) pkHits.Add(new[] { n.Action.ts, (int)q }); if (q != HitQuality.Miss && pk != null) pk.SelfHit(n.Action.ts, (int)q); /* ts de la NOTA, no del golpe: PreparePkAction marca cell+0x5F en las que empiezan dentro de la fase y el juicio solo mira esa marca (VSPlayRoomPresenter.<InitializeViewModel>b__1 0x2D66BD4) */ // PlayRoomPkPresenter.CalculatePkScore: cada juicio suma PlayRoomPkManager.GetScore (InnerHitResult 3/4/5 -> 1/2/3) a la fase actual
                 if (q == HitQuality.Miss) procMiss.Add("{\"ts\":" + th + ",\"key\":" + n.Action.key + "}");
                 else
                 {
@@ -509,7 +526,7 @@ namespace BBPC.UnityRuntime
             {
                 if (ph == null || ph.phase == null) continue; int mine = 0, rival = 0;
                 foreach (var h in pkHits) if (h[0] >= ph.phase.start && h[0] <= ph.phase.end) mine += h[1] >= 3 && h[1] <= 5 ? h[1] - 2 : 0;
-                if (simRecord != null && simRecord.actions != null) foreach (var a in simRecord.actions) if (a.ts_hit_offset >= ph.phase.start && a.ts_hit_offset <= ph.phase.end) rival += (a.hit_result >= 3 && a.hit_result <= 5 ? a.hit_result - 2 : 0) * (1 + Math.Max(a.hit_check_count, 0)); // el replay CPU aplica CalculatePkScore tambien en cada checkpoint del hold (verificado con v3: fases 90/209/237 -> Draw/Win/Draw = pk_results reales)
+                if (simRecord != null && simRecord.actions != null) foreach (var a in simRecord.actions) if (a.ts >= ph.phase.start && a.ts <= ph.phase.end) rival += (a.hit_result >= 3 && a.hit_result <= 5 ? a.hit_result - 2 : 0) * (1 + Math.Max(a.hit_check_count, 0)); // el replay CPU aplica CalculatePkScore tambien en cada checkpoint del hold (verificado con v3: fases 90/209/237 -> Draw/Win/Draw = pk_results reales)
                 var rs = ph.resolutions != null && ph.resolutions.Length > 0 ? ph.resolutions[0] : null;
                 if (n++ > 0) sb.Append(',');
                 sb.Append("{\"result\":").Append(mine > rival ? 2 : mine == rival ? 1 : 0).Append(",\"score\":").Append(mine);

@@ -14,7 +14,7 @@ namespace BBPC.UnityRuntime
     {
         private const int MaxPerType = 12, MaxTotal = 80, MaxChars = 4 * 1024 * 1024;
         private static readonly HashSet<int> Skipped = new HashSet<int> { 1, 910, 930, 1041 }; // acks, hora, latido y progreso de carga
-        private static readonly Regex Secret = new Regex("(\"(?:[a-z_]*token|client_id|udid|ws_url|ws_id|player_id|screen_name|nick_?name|user_name|clan_name|guild_name|guild_id|avatar(?:_url)?|signature|email|user_id|uid|open_id|ip)\"\\s*:\\s*)(?:\"(?:[^\"\\\\]|\\\\.)*\"|\\d+)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        private static readonly Regex Secret = new Regex("(\"(?:[a-z_]*token|client_id|udid|ws_url|ws_id|player_id|screen_name|nick_?name|user_name|clan_name|guild_name|guild_id|avatar(?:_url)?|signature|email|user_id|uid|open_id|ip|from|to)\"\\s*:\\s*)(?:\"(?:[^\"\\\\]|\\\\.)*\"|\\d+)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
         private static readonly Regex Auid = new Regex("\\ba\\d{14,20}\\b", RegexOptions.Compiled | RegexOptions.CultureInvariant);
         private static readonly Regex AuidField = new Regex("(\"[a-z_]*auid\"\\s*:\\s*\")([^\"]+)\"", RegexOptions.Compiled | RegexOptions.CultureInvariant); // el rival de un 1210 llega con auid = su player_id (formato corto)
         private static int serial;

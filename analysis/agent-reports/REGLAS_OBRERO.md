@@ -74,5 +74,5 @@ Las fotos solo sirven para COMPARAR el resultado. Si de verdad no está en ningu
 - Un solo proceso pesado a la vez en toda la maquina (Unity, BB_PC, Ghidra headless, cargas grandes de UnityPy): todos usan el mismo lock `bbpc_build.lockdir`.
 - Informes SOLO en `analysis/agent-reports/` del repo; 1-3 lineas al final de `analysis/agent-reports/ESTADO_PORT.md`.
 - No cierres procesos que no hayas abierto tu (javaw.exe es del usuario).
-- Partidas reales de VS: NO autorizadas. Solo simulador y GET. Auids y tokens siempre redactados.
+- Partidas reales de VS: el usuario autorizo (22-dic) 1-2 partidas 1v1 con la cuenta del port y botplay, solo para grabar datos Legacy; las juega SOLO el agente de Legacy. Los demas: simulador y GET. Auids y tokens siempre redactados.
 - Builds solo en `Builds\claude-latest`, nunca carpetas nuevas.

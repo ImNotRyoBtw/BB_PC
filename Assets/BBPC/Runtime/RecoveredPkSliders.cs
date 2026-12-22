@@ -62,13 +62,14 @@ namespace BBPC.UnityRuntime
         // PkData por jugador/fase: puntos (ts, GetScore) de aliados (ally=true) y rivales; sustituyen a SyncPkScore/RefreshRivalPkScore (red) mientras no hay UDP/WS en vivo.
         // TeamVSPlayRoom: actores de rol del equipo propio (ally) o rival con su lado izquierdo; lo da TvRoles
         public System.Func<bool, IList<KeyValuePair<GameObject, bool>>> TeamActors; public System.Action<int> TeamRacePk; public System.Action TeamRaceLock; // TeamRacePresenter.LeadingEffect(result) / LockedPkRace
+        // golpe = (tiempo, puntos, ts de la NOTA): la fase la decide la nota (cell+0x5F, PreparePkAction 0x2B1E0FC.. / b__93_0), no el instante del golpe.
         public void SetTeamHits(IList<int[]> ally, IList<int[]> enemy)
         {
             foreach (var p in phases)
             {
                 p.allyHits.Clear(); p.rivalHits.Clear();
-                if (ally != null) foreach (var h in ally) if (h[0] >= p.start && h[0] <= p.end) p.allyHits.Add(h);
-                if (enemy != null) foreach (var h in enemy) if (h[0] >= p.start && h[0] <= p.end) p.rivalHits.Add(h);
+                if (ally != null) foreach (var h in ally) if (h[2] >= p.start && h[2] <= p.end) p.allyHits.Add(h);
+                if (enemy != null) foreach (var h in enemy) if (h[2] >= p.start && h[2] <= p.end) p.rivalHits.Add(h);
                 p.allyHits.Sort((x, y) => x[0].CompareTo(y[0])); p.rivalHits.Sort((x, y) => x[0].CompareTo(y[0]));
             }
         }
@@ -120,10 +121,8 @@ namespace BBPC.UnityRuntime
                 if (ph == null || ph.phase == null) continue;
                 var p = new Phase { type = ph.phase.type, start = ph.phase.start, end = ph.phase.end, barMd5 = ph.pk_bar != null ? ph.pk_bar.md5 : null, barUrl = ph.pk_bar != null ? ph.pk_bar.url : null, res = ph.resolutions != null && ph.resolutions.Length > 0 ? ph.resolutions[0] : null };
                 if (p.res != null && p.res.action_type == 3 && p.res.win_animation != null && !string.IsNullOrEmpty(p.res.win_animation.md5)) { p.loading = true; var pp = p; fe.StartCoroutine(RecoveredEntryEffectPlayer.Prepare(new RemoteSongFile { url = pp.res.win_animation.url, md5 = pp.res.win_animation.md5 }, pk0 => { pp.pack = pk0; pp.loading = false; }, err => { pp.loading = false; Debug.LogWarning("[BBPC.PkSliders] win_animation " + pp.res.win_animation.md5 + ": " + err); })); } // GetMidConfig (S12MidEffectConfig) del win_animation de la resolucion: precarga como los efectos de entrada
-                int count = 0; if (notes != null) foreach (var n in notes) if (n.Human && n.Action.ts >= p.start && n.Action.ts <= p.end) count += 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0);
-                p.selfMax = count * 3; p.rivalMax = count * 3;
-                // TeamVSPlayRoomPresenter.PreparePkAction: celdas de GetTeamPkNodeList (ts en [start,end]); Hit +1, Hold +NeedJudgeCount+1; CellType<2 (jugador) -> sCount, >=2 (CPU) -> rCount; PrepareSlider: max = cuenta*3
-                if (team && notes != null) { int sC = 0, rC = 0; foreach (var n in notes) if (n.Action.ts >= p.start && n.Action.ts <= p.end) { int c = 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0); if (n.Human) sC += c; else rC += c; } p.selfMax = sC * 3; p.rivalMax = rC * 3; }
+                // VSPlayRoomPresenter.PreparePkAction 0x2D4AA48 y TeamVSPlayRoomPresenter.PreparePkAction (misma cuenta en 1v1 y 3v3): celdas de Get[Team]PkNodeList (ts en [start,end]); Hit +1, Hold +NeedJudgeCount+1; CellType<2 (jugador) -> sCount, >=2 (CPU) -> rCount; PrepareSlider: max = cuenta*3
+                if (notes != null) { int sC = 0, rC = 0; foreach (var n in notes) if (n.Action.ts >= p.start && n.Action.ts <= p.end) { int c = 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0); if (n.Human) sC += c; else rC += c; } p.selfMax = sC * 3; p.rivalMax = rC * 3; }
                 if (rivalActions != null) foreach (var a in rivalActions) if (a.ts >= p.start && a.ts <= p.end && a.hit_result >= 3 && a.hit_result <= 5) p.rivalHits.Add(new[] { a.ts_hit_offset, (a.hit_result - 2) * (1 + Math.Max(a.hit_check_count, 0)) });
                 if (!string.IsNullOrEmpty(p.barMd5) && !string.IsNullOrEmpty(p.barUrl) && !barTried.Contains(p.barMd5.ToLowerInvariant())) fe.StartCoroutine(EnsureBar(p.barUrl, p.barMd5));
                 p.rivalHits.Sort((x, y) => x[0].CompareTo(y[0])); phases.Add(p);
@@ -220,16 +219,21 @@ namespace BBPC.UnityRuntime
         private void Finish(Phase ph) { root.gameObject.SetActive(false); ResetSlider(); lastRivalSeen = -1; if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] FinishSlider fase " + idx + " propio=" + Total(ph) + " rival=" + ph.rivalScore); }
 
         // Cierre de la fase: el lado CPU suma por nota marcada hasta ExecutePk, asi que entran todos sus golpes aunque el ultimo caiga en el mismo fotograma en que acaba InPk.
-        private static void Settle(Phase ph)
+        private void Settle(Phase ph)
         {
+            if (live != null) { int k = phases.IndexOf(ph); if (k >= 0) ph.rivalScore = live[k]; return; }
             if (ph.rivalHits.Count > 0) { ph.rivalScore = 0; foreach (var h in ph.rivalHits) ph.rivalScore += h[1]; }
             if (ph.allyHits.Count > 0) { ph.allyScore = 0; foreach (var h in ph.allyHits) ph.allyScore += h[1]; }
         }
+        // Rival en vivo (sala / 1040): phase_score acumulado de sus hit actions (PlayRoomPkPresenter.RefreshRivalPkScore 0x281782C), en vez de los golpes de un registro.
+        private int[] live;
+        public void SetRivalScores(int[] byPhase) { if (byPhase != null && byPhase.Length == phases.Count) live = byPhase; }
         private void InPk(float t, Phase ph)
         {
             // PkSliders.UpdateProgress: fillAmount del PlayTimeImage = (t-start)/(end-start)
             if (progress != null && startMs > 0 && endMs > 0 && t >= startMs && endMs >= startMs) progress.fillAmount = Mathf.Clamp01((t - startMs) / (float)(endMs - startMs));
             int rs = 0, hits = 0, ally = 0, ah = 0; foreach (var h in ph.rivalHits) if (h[0] <= t) { rs += h[1]; hits++; } foreach (var h in ph.allyHits) if (h[0] <= t) { ally += h[1]; ah++; }
+            if (live != null && idx < live.Length) hits = rs = live[idx];
             if (hits + ah != lastRivalSeen) { bool grew = lastRivalSeen >= 0 && hits + ah > lastRivalSeen; lastRivalSeen = hits + ah; ph.rivalScore = rs; ph.allyScore = ally; Refresh(Total(ph), rs, ph); if (grew) RefreshAnim(false, true); }
         }
 

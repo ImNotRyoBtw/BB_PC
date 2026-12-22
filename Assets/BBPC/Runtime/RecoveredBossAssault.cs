@@ -16,11 +16,12 @@ namespace BBPC.UnityRuntime
         public const string Md5 = "b5b1c3b97dcf93c0366edf9e98099735";
         public static RecoveredBossAssault Current { get; private set; }
         private RecoveredUiTree tree; private bool closed;
-        [Serializable] public sealed class TaskStub { public string tid; }
-        [Serializable] public sealed class AssaultModel { public long round_task_reset_ts; public string description; public TaskStub[] win_tasks; public TaskStub[] round_tasks; }
-        [Serializable] public sealed class BfD { public AssaultModel boss_assault; }
-        [Serializable] public sealed class DataD { public BfD boss_fight; }
-        [Serializable] public sealed class Env { public DataD data; }
+        // Sin [Serializable]: se leen con DataContractJsonSerializer, que con ese atributo exige todos los campos (un campo ausente = SerializationException).
+        public sealed class TaskStub { public string tid; }
+        public sealed class AssaultModel { public long round_task_reset_ts; public string description; public TaskStub[] win_tasks; public TaskStub[] round_tasks; }
+        public sealed class BfD { public AssaultModel boss_assault; }
+        public sealed class DataD { public BfD boss_fight; }
+        public sealed class Env { public DataD data; }
 
         // createResp: respuesta bossfight/create (bosses + boss_assault); seasonRaw: season (boss_fight_entry.assault) como respaldo del reset ts solo en dev/sim.
         public static void Open(RecoveredFrontend fe, string createResp, string seasonRaw, string selfName, int roomUsers, Action onClose)

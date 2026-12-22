@@ -9,10 +9,10 @@ using TvPlayer = BBPC.UnityRuntime.RecoveredTeamVsMatch.TvPlayer;
 
 namespace BBPC.UnityRuntime
 {
-    public sealed class TvAct { public int ts, key, ts_hit_offset, ts_hit_end, hit_result; }
+    public sealed class TvAct { public int ts, key, ts_hit_offset, ts_hit_end, hit_result, hit_check_count; }
     public sealed class TvMiss { public int ts; }
     public sealed class TvComboEv { public int ts, combo; }
-    public sealed class TvProc { public TvAct[] actions; public TvMiss[] miss_events; public int[] extra_hits; public TvComboEv[] combo_events; }
+    public sealed class TvProc { public int role; public TvAct[] actions; public TvMiss[] miss_events; public TvComboEv[] combo_events; }
     public sealed class TvProcWrap { public TvProc process; }
     public sealed class TvProcRes { public Dictionary<string, TvProcWrap> processes; }
 
@@ -127,30 +127,38 @@ namespace BBPC.UnityRuntime
         {
             var pl = room.players; scores = new double[pl.Length]; rec = new List<KeyValuePair<int, float>>[pl.Length]; cursor = new int[pl.Length]; comboEv = new List<int[]>[pl.Length]; comboAbs = new bool[pl.Length]; comboCur = new int[pl.Length]; comboVal = new int[pl.Length];
             TvProcRes res = null; try { res = SongCatalog.Read<TvProcRes>(System.IO.File.ReadAllText(SimPath("process_resource_v2_teamvs.json"))); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVsBattle] registros: " + e.Message); }
-            Debug.Log("[BBPC.TeamVsBattle] SIM GET battle/process/resource/v2 (no enviado): registros de " + (res != null && res.processes != null ? res.processes.Count : 0) + " jugadores"); double one = (double)fullScore / comboTotal; int n = 0;
+            Debug.Log("[BBPC.TeamVsBattle] SIM GET battle/process/resource/v2 (no enviado): registros de " + (res != null && res.processes != null ? res.processes.Count : 0) + " jugadores"); int n = 0;
             for (int i = 0; i < pl.Length; i++)
             {
                 TvProcWrap w; if (i == selfIdx || pl[i] == null || pl[i].player == null || pl[i].player.user == null || res == null || res.processes == null || !res.processes.TryGetValue(pl[i].player.user.player_id, out w) || w.process == null) continue;
-                var l = new List<KeyValuePair<int, float>>();
-                if (w.process.actions != null) foreach (var a in w.process.actions) l.Add(new KeyValuePair<int, float>(a.ts_hit_offset, (float)HitVs((HitQuality)a.hit_result)));
-                if (w.process.extra_hits != null) foreach (var t in w.process.extra_hits) l.Add(new KeyValuePair<int, float>(t, (float)one));
-                if (w.process.miss_events != null) foreach (var m in w.process.miss_events) l.Add(new KeyValuePair<int, float>(m.ts, (float)-one));
-                l.Sort((x, y) => x.Key.CompareTo(y.Key)); rec[i] = l; n++;
-                { var ev = new List<int[]>(); if (w.process.actions != null) foreach (var ac in w.process.actions) ev.Add(new[] { ac.ts_hit_offset, ac.hit_result >= 3 ? 1 : 0 }); if (w.process.extra_hits != null) foreach (var t in w.process.extra_hits) ev.Add(new[] { t, 1 }); if (w.process.miss_events != null) foreach (var m in w.process.miss_events) ev.Add(new[] { m.ts, 0 });
-                  ev.Sort((x, y) => x[0].CompareTo(y[0])); comboEv[i] = ev; }
+                bool fake = pl[i].team_vs != null && pl[i].team_vs.hit_type == 0, ally = pl[i].team_vs != null && pl[i].team_vs.faction == faction; var dst = ally ? pkAlly : pkEnemy;
+                var hits = RecordHits(w.process, fake); int side = SideCombos(w.process.role); var l = new List<KeyValuePair<int, float>>(); var ev = new List<int[]>(); int[] tot = new int[6];
+                foreach (var h in hits) { l.Add(new KeyValuePair<int, float>(h[0], (float)(HitVs((HitQuality)h[1]) * comboTotal / side))); ev.Add(new[] { h[0], h[1] >= 3 ? 1 : 0 }); if (h[1] >= 3) dst.Add(new[] { h[0], h[1] - 2, h[2] }); tot[h[1]]++; }
+                rec[i] = l; comboEv[i] = ev; n++;
+                if (Debug.isDebugBuild) { double sc = 0; foreach (var x in l) sc += x.Value; Debug.Log("[BBPC.TeamVsBattle] registro " + i + (fake ? " (FAKEU)" : "") + (ally ? " aliado" : " rival") + " P/G/g/M=" + tot[5] + "/" + tot[4] + "/" + tot[3] + "/" + tot[2] + " score=" + (int)Math.Round(sc)); }
                 if (w.process.combo_events != null && w.process.combo_events.Length > 0) { var ce = new List<int[]>(); foreach (var c in w.process.combo_events) ce.Add(new[] { c.ts, c.combo }); ce.Sort((x, y) => x[0].CompareTo(y[0])); comboEv[i] = ce; comboAbs[i] = true; } // original (VSPlayerHitRecordManager): combo_events {ts,combo} del registro real; solo FAKEU sin combo_events usa el derivado // combo derivado del registro (acierto +1, fallo/miss -> 0); el original usa los combo_events/mensajes globales de cada jugador
-                bool ally = pl[i].team_vs != null && pl[i].team_vs.faction == faction; var dst = ally ? pkAlly : pkEnemy;
-                if (w.process.actions != null) foreach (var a in w.process.actions) if (a.hit_result >= 3 && a.hit_result <= 5) dst.Add(new[] { a.ts_hit_offset, a.hit_result - 2 });
-                if (w.process.extra_hits != null) foreach (var t in w.process.extra_hits) dst.Add(new[] { t, 3 });
-                // FAKEU (hit_type 0): sin combo_events; BaseFakeUserCenter.UpdateFakeUserScoreTo puntua cada checkpoint de los holds como Perfect (5 -> 3 pts) en ts+JudgeInterval*i (CheckpointTimes de la nota). hit_result ya derivado de ComputeHitResult (|ts-ts_hit_offset| vs 75/100/150).
-                if (pl[i].team_vs != null && pl[i].team_vs.hit_type == 0 && w.process.actions != null) foreach (var a in w.process.actions)
-                {
-                    if (a.ts_hit_end < 1) continue;
-                    foreach (var nt in fe.PlayRoom.Session.Notes) if (nt.Hold && nt.Action.ts == a.ts && nt.Action.key == a.key) { foreach (var ct in nt.CheckpointTimes) { dst.Add(new[] { ct, 3 }); l.Add(new KeyValuePair<int, float>(ct, (float)one)); } break; }
-                    l.Sort((x, y) => x.Key.CompareTo(y.Key));
-                }
             }
             Debug.Log("[BBPC.TeamVsBattle] registros cargados: " + n);
+        }
+
+        // Registro -> golpes (tiempo, hit_result, ts de la nota), ordenados. Contrastado con el 1131 real de V4_2 (#3834): los cinco jugadores dan su P/G/g/M y su score exactos.
+        // CombineRecordToBeatMap 0x29F5808 + ComputeHitResult 0x29F5C74; hit_check_count ausente en FAKEU = AssignVSData 0x29F5BB0 (todos los checkpoints del hold); los checkpoints valen Perfect y cuentan para la fase de SU nota;
+        // las notas de su lado (role = hit_type de la carta) que no estan en el registro fallan a ts+150 (VSCellStateController: tsHitOffset < 0 -> Miss). Los FAKEU no traen miss_events.
+        // TeamDataProvider.TeamRefreshVSScoreHelper 0x2700BCC: un VSScoreHelper por jugador con los combos de SU lista (ScoreCalcList). En el 1131 real cada lado reparte sobre los suyos: 1055 (humanos) y 1057 (FAKEU).
+        private int SideCombos(int role) { int c = 0; foreach (var nt in fe.PlayRoom.Session.Notes) if (nt.Action.hit_type == role) c += 1 + (nt.CheckpointTimes != null ? nt.CheckpointTimes.Length : 0); return Math.Max(1, c); }
+        private List<int[]> RecordHits(TvProc p, bool fake)
+        {
+            var o = new List<int[]>(); var side = new Dictionary<long, RecoveredStageNote>(); foreach (var nt in fe.PlayRoom.Session.Notes) if (nt.Action.hit_type == p.role) side[((long)nt.Action.ts << 8) | (uint)(nt.Action.key & 255)] = nt;
+            if (p.actions != null) foreach (var a in p.actions)
+            {
+                long id = ((long)a.ts << 8) | (uint)(a.key & 255); RecoveredStageNote nt; if (!side.TryGetValue(id, out nt)) continue; side.Remove(id);
+                int q = RecoveredLegacyRules.RecordedHitResult(a.hit_result == 0 ? -1 : a.hit_result, a.ts, a.ts_hit_offset, a.ts_hit_end); if (q < 2 || q > 5) continue;
+                o.Add(new[] { q == 2 ? a.ts + 150 : a.ts_hit_offset, q, a.ts }); if (q == 2 || !nt.Hold) continue;
+                int c = fake && a.hit_check_count <= 0 ? nt.CheckpointTimes.Length : Math.Min(a.hit_check_count, nt.CheckpointTimes.Length);
+                for (int k = 0; k < c; k++) o.Add(new[] { Math.Max(nt.CheckpointTimes[k] - 60, a.ts_hit_offset), 5, a.ts });
+            }
+            foreach (var nt in side.Values) o.Add(new[] { nt.Action.ts + 150, 2, nt.Action.ts });
+            o.Sort((x, y) => x[0].CompareTo(y[0])); return o;
         }
 
         // IN 1042 {start_ts}: partida a startTs (servidor); en sim se reancla (+3 s sobre el eco del 1042).

@@ -57,12 +57,14 @@ namespace BBPC.UnityRuntime
             new Thread(s.RunMatchPing) { IsBackground = true, Name = "BBPC.MatchPing" }.Start();
             return s;
         }
+        private volatile bool pingUploaded;
         private void RunMatchPing()
         {
             if (!string.IsNullOrEmpty(udpHost) && udpPort > 0 && !string.IsNullOrEmpty(playerId)) RunUdp();
             for (int i = 0; i < 100 && !Connected && !stop; i++) Thread.Sleep(50);
             if (stop) return;
-            Send(920, "{\"udp_info\":" + (string.IsNullOrEmpty(UdpInfoJson) ? "{}" : UdpInfoJson) + ",\"match_elapsed\":" + matchClock.ElapsedMilliseconds + "}");
+            // SendTransferPingResultToSever 0x26DBFC0: repite el 920 cada 1000 ms hasta el IN 920 (PingUploadFinish, manager+0xE9).
+            while (!stop && !pingUploaded) { Send(920, "{\"udp_info\":" + (string.IsNullOrEmpty(UdpInfoJson) ? "{}" : UdpInfoJson) + ",\"match_elapsed\":" + matchClock.ElapsedMilliseconds + "}"); for (int i = 0; i < 20 && !stop && !pingUploaded; i++) Thread.Sleep(50); }
         }
 
         public void Close()
@@ -144,6 +146,7 @@ namespace BBPC.UnityRuntime
             inbox.Enqueue(json); if (legacy != null) legacy.AddWs(type, json);
             if (type == 910) Interlocked.Increment(ref syncEchoes);
             // WSOnMessagePrepare 930: el servidor manda {server_id:N} cada 5 s y el cliente responde server_id N+1 (LOG_NET_v2:407/409, :506/508, :517/519...). Con un server_id fijo el servidor cierra el WS (~15 s).
+            if (type == 920 || type == 1040 || type == 1210) pingUploaded = true;
             if (type == 930) Send(930, "{\"background\":false,\"server_id\":" + (LongField(json, "server_id") + 1) + ",\"app_location\":" + RecoveredWebSocket.AppLocationValue + ",\"game_location\":" + RecoveredWebSocket.GameLocationValue + ",\"is_ad_showing\":false,\"token\":\"" + Esc(room) + "\"}");
             if (received == 1 && tx == null && !matchMode)
             {

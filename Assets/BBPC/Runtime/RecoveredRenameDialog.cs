@@ -19,8 +19,9 @@ namespace BBPC.UnityRuntime
         private static List<RecoveredBoxItem> boxes; // ultimo GET /user/box/list (UserNameManager.boxModels)
         public static List<RecoveredBoxItem> Boxes => boxes;
 
-        [Serializable] public sealed class RecoveredBoxItem { public string box_id, box_title, color, unlock_text; public SongImage fore_box; public bool unlock_status; public long unlock_ts; }
-        [Serializable] public sealed class RecoveredBoxList { public RecoveredBoxItem[] items; }
+        // Sin [Serializable]: se leen con DataContractJsonSerializer, que con ese atributo exige todos los campos (un campo ausente = SerializationException).
+        public sealed class RecoveredBoxItem { public string box_id, box_title, color, unlock_text; public SongImage fore_box; public bool unlock_status; public long unlock_ts; }
+        public sealed class RecoveredBoxList { public RecoveredBoxItem[] items; }
 
         // Raiz authored sin tamano (Canvas 0x0): se estira y se sube de orden, como el resto de dialogos de pack.
         public static RecoveredUiTree Build(RecoveredFrontend f, string md5, string sceneName, int sort)

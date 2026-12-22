@@ -10,7 +10,7 @@ namespace BBPC.UnityRuntime
     //   GET battle/match/v2?season_id&stoken= -> {type,ws_url,udp_hosts,udp_timeout,sync_timeout,udp_servers[]} -> WS ws_url (PING UDP + OUT 920 + 930) -> IN 1210 TransferToSimulation (rival = registro grabado)
     //   -> WS cerrado por el servidor -> POST battle/match/action {client_id,type:1,action_type:2,match_id} -> {} -> GET battle/process/resource/v2?season_id&process_ids=<match_id> -> carga + partida
     //   -> POST battle/report + battle/process/report (NO portados: process/report va cifrado/comprimido; la partida muestra el resultado local).
-    // IN 1040/1042 (rival humano) no tiene log real: solo se registra. NO portado: pantalla de "matching" del VSLoading original (escena aparte) y el boton de cancelar.
+    // IN 1040/1042 (rival humano): secuencia de Ghidra (UpdateTransferBySimulationState 0x26D6D50, _TryTransferBySimulation_d__205 0x26E3214); sin log real de un 1040 de match. NO portado: pantalla de "matching" del VSLoading original (escena aparte) y el boton de cancelar.
     // Dev Build: requiere BBPC_VS_REAL=1 para tocar el servidor (la accion es real); `vsmatch sim` del driver reproduce lo grabado sin red.
     public sealed class RecoveredVsMatch : MonoBehaviour
     {
@@ -56,6 +56,12 @@ namespace BBPC.UnityRuntime
         private void Fail(string message) { Debug.LogWarning("[BBPC.VsMatch] fallo: " + message); if (RecoveredVsMatching.Current != null) RecoveredVsMatching.Current.Dispose(); Destroy(gameObject); }
         internal static void Save(string name, string text) { try { var d = Path.Combine(Application.persistentDataPath, "server_replies"); Directory.CreateDirectory(d); File.WriteAllText(Path.Combine(d, name), text); } catch { } }
 
+        // AppConfigManager.VSMatchTimeoutDuration 0x2CA88DC: config "vs_match_duration" en segundos (180 en todas las respuestas grabadas).
+        private static float MatchTimeout(RecoveredServiceClient s)
+        {
+            object v; try { if (s.Configuration != null && s.Configuration.Values.TryGetValue("vs_match_duration", out v) && v != null) { float f = Convert.ToSingle(v, System.Globalization.CultureInfo.InvariantCulture); if (f > 0) return f; } } catch (Exception) { }
+            return 180f;
+        }
         private IEnumerator Flow(string simDir)
         {
             var s = fe.Services; string json1210 = null, procJson = null;
@@ -86,10 +92,10 @@ namespace BBPC.UnityRuntime
                 if (sock == null) { Fail("WS de match no abierto"); yield break; }
                 sock.Received += m => { int t = (int)RecoveredWebSocket.LongFieldPublic(m, "type"); if (t == 1210) got1210 = m; else if (t == 1040) got1040 = m; };
                 float t0 = Time.realtimeSinceStartup;
-                while (got1210 == null && got1040 == null && Time.realtimeSinceStartup - t0 < 60f && sock != null && !(sock.ClosedByRemote)) yield return null;
+                while (got1210 == null && got1040 == null && Time.realtimeSinceStartup - t0 < MatchTimeout(s) && sock != null && !(sock.ClosedByRemote)) yield return null;
                 if (got1210 == null && got1040 != null)
                 {
-                    Debug.Log("[BBPC.VsMatch] IN 1040: rival humano -> carga de sala"); if (RecoveredVsMatching.Current != null) RecoveredVsMatching.Current.Dispose();
+                    Debug.Log("[BBPC.VsMatch] IN 1040: rival humano -> revelacion y carga en la misma escena VSLoading");
                     var rb = RecoveredRoomBattle.StartMatch1040(fe, sock, got1040); if (rb == null) { Fail("1040 de match incompleto"); yield break; }
                     done = true; sock.Received += m => { if (rb != null) rb.OnWs((int)RecoveredWebSocket.LongFieldPublic(m, "type"), m); };
                     while (rb != null) yield return null;

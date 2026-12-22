@@ -18,9 +18,10 @@ namespace BBPC.UnityRuntime
         public const string RankEfid = "__RANK_ENTRY__", VipEfid = "__VIP_ENTRY__";
         private static bool open;
 
-        [Serializable] public sealed class EffectModel { public string efid, title; public int type, rarity; public SongImage cover; public RemoteSongFile animation; }
-        [Serializable] public sealed class EffectInfo { public EffectModel entry_effect; public bool owned; public int? original_price, discount_price; }
-        [Serializable] public sealed class EffectList { public EffectInfo[] effects; public string description; }
+        // Sin [Serializable]: se leen con DataContractJsonSerializer, que con ese atributo exige todos los campos (un campo ausente = SerializationException).
+        public sealed class EffectModel { public string efid, title; public int type, rarity; public SongImage cover; public RemoteSongFile animation; }
+        public sealed class EffectInfo { public EffectModel entry_effect; public bool owned; public int? original_price, discount_price; }
+        public sealed class EffectList { public EffectInfo[] effects; public string description; }
 
         private sealed class VM
         {

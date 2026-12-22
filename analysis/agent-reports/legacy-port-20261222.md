@@ -61,9 +61,9 @@ Pendiente, fuera de este encargo: `RecoveredBossAssault.cs:19-23` tiene el mismo
 
 ## Pruebas
 Build final (commit 37ab161), Player en vertical, sin red en los simuladores:
-- `vsmatch sim 1` (S28, con PK): fases 90-90, 213-209, 237-237 → empate/gana/empate, igual que los `pk_results` reales de esa partida; rival 4954. Efecto de victoria visible en captura (`20261222_174333_*`, build anterior al último ajuste).
+- `vsmatch sim 1` (S28, con PK): fases 90-90, 213-209, 237-237 → empate/gana/empate, igual que los `pk_results` reales de esa partida (1/2/1 con 90/213/237, `uploads/Logs_frida_v3/LOG_NET_uddp.txt:1178`); rival 4954. Efecto de victoria visible en captura (`20261222_174333_*`, build anterior al último ajuste).
 - `vsmatch sim s29` (partida real de hoy): llega a resultados, 2000 vs 1780, con Great/Bad del rival (`20261222_173927_*`, misma salvedad).
-- `teamvs sim29` (theme 6, 3v3): llega a resultados sin excepciones; fases 804-827 y 706-714 → pierde las dos, igual que el 1130 real de esa grabación (0 y 0). Captura `20261222_180018_1`.
+- `teamvs sim29` (theme 6, 3v3): llega a resultados sin excepciones; fases 804-827 y 706-714 → pierde las dos. Compatible con el `result` 0/0 que envió el cliente real (`uploads/Logs_frida_V4/LOG_NET_udp_V4_2.txt:3805`), pero no es prueba concluyente: aquí el jugador propio es botplay y sus puntos (el real envió 282/240) no son los mismos. Captura `20261222_180018_1`.
 - `vssim` (el simulador antiguo, rival inventado) no se pasó: se usó `vsmatch sim`, que recorre el flujo real de 1v1.
 - Con theme 6 y sin config, la partida no muestra efecto Legacy: el original tampoco hace nada si la config es null.
 - Los rivales y aliados de 3v3 siguen filtrándose por instante de golpe y no por nota (`RecoveredTeamVsBattle.cs:143-146`); ese registro no trae `ts` en todas las acciones.

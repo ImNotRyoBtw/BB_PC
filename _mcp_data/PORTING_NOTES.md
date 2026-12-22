@@ -724,3 +724,8 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 - SeasonPanel: HolidayEntryButton del prefab S29 usa hijo `Time` (no OpenTimeText) como openTimeText; ya muestra "Close in N Day(s)".
 - Intro: el script del contenedor de namebox es `IntroductionPageBFNameboxContainerS<n>` (S9 en S29); se detecta por prefijo.
 - Pendiente: texturas ETC2 crunched (formato 65) de particulas S29 teamvs (grab2/sparkle/lightning) no decodifican en AssetStudio (UnityPy si): decorativas en la pantalla de carga 3v3.
+
+## 22-dic Legacy S29 / VS 1v1 real
+- RecoveredLegacyRules.cs (reglas 6.1), RecoveredLegacyRecorder.cs (graba WS/HTTP de partida si theme==6), RecoveredVsMatch.cs (match/v2 legible, type 0), PrepareRecord en RecoveredRoomBattle.cs, Settle/SelfHit en RecoveredPkSliders.cs.
+- DTO leidos con SongCatalog.Read: nunca [Serializable] (exige todos los campos). Queda RecoveredBossAssault.cs:19-23.
+- Falta: LegacyResolutionConfig/NPCAsset S29 reales; sin ellos no hay presentacion Legacy.

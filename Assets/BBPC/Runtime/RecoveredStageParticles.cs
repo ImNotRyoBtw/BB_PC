@@ -78,16 +78,30 @@ namespace BBPC.UnityRuntime
             sets[dir] = s; return s;
         }
 
-        // Shader original -> equivalente. Builtins del player (fuera de bundle): shaderPid 10753 = Sprites/Default (siempre incluido en GraphicsSettings).
+        // El exportador no resuelve shaders de fuera del bundle (shader "?"): nombre por PathID, leido del typetree de unity_builtin_extra (ids cortos) y del bundle
+        // unitybuiltinshaders del APK (ids largos). Se compara como double: los ids largos superan 2^53 y MiniJson ya los redondeo igual.
+        static string BuiltinShaderName(double pid)
+        {
+            if (pid == 10753d || pid == 4406650972873471458d) return "Sprites/Default";
+            if (pid == 10770d || pid == 5128772788652239957d) return "UI/Default";
+            if (pid == 10720d || pid == -7507344123457173615d) return "Mobile/Particles/Additive";
+            if (pid == 4286312126772125146d) return "Mobile/Particles/Alpha Blended";
+            if (pid == 211d || pid == -3801517640135355048d) return "Particles/Standard Unlit";
+            return null;
+        }
+
+        // Shader original -> equivalente.
         static Material MakeMaterial(Dictionary<string, object> m, string dir)
         {
             string sn = Str(m, "shader"); long pid = (long)Num(m, "shaderPid"); Shader sh; float src = 5, dst = 10, mul = 1; string tintProp = null; bool ex = false;
-            if (sn == "?" && pid == 10753) sh = Shader.Find("Sprites/Default");
+            if (sn == "?") sn = BuiltinShaderName(Num(m, "shaderPid")) ?? sn;
+            if (sn == "Sprites/Default") sh = Shader.Find("Sprites/Default");
             else
             {
                 sh = Shader.Find("BBPC/StageParticle");
                 switch (sn)
                 {
+                    case "UI/Default": break;                                                // mezcla fija alfa (One OneMinusSrcAlpha con rgb*=a); ignora _SrcBlend/_DstBlend/_TintColor del material
                     case "Mobile/Particles/Additive": dst = 1; break;                       // Blend SrcAlpha One, texture * primary
                     case "Mobile/Particles/Alpha Blended": break;                            // Blend SrcAlpha OneMinusSrcAlpha
                     case "Legacy Shaders/Particles/Additive": dst = 1; mul = 2; tintProp = "_TintColor"; break;   // Blend SrcAlpha One, 2 * vertex * _TintColor * tex

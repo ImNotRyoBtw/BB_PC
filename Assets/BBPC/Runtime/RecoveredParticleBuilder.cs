@@ -152,9 +152,9 @@ namespace BBPC.UnityRuntime
         {
             if (materials == null) materials = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText(Path.Combine(Dir, "materials.json"), Encoding.UTF8));
             var m = (Dictionary<string, object>)materials[materialName];
-            // Todos los materiales usan builtin_extra 10770 (always-included en GraphicsSettings) = Legacy Shaders/Particles/Additive:
-            // Blend SrcAlpha One, color = 2 * vertexColor * _TintColor * tex (los _TintColor 0.5 son neutros). UI/Default (alpha blend) no replicaba el brillo aditivo.
-            var sh = materialName == "Default-Particle" ? Shader.Find("Legacy Shaders/Particles/Alpha Blended Premultiply") : null; if (sh == null) sh = Shader.Find("BBPC/ParticleAdditiveUI") ?? Shader.Find("Legacy Shaders/Particles/Additive"); if (sh == null) { Debug.LogWarning("[BBPC.RankFx] Particles/Additive no encontrado; fallback UI/Default"); sh = Shader.Find("UI/Default"); }
+            // Los materiales de RankEffects apuntan a builtin_extra 10770 = UI/Default: mezcla FIJA en el shader (Blend One OneMinusSrcAlpha, rgb *= a) = alfa.
+            // Sus floats _SrcBlend/_DstBlend/_Mode (5/1 en sparkle_ADD y glow6_ADD_ForUI) y _TintColor son restos de otro shader: UI/Default no los lee. Trae stencil (Mask).
+            var sh = materialName == "Default-Particle" ? Shader.Find("Legacy Shaders/Particles/Alpha Blended Premultiply") : null; if (sh == null) sh = Shader.Find("UI/Default");
             var mat = new Material(sh) { name = "BBPC_RankFx_" + materialName };
             var texList = (List<object>)m["tex"];
             foreach (var o in texList)
@@ -511,7 +511,7 @@ namespace BBPC.UnityRuntime
         System.Collections.IEnumerator EnsureClip()
         {
             yield return null;
-            if (GetComponentInParent<RectMask2D>() == null && GetComponentInParent<Mask>() == null) // con Mask: recorte por stencil (shader BBPC/ParticleAdditiveUI)
+            if (GetComponentInParent<RectMask2D>() == null && GetComponentInParent<Mask>() == null) // con Mask: recorte por stencil (shader UI/Default)
             {
                 GameObject host = null; var sr = GetComponentInParent<ScrollRect>(); if (sr != null) host = sr.viewport != null ? sr.viewport.gameObject : sr.gameObject;
                 if (host == null) yield break;

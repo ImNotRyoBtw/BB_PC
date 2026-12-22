@@ -53,31 +53,51 @@ namespace BBPC.UnityRuntime
 
         // Conversion bajo demanda (packs de tienda rotativos: cover_res_pack de Legacy/Themed). Descarga url, valida md5, UiPackWorker.exe sin raices
         // (raices = prefabs sin padre del bundle) y publica en ui-v1. Idempotente; si falla deja LastError y el llamador queda como antes.
-        private static readonly HashSet<string> inFlight = new HashSet<string>();
+        private static readonly HashSet<string> inFlight = new HashSet<string>(), failedStale = new HashSet<string>();
+
+        // Pack persistente hecho por un worker anterior: hay que regenerarlo. NO se borra aqui: solo se sustituye si la conversion nueva sale bien (Publish).
+        // Marcas: pad.v5 (fuentes), particles.v1 (ParticleSystem exportados), ptex.v1 (texturas ETC2 de particulas), pmeshes/ (mallas, render mode Mesh), crunch.v1 (texturas crunched 64/65).
+        public static bool Stale(string dir)
+        {
+            if (dir == null || !dir.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase)) return false;
+            try
+            {
+                Func<string, bool> has = f => File.Exists(Path.Combine(dir, f));
+                if (!has("pad.v5")) return true;
+                if (!has("particles.v1")) { if (File.ReadAllText(Path.Combine(dir, "pack.json")).Contains("\"ParticleSystem\"")) return true; File.WriteAllText(Path.Combine(dir, "particles.v1"), "none"); }
+                if (has("particles.json") && !has("ptex.v1")) return true;
+                if (has("particles.json") && !Directory.Exists(Path.Combine(dir, "pmeshes")) && File.ReadAllText(Path.Combine(dir, "particles.json")).Contains("\"m_RenderMode\":4")) return true;
+                return !has("crunch.v1") && has("result.json") && File.ReadAllText(Path.Combine(dir, "result.json")).Contains("Texture decode failed");
+            }
+            catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] marcas: " + e.Message); return false; }
+        }
+
+        // stage -> final sin quedarse sin pack: el anterior se aparta, y si el segundo movimiento falla se restaura. Vale desde un hilo.
+        public static void Publish(string stage, string final)
+        {
+            if (!Directory.Exists(final)) { Directory.Move(stage, final); return; }
+            string old = final + "." + System.Diagnostics.Process.GetCurrentProcess().Id + ".old";
+            if (Directory.Exists(old)) Directory.Delete(old, true);
+            Directory.Move(final, old);
+            try { Directory.Move(stage, final); } catch (Exception) { Directory.Move(old, final); throw; }
+            try { Directory.Delete(old, true); } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] resto " + old + ": " + e.Message); }
+        }
         public static IEnumerator Ensure(RemoteSongFile pack, string[] roots = null)
         {
             if (pack == null || !ValidMd5(pack.md5) || string.IsNullOrEmpty(pack.url)) yield break;
             string md5 = pack.md5.ToLowerInvariant();
-            {   // pad.v5 = packs convertidos con fuente builtin/externa corregida (UiPackWorker); los cacheados sin marca se regeneran.
-                string old = FindDirectory(md5);
-                // particles.v1 = pack con ParticleSystem exportados (UiPackWorker); un pack persistente sin marca que los tenga se regenera una vez ("none" = sin particulas, no se repite).
-                if (old != null && File.Exists(Path.Combine(old, "pad.v5")) && !File.Exists(Path.Combine(old, "particles.v1")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
-                { try { if (File.ReadAllText(Path.Combine(old, "pack.json")).Contains("\"ParticleSystem\"")) { Directory.Delete(old, true); old = null; } else File.WriteAllText(Path.Combine(old, "particles.v1"), "none"); } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] particles.v1: " + e.Message); } }
-                // ptex.v1 = texturas ETC2 de particulas recuperadas de .resS (UiPackWorker StreamEtc2); un pack persistente con particles.json sin marca se regenera una vez.
-                if (old != null && File.Exists(Path.Combine(old, "particles.json")) && !File.Exists(Path.Combine(old, "ptex.v1")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
-                { try { Directory.Delete(old, true); old = null; } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] ptex.v1: " + e.Message); } }
-                // crunch.v1 = worker que repone las texturas crunched (formatos 64/65) desde el .resS; solo se regeneran los packs persistentes que perdieron texturas.
-                if (old != null && !File.Exists(Path.Combine(old, "crunch.v1")) && File.Exists(Path.Combine(old, "result.json")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
-                { try { if (File.ReadAllText(Path.Combine(old, "result.json")).Contains("Texture decode failed")) { Directory.Delete(old, true); old = null; } } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] crunch.v1: " + e.Message); } }
-                // Packs con particles.json de mallas del bundle (render mode Mesh) exportados antes de pmeshes/: se regeneran una vez (ruleta EX Void Matt).
-                if (old != null && File.Exists(Path.Combine(old, "particles.json")) && !Directory.Exists(Path.Combine(old, "pmeshes")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
-                { try { if (File.ReadAllText(Path.Combine(old, "particles.json")).Contains("\"m_RenderMode\":4")) { Directory.Delete(old, true); old = null; } } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] pack sin mallas: " + e.Message); } }
-                if (old != null && !File.Exists(Path.Combine(old, "pad.v5")) && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
-                { try { Directory.Delete(old, true); } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] pack antiguo: " + e.Message); } }
+            string current = FindDirectory(md5); bool stale = current != null && Stale(current);
+            if (current != null && !stale) yield break;
+            if (stale)
+            {   // El pack de StreamingAssets ya al dia sustituye al persistente viejo sin descargar.
+                string shipped = Path.Combine(Application.streamingAssetsPath, "Recovered606", "UiPacks", md5);
+                if (current.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase) && File.Exists(Path.Combine(shipped, "pack.json")))
+                { try { Directory.Delete(current, true); Forget(md5); yield break; } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] pack antiguo: " + e.Message); } }
+                if (failedStale.Contains(md5 + pack.url)) yield break; // ya fallo en esta sesion: se sigue usando el pack viejo
             }
-            if (FindDirectory(md5) != null) yield break;
             while (inFlight.Contains(md5)) yield return null;
-            if (FindDirectory(md5) != null) yield break;
+            if (FindDirectory(md5) != null && !stale) yield break;
+            if (stale) { current = FindDirectory(md5); if (current != null && !Stale(current)) yield break; } // lo regenero quien iba delante
             inFlight.Add(md5);
             try
             {
@@ -86,28 +106,29 @@ namespace BBPC.UnityRuntime
                 {
                     request.timeout = 60;
                     var op = request.SendWebRequest(); while (!op.isDone) yield return null;
-                    if (request.result != UnityWebRequest.Result.Success || request.responseCode != 200) failure = "descarga HTTP " + request.responseCode + " " + request.error; else bytes = request.downloadHandler.data;
+                    if (request.result != UnityWebRequest.Result.Success || (request.responseCode != 200 && !(Debug.isDebugBuild && pack.url.StartsWith("file:")))) failure = "descarga HTTP " + request.responseCode + " " + request.error; else bytes = request.downloadHandler.data;
                 }
                 if (failure == null)
                 {
                     string root = Path.Combine(Application.persistentDataPath, "BBPC.Content606", "ui-v1"), converter = Path.Combine(Application.streamingAssetsPath, "Recovered606", "UiConverter");
-                    var task = Task.Run(() => ConvertBundle(root, converter, md5, bytes, roots));
+                    var task = Task.Run(() => ConvertBundle(root, converter, md5, bytes, roots, stale));
                     while (!task.IsCompleted) yield return null;
                     failure = task.IsFaulted ? task.Exception.GetBaseException().Message : task.Result;
                 }
                 Debug.Log("[BBPC.UiPacks] " + md5 + " " + (failure ?? "convertido"));
-                if (failure != null) LastError = "Pack " + md5 + ": " + failure;
+                if (failure != null) { LastError = "Pack " + md5 + ": " + failure; if (stale) { failedStale.Add(md5 + pack.url); Debug.LogWarning("[BBPC.UiPacks] " + md5 + " regeneracion fallida, se conserva el pack anterior"); } }
+                else Forget(md5);
             }
             finally { inFlight.Remove(md5); }
         }
 
-        private static string ConvertBundle(string root, string converter, string md5, byte[] bytes, string[] roots = null)
+        private static string ConvertBundle(string root, string converter, string md5, byte[] bytes, string[] roots = null, bool replace = false)
         {
             if (RecoveredContentBytes.Hash(bytes, true) != md5) return "MD5 del bundle no coincide";
             string uniq = System.Diagnostics.Process.GetCurrentProcess().Id.ToString(), stage = Path.Combine(root, md5 + "." + uniq + ".tmp"), final = Path.Combine(root, md5), bundle = Path.Combine(root, md5 + "." + uniq + ".bundle"); // nombres por proceso: dos BB_PC.exe a la vez no se pisan el stage
             Directory.CreateDirectory(root); if (Directory.Exists(stage)) Directory.Delete(stage, true);
             File.WriteAllBytes(bundle, bytes);
-            try { return RunWorker(root, converter, md5, bundle, stage, final, roots); }
+            try { return RunWorker(root, converter, md5, bundle, stage, final, roots, replace); }
             finally { try { File.Delete(bundle); } catch (Exception) { } }
         }
 
@@ -117,10 +138,10 @@ namespace BBPC.UnityRuntime
         {
             string uniq = System.Diagnostics.Process.GetCurrentProcess().Id.ToString();
             Directory.CreateDirectory(root); string stage = Path.Combine(root, key + "." + uniq + ".tmp"); if (Directory.Exists(stage)) Directory.Delete(stage, true);
-            return RunWorker(root, converter, key, bundlePath, stage, Path.Combine(root, key), roots);
+            return RunWorker(root, converter, key, bundlePath, stage, Path.Combine(root, key), roots, true); // el llamador solo convierte si falta o esta viejo
         }
 
-        private static string RunWorker(string root, string converter, string md5, string bundle, string stage, string final, string[] roots)
+        private static string RunWorker(string root, string converter, string md5, string bundle, string stage, string final, string[] roots, bool replace)
         {
             string exe = Path.Combine(converter, "UiPackWorker.exe"); if (!File.Exists(exe)) return "falta UiPackWorker.exe";
             {
@@ -131,9 +152,8 @@ namespace BBPC.UnityRuntime
                     if (!process.WaitForExit(120000)) { try { process.Kill(); } catch (Exception) { } return "timeout del conversor"; }
                     if (process.ExitCode != 0 || !File.Exists(Path.Combine(stage, "pack.json"))) { string e = err.Result; return "conversor fallo (" + process.ExitCode + ") " + (e.Length > 300 ? e.Substring(0, 300) : e); }
                 }
-                if (File.Exists(Path.Combine(final, "pack.json"))) { Directory.Delete(stage, true); return null; } // otro proceso ya publico el pack: no se borra bajo sus pies
-                if (Directory.Exists(final)) Directory.Delete(final, true);
-                Directory.Move(stage, final); return null;
+                if (!replace && File.Exists(Path.Combine(final, "pack.json"))) { Directory.Delete(stage, true); return null; } // otro proceso ya publico el pack: no se borra bajo sus pies
+                Publish(stage, final); return null;
             }
         }
 

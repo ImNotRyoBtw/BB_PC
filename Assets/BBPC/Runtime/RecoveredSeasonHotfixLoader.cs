@@ -64,9 +64,8 @@ namespace BBPC.UnityRuntime
             {
                 // A pack converted before anim.json existed (older worker) is stale: reconvert it from the bundle.
                 string packed = RecoveredUiPacks.FindDirectory(md5);
-                if (packed != null && (!File.Exists(Path.Combine(packed, "anim.json")) || !File.Exists(Path.Combine(packed, "pad.v5"))) && packed.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase))
-                { try { Directory.Delete(packed, true); } catch (Exception e) { Debug.LogWarning("[BBPC.Hotfix] pack antiguo: " + e.Message); } }
-                if (RecoveredUiPacks.FindDirectory(md5) == null)
+                bool stale = packed != null && packed.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase) && (!File.Exists(Path.Combine(packed, "anim.json")) || RecoveredUiPacks.Stale(packed));
+                if (packed == null || stale) // el viejo no se borra: Convert lo sustituye solo si sale bien
                 {
                     byte[] bytes = null; float t = Time.realtimeSinceStartup;
                     using (var request = UnityWebRequest.Get(remote.url))
@@ -86,7 +85,9 @@ namespace BBPC.UnityRuntime
                         while (!task.IsCompleted) yield return null;
                         failure = task.IsFaulted ? task.Exception.GetBaseException().Message : task.Result;
                         Debug.Log("[BBPC.Hotfix] conversion " + (Time.realtimeSinceStartup - c0).ToString("0.0") + " s " + (failure ?? "OK"));
+                        if (failure == null) RecoveredUiPacks.Forget(md5);
                     }
+                    if (failure != null && stale) { Debug.LogWarning("[BBPC.Hotfix] " + failure + ": se conserva el pack anterior"); failure = null; }
                 }
                 if (failure == null) { var pre = RecoveredUiPacks.Load(remote); if (pre != null) yield return RecoveredUiPacks.Prewarm(pre); }
                 if (failure == null) failure = Apply(remote);
@@ -119,8 +120,7 @@ namespace BBPC.UnityRuntime
                     }
                     if (process.ExitCode != 0 || !File.Exists(Path.Combine(stage, "pack.json"))) { string e = err.Result; return "conversor fallo (" + process.ExitCode + ") " + (e.Length > 300 ? e.Substring(0, 300) : e); }
                 }
-                if (Directory.Exists(final)) Directory.Delete(final, true);
-                Directory.Move(stage, final);
+                RecoveredUiPacks.Publish(stage, final);
                 return null;
             }
             finally { try { File.Delete(bundle); } catch (Exception) { } }

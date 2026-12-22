@@ -23,6 +23,7 @@ namespace BBPC.UnityRuntime
 
         private static AaEntry[] entries;
         private static readonly HashSet<string> inFlight = new HashSet<string>();
+        static readonly HashSet<string> regenFailed = new HashSet<string>();
         public static string LastError { get; private set; }
 
         private static string CacheDir { get { return Path.Combine(Application.persistentDataPath, "BBPC.Content606", "aa-v1"); } }
@@ -85,7 +86,8 @@ namespace BBPC.UnityRuntime
             {
                 // Pack ya convertido (p.ej. por reconvert_all solo con parte de las raices): si no trae el prefab, se reconvierte entero en ui-v1.
                 bool need = RecoveredUiPacks.FindDirectory(e.hash) == null;
-                if (!need) { var have = RecoveredUiPacks.Load(new RemoteSongFile { md5 = e.hash }); if (have == null || Array.Find(have.scenes, s => s.name == e.name) == null) { need = true; string old = RecoveredUiPacks.FindDirectory(e.hash); RecoveredUiPacks.Forget(e.hash); if (old != null && old.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase)) { try { Directory.Delete(old, true); } catch (Exception) { } } } }
+                if (!need) { var have = RecoveredUiPacks.Load(new RemoteSongFile { md5 = e.hash }); if (have == null || Array.Find(have.scenes, s => s.name == e.name) == null) { need = true; RecoveredUiPacks.Forget(e.hash); } } // el viejo no se borra: ConvertLocal lo sustituye solo si convierte bien
+                bool regen = !need && RecoveredUiPacks.Stale(RecoveredUiPacks.FindDirectory(e.hash)) && !regenFailed.Contains(e.hash); need |= regen;
                 if (need)
                 {
                     while (inFlight.Contains(e.hash)) yield return null;
@@ -104,7 +106,9 @@ namespace BBPC.UnityRuntime
                     failure = task.IsFaulted ? task.Exception.GetBaseException().Message : task.Result;
                     inFlight.Remove(e.hash);
                     Debug.Log("[BBPC.Addressables] " + e.name + " (" + e.bundle + ") " + (failure ?? "convertido"));
-                    if (failure != null) LastError = failure;
+                    if (failure == null) RecoveredUiPacks.Forget(e.hash);
+                    else if (regen) { regenFailed.Add(e.hash); Debug.LogWarning("[BBPC.Addressables] " + e.name + ": se conserva el pack anterior"); }
+                    else LastError = failure;
                 }
                 if (LastError == null)
                 {

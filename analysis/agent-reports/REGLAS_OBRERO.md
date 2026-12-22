@@ -2,7 +2,7 @@
 
 ## Zona y git
 - Repo: C:\Users\elpri\Downloads\BB_PC\unity\BB_PC. Responde en español y breve. Nunca digas PASS.
-- Zona MCP ABIERTA (usuario, 13-dic; manda sobre CLAUDE.md): puedes tocar conversor/roles/video/manifest si hace falta para corregir algo y lo documentas en tu informe.
+- Zona MCP ABIERTA (usuario, 22-dic): puedes corregir, mejorar, optimizar y añadir cosas en conversor/roles/video/manifest cuando sea necesario, sin pedir permiso, documentándolo en tu informe.
 - Toca solo tus archivos. Haz `git add <tus archivos>`, NUNCA `git add -A`.
 - Pie de commit: "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>".
 

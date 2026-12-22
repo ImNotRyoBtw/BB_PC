@@ -186,6 +186,7 @@ namespace BBPC.UnityRuntime
             int previousCombo=Score.CurrentCombo;
             var outcome=Ledger.Record(record,()=>TimeMs);RecordCallbacks++;
             if(!outcome.Accepted)return;
+            if(note.Human&&!recordedNotes.Contains(note))recordedNotes.Add(note); // recordedCellModels: orden de registro
             Records.Add(note.Action.NodeId+":"+note.Counts.Present+":"+note.Head+":"+note.Hit+":"+Score.Score);
             // RefreshWith is requested only after accepted record; actual actor linkage remains external.
             int role=note.RoleAnimation;
@@ -196,12 +197,18 @@ namespace BBPC.UnityRuntime
             Judged?.Invoke(note,outcome.NotificationQuality);
             if(Score.Blood<=0&&!Dead&&!NoDeath){Dead=true;Died?.Invoke(Summary());}
         }
+        private readonly System.Collections.Generic.List<RecoveredStageNote> recordedNotes=new System.Collections.Generic.List<RecoveredStageNote>();
         public RecoveredStageResult Summary()
         {
             var r=new RecoveredStageResult{score=Score.Score,blood=Score.Blood,maxCombo=Score.MaxCombo,progress=(int)(Progress*100f),clickCount=ClickCount};
             foreach(var n in Notes)if(n.Human)
             {
                 r.nodeCount+=n.Hold?1+n.Checkpoints.Length:1;
+            }
+            // GetResultSummary 0x2CF7FA0: solo modelos registrados, y corta en el primero sin resultado (hold aun sujeto, p.ej. al morir).
+            foreach(var n in recordedNotes)
+            {
+                if(n.Hit==HitQuality.None)break;
                 if(n.Hold){if(n.Hit==HitQuality.Miss)r.miss++;if(ResultCounts.IsValid(n.Head))r.perfect++;foreach(var c in n.Checkpoints)if(c.HasValue&&ResultCounts.IsValid(c.Value.Quality))r.perfect++;}
                 else Count(r,n.Hit);
             }

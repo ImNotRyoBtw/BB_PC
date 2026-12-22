@@ -1,27 +1,27 @@
 # Particulas crunch y bugs abiertos (22-dic)
 
-Estado: codigo y assets hechos (commit 698cb13). SIN build ni capturas: el lock `bbpc_build.lockdir` siguio en manos de `legacy-port` durante toda la sesion (lo estaba usando; no se toco).
+Estado: codigo en 698cb13 y commit posterior; build hecha y copiada a `Builds\claude-latest` (22-dic ~18:30). Nada dado por aprobado.
 
 ## 1. Texturas crunch (formatos 64/65)
 - Causa: AssetStudio 0.16.47 parsea mal el Texture2D crunched de 2022.3 (`image_data` de 1 byte, `m_StreamData` null). El decoder estaba; nunca recibia datos.
 - Arreglo: `FixCrunch()` en `tools/uipack/UiPackWorker.cs` (copia de trabajo y repo) repone `image_data` desde el `.resS` usando `m_StreamData` del typetree. Marca nueva `crunch.v1`.
-- `Assets/BBPC/Runtime/RecoveredUiPacks.cs`: un pack persistente sin `crunch.v1` y con "Texture decode failed" en `result.json` se regenera (compilacion sin verificar).
+- `Assets/BBPC/Runtime/RecoveredUiPacks.cs`: un pack persistente sin `crunch.v1` y con "Texture decode failed" en `result.json` se regenera (compilado; la regeneracion de un pack persistente no se ha probado).
 - 16 packs de StreamingAssets reconvertidos. Pixeles identicos a UnityPy (diferencia 0 por canal) en grab2, sparkle, sparkle2, lightning_spritesheet_3x3 (bundle lightdialog20). No probada ninguna textura formato 64.
 - Hallazgo extra: 5 packs (6c1d8e2f, 7e4a...92, 7e4a...93, b46fb1ed, b5b1c3b9) tenian texturas ETC2 de particulas (formato 47: glow, circle, etc.) distintas por completo de UnityPy; las nuevas coinciden y se sustituyeron.
 - Avisos restantes en packs 7e4a...93/97 ("particle omitido Glow", indice fuera de limites) y en 92/96 (1 cada uno): no son de texturas; sin investigar.
-- Pendiente: los `.meta` de los ficheros nuevos los genera Unity en la proxima build (commit aparte). Sin meta/commit todavia.
 - Ojo: `tools/uipack/build_ui_worker.ps1` de la copia del REPO calcula mal la raiz (escribe en unity/BB_PC/unity/BB_PC). Compilar con `W\tools\uipack\build_ui_worker.ps1`.
 - En `BBPC.Content606\ui-v1` hay carpetas `97500eb5....tmp` de conversiones antiguas; no se tocaron.
 
-## 2. Bugs (revisados en codigo)
-- a) Resultado por calidad: el port coincide con `GameStageViewModel::GetResultSummary` (0x2CF7FA0) y `ValidScoreResultCount` (0x2CF6CE4 tap, 0x2CFAA3C hold): en un hold, cabeza y checkpoints validos cuentan como perfect. Sin cambio. Detalle no replicado: el original corta el recorrido si un modelo registrado tiene hitResult None (p.ej. muerte a mitad de hold).
-- b) Excepciones de RecoveredBannerDialog en vssim: posible arreglo posterior (effb948). SIN VERIFICAR.
-- c) Ease del cursor: `SlidingRewardBarPresenter::Start` (0x28453F8, desensamblado): DOLocalMove a (292,50) y (-292,50), 1.67 s cada uno, Ease 1 = Linear, loops int.MaxValue; el prefab arranca en (-292,50). El port (RecoveredResult606.CursorX) ya es igual. Sin cambio.
-- d) Sticker del maker: el arte se descarga y convierte (`BBPC.Content606\stickers\*-v1` con sticker.png) y `RecoveredBattleEmoji.Show` apaga el spinner al cargar; la captura del 18-dic fue durante la descarga. Sin cambio; falta captura con cache.
+## 2. Bugs
+- a) Corregido (`RecoveredStageSession.Summary`): el original (`GameStageViewModel::GetResultSummary` 0x2CF7FA0) recorre solo los modelos registrados, en orden de registro, y corta en el primero sin resultado (`cmp w8,#1; b.eq` en 0x2CF80B4; p.ej. hold sujeto al morir). El reparto perfect/great/good/miss ya era igual (0x2CF6CE4, 0x2CFAA3C). Probado el resultado normal (vssim: 100% SICK); NO probada la muerte a mitad de hold.
+- b) No reproducido: 0 excepciones en Player.log en vssim y en Home con popups forzados. `BannerDialog` en si no llego a abrirse (quedo en cola tras el popup EX tematico; el driver bloquea ese LaterButton por su regla anti-compras). Sin cambio.
+- c) Sin cambio: `SlidingRewardBarPresenter::Start` 0x28453F8 = DOLocalMove +-292, 1.67 s, `SetEase` (0x3157458) con `Ease.Linear`=1, en bucle; el port ya lo hace.
+- d) Sin cambio: con el sticker en cache se ve el arte sin spinner (`20261222_181821_1.jpg`).
 
-## Pruebas pendientes (una build, luego sin --rebuild)
-1. `teamvs sim29`: destellos/rayos en la carga 3v3.
-2. VsLoading o BeingSummoned: que las particulas sigan bien.
-3. `vssim` (ver relics-1v1-20261214.md): sin excepciones de BannerDialog.
-4. Trial (ver stickers-partida-20261218.md): arte del sticker visible.
-Despues: copiar a `Builds\claude-latest` con el lock cogido.
+## Capturas (`_mcp_data\shots`)
+- `20261222_180939_1.jpg`: BeingSummoned con destellos (regresion ok a la vista).
+- `20261222_181516_3.jpg`: carga 3v3 S29 con 6 jugadores y brillo tras los iconos de rango. NO se distinguen destellos/rayos.
+- `20261222_183053_2.jpg`: resultado VS, 100% SICK, barra de diamantes.
+
+## Lo que sigue sin verse en la carga 3v3
+Las texturas ya cargan y los sistemas del pack se crean (`MagicDust playing=True`), pero quedan en sortingOrder 0 bajo un Canvas `Rank` de orden 23 (el original los dibuja con Coffee.UIParticle, no portado para packs de UI). Lo que se ve en los iconos viene de `RecoveredParticleBuilder.ApplyRankEffect`. No esta comprobado que el arreglo crunch cambie algo visible en esa pantalla.

@@ -1,6 +1,6 @@
 # Estructura de la cache del juego original 6.1 (Android/data/<pkg>/files), 22-dic-2026
 
-Solo nombres de carpeta, cantidad y tamano (KB). Sacado por adb, sin leer contenido. Pendiente: comparar con BBPC.Content606/transport del port y buscar en Ghidra como se calcula el nombre (no es el md5 del contenido en los 4 bundles comprobados).
+Solo nombres de carpeta, cantidad y tamano (KB). Sacado por adb, sin leer contenido.
 
 ```
 . | 5 archivos | 111498 KB | ej: c05c96c15f68631fbcaa0dea78575b4a.bpmd
@@ -60,3 +60,15 @@ Solo nombres de carpeta, cantidad y tamano (KB). Sacado por adb, sin leer conten
 ./vs/data | 1 archivos | 48 KB | ej: temp_r
 ./vs/pkslider | 2 archivos | 3084 KB | ej: 6ebf81c18ece7450b61bad974d859e57
 ```
+
+## Regla de nombres (confirmada)
+- `SimpleAssetBundleManager.GetAssetFilePath(url)` 0x26421A4 = carpeta + "/" + `MD5Helper.GetMD5Hash(url)`. Comprobado con 9 de 19 archivos del celular; de los otros 10 no hay URL con que comparar.
+- Carpetas: `AssetPathCenter` (dump 6.1:9649). `<md5>.bpm` / `.bpmd` en la raiz: `CacheManager.Write(md5, fileType)`.
+- El port guarda por md5 del CONTENIDO (el que manda el servidor) y lo verifica al bajar, todo en `BBPC.Content606/transport`. Se deja asi: cambiarlo obligaria a bajar todo otra vez.
+
+## Limpieza automatica (portada 23-dic)
+- Original: LoadingPresenter llama a `SimpleAssetBundleManager.TryClean` y `CacheManager.TryClean` (0x2C9698C). Por defecto (`AssetCacheConfig`): por espacio = true, por cantidad = false, 300 MB, minimo 8, maximo 40, 15 por pasada. Orden: ultimo acceso.
+- Port: `RecoveredCachePrune.CleanLowSpace`, llamado al empezar `RecoveredStageContent.PrepareCore`. Con < 300 MB libres conserva 8 bundles, 16 mp3 y 8 packs-v2 (los mas recientes) y lo que se esta cargando.
+- Probado: compilacion completa del runtime fuera de Unity y prueba de la logica en carpeta temporal (sin accion con espacio real; dry-run; 100 MB forzados). Sin probar dentro del juego.
+- Difiere: no lee las claves `il_clean_*` del servidor; no hay limpieza de `ui-v1`, `aa-v1` ni `entry-effects` por espacio; no se porto `TryCleanStoryVideo` ni `AdventureAssetManager.TryClean`.
+- Variables: `BBPC_FORCE_FREE_MB=<n>`, `BBPC_PRUNE_DRYRUN=1`.

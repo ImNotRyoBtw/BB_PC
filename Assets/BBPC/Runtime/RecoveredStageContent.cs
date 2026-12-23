@@ -126,6 +126,12 @@ namespace BBPC.UnityRuntime
             var swL=System.Diagnostics.Stopwatch.StartNew();
             // Carga solapada (BBPC_LOAD=seq restaura el orden antiguo): chart + audio + decodificacion corren a la vez que la descarga/conversion del bundle (solo yield null, se avanzan desde el bucle).
             bool overlap=Environment.GetEnvironmentVariable("BBPC_LOAD")!="seq";
+            {
+                // LoadingPresenter: TryClean antes de cargar (solo borra si quedan < 300 MB libres). Se espera a que acabe para no borrar algo que esta carga ya haya comprobado.
+                string cleanRoot=RecoveredStorage.Root,keepAudio=item.stage.beatmap_data.md5,keepAsset=item.stage.game_config?.asset?.md5;
+                var clean=System.Threading.Tasks.Task.Run(()=>RecoveredCachePrune.CleanLowSpace(cleanRoot,keepAudio,keepAsset));
+                while(!clean.IsCompleted)yield return null;
+            }
             string path=Path.Combine(RecoveredStorage.Root,"BBPC.Content606",item.stage.beatmap_data.md5.ToLowerInvariant()+".mp3");
             string variant="remote:"+item.stage.Key, sid=item.stage.sid,aid=item.stage.aid,title=item.stage.title,artist=item.stage.artist;
             int hp=item.stage.hp,difficulty=item.stage.CurrentDifficulty,playType=item.stage.play_type,declaredDurationMs=(int)item.stage.duration;

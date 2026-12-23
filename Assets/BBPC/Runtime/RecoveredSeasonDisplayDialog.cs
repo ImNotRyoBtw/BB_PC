@@ -105,7 +105,7 @@ namespace BBPC.UnityRuntime
             cover.SetActive(reward != null || portrait); if (reward == null && !portrait) return;
             var up = tree.Find("UpgradeIcon"); if (up != null) up.SetActive(false); // GetUnlockType = 0 salvo EX ya poseido (sin portar)
             SongImage image = portrait ? seasonCover : null; RecoveredServerRole role = null; float size = 280f; Texture gem = null;
-            if (reward != null && reward.type == 5 && reward.decor != null) { Label(name, reward.decor.title); if (!portrait) image = reward.decor.cover; }
+            if (reward != null && reward.type == 5 && reward.decor != null) { Label(name, reward.decor.title); if (!portrait) image = reward.decor.icon; }
             else if (reward != null && reward.type == 2 && reward.role != null) { Label(name, reward.role.title); if (!portrait) { role = reward.role; image = role.icon; size = 210f; } }
             else if (reward != null)
             {

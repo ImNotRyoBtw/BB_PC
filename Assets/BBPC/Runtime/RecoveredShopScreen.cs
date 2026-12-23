@@ -353,7 +353,7 @@ namespace BBPC.UnityRuntime
             { long kk = RecoveredHitchDiag.Mark(); Clear(); RecoveredHitchDiag.Cost("Shop.Clear", kk); }
             if (store == null) return;
             // Bind into the authored slots of the original Content (GiftBagBanner, RafflePanel, BFStorePreviewPanel, ...).
-            { var slot = content.Find("RafflePanel"); if (slot != null) FitHeight(slot); } lotteryAreas.Clear();
+            { var slot = content.Find("RafflePanel"); if (slot != null) FitHeight(slot); } lotteryAreas.Clear(); frontCanvases.Clear(); laidWidth = 0f;
             foreach (var name in new[] { "ThemeLotteryPanel", "VSLegacyPanel", "VSLegacyPremiumPanel" }) if (content.Find(name) is RectTransform zone) zone.sizeDelta = new Vector2(zone.sizeDelta.x, 0f); // la altura la da SizeLotteryAreas
             { long kk = RecoveredHitchDiag.Mark(); EnsureSlotHeights(); RecoveredHitchDiag.Cost("Shop.EnsureSlotHeights", kk); }
             { long kk = RecoveredHitchDiag.Mark(); AddBanners(); RecoveredHitchDiag.Cost("Shop.AddBanners", kk); }
@@ -834,6 +834,8 @@ namespace BBPC.UnityRuntime
         {
             var load = Deep(t.Root.transform, "LoadingIndicator"); if (load != null) load.gameObject.SetActive(false);
             var remain = Deep(t.Root.transform, "RemainingTime");
+            // Image/Canvas (typetree): overrideSorting, orden 10; "Get" y el tiempo van por encima de los personajes del cover (SortingGroup 1-2) y por debajo de la barra de navegacion (15).
+            if (P(t, "Image/Canvas") is Transform front && front.TryGetComponent<Canvas>(out var fc)) frontCanvases.Add(fc); // Unity ignora overrideSorting en un Canvas inactivo: se aplica en Update con la tienda visible
             // ThemedLotteryExteriorDisplay.RefreshUI (0x28DA338): I18N day_left_draw("<color=#FF771C>" + restante + "</color>").
             if (remain != null && remain.TryGetComponent<Text>(out var rt)) { rt.supportRichText = true; rt.text = RecoveredTimeText.EndsInDraw(zone.expiration, "#FF771C"); }
             var slot = P(t, "Image/PrefabParent"); if (slot == null || zone.cover_res_pack == null) return;
@@ -981,7 +983,16 @@ namespace BBPC.UnityRuntime
             armed = null; armedLabel = null; armedText = null;
         }
 
-        private void Update() { if (armed != null && Time.unscaledTime - armedAt >= ArmSeconds) Disarm(); }
+        private float laidWidth; private readonly List<Canvas> frontCanvases = new List<Canvas>();
+        private void Update()
+        {
+            if (armed != null && Time.unscaledTime - armedAt >= ArmSeconds) Disarm();
+            // La tienda se puede montar oculta o antes de cambiar el tamano de la ventana: los paneles de sorteo dependen del ancho del canvas.
+            if (content == null || !content.gameObject.activeInHierarchy || Mathf.Abs(content.rect.width - laidWidth) < .5f) return;
+            laidWidth = content.rect.width; SizeLotteryAreas();
+            foreach (var c in frontCanvases) if (c != null) { c.overrideSorting = true; c.sortingOrder = 10; }
+            LayoutRebuilder.MarkLayoutForRebuild(content);
+        }
 
         private IEnumerator Buy(int type, string id, string[] rids, int diamond)
         {

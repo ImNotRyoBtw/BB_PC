@@ -146,6 +146,9 @@ namespace BBPC.UnityRuntime
         {
             if (t == null) return; t.gameObject.SetActive(visible); if (!visible) return;
             var label = t.Find("Text"); if (label != null && label.TryGetComponent<Text>(out var tx)) tx.text = st == target ? on : off;
+            // StateSetButtons.Refresh (0x28B731C): buttonIcons {topbutton01, topbutton02, hidebutton01, hidebutton02}, el segundo de cada par si el estado esta activo (sin chincheta); texto de PIN con offsetMin (15 | 40, 20).
+            var icon = PackSprite((target == 1 ? "topbutton0" : "hidebutton0") + (st == target ? "2" : "1")); if (icon != null && t.TryGetComponent<Image>(out var im)) im.sprite = icon;
+            if (target == 1 && label != null) ((RectTransform)label).offsetMin = new Vector2(st == target ? 15f : 40f, 20f);
             if (!t.TryGetComponent<Button>(out var b)) return;
             b.interactable = !arranging; b.onClick.RemoveAllListeners(); string rid = previewRid; int next = st == target ? 0 : target;
             b.onClick.AddListener(() => StartCoroutine(Arrange(rid, next)));
@@ -362,7 +365,7 @@ namespace BBPC.UnityRuntime
                 var desc = t.Find("DescriptionText"); if (desc != null && desc.TryGetComponent<Text>(out var dt)) dt.text = RecoveredLocalization.Text("battle_team_explain_a", "").TrimEnd() + "\n" + RecoveredLocalization.Text("battle_team_explain_b", "").TrimStart(); /* el original (4 lineas) rompe tras "Online Battle"; el i18n extraido no trae el salto */
                 if (desc != null && desc.TryGetComponent<Text>(out var dt2)) Debug.Log("[BBPC.TeamEdit] ayuda desc rect=" + ((RectTransform)desc.transform).rect.size + " font=" + (dt2.font != null ? dt2.font.name : "-") + " size=" + dt2.fontSize + " best=" + dt2.resizeTextForBestFit + " hov=" + dt2.horizontalOverflow);
                 foreach (var pair in t.Objects) if (pair.Value.name == "BFIcon" && pair.Value.TryGetComponent<RawImage>(out var raw) && defaultRole != null && defaultRole.icon != null)
-                { var binding = raw.GetComponent<RecoveredCoverBinding>() ?? raw.gameObject.AddComponent<RecoveredCoverBinding>(); binding.Bind(covers, defaultRole.icon, raw, null, false, true); }
+                { var binding = raw.GetComponent<RecoveredCoverBinding>() ?? raw.gameObject.AddComponent<RecoveredCoverBinding>(); binding.useAuthoredBox = true; binding.Bind(covers, defaultRole.icon, raw, null, false, true); } // BFIcon del prefab: 256x245 en (1,8, 30), mas grande que el marco
                 var close = t.Find("CloseButton");
                 if (close != null && close.TryGetComponent<Button>(out var cb)) { cb.interactable = true; cb.transition = Selectable.Transition.None; cb.onClick.RemoveAllListeners(); cb.onClick.AddListener(() => { Destroy(help); help = null; }); }
             }

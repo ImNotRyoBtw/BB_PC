@@ -81,7 +81,7 @@ namespace BBPC.UnityRuntime
             roles = TvRoles.Begin(fe, room, selfIdx); roles.ComboProvider = ComboSum; if (hud != null && hud.Mc != null) roles.AttachHud(hud.Mc); else Debug.LogWarning("[BBPC.TeamVsRoles] sin HUD: roles no montados");
             // TeamVSPlayRoomPresenter b__93_0: solo las notas de CurrentShowNodeRivalID (ShowTeamNode, SingleHoldBeatmapCell.CheckHideNode 0x2D0CC58) se ven y disparan el efecto de tecla; las de los demas rivales y companeros, no.
             if (hud != null && hud.Mc != null) { var keys = RecoveredRivalKeys.Attach(pr, hud.Mc); s.CpuPoint = (n, q, check) => { if (q != HitQuality.Miss) keys(n.Action.key); }; }
-            if (hud != null) RecoveredHitTips.Attach(pr, hud.Mc, () => roles != null && roles.EntryActive);
+            if (hud != null) RecoveredHitTips.Attach(pr, hud.Mc, () => roles != null && roles.EntryActive, true);
             AttachEmoji();
             AttachPk(s);
         }

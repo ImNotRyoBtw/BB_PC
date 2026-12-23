@@ -168,7 +168,7 @@ namespace BBPC.UnityRuntime
         // OnlineVSPlayRoomPresenter.SetCanvasEnable(bool): mainCanvas.enabled (HUD VS); devuelve los canvas que apago para restaurarlos.
         public System.Collections.Generic.List<Canvas> SetCanvasEnable(bool on, System.Collections.Generic.List<Canvas> restore)
         {
-            if (on) { foreach (var c in restore) if (c != null) c.enabled = true; return restore; }
+            if (on) { foreach (var c in restore) if (c != null) c.enabled = true; if (restore.Count > 0) RecoveredHitTips.FadeIn(mc); return restore; }
             var l = new System.Collections.Generic.List<Canvas>(); if (tree != null && tree.Root != null) foreach (var c in tree.Root.GetComponentsInChildren<Canvas>()) if (c.enabled) { c.enabled = false; l.Add(c); } return l;
         }
 

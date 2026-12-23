@@ -16,19 +16,37 @@ namespace BBPC.UnityRuntime
     // El port ya lleva reloj y sonidos de la cuenta atras en Overlays (imagen de la sala offline, y=284, que se pisaria con el panel): aqui se mantiene apagada esa imagen y se pinta la de la sala online.
     public sealed class RecoveredHitTips : MonoBehaviour
     {
-        private RecoveredPlayRoom pr; private GameObject mask; private Image tips, count, offline; private Func<bool> hidden; private readonly Sprite[] list = new Sprite[4]; private int shown = -1; private bool on;
+        private RecoveredPlayRoom pr; private GameObject mask; private Image tips, count, offline; private Func<bool> hidden; private readonly Sprite[] list = new Sprite[4]; private int shown = -1; private bool on; private Canvas canvas; private bool canvasOff;
 
+        // canvasToo: con efectos de entrada el original apaga ademas mainCanvas entero (3v3: TeamVSPlayRoomPresenter.Start 0x2B1F5AC con GetMaxEffectTime > 0 -> SetCanvasEnable(false) 0x2B1FDAC).
         // hidden: condicion extra para no mostrarlo (efectos de entrada en curso; WorldBoss antes de su callback).
-        public static RecoveredHitTips Attach(RecoveredPlayRoom pr, Transform mainCanvas, Func<bool> hidden = null)
+        public static RecoveredHitTips Attach(RecoveredPlayRoom pr, Transform mainCanvas, Func<bool> hidden = null, bool canvasToo = false)
         {
             var t = mainCanvas != null ? mainCanvas.Find("UI/TipsMask") : null; if (pr == null || t == null) { Debug.LogWarning("[BBPC.HitTips] HUD sin UI/TipsMask"); return null; }
-            var c = mainCanvas.gameObject.AddComponent<RecoveredHitTips>(); c.pr = pr; c.mask = t.gameObject; c.hidden = hidden;
+            var c = mainCanvas.gameObject.AddComponent<RecoveredHitTips>(); c.pr = pr; c.mask = t.gameObject; c.hidden = hidden; c.canvas = canvasToo ? mainCanvas.GetComponent<Canvas>() : null;
             c.tips = Img(t, "HitTips"); c.count = Img(t, "CountDownImage");
             if (c.tips != null) { var sp = RecoveredUiConfig.Png("tips"); if (sp != null) c.tips.sprite = sp; c.tips.gameObject.SetActive(true); }
             var custom = t.Find("CustomTips"); if (custom != null) custom.gameObject.SetActive(false); // VSPlayRoomCustomTipGroup: apagado en el prefab
             var view = pr.Overlays != null && pr.Overlays.CountdownView != null ? pr.Overlays.CountdownView.Find("SpriteImage") : null; c.offline = view != null ? view.GetComponent<Image>() : null;
             c.LoadList(); c.Paint(1); c.KeepSingle();
             c.on = true; c.Set(c.Want()); return c;
+        }
+        // SetCanvasEnable(true) (1v1 0x2D37F5C, 3v3 0x2B1FDAC) si mainCanvas estaba apagado: CanvasGroup.alpha = 0 y DOFade(1, 0,5 s) con el ease por defecto de DOTween (OutQuad). Visto en la partida real 6.1.
+        public static void FadeIn(Transform mainCanvas)
+        {
+            if (mainCanvas == null) return; var g = mainCanvas.GetComponent<CanvasGroup>(); if (g == null) g = mainCanvas.gameObject.AddComponent<CanvasGroup>(); // level8/11/22 lo traen; el pack no lo exporta
+            var f = mainCanvas.GetComponent<HudFade>(); if (f == null) f = mainCanvas.gameObject.AddComponent<HudFade>(); f.Begin(g); if (Debug.isDebugBuild) Debug.Log("[BBPC.HitTips] HUD vuelve con fundido");
+        }
+        private sealed class HudFade : MonoBehaviour
+        {
+            private CanvasGroup g; private float t;
+            public void Begin(CanvasGroup group) { g = group; t = 0f; g.alpha = 0f; enabled = true; }
+            private void Update() { t += Time.deltaTime; float k = Mathf.Clamp01(t / 0.5f); g.alpha = 1f - (1f - k) * (1f - k); if (k >= 1f) enabled = false; }
+        }
+        private void SyncCanvas()
+        {
+            if (canvas == null) return; bool off = pr.State == RecoveredPlayState.Prepared && hidden != null && hidden(); if (off == canvasOff) return; canvasOff = off; canvas.enabled = !off; if (!off) FadeIn(canvas.transform);
+            if (off && Debug.isDebugBuild) Debug.Log("[BBPC.HitTips] HUD apagado por los efectos de entrada");
         }
         private static Image Img(Transform t, string n) { var x = t.Find(n); return x != null ? x.GetComponent<Image>() : null; }
         // Lista completa de una sola variante, fijada al montar; si le falta alguna imagen se usa entera la de la sala offline.
@@ -51,7 +69,7 @@ namespace BBPC.UnityRuntime
         }
         private void LateUpdate()
         {
-            if (pr == null || mask == null) return; KeepSingle(); bool v = Want(); Set(v); if (!v) return;
+            if (pr == null || mask == null) return; KeepSingle(); SyncCanvas(); bool v = Want(); Set(v); if (!v) return;
             int index = pr.State == RecoveredPlayState.Countdown && pr.Countdown != null ? 4 - pr.Countdown.Remaining : 0; Paint(Mathf.Clamp(index, 1, 3));
         }
         private void OnDestroy() { if (offline != null) offline.enabled = true; }

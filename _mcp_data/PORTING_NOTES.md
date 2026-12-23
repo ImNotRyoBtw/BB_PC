@@ -772,3 +772,9 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 - Conversor UI: emite `spriteScaler` (RectTransformSpriteScaler) y la marca `scaler.v1`; `RecoveredSpriteScaler` coloca los SpriteRenderer dentro de un RectTransform. Los packs locales 7e4a…93/97 y b055… no se han reconvertido.
 - Tienda: `SizeLotteryAreas` (alto = ancho del canvas / 824) y Canvas de "Get" en orden 10, aplicados con la tienda visible.
 - Falta: Summon, sala de Boss Fight, editor de decoraciones de Team. Informe: `analysis/agent-reports/menus-vs-6.1-20261223.md`.
+
+## 23-dic pendientes de partida (informe analysis/agent-reports/pendientes-partida-20261223.md)
+- Audio en vivo con reloj de servidor y recolocacion; evento tipo 3; friend/apply refer 2; burbuja y cruce del 3v3.
+- EntryEffectWorker exporta RoleEntryAnimExtra.targetSpriteMaskInteraction (curva entera); cache entry-effects v5. EntryEffectWorker no esta en files.json: las canciones no se reconvierten.
+- Una RenderTexture con SpriteMask necesita profundidad 24 (stencil).
+- Falta: decoraciones de skin en partida, malla propia de godentry (g1/g2), las otras dos fases de muerte de S28.

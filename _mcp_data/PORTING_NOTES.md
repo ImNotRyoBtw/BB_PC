@@ -734,3 +734,8 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 - Roles VS en RecoveredRolePresentation.BeginVsRoles/SetVsRole; fondos en RecoveredVsTour; etiquetas en RecoveredVsHud.LateUpdate.
 - Driver: `vssim` = 1210 grabado S29; `vsmatch simws s29` + tools/legacy/match_ws_sim.py; `vsrivalleft`; env BBPC_FORCE_THEME=2 para ver S28.
 - Packs viejos con SortingGroup sin orden quedan a 0 (RecoveredUiBuilder:93): fijar el orden o regenerar el pack.
+
+## 22-dic: HitTips y caja del PK
+- `RecoveredHitTips.cs` (TipsMask + CountDownImage de sala) y `RecoveredPkTossing.cs` (PkDisplayConfig: FinishPk la saca, DismissTossing la resuelve). Enganches en RecoveredPkSliders.
+- `EntryEffectWorker` modo `pkbar` exporta `PkConfig` a `pk-bars/<md5>-v2/display/`. Arreglado `curveCount` (2022.3 suma `discreteCurveCount`); revisar si `StagePackWorker` pierde curvas constantes por lo mismo.
+- Prueba del motor (solo Dev): `BBPC_PK_TOSS_TEST=1` usa la moneda de S25. Falta un `pk_bar` de S29. Informe: `analysis/agent-reports/hittips-caja-pk-20261222.md`.

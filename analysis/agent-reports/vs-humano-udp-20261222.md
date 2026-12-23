@@ -179,3 +179,65 @@ Ya coincide: doble envío, adopción de parámetros, `PhaseScore` −1 fuera de 
 - Origen de los juicios del rival caído en matchmaking.
 - Criterio exacto con que el servidor consolida `PkResults`, y qué hace con el SYNC tipo 1.
 - Las funciones 6.1 iguales byte a byte podrían diferir en constantes cargadas por adrp.
+
+# Parte 2: implementación (22-dic-2026)
+
+Commits: b9aa05a (15 correcciones), baafcc1 (icono de inicio, popups VS, rival local), d11574e (`start_ts` pasado), 497a252 (texto inventado del resultado), 0f886e1 (notas del rival), 11525e7 y 695f1fc (notas falladas y destello de los bordes). Sin partidas ni POST reales.
+
+## P2.1 Las 15 diferencias
+
+| # | Estado | Nota |
+|---|---|---|
+| 1 | Hecha | `HitCheckPoint` 0 en cabeza, 1..n en checkpoints |
+| 2 | Hecha | SYNC de PK a fin+300 ms y GLOBAL tipo 3 aplicado a los dos lados |
+| 3 | Hecha | `RoleIndex` enviado y leído como índice absoluto |
+| 4 | Hecha | 1130 hasta su confirmación propia, luego 1132 hasta el 1131, cada 1 s |
+| 5 | Hecha | salir tras el abandono reporta |
+| 6 | Hecha | con el rival caído en matchmaking sus notas cuentan Miss en local (`ViewModelNeedRecord` 0x2D3AEB4) |
+| 7 | Hecha | WS perdido en partida → `ShowGameInterruptedDialog`. En sala privada sigue vigilando `RecoveredPrivateRoom` |
+| 8 | Hecha | SYNC tipo 1 una vez al terminar |
+| 9 | Hecha | ids vistos por jugador; estado solo del mayor id |
+| 10 | Hecha | recrea el `UdpClient` |
+| 11 | Hecha | caducidad de 300 ms |
+| 12 | Hecha | icono de latencia por silencio de NET_INFO |
+| 13 | Hecha | pulsación y golpe fundidos |
+| 14 | Hecha | notas del rival ocultas (>150 ms ×5) |
+| 15 | Parcial | token, MTU, `RecentActionDelay` y media de 3 hechos. `NoteType` y `AckTotal`/`AckIds`/`Details` no: sin evidencia en 1v1 |
+
+El JSON del 1040 de matchmaking contra humano sigue marcado en el código como "INFERIDO, SIN EVIDENCIA". El ping se mide con KEEP_ALIVE y no con ICMP.
+
+## P2.2 Pruebas del punto 1
+
+- Sin Player (`tools/legacy/RoomUdpCheck.cs`): 6485 paquetes reales leídos y reescritos, 0 bytes distintos; 10 SYNC iguales a los reales.
+- Rival local (`tools/legacy/vs_human_sim.py`: WS + UDP en 127.0.0.1 con los golpes de LOG_NET_v2), partidas completas con botplay:
+  - Red mala (10 % de pérdida, repetidos, desorden, corte de WS, 6 s sin NET_INFO): 304 datagramas perdidos y las 997 acciones llegan; 139 holds y 327 checkpoints sin error; 16 cambios de rol sin error.
+  - Abandono a los 60 s: puntuación del rival baja con sus Miss locales, Quit reporta (1130/1132/1131).
+  - Puntos PK distintos impuestos por el servidor: `pk_results` del 1130 = decisión con los valores del servidor.
+- Sin explicar del todo: en esa partida 39 acciones del rival caducaron (>300 ms) y el 1130 llevó P 958 de 997 con la puntuación correcta. El original también se salta los contadores al caducar.
+- Con el PC cargado y capturas, el reloj de canción del port llegó a retrasarse ~4 s; sin capturas, ≤72 ms.
+
+## P2.3 Modos online tras 05934cc (simulador)
+
+BossFight, WorldBoss, Trial y 3v3: sin el icono ▶, se ven los roles, sale READY y la partida arranca. Defecto anterior a ese commit, sin corregir: en Trial, tras un `god_effects` tipo 2 el boss nuevo puede quedar detrás del BF (`ReplaceActor` hereda la posición y ese rol lleva la x en el hijo).
+
+## P2.4 Popup "Winter Celebration"
+
+El original abre los popups de VS al entrar en la pestaña y no mira Record/Season (RankBar d__39 0x27254AC). El port hace lo mismo con la cola de `RecoveredVsPopupQueue`; además espera si ya hay un diálogo de jugador abierto (adaptación del port, sin probar en pantalla).
+
+
+## P2.5 Notas largas y efectos del rival
+
+Causa del fallo visto: `CPUSingleHoldCell` (resources.assets 5928) trae apagado el Animator de `HeadShapeChangeNode`, y el port lo encendía igual que en la celda del jugador.
+
+| Qué | Original | Port ahora |
+|---|---|---|
+| Teclas | un disparo gris por golpe válido del rival (cabeza y cada checkpoint): DarkHit + `RivalCllickEffect/<Tecla>/KeyEffect`. Llamadas en 0x2D38ADC (UDP), 0x2D66BD4 (1210), 0x2B280E8 (3v3), 0x2AA06E8 (Trial), 0x2C0E3B0 (BossFight), 0x2A89BB4 (WorldBoss) | igual, en `RecoveredRivalKeys` |
+| Lo que no hay | bucle del jugador, juicio, combo ni sonido de golpe | quitado el bucle |
+| Línea del hold | se recorta en la tecla con una máscara | igual (stencil) |
+| Nota fallada | sigue bajando (0x2D0BAE4, 0x2D0D2CC), también la propia | igual en los dos lados |
+| Bordes de pantalla | `VSTouchEffect`: verde por golpe propio, rojo por golpe del rival, 0,3 s (0x276236C, 0x27623DC). El compilador lo dejó en línea en los `_InitializeViewModel_b__*` de cada modo | `RecoveredTouchEffect`; espejo con `SetPlayerPlayType(2)` salvo en BossFight y WorldBoss |
+| Notas ocultas por retraso | sin notas del rival no hay efecto de tecla | igual en 1v1 UDP |
+
+En 3v3 el rival que se muestra es el primero de la lista con registro (adaptación del port).
+
+Comparación con la partida real 6.1 (`analysis/phone-6.1-20261222/vs1_1.mp4`, fuera de git): en 0:50 se ven las notas grises translúcidas del rival, el aro gris en sus teclas y el borde rojo a la derecha; en 1:15, el borde verde a la izquierda. Las propias falladas siguen bajando con su línea completa. Faltan en el HUD del port los botones de emoticono y de ojo (`EmoticonPresenters`).

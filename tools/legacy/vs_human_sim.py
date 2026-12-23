@@ -71,7 +71,7 @@ def rx():
             acts = [dict(pb(x)) for g, x in m if g == 2]; G.got[mid] = (song(), acts)
             for x in acts:
                 z = ms() - x.get(4, 0)
-                if G.song0 is None or z < G.song0: G.song0 = z
+                if G.song0 is None or z < G.song0 or opt.get('follow'): G.song0 = z  # follow=1: el rival sigue el reloj de cancion del port (si el PC va cargado el audio se retrasa)
             for g, x in m:
                 if g != 4: continue
                 s = pb(x); e = dict(s); r = [(dict(pb(y)).get(1, b'').decode(), dict(pb(y)).get(2, 0)) for h, y in s if h == 3]

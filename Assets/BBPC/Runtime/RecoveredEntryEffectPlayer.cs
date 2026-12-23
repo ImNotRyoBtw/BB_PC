@@ -79,7 +79,7 @@ namespace BBPC.UnityRuntime
             string converter = Path.Combine(Application.streamingAssetsPath, "Recovered606/StageConverter"), exe = Path.Combine(converter, "EntryEffectWorker.exe");
             if (!File.Exists(exe)) { failed("EntryEffectWorker.exe no incluido en esta build"); yield break; }
             string transport = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/transport"), bundle = Path.Combine(transport, md5);
-            string dir = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/entry-effects/" + md5 + "-v4");
+            string dir = Path.Combine(RecoveredStorage.Root, "BBPC.Content606/entry-effects/" + md5 + "-v5"); // v5: targetSpriteMaskInteraction
             bool haveSource = File.Exists(Path.Combine(dir, "ee.json")) && File.Exists(Path.Combine(dir, "result.json"));
             if (!haveSource)
             {
@@ -222,7 +222,7 @@ namespace BBPC.UnityRuntime
 
         int layer = EffectLayer; Pack pack; Action onFinished; readonly List<Anim> anims = new List<Anim>(); readonly List<AudioSource> sources = new List<AudioSource>(); readonly List<ParticleSystem> systems = new List<ParticleSystem>();
         readonly Dictionary<Renderer, MaterialPropertyBlock> blocks = new Dictionary<Renderer, MaterialPropertyBlock>(); readonly Dictionary<string, Color> matColors = new Dictionary<string, Color>(); readonly Dictionary<Transform, Vector3> eulers = new Dictionary<Transform, Vector3>(); readonly List<AudioSource> autoPlay = new List<AudioSource>(); readonly HashSet<AudioSource> animatedAudio = new HashSet<AudioSource>();
-        Anim roleAnim; Transform roleDummy; GameObject role; Vector3 roleOrigScale, roleOrigPos, roleOrigEuler; SpriteRenderer[] roleSrs; Material[] roleOrigMats; Material roleSwapMat; string roleSwapId; bool hidDbg; readonly Dictionary<string, Color> roleProps = new Dictionary<string, Color>(); bool roleMatApplied;
+        Anim roleAnim; Transform roleDummy; GameObject role; Vector3 roleOrigScale, roleOrigPos, roleOrigEuler; SpriteRenderer[] roleSrs; ParticleSystemRenderer[] rolePrs; SpriteMaskInteraction[] roleSrMask, rolePrMask; int exMask; Material[] roleOrigMats; Material roleSwapMat; string roleSwapId; bool hidDbg; readonly Dictionary<string, Color> roleProps = new Dictionary<string, Color>(); bool roleMatApplied;
         float elapsed, duration; bool done; public bool Finished { get { return done; } }
 
         // parent: contentContainer (el prefab del efecto se instancia en su origen, como RoleDecorEntryEffectPart.LoadContent). left: usa prefabOnLeftSide si existe.
@@ -361,7 +361,7 @@ namespace BBPC.UnityRuntime
             string ctl = Str(pack.root, "roleController"); Dictionary<string, object> cd;
             if (roleObj == null || ctl == null || !pack.controllers.TryGetValue(ctl, out cd)) return;
             role = roleObj; roleOrigScale = role.transform.localScale; roleOrigPos = role.transform.localPosition; roleOrigEuler = role.transform.localEulerAngles;
-            roleSrs = role.GetComponentsInChildren<SpriteRenderer>(true); roleOrigMats = new Material[roleSrs.Length]; for (int i = 0; i < roleSrs.Length; i++) roleOrigMats[i] = roleSrs[i].sharedMaterial;
+            roleSrs = role.GetComponentsInChildren<SpriteRenderer>(true); roleOrigMats = new Material[roleSrs.Length]; for (int i = 0; i < roleSrs.Length; i++) roleOrigMats[i] = roleSrs[i].sharedMaterial; SaveMask();
             var go = new GameObject("RoleEntryAnim"); go.layer = layer; roleDummy = go.transform; roleDummy.SetParent(transform, false);
             var a = new Anim { owner = roleDummy, controller = cd }; var states = Lst(cd, "states"); int idx = (int)Num(cd, "defaultState");
             var st = (Dictionary<string, object>)states[idx];
@@ -379,6 +379,7 @@ namespace BBPC.UnityRuntime
             if (role == null || roleDummy == null) return; var cfg = Dic(pack.root, "config");
             // RoleEntryAnim.DealTransfer (0x263EF04): transferencia del helper al pivote del rol segun TransformType (bit0 pos, bit1 euler, bit2 escala; tipo = ~disabledType) y, con
             // EnableContainerTransformTransfer, RoleEntryAnimExtra.containerPosition/EulerAngles/Scale al contentContainer (set local*, tipo ~disabledContainerTransformTransferType).
+            if (!Bool(cfg, "disableSpriteMaskInteractionTransfer")) TransferMask();
             int st = ~(int)Num(cfg, "disabledSpriteRendererTransformTransferType") & 7, ct = ~(int)Num(cfg, "disabledContainerTransformTransferType") & 7;
             bool sprT = !Bool(cfg, "disableSpriteRendererTransformTransfer"), conT = !Bool(cfg, "disableContainerTransformTransfer");
             if (sprT || conT)
@@ -405,10 +406,27 @@ namespace BBPC.UnityRuntime
             }
         }
 
+        // DealTransfer (0x263EF04) con EnableSpriteMaskInteractionTransfer: RoleEntryAnimExtra.targetSpriteMaskInteraction a todos los SpriteRenderer y ParticleSystemRenderer del rol (godentry: 1 hasta cruzar el portal).
+        void TransferMask()
+        {
+            var m = (SpriteMaskInteraction)exMask; foreach (var sr in roleSrs) if (sr != null && sr.maskInteraction != m) sr.maskInteraction = m;
+            if (rolePrs != null) foreach (var pr in rolePrs) if (pr != null && pr.maskInteraction != m) pr.maskInteraction = m;
+        }
+        void SaveMask()
+        {
+            rolePrs = role.GetComponentsInChildren<ParticleSystemRenderer>(true); roleSrMask = System.Array.ConvertAll(roleSrs, x => x.maskInteraction); rolePrMask = System.Array.ConvertAll(rolePrs, x => x.maskInteraction);
+        }
+        void RestoreMask()
+        {
+            if (roleSrs != null && roleSrMask != null) for (int i = 0; i < roleSrs.Length && i < roleSrMask.Length; i++) if (roleSrs[i] != null) roleSrs[i].maskInteraction = roleSrMask[i];
+            if (rolePrs != null && rolePrMask != null) for (int i = 0; i < rolePrs.Length; i++) if (rolePrs[i] != null) rolePrs[i].maskInteraction = rolePrMask[i];
+            rolePrs = null; roleSrMask = rolePrMask = null;
+        }
+
         void RestoreRole()
         {
             if (victimHelper != null) { ReleaseVictim(); return; }
-            if (role == null || roleSrs == null) return;
+            if (role == null || roleSrs == null) return; RestoreMask();
             for (int i = 0; i < roleSrs.Length; i++) if (roleSrs[i] != null) { roleSrs[i].sharedMaterial = roleOrigMats[i]; roleSrs[i].SetPropertyBlock(null); }
             role.transform.localScale = roleOrigScale; role.transform.localPosition = roleOrigPos; role.transform.localEulerAngles = roleOrigEuler; roleMatApplied = false; roleSwapId = null; if (roleSwapMat != null) Destroy(roleSwapMat); roleSwapMat = null; role = null;
         }
@@ -455,7 +473,7 @@ namespace BBPC.UnityRuntime
         public void BindVictim(GameObject roleObj)
         {
             ReleaseVictim(); if (roleObj == null) return; role = roleObj; var pv = RecoveredRolePresentation.Pivot(role); roleOrigPos = pv.localPosition; roleOrigScale = pv.localScale; victimRot = pv.localRotation;
-            roleSrs = role.GetComponentsInChildren<SpriteRenderer>(true); int n = roleSrs.Length; roleOrigMats = new Material[n]; victimColors = new Color[n]; victimBlocks = new MaterialPropertyBlock[n];
+            roleSrs = role.GetComponentsInChildren<SpriteRenderer>(true); int n = roleSrs.Length; roleOrigMats = new Material[n]; SaveMask(); victimColors = new Color[n]; victimBlocks = new MaterialPropertyBlock[n];
             for (int i = 0; i < n; i++) { roleOrigMats[i] = roleSrs[i].sharedMaterial; victimColors[i] = roleSrs[i].color; if (roleSrs[i].HasPropertyBlock()) { victimBlocks[i] = new MaterialPropertyBlock(); roleSrs[i].GetPropertyBlock(victimBlocks[i]); } }
             ApplyVictim();
         }
@@ -469,6 +487,7 @@ namespace BBPC.UnityRuntime
                 if ((st & 1) != 0) pv.localPosition = roleOrigPos + new Vector3(victimLeft ? -d.localPosition.x : d.localPosition.x, d.localPosition.y, d.localPosition.z);
                 if ((st & 2) != 0) pv.localRotation = d.localRotation * victimRot; if ((st & 4) != 0) pv.localScale = Vector3.Scale(roleOrigScale, d.localScale);
             }
+            if (!Bool(cfg, "disableSpriteMaskInteractionTransfer")) TransferMask();
             bool tint = !Bool(cfg, "disableSpriteRendererColorTransfer"), uv = Bool(cfg, "writeUVRectToShader"); string swap = null;
             if (!Bool(cfg, "disableSpriteMaterialTransfer") && roleAnim != null && roleAnim.clip != null) { var sw = Lst(roleAnim.clip, "matSwaps"); if (sw != null) foreach (var o in sw) foreach (var k in Lst((Dictionary<string, object>)o, "keys")) { var kd = (Dictionary<string, object>)k; if (Num(kd, "t") <= roleAnim.time + 1e-5) swap = Str(kd, "material"); } }
             if (swap != null && swap != victimMatId)
@@ -487,6 +506,7 @@ namespace BBPC.UnityRuntime
         }
         void ReleaseVictim()
         {
+            RestoreMask();
             if (roleSrs != null) for (int i = 0; i < roleSrs.Length; i++) if (roleSrs[i] != null) { roleSrs[i].sharedMaterial = roleOrigMats[i]; roleSrs[i].color = victimColors[i]; roleSrs[i].SetPropertyBlock(victimBlocks[i]); }
             if (role != null) { var pv = RecoveredRolePresentation.Pivot(role); pv.localPosition = roleOrigPos; pv.localRotation = victimRot; pv.localScale = roleOrigScale; }
             if (victimMat != null) Destroy(victimMat); victimMat = null; victimMatId = null; roleSrs = null; role = null;
@@ -532,7 +552,7 @@ namespace BBPC.UnityRuntime
                     case "Transform": ApplyTransform(t, v); break;
                     case "GameObject": { bool on = v > 0.5f; if (t.target.gameObject.activeSelf != on) { t.target.gameObject.SetActive(on); if (on) foreach (var au in t.target.GetComponentsInChildren<AudioSource>()) if (autoPlay.Contains(au)) PlayAuto(au); } break; }
                     case "SpriteRenderer": ApplySprite(t, v); break;
-                    case "RoleEntryAnimExtra": { int ax = t.prop[t.prop.Length - 1] - 'x'; if (t.prop.StartsWith("containerPosition")) exPos[ax] = v; else if (t.prop.StartsWith("containerScale")) exScl[ax] = v; else exEul[ax] = v; break; }
+                    case "RoleEntryAnimExtra": { if (t.prop == "targetSpriteMaskInteraction") { int mk = 0; foreach (var kk in t.curve.keys) if (kk.time <= time + 1e-5f) mk = Mathf.RoundToInt(kk.value); exMask = mk; break; } int ax = t.prop[t.prop.Length - 1] - 'x'; if (t.prop.StartsWith("containerPosition")) exPos[ax] = v; else if (t.prop.StartsWith("containerScale")) exScl[ax] = v; else exEul[ax] = v; break; }
                     case "Material": ApplyMaterial(t, v); break;
                     case "AudioSource": { var au = t.target.GetComponent<AudioSource>(); if (au == null) break; if (t.prop == "m_Enabled") { bool on = v > 0.5f; if (on && !t.renderer) { if (au.clip != null) au.Play(); t.renderer = au; } } else if (t.prop == "m_Volume") au.volume = v; else if (t.prop == "m_Pitch") au.pitch = v; break; }
                     case "SpriteMask": { var sm = t.target.GetComponent<SpriteMask>(); if (sm == null) break; if (t.prop == "m_Enabled") sm.enabled = v > 0.5f; else if (t.prop == "m_AlphaCutoff") sm.alphaCutoff = v; break; }
@@ -662,7 +682,7 @@ namespace BBPC.UnityRuntime
             world = new GameObject("BBPC entry effect world"); world.transform.position = new Vector3(60000 + 100 * (seq++ % 50), 60000, 0);
             var camGo = new GameObject("camera", typeof(Camera)); camGo.transform.SetParent(world.transform, false); camGo.transform.localPosition = new Vector3(0, 0, -10);
             cam = camGo.GetComponent<Camera>(); cam.orthographic = true; cam.orthographicSize = H / 2f / Unit; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0, 0, 0, 0); cam.cullingMask = 1 << RecoveredEntryEffectPlayer.EffectLayer;
-            rt = new RenderTexture((int)W, (int)H, 16, RenderTextureFormat.ARGB32) { name = "BBPC entry effect" }; rt.Create(); cam.targetTexture = rt; image.texture = rt; image.enabled = true;
+            rt = new RenderTexture((int)W, (int)H, 24 /* con stencil: sin el, SpriteMask no recorta */, RenderTextureFormat.ARGB32) { name = "BBPC entry effect" }; rt.Create(); cam.targetTexture = rt; image.texture = rt; image.enabled = true;
             roleGo = SpawnRole();
             if (pack == null) { Debug.Log("[BBPC.EntryEffect] preview solo rol (" + label + ") rol=" + (roleGo != null)); return; } // sin efecto (quitar): RoleDecorContainer.LoadRoleWithDecor ya cargo el rol en Start
             player = RecoveredEntryEffectPlayer.Play(pack, world.transform, left, () => Debug.Log("[BBPC.EntryEffect] efecto terminado " + label));

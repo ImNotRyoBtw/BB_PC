@@ -11,12 +11,12 @@ namespace BBPC.UnityRuntime
     // los packs antiguos ya no se usan nunca. Una vez por sesión, en segundo plano:
     //  - packs-v2/<key>: se recalcula la clave con el job.json guardado (mismo item) y el files.json vigente; si no coincide con el nombre de la carpeta y
     //    la carpeta no es la que se está convirtiendo, se borra. Si job.json no se puede leer, no se toca.
-    //  - entry-effects/<md5>-vN con N menor que la versión vigente (RecoveredEntryEffectPlayer, v4).
+    //  - entry-effects/<md5>-vN con N menor que la versión vigente (RecoveredEntryEffectPlayer, v5).
     // BBPC_PRUNE_DRYRUN=1: solo registra. Nada fuera de esas dos carpetas.
     public static class RecoveredCachePrune
     {
         static bool started;
-        public const int EntryEffectVersion = 4;
+        public const int EntryEffectVersion = 5;
         public static void Start(string converter, string currentKey)
         {
             if (started) return; started = true;

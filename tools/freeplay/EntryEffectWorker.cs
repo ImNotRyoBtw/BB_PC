@@ -142,7 +142,7 @@ class EntryEffectWorker
    return MatBinding(attribute,out comp);
   }
   if(type==23||type==199)return MatBinding(attribute,out comp); // MeshRenderer / ParticleSystemRenderer: mismas propiedades de material (los float llevan 8 en el nibble alto)
-  if(type==114){foreach(var f in new[]{"containerPosition","containerEulerAngles","containerScale"})foreach(var ax in "xyz"){string n=f+"."+ax;if(Crc(n)==attribute){comp="RoleEntryAnimExtra";return n;}}return null;} // RoleEntryAnimExtra (dump.cs:1996) floats: crc32 verificado en victim_bf de universe/sonic S28
+  if(type==114){foreach(var f in new[]{"containerPosition","containerEulerAngles","containerScale"})foreach(var ax in "xyz"){string n=f+"."+ax;if(Crc(n)==attribute){comp="RoleEntryAnimExtra";return n;}}if(Crc("targetSpriteMaskInteraction")==attribute){comp="RoleEntryAnimExtra";return "targetSpriteMaskInteraction";}return null;} // RoleEntryAnimExtra (dump.cs:1996) floats: crc32 verificado en victim_bf de universe/sonic S28
   if(type==82){foreach(var p in new[]{"m_Enabled","m_Volume","m_Pitch","Mute"})if(Crc(p)==attribute){comp="AudioSource";return p;}return null;}
   if(type==331){foreach(var p in new[]{"m_Enabled","m_AlphaCutoff","m_MaskAlphaCutoff"})if(Crc(p)==attribute){comp="SpriteMask";return p;}return null;}
   if(type==225){foreach(var p in new[]{"m_Alpha","m_Interactable","m_BlocksRaycasts"})if(Crc(p)==attribute){comp="CanvasGroup";return p;}return null;}
@@ -188,7 +188,7 @@ class EntryEffectWorker
       {
        if(pointer&&name=="m_Material"){int mi=(int)(float)key["value"];var mp=c.m_ClipBindingConstant.pptrCurveMapping[mi];string mid=(mp.m_PathID==0&&mp.m_FileID==0)?null:ExportMaterial(c,new JObject{["m_FileID"]=mp.m_FileID,["m_PathID"]=mp.m_PathID});keys.Add(new JObject{["t"]=Math.Max(0,time),["material"]=mid});}
        else if(pointer){int index=(int)(float)key["value"];var ptr=c.m_ClipBindingConstant.pptrCurveMapping[index];Sprite sp;if(ptr.m_PathID==0&&ptr.m_FileID==0)keys.Add(new JObject{["t"]=Math.Max(0,time),["sprite"]=null});else if(ptr.TryGet(out sp))keys.Add(new JObject{["t"]=Math.Max(0,time),["sprite"]=ExportSprite(sp)});else{Warn("clip "+c.m_Name+": sprite pptr index "+index+" unresolved (fileID "+ptr.m_FileID+" pathID "+ptr.m_PathID+"), exported as null");keys.Add(new JObject{["t"]=Math.Max(0,time),["sprite"]=null});}}
-       else{var k2=new JObject{["t"]=Math.Max(0,time),["v"]=key["value"],["i"]=key["inSlope"]??0,["o"]=key["outSlope"]??0};keys.Add(k2);}
+       else{var k2=new JObject{["t"]=Math.Max(0,time),["v"]=key["value"],["i"]=key["inSlope"]??0,["o"]=key["outSlope"]??0};if(name=="targetSpriteMaskInteraction"){float mv=(float)k2["v"];k2["v"]=mv!=0f&&Math.Abs(mv)<1e-30f?BitConverter.ToInt32(BitConverter.GetBytes(mv),0):(int)Math.Round(mv);k2["i"]=0;k2["o"]=0;}/* enum: curva entera (isIntCurve, bits del int) en los clips nuevos, float en los viejos */keys.Add(k2);}
       }}
     }
     else if(cursor<streamed+dense)throw new NotSupportedException("Dense animation curve requires adapter: "+c.m_Name);

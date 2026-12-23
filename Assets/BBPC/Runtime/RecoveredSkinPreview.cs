@@ -94,7 +94,7 @@ namespace BBPC.UnityRuntime
             cam.transform.position = new Vector3(b.center.x, b.center.y, -10);
             float aspect = Mathf.Max(.1f, target.x / Mathf.Max(1f, target.y));
             cam.orthographicSize = Mathf.Max(b.size.y * .5f, b.size.x * .5f / aspect) * Pad;
-            rt = new RenderTexture(Mathf.Max(64, Mathf.RoundToInt(512 * aspect)), 512, 16, RenderTextureFormat.ARGB32) { name = "BBPC skin preview" }; rt.Create();
+            rt = new RenderTexture(Mathf.Max(64, Mathf.RoundToInt(512 * aspect)), 512, 24, RenderTextureFormat.ARGB32) { name = "BBPC skin preview" }; rt.Create();
             cam.targetTexture = rt;
             // Canvas units per world unit so the sprite bounds fit the target box; the texture shows 'cam.orthographicSize' around them.
             // Sprite bounds include transparent margins; Fill compensates so the visible character measures ~20% x 12% like the original.
@@ -132,11 +132,11 @@ namespace BBPC.UnityRuntime
             cam.backgroundColor = new Color(0, 0, 0, 0); cam.cullingMask = 1 << 30;
             cam.transform.position = world.transform.position + new Vector3(-ExactPos.x / ExactScale, -ExactPos.y / ExactScale, -10f);
             cam.orthographicSize = size.y * .5f / ExactScale;
-            rt = new RenderTexture(Mathf.Max(64, Mathf.RoundToInt(size.x * .75f)), Mathf.Max(64, Mathf.RoundToInt(size.y * .75f)), 16, RenderTextureFormat.ARGB32) { name = "BBPC skin preview" };
+            rt = new RenderTexture(Mathf.Max(64, Mathf.RoundToInt(size.x * .75f)), Mathf.Max(64, Mathf.RoundToInt(size.y * .75f)), 24, RenderTextureFormat.ARGB32) { name = "BBPC skin preview" };
             if (Display)
             {
                 Vector2 dc = girl ? new Vector2(0f, 0.2f) : new Vector2(-1.5f, 1.1f); /* LotteryCentralDisplay.AfterProcessRewardDisplay 0x292D48C: UpdateOriReferenceParentCenter(container) -> localPosition (-1.5,1.1,0) si no es Gf (0x3fc00000/0x3f8ccccd), (0,0.2,0) si Gf; DispCam/DispBgPos vienen en el marco del padre */ cam.transform.position = world.transform.position + new Vector3(DispCam.x - dc.x, DispCam.y - dc.y, -10f); cam.orthographicSize = DispOrtho; cam.clearFlags = DispClear == 2 ? CameraClearFlags.Depth : CameraClearFlags.SolidColor; cam.backgroundColor = DispBgColor; // cullingMask se mantiene aislado (capa 30): el original usa Everything con layers propios
-                rt = new RenderTexture(DispRt.x, DispRt.y, 16, RenderTextureFormat.ARGB32) { name = "RoleDisplayRect" };
+                rt = new RenderTexture(DispRt.x, DispRt.y, 24, RenderTextureFormat.ARGB32) { name = "RoleDisplayRect" };
                 if (DispBg != null) { var bg = new GameObject("bg", typeof(SpriteRenderer)); bg.layer = 30; bg.transform.SetParent(world.transform, false); bg.transform.localPosition = DispBgPos - dc; bg.transform.localScale = Vector3.one * DispBgScale; var sr = bg.GetComponent<SpriteRenderer>(); sr.sprite = DispBg; sr.sortingOrder = DispBgOrder; }
                 image.rectTransform.anchoredPosition = DispPos;
             }

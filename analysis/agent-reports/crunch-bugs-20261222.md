@@ -47,12 +47,13 @@ Commits: f0af9de, fa9a443, 7a34223, 13debf8, dfb3cc8, 6ec63e3, f48987c. Build de
 
 ### 2. Regeneracion de packs
 - `RecoveredUiPacks.Stale/Publish`: ya no se borra el pack viejo; se convierte aparte y se sustituye solo si sale bien. Igual en `RecoveredAddressables` y `RecoveredSeasonHotfixLoader`.
+- La primera tanda se regeneraba por `ptex.v1` (no llegaba a la rama crunch); repetida con `ptex.v1` en las copias, la unica causa es `crunch.v1` + "Texture decode failed": mismo resultado y ya sin `.tmp`.
 - Probado en el Player con 3 COPIAS de un pack (paso `uipackensure`): bundle ausente (404) y corrupto: pack viejo intacto (hash); bueno: sustituido y con `crunch.v1`. Las copias se borraron. No probadas las rutas de Addressables y hotfix.
-- El caso corrupto dejaba un `.tmp`; arreglado despues (f48987c), compilado y sin volver a probar.
+- El caso corrupto dejaba un `.tmp`; arreglado (f48987c) y comprobado.
 
 ### 3. Rayos 3v3
 - `BBPC_FORCE_RANK` (solo Development Build) aplicado en `RecoveredTeamVsMatch.Refresh`. Player.log: 6 celdas con `build god/- sistemas=7 escala=150` a rango 800.
-- NO capturado: en las capturas a +6,5/7,5/8,5 s (`20261222_204241_4..6`) la transicion VS tapa la carga, y la carga simulada dura ~3 s. Falta verlo en pantalla y confirmar si la transicion debe taparla.
+- Capturado en una pasada posterior (`20261222_204944_1.jpg`, ~11 s tras Random; las anteriores dispararon pronto): 6 celdas con icono God 800+. Los RAYOS no se distinguen en esa foto fija. El icono de rango queda encima del nombre; no comparado con el original.
 
 ### 4. Dialogos (rango forzado 800, `_mcp_data\shots`)
 - `20261222_203528_1` MasterChange y `_5` RankChange: icono con destellos.
@@ -61,6 +62,6 @@ Commits: f0af9de, fa9a443, 7a34223, 13debf8, dfb3cc8, 6ec63e3, f48987c. Build de
 - Visto: el popup "Winter Celebration" se abre en la pestana VS y queda POR ENCIMA de RecordDialog y SeasonDialog (`20261222_203528_3/4`). Sin investigar.
 
 ### 5 y extras
-- `tools/uipack/build_ui_worker.ps1` detecta la raiz (misma copia en el repo y en `BB_PC\tools\uipack`); no se ha vuelto a ejecutar.
+- `tools/uipack/build_ui_worker.ps1` detecta la raiz (misma copia en el repo y en `BB_PC\tools\uipack`); ejecutado desde el repo: compila y escribe en `Assets\...\UiConverter` (binarios restaurados despues).
 - Pedidos del coordinador (dfb3cc8): el banner espera tambien a `RecoveredVsMatch/VsMatching`; `OptionalField` en los DTO de `RecoveredTrial`. Compilados, sin prueba especifica.
 - PlayerPrefs `__VS_*` guardados antes de las pruebas y restaurados (el rango forzado los ensuciaba).

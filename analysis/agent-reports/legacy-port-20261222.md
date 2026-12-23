@@ -87,7 +87,8 @@ Sin partidas reales: todo con repeticiones grabadas y un servidor WS/UDP local. 
 El port reutilizaba la presentación de Freeplay (BF y Boss del stage). Ahora hay un montaje VS como el original: un contenedor por lado con rol, efectos y plataforma (`RecoveredRolePresentation.BeginVsRoles/SetVsRole`). `play_type` 1 = propio a la derecha (BF); 2 = propio a la izquierda (Boss), reflejado. La nota anima el rol de su lado. Los efectos de entrada y de victoria cuelgan del contenedor.
 
 ## B. `switches[]` en 1v1
-`RecoveredVsTour.cs`: transición original `TransitionEffect` (pack `57bc4c36…`), 2 s, con el cambio de fondo a 1 s. La usan 1v1 (1210 y 1040) y 3v3. Solo actúa con el tema de S28 (`VSGameManager.IsSeason22`), como el original; con S29 en curso no cambia de fondo aunque llegaran `switches`, y el 1210 de S29 no los trae. Para verlo hoy: `BBPC_FORCE_THEME=2` (solo Development Build). Los fondos se bajan en la carga.
+`RecoveredVsTour.cs`: transición original `TransitionEffect` (pack `57bc4c36…`), 2 s, con el cambio de fondo a 1 s. La usan 1v1 (1210 y 1040) y 3v3. Solo actúa con el tema de S28 (`VSGameManager.IsSeason22`), como el original; con S29 en curso no cambia de fondo aunque llegaran `switches`, y el 1210 de S29 no los trae. Para verlo hoy: `BBPC_FORCE_THEME=2` (solo Development Build).
+**Visto en marcha solo con el 1210 de S28 y el tema forzado.** En 1040 y 3v3 está conectado, pero las pruebas corrieron con el tema S29 y no lo ejecutaron. Los fondos se bajan en la carga.
 En la repetición de S28: 41559 → fallguy, 70412 → neonpassage, 100235 → happy.
 
 ## C. Qué se baja en la carga VS
@@ -97,8 +98,8 @@ Comprobado con el tamaño leído por `bundle.fetch` y la caché: S29 148877 B y 
 |---|---|---|---|---|---|
 | match/v2 con type 0 (S29) | `vs_asset` | sí | 1 + 1 | no trae | no trae |
 | 1210 por WS (S28 `ws_1210_1`) | `vs_asset` | sí | 1 + 3 | 3 | 3 barras + 3 efectos |
-| 1040 de sala/match | `vs_asset` | sí | 1 + 1 | los que traiga (4 en la muestra) | 4 + 4 en la muestra |
-| 3v3 (1040 de equipo) | `vs_asset` | sí | todos + 2 npcs | 2 | 2 + 2 |
+| 1040 de sala/match | `vs_asset` | sí | 1 + 1 | 4 en la muestra; no bajados en la prueba (tema S29) | 4 + 4 en la muestra |
+| 3v3 (1040 de equipo) | `vs_asset` | sí | todos + 2 npcs | 2; no usados en la prueba (tema S29) | 2 + 2 |
 | `vssim` (por defecto) | igual que type 0: 1210 grabado de S29 | sí | 1 + 1 | no | no |
 
 - El original baja además `vs_end_asset` durante la carga (AssetUtils._VSLoadStageAssetsAsync 0x29C001C). El port **no**: no tiene quien lo use (sería `RecoveredVsResult`, de otro obrero).
@@ -116,7 +117,7 @@ Ensamblador de `VSBattlerInfoText` (el Ghidra pierde argumentos):
 - **`bfObject` nunca se asigna**: `SetName` no lo escribe y no está serializado. La rama que seguiría al rol no se ejecuta.
 - UICamera es hija de Main Camera (level11 y level22): el HUD sigue a la cámara al moverse, pero no al hacer zoom.
 
-Port: `RecoveredVsHud.PlaceInfos` guarda el mundo y `LateUpdate` (orden 100, tras la cámara) proyecta, sin asignar memoria. 3v3 (`NameRankInfo` 0x2B082DC, sin dividir por ortho): igual, en `RecoveredTeamVsRoles.cs`. WorldBoss usa la misma clase y tenía el mismo fallo: corregido en `RecoveredWorldBossRoles.cs` (level19 solo tiene Main Camera: sigue movimiento y zoom).
+Port: `RecoveredVsHud.PlaceInfos` guarda el mundo y `LateUpdate` (orden 100, tras la cámara) proyecta, sin asignar memoria. 3v3 (`NameRankInfo` 0x2B082DC, sin dividir por ortho): igual, en `RecoveredTeamVsRoles.cs`. WorldBoss usa la misma clase y tenía el mismo fallo: corregido en `RecoveredWorldBossRoles.cs` (level19 solo tiene Main Camera: sigue movimiento y zoom). En 3v3 y WorldBoss las placas salen en su sitio, pero **no se ha visto una captura con la cámara desplazada**; en 1v1 sí.
 Con S28 (ortho 6,5) la fórmula del original deja la etiqueta unos 25-30 px (de 444) hacia el centro respecto al rol. Se ha dejado así por fidelidad; **no hay captura real de una partida S28 para confirmarlo**. En S29 (ortho 5) queda encima.
 Emoticonos: cuelgan del rol en el original. Solo Trial los reproyecta en `Update` (`RecoveredTrialBattle.cs:118-122`, de otro obrero): van un frame por detrás de la cámara.
 
@@ -144,6 +145,8 @@ Regresión del 9-dic (cc2c82c): los packs sin orden de `SortingGroup` creaban el
 Entre la carga y el primer compás la partida online mostraba el BF y el Boss del stage: `RecoveredPlayRoom` solo redibujaba el escenario con la canción en marcha, y quedaba la imagen de la apertura. Tampoco se veían los efectos de entrada. Ahora, en modo VS, también se dibuja en la espera y la cuenta atrás. Se quita ahí el icono ▶, que es de Freeplay (level11 no lo tiene) en 1v1 y 3v3.
 
 ## Sin probar o pendiente
+- El dibujo en vivo durante la espera (05934cc) afecta a todos los modos online. Visto en 1v1 y 3v3; **BossFight, WorldBoss y Trial no se han vuelto a probar** con ese cambio, y en ellos el icono ▶ puede seguir saliendo.
+- Zoom de cámara de un efecto de entrada durante la espera: sin probar (la muestra no hace zoom); un ambient de cámara en ts 0 podría pisarlo.
 - Contra el servidor real: 920 repetido al reconectar, espera de 180 s, 1040 de match, 1220.
 - Hijos `accessory` de roles con tag Parkour (`SetFlying`): el conversor no exporta los tags.
 - Rival humano por UDP (incluido su SwitchBF), SwitchBF en BossFight/WorldBoss, `vs_end_asset`.

@@ -93,26 +93,72 @@ namespace BBPC.UnityRuntime
     }
 
     // MainRoomPopupManager/PopupQueue.Show (0x29103A8): registries ordenados por Priority (Attract 0, Themed 1, Banner 2, VSLegacy 3, VSLegacyPremium 4, SBF 5, LoginTips 6);
-    // cada tarea espera al cierre de su dialogo antes de la siguiente (WaitForDismiss), hasta popupInstanceSize (3) por pasada. Solo estan portados Banner y SBF.
+    // cada tarea espera al cierre de su dialogo antes de la siguiente (WaitForDismiss), hasta popupInstanceSize (3) por pasada.
+    // MainRoomPopupManager (.ctor 0x291EA04, CheckAndShow d__12) tiene DOS colas: esta (tienda, 3) y despues taskPopupQueue (2): FreeSong (0) y PeriodicTask (1). FreeSong iba por libre (HomeDialogs.AutoFreeSong) y se abria a la vez que las misiones.
     public static class RecoveredPopupQueue
     {
         private static bool offered; // OncePerStartUp
         public static void Offer(RecoveredFrontend f, RecoveredShopPayload store, RecoveredCoverCache covers)
         {
             if (offered || f == null || store == null) return;
-            offered = true; f.StartCoroutine(Run(f, store, covers));
+            offered = true; shopDone = false; f.StartCoroutine(RunShop(f, store, covers));
         }
+        private static bool shopDone = true;
+        private static System.Collections.IEnumerator RunShop(RecoveredFrontend f, RecoveredShopPayload store, RecoveredCoverCache covers) { try { yield return Run(f, store, covers); } finally { shopDone = true; } }
+
+        // Los popups son de MainRoom/Home: nunca sobre una partida, su resultado, el 3v3 ni otra pagina.
+        private static bool InHome(RecoveredFrontend f)
+        {
+            return f != null && f.Phase == FrontendPhase.MainRoom && f.Navigation != null && f.Navigation.Current == MainPage.Home && !Playing(f);
+        }
+        private static bool Playing(RecoveredFrontend f)
+        {
+            return RecoveredTeamVsPrepare.Current != null || RecoveredTeamVsMatch.Current != null || RecoveredTeamVsBattle.Current != null || RecoveredVsMatch.Current != null || RecoveredVsMatching.Current != null || (f.PlayRoom != null && f.PlayRoom.State != RecoveredPlayState.Closed);
+        }
+
+        // taskPopupQueue: se evalua al entrar en MainRoom (PopoverPresenter.Start) y otra vez al volver de cada partida. Primero la cancion gratis; al cerrarla, las misiones. Si se sale a jugar, la cola se corta (la escena MainRoom se destruye).
+        public static System.Collections.IEnumerator TaskLoop(RecoveredFrontend f)
+        {
+            while (f.Services == null || !f.Services.Finished) yield return null;
+            float give = Time.unscaledTime + 60f; while (!offered && Time.unscaledTime < give) yield return null; // sin tienda no hay cola de tienda
+            while (true)
+            {
+                while (!shopDone || !InHome(f)) yield return null;
+                yield return TaskPass(f, false);
+                while (!Playing(f)) yield return null; // siguiente pasada: al volver de una partida
+            }
+        }
+        private static System.Collections.IEnumerator TaskPass(RecoveredFrontend f, bool force)
+        {
+            bool testing = f.GetComponent<RecoveredTestDriver>() != null && !force; // las pruebas automaticas no reciben la cancion gratis
+            // CheckPopups: ShouldShow de los dos antes de mostrar ninguno.
+            SongMetadata free = null; if (!testing) yield return f.Services.FetchFreeStage(v => free = v);
+            bool song = free != null && !testing && (f.HomeDialogs.FreeSongShouldShow() || force);
+            RecoveredTaskPeriodList pd = null; yield return f.Services.FetchPeriodicTasks(v => pd = v);
+            bool tasks = PeriodicShouldShow(f, pd, force);
+            Debug.Log("[BBPC.Popup] cola de tareas FreeSong=" + song + " PeriodicTask=" + tasks);
+            if (song) yield return ShowTask(f, "FreeSong", () => f.HomeDialogs.ShowFreeStage());
+            if (tasks && InHome(f)) yield return ShowTask(f, "PeriodicTask", () => { PeriodicExpiration = pd != null ? pd.refresh_ts : 0; f.HomeDialogs.ShowDailyTasks(); });
+        }
+        private static System.Collections.IEnumerator ShowTask(RecoveredFrontend f, string name, Action show)
+        {
+            while (f.HomeDialogs.IsOpen) yield return null; // HomeDialogs solo tiene un dialogo a la vez: abrir otro cerraba el que estaba leyendo el jugador
+            if (!InHome(f)) yield break;
+            show(); var go = f.HomeDialogs.DialogRoot; Debug.Log("[BBPC.Popup] " + name + " abierto=" + (go != null));
+            while (go != null && go.activeInHierarchy) yield return null; // BaseDialog.WaitForDismiss
+            Debug.Log("[BBPC.Popup] " + name + " cerrado"); yield return null;
+        }
+        // Solo driver: la cola de tareas real, con los dos popups forzados.
+        public static void TestTasks(RecoveredFrontend f) { if (Debug.isDebugBuild && f != null) f.StartCoroutine(TaskPass(f, true)); }
+
         private static System.Collections.IEnumerator Run(RecoveredFrontend f, RecoveredShopPayload store, RecoveredCoverCache covers)
         {
             bool force = Debug.isDebugBuild && (Environment.GetEnvironmentVariable("BBPC_TEST_POPUPS") == "1" || Environment.GetEnvironmentVariable("BBPC_TEST_SBF") == "1");
             // CheckPopups evalua ShouldShow de todos los registries primero (prioridad ascendente).
             var tasks = new System.Collections.Generic.List<Func<GameObject>>();
-            // PeriodicTaskRegistry (Priority 1, VA 0x29148E4): ShouldShow = PeriodicTaskManager.HasRedDot && escena no EndRoom/RoleChallengeEndRoom (aqui siempre Home) && CurrentServerTimestamp > HintTagHelper.PeriodicSigninTaskExpirationTimestamp.
+            // PeriodicTaskRegistry (taskPopupQueue, prioridad 1; ver TaskPass; VA 0x29148E4): ShouldShow = PeriodicTaskManager.HasRedDot && escena no EndRoom/RoleChallengeEndRoom (aqui siempre Home) && CurrentServerTimestamp > HintTagHelper.PeriodicSigninTaskExpirationTimestamp.
             // Tarea (<CreateTaskFactory>b__6_0): GetTasks -> DialogTool.TryShowSignInDialog(data) (PeriodicTaskDialog en la primera pestana con punto rojo), Expiration = data.RefreshTs, WaitForDismiss.
-            RecoveredTaskPeriodList pd = null;
-            if (f.Services != null) yield return f.Services.FetchPeriodicTasks(v => pd = v);
             bool onlyShop = Debug.isDebugBuild && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BBPC_TEST_SHOPPOP"));
-            if (!onlyShop && PeriodicShouldShow(f, pd, false)) { long refresh = pd.refresh_ts; tasks.Add(() => { PeriodicExpiration = refresh; f.HomeDialogs.ShowDailyTasks(); return f.HomeDialogs.DialogRoot; }); }
             var attractTask = onlyShop ? null : RecoveredAttractDialog.Pick(f, Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_TEST_ATTRACT") == "1"); if (attractTask != null) tasks.Insert(0, attractTask); // AttractPopupRegistry (Priority 0)
             var themedPop = RecoveredShopPopups.Pick(f, store, covers, 2, force); if (themedPop != null) tasks.Add(() => { var t = themedPop(); return t != null ? t.Root : null; });
             var banner = onlyShop ? null : RecoveredBannerDialog.Pick(f, store, covers, force); if (banner != null) tasks.Add(() => { var t = banner(); return t != null ? t.Root : null; });
@@ -127,7 +173,7 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < tasks.Count && i < 3; i++)
             {
                 // 3v3: los popups de Home no se superponen a Prepare/Matching/partida (la cola es de MainRoom).
-                while (RecoveredTeamVsPrepare.Current != null || RecoveredTeamVsMatch.Current != null || RecoveredTeamVsBattle.Current != null || RecoveredVsMatch.Current != null || RecoveredVsMatching.Current != null || (f.PlayRoom != null && f.PlayRoom.State != RecoveredPlayState.Closed)) yield return null; // CheckPopups solo en MainRoom/Home: nunca sobre una partida ni su resultado (VS/freeplay)
+                while (Playing(f)) yield return null; // CheckPopups solo en MainRoom/Home: nunca sobre una partida ni su resultado (VS/freeplay)
                 var go = tasks[i]();
                 if (go == null) continue;
                 while (go != null && go.activeSelf) yield return null; // WaitForDismiss

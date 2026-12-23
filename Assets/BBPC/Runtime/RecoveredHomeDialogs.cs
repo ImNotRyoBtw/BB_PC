@@ -30,7 +30,7 @@ namespace BBPC.UnityRuntime
             foreach (var asset in host.Data.assets)
                 if (asset.type == "Font") { font = Resources.Load<Font>(asset.resource); if (font != null) break; }
             if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            StartCoroutine(AutoFreeSong());
+            StartCoroutine(RecoveredPopupQueue.TaskLoop(host));
             RecoveredSoundManager.Instance.GetType(); // migra las claves antiguas del port a key_setting_*_off
         }
 
@@ -586,17 +586,8 @@ namespace BBPC.UnityRuntime
             long next;if(!long.TryParse(RecoveredPreferences.GetString(FreeShownKey,"-1"),out next))next=-1;
             return next<now; // NextNeedShowTimestamp < CurrentServerTimestamp
         }
-        private IEnumerator AutoFreeSong()
-        {
-            while(host.Services==null||!host.Services.Finished)yield return null;
-            if(host.GetComponent<RecoveredTestDriver>()!=null)yield break; // las pruebas automatizadas no deben recibir el popup
-            SongMetadata first=null;yield return host.Services.FetchFreeStage(v=>first=v); // FreeSongHelper.StartAsync -> LoadFreeModel
-            while(first!=null&&!freeShownThisSession)
-            {
-                if(host.Phase==FrontendPhase.MainRoom&&!IsOpen&&CanShowFreeDialog()){ShowFreeStage();yield break;}
-                yield return new WaitForSeconds(3f);
-            }
-        }
+        // FreeSongRegistry.ShouldShow (0x2913130). La abre RecoveredPopupQueue.TaskLoop, en cola con las misiones.
+        internal bool FreeSongShouldShow(){return !freeShownThisSession&&CanShowFreeDialog();}
         private RecoveredUiTree freeTree;
         // ABManager.GetFreeSongPolicy(): 1 = ProgressiveFreeSongDialog, otro = RecommendDialog (pack lightdialog3 c2896daa).
         private bool FreePolicyProgressive(){object p;var c=host.Services?.Configuration;return c!=null&&c.Values.TryGetValue("free_song_policy",out p)&&Convert.ToString(p,System.Globalization.CultureInfo.InvariantCulture)=="1";}

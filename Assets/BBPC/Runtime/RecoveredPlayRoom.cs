@@ -116,7 +116,7 @@ namespace BBPC.UnityRuntime
         }
         private static void Wire(RecoveredUiTree tree,string name,Action action){var b=tree.Find(name)?.GetComponent<Button>();if(b!=null){b.interactable=true;b.onClick.AddListener(()=>action());}}
         private static void Text(RecoveredUiTree tree,string name,string value){var text=tree.Find(name)?.GetComponent<Text>();if(text!=null)text.text=value;}
-        public RecoveredRoleDecors.OwnBf OwnBf; // BF equipado de la cancion en curso; se conserva al reintentar
+        public RecoveredRoleDecors.OwnBf OwnBf; // BF equipado de la cancion en curso; PrepareRemoteStageCore lo pone antes de Open
         public void Open(PreparedTutorial content)
         {
             if(content==null||View==null)throw new InvalidOperationException("PlayRoom not prepared");

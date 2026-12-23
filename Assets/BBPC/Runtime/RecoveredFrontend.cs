@@ -426,7 +426,7 @@ namespace BBPC.UnityRuntime
             { var ta = Resources.Load<TextAsset>(pre); if (ta != null) { var pd = JsonUtility.FromJson<RecoveredUiData>(ta.text); var pe = RecoveredUiBuilder.PrewarmResources(pd); while (pe.MoveNext()) yield return null; } }
             var playHost = new GameObject("Recovered PlayRoom host"); playHost.transform.SetParent(transform,false);
             RecoveredStageContent.EnsureLocalBindings();
-            PlayRoom = playHost.AddComponent<RecoveredPlayRoom>(); PlayRoom.Initialize(PortraitCamera);PlayRoom.ReturnToMenu=ShowMainRoom;PlayRoom.IsVip=()=>Services!=null&&Services.WealthVerified&&Account.Wealth.vip>0;PlayRoom.Replay=variant=>{if(variant.StartsWith("remote:",StringComparison.Ordinal)&&SelectedStageInfo!=null)StartCoroutine(PrepareRemoteStageFlow(SelectedStageInfo));else PrepareLocalTutorial(variant);};PlayRoom.StateChanged=state=>{if(state==RecoveredPlayState.Countdown)Phase=FrontendPhase.StageCountdown;else if(state==RecoveredPlayState.Dead)Phase=FrontendPhase.Defeat;else if(state==RecoveredPlayState.Playing||state==RecoveredPlayState.Paused)Phase=FrontendPhase.PlayRoom;};PlayRoom.ResultsShown=OnResultsShown;
+            PlayRoom = playHost.AddComponent<RecoveredPlayRoom>(); PlayRoom.Initialize(PortraitCamera);PlayRoom.ReturnToMenu=ShowMainRoom;PlayRoom.IsVip=()=>Services!=null&&Services.WealthVerified&&Account.Wealth.vip>0;PlayRoom.Replay=variant=>{if(variant.StartsWith("remote:",StringComparison.Ordinal)&&SelectedStageInfo!=null)StartCoroutine(PrepareRemoteStageFlow(SelectedStageInfo,true,null,remoteOwnBf));else PrepareLocalTutorial(variant);};PlayRoom.StateChanged=state=>{if(state==RecoveredPlayState.Countdown)Phase=FrontendPhase.StageCountdown;else if(state==RecoveredPlayState.Dead)Phase=FrontendPhase.Defeat;else if(state==RecoveredPlayState.Playing||state==RecoveredPlayState.Paused)Phase=FrontendPhase.PlayRoom;};PlayRoom.ResultsShown=OnResultsShown;
             RecoveredBoot.End("PlayRoom init",bt);bt=RecoveredBoot.Begin();yield return null;bt=RecoveredBoot.Begin();
             Navigation = new RecoveredNavigation(MainRoom, PortraitCamera, OnMainPageChanged);
             { var navPages = Navigation.BuildPages(PortraitCamera); while (navPages.MoveNext()) yield return null; }
@@ -649,6 +649,7 @@ namespace BBPC.UnityRuntime
             GetComponent<RecoveredChoiceLevelDialog>()?.Close();
             trace?.Mark("AccessConfirmed");yield return PrepareRemoteStageFlow(details,true,trace,true);
         }
+        private bool remoteOwnBf; // para el boton de repetir
         // ownBf: cancion normal y Adventure (el BF equipado sustituye al de la cancion); los modos VS ponen sus propios roles.
         public System.Collections.IEnumerator PrepareRemoteStageFlow(SongItem details,bool allowNetwork=true,RecoveredPreparationTrace trace=null,bool ownBf=false)
         {
@@ -669,7 +670,7 @@ namespace BBPC.UnityRuntime
         private System.Collections.IEnumerator PrepareRemoteStageCore(SongItem details,bool allowNetwork,RecoveredPreparationTrace trace,string selectedKey,bool ownBf)
         {
             yield return null;
-            PreparedTutorial content=null;PlayRoom.OwnBf=null;
+            PreparedTutorial content=null;PlayRoom.OwnBf=null;remoteOwnBf=ownBf;
             if(ownBf)yield return RecoveredRoleDecors.PrepareOwnBf(this,details,x=>PlayRoom.OwnBf=x,()=>Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation);
             yield return RecoveredStageContent.Prepare(details,x=>content=x,e=>TutorialPreparationError=e,SetLoadingProgress,()=>Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation,allowNetwork,trace.Mark);
             if(Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation){preparingTutorial=false;if(content!=null)UnityEngine.Object.Destroy(content.Audio);yield break;}

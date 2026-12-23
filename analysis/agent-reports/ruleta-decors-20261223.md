@@ -101,12 +101,13 @@ Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"
 - Van quietas: `SetDecorAnimEnabled(false)` 0x2D72708 apaga su `Animator`.
 - El port no usaba el BF equipado en canción normal; hubo que portar eso primero.
 
-Código: `RecoveredRoleDecors.PrepareOwnBf` (carga), `RecoveredRolePresentation.SetOwnBf` (colocación), `RecoveredFrontend.PrepareRemoteStageFlow(..., ownBf)`, `RecoveredPlayRoom.OwnBf` (se conserva al reintentar) y las tres llamadas de `RecoveredAdventure.cs`. Si el rol no carga, queda el BF de la canción y un aviso en el log.
+Código: `RecoveredRoleDecors.PrepareOwnBf` (carga), `RecoveredRolePresentation.SetOwnBf` (colocación), `RecoveredFrontend.PrepareRemoteStageFlow(..., ownBf)`, `RecoveredPlayRoom.OwnBf` y las tres llamadas de `RecoveredAdventure.cs`. Si el rol no carga, queda el BF de la canción y un aviso en el log.
 
 - **Visto** (20261223_164022_2 a 4, canción 5Q71/Vpo8): BF "Old Movie" con GF, Amy y fantasma, quietas, colocadas como en el 1v1. El rol y las decoraciones son simulados (`BBPC_SIM_DECOR=1`, `Sim/own_bf_sim.json`, solo en Development Build).
 - **Visto con el BF equipado real de la cuenta** (20261223_170456, 3BR/wKr, "Temp BF", sin decoraciones): sustituye al de la canción y sigue tras el cambio de fondo y GF.
 - **Visto en Adventure** (20261223_170710_2, capítulo 1, sección 3, con el rol simulado): el mismo BF con sus decoraciones.
-- **(sin probar)** Reintentar, un cambio de `bf_index` comprobado, y decoraciones equipadas de verdad. Sin captura del original para comparar posiciones.
+- Repetir canción perdía el BF equipado (el botón preparaba la canción sin él); corregido. **Visto** en 20261223_171334_2 con el paso de prueba `replay`, que llama a lo mismo que el botón sin acabar la canción.
+- **(sin probar)** Un cambio de `bf_index` comprobado, y decoraciones equipadas de verdad. Sin captura del original para comparar posiciones.
 - La primera vez que se usa un rol, su conversión alarga la carga.
 - **Sin portar:** el GF equipado (`SupportCustomGF`, `InstantiateGfByIndex` 0x2D0F56C).
 

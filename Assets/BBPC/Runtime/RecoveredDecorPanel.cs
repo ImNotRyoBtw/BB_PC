@@ -9,26 +9,26 @@ namespace BBPC.UnityRuntime
 {
     // Menu de decoraciones de la pantalla de skins: DecorativePanel (Ghidra 0x2C3DD3C-0x2C40A98) con panelType 2 (NormalDecor), dentro de CustomBfPanel. El arbol sale de navigation.json; la fila de
     // tres celdas (DecorTripletCellView/DecorButton), del mismo bundle que el editor de equipo (pack 8cc8a349...).
-    // Solo lectura: elegir una celda cambia la vista previa, como OnCellPreview 0x2C3EA70. Equipar (_OnUseClick_d__37 0x2C410C8 -> UserProfileManager.UpdateBFAsync, cambia el perfil) no se envia nunca.
+    // Tocar una celda cambia la vista previa (OnCellPreview 0x2C3EA70); "Elegir" la equipa (OnCellUsed 0x2C3EF98 -> _OnUseClick_d__37 0x2C410C8 -> UserProfileManager.UpdateBFAsync): un POST por pulsacion.
     public sealed class RecoveredDecorPanel : MonoBehaviour
     {
-        private const string None = "__NO_ORNAMENTS__";
+        private const string None = RecoveredRoleDecors.None;
         private const float ShownY = -755f, HiddenY = -2000f, MoveTime = .4f; // ShowPanel / HidePanel: DOAnchorPosY 0.4 s, InOutSine al salir y OutSine al esconderse
         private static readonly int[] Locations = { 2, 7, 9 }; // decorButtons 0/1/2 = CenterTop, LeftBottom, RightBottom
         private static bool ByTime { get { return PlayerPrefs.GetInt("OwnRolesManager.Decor.Sort.Type", 0) == 1; } set { PlayerPrefs.SetInt("OwnRolesManager.Decor.Sort.Type", value ? 1 : 0); } }
 
-        private RecoveredFrontend frontend; private RecoveredCoverCache covers; private Action previewChanged, visibilityChanged; private Action<string> say;
+        private RecoveredFrontend frontend; private RecoveredCoverCache covers; private Action previewChanged, visibilityChanged; private Func<string, Action<bool>, IEnumerator> send;
         private RecoveredUiData pack; private RectTransform move; private Transform buttons, content; private ScrollRect scroll; private Text sortText; private Sprite[] buttonIcons;
         private readonly List<GameObject> rows = new List<GameObject>();
-        private string rid; private RecoveredServerRole role; private int location = -1; private Coroutine moving;
+        private string rid; private RecoveredServerRole role, profileBf; private int location = -1; private Coroutine moving;
         private Dictionary<int, RecoveredRoleDecorEquip> preview = new Dictionary<int, RecoveredRoleDecorEquip>(); // DecorManager.CommonBFDecorLocationPreviewDict
         public bool Showing { get; private set; }
 
-        public static RecoveredDecorPanel Create(RecoveredFrontend host, Transform root, RecoveredCoverCache cache, Action onPreview, Action onVisibility, Action<string> message)
+        public static RecoveredDecorPanel Create(RecoveredFrontend host, Transform root, RecoveredCoverCache cache, Action onPreview, Action onVisibility, Func<string, Action<bool>, IEnumerator> equip)
         {
             var mv = root != null ? root.Find("DecorativeMovePanel") : null; var data = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredBattleTeamDialog.PackMd5 });
             if (mv == null || data == null || Array.Find(data.scenes, s => s.name == "DecorTripletCellView") == null) { Debug.LogWarning("[BBPC.DecorPanel] sin prefab original: menu no disponible"); return null; }
-            var c = root.gameObject.AddComponent<RecoveredDecorPanel>(); c.frontend = host; c.covers = cache; c.previewChanged = onPreview; c.visibilityChanged = onVisibility; c.say = message; c.pack = data;
+            var c = root.gameObject.AddComponent<RecoveredDecorPanel>(); c.frontend = host; c.covers = cache; c.previewChanged = onPreview; c.visibilityChanged = onVisibility; c.send = equip; c.pack = data;
             c.move = (RectTransform)mv; c.buttons = root.Find("DecorButtons"); c.scroll = mv.Find("DecorScroller").GetComponent<ScrollRect>(); c.content = mv.Find("DecorScroller/Viewport/Container");
             c.buttonIcons = RecoveredUiPacks.FieldSprites(data, "DecorativePanel", ".DecorativePanel", "decorButtonSprite");
             var fit = c.content.GetComponent<ContentSizeFitter>() ?? c.content.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -39,34 +39,30 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < Locations.Length; i++) { int loc = Locations[i]; Hook(c.buttons.GetChild(i), () => c.Show(loc)); }
             c.RefreshSortText(); c.RefreshButtons(); return c;
         }
-        private static void Hook(Transform t, Action click)
+        private static void Hook(Transform t, Action click, string sound = "SE_Tap")
         {
             Button b; if (t == null || !t.TryGetComponent(out b)) return;
-            b.interactable = true; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); click(); });
+            b.interactable = true; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot(sound); click(); });
         }
 
         // Rol en vista previa. Al cambiar de rol la previa vuelve a lo equipado (ResetNormalPreviewDict).
         public void SetRole(RecoveredServerRole r)
         {
-            if (r != null && r.rid == rid) { role = r; RefreshButtons(); return; }
+            var bf = EquippedBf(); bool fresh = !ReferenceEquals(bf, profileBf); profileBf = bf; // perfil nuevo: RefreshProfileModel 0x298D74C rellena los dos diccionarios
+            if (r != null && r.rid == rid) { role = r; if (fresh && !sending) preview = Equipped(); RefreshButtons(); return; }
             role = r; rid = r != null ? r.rid : null; preview = Equipped(); if (Showing) Hide(); RefreshButtons();
         }
-        private Dictionary<int, RecoveredRoleDecorEquip> Equipped()
-        {
-            var d = new Dictionary<int, RecoveredRoleDecorEquip>();
-            if (role != null && role.decor_info != null) foreach (int l in Locations) { RecoveredRoleDecorLocation at; if (role.decor_info.TryGetValue(l.ToString(), out at) && at != null && Did(at.decor) != None) d[l] = at.decor; }
-            return d;
-        }
-        private static string Did(RecoveredRoleDecorEquip e) { string id = e == null ? null : e.type == 2 ? (e.role != null ? e.role.rid : null) : e.decor != null ? e.decor.did : null; return string.IsNullOrEmpty(id) ? None : id; }
+        // Lo puesto en la cuenta (DecorManager.CommonBFDecorLocationDict), sea cual sea el BF en vista previa.
+        private Dictionary<int, RecoveredRoleDecorEquip> Common() { return RecoveredRoleDecors.Common(EquippedBf()); }
+        private RecoveredServerRole EquippedBf() { var p = frontend.Account != null ? frontend.Account.ServerProfile : null; return p != null && p.user != null ? p.user.bf : null; }
+        private Dictionary<int, RecoveredRoleDecorEquip> Equipped() { return new Dictionary<int, RecoveredRoleDecorEquip>(Common()); }
+        private static string Did(RecoveredRoleDecorEquip e) { return RecoveredRoleDecors.Id(e); }
         private string DidAt(Dictionary<int, RecoveredRoleDecorEquip> d, int loc) { RecoveredRoleDecorEquip e; return d.TryGetValue(loc, out e) ? Did(e) : None; }
 
-        // Copia del rol con las decoraciones de la vista previa, para CustomBfPanel.LoadRoleWithDecor 0x28B915C; null si no lleva ninguna.
+        // Copia del rol con las decoraciones de la vista previa, para CustomBfPanel.LoadRoleWithDecor 0x28B915C; null si el rol no admite decoraciones.
         public RecoveredServerRole PreviewRole()
         {
-            if (role == null || role.decor_info == null || preview.Count == 0) return null;
-            var copy = role.ShallowCopy(); copy.decor_info = new Dictionary<string, RecoveredRoleDecorLocation>();
-            foreach (var kv in role.decor_info) { int l; RecoveredRoleDecorEquip e = null; if (int.TryParse(kv.Key, out l)) preview.TryGetValue(l, out e); copy.decor_info[kv.Key] = new RecoveredRoleDecorLocation { mflag = kv.Value != null ? kv.Value.mflag : 0, anchor = kv.Value != null ? kv.Value.anchor : null, decor = e }; }
-            return copy;
+            return role == null || role.decor_info == null ? null : RecoveredRoleDecors.Wearing(role, preview);
         }
         public string PreviewKey() { string k = ""; foreach (int l in Locations) { string d = DidAt(preview, l); if (d != None) k += "#" + l + "=" + d; } return k; }
 
@@ -174,23 +170,49 @@ namespace BBPC.UnityRuntime
             cell.Find("SelectImage").gameObject.SetActive(selected); var use = cell.Find("UseButton"); use.gameObject.SetActive(!selected); use.Find("BFEquippedObj").gameObject.SetActive(elsewhere);
             var faces = RecoveredUiPacks.FieldSprites(pack, cell.name, ".DecorButton", "buttonSprites"); if (faces != null && faces.Length > 2) use.GetComponent<Image>().sprite = faces[unavailable || elsewhere ? 2 : 0];
             SetText(use.Find("Text"), unavailable ? RecoveredLocalization.Text("decor_unavailable", "") : elsewhere ? RecoveredLocalization.Text("Inuse_bf", "En uso") : RecoveredLocalization.Text("Choose_bf", "Elegir"));
-            bool can = !unavailable && !elsewhere; Hook(cell, () => Preview(d)); Hook(use, () => { Preview(d); Debug.Log("[BBPC.DecorPanel] equipar " + d.did + " no enviado (solo lectura)"); say("Equipar decoraciones aún no está disponible."); });
+            bool can = !unavailable && !elsewhere; Hook(cell, () => Preview(d)); Hook(use, () => Use(d), "SE_Select");
             cell.GetComponent<Button>().enabled = can; use.GetComponent<Button>().enabled = can;
         }
         internal void DebugPick(int index) { var l = List(); if (Showing && index >= 0 && index < l.Count) Preview(l[index]); }
         private static void SetText(Transform t, string s) { Text x; if (t != null && t.TryGetComponent(out x)) x.text = s; }
 
-        // OnCellPreview 0x2C3EA70: SetDecorForCommonBF(lugar, decoracion, previa) y si ya estaba puesta en otro lugar se quita de alli.
+        // OnCellPreview 0x2C3EA70 -> RespondCellAction 0x2C3ECD8.
         private void Preview(RecoveredServerDecor d)
         {
-            if (DidAt(preview, location) == d.did) return;
-            if (d.did == None) preview.Remove(location);
-            else
-            {
-                foreach (int l in Locations) if (DidAt(preview, l) == d.did) preview.Remove(l);
-                preview[location] = new RecoveredRoleDecorEquip { type = 1, decor = new RecoveredDecorId { did = d.did, animation = d.animation, locations = d.locations } };
-            }
+            if (preview.ContainsKey(location) && DidAt(preview, location) == d.did) return;
+            Put(d);
             Bind(List()); previewChanged();
         }
+        // Si la decoracion ya estaba en otro lugar de la previa, ese lugar vuelve a lo puesto (RemoveNormalSpecifyDecor 0x298FEFC); luego SetDecorForCommonBF 0x298DF7C: tipo 1, o tipo 0 para "sin decoracion".
+        private RecoveredRoleDecorEquip Put(RecoveredServerDecor d)
+        {
+            if (d.did != None) foreach (int l in Locations) if (DidAt(preview, l) == d.did) { RecoveredRoleDecorEquip was; preview[l] = Common().TryGetValue(l, out was) ? was : new RecoveredRoleDecorEquip(); }
+            return preview[location] = d.did == None ? new RecoveredRoleDecorEquip() : new RecoveredRoleDecorEquip { type = 1, decor = new RecoveredDecorId { did = d.did, animation = d.animation, locations = d.locations } };
+        }
+
+        private bool sending;
+        // OnCellUsed 0x2C3EF98: con otro BF en vista previa pregunta antes, porque el mismo envio equipa el BF y la decoracion.
+        // Diferencia: el original usa el prefab DecorAlertDialog; aqui el dialogo de avisos con el mismo texto.
+        private void Use(RecoveredServerDecor d)
+        {
+            if (sending || role == null || location < 0) return; var bf = EquippedBf(); string target = rid; int loc = location;
+            if (bf != null && bf.rid == rid) { frontend.StartCoroutine(UseRoutine(d, loc)); return; }
+            RecoveredTipsDialog.Show(frontend, frontend.transform, RecoveredLocalization.Text("vs_replace_decor_and_role", ""), () => { if (this != null && isActiveAndEnabled && Showing && rid == target && location == loc) frontend.StartCoroutine(UseRoutine(d, loc)); });
+        }
+        private IEnumerator UseRoutine(RecoveredServerDecor d, int loc)
+        {
+            if (sending) yield break; sending = true; GameObject mask = null; bool ok = false;
+            try
+            {
+                Common()[loc] = Put(d); Bind(List()); previewChanged(); // cambia lo local antes de enviar; si falla no se deshace
+                mask = RecoveredRenameDialog.ShowMask(frontend); yield return send(rid, v => ok = v);
+            }
+            finally { sending = false; if (mask != null) Destroy(mask); }
+            if (this == null) yield break; // en el frontend: si se cierra la pagina a mitad del envio, la mascara se quita igual
+            if (!ok) { RecoveredErrorDialog.Show(frontend, frontend.transform, "loading_fail_retry", "Server is busy. Load failed.Tap to retry", null, "ok"); yield break; }
+            if (Showing) Bind(List()); RefreshButtons();
+        }
+        // Pruebas: lo mismo que pulsar "Elegir" en la celda N, solo con el envio desactivado.
+        internal bool DebugUse(int index) { var l = List(); if (!RecoveredExBf.DryRun || !Showing || index < 0 || index >= l.Count) return false; Use(l[index]); return true; }
     }
 }

@@ -9,7 +9,7 @@ namespace BBPC.UnityRuntime
     // En 3v3 el original no las carga: TeamVSAnimationPresenter solo llama a UpdateRoleFromPrefab.
     public static class RecoveredRoleDecors
     {
-        public sealed class Part { public string id, md5, prefab; public int location, order; public bool girl; public Vector2 anchor; }
+        public sealed class Part { public string id, md5, url, prefab; public int location, order; public bool girl; public Vector2 anchor; }
         // RoleDecorDecorPart.sortingOrder / decorLocation (typetree level11 y level36)
         private static readonly int[] Locations = { 2, 7, 9 }, Orders = { -120, -110, 160 };
 
@@ -17,18 +17,49 @@ namespace BBPC.UnityRuntime
         {
             var cfg = fe.Account != null ? fe.Account.Config : null; if (cfg == null || !cfg.decor_enable) yield break; // AppConfigManager.DecorEnable
             if (role == null || role.decor_info == null) yield break;
-            for (int i = 0; i < Locations.Length; i++)
+            foreach (int l in Locations)
             {
-                RecoveredRoleDecorLocation at; if (!role.decor_info.TryGetValue(Locations[i].ToString(), out at) || at == null || at.decor == null) continue;
-                bool girl = at.decor.type == 2; var d = at.decor.decor; var g = at.decor.role != null ? at.decor.role.as_decor_info : null;
-                string id = girl ? (at.decor.role != null ? at.decor.role.rid : null) : d != null ? d.did : null; var file = girl ? (g != null ? g.animation : null) : d != null ? d.animation : null;
-                if (string.IsNullOrEmpty(id) || id == "__NO_ORNAMENTS__" || file == null || string.IsNullOrEmpty(file.md5)) continue;
-                string err = null; yield return RecoveredDynamicRoles.PrepareRole(id, file.url, file.md5, null, e => err = e, finishCurrent ? () => false : cancelled, girl ? "GF" : "PREFAB:Decor"); if (cancelled()) yield break;
-                if (err != null) { Debug.LogWarning("[BBPC.Decor] " + id + " no cargada: " + err); continue; }
-                // UpdateLocalPosition 0x26348FC: ancla del rol en ese lugar + ancla de la decoracion para ese lugar (FindDecorAnchor 0x2634700; sin entrada, cero)
-                parts.Add(new Part { id = id, md5 = file.md5, prefab = girl ? "gf_play" : "Decor", girl = girl, location = Locations[i], order = Orders[i], anchor = V(at.anchor) + Anchor(girl ? g.locations : d.locations, Locations[i]) });
-                Debug.Log("[BBPC.Decor] " + role.rid + " lugar " + Locations[i] + " = " + id);
+                var part = PartAt(role, l); if (part == null) continue;
+                string err = null; yield return Fetch(part, e => err = e, finishCurrent ? () => false : cancelled); if (cancelled()) yield break;
+                if (err != null) { Debug.LogWarning("[BBPC.Decor] " + part.id + " no cargada: " + err); continue; }
+                parts.Add(part); Debug.Log("[BBPC.Decor] " + role.rid + " lugar " + l + " = " + part.id);
             }
+        }
+        public static IEnumerator Fetch(Part part, Action<string> error, Func<bool> cancelled) { return RecoveredDynamicRoles.PrepareRole(part.id, part.url, part.md5, null, error, cancelled, part.girl ? "GF" : "PREFAB:Decor"); }
+        // Lo que el rol lleva en un lugar, sin cargarlo; null = nada (tambien type 0, "sin decoracion").
+        public static Part PartAt(RecoveredServerRole role, int location)
+        {
+            RecoveredRoleDecorLocation at; int i = Array.IndexOf(Locations, location);
+            if (i < 0 || role == null || role.decor_info == null || !role.decor_info.TryGetValue(location.ToString(), out at) || at == null || at.decor == null) return null;
+            bool girl = at.decor.type == 2; var d = at.decor.decor; var g = at.decor.role != null ? at.decor.role.as_decor_info : null;
+            string id = Id(at.decor); var file = girl ? (g != null ? g.animation : null) : d != null ? d.animation : null;
+            if (id == None || file == null || string.IsNullOrEmpty(file.md5)) return null;
+            // UpdateLocalPosition 0x26348FC: ancla del rol en ese lugar + ancla de la decoracion para ese lugar (FindDecorAnchor 0x2634700; sin entrada, cero)
+            return new Part { id = id, md5 = file.md5, url = file.url, prefab = girl ? "gf_play" : "Decor", girl = girl, location = location, order = Orders[i], anchor = V(at.anchor) + Anchor(girl ? g.locations : d.locations, location) };
+        }
+
+        public const string None = "__NO_ORNAMENTS__";
+        public static string Id(RecoveredRoleDecorEquip e) { string id = e == null ? null : e.type == 2 ? (e.role != null ? e.role.rid : null) : e.type == 1 && e.decor != null ? e.decor.did : null; return string.IsNullOrEmpty(id) ? None : id; }
+        // DecorManager.CommonBFDecorLocationDict: lo puesto es de la CUENTA, no de cada BF. RefreshProfileModel 0x298D74C lo llena con el decor_info del BF equipado cada vez que llega el perfil;
+        // equipar lo cambia antes de enviar (RespondCellAction 0x2C3ECD8) y si el envio falla no se deshace hasta el siguiente perfil.
+        private static Dictionary<int, RecoveredRoleDecorEquip> common = new Dictionary<int, RecoveredRoleDecorEquip>(); private static RecoveredServerRole commonFrom;
+        public static Dictionary<int, RecoveredRoleDecorEquip> Common(RecoveredServerRole equipped)
+        {
+            if (SimOn) equipped = SimOwnBf();
+            if (!ReferenceEquals(equipped, commonFrom))
+            {
+                commonFrom = equipped; common = new Dictionary<int, RecoveredRoleDecorEquip>();
+                if (equipped != null && equipped.decor_info != null) foreach (int l in Locations) { RecoveredRoleDecorLocation at; if (equipped.decor_info.TryGetValue(l.ToString(), out at) && at != null && at.decor != null) common[l] = at.decor; }
+            }
+            return common;
+        }
+        // Copia del rol con sus propios lugares y anclas y las decoraciones de un diccionario: CustomBfPanel.LoadRoleWithDecor 0x28B915C (vista previa) y RoleModel.ConvertBFToPostInfo 0x28B3D30 (envio).
+        public static RecoveredServerRole Wearing(RecoveredServerRole role, Dictionary<int, RecoveredRoleDecorEquip> dict)
+        {
+            if (role == null) return null; var copy = role.ShallowCopy(); if (role.decor_info == null) return copy;
+            copy.decor_info = new Dictionary<string, RecoveredRoleDecorLocation>();
+            foreach (var kv in role.decor_info) { int l; RecoveredRoleDecorEquip e = null; if (int.TryParse(kv.Key, out l)) dict.TryGetValue(l, out e); copy.decor_info[kv.Key] = new RecoveredRoleDecorLocation { mflag = kv.Value != null ? kv.Value.mflag : 0, anchor = kv.Value != null ? kv.Value.anchor : null, decor = e }; }
+            return copy;
         }
         public sealed class OwnBf { public string rid, md5; public List<Part> decors = new List<Part>(); }
         // Cancion normal y Adventure: LoadingPresenter._StartLoadPlayRoom_d__20 / _StartLoadAdventurePlayRoom_d__24 = OwnRolesManager.TryLoadSelectedPrefabAsync + PlayRoomDecorAsset(Profile.User.Bf).LoadPrefabs, durante la carga.

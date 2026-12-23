@@ -114,21 +114,7 @@ namespace BBPC.UnityRuntime
         {
             var host = transform.parent as RectTransform; Vector2 size = host != null ? host.rect.size : Vector2.zero;
             if (Display) size = DispSize; else if (size.x < 10f || size.y < 10f) { var cv = GetComponentInParent<Canvas>(); var rr = cv != null ? cv.rootCanvas.transform as RectTransform : null; size = new Vector2(rr != null ? rr.rect.width : 1080f, 530f); }
-            // RoleDecorContainer.ResizeIfNeed 0x2D730FC (lo llama RoleDecorRolePart.OnLoadFinish): si la parte superior del rol supera MaxHeightReference (hijo del container, localPosition y=1.58, typetree)
-            // el contenido se escala (round2(maxTop-bottom) / round2(top-bottom)). El ancla tras escalar (bottom center fijo) se deduce del uso de GetSpriteBottomCenter: el setter final de posicion no es legible en Ghidra.
-            {
-                Bounds rb = default; bool ra = false; foreach (var r in actor.GetComponentsInChildren<SpriteRenderer>(true)) if (r.enabled && r.sprite != null && (decorSprites == null || Array.IndexOf(decorSprites, r) < 0)) { if (!ra) { rb = r.bounds; ra = true; } else rb.Encapsulate(r.bounds); }
-                if (ra && decorSprites != null && decorTop && decorSprites.Length > 0 && decorSprites[0].bounds.max.y > rb.max.y) rb.max = new Vector3(rb.max.x, decorSprites[0].bounds.max.y, rb.max.z); // GetSpriteTopCenter: el mayor entre el rol y CenterTop
-                float maxTop = world.transform.position.y + (Display ? DispMaxRef : 1.58f);
-                if (ra && rb.max.y > maxTop)
-                {
-                    float bottom = rb.min.y, ratio = (float)(Math.Round(maxTop - bottom, 2) / Math.Round(rb.max.y - bottom, 2));
-                    var bc = new Vector3(rb.center.x, bottom, 0f); var t = actor.transform;
-                    t.localScale = t.localScale * ratio; t.position = bc + (t.position - bc) * ratio;
-                    Debug.Log("[BBPC.Skins] ResizeIfNeed ratio=" + ratio.ToString("0.000") + " top=" + (rb.max.y - world.transform.position.y).ToString("0.00") + " bottom=" + (bottom - world.transform.position.y).ToString("0.00"));
-                }
-                else if (ra) Debug.Log("[BBPC.Skins] sin resize top=" + (rb.max.y - world.transform.position.y).ToString("0.00") + " bottom=" + (rb.min.y - world.transform.position.y).ToString("0.00") + " centroX=" + (rb.center.x - world.transform.position.x).ToString("0.00"));
-            }
+            ResizeIfNeed(true);
             var camGo = new GameObject("camera", typeof(Camera)); camGo.transform.SetParent(world.transform, false);
             cam = camGo.GetComponent<Camera>(); cam.enabled = false; cam.orthographic = true; cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0, 0, 0, 0); cam.cullingMask = 1 << 30;
@@ -168,20 +154,88 @@ namespace BBPC.UnityRuntime
             });
         }
         private SpriteRenderer[] decorSprites; private bool decorTop;
-        // Content > {rol, decoraciones}: misma colocacion que ShowDecor, con todos los lugares. decorSprites[0] es la de CenterTop si la hay (GetSpriteTopCenter).
-        private GameObject Decorate(Transform parent, GameObject role, System.Collections.Generic.List<RecoveredRoleDecors.Part> parts)
+        // Decoraciones del rol mostrado (RoleDecorContainer.LoadDecors): el rol sigue en pantalla y cada lugar carga por separado, con su propio LoadingIndicator (RoleDecorBasePart.Load).
+        // Las conversiones van de una en una y no se cortan al elegir otra: solo se coloca lo ultimo pedido en cada lugar.
+        private static readonly int[] DecorLocations = { 2, 7, 9 };
+        private static readonly Vector2[] DecorLoadingAt = { new Vector2(1.44f, 1.09f), new Vector2(-.2f, -1.6f), new Vector2(3.12f, -1.6f) }; // CenterTop / LeftBottom / RightBottom > DecorLoading (navigation.json, escena Character)
+        private sealed class DecorSlot { public RecoveredRoleDecors.Part want; public string id; public GameObject root, spinner; public bool pending; public int tries; public float retryAt; }
+        private readonly DecorSlot[] slots = { new DecorSlot(), new DecorSlot(), new DecorSlot() };
+        private bool decorWorker; private RecoveredFrontend decorHost; private Transform spinnerFrom;
+
+        private void SetDecors(RecoveredFrontend fe, RecoveredServerRole decorated)
         {
-            var content = new GameObject("Content"); content.transform.SetParent(parent, false); role.transform.SetParent(content.transform, false);
-            RecoveredIdleReplay.Attach(role, RecoveredRolePlayer.Attach(role)); var c = RecoveredRolePresentation.Pivot(role).localPosition;
-            var all = new System.Collections.Generic.List<SpriteRenderer>(); decorTop = false;
-            foreach (var part in parts) // Prepare los da en orden 2, 7, 9
+            if (actor == null || roleRoot == null) return;
+            var cfg = fe != null && fe.Account != null ? fe.Account.Config : null; bool on = cfg != null && cfg.decor_enable; bool placed = false; decorHost = fe; // AppConfigManager.DecorEnable
+            for (int i = 0; i < slots.Length; i++)
             {
-                var go = RecoveredDynamicRoles.InstantiateRole(part.md5, part.prefab, content.transform); if (go == null) continue;
-                go.transform.localPosition = new Vector3(c.x + part.anchor.x, c.y + part.anchor.y, 0f);
-                var sr = go.GetComponentsInChildren<SpriteRenderer>(true); if (sr.Length > 0) sr[0].sortingOrder = part.order; if (part.location == 2 && sr.Length > 0) decorTop = true;
-                all.AddRange(sr); RecoveredIdleReplay.Attach(go, RecoveredRolePlayer.Attach(go));
+                var want = on ? RecoveredRoleDecors.PartAt(decorated, DecorLocations[i]) : null; string id = want != null ? want.md5 : null; var s = slots[i];
+                if (s.id == id) continue;
+                ClearSlot(s); placed = true; s.id = id; s.want = want; if (want == null) continue;
+                if (RecoveredDynamicRoles.IsRoleReady(want.md5)) Place(s); else { s.pending = true; s.spinner = DecorSpinner(i); }
             }
-            decorSprites = all.ToArray(); return content;
+            if (placed) ResizeIfNeed(false);
+            if (!decorWorker && fe != null && Array.Exists(slots, x => x.pending)) fe.StartCoroutine(DecorWorker(fe));
+        }
+        private static void ClearSlot(DecorSlot s)
+        {
+            if (s.root != null) { s.root.SetActive(false); Destroy(s.root); } if (s.spinner != null) Destroy(s.spinner);
+            s.root = s.spinner = null; s.want = null; s.id = null; s.pending = false; s.tries = 0; s.retryAt = 0f;
+        }
+        private void Place(DecorSlot s)
+        {
+            s.pending = false; if (s.spinner != null) { Destroy(s.spinner); s.spinner = null; } if (actor == null || roleRoot == null) return;
+            var go = RecoveredDynamicRoles.InstantiateRole(s.want.md5, s.want.prefab, actor.transform); if (go == null) { Debug.LogWarning("[BBPC.Decor] " + s.want.id + " sin prefab " + s.want.prefab); return; }
+            var c = RecoveredRolePresentation.Pivot(roleRoot).localPosition; go.transform.localPosition = new Vector3(c.x + s.want.anchor.x, c.y + s.want.anchor.y, 0f); // UpdateLocalPosition 0x26348FC
+            var sr = go.GetComponentInChildren<SpriteRenderer>(true); if (sr != null) sr.sortingOrder = s.want.order; // UpdateSpriteRenderer 0x263461C
+            SetLayer(go, 30); RecoveredIdleReplay.Attach(go, RecoveredRolePlayer.Attach(go)); s.root = go;
+            Debug.Log("[BBPC.Decor] " + shown + " lugar " + s.want.location + " = " + s.want.id + " en " + go.transform.localPosition.ToString("0.000"));
+        }
+        // En el frontend, que no se desactiva: si la corrutina muriese al cerrar la pagina, PrepareRole dejaria ese bundle marcado como "en preparacion" y no volveria a cargar en toda la sesion.
+        private IEnumerator DecorWorker(RecoveredFrontend fe)
+        {
+            decorWorker = true;
+            while (this != null)
+            {
+                DecorSlot s = null; bool waiting = false;
+                foreach (var x in slots) if (x.pending) { if (x.retryAt <= Time.unscaledTime) { s = x; break; } waiting = true; }
+                if (s == null) { if (!waiting) break; yield return null; continue; }
+                var want = s.want; string err = null; yield return RecoveredRoleDecors.Fetch(want, e => err = e, () => false);
+                if (this == null) yield break; if (!ReferenceEquals(s.want, want) || !s.pending) continue; // ya se eligio otra
+                if (err == null) { Place(s); ResizeIfNeed(false); continue; }
+                // RoleDecorBasePart._Load_d__35: espera min(n * 100, 500) ms y reintenta. Aqui con tope: un bundle que no se puede convertir fallaria siempre.
+                s.tries++; s.retryAt = Time.unscaledTime + Mathf.Min(s.tries * .1f, .5f);
+                if (s.tries >= 5) { Debug.LogWarning("[BBPC.Decor] " + want.id + " no cargada: " + err); s.pending = false; if (s.spinner != null) { Destroy(s.spinner); s.spinner = null; } }
+            }
+            decorWorker = false;
+        }
+        private GameObject DecorSpinner(int i)
+        {
+            if (spinnerFrom == null || transform.parent == null) return null;
+            var go = NewSpinner(ExactPos + DecorLoadingAt[i] * ExactScale); go.transform.localScale *= .5f; return go; // DecorLoading: localScale 0.5
+        }
+
+        // RoleDecorContainer.ResizeIfNeed 0x2D730FC, tras cargar el rol o una decoracion: si el borde superior (el mayor entre el rol y CenterTop) pasa de MaxHeightReference, Content se reduce y se desplaza.
+        // Los calculos son en unidades de mundo del original: camara ortografica 5 y MainCanvas en ScreenSpaceCamera (level3), o sea 10 / alto del canvas por unidad de lienzo.
+        private void ResizeIfNeed(bool log)
+        {
+            if (actor == null) return; var body = roleRoot != null ? roleRoot : actor; var t = actor.transform;
+            if (roleRoot != null) { t.localPosition = Vector3.zero; t.localScale = Vector3.one; } // ResetContentTransform
+            Bounds rb = default; bool any = false; foreach (var r in body.GetComponentsInChildren<SpriteRenderer>(true)) if (r.enabled && r.sprite != null && (decorSprites == null || Array.IndexOf(decorSprites, r) < 0)) { if (!any) { rb = r.bounds; any = true; } else rb.Encapsulate(r.bounds); }
+            if (!any) return; float topY = rb.max.y;
+            var crown = slots[0].root != null ? slots[0].root.GetComponentInChildren<SpriteRenderer>(true) : decorTop && decorSprites != null && decorSprites.Length > 0 ? decorSprites[0] : null;
+            if (crown != null && crown.sprite != null) topY = Mathf.Max(topY, crown.bounds.max.y);
+            float zero = world.transform.position.y, maxTop = zero + (Display ? DispMaxRef : 1.58f), k = 1f;
+            { var cv = GetComponentInParent<Canvas>(); var rr = cv != null ? cv.rootCanvas.transform as RectTransform : null; if (rr != null && rr.rect.height > 10f) k = ExactScale * 10f / rr.rect.height; }
+            string at = " top=" + (topY - zero).ToString("0.00") + " bottom=" + (rb.min.y - zero).ToString("0.00") + " centroX=" + (rb.center.x - world.transform.position.x).ToString("0.00");
+            if (topY <= maxTop) { if (log) Debug.Log("[BBPC.Skins] sin resize" + at); return; }
+            if (Display)
+            {   // Ruleta/tematicas: escala del contenedor sin contrastar; se queda el ajuste anterior (borde inferior fijo).
+                float q = (float)(Math.Round(maxTop - rb.min.y, 2) / Math.Round(topY - rb.min.y, 2)); var bc = new Vector3(rb.center.x, rb.min.y, 0f);
+                t.localScale *= q; t.position = bc + (t.position - bc) * q; Debug.Log("[BBPC.Skins] ResizeIfNeed ratio=" + q.ToString("0.000") + at); return;
+            }
+            float a = (float)Math.Round((maxTop - rb.min.y) * k, 2), b = (float)Math.Round((topY - rb.min.y) * k, 2), ratio = a / b, unit = ExactScale / 100f, w = rb.size.x * k;
+            t.localScale *= ratio; t.localPosition = t.localPosition * ratio + new Vector3(unit * (w - ratio * w), -(b - a) * .5f / unit, 0f);
+            Debug.Log("[BBPC.Skins] ResizeIfNeed ratio=" + ratio.ToString("0.000") + at);
         }
 
         public void Hide()
@@ -189,33 +243,36 @@ namespace BBPC.UnityRuntime
             gen++; HideSpinner(); loadingKey = null; HideActorOnly();
         }
 
-        private int gen; private bool dynamicRole; private string loadingKey; private GameObject spinner;
+        private int gen; private RecoveredServerRole wearing; private GameObject roleRoot; private bool dynamicRole; private string loadingKey; private GameObject spinner;
 
         // Skin de pago: spinner pequeno en la posicion de la vista previa, PrepareRole (cancelable al elegir otra skin), InstantiateRole + RecoveredRolePlayer idle.
         // Si falla se mantiene la portada estatica (done(false)). Original: RoleDecorBasePart.Load muestra LoadingIndicator en el contenedor del rol; CancelLoad al cambiar.
         public void LoadRole(string key, string rid, RemoteSongFile animation, bool girlRole, Vector2 target, Vector2 offset, Transform spinnerSource, Action<bool> done, RecoveredFrontend fe = null, RecoveredServerRole decorated = null)
         {
-            if (shown == key && actor != null) { image.rectTransform.anchoredPosition = Display ? DispPos : Exact ? Vector2.zero : offset; image.enabled = true; done?.Invoke(true); return; }
+            wearing = decorated; if (shown == key && actor != null) { SetDecors(fe, decorated); image.rectTransform.anchoredPosition = Display ? DispPos : Exact ? Vector2.zero : offset; image.enabled = true; done?.Invoke(true); return; }
             if (loadingKey == key) return;
-            Hide(); loadingKey = key; int my = gen;
+            Hide(); loadingKey = key; spinnerFrom = spinnerSource; int my = gen;
             if (animation == null || string.IsNullOrEmpty(animation.url) || string.IsNullOrEmpty(animation.md5)) { loadingKey = null; Debug.LogWarning("[BBPC.Skins] rol " + rid + " sin animation url/md5; portada estatica"); done?.Invoke(false); return; }
             if (!isActiveAndEnabled) { loadingKey = null; Debug.LogWarning("[BBPC.Skins] vista previa inactiva; portada estatica"); done?.Invoke(false); return; } // StartCoroutine falla en objetos inactivos
             ShowSpinner(spinnerSource, offset);
-            StartCoroutine(LoadRoutine(my, key, rid, animation, girlRole, target, offset, done, fe, decorated));
+            ((MonoBehaviour)fe ?? this).StartCoroutine(LoadRoutine(my, key, rid, animation, girlRole, target, offset, done, fe));
         }
 
-        private IEnumerator LoadRoutine(int my, string key, string rid, RemoteSongFile animation, bool girlRole, Vector2 target, Vector2 offset, Action<bool> done, RecoveredFrontend fe, RecoveredServerRole decorated)
+        private IEnumerator LoadRoutine(int my, string key, string rid, RemoteSongFile animation, bool girlRole, Vector2 target, Vector2 offset, Action<bool> done, RecoveredFrontend fe)
         {
             string err = null; var t0 = System.Diagnostics.Stopwatch.StartNew();
             yield return RecoveredDynamicRoles.PrepareRole(rid, animation.url, animation.md5, null, e => err = e, () => gen != my, girlRole ? "GF" : "BF");
             if (gen != my) yield break; // cancelado por otra seleccion
-            var parts = new System.Collections.Generic.List<RecoveredRoleDecors.Part>(); // RoleDecorContainer.LoadRoleWithDecor: rol + decoraciones del diccionario
-            if (err == null && decorated != null) { yield return RecoveredRoleDecors.Prepare(fe, decorated, parts, () => gen != my); if (gen != my) yield break; }
             bool ok = false;
             if (err == null)
             {
                 string prefab = girlRole ? "gf_play" : "bf_play";
-                ok = ShowCore(key, null, prefab, target, offset, girlRole, parent => { var go = RecoveredDynamicRoles.InstantiateRole(animation.md5, prefab, parent); if (go != null && parts.Count > 0) return Decorate(parent, go, parts); if (go != null) RecoveredIdleReplay.Attach(go, RecoveredRolePlayer.Attach(go)); return go; });
+                ok = ShowCore(key, null, prefab, target, offset, girlRole, parent =>
+                {   // Content > {rol, decoraciones}
+                    var content = new GameObject("Content"); content.transform.SetParent(parent, false); var go = RecoveredDynamicRoles.InstantiateRole(animation.md5, prefab, content.transform); if (go == null) { Destroy(content); return null; }
+                    RecoveredIdleReplay.Attach(go, RecoveredRolePlayer.Attach(go)); roleRoot = go; return content;
+                });
+                if (ok) SetDecors(fe, wearing);
                 if (!ok) err = "InstantiateRole/bounds fallo (" + prefab + ")";
             }
             if (gen != my) yield break;
@@ -227,14 +284,18 @@ namespace BBPC.UnityRuntime
 
         private void ShowSpinner(Transform source, Vector2 offset)
         {
-            HideSpinner(); if (source == null || transform.parent == null) return;
-            spinner = Instantiate(source.gameObject, transform.parent, false); spinner.SetActive(true); spinner.name = "BBPCRoleSpinner";
+            HideSpinner(); spinnerFrom = source; if (source == null || transform.parent == null) return;
+            spinner = NewSpinner(offset);
+        }
+        private GameObject NewSpinner(Vector2 offset)
+        {
+            var spinner = Instantiate(spinnerFrom.gameObject, transform.parent, false); spinner.SetActive(true); spinner.name = "BBPCRoleSpinner";
             if (spinner.GetComponent<RecoveredLoadingIndicator>() == null) spinner.AddComponent<RecoveredLoadingIndicator>();
             foreach (var g in spinner.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
-            var rt = spinner.transform as RectTransform; if (rt == null) return;
+            var rt = spinner.transform as RectTransform; if (rt == null) return spinner;
             rt.anchorMin = rt.anchorMax = new Vector2(.5f, .5f); rt.anchoredPosition = offset; rt.localRotation = Quaternion.identity;
             float m = Mathf.Max(rt.rect.width, rt.rect.height); rt.localScale = Vector3.one * (m > 90f ? 90f / m : 1f);
-            spinner.transform.SetAsLastSibling();
+            spinner.transform.SetAsLastSibling(); return spinner;
         }
         private void HideSpinner() { if (spinner != null) { Destroy(spinner); spinner = null; } }
 
@@ -244,7 +305,7 @@ namespace BBPC.UnityRuntime
             if (cam != null) cam.targetTexture = null;
             if (rt != null) { rt.Release(); Destroy(rt); rt = null; }
             if (world != null) { world.SetActive(false); Destroy(world); } /* Destroy es diferido: sin SetActive el actor viejo (mismo mundo 50000,50000, layer 30) se renderiza bajo el nuevo un frame */
-            decorSprites = null; world = actor = null; cam = null; animator = null; shown = null; dynamicRole = false;
+            foreach (var s in slots) ClearSlot(s); decorSprites = null; world = actor = roleRoot = null; cam = null; animator = null; shown = null; dynamicRole = false;
         }
 
         // CustomBfPanel.<Start>b__4, BF branch.

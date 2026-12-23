@@ -77,7 +77,7 @@ namespace BBPC.UnityRuntime
             if (changeName != null) { changeName.gameObject.SetActive(true); if (changeName.TryGetComponent<Button>(out var cnb)) { cnb.interactable = true; cnb.onClick.RemoveAllListeners(); cnb.onClick.AddListener(() => StartCoroutine(RecoveredRenameDialog.OpenChange(frontend, RefreshNameZone))); } }
             sortButton = panel.transform.Find("MainPanel/ShowBF/SortButton");
             decorButtons = panel.transform.Find("DecorativePanel/DecorButtons"); // CustomBfPanel.decorButtons (0x160): Top/Left/Right "+" (hijos 0/1/2)
-            decorPanel = RecoveredDecorPanel.Create(frontend, panel.transform.Find("DecorativePanel"), covers, RefreshDecorPreview, RefreshDecorPreview, m => { Say(m); tipUntil = Time.unscaledTime + 3.5f; });
+            decorPanel = RecoveredDecorPanel.Create(frontend, panel.transform.Find("DecorativePanel"), covers, RefreshDecorPreview, RefreshDecorPreview, EquipDecor);
             pinButton = panel.transform.Find("MainPanel/ShowBF/StateSetButtons/TopButton");
             hideButton = panel.transform.Find("MainPanel/ShowBF/StateSetButtons/HideButton");
             if (sortButton != null && sortButton.TryGetComponent<Button>(out var sb)) { sb.interactable = true; sb.onClick.RemoveAllListeners(); sb.onClick.AddListener(() => { sortMode = (sortMode + 1) % SortKeys.Length; Populate(); }); }
@@ -341,7 +341,7 @@ namespace BBPC.UnityRuntime
             {
                 bool canDecor = frontend.Account.Config != null && frontend.Account.Config.decor_enable && flag == RecoveredProfileFlag.BF && entry != null && !entry.Default && role != null;
                 refreshing = true; decorPanel.SetRole(canDecor ? role : null); refreshing = false;
-                decorated = decorPanel.PreviewRole(); if (decorated != null) pkey += decorPanel.PreviewKey();
+                decorated = decorPanel.PreviewRole();
                 if (sortButton != null) sortButton.gameObject.SetActive(!decorPanel.Showing);
             }
             // EXStateButton.Refresh(rol previsualizado.EXLevel): solo pestana BF (GfSelected/DeathSelected -> null).
@@ -412,7 +412,7 @@ namespace BBPC.UnityRuntime
             // CustomBfPanel.RefreshAnimationList 0x28B8A78: GetMoreButton is active when the list has < 2 roles, never in the GF tab.
             if (getMoreButton != null) getMoreButton.gameObject.SetActive(roles.Count < 2 && flag != RecoveredProfileFlag.GF);
             // CustomBfPanel.RefreshAnimationList 0x28B8A78: decorButtons activo si DecorEnable() && pestana BF (type 0) && BF no por defecto; hijos 0/1/2 segun role.decor_info tenga clave 2/7/9 (DecorLocation).
-            // Los "+" abren RecoveredDecorPanel (solo lectura: equipar no se envia).
+            // Los "+" abren RecoveredDecorPanel (equipar: EquipDecor).
             if (decorButtons != null)
             {
                 bool decorOn = frontend.Account.Config != null && frontend.Account.Config.decor_enable && flag == RecoveredProfileFlag.BF && entry != null && !entry.Default && role != null;
@@ -464,6 +464,18 @@ namespace BBPC.UnityRuntime
             if (!lv.HasValue) yield break;
             if (Services.SelectedRole(RecoveredProfileFlag.BF) == rid) yield return Equip(rid);
             Populate();
+        }
+
+        // UserProfileManager.UpdateBFAsync 0x2CC3EDC: el BF en vista previa con las decoraciones de la cuenta, ya cambiadas por el panel. Lo llama RecoveredDecorPanel al pulsar "Elegir".
+        private IEnumerator EquipDecor(string rid, Action<bool> done)
+        {
+            var operation = new RecoveredBfOperation(RecoveredProfileFlag.BF, rid, RecoveredExBf.SelectedLevel(frontend.Account.ServerRoles, rid), Services.BfDecorSource(rid));
+            if (RecoveredExBf.DryRun) { Debug.Log("[BBPC.Skins] DRYRUN POST " + RecoveredBfOperation.Route + " body=" + operation.Json + " (no se envia)"); done(true); yield break; }
+            if (busy || RecoveredStorage.Isolated || !Services.Identity.HasPair || !Services.TimeSynced || !Services.ProfileVerified || !Services.OwnRolesVerified || Services.BfChangeRunning || !Services.OwnsRole(operation)) { Debug.LogWarning("[BBPC.Skins] equipar decoracion: perfil o propiedad sin verificar"); done(false); yield break; }
+            busy = true; bool accepted = false;
+            try { yield return Services.ChangeRoleEquip(operation, v => accepted = v); } finally { busy = false; }
+            Debug.Log("[BBPC.Skins] equipar decoracion -> " + (accepted ? "aceptado" : "rechazado")); done(accepted);
+            if (accepted) Populate();
         }
 
         private IEnumerator Equip(string rid)

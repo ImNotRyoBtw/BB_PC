@@ -55,7 +55,7 @@ namespace BBPC.UnityRuntime
     // POST /beatmusic/role/config for the VS team (UserProfileManager.UpdateVSBattleBFsAsync, Ghidra _d__24.c): body
     // {"client_id":"<32hex>","mflag":8,"battle_bfs":[<info>|null,<info>|null,<info>|null]} where <info> is
     // RoleModel.ConvertBFToPostInfo (RoleModel.c:896) = {"rid":..,"decors":{"<DecorLocation>":{"type":N,"did"|"rid":..}},"ex_level":N (only when set)}.
-    // decors: one entry per location of the role's decor_info that has an equipped decor (RoleDecorModel type 1 -> did, 2 -> rid), so the save keeps them.
+    // decors: one entry per location of the role's decor_info that has an equipped decor (RoleDecorModel type 1 -> did, 2 -> rid, 0 -> only the type), so the save keeps them.
     // Never captured on the wire (the test account owns no decors, so its decors are {}).
     public sealed class RecoveredBattleTeamOperation
     {
@@ -87,7 +87,10 @@ namespace BBPC.UnityRuntime
             sb.Append("{\"rid\":").Append(Quote(rid)).Append(",\"decors\":{");bool first=true;
             if(src!=null&&src.decor_info!=null)foreach(var kv in src.decor_info)
             {
-                var d=kv.Value!=null?kv.Value.decor:null;if(d==null)continue;string id=d.type==1?(d.decor!=null?d.decor.did:null):d.type==2?(d.role!=null?d.role.rid:null):null;
+                var d=kv.Value!=null?kv.Value.decor:null;if(d==null)continue;
+                // RoleDecorModel tipo 0 = "sin decoracion" elegido a proposito (__NO_ORNAMENTS__): se manda solo el tipo; es lo que quita la que habia.
+                if(d.type==0){if(!first)sb.Append(',');first=false;sb.Append(Quote(kv.Key)).Append(":{\"type\":0}");continue;}
+                string id=d.type==1?(d.decor!=null?d.decor.did:null):d.type==2?(d.role!=null?d.role.rid:null):null;
                 if(string.IsNullOrEmpty(id))continue;
                 if(!first)sb.Append(',');first=false;
                 sb.Append(Quote(kv.Key)).Append(":{\"type\":").Append(d.type).Append(d.type==1?",\"did\":":",\"rid\":").Append(Quote(id)).Append('}');

@@ -129,7 +129,7 @@ namespace BBPC.UnityRuntime
             Directory.CreateDirectory(root); if (Directory.Exists(stage)) Directory.Delete(stage, true);
             File.WriteAllBytes(bundle, bytes);
             try { return RunWorker(root, converter, md5, bundle, stage, final, roots, replace); }
-            finally { try { File.Delete(bundle); } catch (Exception) { } }
+            finally { try { File.Delete(bundle); if (Directory.Exists(stage)) Directory.Delete(stage, true); } catch (Exception) { } } // conversion fallida: sin restos .tmp
         }
 
         // Conversion de un bundle LOCAL del APK (Addressables): la clave del pack es el hash del nombre del bundle (no su md5); el bundle original no se borra y su toastmessage hermano aporta los MonoScript.

@@ -145,7 +145,7 @@ namespace BBPC.UnityRuntime
             float rest = dx - done; foreach (var s in mv) { if (s.container != null) ShiftX(s, rest); }
         }
         private static void ShiftX(Slot s, float dx) { var was = s.container.position; s.shift += dx; s.Apply(); if (s.nameplateFixed) s.fix += s.container.position - was; } // solo el paso del adelanto: si ademas cambia de puesto, FixPlate recalcula al llegar
-        // Al acabar el cruce, TeamActingComponent.SetDecorMirrorWithEffect -> IAnimator.SwitchSpriteRender: se voltea el pivote del rol, no su contenedor (la secuencia solo invierte OffenseAndDefenseComponent), asi que el x propio del rol no se refleja (foto 05:46:51).
+        // TeamActingComponent.SetDecorMirrorWithEffect -> IAnimator.SwitchSpriteRender (el original lo llama tras Delay(250 ms), a mitad del cruce; aqui, al acabar): se voltea el pivote del rol, no su contenedor (la secuencia solo invierte OffenseAndDefenseComponent), asi que el x propio del rol no se refleja (foto 05:46:51).
         private static void Mirror(GameObject actor) { var p = RecoveredRolePresentation.Pivot(actor); var v = p.localScale; v.x = -v.x; p.localScale = v; }
         public void RaceDisable() { raceOn = false; }
         private void RaceSwitch(bool status) { if (raceSwapped == status || raceBusy || !hudReady) return; StartCoroutine(RaceRoutine(status)); }

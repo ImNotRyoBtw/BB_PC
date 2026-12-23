@@ -148,7 +148,7 @@ namespace BBPC.UnityRuntime
         {
             var eq = Equipped(); bool none = d.did == None; int usedAt = none ? -1 : Locations.Where(l => DidAt(eq, l) == d.did).DefaultIfEmpty(-1).First();
             RecoveredRoleDecorEquip now; eq.TryGetValue(location, out now); // DecorManager.UseDefault 0x298EA2C: "sin decoracion" sale en uso si el lugar no lleva DecorModel, tambien con una GF
-            bool selected = none ? now == null || now.type == 2 : usedAt == location, unavailable = !none && !Has(d, location), elsewhere = !none && !unavailable && usedAt != -1 && usedAt != location;
+            bool selected = none ? now == null || now.type != 1 : usedAt == location, unavailable = !none && !Has(d, location), elsewhere = !none && !unavailable && usedAt != -1 && usedAt != location;
             // RefreshMainUI 0x2C41BC4
             var normal = cell.Find("NormalDecor"); normal.gameObject.SetActive(!none);
             SetText(cell.Find("NoDecorText"), none ? (now != null && now.type == 2 ? RecoveredLocalization.Text("gf_decor_using", "") : RecoveredLocalization.Text("vs_room_decor_no_select", "")) : "");

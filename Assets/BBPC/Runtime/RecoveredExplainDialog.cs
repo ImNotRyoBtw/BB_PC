@@ -25,7 +25,7 @@ namespace BBPC.UnityRuntime
         {
             var rect = root.transform as RectTransform ?? root.AddComponent<RectTransform>();
             rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
-            foreach (var cn in new[] { "Canvas", "Dialog" }) if (root.transform.Find(cn) is RectTransform cr && cr.localScale == new Vector3(0, 0, 1)) { cr.localScale = Vector3.one; cr.anchorMin = Vector2.zero; cr.anchorMax = Vector2.one; cr.offsetMin = cr.offsetMax = Vector2.zero; cr.anchoredPosition = Vector2.zero; }
+            foreach (var cn in new[] { "Canvas", "Dialog" }) if (root.transform.Find(cn) is RectTransform cr && cr.localScale.x == 0f && cr.localScale.y == 0f /* la pone su CanvasScaler: (0,0,1) en Void Matt, (0,0,0) en los packs de diciembre */) { cr.localScale = Vector3.one; cr.anchorMin = Vector2.zero; cr.anchorMax = Vector2.one; cr.offsetMin = cr.offsetMax = Vector2.zero; cr.anchoredPosition = Vector2.zero; }
         }
 
         public void Open(RecoveredRaffleZone zone)

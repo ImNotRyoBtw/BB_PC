@@ -34,8 +34,7 @@ namespace BBPC.UnityRuntime
         public sealed class Seat
         {
             public string label; public Func<GameObject> actor; public Transform effects; public Func<Transform> timer;
-            public bool flipX, mirror; // flipX: x de la posicion animada del rol invertida; mirror: prefab con escala x -1
-            public int order; // desplazamiento de sortingOrder del efecto (los contenedores 3v3 del port van en RoleOrderBase)
+            public bool mirror; // Boss de 1v1: prefab con escala x -1 y x animada del rol invertida. En 3v3 no: UnderAttack cuelga del RoleDecorContainer, que ya lleva la escala negativa y el SortingGroup (typetree level22; flipX 0 e isLeft 0 en los seis)
             public int position; public bool ally; public RecoveredServerRole role; // solo 3v3
         }
         private sealed class Victim { public Seat seat; public RecoveredEntryEffectPlayer player; public Sprite icon; public float ghost; public bool counting; public Transform timer; public Image fill; }
@@ -199,7 +198,7 @@ namespace BBPC.UnityRuntime
         private Seat DuelSeat(bool boss, bool self)
         {
             var roles = Roles(); var slot = roles != null ? roles.Slot(boss) : null;
-            return new Seat { label = (boss ? "boss" : "bf") + " (" + (self ? "propio" : "rival") + ")", effects = slot != null ? slot.effects : null, flipX = boss, mirror = boss, actor = () => { var p = Roles(); return p == null ? null : boss ? p.BossRoot : p.BfRoot; },
+            return new Seat { label = (boss ? "boss" : "bf") + " (" + (self ? "propio" : "rival") + ")", effects = slot != null ? slot.effects : null, mirror = boss, actor = () => { var p = Roles(); return p == null ? null : boss ? p.BossRoot : p.BfRoot; },
                 timer = () => stage != null ? stage.Find("BattlerInfo/" + (self ? "Player" : "Rival") + "BattlerInfo/BattlerName/Layout/SkillTimer") : null };
         }
         private void ShowAttack(Resolution r, int i, Seat seat)
@@ -208,15 +207,9 @@ namespace BBPC.UnityRuntime
             Dismiss(i); // DismissUnderAttackEffect: el rol recupera su aspecto antes de capturar el original para el nuevo
             var v = new Victim { seat = seat, icon = r.icon }; victims[i] = v;
             v.player = RecoveredEntryEffectPlayer.Play(r.attack, seat.effects, false, () => StartGhost(v), go.layer); v.player.name = "UnderAttackEffect"; v.player.transform.localPosition = Vector3.zero;
-            if (seat.mirror) v.player.transform.localScale = new Vector3(-1f, 1f, 1f); if (seat.order != 0) ShiftOrder(v.player.transform, seat.order);
-            v.player.AttachVictim(go, seat.flipX);
+            if (seat.mirror) v.player.transform.localScale = new Vector3(-1f, 1f, 1f);
+            v.player.AttachVictim(go, seat.mirror);
             if (Debug.isDebugBuild) Debug.Log("[BBPC.Legacy] ataque sobre " + seat.label + " dur=" + r.attack.DurationSec + " s, despues " + GhostSec() + " s de estado");
-        }
-        private static void ShiftOrder(Transform t, int by)
-        {
-            var g = t.GetComponent<UnityEngine.Rendering.SortingGroup>(); if (g != null) { g.sortingOrder += by; return; } // lo de dentro se ordena respecto al grupo
-            var r = t.GetComponent<Renderer>(); if (r != null) r.sortingOrder += by; var m = r as SpriteMask; if (m != null && m.isCustomRangeActive) { m.frontSortingOrder += by; m.backSortingOrder += by; }
-            foreach (Transform c in t) ShiftOrder(c, by);
         }
         private RecoveredRolePresentation Roles() { return fe != null && fe.PlayRoom != null ? fe.PlayRoom.Roles : null; }
         private float GhostSec()

@@ -24,13 +24,40 @@ namespace BBPC.UnityRuntime
         public void Initialize(RecoveredFrontend host, Transform dialogParent, RecoveredRewardsDialog rewardsDialog, RecoveredCoverCache coverCache, RecoveredUiData rarityCells)
         { frontend = host; parent = dialogParent; rewards = rewardsDialog; covers = coverCache; cells = rarityCells; }
 
-        public void Open(RecoveredRaffleZone zone, Action onChanged)
+        // ShopManager.ShowThemedLottery (0x28EEC9C): PreloadRequest del resource_pack -> CreateDialog -> WithRetry(LoadingDialogDisplayScope) -> Refresh(model). El pack cambia con cada evento: se descarga y convierte aqui
+        // (Ensure), con la rueda original; si falla, aviso con el motivo y Reintentar/Cancelar.
+        private bool opening;
+        public void Open(RecoveredRaffleZone zone, Action onChanged) { if (!opening) StartCoroutine(OpenRoutine(zone, onChanged)); }
+        private IEnumerator OpenRoutine(RecoveredRaffleZone zone, Action onChanged)
+        {
+            opening = true; Close();
+            try
+            {
+                while (true)
+                {
+                    RecoveredUiData pack = null; string error = null;
+                    using (RecoveredClaimLoading.Begin(frontend.transform, frontend.PortraitCamera))
+                    {
+                        yield return RecoveredUiPacks.Ensure(zone.resource_pack);
+                        pack = RecoveredUiPacks.Load(zone.resource_pack);
+                        if (pack == null) error = RecoveredUiPacks.LastError;
+                        else yield return RecoveredUiPacks.Prewarm(pack);
+                    }
+                    if (pack != null) { try { Show(zone, pack, onChanged); } catch (Exception e) { Debug.LogException(e); Close(); error = e.Message; } }
+                    if (error == null) yield break;
+                    Debug.LogWarning("[BBPC.Themed] " + zone.id + ": " + error);
+                    bool again = false; yield return RecoveredErrorDialog.AskRetry(frontend, parent, error, v => again = v);
+                    if (!again) yield break;
+                }
+            }
+            finally { opening = false; }
+        }
+
+        private void Show(RecoveredRaffleZone zone, RecoveredUiData pack, Action onChanged)
         {
             Close(); changed = onChanged; zoneOpen = zone;
-            var pack = RecoveredUiPacks.Load(zone.resource_pack);
-            if (pack == null) throw new InvalidOperationException("Themed pack unavailable: " + RecoveredUiPacks.LastError);
             var scene = Array.Find(pack.scenes, s => s.name == "MainDialog");
-            if (scene == null) throw new InvalidOperationException("MainDialog missing in pack");
+            if (scene == null) throw new InvalidOperationException("MainDialog missing in pack " + zone.resource_pack.md5);
             tree = RecoveredUiBuilder.Build(pack, scene, parent, frontend.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(tree, scene.name, parent);
             RecoveredExplainDialog.FitRoot(tree.Root);
@@ -292,14 +319,12 @@ namespace BBPC.UnityRuntime
             if (busy) yield break; busy = true;
             try
             {
-                Say("Sorteando…");
                 RecoveredLotteryResultData result = null;
-                yield return Services.SpinLottery(zone.id, payment.guess, payment.ptype, v => result = v);
+                yield return RecoveredLotteryDraw.Run(frontend, parent, zone, payment, frontend.ShopScreen?.DiamondZone, v => result = v);
                 if (result != null)
                 {
                     yield return Services.RefreshWealth(WealthRefreshTrigger.Payment, v => { });
                     yield return Services.RefreshOwnRoles(v => { });
-                    Say("");
                     yield return PlayDraw(zone, payment, result.rewards, result.pids);
                     var giftMask = Deep("SkipDrawingMaskImage"); if (giftMask != null) giftMask.gameObject.SetActive(true); // giftPageMask: GameObjectActivationScope durante ShowRewards/ShowSummary (Ghidra ThemedLotteryPresenter +0x70)
                     yield return RecoveredShopDialogs.ShowDrawResult(frontend, parent, covers, null, result.rewards, rewards, () => changed?.Invoke());
@@ -307,7 +332,6 @@ namespace BBPC.UnityRuntime
                     yield return RecoveredExBfLevelUp.ShowAll(frontend, parent, result.rewards); // LotteryPresenter.ShowEXBFUpgrades (unlocked_ex_level > 1)
                     changed?.Invoke();
                 }
-                else Say((Services.Status ?? "") + " No se reintenta: revisa inventario antes de otro giro.");
             }
             finally { busy = false; }
         }

@@ -22,6 +22,7 @@ namespace BBPC.UnityRuntime
         private static readonly Dictionary<string, RecoveredUiData> packs = new Dictionary<string, RecoveredUiData>();
         private static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
         public static string LastError { get; private set; }
+        private static readonly Dictionary<string, string> ensureErrors = new Dictionary<string, string>(); // motivo del ultimo Ensure fallido por md5: Load borraba LastError y solo quedaba "sin convertir"
 
         private static IEnumerable<string> Roots()
         {
@@ -125,6 +126,7 @@ namespace BBPC.UnityRuntime
                     failure = task.IsFaulted ? task.Exception.GetBaseException().Message : task.Result;
                 }
                 Debug.Log("[BBPC.UiPacks] " + md5 + " " + (failure ?? "convertido"));
+                if (failure == null) ensureErrors.Remove(md5); else ensureErrors[md5] = failure;
                 if (failure != null) { LastError = "Pack " + md5 + ": " + failure; if (stale) { failedStale.Add(md5 + pack.url); Debug.LogWarning("[BBPC.UiPacks] " + md5 + " regeneracion fallida, se conserva el pack anterior"); } }
                 else Forget(md5);
             }
@@ -177,7 +179,7 @@ namespace BBPC.UnityRuntime
             string key = pack.md5.ToLowerInvariant();
             if (packs.TryGetValue(key, out var cached)) return cached;
             var dir = FindDirectory(key);
-            if (dir == null) { LastError = "Pack " + key + " sin convertir (Tools/ui_pack_convert.py)"; return null; }
+            if (dir == null) { LastError = "Pack " + key + (ensureErrors.TryGetValue(key, out var why) ? ": " + why : " sin convertir (Tools/ui_pack_convert.py)"); return null; }
             try
             {
                 long tk = RecoveredHitchDiag.Mark();

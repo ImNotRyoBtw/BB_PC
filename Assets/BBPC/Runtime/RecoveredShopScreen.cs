@@ -31,6 +31,7 @@ namespace BBPC.UnityRuntime
         private Text statusLabel;
         private RecoveredLegacyDialog legacyDialog;
         public bool DebugOpenThemed(int index = 0) { var z = store != null ? store.themed_lottery_zone : null; string fx = Debug.isDebugBuild ? System.IO.Path.Combine(Application.persistentDataPath, "themed_fixture.json") : null; /* env no llega al Player lanzado por bbpc_cli: archivo en persistentDataPath */ if (!string.IsNullOrEmpty(fx) && System.IO.File.Exists(fx)) { var fp = JsonUtility.FromJson<RecoveredShopPayload>(System.IO.File.ReadAllText(fx)); if (fp != null && fp.themed_lottery_zone != null && fp.themed_lottery_zone.Length > 0) z = fp.themed_lottery_zone; } if (themedDialog == null || z == null || z.Length == 0) return false; themedDialog.Open(z[Mathf.Clamp(index, 0, z.Length - 1)], () => { }); return true; }
+        public RecoveredDiamondSku[] DiamondZone => store?.diamond_zone;
         public RecoveredThemedDialog ThemedForDebug { get { return themedDialog; } }
         public bool DebugOpenAllBf(bool premium) { var z = premium ? store?.vs_legacy_premium_zone : store?.vs_legacy_zone; if (legacyDialog == null || z == null || z.Length == 0) return false; legacyDialog.OpenAllBf(z[0], premium); return true; }
         private bool busy, open, loadedOnce;
@@ -239,6 +240,7 @@ namespace BBPC.UnityRuntime
                     {
                         Populate();
                         Say("");
+                        if (!themedPreload) { themedPreload = true; StartCoroutine(PreloadThemed(value.themed_lottery_zone)); }
                     }
                     catch (Exception e) { Debug.LogException(e); Say("Tienda: error al montar celdas: " + e.GetType().Name + " " + e.Message); }
                 }
@@ -249,6 +251,13 @@ namespace BBPC.UnityRuntime
                 }
             }
             finally { busy = false; HideMask(); }
+        }
+        // ShopManager guarda un PreloadRequest por resource_pack (+0x48) al recibir la tienda: el dialogo tematico se descarga y convierte de fondo; si se pulsa antes, RecoveredThemedDialog espera con la rueda.
+        private bool themedPreload;
+        private IEnumerator PreloadThemed(RecoveredRaffleZone[] zones)
+        {
+            if (zones == null) yield break;
+            foreach (var zone in zones) if (zone != null && zone.resource_pack != null) yield return RecoveredUiPacks.Ensure(zone.resource_pack);
         }
         private bool preloadRetried;
         private IEnumerator RetryPreload()
@@ -1022,9 +1031,12 @@ namespace BBPC.UnityRuntime
             busy = true;
             try
             {
-                RecoveredLotteryResultData result = null;
+                RecoveredLotteryResultData result = null; var dialogParent = frontend.Navigation.Pages[MainPage.Shop].Root.transform;
+                // RafflePanel.DrawButtonClicked (d__33): ptype 1 con saldo menor que el precio -> CreateErrorDialog(gem_not_enough) y sin POST.
+                if (payment.ptype == 1 && frontend.Account?.Wealth != null && Services.WealthVerified && frontend.Account.Wealth.diamond < payment.quantity)
+                { RecoveredTipsDialog.Show(frontend, dialogParent, RecoveredLocalization.Text("gem_not_enough", "Not enough gems. Go to purchase?"), null); yield break; }
                 Debug.Log("[BBPC.Shop] POST /beatmusic/shop/goods/lottery body= id=" + zone.id + " guess=" + payment.guess + " ptype=" + payment.ptype);
-                yield return Services.SpinLottery(zone.id, payment.guess, payment.ptype, v => result = v);
+                using (RecoveredClaimLoading.Begin(frontend.transform, frontend.PortraitCamera)) yield return Services.SpinLottery(zone.id, payment.guess, payment.ptype, v => result = v); // GetReward: CreateLoadingMaskDialog
                 if (result != null)
                 {
                     var names = new List<string>();
@@ -1032,7 +1044,7 @@ namespace BBPC.UnityRuntime
                     yield return Reconcile();
                     yield return ShowSpinRewards(result, names);
                 }
-                else Say((Services.Status ?? "") + " No se reintenta: revisa inventario antes de otro giro.");
+                else RecoveredTipsDialog.ShowServerError(frontend, dialogParent, Services.LastLotteryError);
             }
             finally { busy = false; }
         }

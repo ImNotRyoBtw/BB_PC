@@ -506,13 +506,13 @@ namespace BBPC.UnityRuntime
             if(ok)yield return Get(RecoveredReadContracts.Profile,pb=>{Account.ApplyServerProfile(pb,Identity.Auid);ProfileVerified=true;AccountChanged?.Invoke();});
             receive(ok);
         }
-        // Rol propio con sus decoraciones puestas (mismo criterio que RecoveredBattleTeamDialog.DecorSources): el del perfil si es el BF en uso; si no, el de role/own.
+        // Lo que se manda al elegir un BF: ConvertBFToPostInfo(rol, CommonBFDecorLocationDict). Las decoraciones son las de la cuenta (las del BF en uso), limitadas a los lugares que admite el rol elegido.
         public RecoveredServerRole BfDecorSource(string rid)
         {
             var user=Account.ServerProfile!=null?Account.ServerProfile.user:null;
-            if(user!=null&&user.bf!=null&&user.bf.rid==rid&&user.bf.decor_info!=null)return user.bf;
-            var own=Account.ServerRoles;if(own!=null&&own.bfs!=null)foreach(var b in own.bfs)if(b!=null&&b.role!=null&&b.role.rid==rid)return b.role;
-            return null;
+            var worn=RecoveredRoleDecors.Common(user!=null?user.bf:null);
+            var own=Account.ServerRoles;if(own!=null&&own.bfs!=null)foreach(var b in own.bfs)if(b!=null&&b.role!=null&&b.role.rid==rid&&b.role.decor_info!=null)return RecoveredRoleDecors.Wearing(b.role,worn);
+            return user!=null&&user.bf!=null&&user.bf.rid==rid?RecoveredRoleDecors.Wearing(user.bf,worn):null;
         }
         public bool OwnsRole(RecoveredBfOperation operation)
         {
@@ -1096,13 +1096,20 @@ namespace BBPC.UnityRuntime
         public string LastLotteryId { get; private set; }
         public int LastLotteryGuess { get; private set; }
         public int LastLotteryPtype { get; private set; }
+        public string LastLotteryError { get; private set; } // Exception.Message del ultimo giro fallido: message del servidor (ServerException) o aviso de red
+        private RecoveredLotteryResultData ReadLottery(string text)
+        {
+            var error = SongCatalog.Read<ErrorStatus>(text);
+            if (error != null && (error.err_code ?? 0) != 0) { LastLotteryError = string.IsNullOrEmpty(error.message) ? "err_code " + error.err_code : error.message; Status = LastLotteryError; return null; }
+            return RecoveredReadContracts.ReadLotteryResult(text);
+        }
         public System.Collections.IEnumerator SpinLottery(string id, int guess, int ptype, Action<RecoveredLotteryResultData> receive)
         {
             if (receive == null) throw new ArgumentNullException(nameof(receive));
             if (string.IsNullOrEmpty(id)) throw new ArgumentNullException(nameof(id));
-            EnsureIdentity();
-            if (!Identity.HasPair || !TimeSynced || !ProfileVerified) { Status = "Ruleta requiere identidad propia, hora y perfil verificados"; receive(null); yield break; }
-            if (RecoveredStorage.Isolated) { Status = "API remota desactivada en validación aislada"; receive(null); yield break; }
+            EnsureIdentity(); LastLotteryError = null;
+            if (!Identity.HasPair || !TimeSynced || !ProfileVerified) { LastLotteryError = Status = "Ruleta requiere identidad propia, hora y perfil verificados"; receive(null); yield break; }
+            if (RecoveredStorage.Isolated) { LastLotteryError = Status = "API remota desactivada en validación aislada"; receive(null); yield break; }
             LastLotteryClientId = RecoveredReadContracts.NewClientId();
             LastLotteryId = id; LastLotteryGuess = guess; LastLotteryPtype = ptype;
             string body = null;
@@ -1116,16 +1123,16 @@ namespace BBPC.UnityRuntime
                 {
                     string txt = System.IO.File.ReadAllText(dry).Trim();
                     if (txt.StartsWith("{\"request\"")) { int ri = txt.IndexOf("\"response\":", StringComparison.Ordinal); if (ri >= 0) txt = txt.Substring(ri + 11, txt.Length - ri - 12).Trim(); } // sobre {request,response} de BBPC_SAVE_LOTTERY / respuestas grabadas
-                    receive(RecoveredReadContracts.ReadLotteryResult(txt));
-                } catch (FormatException e) { Status = "Ruleta dryrun: " + e.Message; receive(null); }
+                    receive(ReadLottery(txt));
+                } catch (FormatException e) { LastLotteryError = Status = "Ruleta dryrun: " + e.Message; receive(null); }
                 yield break;
             }
-            yield return PostJson(RecoveredReadContracts.ShopGoodsLottery, RecoveredReadContracts.LotteryBody(LastLotteryClientId, id, guess, ptype), value => body = value);
-            if (body == null) { receive(null); yield break; }
+            yield return PostJson(RecoveredReadContracts.ShopGoodsLottery, RecoveredReadContracts.LotteryBody(LastLotteryClientId, id, guess, ptype), value => body = value, null, true);
+            if (body == null) { LastLotteryError = RecoveredLocalization.Text("vs_network_error", "Network error"); receive(null); yield break; }
             { string savePath = Debug.isDebugBuild ? Environment.GetEnvironmentVariable("BBPC_SAVE_LOTTERY") : null; // directiva: UN sorteo real guardando request+response
               if (!string.IsNullOrEmpty(savePath)) { try { System.IO.File.WriteAllText(savePath, "{\"request\":{\"route\":\"" + RecoveredReadContracts.ShopGoodsLottery + "\",\"body\":" + RecoveredReadContracts.LotteryBody(LastLotteryClientId, id, guess, ptype) + "},\"response\":" + body + "}"); Debug.Log("[BBPC.Shop] sorteo real guardado en " + savePath); } catch (Exception e) { Debug.LogWarning("[BBPC.Shop] no se pudo guardar el sorteo: " + e.Message); } } }
-            try { receive(RecoveredReadContracts.ReadLotteryResult(body)); }
-            catch (FormatException e) { Status = "Ruleta rechazada: " + e.Message; receive(null); }
+            try { receive(ReadLottery(body)); }
+            catch (FormatException e) { LastLotteryError = Status = "Ruleta rechazada: " + e.Message; receive(null); }
         }
         // OBSERVED (user own shop response 6.0.6): GET /beatmusic/shop/goods answers
         // {banners,bf_store.role_goods_list,diamond_zone,vs_legacy_zone,...}.

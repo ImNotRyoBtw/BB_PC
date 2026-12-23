@@ -151,9 +151,18 @@ namespace BBPC.UnityRuntime
         public static void SortAboveWorld(GameObject root)
         {
             if (root == null) return; var cv = root.GetComponent<Canvas>() ?? root.GetComponentInChildren<Canvas>(true); if (cv == null || cv.isRootCanvas) return; // Legacy/Themed: el Canvas esta en el hijo "Dialog"
-            int top = 40; var rc = cv.rootCanvas;
-            foreach (var other in rc.GetComponentsInChildren<Canvas>(true)) if (other != cv && other.overrideSorting && !other.transform.IsChildOf(cv.transform) && other.sortingOrder >= top) top = other.sortingOrder + 1;
-            cv.overrideSorting = true; cv.sortingOrder = top;
+            cv.overrideSorting = true; cv.sortingOrder = TopOrder(cv, 40);
+        }
+        // DialogManager.GetDialog (en DialogTool.CreateDialog 0x2CEC1B0): sortingOrder = baseSort++ (100, 101...): el ultimo dialogo abierto queda siempre encima; la rueda de carga (0x7fbb = 32699) va aparte.
+        // Aqui: 1 + el mayor orden de los canvas VISIBLES. Los inactivos no cuentan (RecoveredClaimLoading deja su raiz apagada con 32699 bajo la pagina y subia Legacy/All por encima de PrizePool, 1500)
+        // ni la capa reservada a avisos y rueda (2000 o mas).
+        private const int ReservedOrder = 2000;
+        public static int TopOrder(Canvas cv, int floor)
+        {
+            int top = floor; var scope = cv.isRootCanvas ? UnityEngine.Object.FindObjectsOfType<Canvas>() : cv.rootCanvas.GetComponentsInChildren<Canvas>(false);
+            foreach (var other in scope)
+                if (other != cv && other.isActiveAndEnabled && (other.overrideSorting || other.isRootCanvas) && !other.transform.IsChildOf(cv.transform) && other.sortingOrder >= top && other.sortingOrder < ReservedOrder) top = other.sortingOrder + 1;
+            return Mathf.Min(top, ReservedOrder - 1);
         }
         private static Sprite guanbi;
         public static Sprite GuanbiSprite()
@@ -279,21 +288,18 @@ namespace BBPC.UnityRuntime
             busy = true;
             try
             {
-                Say("Sorteando…");
                 RecoveredLotteryResultData result = null;
-                yield return Services.SpinLottery(zone.id, payment.guess, payment.ptype, v => result = v);
+                yield return RecoveredLotteryDraw.Run(frontend, parent, zone, payment, frontend.ShopScreen?.DiamondZone, v => result = v);
                 if (result != null)
                 {
                     var names = new List<string>();
                     if (result.rewards != null) foreach (var r in result.rewards) if (r?.role != null) names.Add(r.role.title ?? r.role.rid);
                     yield return Services.RefreshWealth(WealthRefreshTrigger.Payment, v => { });
                     yield return Services.RefreshOwnRoles(v => { });
-                    Say("");
                     yield return RecoveredShopDialogs.ShowDrawResult(frontend, parent, Covers, null, result.rewards, rewards, () => changed?.Invoke());
                     yield return RecoveredExBfLevelUp.ShowAll(frontend, parent, result.rewards); // LotteryPresenter.ShowEXBFUpgrades (unlocked_ex_level > 1)
                     changed?.Invoke();
                 }
-                else Say((Services.Status ?? "") + " No se reintenta: revisa inventario antes de otro giro.");
             }
             finally { busy = false; }
         }

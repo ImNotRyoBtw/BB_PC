@@ -166,4 +166,73 @@ namespace BBPC.UnityRuntime
             if (sz.x > 0f && sz.y > 0f) rt.pivot = new Vector2(sp.pivot.x / sz.x, sp.pivot.y / sz.y);
         }
     }
+
+    // LotteryPresenter (Themed / VSLegacy / VSLegacyPremium): ReclaimPaymentByCurrentStatus y despues PostDrawRequestImpl (0x2930254). Un solo camino para los tres dialogos.
+    public static class RecoveredLotteryDraw
+    {
+        // Solo driver (paso lotterysim): con texto, SpinLottery no se llama nunca y el "servidor" contesta ese error.
+        public static string SimError;
+        public static void Sim(RecoveredFrontend fe, string what, string message)
+        {
+            if (!Debug.isDebugBuild || fe == null) return; SimError = string.IsNullOrEmpty(message) ? "Invalid request from client" : message;
+            fe.StartCoroutine(Run(fe, fe.Navigation.Pages[MainPage.Shop].Root.transform, new RecoveredRaffleZone { id = "sim" }, new RecoveredPayment { guess = 10, ptype = what == "vip" ? 6 : 1, quantity = what == "diamond" ? 1000000 : 0 }, fe.ShopScreen?.DiamondZone, v => { }));
+        }
+
+        // receive solo se llama con un premio; si el jugador cancela o no puede pagar, no hay POST ni aviso amarillo.
+        public static IEnumerator Run(RecoveredFrontend fe, Transform parent, RecoveredRaffleZone zone, RecoveredPayment payment, RecoveredDiamondSku[] skus, Action<RecoveredLotteryResultData> receive)
+        {
+            Debug.Log("[BBPC.Lottery] zona=" + zone.id + " guess=" + payment.guess + " ptype=" + payment.ptype + " quantity=" + payment.quantity);
+            bool ready = false; yield return Pay(fe, parent, payment, skus, v => ready = v);
+            if (!ready) { Debug.Log("[BBPC.Lottery] sin pago: no se envia nada"); yield break; }
+            while (true)
+            {
+                RecoveredLotteryResultData result = null; string sim = SimError;
+                using (RecoveredClaimLoading.Begin(fe.transform, fe.PortraitCamera)) // LoadingDialogDisplayScope
+                { if (sim != null) yield return new WaitForSecondsRealtime(1f); else yield return fe.Services.SpinLottery(zone.id, payment.guess, payment.ptype, v => result = v); }
+                if (result != null) { receive(result); yield break; }
+                string error = sim ?? fe.Services.LastLotteryError; Debug.LogWarning("[BBPC.Lottery] " + error);
+                bool again = false; yield return RecoveredErrorDialog.AskRetry(fe, parent, error, v => again = v);
+                if (!again) yield break;
+            }
+        }
+
+        private static IEnumerator Pay(RecoveredFrontend fe, Transform parent, RecoveredPayment payment, RecoveredDiamondSku[] skus, Action<bool> done)
+        {
+            if (fe.Account?.Wealth == null || !fe.Services.WealthVerified) yield return fe.Services.RefreshWealth(WealthRefreshTrigger.Payment, v => { });
+            var wealth = fe.Account?.Wealth; if (wealth == null) { done(true); yield break; } // sin saldo leido decide el servidor
+            // VSLegacyPremiumLotteryPresenter 0x28FDEF4: ptype 6 (x10 diaria VIP) sin suscripcion -> CreateVIPDialog("premium_legacy_draw"); al cerrarlo sin ser VIP el pago es null y no hay POST (el servidor contesta err_code 7).
+            if (payment.ptype == 6 && wealth.vip <= 0)
+            {
+                Debug.Log("[BBPC.Lottery] ptype 6 sin VIP -> CreateVIPDialog premium_legacy_draw");
+                var vip = RecoveredBattlePassVipDialog.Open(fe, parent);
+                while (vip != null && vip.activeSelf) yield return null;
+                done(fe.Account?.Wealth != null && fe.Account.Wealth.vip > 0); yield break;
+            }
+            // Themed 0x28DD0D4, VSLegacy 0x28F8B7C, Premium 0x28FDEF4: saldo < quantity -> ShopManager.InquiryAppendDiamond (0x28DD5A8) y sin POST.
+            if (payment.ptype == 1 && wealth.diamond < payment.quantity) { InquiryAppendDiamond(fe, parent, payment.quantity, (int)wealth.diamond, skus); done(false); yield break; }
+            done(true);
+        }
+
+        // DecorateInquiryDialog.RefreshData(sku, 1): DiamondPrice visible, titulo vs_room_purchase_decors_iap_to_diamond. Paquete: el primero de la lista con quantity > lo que falta y, si no hay, el primero. Comprarlo es una compra real de la tienda del movil: aqui no existe y se dice al pulsar.
+        private const string InquiryMd5 = "be782b7150c284e93c32be5de28229a0";
+        private static void InquiryAppendDiamond(RecoveredFrontend fe, Transform parent, int price, int have, RecoveredDiamondSku[] skus)
+        {
+            RecoveredDiamondSku sku = null;
+            if (skus != null) foreach (var s in skus) if (s != null && s.quantity > price - have) { sku = s; break; }
+            if (sku == null && skus != null && skus.Length > 0) sku = skus[0];
+            Debug.Log("[BBPC.Lottery] diamantes insuficientes " + have + " < " + price + " paquete=" + (sku != null ? sku.quantity : 0));
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = InquiryMd5 }); var scene = pack == null ? null : Array.Find(pack.scenes, x => x.name == "DecorateInquiryDialog");
+            if (scene == null || sku == null) { RecoveredTipsDialog.Show(fe, parent, RecoveredLocalization.Text("gem_not_enough", "Not enough gems. Go to purchase?"), null); return; }
+            var tree = RecoveredUiBuilder.Build(pack, scene, parent, fe.PortraitCamera); var root = tree.Root; root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one;
+            var cv = root.GetComponentInChildren<Canvas>(true); RecoveredShopDialogs.Layer(root, RecoveredLegacyDialog.TopOrder(cv, 70)); cv.transform.localScale = Vector3.one;
+            Action<string, bool> show = (n, on) => { var t = RecoveredShopDialogs.Find(tree, n); if (t != null) t.gameObject.SetActive(on); };
+            Action<string, string> text = (n, v) => { var t = RecoveredShopDialogs.Find(tree, n)?.GetComponent<Text>(); if (t != null) t.text = v; };
+            show("DiamondPrice", true); show("DecorationPrice", false); show("MessageText", false); show("TitleText", true);
+            text("TitleText", RecoveredLocalization.Text("vs_room_purchase_decors_iap_to_diamond", "Purchase diamonds")); text("DoneText", RecoveredLocalization.Text("purchase", "Purchase")); text("CancelText", RecoveredLocalization.Text("cancel", "Cancel"));
+            text("DiamondNameText", sku.quantity.ToString()); text("DiamondPriceText", "—"); // precio de la tienda del movil: no lo da la API (igual que en DiamondsPanel)
+            Action close = () => { if (root != null) { root.SetActive(false); UnityEngine.Object.Destroy(root); } };
+            RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "DoneButton"), () => { close(); RecoveredToast.Show(fe, "La compra de diamantes no está disponible en PC"); });
+            RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "CancelButton"), close); RecoveredShopDialogs.Wire(RecoveredShopDialogs.Find(tree, "CloseButton"), close);
+        }
+    }
 }

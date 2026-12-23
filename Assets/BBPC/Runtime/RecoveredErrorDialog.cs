@@ -21,7 +21,7 @@ namespace BBPC.UnityRuntime
                 if (scene == null) return null;
                 var tree = RecoveredUiBuilder.Build(pack, scene, parent, frontend.PortraitCamera);
                 var root = tree.Root; root.transform.SetAsLastSibling();
-                var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = 60; }
+                var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = RecoveredLegacyDialog.TopOrder(cv, 60); } // encima del dialogo que falla (GetDialog: baseSort++)
                 if (cv != null && cv.transform.localScale == Vector3.zero)
                 {   // BaseDialog trae escala 0 serializada (la pone su CanvasScaler como canvas raiz); anidado en otro canvas (pagina Versus) nadie la cambia y el aviso no se veia.
                     var ct = (RectTransform)cv.transform; ct.anchorMin = Vector2.zero; ct.anchorMax = Vector2.one; ct.offsetMin = ct.offsetMax = Vector2.zero; ct.localScale = Vector3.one;
@@ -37,6 +37,17 @@ namespace BBPC.UnityRuntime
                 return root;
             }
             catch (Exception e) { Debug.LogWarning("[BBPC.ErrorDialog] " + e.Message); return null; }
+        }
+
+        // ExceptionHelper.ShowErrorDialogWaitForUserChoiceWithRetryTimeout (0x2C9AAD0, retryDelay 3000): CreateErrorDialog(e) con "retry" y "cancel"; al elegir reintentar completa los 3 s con la rueda. Mensaje: Exception.Message, 256 caracteres como mucho (0x2C9A170).
+        public static System.Collections.IEnumerator AskRetry(RecoveredFrontend frontend, Transform parent, string message, Action<bool> choice)
+        {
+            bool? picked = null; float at = Time.unscaledTime; if (message != null && message.Length > 256) message = message.Substring(0, 256);
+            var dialog = Show(frontend, parent, "", message ?? "", () => picked = true, "retry", () => picked = false);
+            while (picked == null && dialog != null) yield return null;
+            float left = 3f - (Time.unscaledTime - at);
+            if (picked == true && left > 0f) using (RecoveredClaimLoading.Begin(frontend.transform, frontend.PortraitCamera)) yield return new WaitForSecondsRealtime(left);
+            choice(picked == true);
         }
 
         private static void SetText(RecoveredUiTree tree, string name, string text)

@@ -20,7 +20,7 @@ namespace BBPC.UnityRuntime
             if (data == null) { Debug.LogWarning("[BBPC.PrizePool] " + RecoveredUiPacks.LastError); return; }
             var sc = Array.Find(data.scenes, x => x.name == "PrizePoolDetailsDialog"); var pc = Array.Find(data.scenes, x => x.name == "PoolGlPanel"); if (sc == null || pc == null) return;
             var h = new GameObject("BBPC.PrizePool", typeof(RectTransform), typeof(Canvas), typeof(RecoveredCanvasScaler), typeof(GraphicRaycaster)); h.transform.SetParent(fe.transform, false); open = h;
-            var hc = h.GetComponent<Canvas>(); hc.renderMode = RenderMode.ScreenSpaceCamera; hc.worldCamera = fe.PortraitCamera; hc.planeDistance = 100; hc.overrideSorting = true; hc.sortingOrder = 1500;
+            var hc = h.GetComponent<Canvas>(); hc.renderMode = RenderMode.ScreenSpaceCamera; hc.worldCamera = fe.PortraitCamera; hc.planeDistance = 100; hc.sortingOrder = RecoveredLegacyDialog.TopOrder(hc, 1500); // encima de quien lo abre (All, Legacy, Themed)
             var hs = h.GetComponent<RecoveredCanvasScaler>(); hs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; hs.referenceResolution = new Vector2(828, 1792); hs.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; hs.matchWidthOrHeight = 1f;
             var tree = RecoveredUiBuilder.Build(data, sc, h.transform, fe.PortraitCamera); tree.Root.SetActive(true);
             var wr = (RectTransform)tree.Root.transform; wr.anchorMin = Vector2.zero; wr.anchorMax = Vector2.one; wr.offsetMin = wr.offsetMax = Vector2.zero; wr.localScale = Vector3.one;
@@ -42,7 +42,7 @@ namespace BBPC.UnityRuntime
             }
             var ex = tree.Find("Explain"); if (ex != null) { ex.transform.SetAsLastSibling(); ex.SetActive(true); }
             LayoutRebuilder.ForceRebuildLayoutImmediate(crt);
-            Debug.Log("[BBPC.PrizePool] filas=" + probs.Length);
+            Debug.Log("[BBPC.PrizePool] orden=" + hc.sortingOrder + " filas=" + probs.Length);
         }
 
         public static void Close() { if (open != null) UnityEngine.Object.Destroy(open); open = null; }

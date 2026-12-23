@@ -80,4 +80,12 @@ Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"
 **Sin portar**
 - Canción normal con el BF equipado y sus decoraciones.
 - Los efectos que apagan decoraciones (`MidEffectController` d__20/22/24, `KillEffectPresenter`, `VSRoleFateEffectPresenter`, Tom & Jerry) no existen en el port para 1v1. El que sí existe (`GeneralKillEffectByMidConfig`) no las apaga en el original, así que siguen visibles. En Trial, `GodKillEffect` apaga las del creador, que no lleva.
-- Sala privada, sala Boss, editor de equipo y menú de decoraciones (`DecorativePanel`): `RecoveredRoleDecors.Prepare` ya sirve para cargarlas; falta colocarlas en esas vistas.
+- Editor de equipo y menú de decoraciones (`DecorativePanel`): `RecoveredRoleDecors.Prepare` ya sirve para cargarlas; falta colocarlas en esas vistas.
+
+## 5. Segunda tanda: el resto de pantallas
+
+**Sala privada y sala Boss: el original no carga decoraciones de rol, no hay nada que portar** (leído en el decompilado 6.0.6, sin captura del juego original).
+- `RoleQueue`, `FightPlayerInfo*`, `PlayerInfoCell*`, `RoleComponent`, `RoleDisplayPresenter*`, `PlayerResultComponent*`, `OnlineVSLoadEffect*` y `CorruptInfoCell*` no mencionan "Decor": reciben solo los prefabs de rol (`RoleDisplayPresenter.LoadAssets` 0x2A516DC).
+- `RoomDecorPresenter`, en la sala privada, es la decoración de la sala, otro sistema.
+- `BossDisplayCell.RefreshBossCell` 0x2C31F24 llama a `LoadRoleWithDecor` con el diccionario a null, y con null `LoadDecors` solo limpia.
+- `ArenaDynamicBFGroup.LoadRoles` 0x29B74A8 crea los roles solo con la ruta del bundle.

@@ -30,25 +30,39 @@ Referencia: vídeo y capturas de `C:\Users\elpri\Downloads\BB_PC\analysis\phone-
 - "Narrow Lose", "Not Activated" y "a?adido" salen así en la tabla `es` que usa el port. No se han retocado.
 
 ## 4. Búsqueda y pantalla VS
-- La búsqueda (roles pasando, fondo rojo, VS, barras) ya estaba portada. Comparada con el vídeo, faltaban tres cosas:
+- La búsqueda (roles pasando, fondo rojo, VS, barras) ya estaba portada. Comparada con el vídeo, faltaba esto:
   1. La página rota se abría otra vez sobre la pantalla VS. Ahora se abre sobre el escenario.
   2. La barra de carga del rival no se movía. Ahora sigue `FakeRivalLoading` (0x2745AA8) y la partida espera a que llegue a 100.
   3. Con efecto de entrada, el HUD se veía alrededor de 1 s antes de ocultarse. Ahora está oculto desde el principio (`VSPlayRoomPresenter.Start`).
+  4. La búsqueda se abría de golpe. Ahora entra con la página rota (vídeo, 0:05) y, al cancelar, se cierra igual (`BackToTab` 0x2743054). El reloj empieza a contar cuando aparece la pantalla.
+  5. Al frenar la ruleta, el reloj se queda parado (`_Start_b__46_1` 0x2744CC0).
+  6. Faltaba la **insignia de rango propia** en la carga y en el resultado. La respuesta 1210 no la trae; ahora sale del registro de la temporada (`battle/season`).
+- Cancelar se oculta `delay` ms después de recibir el rival (`HideCancelButtonDelay`). En el vídeo desaparece hacia 00:03; en la simulación, hacia 00:14, porque el port espera 9 s antes de entregar la respuesta grabada, que trae `delay` 5000.
 - La fusión con el rojo y el destello del VS no se capturaron cuadro a cuadro en el port.
 
-## 5. Comprobaciones pedidas con la misma build
+## 5. Comprobaciones con la build final (10:21, main en 487c6ed)
 | Comprobación | Resultado |
 |---|---|
-| 14f356f, partida que arranca antes de acabar la entrada | Forzado con `BBPC_SIM_EE_SHORT=1`: HUD y teclas vuelven con fundido al empezar la partida |
-| Dos 1v1 seguidas | Dos pares: `s29pka`→`s29` y `s29pkb`→`s29`. En el menú y al empezar la segunda no se ven restos de Legacy, cofre, HUD ni emoticonos. La segunda se vio hasta 13 s y 6 s, no hasta el final |
-| Aviso de me gusta al salir | Si se acepta enseguida, el aviso sigue unos segundos sobre el menú. No se comprobó si el original hace lo mismo |
-| Freeplay con fallos (Headache, dificultad 1) | La nota fallada sigue bajando y sale de pantalla. El combo pasa de 10 a 1 y se pierde un corazón; las siguientes se juzgan bien. Al morir, las notas se quedan quietas detrás de "Reiniciar?" |
+| Cancelar antes de encontrar rival (orden del driver) | vuelve al menú |
+| Cancelar con el rival ya encontrado (clic) | cierra a negro con la página rota y vuelve al menú |
+| Clic en Cancelar durante la página rota (dos veces) | no hace nada: la animación tapa los clics; la búsqueda sigue y se puede cancelar después |
+| Buscar otra vez tras cancelar | la búsqueda se abre y llega hasta el resultado |
+| Insignia propia | sale en la carga y en el resultado |
+| Emoticonos propios en el registro | dos envíos; el `process/report` generado es JSON válido y los lleva dentro (no se envió) |
+| 14f356f, partida que arranca antes de acabar la entrada | forzado con `BBPC_SIM_EE_SHORT=1`: HUD y teclas vuelven con fundido |
+| Dos 1v1 seguidas (`s29pkb` con Legacy, luego `s29`) | sin restos de Legacy, cofre, HUD ni emoticonos; la segunda se vio hasta 30 s |
+| Freeplay con fallos (Headache, dificultad 1) | la nota fallada sigue bajando y sale de pantalla; combo 10 → 1, un corazón menos, y las siguientes se juzgan bien |
+| 3v3 `teamvs sim29pk` | llega al resultado y vuelve a la pantalla previa. Las tres fases de Legacy se ven en el registro; las capturas solo cubren desde 2:03 de canción |
 
-En freeplay no se comparó con una captura anterior al cambio; "no cambian" se apoya en que combo y juicio son coherentes en esa partida.
+- `while (!shown)` de `RecoveredVsMatch`: podía esperar para siempre si la página rota fallaba. Ahora, a los 5 s abre la búsqueda sin ella. Ese caso no se ha provocado.
+- El aviso de me gusta sigue unos segundos sobre el menú si se acepta enseguida. No se comprobó si el original hace lo mismo.
+- En freeplay no se comparó con una captura anterior al cambio.
+- La build lleva una línea de registro de prueba ("json valido=False") que es una comprobación mía mal hecha, no un fallo del dato. Ya está quitada del código.
 
 ## 6. Qué falta o no se ha verificado
 - Envío y recepción reales por WS 3020 y 958, `friend/apply` y favoritos: en las pruebas quedan en simulación.
 - Una respuesta real de `battle/report` recibida por el port: se probó con la grabada de S29.
+- HUD que vuelve al acabar el efecto de entrada con su duración normal: se vio con el HUD ya puesto, no el fundido.
 - Cerrar el panel tocando fuera: el clic simulado del driver no pasa por ese camino.
 - Emoticonos en el resultado: el botón se ve, no se abrió.
 - Los emoticonos del rival en las pruebas son inyectados: las muestras no traen ninguno grabado.
@@ -58,4 +72,4 @@ En freeplay no se comparó con una captura anterior al cambio; "no cambian" se a
 ## Variables de prueba nuevas (solo Development Build)
 `BBPC_SIM_REPLY=1` (respuesta grabada de `battle/report`), `BBPC_SIM_EMO=1` (emoticonos del rival a 12, 40 y 60 s), `BBPC_SIM_NARROW=1` (marcador ajustado), `BBPC_SIM_EE_SHORT=1` (arranque antes de acabar la entrada), `BBPC_BOT_SKIP=desde-hasta` en ms (el botplay no toca esas notas).
 
-Capturas: `_mcp_data/shots/20261223_hud_*.jpg` (montajes). Commits: e1cc6b2, ea813a3.
+Capturas: `_mcp_data/shots/20261223_hud_*.jpg` y `20261223_hud2_*.jpg` (montajes). Commits: e1cc6b2, ea813a3, ae984a5.

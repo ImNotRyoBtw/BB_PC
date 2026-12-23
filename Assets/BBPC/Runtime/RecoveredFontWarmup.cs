@@ -41,7 +41,7 @@ namespace BBPC.UnityRuntime
                         if (fa != null && !string.IsNullOrEmpty(fa.resource) && !fa.resource.StartsWith("file:", StringComparison.Ordinal))
                         { var rq = Resources.LoadAsync<Font>(fa.resource); while (!rq.isDone) yield return null; f = rq.asset as Font; } // carga de la fuente sin bloquear
                         else if (fa != null) f = TryAsset(data, t.font);
-                        UnityEngine.Debug.Log("[BBPC.Boot] FontWarmup fuente " + (fa == null ? t.font : fa.resource) + " " + ((System.Diagnostics.Stopwatch.GetTimestamp() - lf) * 1000.0 / System.Diagnostics.Stopwatch.Frequency).ToString("F0") + " ms");
+                        if (RecoveredHitchDiag.Verbose) UnityEngine.Debug.Log("[BBPC.Boot] FontWarmup fuente " + (fa == null ? t.font : fa.resource) + " " + ((System.Diagnostics.Stopwatch.GetTimestamp() - lf) * 1000.0 / System.Diagnostics.Stopwatch.Frequency).ToString("F0") + " ms");
                         fonts[t.font] = f;
                     }
                     if (f == null || !f.dynamic) continue;
@@ -59,7 +59,7 @@ namespace BBPC.UnityRuntime
                     }
                 }
             }
-            UnityEngine.Debug.Log("[BBPC.Boot] FontWarmup " + combos + " combinaciones fuente/tamano " + ((System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency).ToString("F0") + " ms (repartido en frames)");
+            if (RecoveredHitchDiag.Verbose) UnityEngine.Debug.Log("[BBPC.Boot] FontWarmup " + combos + " combinaciones fuente/tamano " + ((System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency).ToString("F0") + " ms (repartido en frames)");
         }
     }
 }

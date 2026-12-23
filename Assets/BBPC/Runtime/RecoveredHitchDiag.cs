@@ -39,10 +39,13 @@ namespace BBPC.UnityRuntime
             if (ms > 50) UnityEngine.Debug.Log("[BBPC.Slow] " + tag + " " + ms.ToString("F0") + " ms (main thread)");
         }
         private static string T() { return (Stopwatch.GetTimestamp() * Ms).ToString("F0"); }
+        // La consola del Player (Development Build) se llenaba de diagnostico: 392 textureRebuilt + 312 FontWarmup, cada linea con su traza (13920 de 21583 lineas en el log del usuario del 23-dic). Detalle solo con BBPC_DIAG=1.
+        public static readonly bool Verbose = System.Environment.GetEnvironmentVariable("BBPC_DIAG") == "1";
         private void Awake()
         {
+            if (!Verbose) Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None); // avisos, errores y excepciones conservan su traza
             t0 = last = Stopwatch.GetTimestamp(); DelayCatalog();
-            Font.textureRebuilt += f => { fontRebuilds++; if (fontRebuilds <= 400) UnityEngine.Debug.Log("[BBPC.Hitch] Font.textureRebuilt " + (f == null ? "?" : f.name) + " t=" + ((Stopwatch.GetTimestamp() - t0) * Ms).ToString("F0") + " frame=" + Time.frameCount); };
+            Font.textureRebuilt += f => { fontRebuilds++; if (Verbose && fontRebuilds <= 400) UnityEngine.Debug.Log("[BBPC.Hitch] Font.textureRebuilt " + (f == null ? "?" : f.name) + " t=" + ((Stopwatch.GetTimestamp() - t0) * Ms).ToString("F0") + " frame=" + Time.frameCount); };
             if (System.Environment.GetEnvironmentVariable("BBPC_WARMUP") == "1") StartCoroutine(WarmShaders());
             UnityEngine.Debug.Log("[BBPC.Hitch] init runInBackground=" + Application.runInBackground + " focused=" + Application.isFocused + " dev=" + UnityEngine.Debug.isDebugBuild + " flagDelay=" + DelayCatalog());
             // Latido en hilo secundario: si tambien se retrasa, el proceso entero se detuvo (CPU/SO/antivirus); si no, bloqueo del hilo principal.

@@ -82,8 +82,8 @@ namespace BBPC.UnityRuntime
                     var watch=Stopwatch.StartNew();
                     while(!process.WaitForExit(100))
                     {
-                        if(cancellation.IsCancellationRequested){process.Kill();throw new OperationCanceledException(cancellation);}
-                        if(watch.Elapsed.TotalSeconds>180){process.Kill();throw new TimeoutException("Owned stage converter exceeded 180 seconds");}
+                        if(cancellation.IsCancellationRequested){KillWorker(process);throw new OperationCanceledException(cancellation);}
+                        if(watch.Elapsed.TotalSeconds>180){KillWorker(process);throw new TimeoutException("Owned stage converter exceeded 180 seconds");}
                     }
                     process.WaitForExit();stderr.Wait();string stdoutText;lock(outText)stdoutText=outText.ToString();File.WriteAllText(Path.Combine(directory,"conversion.log"),stdoutText+stderr.Result);
                     if(process.ExitCode!=0)throw new NotSupportedException(File.Exists(receiptPath)?ReadReceipt(File.ReadAllText(receiptPath)).error:"Stage converter failed without receipt");
@@ -338,6 +338,12 @@ namespace BBPC.UnityRuntime
             return Node(prefab.root,pack,parent);
         }
         private static void Release(Pack pack){foreach(var sprite in pack.sprites.Values)UnityEngine.Object.Destroy(sprite);foreach(var texture in pack.textures)UnityEngine.Object.Destroy(texture);if(pack.icons!=null)UnityEngine.Object.Destroy(pack.icons.gameObject);}
+        // Cancelar justo cuando el conversor acaba: Kill lanza Win32Exception/InvalidOperationException (proceso ya terminado) y tapaba el OperationCanceledException. Se espera a que suelte los ficheros del pack.
+        private static void KillWorker(Process process)
+        {
+            try{if(!process.HasExited)process.Kill();}catch(System.ComponentModel.Win32Exception){}catch(InvalidOperationException){}
+            try{process.WaitForExit(2000);}catch(Exception){}
+        }
         private static void DebugException(Exception error){UnityEngine.Debug.LogException(error);}
         public static GameObject Instantiate(string md5,string name,Transform parent)
         {

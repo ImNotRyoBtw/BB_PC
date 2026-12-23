@@ -21,6 +21,8 @@ namespace BBPC.UnityRuntime
             var root = mainCanvas != null ? mainCanvas.Find("Keys/KeysContainer/RivalCllickEffect") : null; var fx = new RecoveredUiClipPlayer[4]; int n = 0;
             if (root != null && ctl != null)
             {
+                // KeysContainer lleva un AspectRatioFitter (WidthControlsHeight, 0,646875 en level11/19/22/35/36) que el pack no trae: sin el mide 0 de alto y el efecto cae por debajo de la pantalla.
+                var kc = root.parent.gameObject; var fit = kc.GetComponent<AspectRatioFitter>(); if (fit == null) fit = kc.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight; fit.aspectRatio = .646875f;
                 root.gameObject.SetActive(true);
                 for (int k = 0; k < 4; k++) { var t = root.Find(Names[k] + "/KeyEffect"); if (t == null) continue; fx[k] = RecoveredUiClipPlayer.Attach(t.gameObject, anim, ctl, pack); n++; }
             }

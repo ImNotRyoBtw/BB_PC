@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using UnityEngine;
 
@@ -26,14 +27,34 @@ namespace BBPC.UnityRuntime
             e.emoji = RecoveredBattleEmoji.Attach(fe, root, null, self, appLocation, "BBPC.VsEmoji");
             e.emoji.BubbleOf = a => e.Bubble(fe, (a == self) == (playType == 2)); e.emoji.OnSend = e.Send;
             Layout(root, playType, e.emoji, fe.PortraitCamera);
+            if (Debug.isDebugBuild && dryRun && record != null && record.emoticon_send_actions == null && Environment.GetEnvironmentVariable("BBPC_SIM_EMO") == "1") // solo pruebas: las muestras no traen emoticonos grabados
+            {
+                record.emoticon_info = new Dictionary<string, WbEmoInfo> { { "sticker_sonic_sleeping", SongCatalog.Read<WbEmoInfo>(RecoveredBattleEmoji.SimEmoji) } }; record.emoticon_send_actions = new[] { 12000, 40000, 60000 }.Select(t => new WbEmoSend { ts = t, eid = "sticker_sonic_sleeping" }).ToArray();
+            }
             if (record != null && record.emoticon_send_actions != null) e.shown = new bool[record.emoticon_send_actions.Length];
             Debug.Log("[BBPC.VsEmoji] listo playType=" + playType + " app_location=" + appLocation + " ws=" + (send != null) + " emoticonos grabados del rival=" + (e.shown != null ? e.shown.Length : 0));
             return e;
         }
-        //LAYOUT0
-        private static void Layout(Transform root, int playType, RecoveredBattleEmoji emoji, Camera cam) { }
-        private GameObject Bubble(RecoveredFrontend fe, bool boss) { return null; }
-        //LAYOUT1
+        // Valores del typetree de level11. reversalList = [EmoticonPresenters, DialogImage/EmojiScrollView]; blockTouchRects = [MuteButton, EmojiButton, DialogImage]. RefreshData(modo 1, "game_room", type=false) = cajon antiguo (DialogImage).
+        private static void Layout(Transform root, int playType, RecoveredBattleEmoji emoji, Camera cam)
+        {
+            emoji.UseDrawer(true, 1.66f);
+            if (playType == 2) foreach (var n in new[] { "", "EmoticonComponent/DialogImage/EmojiScrollView" }) { var t = n.Length == 0 ? root : root.Find(n); if (t != null) { var s = t.localScale; t.localScale = new Vector3(-s.x, s.y, s.z); } }
+            var l = new List<RectTransform>(); foreach (var n in new[] { "MuteButton", "EmoticonComponent/EmojiButton", "EmoticonComponent/DialogImage" }) { var t = root.Find(n) as RectTransform; if (t != null) l.Add(t); }
+            emoji.BlockTouchRects = l.ToArray(); emoji.TouchCamera = cam;
+        }
+        // RoleDecorContainer.showEmoticonComponent: canvas de pantalla (Overlay, 828x1792) con BgImage en el centro +(140,40) el BF y +(-140,40) espejado el Boss; no sigue al rol. Aqui cuelga del canvas del HUD, por encima de todo.
+        private GameObject Bubble(RecoveredFrontend fe, bool boss)
+        {
+            int i = boss ? 1 : 0; if (bubbles[i] != null) return bubbles[i];
+            var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredBattleEmoji.EmojiPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "EmoticonShopDialog") : null; if (sc == null) return null;
+            var tr = RecoveredUiBuilder.Build(pack, sc, transform, fe.PortraitCamera); var c = tr.Find("ShowEmoticonComponent"); if (c == null) { Destroy(tr.Root); return null; }
+            var mc = transform.parent.parent; c.transform.SetParent(mc, false); Destroy(tr.Root); var rt = (RectTransform)c.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one;
+            var cv = c.GetComponent<Canvas>() ?? c.AddComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 260;
+            var bg = c.transform.Find("BgImage") as RectTransform; if (bg != null) { bg.gameObject.SetActive(true); bg.anchorMin = bg.anchorMax = bg.pivot = new Vector2(.5f, .5f); bg.sizeDelta = new Vector2(224f, 228f); bg.anchoredPosition = new Vector2(boss ? -140f : 140f, 40f); bg.localScale = new Vector3(boss ? -1f : 1f, 1f, 1f); }
+            foreach (var n in new[] { "BgImage/EmojiTransform", "BgImage/SpriteLoadingIndicator" }) { var t = c.transform.Find(n); if (t != null) t.localScale = new Vector3(boss ? -1f : 1f, 1f, 1f); }
+            c.SetActive(false); return bubbles[i] = c;
+        }
 
         private void Send(string eid, string raw)
         {

@@ -28,6 +28,7 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend fe; private VsSocialContext cx; private VsSideResult own, rival; private RecoveredBattleEmoji emoji; private readonly Dictionary<string, GameObject> bubbles = new Dictionary<string, GameObject>();
 
         private const string FriendPack = "0a2378bc443c3786e119719266020a93";
+        private static Sprite Sprite9(string n) { var p = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredVsResult.Pack }); return p != null ? RecoveredUiPacks.Find(p, n) : null; } // lightSprite/darkSprite de FavoritesButton (sharedassets9:31/27)
         private static Sprite Spr(string n) { var p = RecoveredUiPacks.Load(new RemoteSongFile { md5 = FriendPack }); var s = p != null ? RecoveredUiPacks.Find(p, n) : null; if (s == null) Debug.LogWarning("[BBPC.VsSocial] sprite ausente: " + n); return s; }
         private static string Q(string v) { return v == null ? "null" : "\"" + v.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""; }
         private bool CanSend { get { return cx != null && !cx.dryRun && RecoveredNetPolicy.SendVerified("BBPC_SOCIAL_REAL"); } }
@@ -47,7 +48,7 @@ namespace BBPC.UnityRuntime
         {
             if (t == null) return; if (song == null || string.IsNullOrEmpty(song.sid)) { t.gameObject.SetActive(false); return; }
             t.gameObject.SetActive(true); var img = t.Find("FavoriteImageImage") != null ? t.Find("FavoriteImageImage").GetComponent<Image>() : null; var b = t.GetComponent<Button>(); bool on = fe.FullCatalog != null && fe.FullCatalog.IsFavorite(song);
-            Action paint = () => { if (img != null) img.sprite = RecoveredUiBuilder.Asset<Sprite>(fe.Data, on ? "resources.assets:1618" : "resources.assets:1511"); };
+            Action paint = () => { if (img != null) { var sp = Sprite9(on ? "shoucangl" : "shoucangw"); if (sp != null) img.sprite = sp; } };
             paint(); if (b == null) return; b.interactable = true; b.onClick.RemoveAllListeners();
             b.onClick.AddListener(() =>
             {

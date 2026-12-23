@@ -161,7 +161,7 @@ namespace BBPC.UnityRuntime
             if (udp != null && roomPk != null) udp.RivalPhase = (score, ts) => { int pi = PkPhaseOf(ts); if (pi >= 0) lock (pkLock) pkRival[pi] = score; }; // DealHitNoteAction -> PlayRoomPkPresenter.RefreshRivalPkScore(hitAction.PhaseScore, ts): score<0 se ignora
             var priv = RecoveredPrivateRoom.Current; if (priv != null) priv.SetBattleVisible(false);
             if (sim1210 != null) { RecoveredWebSocket.SetLocation(4, 2, roomId); udp = RecoveredRoomUdp.OpenSim("sim-self"); } else if (!sim) RecoveredWebSocket.SetLocation(matchMode ? 4 : 5, 2, roomId); // GameLocation.Loading (LOG_NET_v2: ws#1 930 app 5 game 2 al cargar, game 3 al jugar, 4 en el resultado)
-            if (sim1210 != null && RecoveredVsMatching.Current != null) vsLoad = RecoveredVsMatching.Current.Reveal(me, Rival(), me.stage_info.stage, sim1210.delay); // 1v1: la revelacion del rival ocurre en la propia escena VSLoading (level7)
+            if (sim1210 != null && RecoveredVsMatching.Current != null) { vsLoad = RecoveredVsMatching.Current.Reveal(me, Rival(), me.stage_info.stage, sim1210.delay); RecoveredVsMatching.Current.StartFakeRival(); } // 1v1: la revelacion del rival ocurre en la propia escena VSLoading (level7)
             else if (matchMode && RecoveredVsMatching.Current != null) vsLoad = RecoveredVsMatching.Current.Reveal(me, Rival(), me.stage_info.stage, 0); // tambien con 1040: MatchGame -> ScrollerSnapped -> LoadMatchAssets en la escena VSLoading
             else vsLoad = RecoveredVsLoading.Show(fe, me, Rival(), me.stage_info.stage, OnReturnClick); // OnlineVSLoading (escena VS: celdas, VS, RoleInfo, sliders)
             StartCoroutine(LoadFlow());
@@ -199,7 +199,7 @@ namespace BBPC.UnityRuntime
             yield return PrepareVsRoles(me, vsSelf); yield return PrepareVsRoles(Rival(), vsRival); // VSRoleAssets.LoadPlayerPrefabsWithRefresh / TryLoadRivalPrefabsIfNeed: los (hasta 3) roles de cada jugador, durante la carga
             yield return RecoveredVsTour.Preload(fe, Switches, () => this == null || State != Stage.Loading); // TryLoadCommonModeAssets: fondos de switches[]
             { var rvp = Rival(); yield return RecoveredEntryEffectVs.Resolve(me.user != null ? me.user.entry_effects : null, "self", eeSelf, me.rank_info != null ? me.rank_info.rank : 0); yield return RecoveredEntryEffectVs.Resolve(rvp != null && rvp.user != null ? rvp.user.entry_effects : null, "rival", eeRival, rvp != null && rvp.rank_info != null ? rvp.rank_info.rank : 0); }
-            { long off = RecoveredEntryEffectVs.OffsetMs(eeSelf, eeRival); eeShift = off > 0 ? off + 1800 : 0; Debug.Log("[BBPC.RoomBattle] EntryEffectTs=" + off + " ms -> desplazo countdown/inicio " + eeShift + " ms (OnlineVSGameManager.CalculateTs: EE + 0x708)"); }
+            { long off = RecoveredEntryEffectVs.OffsetMs(eeSelf, eeRival); eeShift = off > 0 ? off + 1800 : 0; if (eeShift > 0 && Debug.isDebugBuild && sim && Environment.GetEnvironmentVariable("BBPC_SIM_EE_SHORT") == "1") eeShift = 1500; /* solo pruebas: la partida empieza con el efecto a medias */ Debug.Log("[BBPC.RoomBattle] EntryEffectTs=" + off + " ms -> desplazo countdown/inicio " + eeShift + " ms (OnlineVSGameManager.CalculateTs: EE + 0x708)"); }
             if (sim1210 != null && sim1210.pk_phases_v2 != null) yield return RecoveredPkSliders.PreloadBars(sim1210.pk_phases_v2); // TryLoadCommonModeAssets: pk_bar dentro de la carga
             if (roomPk != null) yield return RecoveredPkSliders.PreloadBars(roomPk);
             AttachSession();
@@ -210,7 +210,8 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.RoomBattle] cargado en " + (int)((Time.realtimeSinceStartup - loadStarted) * 1000) + " ms; esperando 1042 GameWillStart");
             if (sim && sim1210 == null && Sim1042) StartCoroutine(RunMatch(ServerNow() + 3000));
             // VSLoadingPresenter.StartIfNonRealTime: CreateArenaTransitionDialog -> SceneHelper.ShowVSPlayRoom (directo desde la escena VSLoading; el inicio lo fija el delay del 1210, sin 1042)
-            if (sim1210 != null && simRecord != null) RecoveredArenaTransition.Play(fe, fe.transform, () => { if (State == Stage.Ready) StartCoroutine(RunMatch(ServerNow() + 1000)); });
+            if (sim1210 != null && simRecord != null) { var vm = vsLoad as RecoveredVsMatching; while (vm != null && !vm.RivalReady) yield return null; }
+            if (sim1210 != null && simRecord != null) RecoveredArenaTransition.Play(fe, fe.transform, () => { if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } if (State == Stage.Ready) StartCoroutine(RunMatch(ServerNow() + 1000)); }); // la pagina rota se abre ya sobre el escenario, no sobre el VS (video 6.1, 0:20)
         }
 
         // IN 1041 (UpdateRivalLoadProgress): loading_progress del jugador rival -> slider del rival.
@@ -474,7 +475,7 @@ namespace BBPC.UnityRuntime
         }
         private RecoveredBattleReport SimResult(RecoveredStageResult r)
         {
-            int own = (int)Math.Round(vsScore), rs = udp != null ? udp.RivalScore : 0;
+            int own = (int)Math.Round(vsScore), rs = udp != null ? udp.RivalScore : 0; if (Debug.isDebugBuild && RecoveredVsMatch.SimMode && Environment.GetEnvironmentVariable("BBPC_SIM_NARROW") == "1") rs = own + 50; // solo sim: marcador ajustado
             int simRel; var simEx = Environment.GetEnvironmentVariable("BBPC_SIM_EXTRA"); int simDia; bool hasDia = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_DIAMOND"), out simDia); /* solo sim: gain_diamond + multiple_factors reales de LOG_NET_v2:18429 */ return new RecoveredBattleReport { gain_diamond = hasDia ? (int?)simDia : null, multiple_factors = hasDia ? new float[] { 2, 3, 4, 5, 4, 3, 2 } : null, extra_rewards = SimExtra(simEx), relics = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_RELICS"), out simRel) ? (int?)simRel : null, score = own, perfect = r.perfect, great = r.great, good = r.good, miss = r.miss, battle = new RecoveredBattleRoomResult { result = own > rs ? 2 : own < rs ? 0 : 1, rival_score = rs, rival_perfect = udp != null ? udp.RivalPerfect : 0, rival_great = udp != null ? udp.RivalGreat : 0, rival_good = udp != null ? udp.RivalGood : 0, rival_miss = udp != null ? udp.RivalMiss : 0 } };
         }
 
@@ -501,13 +502,13 @@ namespace BBPC.UnityRuntime
         // OnlineVSPlayRoomPresenter.CheckGameSyncStart -> ShowBothPlayerEntryEffect (EntryEffectStartTs = ahora + 1000 ms al entrar a la sala de juego).
         private IEnumerator PlayEntryEffects()
         {
-            yield return new WaitForSecondsRealtime(1f);
             var rr = fe.PlayRoom != null ? fe.PlayRoom.Roles : null; if (rr == null) yield break;
             bool selfBoss = me != null && me.play_type == 2; // InitData: play_type 2 -> el propio es el lado boss
-            var canv = new System.Collections.Generic.List<Canvas>(); // OnlineVSPlayRoomPresenter.SetCanvasEnable(false) -> mainCanvas.enabled = false mientras dura el EE (aqui: canvas del HUD VS; el fondo/roles del port viven en View y no se tocan)
+            // VSPlayRoomPresenter._Start_d__81 (repeticion): SetCanvasEnable(false) y ShowBothPlayerEntryEffect nada mas entrar, asi que la pagina rota se abre sin HUD (video 6.1, 0:21). La espera de 1 s es solo de la partida online.
+            var canv = new System.Collections.Generic.List<Canvas>(); if (sim1210 != null) { if (hud != null) canv = hud.SetCanvasEnable(false, null); } else yield return new WaitForSecondsRealtime(1f); // OnlineVSPlayRoomPresenter.SetCanvasEnable(false) -> mainCanvas.enabled = false mientras dura el EE (aqui: canvas del HUD VS; el fondo/roles del port viven en View y no se tocan)
             yield return RecoveredEntryEffectVs.ShowBoth(selfBoss ? rr.BossRoot : rr.BfRoot, eeSelf, selfBoss ? rr.BfRoot : rr.BossRoot, eeRival, on =>
             {
-                if (hud == null) return; canv = hud.SetCanvasEnable(!on, on ? null : canv);
+                if (hud == null || (on && canv.Count > 0)) return; canv = hud.SetCanvasEnable(!on, on ? null : canv);
             }, rr.SceneCamera);
         }
 

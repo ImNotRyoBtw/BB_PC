@@ -118,6 +118,7 @@ namespace BBPC.UnityRuntime
                 StartCoroutine(helper.LoadRoles(infoR.Find("RoleQueue"), RecoveredVsLoading.RolesOf(selfLeft ? rival : me), selfLeft ? null : infoR));
                 var q = infoL.Find("RoleQueue"); if (q != null) foreach (var n in new[] { "Single", "Couple", "Triple" }) { var t = q.Find(n); if (t != null) t.localScale = new Vector3(-1f, 1f, 1f); } // SetMirror solo en leftInfo
             }
+            SetSlider(selfSlider, 0); SetSlider(rivalSlider, 0); // MatchGame: las dos barras salen a 0
             FillSong();
             StartCoroutine(HideCancel(delayMs)); StartCoroutine(RevealFlow());
             return this;
@@ -164,6 +165,14 @@ namespace BBPC.UnityRuntime
         public void SetOwnProgress(int pct) { SetSlider(selfSlider, pct); }
         public void SetRivalProgress(int pct) { SetSlider(rivalSlider, pct); }
         public void OwnLoaded() { }
+        // _FakeRivalLoading_d__62 0x2745AA8: contra una repeticion la barra del rival se finge al entrar en LoadMatchAssets: cada Random(0,150) ms sube 5*Random(1..3) hasta 100. _LoadMatchAssets_b__3 0x2745804 no deja empezar antes de 100.
+        public bool RivalReady { get { return rivalSlider == null || rivalSlider.value > 99f; } }
+        public void StartFakeRival() { StartCoroutine(FakeRivalLoading()); }
+        private IEnumerator FakeRivalLoading()
+        {
+            while (!Shown) yield return null; int p = 0;
+            while (p < 100) { yield return new WaitForSecondsRealtime(UnityEngine.Random.Range(0, 150) / 1000f); p = Mathf.Min(100, p + 5 * UnityEngine.Random.Range(1, 4)); SetRivalProgress(p); }
+        }
         private static void SetSlider(Slider s, int pct) { if (s == null) return; if (!s.gameObject.activeSelf) s.gameObject.SetActive(true); s.value = Mathf.Clamp(pct, 0, 100); }
         private void Update() { if (timeText != null) timeText.text = TimeSpan.FromSeconds(Time.unscaledTime - t0).ToString("mm\\:ss"); }
         private void Cancel()

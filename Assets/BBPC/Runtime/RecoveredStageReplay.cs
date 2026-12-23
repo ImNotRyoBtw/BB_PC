@@ -18,9 +18,11 @@ namespace BBPC.UnityRuntime
         public RecoveredStageReplay(RecoveredStageSession session,PersistentLaneInput input,Action<LaneContact,float> sample)
         {
             this.session=session;this.input=input;this.sample=sample;
+            // solo pruebas (Development Build): BBPC_BOT_SKIP=desde-hasta (ms) deja sin tocar esas notas para ver los fallos sin reportar nada.
+            int skipA=-1,skipB=-1;var skip=UnityEngine.Debug.isDebugBuild?Environment.GetEnvironmentVariable("BBPC_BOT_SKIP"):null;if(!string.IsNullOrEmpty(skip)){var r=skip.Split('-');int.TryParse(r[0],out skipA);if(r.Length>1)int.TryParse(r[1],out skipB);}
             foreach(var note in session.Notes)
             {
-                if(!note.Human)continue;
+                if(!note.Human||(skipB>0&&note.Action.ts>=skipA&&note.Action.ts<=skipB))continue;
                 events.Add(new Event{Time=note.Action.ts,Kind=0,Note=note});
                 foreach(int time in note.CheckpointTimes)events.Add(new Event{Time=time,Kind=1,Note=note});
                 events.Add(new Event{Time=note.Action.ts+note.Action.duration+2,Kind=2,Note=note});

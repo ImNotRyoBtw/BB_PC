@@ -64,6 +64,7 @@ namespace BBPC.UnityRuntime
                 // prefab authored: anclas (0,0)-(1,0), sizeDelta (0,80): la barra ocupa todo el ancho y el HorizontalLayoutGroup (centrado, padding 70) coloca [TextBefore][UserInfo1][TextAfter].
                 var root = (RectTransform)tree.Root.transform;
                 root.anchorMin = new Vector2(0, 0); root.anchorMax = new Vector2(1, 0); root.pivot = new Vector2(.5f, 0); root.anchoredPosition = new Vector2(0f, 220f); root.sizeDelta = new Vector2(0f, 80f); root.localScale = Vector3.one;
+                Fill(tree, "FriendInvitationToastMessage");
                 LayoutRebuilder.ForceRebuildLayoutImmediate(root);
                 frontend.StartCoroutine(Life(holder, root));
                 Debug.Log("[BBPC.Toast] FriendInvitation " + (u != null ? u.screen_name : "?"));
@@ -97,6 +98,9 @@ namespace BBPC.UnityRuntime
                 fill("UserInfo1", from, fromRank); fill("UserInfo2", to, toRank);
                 var root = (RectTransform)tree.Root.transform;
                 root.anchorMin = new Vector2(0, 0); root.anchorMax = new Vector2(1, 0); root.pivot = new Vector2(.5f, 0); root.anchoredPosition = new Vector2(0f, 220f); root.sizeDelta = new Vector2(0f, 80f); root.localScale = Vector3.one;
+                Fill(tree, "LikedToastMessage");
+                var th = tree.Find("LikedToastMessage"); var im = th != null ? th.transform.Find("Image") : null; // AspectRatioFitter del prefab (el pack no trae sus datos): el pulgar va a lo alto de la barra, cuadrado como su sprite
+                if (im != null) { ((RectTransform)im).sizeDelta = new Vector2(80f, 0f); var ig = im.GetComponent<Image>(); if (ig != null) ig.preserveAspect = true; Debug.Log("[BBPC.Toast] pulgar sprite=" + (ig != null && ig.sprite != null) + " activo=" + im.gameObject.activeInHierarchy + " escala=" + im.lossyScale.x); } else Debug.LogWarning("[BBPC.Toast] LikedToastMessage sin Image");
                 LayoutRebuilder.ForceRebuildLayoutImmediate(root);
                 frontend.StartCoroutine(Life(holder, root));
                 Debug.Log("[BBPC.Toast] Liked " + (from != null ? from.screen_name : "?") + " -> " + (to != null ? to.screen_name : "?"));
@@ -143,6 +147,8 @@ namespace BBPC.UnityRuntime
         }
 
         // BaseToastMessage.ShowWithTime (Ghidra 0x2886E4C): Init (sizeDelta (0,0)) + DOSizeDelta((0,80), 0.3 s, Ease 9 = OutCubic); Invoke("Dismiss", popupTime 5); Dismiss: DOFade(0, 0.4 s).
+        // El constructor de UI envuelve el prefab: su raiz trae (0,280) del bundle y se sumaba a los 220 de PopupTransfrom (salia 240 mas arriba). Rellena el contenedor, que es quien tiene posicion y alto.
+        private static void Fill(RecoveredUiTree tree, string name) { var g = tree.Find(name); if (g == null || g == tree.Root) return; var r = (RectTransform)g.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }
         private static IEnumerator Life(GameObject go, RectTransform root = null)
         {
             if (root != null) { float x = root.sizeDelta.x, h = 80f, k = 0f; root.sizeDelta = new Vector2(x, 0f); while (k < .3f && go != null) { k += Time.unscaledDeltaTime; float u = 1f - Mathf.Pow(1f - Mathf.Clamp01(k / .3f), 3f); root.sizeDelta = new Vector2(x, h * u); yield return null; } if (go != null) root.sizeDelta = new Vector2(x, h); }

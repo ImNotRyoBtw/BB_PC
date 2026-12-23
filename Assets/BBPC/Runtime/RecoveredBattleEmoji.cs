@@ -16,14 +16,20 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredBattleEmoji : MonoBehaviour
     {
         public static bool Muted; // EmojiObjHelper.mute: estatico, no persiste (ReactiveProperty<bool>(false))
-        private const string EmojiPack = "387e8c76ac95ee9a422557e923688dc2";
+        public const string EmojiPack = "387e8c76ac95ee9a422557e923688dc2";
         private const float ShowTime = 2f;
         private static List<RecoveredFriendsDialog.EmojiItem> items;
         private RecoveredFrontend fe; private string logTag, selfAuid; private int playMode;
         private Transform popup; private Image muteImg; private Sprite spOn, spOff; private Func<string, Transform> anchorOf;
         // 1v1 (RecoveredVsEmoji / RecoveredVsSocial): burbuja del propio prefab, envio y grabacion a cargo de quien lo monta, y cierre al tocar fuera (EmoticonPresenters.ReceivedFingerDownHandler con blockTouchRects).
         public Func<string, GameObject> BubbleOf; public Action<string, string> OnSend; public RectTransform[] BlockTouchRects; public Camera TouchCamera;
-        public void SetOpenScale(float s) { openScale = new Vector3(s, s, 1f); if (popup != null && !popupOpen) popup.localScale = new Vector3(s, 0f, 1f); }
+        private bool oldDrawer; private Vector3 Closed { get { return new Vector3(oldDrawer ? 0.1f : openScale.x, 0f, 1f); } }
+        // EmoticonComponent.RefreshDrawer 0x2D61BD4: newType=false usa emojiTransformOld (DialogImage) entre (0,1; 0; 1) y Vector3.one; newType=true, emojiTransformNew (PopupWindow) con targetScaleNew.
+        public void UseDrawer(bool old, float targetScaleNew)
+        {
+            var ec = transform.Find("EmoticonComponent"); if (ec == null) return; oldDrawer = old; var d = ec.Find("DialogImage"); var w = ec.Find("PopupWindow"); if (d != null) d.gameObject.SetActive(old); if (w != null) w.gameObject.SetActive(!old);
+            popup = old ? d : w; openScale = old ? Vector3.one : new Vector3(targetScaleNew, targetScaleNew, 1f); if (popup != null) popup.localScale = Closed;
+        }
         private void Update()
         {
             if (!popupOpen || BlockTouchRects == null || !Input.GetMouseButtonDown(0)) return;
@@ -115,7 +121,7 @@ namespace BBPC.UnityRuntime
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(content as RectTransform);
         }
-        private void Tween(bool open) { popupOpen = open; if (tween != null) StopCoroutine(tween); tween = StartCoroutine(TweenScale(open ? openScale : new Vector3(openScale.x, 0f, 1f))); }
+        private void Tween(bool open) { popupOpen = open; if (tween != null) StopCoroutine(tween); tween = StartCoroutine(TweenScale(open ? openScale : Closed)); }
         private IEnumerator TweenScale(Vector3 to)
         {
             var from = popup.localScale; float t = 0f;

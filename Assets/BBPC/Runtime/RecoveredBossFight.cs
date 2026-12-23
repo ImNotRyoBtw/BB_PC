@@ -221,6 +221,9 @@ namespace BBPC.UnityRuntime
         private void OpenPrepare()
         {
             scene = Build("Main Canvas", SceneOrder); bg = Build("BG Canvas", SceneOrder + 1); hud = Build("UI Canvas", HudOrder);
+            // level13 Main Camera: SolidColor (0,0,0). Aqui la sala cuelga de la pagina VS: sin este fondo el panel se transparentaba por los huecos de bg_qian.
+            var cam = new GameObject("BBPC.CameraClear", typeof(RectTransform), typeof(Image)); var cr = (RectTransform)cam.transform; cr.SetParent(scene.Find("Main Canvas").transform, false); cr.SetAsFirstSibling();
+            cr.anchorMin = Vector2.zero; cr.anchorMax = Vector2.one; cr.offsetMin = cr.offsetMax = Vector2.zero; cam.layer = cr.parent.gameObject.layer; cam.GetComponent<Image>().color = Color.black;
             Wire(hud, "ReturnButton", AskLeave); // BossFightPreparePresenter.__c -> OnlineVsDialogHelper.ExitInquiry: dialogo vs_ask_exit_room (ok/cancel); ok = ExitGameRoomIfPossible
             Wire(hud, "ReadyButton", () => { Debug.Log("[BBPC.Boss] guest_click_get_ready"); SendStatus(2); });
             Wire(hud, "CancelButton", () => { Debug.Log("[BBPC.Boss] guest_click_cancel_ready"); SendStatus(1); });

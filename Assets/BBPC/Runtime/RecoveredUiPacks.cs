@@ -67,6 +67,7 @@ namespace BBPC.UnityRuntime
                 if (!has("particles.v1")) { if (File.ReadAllText(Path.Combine(dir, "pack.json")).Contains("\"ParticleSystem\"")) return true; File.WriteAllText(Path.Combine(dir, "particles.v1"), "none"); }
                 if (has("particles.json") && !has("ptex.v1")) return true;
                 if (has("particles.json") && !Directory.Exists(Path.Combine(dir, "pmeshes")) && File.ReadAllText(Path.Combine(dir, "particles.json")).Contains("\"m_RenderMode\":4")) return true;
+                if (!has("srmat.v1") && has("result.json") && File.ReadAllText(Path.Combine(dir, "result.json")).Contains("\"bg:")) return true; // fondo con SpriteRenderers sin su material exportado
                 return !has("crunch.v1") && has("result.json") && File.ReadAllText(Path.Combine(dir, "result.json")).Contains("Texture decode failed");
             }
             catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] marcas: " + e.Message); return false; }

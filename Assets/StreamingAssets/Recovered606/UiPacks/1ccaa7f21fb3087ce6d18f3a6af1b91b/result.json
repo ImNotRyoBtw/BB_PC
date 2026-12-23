@@ -1,0 +1,21 @@
+{
+  "md5": "1ccaa7f21fb3087ce6d18f3a6af1b91b",
+  "scenes": [
+    "bg:Christmas_re_VSBG"
+  ],
+  "sprites": 11,
+  "animators": [
+    {
+      "object": "Christmas_re_VSBG",
+      "controller": "Christmas_re_VSBG",
+      "clips": [
+        "Christmas_re_Crowd",
+        "Christmas_re_ball0_Swing",
+        "Christmas_re_ball1_Swing",
+        "Christmas_re_ball2_Swing",
+        "Christmas_re_ball3_Swing"
+      ]
+    }
+  ],
+  "warnings": []
+}

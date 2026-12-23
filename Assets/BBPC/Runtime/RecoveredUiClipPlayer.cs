@@ -14,7 +14,8 @@ namespace BBPC.UnityRuntime
     [Serializable] public sealed class UcTransition { public int dest, conditions; public float exitTime, duration; public bool hasExitTime; }
     [Serializable] public sealed class UcState { public string name, clip; public float speed; public UcTransition[] transitions; }
     [Serializable] public sealed class UcAnimator { public string owner, name, controller; public int defaultState; public UcState[] states; }
-    [Serializable] public sealed class UcRenderer { public string sprite; public float[] color, size; public bool flipX, flipY, enabled; public int sortingOrder, drawMode; }
+    [Serializable] public sealed class UcRenderer { public string sprite; public float[] color, size; public bool flipX, flipY, enabled; public int sortingOrder, drawMode; public UcMaterial material; }
+    [Serializable] public sealed class UcMaterial { public string shader, name; public string[] floatNames; public float[] floatValues; } // material propio (no Sprites-Default) de un SpriteRenderer de fondo
     [Serializable] public sealed class UcNode { public string name, animator; public bool active; public float[] position, rotation, scale; public UcRenderer renderer; public UcNode[] children; }
     [Serializable] public sealed class UcBg { public string name; public UcNode root; }
     [Serializable] public sealed class UcData { public UcClip[] clips; public UcAnimator[] animators; public UcBg[] bgs; }
@@ -200,6 +201,11 @@ namespace BBPC.UnityRuntime
             {
                 var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = RecoveredUiBuilder.Asset<Sprite>(ui, r.sprite); sr.color = new Color(r.color[0], r.color[1], r.color[2], r.color[3]);
                 sr.flipX = r.flipX; sr.flipY = r.flipY; sr.enabled = r.enabled; sr.sortingLayerID = layer; sr.sortingOrder = order + r.sortingOrder;
+                if (r.material != null && !string.IsNullOrEmpty(r.material.shader) && r.material.floatNames != null)
+                {   // p.ej. "Snow" (Custom/SnowOnTexture): con el material por defecto seria un cuadrado blanco opaco sobre todo el fondo.
+                    var fl = new System.Collections.Generic.Dictionary<string, float>(); for (int i = 0; i < r.material.floatNames.Length && i < r.material.floatValues.Length; i++) fl[r.material.floatNames[i]] = r.material.floatValues[i];
+                    RecoveredStageMaterial.Apply(sr, new RecoveredRoleMaterial { shader = r.material.shader, name = r.material.name, floats = fl });
+                }
             }
             if (n.children != null) foreach (var c in n.children) Build(c, go.transform, anim, ui, layer, order, false);
             if (!string.IsNullOrEmpty(n.animator)) foreach (var a in anim.animators) if (a.owner == n.animator) RecoveredUiClipPlayer.Attach(go, anim, a, ui);

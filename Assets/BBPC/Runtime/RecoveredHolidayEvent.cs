@@ -324,7 +324,9 @@ namespace BBPC.UnityRuntime
         private void Error(string key, string fallback)
         {
             var root = RecoveredErrorDialog.Show(fe, Parent, key, fallback, null, "ok"); if (root == null) return;
-            var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) cv.sortingOrder = 80; // por encima del dialogo del evento (70)
+            var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = 80; } // por encima del dialogo del evento (70)
+            var dp = root.transform.Find("Parent/DialogPanel"); var cs = new Vector3[4]; if (dp != null) { Canvas.ForceUpdateCanvases(); ((RectTransform)dp).GetWorldCorners(cs); }
+            Debug.Log("[BBPC.Holiday] aviso: canvas=" + (cv != null ? cv.isRootCanvas + "/" + cv.overrideSorting + "/" + cv.sortingOrder + "/" + cv.enabled + "/" + cv.gameObject.activeInHierarchy : "null") + " panel=" + cs[0] + cs[2] + " pos=" + root.transform.position + " esc=" + root.transform.lossyScale);
         }
         private static void Label(Transform root, string path, string text) { var t = root.Find(path); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = text ?? ""; }
 
@@ -406,11 +408,12 @@ namespace BBPC.UnityRuntime
             {
                 var cell = AddCell(content, "HolidayTaskCell", ref y); if (cell == null) return;
                 var bg = cell.Find("MainBgImage"); if (bg == null) continue;
-                // HolidayTaskCell.bgSprites (typetree): [0]=tiaomu1 largo plazo, [1]=tiaowu2 corto plazo, [2]=tiaomu3 completada (TaskCellBase.RefreshUI).
-                { long sid = task.status == 2 ? -1803258880616120930L : task.shortTerm ? 1079451647511378940L : 8173646872781873648L; string nm = task.status == 2 ? "tiaomu3_" : task.shortTerm ? "tiaowu2_" : "tiaomu1_";
+                // HolidayTaskCell.bgSprites (typetree): [0]=tiaomu1 corto plazo, [1]=tiaowu2 largo plazo, [2]=tiaomu3 completada (TaskCellBase.RefreshUI 0x267F230). HolidayTaskItemViewModel.ParseFromModel
+                // (b__0/b__1/b__2) pone isShortTerm=false en las tres listas: en el evento siempre es [1].
+                { long sid = task.status == 2 ? -1803258880616120930L : 1079451647511378940L; string nm = task.status == 2 ? "tiaomu3_" : "tiaowu2_";
                   var bsp = RecoveredUiBuilder.Asset<Sprite>(cellPack, "Sprite:" + nm + sid); if (bsp != null) bg.GetComponent<Image>().sprite = bsp; }
                 bg.Find("TaskNameText").GetComponent<Text>().text = task.desc ?? "";
-                var ap = bg.Find("ActiveImage"); if (ap != null) { var img = ap.GetComponent<Image>(); if (img != null && img.sprite == null && tokenSprite != null) img.sprite = tokenSprite; ap.Find("ActivePointText").GetComponent<Text>().text = "x" + task.rewardQty; }
+                var ap = bg.Find("ActiveImage"); if (ap != null) { var img = ap.GetComponent<Image>(); if (img != null && tokenSprite != null) img.sprite = tokenSprite; ap.Find("ActivePointText").GetComponent<Text>().text = "x" + task.rewardQty; }
                 var slider = bg.Find("ProgressSlider").GetComponent<Slider>(); slider.maxValue = Math.Max(1, task.target); slider.value = task.finish; slider.gameObject.SetActive(task.needProgress);
                 bg.Find("ProgressSlider/ProgressText").GetComponent<Text>().text = task.finish + "/" + task.target;
                 var timer = bg.Find("BottomRefreshTimeText"); if (timer != null) timer.gameObject.SetActive(!task.needProgress);
@@ -716,6 +719,7 @@ namespace BBPC.UnityRuntime
         }
         private static void Wire(RecoveredUiTree t, string n, Action a) { var g = t.Find(n); if (g != null && g.TryGetComponent<Button>(out var b)) { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => a()); } }
 
+        public static void CloseCurrent() { if (Current != null) Current.Close(); }
         public void Close() { if (dlg != null && dlg.Root != null) { dlg.Root.SetActive(false); Destroy(dlg.Root); } dlg = null; if (Current == this) Current = null; Destroy(gameObject); }
     }
 }

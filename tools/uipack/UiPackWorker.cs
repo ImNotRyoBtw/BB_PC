@@ -156,8 +156,29 @@ class UiConv
  static Image<SixLabors.ImageSharp.PixelFormats.Bgra32> GetImageSafe(Sprite s)
  {
   if(TruncatedEtc2(s))return ManagedImage(s);
-  try{return s.GetImage();}
+  try{var im=s.GetImage();FillMeshSeams(s,im);return im;}
   catch(AccessViolationException){Console.Error.WriteLine("WARN native ETC2 decode crashed; managed fallback: "+s.m_Name);return ManagedImage(s);}
+ }
+ // Material propio de un SpriteRenderer de fondo (p.ej. "Snow" con Custom/SnowOnTexture en Christmas_re_VSBG): shader + floats. Sprites-Default (built-in 10753) no se emite. Listas paralelas: el runtime usa JsonUtility.
+ static JObject SpriteMat(AssetStudio.Object owner,JObject sr)
+ {
+  var l=sr["m_Materials"];var m=l==null||!l.Any()?null:Resolve(owner,l[0]) as Material;if(m==null||m.m_Shader.m_PathID==10753)return null;
+  string sh="?";try{Shader shader;if(m.m_Shader.TryGet(out shader))sh=shader.m_ParsedForm!=null?shader.m_ParsedForm.m_Name:shader.m_Name;}catch(Exception){}
+  var k=new JArray();var v=new JArray();foreach(var f in m.m_SavedProperties.m_Floats){k.Add(f.Key);v.Add(f.Value);}
+  return new JObject{{"shader",sh},{"name",m.m_Name},{"floatNames",k},{"floatValues",v}};
+ }
+ // Malla Tight sin atlas: AssetStudio recorta con los triangulos y deja una linea de pixeles vacios en las aristas interiores (barra renwujiandutiao_0). UGUI Image dibuja el rect completo: se rellenan desde la textura
+ // los pixeles vacios que tienen contenido a ambos lados; el contorno del recorte no cambia.
+ static readonly Dictionary<Texture2D,Image<SixLabors.ImageSharp.PixelFormats.Bgra32>> seamTex=new Dictionary<Texture2D,Image<SixLabors.ImageSharp.PixelFormats.Bgra32>>();
+ static void FillMeshSeams(Sprite s,Image<SixLabors.ImageSharp.PixelFormats.Bgra32> im)
+ {
+  Texture2D tex;if(im==null||s.m_RD.settingsRaw.packed!=0||(s.m_SpriteAtlas!=null&&!s.m_SpriteAtlas.IsNull)||!s.m_RD.texture.TryGet(out tex))return;
+  var r=s.m_RD.textureRect;int x0=(int)Math.Floor(r.x),y1=(int)Math.Ceiling(r.y+r.height);
+  int w=im.Width,h=im.Height;var hole=new List<int>();Func<int,int,bool> on=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&im[x,y].A>200;
+  for(int y=0;y<h;y++)for(int x=0;x<w;x++)if(im[x,y].A<200&&((on(x-1,y)&&on(x+1,y))||(on(x,y-1)&&on(x,y+1))||(on(x-1,y-1)&&on(x+1,y+1))||(on(x-1,y+1)&&on(x+1,y-1))))hole.Add(y*w+x);
+  if(hole.Count==0)return;Image<SixLabors.ImageSharp.PixelFormats.Bgra32> src;
+  if(!seamTex.TryGetValue(tex,out src)){src=tex.ConvertToImage(true);seamTex[tex]=src;}if(src==null)return;
+  int top=src.Height-y1;foreach(int i in hole){int x=i%w,y=i/w,sx=x+x0,sy=y+top;if(sx>=0&&sy>=0&&sx<src.Width&&sy<src.Height&&src[sx,sy].A>im[x,y].A)im[x,y]=src[sx,sy];}
  }
  // AssetStudio 0.16.47 lee mal algunos Texture2D de 2022.3 (image_data de 1 byte): el decodificador nativo lee fuera de rango y devuelve basura o crashea.
  static bool TruncatedEtc2(Sprite s)
@@ -374,7 +395,7 @@ class UiConv
   foreach(var p in gd["m_Component"])
   {
    var c=Resolve(go,p["component"]??p);if(c==null)continue;
-   if(c.type==ClassIDType.SpriteRenderer){var sr=Data(c);n["renderer"]=new JObject{{"sprite",SpriteRef(c,sr["m_Sprite"])},{"color",A(sr["m_Color"],"rgba")},{"flipX",Flag(sr["m_FlipX"])},{"flipY",Flag(sr["m_FlipY"])},{"enabled",Flag(sr["m_Enabled"])},{"sortingOrder",(int)sr["m_SortingOrder"]},{"drawMode",(int)sr["m_DrawMode"]},{"size",A(sr["m_Size"],"xy")}};}
+   if(c.type==ClassIDType.SpriteRenderer){var sr=Data(c);n["renderer"]=new JObject{{"sprite",SpriteRef(c,sr["m_Sprite"])},{"color",A(sr["m_Color"],"rgba")},{"flipX",Flag(sr["m_FlipX"])},{"flipY",Flag(sr["m_FlipY"])},{"enabled",Flag(sr["m_Enabled"])},{"sortingOrder",(int)sr["m_SortingOrder"]},{"drawMode",(int)sr["m_DrawMode"]},{"size",A(sr["m_Size"],"xy")}};var sm=SpriteMat(c,sr);if(sm!=null)n["renderer"]["material"]=sm;}
    else if(c is Animator){string oid="bg"+go.m_PathID;try{ExportAnimator(go,(Animator)c,oid,Resolve(c,Data(c)["m_Controller"]));n["animator"]=oid;}catch(Exception e){Warn("animacion bg "+go.m_Name+": "+e.Message);}}
   }
   var kids=new JArray();
@@ -563,7 +584,7 @@ class UiConv
    // JsonUtility corta la recursion a ~7 niveles: copia plana (padre por indice) para los fondos de introduccion.
    if(info["introBgPrefab"]!=null&&(string)info["introBgPrefab"]==g.m_Name){var flat=new JArray();FlattenBg(node,-1,flat);File.WriteAllText(Path.Combine(output,"bg_flat.json"),new JObject{{"nodes",flat}}.ToString(Formatting.None),new UTF8Encoding(false));}
   }
-  File.WriteAllText(Path.Combine(output,"pad.v5"),"1");File.WriteAllText(Path.Combine(output,"crunch.v1"),"1");
+  File.WriteAllText(Path.Combine(output,"pad.v5"),"1");File.WriteAllText(Path.Combine(output,"crunch.v1"),"1");File.WriteAllText(Path.Combine(output,"srmat.v1"),"1");
   if(partNodes.Count>0)Directory.CreateDirectory(Path.Combine(output,"pmeshes"));File.WriteAllText(Path.Combine(output,"particles.v1"),partNodes.Count>0?"1":"none");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"ptex.v1"),"1");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"particles.json"),new JObject{{"version",1},{"nodes",partNodes},{"materials",new JArray(partMats.Values)}}.ToString(Formatting.None),new UTF8Encoding(false));
   File.WriteAllText(Path.Combine(output,"anim.json"),new JObject{{"clips",clipList},{"animators",animList},{"bgs",bgList}}.ToString(Formatting.None),new UTF8Encoding(false));
   var pack=new JObject{{"sourceVersion","6.0.6"},{"scenes",scenes},{"assets",new JArray(assets.Values)}};

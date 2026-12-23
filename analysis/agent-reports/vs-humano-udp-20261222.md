@@ -250,3 +250,10 @@ Ráfagas en el Player con la build de 1b166f2 (un fotograma por instante de canc
 - Los dos a la vez (mi hold k2 y el suyo k0): bucle verde solo en mi tecla, aro gris en la suya, borde verde a la izquierda y rojo a la derecha.
 - BossFight, WorldBoss, Trial y 3v3: arrancan sin ▶, con roles y efecto gris en la tecla del rival. En los tres modos con el boss a la izquierda el rojo sale a la izquierda.
 - Con el PC al 100 % el reloj de audio del port se retrasó hasta 19 s en 160 s (p4b); en las pasadas siguientes, SYNC a fin+272…+325 ms. El rival local tiene `follow=1` para seguir ese reloj.
+
+Sin ver en pantalla (P2.5):
+
+- 6688124: un toque vacío del rival saca el aro pero no el borde rojo (`isEmptyTouch`, 0x2D38ADC). Solo compila; posterior a la build de `claude-latest` (23-dic 02:06).
+- Rival grabado (1210) tras 0f886e1: `vs1210` no arrancó en la prueba (exige una sala con botplay antes). Prueba pendiente: `vsmatch sim s29`.
+- Hold de los dos en la misma tecla (solo se probó en teclas distintas) y rival que falla o suelta un hold (la grabación no lo tiene a mitad de un hold).
+- Notas propias falladas que siguen bajando: vistas en VS; el código es común con freeplay, donde no se probó.

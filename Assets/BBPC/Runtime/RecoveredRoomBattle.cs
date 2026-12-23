@@ -265,7 +265,7 @@ namespace BBPC.UnityRuntime
             pr.InputObserved = OnInput; pr.StateChanged += OnPlayState;
             RecoveredBattlePlayer rv = Rival(); string self = SelfAuid();
             ApplyVsRoles(pr, me.play_type == 2); pr.NoteSpawned += OnSwitchNote; tour = RecoveredVsTour.Attach(fe, Switches);
-            pr.SetVsMode(true); s.NoDeath = true; if (sim && pr.State == RecoveredPlayState.Paused) pr.Resume(); // solo sim: una perdida de foco ANTES de SetVsMode (PauseOnFocusLoss aun true en el freeplay previo) dejaba la partida simulada pausada (icono play) y nunca llegaba al resultado
+            pr.SetVsMode(true); if (pr.State == RecoveredPlayState.Prepared) pr.Overlays.Hide(); /* el icono de inicio es de freeplay: level11 no lo tiene, arranca el servidor */ s.NoDeath = true; if (sim && pr.State == RecoveredPlayState.Paused) pr.Resume(); // solo sim: una perdida de foco ANTES de SetVsMode (PauseOnFocusLoss aun true en el freeplay previo) dejaba la partida simulada pausada (icono play) y nunca llegaba al resultado
             hud = RecoveredVsHud.Create(fe, pr, me.play_type, rv != null && rv.user != null ? rv.user.screen_name ?? "" : "", GuildOf(me), GuildOf(rv), me.stage_info.stage.CurrentDifficulty, s.FinishDuration);
             if (hud != null) hud.OnQuit = QuitMatch;
             if (hud != null) { var cv = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); cv.AllowRemote = Application.isPlaying; var mr = RecoveredVsLoading.RolesOf(me); var rr = RecoveredVsLoading.RolesOf(rv); hud.SetHeadIcons(cv, mr.Count > 0 ? mr[0] : null, rr.Count > 0 ? rr[0] : null); }

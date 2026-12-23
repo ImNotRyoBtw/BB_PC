@@ -317,7 +317,7 @@ namespace BBPC.UnityRuntime
         // AppManager.ChangeLocation: Freeplay = MainFree(1) con GameLocation PlayRoom(3) al jugar y PlayRoomResult(4) en resultados (GameStageController/SceneHelper); al cerrar vuelve a la pestana (game 1).
         private RecoveredPlayState lastLoc;
         private void TrackLocation(){if(State==lastLoc)return;lastLoc=State;if(State==RecoveredPlayState.Closed)RecoveredWebSocket.SetLocation(RecoveredWebSocket.TabAppLocation,1,"");else RecoveredWebSocket.SetLocation(1,State==RecoveredPlayState.Results?4:3,"");}
-        private void LateUpdate(){TrackLocation();if(Session!=null&&State==RecoveredPlayState.Playing&&Audio.Playing){float now=Audio.Clock.PlayingTime();Session.LateUpdate(now);Roles.Sample(now);}}
+        private void LateUpdate(){TrackLocation();if(Session!=null&&State==RecoveredPlayState.Playing&&Audio.Playing){float now=Audio.Clock.PlayingTime();Session.LateUpdate(now);Roles.Sample(now);}else if(VsMode&&Session!=null&&(State==RecoveredPlayState.Prepared||State==RecoveredPlayState.Countdown))Roles.Sample(0);/* online: la espera del inicio se dibuja en vivo; sin esto quedaba la imagen de Open() con el BF/Boss del stage y no se veian los roles ni los EntryEffect */}
         private void OnDestroy(){Roles?.Dispose();}
     }
 }

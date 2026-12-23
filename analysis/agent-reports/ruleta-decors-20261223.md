@@ -120,7 +120,8 @@ Código: `RecoveredRoleDecors.PrepareOwnBf` (carga), `RecoveredRolePresentation.
 - Código: `RecoveredDecorPanel.cs` (nuevo), `RecoveredSkinsScreen.cs` (los tres botones lo abren) y `RecoveredSkinPreview.cs` (el rol de la vista previa ya lleva sus decoraciones).
 - Tocar una celda cambia solo la vista previa; al cerrar vuelve lo equipado. "Elegir" en una celda hace lo mismo y avisa de que equipar no está disponible: no envía nada.
 - **Visto** (20261223_165618 y 20261223_170033, con el rol y las decoraciones simulados): abrir en los tres lugares, marco del lugar abierto, lista, cambio de vista previa, quitar la decoración, cerrar, y salir y volver a entrar en la pantalla. Estados de celda vistos: disponible, en vista previa, en uso, en uso en otro lugar, no disponible y "Using GF".
-- **(sin probar)** Los toques reales (se abrió y se eligió con el paso de prueba `decorpanel`), el botón de orden, el aviso de "Elegir" y una cuenta con decoraciones propias.
+- **Visto con toques por coordenadas** (20261223_171826): el botón izquierdo abre el panel, una celda cambia la vista previa, "Elegir" saca el aviso, el orden cambia la lista y el botón rojo cierra. El editor de equipo, que usa el mismo pack, sigue abriendo.
+- **(sin probar)** Una cuenta con decoraciones propias.
 - El botón de la primera fila queda algo tapado por la segunda. Son las medidas del prefab; no hay captura del original para compararlo.
 - **Sin portar:** equipar (`_OnUseClick_d__37` 0x2C410C8 → `UserProfileManager.UpdateBFAsync`), la etiqueta NEW y las decoraciones del editor de equipo (tipos GF y Ornament).
 - **Riesgo que ya existía, sin tocar:** el original envía las decoraciones puestas al elegir un BF (`ConvertBFToPostInfo` 0x28B3D30). El port envía `"decors":{}` (`RecoveredRolePost.cs`, clase `Role`), así que pulsar "Elegir" con un BF podría quitarle las decoraciones en el servidor. Leído en el código; no se ha enviado nada. El guardado del equipo sí las conserva.

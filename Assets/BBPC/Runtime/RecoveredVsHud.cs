@@ -169,7 +169,7 @@ namespace BBPC.UnityRuntime
         public System.Collections.Generic.List<Canvas> SetCanvasEnable(bool on, System.Collections.Generic.List<Canvas> restore)
         {
             if (on) { foreach (var c in restore) if (c != null) c.enabled = true; if (restore.Count > 0) RecoveredHitTips.FadeIn(mc); return restore; }
-            var l = new System.Collections.Generic.List<Canvas>(); if (tree != null && tree.Root != null) foreach (var c in tree.Root.GetComponentsInChildren<Canvas>()) if (c.enabled) { c.enabled = false; l.Add(c); } return l;
+            var l = new System.Collections.Generic.List<Canvas>(); if (tree != null && tree.Root != null) foreach (var c in tree.Root.GetComponentsInChildren<Canvas>()) if (c.enabled) { c.enabled = false; l.Add(c); } RecoveredHitTips.HideKeys(mc); return l;
         }
 
         // CoinUIPresenter.Awake (Ghidra 0x26A20C4): con actividad, CoinUI queda activo y los iconos BFIcon/BossIcon llevan GetSpriteWithDefault(icono, light=true) = lightSprite del PlayRoomConfig.

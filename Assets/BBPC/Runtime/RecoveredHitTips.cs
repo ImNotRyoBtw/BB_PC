@@ -35,17 +35,23 @@ namespace BBPC.UnityRuntime
         public static void FadeIn(Transform mainCanvas)
         {
             if (mainCanvas == null) return; var g = mainCanvas.GetComponent<CanvasGroup>(); if (g == null) g = mainCanvas.gameObject.AddComponent<CanvasGroup>(); // level8/11/22 lo traen; el pack no lo exporta
-            var f = mainCanvas.GetComponent<HudFade>(); if (f == null) f = mainCanvas.gameObject.AddComponent<HudFade>(); f.Begin(g); if (Debug.isDebugBuild) Debug.Log("[BBPC.HitTips] HUD vuelve con fundido");
+            var f = mainCanvas.GetComponent<HudFade>(); if (f == null) f = mainCanvas.gameObject.AddComponent<HudFade>(); var h = mainCanvas.GetComponent<RecoveredHitTips>(); f.Begin(g, h != null ? h.Keys() : null); if (Debug.isDebugBuild) Debug.Log("[BBPC.HitTips] HUD vuelve con fundido");
         }
         private sealed class HudFade : MonoBehaviour
         {
-            private CanvasGroup g; private float t;
-            public void Begin(CanvasGroup group) { g = group; t = 0f; g.alpha = 0f; enabled = true; }
-            private void Update() { t += Time.deltaTime; float k = Mathf.Clamp01(t / 0.5f); g.alpha = 1f - (1f - k) * (1f - k); if (k >= 1f) enabled = false; }
+            private CanvasGroup g, keys; private float t;
+            public void Begin(CanvasGroup group, CanvasGroup lanes) { g = group; keys = lanes; t = 0f; g.alpha = 0f; if (keys != null) keys.alpha = 0f; enabled = true; }
+            private void Update() { t += Time.deltaTime; float k = Mathf.Clamp01(t / 0.5f); g.alpha = 1f - (1f - k) * (1f - k); if (keys != null) keys.alpha = g.alpha; if (k >= 1f) enabled = false; }
         }
+        // En el original las teclas (Keys/KeysContainer) cuelgan de mainCanvas y se apagan con el; en el port las pinta la sala offline (Canvas/StageContainer/NodesContainer).
+        private CanvasGroup Keys()
+        {
+            var n = pr != null && pr.View != null ? pr.View.Find("NodesContainer") : null; if (n == null) return null; var k = n.GetComponent<CanvasGroup>(); return k != null ? k : n.AddComponent<CanvasGroup>();
+        }
+        public static void HideKeys(Transform mainCanvas) { var h = mainCanvas != null ? mainCanvas.GetComponent<RecoveredHitTips>() : null; var k = h != null ? h.Keys() : null; if (k != null) k.alpha = 0f; }
         private void SyncCanvas()
         {
-            if (canvas == null) return; bool off = pr.State == RecoveredPlayState.Prepared && hidden != null && hidden(); if (off == canvasOff) return; canvasOff = off; canvas.enabled = !off; if (!off) FadeIn(canvas.transform);
+            if (canvas == null) return; bool off = pr.State == RecoveredPlayState.Prepared && hidden != null && hidden(); if (off == canvasOff) return; canvasOff = off; canvas.enabled = !off; if (off) HideKeys(canvas.transform); else FadeIn(canvas.transform);
             if (off && Debug.isDebugBuild) Debug.Log("[BBPC.HitTips] HUD apagado por los efectos de entrada");
         }
         private static Image Img(Transform t, string n) { var x = t.Find(n); return x != null ? x.GetComponent<Image>() : null; }
@@ -72,6 +78,6 @@ namespace BBPC.UnityRuntime
             if (pr == null || mask == null) return; KeepSingle(); SyncCanvas(); bool v = Want(); Set(v); if (!v) return;
             int index = pr.State == RecoveredPlayState.Countdown && pr.Countdown != null ? 4 - pr.Countdown.Remaining : 0; Paint(Mathf.Clamp(index, 1, 3));
         }
-        private void OnDestroy() { if (offline != null) offline.enabled = true; }
+        private void OnDestroy() { if (offline != null) offline.enabled = true; var k = Keys(); if (k != null) k.alpha = 1f; }
     }
 }

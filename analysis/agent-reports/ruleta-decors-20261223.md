@@ -17,7 +17,7 @@ Nada declarado como aprobado: falta que el usuario lo vea en el Player. Todas la
 
 **Visto:** centro con dos roles distintos, y celdas en gris con las 10 ganadas y el artículo repetible en color. El "invalid text!" del título viene del servidor.
 
-**Sin portar:** premio de tipo 5 (decoración) en el centro.
+El premio de tipo 5 (decoración) en el centro está en el punto 4.
 
 El gris se apaga al pasar a Tasks (visto).
 
@@ -61,3 +61,18 @@ Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"
 - `RecoveredReadContracts.cs`: `animation`, `locations` y `as_decor_info`. `RecoveredDynamicRoles.cs`: límite de la caché de roles de 24 a 36.
 - Ruleta, premio de tipo 5: decoración sobre `BF_Default` con las anclas de `DisplayBfModel` (ctor 0x2780F38); lugar 9 si admite derecha, 7 si izquierda, si no 2 (`RecoveredHolidayEvent.ShowCenterDecor`, `RecoveredSkinPreview.ShowDecor`).
 - Pruebas: `BBPC_SIM_DECOR=1` pone en la simulación tres decoraciones reales (`Sim/role_decors_sim.json`); `holidaydecor N` enseña una de Navidad en el centro.
+
+**Visto**
+- 1v1 simulado (20261223_155335_4 a 7): GF, Amy y Mini Ghost en los dos lados, espejados en el izquierdo. GF y Amy detrás del rol; el fantasma, delante.
+- Trial (20261223_155946_5 a 7): solo en el rol propio; el del creador, sin decoraciones.
+- Aún no estaban durante la pantalla de carga; con la canción empezada, sí.
+
+- Centro de la ruleta (20261223_160447_1 a 5) con decoraciones reales de `christmaseve_2026`: globo y perro dormido, bien. "Standing Dog" no se ve: su ancla en el lugar 9 (1,73 + 0,62 = 2,35) cae fuera de la cámara (medio ancho 1,70). Sale de los datos del servidor con la misma fórmula que las otras dos; sin captura del original para confirmarlo.
+- Las ruletas grabadas no traen premios de tipo 5: solo se ha visto con el comando de prueba.
+
+**No visto:** encendido tras un efecto de entrada, cambio de rol a mitad de canción, temporada de carrera, y una partida real con decoraciones equipadas de verdad. Las posiciones no se han podido comparar con una captura del original: no hay ninguna con decoraciones.
+
+**Sin portar**
+- Canción normal con el BF equipado y sus decoraciones.
+- Ocultarlas en los efectos de muerte que las apagan: `MidEffectController` (God, WinnerKill, S19HugeKill), `KillEffectPresenter`, `VSRoleFateEffectPresenter` y Tom & Jerry.
+- Sala privada, sala Boss, editor de equipo y menú de decoraciones (`DecorativePanel`): `RecoveredRoleDecors.Prepare` ya sirve para cargarlas; falta colocarlas en esas vistas.

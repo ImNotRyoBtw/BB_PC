@@ -258,3 +258,5 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - 23-dic, 3v3 y Trial: burbuja por puesto, volteo a 250 ms del cruce e icono por defecto sin rol (este ultimo no visto). Decoraciones por rol en Trial: sin portar.
 - 23-dic, godentry regenerado; el rol respeta la mascara del portal (targetSpriteMaskInteraction + stencil en las vistas previas); cache entry-effects v5. Efecto de muerte de S28 visto en la fase que se gana.
 - 23-dic, evento: celda de intercambio agotada vista con datos simulados.
+- 23-dic, ruleta de eventos: rol animado del centro, filtro gris de todo ganado y Summon/sala Boss igualados a las capturas 6.1. godentry con su malla g1/g2. Informe ruleta-decors-20261223.md.
+- 23-dic, decoraciones de rol en 1v1 y Trial (RecoveredRoleDecors.cs), vistas en simulacion con decoraciones reales; en 3v3 el original no las muestra. Falta: cancion normal, salas y menu de decoraciones.

@@ -783,7 +783,7 @@ namespace BBPC.UnityRuntime
             if (!Debug.isDebugBuild || preview == null) return; int n = 0;
             foreach (var x in SongCatalog.Read<SimDecorEnv>(SimFile("xmas", "rewards")).data.exchange) if (x.reward != null && x.reward.type == 5 && n++ == index) { BindReward(preview, x.reward); return; }
         }
-        private sealed class SimDecorEnv { public SimDecorData data; } private sealed class SimDecorData { public SimDecorItem[] exchange; } private sealed class SimDecorItem { public RecoveredTaskReward reward; }
+        public sealed class SimDecorEnv { public SimDecorData data; } public sealed class SimDecorData { public SimDecorItem[] exchange; } public sealed class SimDecorItem { public RecoveredTaskReward reward; }
         public void SimDraw(int pos) { if (Debug.isDebugBuild && sim != null) Draw(pos); }
         private IEnumerator DrawAni()
         {

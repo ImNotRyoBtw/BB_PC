@@ -87,6 +87,7 @@ namespace BBPC.UnityRuntime
             if (pid == 10720d || pid == -7507344123457173615d) return "Mobile/Particles/Additive";
             if (pid == 4286312126772125146d) return "Mobile/Particles/Alpha Blended";
             if (pid == 211d || pid == -3801517640135355048d) return "Particles/Standard Unlit";
+            if (pid == -5520382340163187056d) return "Mobile/Particles/Extension/Additive Multiply"; // shader del propio bundle (lightdialog11/31/32)
             return null;
         }
 
@@ -102,6 +103,7 @@ namespace BBPC.UnityRuntime
                 switch (sn)
                 {
                     case "UI/Default": break;                                                // mezcla fija alfa (One OneMinusSrcAlpha con rgb*=a); ignora _SrcBlend/_DstBlend/_TintColor del material
+                    case "Mobile/Particles/Extension/Additive Multiply": dst = 1; tintProp = "_Color"; break; // GLSL del bundle: tex * vertex * _Color, Blend SrcAlpha One
                     case "Mobile/Particles/Additive": dst = 1; break;                       // Blend SrcAlpha One, texture * primary
                     case "Mobile/Particles/Alpha Blended": break;                            // Blend SrcAlpha OneMinusSrcAlpha
                     case "Legacy Shaders/Particles/Additive": dst = 1; mul = 2; tintProp = "_TintColor"; break;   // Blend SrcAlpha One, 2 * vertex * _TintColor * tex

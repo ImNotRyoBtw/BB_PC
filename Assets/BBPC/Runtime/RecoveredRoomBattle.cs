@@ -859,7 +859,13 @@ namespace BBPC.UnityRuntime
             State = Stage.Loading; if (what == "idle") return; // idle: solo estado Loading (para inyectar IN 1220/1070 con wsinject)
             if (what == "fail") LoadFailed(); else OnPlayerExit("{\"type\":1050,\"payload\":{\"room\":{\"players\":[]}}}");
         }
-        private void Abort() { EndBattle(); }
+        // OnlineLoadingPresenter.StartGame con start_ts pasado: ShowEnterPlayRoomFailDialog y vuelta. La cancion ya esta preparada: hay que cerrarla o se queda el escenario de freeplay en pantalla.
+        private void Abort()
+        {
+            if (fe.PlayRoom != null && fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu();
+            if (RecoveredPrivateRoom.Current != null) { LoadFailed(); return; }
+            var f = fe; var s = sock; EndBattle(); if (s != null) s.Close(); RecoveredOnlineAlert.ShowMessage(f, "vs_return_by_load_fail", "Loading failed");
+        }
 
         private void EndBattle()
         {

@@ -7,7 +7,8 @@ import base64, copy, gzip, hashlib, json, random, re, socket, struct, sys, threa
 sys.path.insert(0, __file__.rsplit('\\', 1)[0].rsplit('/', 1)[0])
 from match_ws_sim_util import frame, need, vi, pb, enc
 opt = dict(a.split('=') for a in sys.argv[4:]); LOSS = int(opt.get('loss', 0)); LEAVE = int(opt.get('leave', 0)); WSDROP = int(opt.get('wsdrop', 0)); SILENT = int(opt.get('silent', 0)); T0 = time.time(); rnd = random.Random(3)
-ms = lambda: int(time.time() * 1000)
+OFF = [None]
+ms = lambda: int(time.time() * 1000) + (OFF[0] or 0) # hora de servidor que usa el port (se toma de su primer paquete)
 def log(*a): print('%7.0f' % ((time.time() - T0) * 1000), *a, flush=True)
 SELF, RIVAL, TOKEN = 'sim-self-1', 'sim-rival', 'sim-token'
 base = json.load(open(sys.argv[1], encoding='utf8')); chart = json.loads(gzip.open(sys.argv[3]).read()); room = base['payload']['room']; ev = base['payload']['event_detail']; phases = [p['phase'] for p in ev['pk_phases_v2']]
@@ -54,6 +55,7 @@ def rx():
         try: b, a = U.recvfrom(4096)
         except OSError: continue
         G.addr = a; p = pb(b); d = dict(p); t = d.get(4, 0)
+        if OFF[0] is None: OFF[0] = d.get(5, 0) - int(time.time() * 1000); log('reloj del port: %+d ms respecto al PC' % OFF[0])
         if d.get(2) != TOKEN.encode() or d.get(10) != SELF.encode(): log('FALLO token o player_id'); continue
         if t == 0: G.ka += 1; out(enc([(2, TOKEN), (5, ms()), (6, enc([(1, 548), (2, 1), (3, 10), (4, 300), (5, 1000), (6, 10000), (7, 5), (8, 50)]))]), False); continue
         if t == 6: G.net += 1; continue
@@ -98,7 +100,7 @@ def say(t, payload, auid=None):
     w = G.ws
     if w:
         try: w.sendall(frame(json.dumps({'client_id': '0', 'token': TOKEN, 'type': t, 'auid': auid or G.auid, 'player_id': SELF, 'ts': ms(), 'payload': payload, 'server_id': 10}).encode()))
-        except OSError as e: log('ws', e)
+        except OSError: G.ws = None if G.ws is w else G.ws
 def begin():
     time.sleep(2); m = copy.deepcopy(base); r = m['payload']['room']; r['id'] = r['utoken'] = TOKEN; e = m['payload']['event_detail']; e['udp_server'] = {'host': '127.0.0.1', 'ip': '127.0.0.1', 'port': 8772}; e['ping_config'].update(ip='127.0.0.1')
     for p, pid, au in zip(r['players'], (SELF, RIVAL), (G.auid, 'a-rival')):

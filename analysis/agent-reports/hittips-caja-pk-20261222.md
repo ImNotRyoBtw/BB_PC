@@ -25,10 +25,12 @@ Direcciones: VA. `6.0.6` = Ghidra legible de Assembly-CSharp; `6.1` = `analysis/
 - `Assets/BBPC/Runtime/RecoveredHitTips.cs` (nuevo). Una llamada `Attach` en `RecoveredVsHud.Build` (1v1 y Trial challenge), `RecoveredTeamVsBattle.AttachSession`, `RecoveredBossFightBattle` y `RecoveredWorldBossBattle`.
 - `UiConfig/{white,black}/tips.png`: `tipsIcon` exportado de los dos bundles ui_config (white "Prompt" 828x368, black "yd" 828x372).
 - READY/SET/GO de las salas online pasa a salir en su sitio (y = -168,8) en vez del de la sala offline (y = 284), que se pisaría con el panel. Reloj y sonidos no cambian.
-- **Cuenta atrás mezclada ("PREPARE" y luego "SET / GO"), corregido.** Venía de mi primera versión (9f2152b): dejaba el sprite del prefab (el PREPARE de la variante black) durante la espera y pasaba a la lista white al empezar a contar. El original hace justo eso: no toca la imagen hasta `CountDownStartTs` (`currentCountdownIndex` = -1). Ahora la espera ya enseña el elemento 1 de la variante activa. Es una **diferencia a propósito** con el código original.
+- **Cuenta atrás mezclada ("PREPARE" y luego "SET / GO"), corregido.** Venía de mis builds de prueba con 9f2152b (antes de ese commit el port ocultaba `UI/TipsMask` entero en todos los modos, y la `claude-latest` de las 20:46 no lo lleva). Esa versión dejaba el sprite del prefab (el PREPARE de la variante black) durante la espera y pasaba a la lista white al empezar a contar. El original hace justo eso: no toca la imagen hasta `CountDownStartTs` (`currentCountdownIndex` = -1). Ahora la espera ya enseña el elemento 1 de la variante activa. Es una **diferencia a propósito** con el código original.
+- `GetSprite` 0x284247C es un `switch`: 0 y 1 → `lista[1]`, 2 → `lista[2]`, 3 → `lista[3]`, otro → `lista[0]` (vacío). `ChangeCountDownImage` solo asigna el sprite: no llama a `SetNativeSize`, y `CountDownImage` trae `preserveAspect` = false con 757x364. Por eso el GO! de white (500x384) sale ensanchado, también en la partida real.
 - La lista se carga entera de una sola variante (como `ReSetUIConfig` 0x284222C) y se fija al montar el HUD. La imagen de la sala offline se mantiene apagada en cada fotograma, también al encadenar partidas.
 - Las PNG black `cd_1..3` estaban recortadas (603x190, 526x254, 475x190) y la `Image` de 757x364 las estiraba. Regeneradas con su rect original de 756x364. También las usa freeplay.
-- Difiere: en 3v3 el original apaga todo el canvas del HUD durante los efectos de entrada; aquí solo se oculta el panel. En BossFight y WorldBoss el port no reproduce efectos de entrada.
+- **Fundido del HUD tras los efectos de entrada.** `SetCanvasEnable(true)` (1v1 0x2D37F5C, 3v3 0x2B1FDAC), si `mainCanvas` estaba apagado, pone `CanvasGroup.alpha` = 0 y hace `DOFade(1, 0,5 s)`. `MainCanvas` trae `CanvasGroup` en level8, level11 y level22. Portado en `RecoveredHitTips.FadeIn`. En 3v3 ahora se apaga el canvas entero, como en `Start` 0x2B1F5AC, y no solo el panel.
+- Difiere: en BossFight y WorldBoss el port no reproduce efectos de entrada.
 
 ## 2. Caja sorpresa del PK
 
@@ -92,6 +94,35 @@ Capturas en `_mcp_data/shots/20261222_*`. "Moneda" = `BBPC_PK_TOSS_TEST=1` (solo
 - La foto de la espera en BossFight y 3v3 cayó aún en la pantalla de carga: en la espera solo hay log, no imagen.
 - Sin probar: 3v3 black, WorldBoss y Trial white, dos partidas seguidas y freeplay con las PNG black nuevas.
 
-## 4. Qué falta y qué lo desbloquea
-- **La caja de S29 no se puede ver todavía.** Ningún bundle que tengamos la trae: el único `PkDisplayConfig` del APK 6.1 es la moneda de S25. Hace falta la url y el md5 de un `pk_bar` de S29 (`pk_phases_v2[].pk_bar` de un 1210 o 1040 real de S29 con PK). El grabador de la build lo guarda si sale una partida así. Con ese mensaje el port descarga el bundle, lo convierte y la enseña sin tocar código, salvo que use componentes que el conversor no exporte (quedaría en `warnings`).
+## 4. Pruebas con la caja real de S29 (23-dic)
+
+Los dos `pk_bar` de S29 salen de la caché del juego 6.1 en el teléfono (`analysis/phone-6.1-20261222/bundles/vs/pkslider`). El conversor los pasa sin avisos: `PkConfig` con `displayTs` 1500, 4 clips (`chest_idle/left/right/up`) y triggers LEFT, RIGHT y UP. La sesión de Legacy los empaquetó en `PkBars/`. **Son simulaciones, no partidas con el servidor.** Capturas en `_mcp_data/shots/20261223_*`.
+
+| Prueba | Capturas | Qué se ve |
+|---|---|---|
+| 1v1 `s29pka`, izquierda, pierde | `054637_1..8` | Cofre gris pequeño, crece, las barras se van, se abre con la silueta de borde morado, y 1 s después entra el ataque |
+| 1v1 `s29pkb`, derecha, gana | `054934_1..8` | Igual con el cofre morado; trigger LEFT y ataque al rival |
+| 1v1 `s29pkc`, pierde las dos fases | `060617_*` | Segunda fase: cofre morado, silueta, fondo de caras rosas. Las fotos de la primera se sobrescribieron; el log muestra el ciclo completo y ese tramo lo cubre `054637` |
+| 3v3 sim29, derecha, pierde | `060026_1..8` | HUD apagado en las entradas, fundido, READY y GO; cofre gris y efecto en los 3 roles propios |
+| Evento de Navidad, 1v1 | `061110_1..7` | Copo en el contador, en las notas con premio y en la fila del resultado |
+
+Comparado con la partida real (`vs1_1.mp4`, 67 a 72 s y 117 a 122 s):
+
+| | Real | Port |
+|---|---|---|
+| Aparición antes de irse las barras | ~2 s | 2 s |
+| Centro del cofre sobre el centro de la pantalla | 0,09 anchos | 0,087 anchos |
+| Ancho del cofre estirado | 0,31 anchos | 0,31 anchos |
+| De la apertura al ataque | ~1,2 s | 1 s + carga del efecto |
+
+- El video también mostró que las cuatro teclas se apagan y vuelven con el HUD. En el port cuelgan de la sala offline (`NodesContainer`); ahora siguen el mismo fundido (`RecoveredHitTips.HideKeys` / `FadeIn`).
+
+| Entrada, fundido y cuenta atrás | Capturas | Qué se ve |
+|---|---|---|
+| 1v1 (efecto de entrada añadido al rival en la simulación) | `061511_1..7` | La pantalla de carga tapa casi toda la entrada; HUD y teclas a media opacidad, READY en la espera, GO y fuera |
+| 3v3 sim29 | `061816_1..8` | Entrada sin HUD ni teclas, fundido, READY, SET, y después el cofre gris |
+
+## 5. Qué falta
+- Ver la caja en una partida real de S29 desde el port: ahí el `pk_bar` llega por url y md5 del servidor, y se descarga y convierte en el momento.
 - S24 (`HugeKillConfigs.displayConfig`) no está portado.
+- Sin probar: 3v3 black, WorldBoss y Trial white, dos partidas seguidas, freeplay con las PNG black nuevas, y empate con el cofre de S29.

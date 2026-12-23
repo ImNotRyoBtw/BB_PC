@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
     // InitPosition (Ghidra 0x2AEC738; los vectores son readonly del ctor 0x2AEF648): IsSeason22 (S28 = theme 2) -> escala 0,58 y flightFirst (0,05;-0,45) / flightSecond (0,6;-1,35) / flightThird (0,95;0,3); no-S22 -> 0,55 y normal (0,05;-0,45)/(0,6;-1,05)/(0,95;0). Boss (asBoss) = x negada.
     // LADO: hay 2 TeamActingComponent (asBoss true = pares/Boss, false = BF); Boss va a la IZQUIERDA y BF a la DERECHA por defecto (status false, sin swap), sea cual sea el equipo propio. TeamRacePresenter.Init: isRight = CurrentSelfFaction==1;
     // el equipo propio solo cambia de lado por SwitchPosition (CheckLead: el que va por delante queda a la derecha), asi que la foto 05:46:51 (Sonic = BF a la izquierda) se explica por ir perdiendo.
-    // Portados: efecto de entrada (PlayEntryEffects), NPC lv1-3, TeamRace/ShowLeading, kill effect del PK. NO portado: RefreshTeamRank/SetOpposite, ConnectUI, emoticonos por red, rol "god", DefaultTransformation, PerformSongAndExit/NPCS14 (solo Season20; no corre en S28).
+    // Portados: efecto de entrada (PlayEntryEffects), NPC lv1-3, TeamRace/ShowLeading, kill effect del PK, RefreshScore/CheckPosition y RefreshTeamRank/SetOpposite. NO portado: ConnectUI, emoticonos por red, rol "god", DefaultTransformation, PerformSongAndExit/NPCS14 (solo Season20; no corre en S28).
     [DefaultExecutionOrder(100)] // LateUpdate tras el movimiento de camara de RecoveredPlayRoom
     public sealed class TvRoles : MonoBehaviour
     {
@@ -26,6 +26,8 @@ namespace BBPC.UnityRuntime
         private sealed class Slot
         {
             public int idx, pos; public bool left, self, ally; public TvPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried, entryHide; public string md5; public RecoveredServerRole role; public Vector3 fix;
+            public int rank; public bool moving; public Vector2 basePos; public float shift; // currentRank {Ranking, en movimiento}; basePos = localPosition del contenedor dentro del TeamActingComponent; shift = desplazamiento de carrera (alli lo lleva el padre)
+            public void Apply() { if (container != null) container.localPosition = new Vector3(basePos.x * (left ? -1f : 1f) + shift, basePos.y, 0f); }
         }
 
         private sealed class Npc { public int faction; public bool left, ally; public string id, md5; public Transform container; public GameObject actor; public int level; public bool prepared; }
@@ -103,7 +105,7 @@ namespace BBPC.UnityRuntime
 
         // TeamRacePresenter (PlayRoom.S16Effect, solo isRacing = IsSeason22): SetScore(boss, bf) -> CheckLead (0x2807F50): sin lock/showingLeadEffect; el equipo que va por delante queda a la DERECHA
         // (propio por delante -> status = !isRight; rival -> isRight; empate nada). SwitchPosition (_SwitchPosition_d__22): si currentStatue==status o isChanging nada;
-        // PrepareSwitch (oculta los NameRankInfo) + Sequence 0,5 s: bf/bossActingComponent y NPC DOLocalMoveX (status ? BF -2,9 / Boss +2,9 : 0) + escala x del contenedor (status ? -1 : 1); al acabar currentStatue = status y se muestran los nombres.
+        // PrepareSwitch (oculta los NameRankInfo) + Sequence 0,5 s: bf/bossActingComponent y NPC DOLocalMoveX (status ? BF -2,9 / Boss +2,9 : 0); al acabar currentStatue = status y se muestran los nombres.
         // LeadingEffect(type) (fin de fase PK): 0 (Fail) -> status isRight, 2 (Win) -> !isRight; FinishPk -> LockedPkRace (lockPkRace = true) y ExecutePk -> FinishPkRace (lo libera). ShowLeading portado (solo el movimiento; SetSpeedUpActive = vehiculo del skin, no existe en el port).
         // SetDecorMirrorWithEffect de los RoleDecorContainer (el port no tiene decor de skin en la sala).
         private const float RaceShift = 2.9f, RaceSec = 0.5f; private bool raceSwapped, raceBusy, raceLocked, raceOn; private int raceP = 0, raceR = 0;
@@ -133,36 +135,75 @@ namespace BBPC.UnityRuntime
         }
         private IEnumerator MoveLead(List<Slot> mv, float dx, float sec)
         {
-            var prev = new Dictionary<Slot, Vector3>(); foreach (var s in mv) prev[s] = s.container.position; float done = 0f;
+            float done = 0f;
             for (float t = 0f; t < sec && alive; t += Time.deltaTime)
             {
                 float k = Mathf.Clamp01((t + Time.deltaTime) / sec), e = 1f - (1f - k) * (1f - k), step = dx * e - done; done += step; // OutQuad
-                foreach (var s in mv) { if (s.container == null) continue; var l = s.container.localPosition; l.x += step; s.container.localPosition = l; ShiftInfo(s, prev); }
+                foreach (var s in mv) { if (s.container != null) ShiftX(s, step); }
                 yield return null;
             }
-            float rest = dx - done; foreach (var s in mv) { if (s.container == null) continue; var l = s.container.localPosition; l.x += rest; s.container.localPosition = l; ShiftInfo(s, prev); }
+            float rest = dx - done; foreach (var s in mv) { if (s.container != null) ShiftX(s, rest); }
         }
-        private void ShiftInfo(Slot s, Dictionary<Slot, Vector3> prev) { if (s.info != null && s.nameplateFixed) s.fix += s.container.position - prev[s]; prev[s] = s.container.position; }
+        private static void ShiftX(Slot s, float dx) { var was = s.container.position; s.shift += dx; s.Apply(); if (s.nameplateFixed) s.fix += s.container.position - was; } // solo el paso del adelanto: si ademas cambia de puesto, FixPlate recalcula al llegar
+        // Al acabar el cruce, TeamActingComponent.SetDecorMirrorWithEffect -> IAnimator.SwitchSpriteRender: se voltea el pivote del rol, no su contenedor (la secuencia solo invierte OffenseAndDefenseComponent), asi que el x propio del rol no se refleja (foto 05:46:51).
+        private static void Mirror(GameObject actor) { var p = RecoveredRolePresentation.Pivot(actor); var v = p.localScale; v.x = -v.x; p.localScale = v; }
         public void RaceDisable() { raceOn = false; }
         private void RaceSwitch(bool status) { if (raceSwapped == status || raceBusy || !hudReady) return; StartCoroutine(RaceRoutine(status)); }
         private IEnumerator RaceRoutine(bool status)
         {
-            raceBusy = true; var items = new List<KeyValuePair<Transform, float>>(); var wasPos = new Dictionary<Slot, Vector3>();
-            foreach (var s in slots) if (s.container != null) { items.Add(new KeyValuePair<Transform, float>(s.container, s.left ? 1f : -1f)); wasPos[s] = s.container.position; if (s.info != null && s.nameplateFixed) s.info.gameObject.SetActive(false); } // PrepareSwitch: oculta el texto
+            raceBusy = true; var items = new List<KeyValuePair<Transform, float>>(); var own = new List<Slot>(); // los primeros own.Count de items son jugadores: se mueve su shift, no su sitio (CheckPosition puede estar moviendolo)
+            foreach (var s in slots) if (s.container != null) { items.Add(new KeyValuePair<Transform, float>(s.container, s.left ? 1f : -1f)); own.Add(s); if (s.info != null && s.nameplateFixed) s.info.gameObject.SetActive(false); } // PrepareSwitch: oculta el texto
             foreach (var q in npcs) if (q.container != null) items.Add(new KeyValuePair<Transform, float>(q.container, q.left ? 1f : -1f));
-            var from = new List<Vector3>(); var fromS = new List<float>(); foreach (var it in items) { from.Add(it.Key.localPosition); fromS.Add(it.Key.localScale.x); }
+            var from = new List<Vector3>(); var fromS = new List<float>(); for (int i = 0; i < items.Count; i++) { from.Add(i < own.Count ? new Vector3(own[i].shift, 0f, 0f) : items[i].Key.localPosition); fromS.Add(items[i].Key.localScale.x); }
             Debug.Log("[BBPC.TeamVsRace] SwitchPosition status=" + status + " p=" + raceP + " r=" + raceR);
             float dx = status ? RaceShift : -RaceShift;
             for (float t = 0f; t < RaceSec; t += Time.deltaTime)
             {
                 if (!alive) yield break; float k = Mathf.Clamp01(t / RaceSec), e = 1f - (1f - k) * (1f - k); // OutQuad (ease por defecto de DOTween)
-                for (int i = 0; i < items.Count; i++) { var tr = items[i].Key; if (tr == null) continue; var p = from[i]; p.x += items[i].Value * dx * e; tr.localPosition = p; var sc = tr.localScale; sc.x = Mathf.Lerp(fromS[i], -fromS[i], e); tr.localScale = sc; }
+                for (int i = 0; i < items.Count; i++) { var tr = items[i].Key; if (tr == null) continue; var p = from[i]; p.x += items[i].Value * dx * e; if (i < own.Count) { own[i].shift = p.x; own[i].Apply(); continue; } tr.localPosition = p; var sc = tr.localScale; sc.x = Mathf.Lerp(fromS[i], -fromS[i], e); tr.localScale = sc; }
                 yield return null;
             }
-            for (int i = 0; i < items.Count; i++) { var tr = items[i].Key; if (tr == null) continue; var p = from[i]; p.x += items[i].Value * dx; tr.localPosition = p; var sc = tr.localScale; sc.x = -fromS[i]; tr.localScale = sc; }
-            raceSwapped = status;
-            foreach (var kv in wasPos) { var s = kv.Key; if (s.container == null || s.info == null || !s.nameplateFixed) continue; s.fix += s.container.position - kv.Value; s.info.gameObject.SetActive(true); } // ResetPosition: el texto vuelve sobre su rol
-            raceBusy = false;
+            for (int i = 0; i < items.Count; i++) { var tr = items[i].Key; if (tr == null) continue; var p = from[i]; p.x += items[i].Value * dx; if (i < own.Count) { own[i].shift = p.x; own[i].Apply(); continue; } tr.localPosition = p; var sc = tr.localScale; sc.x = -fromS[i]; tr.localScale = sc; }
+            raceSwapped = status; foreach (var s in own) if (s.actor != null) Mirror(s.actor);
+            raceBusy = false; foreach (var s in own) if (s.container != null && s.nameplateFixed && !s.moving) Refix(s); // ResetPosition: el texto vuelve sobre su rol
+        }
+
+        // TeamVSPlayRoomPresenter.LateUpdate -> UpdateScoreComponents (6.1 0x2B56DE8), cada frame: GetPlayerUIScores (los seis, de mayor a menor) -> RefreshScore de cada TeamActingComponent (0x2B3D9D8): puesto 0,1,2 de los suyos en ese orden; un marcador negativo corta la lista.
+        // CheckPosition (0x2B3DD90): puesto 0 -> First, 1 -> Second, 2 -> Third; si no esta ya ahi ni moviendose, DoLocalMove (0x2B3E508): placa apagada, DOLocalMove 0,5 s al sitio del puesto y, al llegar (0x2B3FC3C), ResetPosition(encima salvo Second),
+        // RefreshTeamRank, placa encendida, orden de dibujo = Ranking y otra vez CheckPosition. Efecto de Legacy en curso y rol cuelgan del contenedor y el anillo de la placa: los arrastra.
+        public void RefreshScore(IList<KeyValuePair<int, int>> sorted)
+        {
+            if (!hudReady) return;
+            for (int side = 0; side < 2; side++)
+            {
+                int n = 0; foreach (var kv in sorted)
+                {
+                    if (kv.Value < 0) break; Slot s = null; foreach (var q in slots) if (q.idx == kv.Key && q.left == (side == 0)) { s = q; break; }
+                    if (s == null) continue; int k = Mathf.Min(n++, 2); if (s.container != null && !s.moving && s.rank != Rank[k]) { s.moving = true; StartCoroutine(MoveToRank(s, k)); }
+                }
+            }
+        }
+        private IEnumerator MoveToRank(Slot s, int k)
+        {
+            if (Debug.isDebugBuild) Debug.Log("[BBPC.TeamVsRoles] puesto de " + s.idx + (s.left ? " izq " : " der ") + s.rank + " -> " + Rank[k]);
+            if (s.info != null) s.info.gameObject.SetActive(false); Vector2 from = s.basePos, to = Pos[k];
+            for (float t = 0f; t < 0.5f; t += Time.deltaTime) { if (!alive || s.container == null) yield break; float e = 1f - t / 0.5f; s.basePos = Vector2.LerpUnclamped(from, to, 1f - e * e); s.Apply(); yield return null; } // OutQuad, ease por defecto de DOTween
+            if (!alive || s.container == null) yield break; s.basePos = to; s.Apply(); s.rank = Rank[k]; SetOpposite(s);
+            var sg = s.container.GetComponent<SortingGroup>(); if (sg != null) sg.sortingOrder = WorldBossRoles.RoleOrderBase + s.rank; s.moving = false; if (s.nameplateFixed) Refix(s);
+        }
+        private void ShowPlate(Slot s) { if (s.info != null) s.info.gameObject.SetActive(s.nameplateFixed && !s.moving && !raceBusy && !s.entryHide); }
+        private void Refix(Slot s) { s.nameplateFixed = FixPlate(s); ShowPlate(s); } // sin sprite en este frame: LateUpdate lo reintenta
+        // NameRankInfoTeam.RefreshTeamRank 0x2B3BF40 -> NameRankInfo.SetOpposite 0x2B30B94: en Second, escala y -1 en SelfPart, su texto, GuildPart, Horizontal y SkillTimer (la flecha y el gremio pasan al otro lado y los textos quedan derechos).
+        private static void SetOpposite(Slot s)
+        {
+            foreach (var p in new[] { "SelfPart", "SelfPart/Text", "GuildPart", "GuildPart/Layout/Horizontal", "GuildPart/Layout/SkillTimer" }) { var t = F(s.info, p); if (t != null) t.localScale = new Vector3(1f, s.rank == 5 ? -1f : 1f, 1f); }
+        }
+        // NameRankInfo.ResetPosition 0x2B311AC + RoleDecorBasePart.GetVSInfoPosition 0x264EB1C: x del pivote del rol; borde superior del sprite + ortho/5*0,3, o borde inferior sin margen en Second (selfTop false).
+        private bool FixPlate(Slot s)
+        {
+            if (s.actor == null) { if (!s.tried) return false; var c = s.container.position; s.fix = new Vector3(c.x, c.y + (s.rank == 5 ? 0f : stageCam.orthographicSize / 5f * 0.3f), c.z); return true; }
+            var p = RecoveredRolePresentation.Pivot(s.actor); var sr = p.GetComponentInChildren<SpriteRenderer>(); if (sr == null || sr.sprite == null || sr.bounds.size.y <= 0.01f) return false;
+            var b = sr.bounds; s.fix = new Vector3(p.position.x, s.rank == 5 ? b.min.y : b.max.y + stageCam.orthographicSize / 5f * 0.3f, p.position.z); return true;
         }
 
         private void Update()
@@ -202,8 +243,8 @@ namespace BBPC.UnityRuntime
             foreach (var s in slots)
             {
                 var c = new GameObject("RoleDecorContainer" + (s.pos + 1) + (s.left ? "L" : "R")).transform; c.SetParent(root, false); c.gameObject.layer = stageLayer;
-                float sx = s.left ? -1f : 1f; c.localPosition = new Vector3(Pos[s.pos].x * sx, Pos[s.pos].y, 0f); c.localScale = new Vector3(RoleScale * sx, RoleScale, RoleScale);
-                var sg = c.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = WorldBossRoles.RoleOrderBase + Rank[s.pos]; s.container = c; // UpdateSpriteGroupOrderWithOrder(container, ranking)
+                float sx = s.left ? -1f : 1f; s.container = c; s.basePos = Pos[s.pos]; s.rank = Rank[s.pos]; s.Apply(); c.localScale = new Vector3(RoleScale * sx, RoleScale, RoleScale);
+                var sg = c.gameObject.AddComponent<SortingGroup>(); sg.sortingOrder = WorldBossRoles.RoleOrderBase + Rank[s.pos]; // UpdateSpriteGroupOrderWithOrder(container, ranking)
                 s.info = mainCanvas.Find("UI/Stage/BattlerInfo/" + (s.left ? "Bosses" : "BFs") + "/NameRankInfoTeam" + (s.pos + 1));
                 if (s.info != null) BindInfo(s, mainCanvas);
             }
@@ -231,7 +272,7 @@ namespace BBPC.UnityRuntime
             var num = F(t, "Number"); var img = num != null ? num.GetComponent<Image>() : null;
             if (img != null) { var spr = TvHud.FactionIcon(RecoveredTeamVsSeason.Icon(s.p.team_vs.faction == 0 ? 0 : 1)); if (spr != null) { img.sprite = spr; img.enabled = true; } else img.enabled = false; }
             var nm = F(t, "Number/Num"); if (nm != null) nm.gameObject.SetActive(false);
-            t.gameObject.SetActive(false); // oculto hasta que el rol exista
+            SetOpposite(s); t.gameObject.SetActive(false); // oculto hasta que el rol exista
         }
 
         private void Place(Slot s)
@@ -248,7 +289,7 @@ namespace BBPC.UnityRuntime
                 var prefab = Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(RecoveredSkinPreview.DefaultBfBundle, "BF_Default"));
                 if (prefab != null) { actor = Instantiate(prefab, s.container, false); SetLayer(actor, s.container.gameObject.layer); actor.AddComponent<RecoveredVsHome.IdleKeeper>(); }
             }
-            s.actor = actor; s.tried = true; Debug.Log("[BBPC.TeamVsRoles] rol " + s.idx + " pos=" + s.pos + (s.left ? " izq " : " der ") + (s.role != null ? s.role.rid : "def") + " " + (actor != null ? "ok" : "sin actor"));
+            s.actor = actor; if (actor != null && raceSwapped) Mirror(actor); s.tried = true; Debug.Log("[BBPC.TeamVsRoles] rol " + s.idx + " pos=" + s.pos + (s.left ? " izq " : " der ") + (s.role != null ? s.role.rid : "def") + " " + (actor != null ? "ok" : "sin actor"));
         }
 
         // MainCanvas usa UICamera (level22), hija de Main Camera: la sigue al moverse, con ortho fijo 5 (6,5 en la temporada de carrera, TeamRacePresenter.cameras).
@@ -264,16 +305,11 @@ namespace BBPC.UnityRuntime
         // NameRankInfo.LateUpdate 0x2B082DC mantiene rootContainer.position = fixPosition, en mundo (sin dividir por el ortho, a diferencia del 1v1) (techo del primer SpriteRenderer + ortho/5*0,3).
         private void LateUpdate()
         {
-            if (!hudReady) return; float up = stageCam.orthographicSize / 5f * 0.3f;
+            if (!hudReady) return;
             foreach (var s in slots)
             {
                 if (s.info == null || s.container == null) continue;
-                if (!s.nameplateFixed && s.actor != null)
-                {
-                    var sr = s.actor.GetComponentInChildren<SpriteRenderer>(); if (sr != null && sr.sprite != null && sr.bounds.size.y > 0.01f)
-                    { var b = sr.bounds; s.fix = new Vector3(s.actor.transform.position.x, b.max.y + up, s.actor.transform.position.z); s.nameplateFixed = true; s.info.gameObject.SetActive(true); }
-                }
-                if (!s.nameplateFixed && s.tried && s.actor == null) { s.fix = new Vector3(s.container.position.x, s.container.position.y + up, s.container.position.z); s.nameplateFixed = true; s.info.gameObject.SetActive(!s.entryHide); }
+                if (!s.nameplateFixed && !s.moving && !raceBusy) Refix(s);
                 if (s.nameplateFixed) s.info.position = ToUi(s.fix, s.info);
             }
         }
@@ -323,7 +359,7 @@ namespace BBPC.UnityRuntime
                 bool fin = false; var pl = RecoveredEntryEffectPlayer.Play(pack, s.container, false, () => fin = true, s.container.gameObject.layer); pl.transform.localPosition = Vector3.zero; if (s.actor != null) pl.AttachRole(s.actor);
                 Debug.Log("[BBPC.TeamVsRoles] entrada slot " + s.idx + " reproduce"); while (!fin) yield return null;
             }
-            s.entryHide = false; if (s.info != null && s.nameplateFixed) s.info.gameObject.SetActive(true); done();
+            s.entryHide = false; ShowPlate(s); done();
         }
 
         public void Dispose() { alive = false; if (tour != null) Destroy(tour.gameObject); if (root != null) Destroy(root.gameObject); Destroy(gameObject); }

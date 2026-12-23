@@ -194,6 +194,7 @@ namespace BBPC.UnityRuntime
             { yield return new WaitForSecondsRealtime(skip); OnEnded(new RecoveredStageResult { perfect = 1022, great = 20, good = 4, miss = 3, nodeCount = comboTotal, progress = 100 }); } // resultado del OUT 1130 grabado (#3805)
         }
 
+        private readonly List<KeyValuePair<int, int>> uiScores = new List<KeyValuePair<int, int>>();
         private void Update()
         {
             if (hud == null || fe.PlayRoom == null || fe.PlayRoom.Session == null || ending) return;
@@ -201,6 +202,11 @@ namespace BBPC.UnityRuntime
             for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] += l[cursor[i]++].Value; }
             if (selfIdx >= 0) scores[selfIdx] = ownScore;
             double boss = 0, bf = 0; for (int i = 0; i < room.players.Length; i++) { var p = room.players[i]; if (p == null || p.team_vs == null) continue; if (p.team_vs.faction == 0) boss += scores[i]; else bf += scores[i]; }
+            if (roles != null) // GetPlayerUIScores: por marcador redondeado (minimo 0, AddPlayerScore) de mayor a menor; a igualdad, el orden de los jugadores de la sala (el desempate por nombre mira BossFightManager, vacio en 3v3)
+            {
+                uiScores.Clear(); for (int i = 0; i < room.players.Length; i++) { if (room.players[i] == null || room.players[i].team_vs == null) continue; var kv = new KeyValuePair<int, int>(i, (int)Math.Round(Math.Max(0.0, scores[i]))); int at = uiScores.Count; while (at > 0 && uiScores[at - 1].Value < kv.Value) at--; uiScores.Insert(at, kv); }
+                roles.RefreshScore(uiScores);
+            }
             hud.SetTime(s.TimeMs); hud.Refresh((int)Math.Round(boss), (int)Math.Round(bf)); if (roles != null) roles.RaceScore((int)Math.Round(faction == 0 ? boss : bf), (int)Math.Round(faction == 0 ? bf : boss)); if (pk != null) pk.Tick(s.TimeMs);
         }
 

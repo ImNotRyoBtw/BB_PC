@@ -159,15 +159,15 @@ namespace BBPC.UnityRuntime
         private VsSlot[] vsSlots;private int vsGf;
         public Transform SceneRoot=>world.transform;
         public VsSlot Slot(bool boss)=>vsSlots==null?null:vsSlots[boss?1:0];
-        // Trial (level36, TrialAnimationPresenter.bfContainer/bossContainer) usa los mismos RoleDecorContainer: InstantiateBossByIndex 0x2ACD618 = UpdateRoleFromPrefab + SetRoleMirror(true). keepBf: el BF que ya puso el stage pasa a su contenedor.
-        public void BeginVsRoles(bool keepBf=false)
+        // Trial (level36, TrialAnimationPresenter.bfContainer/bossContainer) usa los mismos RoleDecorContainer: InstantiateBossByIndex 0x2ACD618 = UpdateRoleFromPrefab + SetRoleMirror(true).
+        public void BeginVsRoles()
         {
             if(stage==null||vsSlots!=null)return;vsSlots=new VsSlot[2];vsGf=0;
             for(int i=0;i<2;i++)
             {
                 var s=vsSlots[i]=new VsSlot{boss=i==1};s.root=Child(world.transform,i==1?"Boss":"BF");s.container=Child(s.root,"RoleDecorContainer");s.container.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder=3;
                 s.content=Child(s.container,"Content");s.role=Child(s.content,"Role");s.effects=Child(s.root,"UnderAttack");if(i==1)s.role.localScale=new Vector3(-1,1,1);
-                var old=actors[i];if(old==null)continue;if(i==0&&keepBf){old.root.transform.SetParent(s.role,false);continue;}old.root.SetActive(false);DestroyOwned(old.root);actors[i]=null;
+                var old=actors[i];if(old==null)continue;old.root.SetActive(false);DestroyOwned(old.root);actors[i]=null;
             }
         }
         private static Transform Child(Transform parent,string name){var go=new GameObject(name);go.layer=30;go.transform.SetParent(parent,false);return go.transform;}

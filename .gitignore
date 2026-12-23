@@ -38,3 +38,6 @@ Assets/StreamingAssets/Recovered606/Addressables/Android/
 # logs crudos de red (contienen datos de cuenta)
 raw*.txt
 /ESTADO_PORT.md
+
+tools/handoff/token.txt
+tools/handoff/__pycache__/

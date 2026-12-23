@@ -16,7 +16,7 @@ El objetivo es la **fidelidad**: cada comportamiento sale del decompilado (Ghidr
 | WorldBoss / 3v3 / Trial | Flujo completo en simulación con respuestas grabadas; Trial con el rol del maker y kill divino |
 | Tienda, pase, misiones, check-in, eventos (ruleta Halloween), Summon, leaderboards, amigos, clan | Pantallas originales convertidas desde los bundles |
 
-Pendiente y detalle de cada área: [`analysis/agent-reports/ESTADO_PORT.md`](analysis/agent-reports/ESTADO_PORT.md).
+Pendiente y detalle de cada área: [`ESTADO_PORT.md`](analysis/agent-reports/ESTADO_PORT.md). Para retomar el proyecto: [`CONTINUAR.md`](analysis/agent-reports/CONTINUAR.md).
 
 ## Cómo funciona
 
@@ -37,7 +37,7 @@ Requiere **Unity 2022.3.62f3** (Windows, Mono) y Python 3.
 
 ```bash
 # compilar + lanzar + driver de pruebas (capturas en _mcp_data/shots)
-python ../../tools/handoff/bbpc_cli.py test "wait 240; botplay on; play SID AID timeout=200 start; wait 30; shot" --rebuild
+python tools/handoff/bbpc_cli.py test "wait 240; botplay on; play SID AID timeout=200 start; wait 30; shot" --rebuild
 ```
 
 El driver (`RecoveredTestDriver.cs`, solo en Development Build) tiene pasos para cada modo: `vssim`, `bossopen`, `bossmatch`, `trialsim`, `wsinject`, `aa <clave>`, `audit`…

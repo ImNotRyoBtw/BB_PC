@@ -254,9 +254,9 @@ namespace BBPC.UnityRuntime
                 // anchoredPosition would introduce -50 from its bottom anchor in the 100px root.
                 body.localPosition=new Vector3(0,length-(holding?25:0),0);body.sizeDelta=new Vector2(body.sizeDelta.x,Math.Max(0,length-held-(holding?25:0)));
             }
-            // Rival que falla: SingleHitBeatmapCell b__8_0 0x2D0BAE4 sale con Miss y SingleHoldBeatmapCell b__33_1 0x2D0D350 con cabeza no valida, asi que la nota sigue bajando entera hasta reciclarse. Hold soltado antes: celda oculta (b__33_0 0x2D0D2CC, estado 2).
-            bool cpuMissed=!n.Human&&n.Head==HitQuality.Miss;
-            root.gameObject.SetActive((!n.Complete||cpuMissed)&&!(hiddenCpu.Count>0&&hiddenCpu.Contains(n)));
+            // Nota fallada (tambien las del rival): SingleHitBeatmapCell b__8_0 0x2D0BAE4 sale con Miss y SingleHoldBeatmapCell b__33_1 0x2D0D350 con cabeza no valida, asi que la nota sigue bajando entera hasta reciclarse. Hold soltado antes: celda oculta (b__33_0 0x2D0D2CC, estado 2).
+            bool missed=n.Hit==HitQuality.Miss&&(n.Human||n.Head==HitQuality.Miss);
+            root.gameObject.SetActive((!n.Complete||missed)&&!(hiddenCpu.Count>0&&hiddenCpu.Contains(n)));
         }
         private void Recycle(RecoveredStageNote n)
         {if(holdFx.Remove(n))Effects.HoldEnd(n.Action.key,n.Human);if(live.TryGetValue(n,out var tree)){tree.Root.SetActive(false);(n.Hold?holds:taps).Enqueue(tree);live.Remove(n);}}

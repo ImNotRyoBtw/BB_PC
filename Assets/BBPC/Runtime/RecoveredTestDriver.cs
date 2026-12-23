@@ -298,6 +298,7 @@ namespace BBPC.UnityRuntime
                         case "waitlog": step = WaitLog(s); break; // waitlog <regex sin espacios ('~' = espacio)> [timeout=S] [skip=N]: espera una linea nueva del log del juego
                         case "waitsong": step = WaitSong(s); break;
                         case "lanestate": { var lfe = FindObjectOfType<RecoveredFrontend>(); var li = lfe != null && lfe.PlayRoom != null ? lfe.PlayRoom.InputSource : null; Log(n + " lanestate Reading=" + (li != null ? li.Reading.ToString() : "null") + " Keep=" + (li != null && li.KeepReadingOnFocus)); break; } // Dev: estado de la lectura de carriles (tras minimizar/restaurar)
+                        case "burst": step = Burst(s, n); break;
                         case "minrestore": step = MinRestore(); break; // Dev: minimiza la ventana propia (user32 ShowWindow) y la restaura 2 s despues: eventos de foco reales
                         case "nofocuspause": { var nfe = FindObjectOfType<RecoveredFrontend>(); if (nfe != null && nfe.PlayRoom != null && nfe.PlayRoom.Audio != null) nfe.PlayRoom.Audio.PauseOnFocusLoss = false; Log(n + " PauseOnFocusLoss=false"); break; }
                         case "pause": { var pfe0 = FindObjectOfType<RecoveredFrontend>(); if (pfe0 != null && pfe0.PlayRoom != null) pfe0.PlayRoom.Pause(); Log(n + " pause"); break; }
@@ -641,6 +642,20 @@ namespace BBPC.UnityRuntime
         }
 
         private IEnumerator Shot(string label)
+        // burst <ms> <ms>...: un fotograma por instante de cancion; codifica al final para no frenar la partida entre capturas
+        private IEnumerator Burst(string[] s, int n)
+        {
+            var fe = FindObjectOfType<RecoveredFrontend>(); if (fe == null || fe.PlayRoom == null || fe.PlayRoom.Session == null) { Log("burst: sin sesion"); yield break; }
+            var tex = new List<Texture2D>(); var at = new List<int>(); float t0 = Time.realtimeSinceStartup;
+            for (int i = 1; i < s.Length; i++)
+            {
+                float target = F(s[i]); while (Time.realtimeSinceStartup - t0 < 300f && fe.PlayRoom.Session != null && fe.PlayRoom.Session.TimeMs < target) yield return null;
+                yield return new WaitForEndOfFrame(); if (fe.PlayRoom.Session == null) break; at.Add((int)fe.PlayRoom.Session.TimeMs);
+                var x = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); x.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); tex.Add(x); yield return null;
+            }
+            for (int i = 0; i < tex.Count; i++) { File.WriteAllBytes(Path.Combine(folder, "burst" + n + "_" + i + ".png"), ImageConversion.EncodeToPNG(tex[i])); Destroy(tex[i]); }
+            Log("burst: cancion " + string.Join(",", at));
+        }
         {
             yield return new WaitForEndOfFrame();
             // screencapture module is not in Packages/manifest.json: read the frame buffer instead.

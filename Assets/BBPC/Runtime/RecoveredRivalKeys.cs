@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BBPC.Gameplay;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace BBPC.UnityRuntime
 {
@@ -11,7 +12,8 @@ namespace BBPC.UnityRuntime
     public static class RecoveredRivalKeys
     {
         private static readonly string[] Names = { "Left", "Down", "Up", "Right" }; // mismo orden que GameDetailKeyType
-        public static Action<int> Attach(RecoveredPlayRoom pr, Transform mainCanvas)
+        // flippable: los presenters que llaman a VSTouchEffectController.SetPlayerPlayType (1v1, 3v3); BossFight y WorldBoss no lo hacen.
+        public static Action<int> Attach(RecoveredPlayRoom pr, Transform mainCanvas, bool flippable = true)
         {
             // El nodo KeyEffect (393x394) y su controlador son los mismos en los HUD de VS, Trial, 3v3, BossFight y WorldBoss: los datos salen del pack de VS.
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredVsHud.Pack }); var anim = pack != null ? RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(RecoveredVsHud.Pack)) : null;
@@ -23,8 +25,50 @@ namespace BBPC.UnityRuntime
                 for (int k = 0; k < 4; k++) { var t = root.Find(Names[k] + "/KeyEffect"); if (t == null) continue; fx[k] = RecoveredUiClipPlayer.Attach(t.gameObject, anim, ctl, pack); n++; }
             }
             Debug.Log("[BBPC.RivalKeys] efectos de tecla del rival=" + n);
-            return key => { if (key < 0 || key > 3) return; if (pr != null && pr.Effects != null) pr.Effects.RivalHit(key); if (fx[key] != null) fx[key].PlayState("LeftKey"); };
+            var touch = RecoveredTouchEffect.Create(pr, mainCanvas, flippable);
+            return key => { if (key < 0 || key > 3) return; if (touch != null) touch.Rival(); if (pr != null && pr.Effects != null) pr.Effects.RivalHit(key); if (fx[key] != null) fx[key].PlayState("LeftKey"); };
         }
+    }
+
+    // VSTouchEffectController (nodo MainCanvas/VSTouchEffect): destello en los bordes de la pantalla, verde por cada golpe valido propio (PlayPlayerTouchEffect 0x276236C) y rojo por cada uno del rival (PlayRivalTouchEffect 0x27623DC).
+    // HorizontalLayoutGroup con 200 de separacion: RivalEffect a la izquierda y PlayerEffect a la derecha; SetPlayerPlayType(2) 0x276231C lo refleja. Va detras de las notas y del HUD (primer hijo de MainCanvas), encima de los roles.
+    public sealed class RecoveredTouchEffect : MonoBehaviour
+    {
+        // Image sin sprite + Coffee.UIEffects.UIGradient horizontal (rotacion -90): cada vertice = LerpUnclamped(color2, color1, y + offset1), con y = 1 a la izquierda y 0 a la derecha.
+        // Anim_VS_Touch_Effect[_Reverse] anima m_Offset1 (crc 2426684028): 0,7 + 10 t^2 - 22,2222 t^3 hasta 1 en 0,3 s; la inversa, con signo contrario.
+        private sealed class Half : MaskableGraphic
+        {
+            public Color c1, c2; public float sign; private float t = 1f;
+            public void Play() { t = 0; SetVerticesDirty(); }
+            private void Update() { if (t >= .3f) return; t += Time.deltaTime; SetVerticesDirty(); }
+            protected override void OnPopulateMesh(VertexHelper vh)
+            {
+                vh.Clear(); if (t >= .3f) return; float o = sign * (.7f + 10f * t * t - 22.222221f * t * t * t); var r = rectTransform.rect;
+                Color32 l = Color.LerpUnclamped(c2, c1, 1f + o), d = Color.LerpUnclamped(c2, c1, o);
+                vh.AddVert(new Vector3(r.xMin, r.yMin), l, Vector2.zero); vh.AddVert(new Vector3(r.xMin, r.yMax), l, Vector2.up); vh.AddVert(new Vector3(r.xMax, r.yMax), d, Vector2.one); vh.AddVert(new Vector3(r.xMax, r.yMin), d, Vector2.right);
+                vh.AddTriangle(0, 1, 2); vh.AddTriangle(2, 3, 0);
+            }
+        }
+        private Half player, rival; private GameObject root;
+        public void Rival() { if (rival != null) rival.Play(); }
+        public static RecoveredTouchEffect Create(RecoveredPlayRoom pr, Transform mainCanvas, bool flippable)
+        {
+            var canvas = pr != null && pr.View != null && pr.View.Find("Canvas") != null ? pr.View.Find("Canvas").transform : null; var s = pr != null ? pr.Session : null; if (canvas == null || mainCanvas == null || s == null) return null;
+            var e = mainCanvas.gameObject.AddComponent<RecoveredTouchEffect>(); e.root = new GameObject("VSTouchEffect", typeof(RectTransform)); e.root.layer = canvas.gameObject.layer;
+            var r = (RectTransform)e.root.transform; r.SetParent(canvas, false); r.SetSiblingIndex(1); r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; // 0 = escena compuesta con los roles
+            e.rival = e.Make("RivalEffect", 0f, new Color(.9843138f, 0, 0, .9019608f), new Color(1, 0, 0, 0), -1f); e.player = e.Make("PlayerEffect", .5f, new Color(.1764706f, 1, .2666667f, 0), new Color(.1764706f, 1, .2666667f, 1), 1f);
+            bool boss = false; foreach (var n in s.Notes) if (n.Human) { if (n.Action.hit_type == 1) { boss = true; break; } if (n.Action.hit_type == 2) break; }
+            if (flippable && boss) r.localScale = new Vector3(-1, 1, 1);
+            var prev = s.Judged; s.Judged = (n, q) => { if (prev != null) prev(n, q); if (n.Human && q >= HitQuality.Good && q <= HitQuality.Perfect && e != null && e.player != null) e.player.Play(); };
+            return e;
+        }
+        private Half Make(string name, float x, Color c1, Color c2, float sign)
+        {
+            var go = new GameObject(name, typeof(RectTransform)); go.layer = root.layer; var r = (RectTransform)go.transform; r.SetParent(root.transform, false);
+            r.anchorMin = new Vector2(x, 0); r.anchorMax = new Vector2(x + .5f, 1); r.offsetMin = new Vector2(x > 0 ? 100 : 0, 0); r.offsetMax = new Vector2(x > 0 ? 0 : -100, 0);
+            var h = go.AddComponent<Half>(); h.raycastTarget = false; h.c1 = c1; h.c2 = c2; h.sign = sign; return h;
+        }
+        private void OnDestroy() { if (root != null) Destroy(root); }
     }
 
     // Celdas CPU con registro (process/resource/v2): VSCellStateController.DealSingleCellModelHit 0x2A20FE0 / DealHoldCellModelHit 0x2A213C4 con vsTsHitOffset / vsTsHitEnd / vsHitResult / vsCheckHitCount.

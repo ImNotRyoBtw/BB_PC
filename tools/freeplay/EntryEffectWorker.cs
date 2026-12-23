@@ -48,6 +48,21 @@ class EntryEffectWorker
   atlases.Add(texture,file);return file;
  }
  // Same native-rect path as StagePackWorker.ExportSprite (unpacked sprite over an atlas texture: keep atlas + UV rect + planar mesh).
+ // UVModule mode 1 (Sprites): el typetree solo trae PPtr<Sprite>; mismo esquema que StageParticleWorker (tex, texRect origen abajo-izq, pivot, ppu) para RecoveredStageParticles.ApplySprites.
+ static void SpriteInfo(AssetStudio.Object owner,JObject sys)
+ {
+  var uv=sys["UVModule"] as JObject;if(uv==null||uv["sprites"]==null||(int)uv["enabled"]==0||(int)uv["mode"]!=1)return;
+  foreach(JObject e in uv["sprites"])
+  {
+   try
+   {
+    var sp=Resolve(owner,e["sprite"]) as Sprite;if(sp==null){Warn("UVModule sprite no resuelto");continue;}
+    Texture2D tex=null;Texture tx;if(sp.m_RD.texture.TryGet(out tx))tex=tx as Texture2D;if(tex==null){Warn("UVModule sprite sin textura: "+sp.m_Name);continue;}
+    var r=sp.m_RD.textureRect;e["tex"]=ExportTexture(tex);e["texRect"]=new JArray(r.x,r.y,r.width,r.height);e["pivot"]=new JArray(sp.m_Pivot.X,sp.m_Pivot.Y);e["ppu"]=sp.m_PixelsToUnits;e["name"]=sp.m_Name;
+   }
+   catch(Exception ex){Warn("UVModule sprite: "+ex.Message);}
+  }
+ }
  static string ExportSprite(Sprite s)
  {
   string id=Id(s);if(spriteOut.ContainsKey(id))return id;
@@ -89,7 +104,7 @@ class EntryEffectWorker
   foreach(var kv in m.m_SavedProperties.m_TexEnvs)
   {
    Texture2D tex=null;Texture tx;if(kv.Value.m_Texture.TryGet(out tx))tex=tx as Texture2D;if(tex==null)continue;
-   texs.Add(new JObject{["prop"]=kv.Key,["file"]=ExportTexture(tex),["scale"]=new JArray(kv.Value.m_Scale.X,kv.Value.m_Scale.Y),["offset"]=new JArray(kv.Value.m_Offset.X,kv.Value.m_Offset.Y)});
+   texs.Add(new JObject{["prop"]=kv.Key,["file"]=ExportTexture(tex),["scale"]=new JArray(kv.Value.m_Scale.X,kv.Value.m_Scale.Y),["offset"]=new JArray(kv.Value.m_Offset.X,kv.Value.m_Offset.Y),["wrap"]=tex.m_TextureSettings.m_WrapMode});
   }
   materialOut[id]=new JObject{["id"]=id,["name"]=m.m_Name,["shader"]=shader,["colors"]=colors,["floats"]=floats,["textures"]=texs};
   return id;
@@ -109,7 +124,12 @@ class EntryEffectWorker
  }
 
  static readonly string[] SprProps={"m_Color.r","m_Color.g","m_Color.b","m_Color.a","m_Enabled","m_FlipX","m_FlipY","m_SortingOrder","m_Size.x","m_Size.y"};
- static readonly string[] MatNames={"_Color","_BloomingColor","_Scale","_Extrude","_TintColor","_MainTex_ST","_Cutoff","_EmissionColor","_OverlayColor"};
+ static readonly string[] MatNames={"_Color","_BloomingColor","_Scale","_Extrude","_TintColor","_MainTex_ST","_Cutoff","_EmissionColor","_OverlayColor",
+  "_Fade","_Front","_Trail","_Density","_Accumulation","_Gather","_Flow","_Stir","_Center","_BaseOpacity","_CloudOpacity","_EdgeFeather","_OverlayID"}; // S29 (materiales de bruma/caras de android corrosion)
+ static string MatBinding(uint attribute,out string comp)
+ {
+  comp=null;foreach(var p in MatNames){if((Crc(p)&0x0FFFFFFFu)==(attribute&0x0FFFFFFFu)){uint nib=attribute>>28;comp="Material";return nib>=4&&nib<=7?p+"."+"rgba"[(int)nib-4]:p;}}return null;
+ }
  static string BindingName(int type,uint attribute,int customType,out string comp)
  {
   comp=null;
@@ -119,12 +139,12 @@ class EntryEffectWorker
   {
    foreach(var p in SprProps)if(Crc(p)==attribute){comp="SpriteRenderer";return p;}
    /* Unity material-property binding: low 28 bits = crc32(property) low 28 bits; top nibble 4..7 = color r,g,b,a (floats: 0). Verified on the sonic/ultraman entry_right clips (_Color/_BloomingColor). */
-   foreach(var p in MatNames){if((Crc(p)&0x0FFFFFFFu)==(attribute&0x0FFFFFFFu)){uint nib=attribute>>28;comp="Material";return nib>=4&&nib<=7?p+"."+"rgba"[(int)nib-4]:p;}}
-   return null;
+   return MatBinding(attribute,out comp);
   }
+  if(type==23||type==199)return MatBinding(attribute,out comp); // MeshRenderer / ParticleSystemRenderer: mismas propiedades de material (los float llevan 8 en el nibble alto)
   if(type==114){foreach(var f in new[]{"containerPosition","containerEulerAngles","containerScale"})foreach(var ax in "xyz"){string n=f+"."+ax;if(Crc(n)==attribute){comp="RoleEntryAnimExtra";return n;}}return null;} // RoleEntryAnimExtra (dump.cs:1996) floats: crc32 verificado en victim_bf de universe/sonic S28
   if(type==82){foreach(var p in new[]{"m_Enabled","m_Volume","m_Pitch","Mute"})if(Crc(p)==attribute){comp="AudioSource";return p;}return null;}
-  if(type==331){foreach(var p in new[]{"m_Enabled","m_AlphaCutoff"})if(Crc(p)==attribute){comp="SpriteMask";return p;}return null;}
+  if(type==331){foreach(var p in new[]{"m_Enabled","m_AlphaCutoff","m_MaskAlphaCutoff"})if(Crc(p)==attribute){comp="SpriteMask";return p;}return null;}
   if(type==225){foreach(var p in new[]{"m_Alpha","m_Interactable","m_BlocksRaycasts"})if(Crc(p)==attribute){comp="CanvasGroup";return p;}return null;}
   return null;
  }
@@ -137,7 +157,7 @@ class EntryEffectWorker
  {
   string cid=Id(c);if(clipOut.ContainsKey(cid))return cid;
   var raw=JObject.FromObject(new {muscle=c.m_MuscleClip,frames=c.m_MuscleClip.m_Clip.m_StreamedClip.ReadData(),bindings=c.m_ClipBindingConstant});
-  var clip=raw["muscle"]["m_Clip"];int streamed=(int)clip["m_StreamedClip"]["curveCount"],dense=(int)clip["m_DenseClip"]["m_CurveCount"],cursor=0;
+  var clip=raw["muscle"]["m_Clip"];long rawCount=(long)clip["m_StreamedClip"]["curveCount"];int streamed=(int)((rawCount&0xFFFF)+(rawCount>>16))/* 2022.3: ushort curveCount + ushort discreteCurveCount; AssetStudio los lee como un uint y las curvas constantes se perdian */,dense=(int)clip["m_DenseClip"]["m_CurveCount"],cursor=0;
   var curves=new JArray();var sprites=new JArray();var matSwaps=new JArray();var constant=clip["m_ConstantClip"]["data"];
   foreach(var binding in raw["bindings"]["genericBindings"])
   {
@@ -181,6 +201,16 @@ class EntryEffectWorker
   clipOut[cid]=new JObject{["id"]=cid,["name"]=c.m_Name,["rate"]=c.m_SampleRate,["duration"]=raw["muscle"]["m_StopTime"],["loop"]=raw["muscle"]["m_LoopTime"],["curves"]=curves,["sprites"]=sprites,["matSwaps"]=matSwaps};
   return cid;
  }
+ static JArray Transitions(JToken list,Dictionary<uint,string> names)
+ {
+  var transitions=new JArray();if(list==null)return transitions;
+  foreach(var tw in list)
+  {
+   var tr=tw["data"];var conds=new JArray();foreach(var cw in tr["m_ConditionConstantArray"]){var cd=cw["data"];uint ev=(uint)cd["m_EventID"];conds.Add(new JObject{["mode"]=cd["m_ConditionMode"],["param"]=names.ContainsKey(ev)?names[ev]:ev.ToString(),["threshold"]=cd["m_EventThreshold"]});}
+   transitions.Add(new JObject{["destination"]=tr["m_DestinationState"],["hasExitTime"]=tr["m_HasExitTime"],["exitTime"]=tr["m_ExitTime"],["duration"]=tr["m_TransitionDuration"],["offset"]=tr["m_TransitionOffset"],["conditions"]=conds});
+  }
+  return transitions;
+ }
  // Controller: states, parameters, transitions with conditions (raw Unity numbers; runtime interprets). Clips resolved against 'paths' of the object that owns the Animator.
  static string ExportController(AnimatorController controller,Dictionary<uint,string> paths)
  {
@@ -199,15 +229,10 @@ class EntryEffectWorker
     if(bt.Count()!=1||bt[0]["data"]["m_NodeArray"].Count()!=1)throw new NotSupportedException("Animator blend tree: "+controller.m_Name);
     var clip=Resolve(controller,d["m_AnimationClips"][(int)bt[0]["data"]["m_NodeArray"][0]["data"]["m_ClipID"]]) as AnimationClip;if(clip!=null)clipId=ExportClip(clip,paths);
    }
-   var transitions=new JArray();
-   foreach(var tw in state["m_TransitionConstantArray"])
-   {
-    var tr=tw["data"];var conds=new JArray();foreach(var cw in tr["m_ConditionConstantArray"]){var cd=cw["data"];uint ev=(uint)cd["m_EventID"];conds.Add(new JObject{["mode"]=cd["m_ConditionMode"],["param"]=names.ContainsKey(ev)?names[ev]:ev.ToString(),["threshold"]=cd["m_EventThreshold"]});}
-    transitions.Add(new JObject{["destination"]=tr["m_DestinationState"],["hasExitTime"]=tr["m_HasExitTime"],["exitTime"]=tr["m_ExitTime"],["duration"]=tr["m_TransitionDuration"],["offset"]=tr["m_TransitionOffset"],["conditions"]=conds});
-   }
+   var transitions=Transitions(state["m_TransitionConstantArray"],names);
    states.Add(new JObject{["name"]=names.ContainsKey((uint)state["m_NameID"])?names[(uint)state["m_NameID"]]:"?",["clip"]=clipId,["speed"]=state["m_Speed"],["transitions"]=transitions});
   }
-  controllerOut[id]=new JObject{["id"]=id,["name"]=controller.m_Name,["defaultState"]=machines[0]["data"]["m_DefaultState"],["parameters"]=ps,["states"]=states};
+  controllerOut[id]=new JObject{["id"]=id,["name"]=controller.m_Name,["defaultState"]=machines[0]["data"]["m_DefaultState"],["parameters"]=ps,["states"]=states,["anyState"]=Transitions(machines[0]["data"]["m_AnyStateTransitionConstantArray"],names)};
   return id;
  }
  static JToken PtrId(AssetStudio.Object owner,JToken ptr){var o=Resolve(owner,ptr);return o==null?null:(JToken)Id(o);}
@@ -231,7 +256,7 @@ class EntryEffectWorker
     case ClassIDType.SpriteMask:
     {
      var sm=Data(o);var sp=Resolve(o,sm["m_Sprite"]) as Sprite;
-     node["spriteMask"]=new JObject{["sprite"]=sp==null?null:ExportSprite(sp),["enabled"]=sm["m_Enabled"],["alphaCutoff"]=sm["m_AlphaCutoff"],["isCustomRange"]=sm["m_IsCustomRangeActive"],["frontSortingOrder"]=sm["m_FrontSortingOrder"],["backSortingOrder"]=sm["m_BackSortingOrder"],["frontLayer"]=sm["m_FrontSortingLayerID"],["backLayer"]=sm["m_BackSortingLayerID"],["sortingOrder"]=sm["m_SortingOrder"],["spriteSortPoint"]=sm["m_SpriteSortPoint"]};
+     node["spriteMask"]=new JObject{["sprite"]=sp==null?null:ExportSprite(sp),["enabled"]=sm["m_Enabled"],["alphaCutoff"]=sm["m_MaskAlphaCutoff"]??sm["m_AlphaCutoff"],["isCustomRange"]=sm["m_IsCustomRangeActive"],["frontSortingOrder"]=sm["m_FrontSortingOrder"],["backSortingOrder"]=sm["m_BackSortingOrder"],["frontLayer"]=sm["m_FrontSortingLayerID"],["backLayer"]=sm["m_BackSortingLayerID"],["sortingOrder"]=sm["m_SortingOrder"],["spriteSortPoint"]=sm["m_SpriteSortPoint"]};
      break;
     }
     case ClassIDType.AudioSource:
@@ -241,7 +266,7 @@ class EntryEffectWorker
     }
     case ClassIDType.ParticleSystem:
     {
-     try{var psd=Data(o);node["psId"]=Id(o);SubIds(psd,Id(o));node["particleSystem"]=psd;}catch(InvalidDataException){node["particlePending"]=o.m_PathID;Warn("ParticleSystem "+Id(o)+" typetree mismatch: fill with ee_fill_particles.py");}break;
+     try{var psd=Data(o);node["psId"]=Id(o);SubIds(psd,Id(o));SpriteInfo(o,psd);node["particleSystem"]=psd;}catch(InvalidDataException){node["particlePending"]=o.m_PathID;Warn("ParticleSystem "+Id(o)+" typetree mismatch: fill with ee_fill_particles.py");}break;
     }
     case ClassIDType.ParticleSystemRenderer:
     {
@@ -251,6 +276,22 @@ class EntryEffectWorker
     case ClassIDType.Animator:
     {
      var an=o as Animator;AnimatorController ac;if(an!=null&&an.m_Controller.TryGet(out RuntimeAnimatorController rac)&&(ac=rac as AnimatorController)!=null){node["animator"]=Id(ac);animatorRoots[Id(go)]=Id(ac);node["animatorEnabled"]=(int)Data(o)["m_Enabled"]!=0;}
+     break;
+    }
+    case ClassIDType.SortingGroup:
+    {
+     var sg=Data(o);node["sortingGroup"]=new JObject{["order"]=sg["m_SortingOrder"],["layer"]=sg["m_SortingLayerID"],["enabled"]=sg["m_Enabled"]};
+     break;
+    }
+    case ClassIDType.MeshFilter:
+    {
+     var mp=Data(o)["m_Mesh"];bool ext=(int)mp["m_FileID"]!=0;long mid=(long)mp["m_PathID"]; // solo la malla Quad de "unity default resources" (10210)
+     if(ext&&mid==10210)node["mesh"]="Quad";else Warn("MeshFilter on "+go.m_Name+": malla file="+mp["m_FileID"]+" id="+mid+" no soportada");
+     break;
+    }
+    case ClassIDType.MeshRenderer:
+    {
+     var mr=Data(o);node["meshRenderer"]=new JObject{["material"]=mr["m_Materials"].Count()>0?ExportMaterial(o,mr["m_Materials"][0]):null,["enabled"]=mr["m_Enabled"],["sortingOrder"]=mr["m_SortingOrder"]};
      break;
     }
     case ClassIDType.Transform:case ClassIDType.RectTransform:break;
@@ -297,7 +338,72 @@ class EntryEffectWorker
   var d=Data(mb[0]);
   var cfg=new JObject{["sliderUIInfo"]=PkConv(mb[0],d["<SliderUIInfo>k__BackingField"]),["titleUIInfo"]=PkConv(mb[0],d["<TitleUIInfo>k__BackingField"]),["bundleMd5"]=md5};
   File.WriteAllText(Path.Combine(output,"config.json"),cfg.ToString(Formatting.None));
-  File.WriteAllText(Path.Combine(output,"result.json"),new JObject{["success"]=true,["kind"]="pk_bar"}.ToString());
+  // SliderUIInfoConfig.PkConfig (+0x28): PkDisplayConfig {displayAnimator, displayTs} = la caja/moneda del PK. null en las 5 barras S28. Su fallo no invalida la barra.
+  string display="none";string root=output;
+  try{var ptr=d["<PkConfig>k__BackingField"];var pc=ptr==null?null:Resolve(mb[0],ptr) as MonoBehaviour;if(pc!=null){var pd=Data(pc);output=Path.Combine(root,"display");PkDisplay(pc,PkField(pd,"displayAnimator"),(long)PkField(pd,"displayTs"),md5);display="ok";}}
+  catch(Exception e){display=e.GetType().Name+": "+e.Message;Console.Error.WriteLine("WARN PkConfig "+e);}
+  output=root;
+  File.WriteAllText(Path.Combine(output,"result.json"),new JObject{["success"]=true,["kind"]="pk_bar",["pkDisplay"]=display}.ToString());
+ }
+ static JToken PkField(JObject d,string name){foreach(var kv in d)if(kv.Key==name||kv.Key.Equals("<"+name+">k__BackingField",StringComparison.OrdinalIgnoreCase))return kv.Value;throw new InvalidDataException("PkDisplayConfig."+name+" missing");}
+ // PkDisplayConfig -> mismo formato que un Entry Effect (ee.json: prefab del Animator, clips, controller con triggers LEFT/RIGHT/UP); config.animDurationMs = displayTs.
+ static void PkDisplay(AssetStudio.Object owner,JToken animatorPtr,long displayTs,string key)
+ {
+  var target=Resolve(owner,animatorPtr);var an=target as Animator;GameObject go=null;if(an!=null)an.m_GameObject.TryGet(out go);if(go==null)throw new InvalidDataException("PkDisplayConfig.displayAnimator missing");
+  Directory.CreateDirectory(output);var animators=new Dictionary<string,string>();
+  var result=new JObject{["version"]="6.1",["kind"]="pk_display",["converterVersion"]=1,["bundleMd5"]=key,["config"]=new JObject{["cameraScale"]=1,["animDurationMs"]=displayTs}};
+  result["prefab"]=Node(go,animators);ExportControllers(go);
+  result["sprites"]=new JArray(spriteOut.Values);result["materials"]=new JArray(materialOut.Values);result["audio"]=new JArray(audioOut.Values);result["clips"]=new JArray(clipOut.Values);result["controllers"]=new JArray(controllerOut.Values);result["warnings"]=warnings;
+  File.WriteAllText(Path.Combine(output,"ee.json"),result.ToString(Formatting.None));
+  File.WriteAllText(Path.Combine(output,"result.json"),new JObject{["success"]=true,["sprites"]=spriteOut.Count,["clips"]=clipOut.Count,["controllers"]=controllerOut.Count,["warnings"]=warnings}.ToString());
+ }
+ // Modo pkdisplay: PkDisplayConfig del APK (sin typetree de MonoBehaviour): {file,configPathId,name}. Layout de dump.cs: displayAnimator PPtr (+0x18), displayTs i64 (+0x20).
+ static void PkDisplayApk(string file,long pathId,string name)
+ {
+  var cfg=manager.assetsFileList.Single(f=>f.fileName==file).ObjectsDic[pathId];byte[] raw=cfg.GetRawData();int pos=28;pos+=4+BitConverter.ToInt32(raw,pos);pos=(pos+3)&~3;
+  PkDisplay(cfg,new JObject{["m_FileID"]=BitConverter.ToInt32(raw,pos),["m_PathID"]=BitConverter.ToInt64(raw,pos+4)},BitConverter.ToInt64(raw,pos+12),name);
+ }
+ // Modo legacy (S29, LegacyResolutionConfig "legacy_resolution_config" de resolution.win_animation; VSRoleAssets.LoadWinAsset). Salida: legacy.json (normalAction/collectionAction) + una carpeta
+ // por config con el formato de siempre (ee.json): attack/ = execution (S12MidEffectConfig: prefab, controller del rol, AttackIcon) y background/ = MidEffectConfig.bgObject.
+ static string ScriptOf(MonoBehaviour m){MonoScript s;return m.m_Script.TryGet(out s)?s.m_ClassName:"?";}
+ static void LegacyPart(MonoBehaviour cfgObj,string prefabField,string dir,string md5)
+ {
+  atlases.Clear();spriteOut.Clear();materialOut.Clear();audioOut.Clear();clipOut.Clear();controllerOut.Clear();warnings=new JArray();string root=output;output=Path.Combine(root,dir);Directory.CreateDirectory(output);
+  try
+  {
+   var cfg=Data(cfgObj);var conf=new JObject();foreach(var kv in cfg){var vo=kv.Value as JObject;if(vo!=null&&vo["m_PathID"]!=null||kv.Key=="m_Name")continue;conf[kv.Key.Replace("<","").Replace(">k__BackingField","")]=kv.Value;}
+   var result=new JObject{["version"]="6.1",["kind"]="legacy_"+dir,["converterVersion"]=1,["bundleMd5"]=md5,["config"]=conf};var animators=new Dictionary<string,string>();
+   var prefab=Resolve(cfgObj,cfg[prefabField]) as GameObject;if(prefab!=null){result["prefab"]=Node(prefab,animators);ExportControllers(prefab);}
+   if(prefabField=="prefab"){var left=Resolve(cfgObj,cfg["prefabOnLeftSide"]) as GameObject;if(left!=null){result["prefabLeft"]=Node(left,animators);ExportControllers(left);}}
+   var roleCtl=cfg["roleAnimatorController"]==null?null:Resolve(cfgObj,cfg["roleAnimatorController"]) as AnimatorController;
+   if(roleCtl!=null){var rp=new Dictionary<uint,string>();rp[Crc("")]="";result["roleController"]=ExportController(roleCtl,rp);}
+   var iconPtr=cfg["<AttackIcon>k__BackingField"];var icon=iconPtr==null?null:Resolve(cfgObj,iconPtr) as Sprite;if(icon!=null)result["attackIcon"]=ExportSprite(icon);
+   result["sprites"]=new JArray(spriteOut.Values);result["materials"]=new JArray(materialOut.Values);result["audio"]=new JArray(audioOut.Values);result["clips"]=new JArray(clipOut.Values);result["controllers"]=new JArray(controllerOut.Values);result["warnings"]=warnings;
+   File.WriteAllText(Path.Combine(output,"ee.json"),result.ToString(Formatting.None));
+   File.WriteAllText(Path.Combine(output,"result.json"),new JObject{["success"]=true,["sprites"]=spriteOut.Count,["materials"]=materialOut.Count,["audio"]=audioOut.Count,["clips"]=clipOut.Count,["controllers"]=controllerOut.Count,["warnings"]=warnings}.ToString());
+  }
+  finally{output=root;}
+ }
+ static JObject LegacyAction(MonoBehaviour owner,JToken a,string md5)
+ {
+  if(a==null)return null;var r=new JObject{["type"]=a["type"],["npcIndex"]=a["npcIndex"]??a["npcId"]};
+  var bg=Resolve(owner,a["background"]) as MonoBehaviour;if(bg!=null){bool has=(long)Data(bg)["bgObject"]["m_PathID"]!=0;r["background"]=true;r["backgroundHasPrefab"]=has;if(has&&(int)a["type"]==3)LegacyPart(bg,"bgObject","background",md5);}
+  var ex=Resolve(owner,a["execution"]) as MonoBehaviour;if(ex!=null){string cn=ScriptOf(ex);r["execution"]=cn;if(cn=="S12MidEffectConfig"&&(int)a["type"]==4)LegacyPart(ex,"prefab","attack",md5);}
+  var de=Resolve(owner,a["defense"]) as MonoBehaviour;if(de!=null){r["defense"]=true;r["defensePlayType"]=Data(de)["playType"];}
+  return r;
+ }
+ static void Legacy(string md5)
+ {
+  var mb=manager.assetsFileList.SelectMany(f=>f.Objects.OfType<MonoBehaviour>()).Where(m=>m.m_Name=="legacy_resolution_config").ToArray();if(mb.Length!=1)throw new InvalidDataException("legacy_resolution_config count="+mb.Length);
+  var d=Data(mb[0]);var o=new JObject{["version"]="6.1",["bundleMd5"]=md5,["normalAction"]=LegacyAction(mb[0],d["normalAction"],md5),["collectionAction"]=LegacyAction(mb[0],d["collectionAction"],md5)};
+  File.WriteAllText(Path.Combine(output,"legacy.json"),o.ToString(Formatting.None));File.WriteAllText(Path.Combine(output,"result.json"),new JObject{["success"]=true,["kind"]="legacy"}.ToString());
+ }
+ // Modo roleeffect: "effect_config" (S12MidEffectConfig) del bundle de un rol (OwnRolesManager._LoadPrefabAsync): solo su seasonID, que decide collectionAction en VSLegacyController.StopLegacySettlement (0x282C6B4).
+ static void RoleEffect()
+ {
+  var mb=manager.assetsFileList.SelectMany(f=>f.Objects.OfType<MonoBehaviour>()).FirstOrDefault(m=>m.m_Name=="effect_config");var r=new JObject{["success"]=true,["kind"]="role_effect",["found"]=mb!=null};
+  if(mb!=null){var d=Data(mb);r["script"]=ScriptOf(mb);r["seasonID"]=d["seasonID"];r["playType"]=d["playType"];}
+  File.WriteAllText(Path.Combine(output,"result.json"),r.ToString(Formatting.None));
  }
  static void Main(string[] args)
  {
@@ -309,6 +415,9 @@ class EntryEffectWorker
    trees=template.assetsFileList.SelectMany(f=>f.Objects).Where(o=>o.serializedType!=null&&o.serializedType.m_Type!=null&&o.serializedType.m_Type.m_Nodes!=null&&o.serializedType.m_Type.m_Nodes.Count>0).GroupBy(o=>o.type).ToDictionary(g=>g.Key,g=>g.First().serializedType.m_Type);
    if(job["templates"]!=null)foreach(string tp in job["templates"].Values<string>()){var tm=new AssetsManager();tm.LoadFiles(tp);foreach(var g in tm.assetsFileList.SelectMany(f=>f.Objects).Where(o=>o.serializedType!=null&&o.serializedType.m_Type!=null&&o.serializedType.m_Type.m_Nodes!=null&&o.serializedType.m_Type.m_Nodes.Count>0).GroupBy(o=>o.type))if(!trees.ContainsKey(g.Key))trees[g.Key]=g.First().serializedType.m_Type;}
    if((string)job["mode"]=="pkbar"){PkBar(expected);return;}
+   if((string)job["mode"]=="legacy"){Legacy(expected);return;}
+   if((string)job["mode"]=="roleeffect"){RoleEffect();return;}
+   if((string)job["mode"]=="pkdisplay"){PkDisplayApk((string)job["file"],(long)job["configPathId"],(string)job["name"]);return;}
    var cfgs=manager.assetsFileList.SelectMany(f=>f.Objects.OfType<MonoBehaviour>()).Where(m=>m.m_Name=="entry_effect_config"||m.m_Name=="s12_mid_effect_config").ToArray(); // s12_mid_effect_config: S12MidEffectConfig (BaseKillConfig : BaseEffectConfig, mismos campos 0x18..0x58) de los win_animation del PK
    if(job["configPathId"]!=null){long want=(long)job["configPathId"];cfgs=cfgs.Where(m=>m.m_PathID==want&&m.assetsFile.fileName=="resources.assets").ToArray();}
    if(cfgs.Length!=1){

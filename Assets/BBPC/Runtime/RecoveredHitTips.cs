@@ -49,6 +49,19 @@ namespace BBPC.UnityRuntime
             var n = pr != null && pr.View != null ? pr.View.Find("NodesContainer") : null; if (n == null) return null; var k = n.GetComponent<CanvasGroup>(); return k != null ? k : n.AddComponent<CanvasGroup>();
         }
         public static void HideKeys(Transform mainCanvas) { var h = mainCanvas != null ? mainCanvas.GetComponent<RecoveredHitTips>() : null; var k = h != null ? h.Keys() : null; if (k != null) k.alpha = 0f; }
+        // 1v1: canvas apagados por RecoveredVsHud.SetCanvasEnable(false). Al empezar la partida (Update/CheckGameSyncStart: isGaming = 1 -> SetCanvasEnable(true)) vuelven aunque el efecto de entrada siga; el callback tardio ya no hace nada.
+        private System.Collections.Generic.List<Canvas> off;
+        private bool Started { get { return pr != null && pr.State != RecoveredPlayState.Prepared && pr.State != RecoveredPlayState.Countdown; } }
+        public static System.Collections.Generic.List<Canvas> TurnOff(Transform mainCanvas, Canvas[] all)
+        {
+            var l = new System.Collections.Generic.List<Canvas>(); var h = mainCanvas != null ? mainCanvas.GetComponent<RecoveredHitTips>() : null; if (h != null && h.Started) return l;
+            foreach (var c in all) if (c.enabled) { c.enabled = false; l.Add(c); } if (h != null) { h.off = l; HideKeys(mainCanvas); } return l;
+        }
+        public static void TurnOn(Transform mainCanvas, System.Collections.Generic.List<Canvas> list)
+        {
+            var h = mainCanvas != null ? mainCanvas.GetComponent<RecoveredHitTips>() : null; if (h != null) { if (h.off == null) return; h.off = null; }
+            foreach (var c in list) if (c != null) c.enabled = true; if (list.Count > 0) FadeIn(mainCanvas);
+        }
         private void SyncCanvas()
         {
             if (canvas == null) return; bool off = pr.State == RecoveredPlayState.Prepared && hidden != null && hidden(); if (off == canvasOff) return; canvasOff = off; canvas.enabled = !off; if (off) HideKeys(canvas.transform); else FadeIn(canvas.transform);
@@ -75,7 +88,7 @@ namespace BBPC.UnityRuntime
         }
         private void LateUpdate()
         {
-            if (pr == null || mask == null) return; KeepSingle(); SyncCanvas(); bool v = Want(); Set(v); if (!v) return;
+            if (pr == null || mask == null) return; KeepSingle(); if (off != null && Started) TurnOn(transform, off); SyncCanvas(); bool v = Want(); Set(v); if (!v) return;
             int index = pr.State == RecoveredPlayState.Countdown && pr.Countdown != null ? 4 - pr.Countdown.Remaining : 0; Paint(Mathf.Clamp(index, 1, 3));
         }
         private void OnDestroy() { if (offline != null) offline.enabled = true; var k = Keys(); if (k != null) k.alpha = 1f; }

@@ -25,7 +25,7 @@ Direcciones: VA. `6.0.6` = Ghidra legible de Assembly-CSharp; `6.1` = `analysis/
 - `Assets/BBPC/Runtime/RecoveredHitTips.cs` (nuevo). Una llamada `Attach` en `RecoveredVsHud.Build` (1v1 y Trial challenge), `RecoveredTeamVsBattle.AttachSession`, `RecoveredBossFightBattle` y `RecoveredWorldBossBattle`.
 - `UiConfig/{white,black}/tips.png`: `tipsIcon` exportado de los dos bundles ui_config (white "Prompt" 828x368, black "yd" 828x372).
 - READY/SET/GO de las salas online pasa a salir en su sitio (y = -168,8) en vez del de la sala offline (y = 284), que se pisaría con el panel. Reloj y sonidos no cambian.
-- **Cuenta atrás mezclada ("PREPARE" y luego "SET / GO"), corregido.** Venía de mis builds de prueba con 9f2152b (antes de ese commit el port ocultaba `UI/TipsMask` entero en todos los modos, y la `claude-latest` de las 20:46 no lo lleva). Esa versión dejaba el sprite del prefab (el PREPARE de la variante black) durante la espera y pasaba a la lista white al empezar a contar. El original hace justo eso: no toca la imagen hasta `CountDownStartTs` (`currentCountdownIndex` = -1). Ahora la espera ya enseña el elemento 1 de la variante activa. Es una **diferencia a propósito** con el código original.
+- **Cuenta atrás mezclada ("PREPARE" y luego "SET / GO"), corregido.** Venía de mis builds de prueba con 9f2152b (antes de ese commit el port ocultaba `UI/TipsMask` entero en todos los modos, y la `claude-latest` de las 20:46 no lo lleva). Esa versión dejaba el sprite del prefab (el PREPARE de la variante black) durante la espera y pasaba a la lista white al empezar a contar. Según Ghidra 6.0.6 y el prefab, el original tampoco toca la imagen hasta `CountDownStartTs` (`currentCountdownIndex` = -1), así que la espera enseñaría PREPARE. No está observado: en la partida real 6.1 ya se ve READY desde el fundido. El port enseña en la espera el elemento 1 de la variante activa.
 - `GetSprite` 0x284247C es un `switch`: 0 y 1 → `lista[1]`, 2 → `lista[2]`, 3 → `lista[3]`, otro → `lista[0]` (vacío). `ChangeCountDownImage` solo asigna el sprite: no llama a `SetNativeSize`, y `CountDownImage` trae `preserveAspect` = false con 757x364. Por eso el GO! de white (500x384) sale ensanchado, también en la partida real.
 - La lista se carga entera de una sola variante (como `ReSetUIConfig` 0x284222C) y se fija al montar el HUD. La imagen de la sala offline se mantiene apagada en cada fotograma, también al encadenar partidas.
 - Las PNG black `cd_1..3` estaban recortadas (603x190, 526x254, 475x190) y la `Image` de 757x364 las estiraba. Regeneradas con su rect original de 756x364. También las usa freeplay.
@@ -91,7 +91,7 @@ Capturas en `_mcp_data/shots/20261222_*`. "Moneda" = `BBPC_PK_TOSS_TEST=1` (solo
 | Trial black | `223840_1..6` | PREPARE, HOLD, START |
 
 - En todas, el log `[BBPC.HitTips] cuenta N variante=...` da una sola variante y pinta el elemento 1 antes de hacer visible el panel.
-- La foto de la espera en BossFight y 3v3 cayó aún en la pantalla de carga: en la espera solo hay log, no imagen.
+- La foto de la espera en BossFight y 3v3 cayó aún en la pantalla de carga: la imagen de la espera es la del 23-dic (`061511` y `061816`, sección 4).
 - Sin probar: 3v3 black, WorldBoss y Trial white, dos partidas seguidas y freeplay con las PNG black nuevas.
 
 ## 4. Pruebas con la caja real de S29 (23-dic)
@@ -106,16 +106,17 @@ Los dos `pk_bar` de S29 salen de la caché del juego 6.1 en el teléfono (`analy
 | 3v3 sim29, derecha, pierde | `060026_1..8` | HUD apagado en las entradas, fundido, READY y GO; cofre gris y efecto en los 3 roles propios |
 | Evento de Navidad, 1v1 | `061110_1..7` | Copo en el contador, en las notas con premio y en la fila del resultado |
 
-Comparado con la partida real (`vs1_1.mp4`, 67 a 72 s y 117 a 122 s):
+Comparado con la partida real (`vs1_1.mp4`, 67 a 72 s y 117 a 122 s). Son **estimaciones a ojo sobre los cuadros**; ningún valor del port sale del video (tiempos de Ghidra, tamaño y posición del prefab):
 
 | | Real | Port |
 |---|---|---|
 | Aparición antes de irse las barras | ~2 s | 2 s |
-| Centro del cofre sobre el centro de la pantalla | 0,09 anchos | 0,087 anchos |
-| Ancho del cofre estirado | 0,31 anchos | 0,31 anchos |
+| Centro del cofre sobre el centro de la pantalla | ~0,09 anchos | ~0,09 anchos |
+| Ancho del cofre estirado | ~0,3 anchos | ~0,3 anchos |
 | De la apertura al ataque | ~1,2 s | 1 s + carga del efecto |
 
 - El video también mostró que las cuatro teclas se apagan y vuelven con el HUD. En el port cuelgan de la sala offline (`NodesContainer`); ahora siguen el mismo fundido (`RecoveredHitTips.HideKeys` / `FadeIn`).
+- Si la partida arranca antes de que acabe el efecto de entrada, el original fuerza `SetCanvasEnable(true)` (`isGaming` = 1 en `Update` 0x2D3653C y `CheckGameSyncStart` 0x2D36EE0). En 1v1 el port no lo hacía y podía empezar sin HUD ni teclas; añadido en `TurnOff`/`TurnOn`. **Solo compilado:** no está en la `claude-latest` de las 06:12 ni visto en el Player.
 
 | Entrada, fundido y cuenta atrás | Capturas | Qué se ve |
 |---|---|---|

@@ -157,7 +157,12 @@ namespace BBPC.UnityRuntime
             while(!task.IsCompleted){if(cancelled())cancellation.Cancel();if(!asRole)progress(WorkerProgress*.6f);yield return null;}
             cancellation.Dispose();
             UnityEngine.Debug.Log("[BBPC.Pack] conversion "+swConv.ElapsedMilliseconds+" ms key="+key);
-            if(task.IsFaulted){var error=task.Exception.GetBaseException();DebugException(error);if(!cancelled())failed("Conversión Windows: "+error.GetType().Name+": "+error.Message);yield break;}
+            if(task.IsFaulted)
+            {
+                var error=task.Exception.GetBaseException();
+                // Cancelar es parte del uso normal (salir de una pagina, elegir otra celda): Task.Run deja la OperationCanceledException como fallo y salia en rojo en la consola.
+                if(error is OperationCanceledException&&cancellation.IsCancellationRequested){UnityEngine.Debug.Log("[BBPC.Pack] conversion cancelada key="+key);if(!cancelled())failed("Conversión Windows cancelada");yield break;}
+                DebugException(error);if(!cancelled())failed("Conversión Windows: "+error.GetType().Name+": "+error.Message);yield break;}
             if(cancelled())yield break;
             var pack=new Pack{source=task.Result};string errorText=null;
             // Hitch fix (carga-20261208): the PNG files are read AND decoded on a worker thread (RecoveredPngRaw; was ImageConversion.LoadImage = 125-500 ms per atlas on the main thread);

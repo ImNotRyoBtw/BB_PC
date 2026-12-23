@@ -78,7 +78,6 @@ Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"
 **No visto:** encendido en la cuenta atrás con la caché llena o tras un efecto de entrada, cambio de rol a mitad de canción, temporada de carrera, y una partida real con decoraciones equipadas de verdad. Las posiciones no se han podido comparar con una captura del original: no hay ninguna con decoraciones.
 
 **Sin portar**
-- Canción normal con el BF equipado y sus decoraciones.
 - Los efectos que apagan decoraciones (`MidEffectController` d__20/22/24, `KillEffectPresenter`, `VSRoleFateEffectPresenter`, Tom & Jerry) no existen en el port para 1v1. El que sí existe (`GeneralKillEffectByMidConfig`) no las apaga en el original, así que siguen visibles. En Trial, `GodKillEffect` apaga las del creador, que no lleva.
 - Editor de equipo y menú de decoraciones (`DecorativePanel`): `RecoveredRoleDecors.Prepare` ya sirve para cargarlas; falta colocarlas en esas vistas.
 
@@ -89,3 +88,9 @@ Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"
 - `RoomDecorPresenter`, en la sala privada, es la decoración de la sala, otro sistema.
 - `BossDisplayCell.RefreshBossCell` 0x2C31F24 llama a `LoadRoleWithDecor` con el diccionario a null, y con null `LoadDecors` solo limpia.
 - `ArenaDynamicBFGroup.LoadRoles` 0x29B74A8 crea los roles solo con la ruta del bundle.
+
+**`OperationCanceledException` en la consola: causa y arreglo**
+- Causa: al cancelar una conversión, `ConvertRole` lanza esa excepción y `RecoveredDynamicRoles.PrepareCore` la registraba siempre como error, aunque cancelar fuera lo pedido. En la tanda de las 16:14 la provocaba `LoadVsDecors`, que cancelaba al empezar la canción y perdía la conversión.
+- 960bf80 quitó solo ese caso (el 1v1 ya no cancela a medias). Cambiar de celda en la ruleta o salir de una pantalla la habría seguido sacando.
+- Ahora una cancelación pedida deja una línea normal (`conversion cancelada`); los demás fallos se siguen registrando como error.
+- Forzado en 20261223_164022: dos roles fuera de la caché y cuatro cambios de celda seguidos en la ruleta. Tres conversiones canceladas a medias, 0 `OperationCanceledException` en el log, y el rol elegido al final se convirtió y se vio en el centro.

@@ -500,7 +500,7 @@ namespace BBPC.UnityRuntime
             while (ServerNow() < startTs) yield return null;
             // OnlineVSPlayRoomPresenter: la cuenta atras sigue el reloj de servidor desde start_ts (CountDownStartTs = start_ts + 0) y el audio se agenda en start_ts + 4*periodo + 16 + 1000 ms (RecoveredPlayRoom.StartPreparedPlaybackVs).
             if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } // OnlineLoadingPresenter.EnterPlayRoom: la pantalla de carga se va al entrar a la partida
-            fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs);
+            fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs, simRecord == null && sim1210 == null);
             if (simRecord != null) StartCoroutine(SimRecorded()); else if (sim && sim1210 == null) StartCoroutine(SimRival());
             Debug.Log("[BBPC.RoomBattle] partida iniciada en start_ts (+" + (ServerNow() - startTs) + " ms)");
         }
@@ -785,6 +785,7 @@ namespace BBPC.UnityRuntime
         {
             if (rep == null || string.IsNullOrEmpty(matchReply)) return rep; VsReportReply p = null; try { p = SongCatalog.Read<VsReportReply>(matchReply); } catch (Exception e) { Debug.LogWarning("[BBPC.VsMatch] respuesta de battle/report ilegible: " + e.Message); }
             if (p == null || p.data == null) return rep; rep.gain_diamond = p.data.gain_diamond ?? rep.gain_diamond; rep.multiple_factors = p.data.multiple_factors ?? rep.multiple_factors; rep.extra_rewards = p.data.extra_rewards ?? rep.extra_rewards; rep.relics = p.data.relics ?? rep.relics; matchLikes = p.data.likes;
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BBPC_SIM_FEVER"))) feverHit = p.data.fever_hit; // ReportResultModel.FeverType -> OnReportResultFinish -> DealRaceCoin (FeverGate)
             if (RecoveredVsMatch.SimMode && matchLikes != null) { var rv = Rival(); var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null; foreach (var l in matchLikes) if (l != null && l.from == "<redacted>") { l.from = rv != null ? rv.RealPlayerId : null; l.to = su != null && !string.IsNullOrEmpty(su.player_id) ? su.player_id : me.user.player_id; } } // solo sim: la muestra trae los ids tapados
             return rep;
         }

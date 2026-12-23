@@ -30,7 +30,18 @@ Nada de esto está dado por bueno: lo verifica el usuario en el Player. Direccio
 
 **Cambio.** `RecoveredAudioPlayback.PlayVs(..., live)` usa ese modo en 1v1 contra humano, 3v3, BossFight y WorldBoss. Freeplay, Trial y rival grabado siguen igual, como en el original.
 
-**Adaptación de Windows.** Si el audio se aleja más de 150 ms del reloj se recoloca con la fórmula de `VSPlay`, como mucho una vez por segundo. El original no lo hace a mitad de partida.
+**Adaptación de Windows** (el original no lo hace a mitad de partida). Si el audio se aleja más de 150 ms del reloj se recoloca con la fórmula de `VSPlay`, como mucho una vez por segundo. Por debajo, la deriva normal entre la tarjeta de sonido y el PC se absorbe variando la velocidad del audio un 0,5 % como mucho.
+
+**Medidas** (línea `[BBPC.Sync]`, partida contra el rival local):
+
+| Prueba | Atraso con el reloj antiguo (`atraso_dsp`) | Desfase audio/partida ahora |
+|---|---|---|
+| Partida entera, antes de añadir la corrección de velocidad | sube despacio hasta 134 ms a los 189 s | el mismo |
+| Mezclador parado 8 s (`BBPC_SIM_AUDIOSTALL=20-28`) | 5,1 s y ya no se recupera | hasta 0,7 s durante el parón; de 28,4 s en adelante, menos de 50 ms |
+
+- El parón es provocado: el hilo de sonido duerme 60 ms por bloque. Una ráfaga de 45 s con tres procesos de prioridad alta no reprodujo el retraso, así que el caso original de 19 s no se ha repetido tal cual.
+- Mientras dura el parón el audio se oye a saltos; las notas y el rival siguen a tiempo.
+- En las cuatro fases el SYNC salió a fin +309…+319 ms.
 
 ## 3. Golpes del rival
 

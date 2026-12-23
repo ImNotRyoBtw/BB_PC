@@ -138,14 +138,14 @@ namespace BBPC.UnityRuntime
         }
         // Partida online (OnlineVSPlayRoomPresenter.UpdateCurrentReadyCountdown/CheckGameSyncStart): cuenta atras = (reloj servidor - CurrentCountDownStartTs)/periodo (CountdownMax 4, TotalDuration = periodo<<2, PlayRoomCenter 0x2CDxxxx),
         // audio en CurrentMatchStartTs = start_ts + TotalDuration + 16 (OnlineVSGameManager.CalculateTs sin entry effect) + PLAYER_PREHEAT_TIME 1 s (AudioPlayer.SetOnlineVSStartTime).
-        private Func<long> vsNow; private long vsStartTs; private const float PlayRoomConstantsPreheatSeconds=1f;
-        public void StartPreparedPlaybackVs(Func<long> serverNow,long startTs){vsNow=serverNow;vsStartTs=startTs;StartPreparedPlayback();}
+        private Func<long> vsNow; private long vsStartTs; private bool vsLive; private const float PlayRoomConstantsPreheatSeconds=1f;
+        public void StartPreparedPlaybackVs(Func<long> serverNow,long startTs,bool live=true){vsNow=serverNow;vsStartTs=startTs;vsLive=live;/* live=false: rival grabado (VSPlayRoomPresenter usa Play, reloj local) */StartPreparedPlayback();}
         public void StartPreparedPlayback(){if(Content==null||Session==null)throw new InvalidOperationException("No prepared stage");if(State==RecoveredPlayState.Prepared){BeginCountdown(false);}}
         private void BeginCountdown(bool resume)
         {
             resuming=resume;started=true;InputSource.Reading=false;Countdown=new RecoveredCountdown(Content.Chart.bpm);
             Countdown.Changed=remaining=>{if(remaining>0)Overlays.ShowCountdown(remaining);};
-            Countdown.Finished=()=>{Overlays.HideCountdown();if(resuming)Audio.Resume();else if(vsNow!=null)Audio.PlayVs(vsStartTs+4L*Countdown.IntervalMs+16+(long)(PlayRoomConstantsPreheatSeconds*1000f),vsNow());else Audio.Play();InputSource.Reading=true;Overlays.Playing();SetState(RecoveredPlayState.Playing);};
+            Countdown.Finished=()=>{Overlays.HideCountdown();if(resuming)Audio.Resume();else if(vsNow!=null)Audio.PlayVs(vsStartTs+4L*Countdown.IntervalMs+16+(long)(PlayRoomConstantsPreheatSeconds*1000f),vsNow(),vsLive);else Audio.Play();InputSource.Reading=true;Overlays.Playing();SetState(RecoveredPlayState.Playing);};
             lastCountdownTime=Time.realtimeSinceStartupAsDouble;Overlays.ShowCountdown(4);SetState(RecoveredPlayState.Countdown);
         }
         public void Pause()

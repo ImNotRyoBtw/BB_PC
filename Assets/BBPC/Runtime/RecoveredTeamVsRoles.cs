@@ -268,6 +268,7 @@ namespace BBPC.UnityRuntime
 
         // TeamEntryEffectPresenter.Init + BaseEntryEffectPresenter.ShowAllPlayerEntryEffect (0x2C316EC / _ShowAllPlayerEntryEffect_d__12): rol y nombre ocultos hasta el efecto; Delay 1000,
         // DOOrthoSize(effectSize = normal * max cameraScale, 0,3 s), efectos de los NO god en paralelo, luego los god, DOOrthoSize(normal, 0,3 s). El rol toma el material del efecto (silueta) via AttachRole.
+        public bool EntryActive { get; private set; }
         public IEnumerator PlayEntryEffects()
         {
             var plan = new List<Slot>(); var packs = new Dictionary<Slot, List<RecoveredEntryEffectPlayer.Pack>>();
@@ -278,7 +279,7 @@ namespace BBPC.UnityRuntime
                 yield return RecoveredEntryEffectVs.Resolve(s.p.player.user.entry_effects, "slot" + s.idx, l, rank);
                 if (l.Count > 0) { plan.Add(s); packs[s] = l; }
             }
-            if (plan.Count == 0) yield break;
+            if (plan.Count == 0) yield break; EntryActive = true;
             foreach (var s in plan) { s.entryHide = true; if (s.actor != null) s.actor.SetActive(false); if (s.info != null) s.info.gameObject.SetActive(false); }
             float normal = stageCam.orthographicSize, scale = 1f; { var all = new List<RecoveredEntryEffectPlayer.Pack>(); foreach (var s in plan) all.AddRange(packs[s]); scale = RecoveredEntryEffectVs.MaxCameraScale(all, new List<RecoveredEntryEffectPlayer.Pack>()); }
             Debug.Log("[BBPC.TeamVsRoles] entrada: " + plan.Count + " jugadores con efecto, normalSize=" + normal + " effectSize=" + normal * scale);
@@ -294,7 +295,7 @@ namespace BBPC.UnityRuntime
                 }
                 while (pend > 0) yield return null;
             }
-            yield return Ortho(normal, 0.3f);
+            yield return Ortho(normal, 0.3f); EntryActive = false;
         }
         private IEnumerator Ortho(float to, float sec)
         {

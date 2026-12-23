@@ -79,6 +79,7 @@ namespace BBPC.UnityRuntime
             s.NoDeath = true; // TeamVSPlayRoomPresenter no referencia vida/Revive (Ghidra): sin input no hay muerte ni overlay Revive, la partida corre hasta el final
             hud = TvHud.Create(fe, pr, stage, s.FinishDuration, room, season);
             roles = TvRoles.Begin(fe, room, selfIdx); roles.ComboProvider = ComboSum; if (hud != null && hud.Mc != null) roles.AttachHud(hud.Mc); else Debug.LogWarning("[BBPC.TeamVsRoles] sin HUD: roles no montados");
+            if (hud != null) RecoveredHitTips.Attach(pr, hud.Mc, () => roles != null && roles.EntryActive);
             AttachEmoji();
             AttachPk(s);
         }

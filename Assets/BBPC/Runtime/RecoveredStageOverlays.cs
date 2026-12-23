@@ -72,6 +72,7 @@ namespace BBPC.UnityRuntime
             PauseButton=pauseRoot.GetComponent<Button>();PauseButton.interactable=true;PauseButton.targetGraphic=lt;PauseButton.onClick=new Button.ButtonClickedEvent();PauseButton.onClick.AddListener(()=>Pause?.Invoke());pauseRoot.SetActive(true);
             Hide();
         }
+        public Sprite CountdownSprite(int i)=>sprites[i];
         public void ShowCountdown(int remaining)
         {
             StartRoot.SetActive(false);

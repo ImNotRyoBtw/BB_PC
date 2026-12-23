@@ -68,6 +68,7 @@ namespace BBPC.UnityRuntime
                     foreach (var a in anim.animators) if (a.owner == oid) keyFx[k] = RecoveredUiClipPlayer.Attach(t.gameObject, anim, a, pack);
                 }
             Debug.Log("[BBPC.VsHud] HUD montado playType=" + playType + " rival=" + rivalName + " dificultad=" + difficulty + " duracion=" + dur + " ms, efectos de tecla=" + keyFx.Count);
+            RecoveredHitTips.Attach(pr, mc);
         }
 
         // PkSliders (RecoveredPkSliders): raiz del prefab UI/Stage/PKSliders (apagado hasta ShowSlider) y datos del pack

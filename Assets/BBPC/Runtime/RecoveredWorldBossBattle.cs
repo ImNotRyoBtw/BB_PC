@@ -303,6 +303,7 @@ namespace BBPC.UnityRuntime
             }
             if (roles != null) roles.AttachHud(mc, new[] { RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:1_71"), RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:2_58"), RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:3_65") }); // WorldBossContainerPresenter.Init
             Debug.Log("[BBPC.WBHud] HUD montado dificultad=" + difficulty + " duracion=" + dur + " ms condiciones=" + cond.Count);
+            RecoveredHitTips.Attach(pr, mc, () => pr.State == RecoveredPlayState.Prepared); // nodo apagado en level19: lo enciende el callback de los efectos de entrada
         }
 
         // WorldBossLifeBar.CalcCoefficient: tipo 1 = value/maxScore; tipo 2 = (value/maxScore)/3.

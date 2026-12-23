@@ -28,3 +28,10 @@ El gris se apaga al pasar a Tasks (visto).
 | Summon | Premios pequeños y diálogo 20 px más bajo | `rewardDisplayPrefab` = `SummonIntroductionDialogReward`, 123,85x93 con icono 66,3 / 58; el port usaba `TrialRewardSmall` (32 de alto) | Corregido: mismas medidas y posiciones que la captura |
 | Summon | Use x3 y Use x10 en color sin reliquias suficientes | `SummonIntroductionDialogBase.<Refresh>b__21_0` (0x2B85468): `notEnoughRelicSprite` = `button03` y botón desactivado | Corregido |
 | Summon | "Slay God" en una línea; en el móvil, en dos | Mismo prefab, texto y tamaño; el ajuste automático queda justo en el límite del hueco (150) | Sin tocar: depende de la resolución |
+
+## 3. `EntryEffects/godentry`: malla propia g1/g2
+
+- El conversor (`tools/freeplay/EntryEffectWorker.cs`, las dos copias iguales) exporta ahora `meshData` (vértices, submallas, normales, uv, colores) cuando el MeshFilter usa una malla del propio bundle. En godentry son g1 (22 vértices) y g2 (20), en 8 nodos.
+- `RecoveredEntryEffectPlayer.OwnMesh` la reconstruye.
+- Sus materiales usan `Particles/Standard Unlit`, que no entra en la build (ningún material del proyecto lo referencia) y caían al material por defecto. Nuevo `Assets/BBPC/Resources/Shaders/BBPCParticlesStandardUnlit.shader`.
+- Visto en la prueba 20261223_153130 (6 y 7): anillo, plumas y los rayos de luz empezando a salir. No visto: el efecto entero a plena intensidad ni dentro de una partida.

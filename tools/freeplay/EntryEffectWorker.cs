@@ -235,6 +235,14 @@ class EntryEffectWorker
   controllerOut[id]=new JObject{["id"]=id,["name"]=controller.m_Name,["defaultState"]=machines[0]["data"]["m_DefaultState"],["parameters"]=ps,["states"]=states,["anyState"]=Transitions(machines[0]["data"]["m_AnyStateTransitionConstantArray"],names)};
   return id;
  }
+ // Malla propia (godentry g1/g2): vertices, normales, UV0, colores y un indice por submalla.
+ static JObject MeshData(Mesh m)
+ {
+  int n=m.m_VertexCount;var subs=new JArray();int at=0;foreach(var sub in m.m_SubMeshes){int c=(int)sub.indexCount;subs.Add(new JArray(m.m_Indices.Skip(at).Take(c).Select(x=>(int)x)));at+=c;}
+  var r=new JObject{["id"]=Id(m),["name"]=m.m_Name,["count"]=n,["vertices"]=new JArray(m.m_Vertices),["submeshes"]=subs};
+  if(m.m_Normals!=null&&m.m_Normals.Length>0)r["normals"]=new JArray(m.m_Normals);if(m.m_UV0!=null&&m.m_UV0.Length>0)r["uv"]=new JArray(m.m_UV0);if(m.m_Colors!=null&&m.m_Colors.Length>0)r["colors"]=new JArray(m.m_Colors);
+  return r;
+ }
  static JToken PtrId(AssetStudio.Object owner,JToken ptr){var o=Resolve(owner,ptr);return o==null?null:(JToken)Id(o);}
  static JObject Node(GameObject go,Dictionary<string,string> animatorRoots)
  {
@@ -285,8 +293,8 @@ class EntryEffectWorker
     }
     case ClassIDType.MeshFilter:
     {
-     var mp=Data(o)["m_Mesh"];bool ext=(int)mp["m_FileID"]!=0;long mid=(long)mp["m_PathID"]; // solo la malla Quad de "unity default resources" (10210)
-     if(ext&&mid==10210)node["mesh"]="Quad";else Warn("MeshFilter on "+go.m_Name+": malla file="+mp["m_FileID"]+" id="+mid+" no soportada");
+     var mp=Data(o)["m_Mesh"];bool ext=(int)mp["m_FileID"]!=0;long mid=(long)mp["m_PathID"]; // 10210 = Quad de "unity default resources"; las propias van en meshData
+     if(ext&&mid==10210)node["mesh"]="Quad";else{Mesh me=null;try{me=Resolve(o,mp) as Mesh;}catch(InvalidDataException){}if(me!=null&&me.m_Vertices!=null&&me.m_VertexCount>0&&me.m_Indices.Count>0)node["meshData"]=MeshData(me);else Warn("MeshFilter on "+go.m_Name+": malla file="+mp["m_FileID"]+" id="+mid+" no soportada");}
      break;
     }
     case ClassIDType.MeshRenderer:

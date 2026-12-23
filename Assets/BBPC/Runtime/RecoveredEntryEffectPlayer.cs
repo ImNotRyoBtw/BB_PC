@@ -27,6 +27,7 @@ namespace BBPC.UnityRuntime
             public string dir; public Dictionary<string, object> root;
             public readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
             public readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
+            public readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
             public readonly Dictionary<string, AudioClip> audio = new Dictionary<string, AudioClip>();
             public readonly Dictionary<string, Dictionary<string, object>> clips = new Dictionary<string, Dictionary<string, object>>();
             public readonly Dictionary<string, Dictionary<string, object>> controllers = new Dictionary<string, Dictionary<string, object>>();
@@ -194,7 +195,7 @@ namespace BBPC.UnityRuntime
         {
             string shader = Str(m, "shader"); Shader sh = null;
             if (shader == "?" || shader == null) return null; // Sprites-Default (builtin): material por defecto del SpriteRenderer
-            sh = Shader.Find(shader == "Unlit/Blooming2D" ? "BBPC/Blooming2D" : shader == "Sprites/Color" ? "BBPC/SpritesColor" : shader == "Sprites/Overlay" ? "BBPC/SpritesOverlay"
+            sh = Shader.Find(shader == "Unlit/Blooming2D" ? "BBPC/Blooming2D" : shader == "Sprites/Color" ? "BBPC/SpritesColor" : shader == "Sprites/Overlay" ? "BBPC/SpritesOverlay" : shader == "Particles/Standard Unlit" ? "BBPC/ParticlesStandardUnlit"
                 : shader == "TapMusic/S29/Spreading Attack Mist" ? "BBPC/S29SpreadingMist" : shader == "TapMusic/S29/Full Background Fog" ? "BBPC/S29BackgroundFog" : shader == "TapMusic/S29/Corrosion Particles" ? "BBPC/S29CorrosionParticles" : shader); // shaders propios de los bundles win_animation de S29, transcritos en Resources/Shaders
             if (sh == null) { Debug.LogWarning("[BBPC.EntryEffect] shader no disponible: " + shader + " (material " + Str(m, "name") + "); se usa el material por defecto"); return null; }
             var mat = new Material(sh) { name = Str(m, "name") };
@@ -236,6 +237,18 @@ namespace BBPC.UnityRuntime
             return pl;
         }
 
+        Mesh OwnMesh(Dictionary<string, object> d)
+        {
+            string id = Str(d, "id"); if (id != null && pack.meshes.TryGetValue(id, out var m) && m != null) return m;
+            int n = (int)Num(d, "count"); m = new Mesh { name = Str(d, "name") }; if (n > 65535) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            var v = Lst(d, "vertices"); var vs = new Vector3[n]; for (int i = 0; i < n; i++) vs[i] = new Vector3(Fl(v[i * 3]), Fl(v[i * 3 + 1]), Fl(v[i * 3 + 2])); m.vertices = vs;
+            var o = Lst(d, "normals"); if (o != null) { int c = o.Count / n; var ns = new Vector3[n]; for (int i = 0; i < n; i++) ns[i] = new Vector3(Fl(o[i * c]), Fl(o[i * c + 1]), Fl(o[i * c + 2])); m.normals = ns; }
+            o = Lst(d, "uv"); if (o != null) { int c = o.Count / n; var us = new Vector2[n]; for (int i = 0; i < n; i++) us[i] = new Vector2(Fl(o[i * c]), Fl(o[i * c + 1])); m.uv = us; }
+            o = Lst(d, "colors"); if (o != null && o.Count == n * 4) { var cs = new Color[n]; for (int i = 0; i < n; i++) cs[i] = new Color(Fl(o[i * 4]), Fl(o[i * 4 + 1]), Fl(o[i * 4 + 2]), Fl(o[i * 4 + 3])); m.colors = cs; }
+            var subs = Lst(d, "submeshes"); m.subMeshCount = subs.Count; for (int k = 0; k < subs.Count; k++) { var ix = (List<object>)subs[k]; var tr = new int[ix.Count]; for (int i = 0; i < tr.Length; i++) tr[i] = (int)Fl(ix[i]); m.SetTriangles(tr, k); }
+            m.RecalculateBounds(); if (id != null) pack.meshes[id] = m; return m;
+        }
+
         void Build(Dictionary<string, object> node, Transform parent)
         {
             var root = BuildNode(node, parent, null);
@@ -266,6 +279,7 @@ namespace BBPC.UnityRuntime
             if (mr != null)
             {
                 if (Str(n, "mesh") == "Quad") go.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx"); // malla incorporada de Unity (fileID 10210)
+                else if (Dic(n, "meshData") != null) go.AddComponent<MeshFilter>().sharedMesh = OwnMesh(Dic(n, "meshData")); // malla propia del paquete (godentry g1/g2)
                 var c = go.AddComponent<MeshRenderer>(); string mid = Str(mr, "material"); Material mat; if (mid != null && pack.materials.TryGetValue(mid, out mat)) c.sharedMaterial = mat;
                 c.sortingOrder = (int)Num(mr, "sortingOrder"); c.enabled = Bool(mr, "enabled", true); c.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; c.receiveShadows = false;
             }

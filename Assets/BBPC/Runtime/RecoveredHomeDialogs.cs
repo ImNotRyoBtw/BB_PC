@@ -30,7 +30,7 @@ namespace BBPC.UnityRuntime
             foreach (var asset in host.Data.assets)
                 if (asset.type == "Font") { font = Resources.Load<Font>(asset.resource); if (font != null) break; }
             if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            StartCoroutine(RecoveredPopupQueue.TaskLoop(host));
+            StartCoroutine(RecoveredPopupQueue.Loop(host));
             RecoveredSoundManager.Instance.GetType(); // migra las claves antiguas del port a key_setting_*_off
         }
 
@@ -586,7 +586,7 @@ namespace BBPC.UnityRuntime
             long next;if(!long.TryParse(RecoveredPreferences.GetString(FreeShownKey,"-1"),out next))next=-1;
             return next<now; // NextNeedShowTimestamp < CurrentServerTimestamp
         }
-        // FreeSongRegistry.ShouldShow (0x2913130). La abre RecoveredPopupQueue.TaskLoop, en cola con las misiones.
+        // FreeSongRegistry.ShouldShow (0x2913130). La abre RecoveredPopupQueue.Loop, en cola con las misiones.
         internal bool FreeSongShouldShow(){return !freeShownThisSession&&CanShowFreeDialog();}
         private RecoveredUiTree freeTree;
         // ABManager.GetFreeSongPolicy(): 1 = ProgressiveFreeSongDialog, otro = RecommendDialog (pack lightdialog3 c2896daa).

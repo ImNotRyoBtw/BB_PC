@@ -36,7 +36,9 @@ Diferencia: la pregunta usa el diálogo de avisos con el mismo texto, no el pref
 
 ## 5. Qué se ha visto
 
-Build desde 91a36e9, capturas verticales. 0 excepciones en las cuatro ejecuciones y ningún POST a `role/config`.
+Capturas verticales. La primera tanda (182157) es de una build anterior al último cambio de 91a36e9 (el envío corre en el frontend para que la máscara se quite aunque se cierre la página); las demás son de 91a36e9, donde no se ha vuelto a pulsar "Elegir".
+
+0 excepciones en el log de la primera tanda, la canción y el 1v1. De la prueba en frío no se guardó el Player.log. Ningún envío a `role/config` en la primera tanda; en las demás no se equipó nada.
 
 - **Skins, bf_temp** (20261223_182157_1 a 5): cuatro accesorios tocados seguidos en el lugar 9 y queda el último; equipar pin en el 9, ganso en el 7 y quitar el del 9. Cuerpos en el log: `"9":{"type":1,"did":"deco_pin"}`; luego 7 y 9 juntos; luego `"9":{"type":0}`.
 - **Skins, boss_huggywuggy** (20261223_182157_6 a 8): lleva el ganso de la cuenta en su propio lugar 7, oso en el 9, y la pregunta al elegir con otro BF equipado. No se llegó a aceptar esa pregunta.

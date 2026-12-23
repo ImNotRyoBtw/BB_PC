@@ -13,7 +13,7 @@ namespace BBPC.UnityRuntime
     // (5..100; el 100 lleva client_offset) -> IN 1042 {event_detail.start_ts} -> OUT 1160 -> partida solo por UDP -> OUT 1130 GameResultReport -> IN 1130 -> OUT 1132 -> IN 1131 GameResult.
     public sealed class RecoveredBattleUdpServer { public string host, ip; public int port; }
     public sealed class RecoveredBattlePing { public string ip; public int interval, high_latency_threshold, other_high_latency_threshold; }
-    public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; public int fever_hit; public long fever_start_ts; public RecoveredVs1210Pk[] pk_phases_v2; public RecoveredTeamVsMatch.TvSwitch[] switches; }
+    public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; public bool is_centralized; public int fever_hit; public long fever_start_ts; public RecoveredVs1210Pk[] pk_phases_v2; public RecoveredTeamVsMatch.TvSwitch[] switches; }
     public sealed class RecoveredBattleRank { public int rank, min_star, level, star, bonus_point, rank_num; public long update_ts; }
     public sealed class RecoveredBattleRoomResult { public int result, result_status, rival_score, rival_perfect, rival_great, rival_good, rival_miss; public string rival_auid; }
     public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public int? relics; public int? gain_diamond; public float[] multiple_factors; public RecoveredTaskReward[] extra_rewards; public RecoveredBattleRoomResult battle; }
@@ -44,10 +44,10 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend fe; private RecoveredRoomSocket sock; private string roomId; private int battleId;
         private RecoveredVs1210Pk[] roomPk; private int[] pkSelf, pkRival; private readonly object pkLock = new object(); private bool invalidEnd;
         private RecoveredRoomUdp udp; private RecoveredBattleMsg start; private RecoveredBattlePlayer me;
-        private int duty, totalMax = 1, ownScore, ownCombo; private float loadStarted; private bool sent1130, sent1132, gotOwn1130;
+        private int duty, totalMax = 1, ownScore, ownCombo; private float loadStarted; private bool gotOwn1130;
         private RecoveredVsHud hud; private RecoveredPkSliders pk; private RecoveredVsRace race; private IVsLoadView vsLoad; private bool returning; private RecoveredVsResult vsResult; private bool sim; private int simPlayType = 1; private RecoveredVs1210Match sim1210; private WbProc simRecord; private readonly List<int[]> procAct = new List<int[]>(); private readonly Dictionary<RecoveredStageNote, int> procIdx = new Dictionary<RecoveredStageNote, int>(); private readonly Dictionary<int, int> procChk = new Dictionary<int, int>(); private readonly List<int[]> pkHits = new List<int[]>(); private readonly List<string> procCombo = new List<string>(), procMiss = new List<string>();
         private RecoveredRaceCoin raceCoin, frenzyRc; private int feverHit; private long feverStartTs; // frenzyRc: Race Coin del stage ya terminado, vivo hasta el resultado (DealRaceCoin va tras el reporte)
-        private RecoveredStageResult ended; private int lastProgressSent; private int timesSent1130; private double vsScore; private int comboTotal = 1, fullScore = 5000; private bool awaitingNext, got1131; private long sent1180Ts;
+        private RecoveredStageResult ended; private int lastProgressSent; private double vsScore; private int comboTotal = 1, fullScore = 5000; private bool awaitingNext, got1131; private long sent1180Ts;
 
         public static RecoveredRoomBattle Create(RecoveredFrontend frontend, RecoveredRoomSocket socket, string room, int battle)
         {
@@ -57,7 +57,7 @@ namespace BBPC.UnityRuntime
         // IN 1040 del WS de match 1v1 (rival humano). No hay log real de un 1040 de match (los grabados son de sala, world boss, bossfight y 3v3).
         // Con evidencia en Ghidra: 1040 -> TransferState 2 y 1042 -> 3 (UpdateTransferBySimulationState 0x26D6D50); el WS sigue abierto (solo el 1210 lo cierra); ping_config y fases/NPC salen de event_detail (UpdatePingConfig 0x26D5BA0,
         // WriteModeExtraInfo 0x26D5E00); revelacion y carga en la escena VSLoading, que durante la carga solo atiende 1041 y 1220 (_Start_b__46_2 0x2744DAC); entrada con ArenaTransition y app 4 / game 3 (ShowOnlineVSPlayRoom 0x2744578).
-        // SIN EVIDENCIA (se reutiliza lo de la sala): forma exacta del JSON (se supone la del 1040 de sala), battle_id del 1130/1132, y que al salir no se pida otra batalla (1180).
+        // INFERIDO, SIN EVIDENCIA (se reutiliza lo de la sala): forma exacta del JSON del 1040 de matchmaking (se supone la del 1040 de sala), battle_id del 1130/1132, y que al salir no se pida otra batalla (1180).
         private bool matchMode;
         public static RecoveredRoomBattle StartMatch1040(RecoveredFrontend frontend, RecoveredRoomSocket socket, string json)
         {
@@ -90,7 +90,7 @@ namespace BBPC.UnityRuntime
             if ((type == 1050 || type == 1060) && (State == Stage.Loading || State == Stage.Ready) && !sim) { OnPlayerExit(json); return; }
             if ((type == 1050 || type == 1060) && State == Stage.Playing && hud != null && !sim) { OnRivalLeftInGame(json); return; }
             if (type == 1110 && (State == Stage.Loading || State == Stage.Ready) && !sim) { OnRoomRestart(json); return; }
-            if (type == 1042 && State == Stage.Ready) { RecoveredBattleMsg m = Parse(json); if (m != null && m.payload != null && m.payload.event_detail != null) StartCoroutine(RunMatch(m.payload.event_detail.start_ts)); return; }
+            if (type == 1042 && State == Stage.Ready) { RecoveredBattleMsg m = Parse(json); if (m != null && m.payload != null && m.payload.event_detail != null) { centralized = m.payload.event_detail.is_centralized; StartCoroutine(RunMatch(m.payload.event_detail.start_ts)); } return; }
             if (type == 1130 && State == Stage.Reporting) { OnOtherReport(json); return; }
             if (type == 1131 && (State == Stage.Reporting || State == Stage.Playing)) { OnGameResult(json); return; }
             if ((type == 1220 || type == 1070) && (State == Stage.Loading || State == Stage.Ready)) { OnRoomEndedInLoading(type); return; } // OnlineLoadingPresenter (0x4c4 GameEndInLoading / 0x42e RoomDismiss): hasBrokeLoad + cancela la carga + ShowRoomDismissTipDialog
@@ -148,12 +148,13 @@ namespace BBPC.UnityRuntime
             duty = me.duty; State = Stage.Loading; loadStarted = Time.realtimeSinceStartup; lastProgressSent = 0;
             var ev = start.payload.event_detail; var us = ev.udp_server;
             string host = us != null ? (!string.IsNullOrEmpty(us.ip) ? us.ip : us.host) : null;
-            Debug.Log("[BBPC.RoomBattle] 1040 IN stage=" + me.stage_info.stage.sid + "/" + me.stage_info.stage.aid + " play_type=" + me.play_type + " duty=" + duty + " udp=" + host + ":" + (us != null ? us.port : 0) + " utoken=" + start.payload.room.utoken);
+            Debug.Log("[BBPC.RoomBattle] 1040 IN stage=" + me.stage_info.stage.sid + "/" + me.stage_info.stage.aid + " play_type=" + me.play_type + " duty=" + duty + " udp=" + (string.IsNullOrEmpty(host) ? "no" : "si") + " utoken=" + (string.IsNullOrEmpty(start.payload.room.utoken) ? "no" : "si"));
             string pid = me.user.player_id;
             if (sim) Debug.Log("[BBPC.RoomBattle] vs1040 sim: sin UDP");
             else if (!string.IsNullOrEmpty(host) && !string.IsNullOrEmpty(pid))
                 udp = RecoveredRoomUdp.Open(ServerNow, host, us.port, start.payload.room.utoken, pid, ev.ping_config != null ? ev.ping_config.interval : 1000, ev.ping_config != null ? ev.ping_config.high_latency_threshold : 100);
             else Debug.LogWarning("[BBPC.RoomBattle] sin udp_server o player_id: no hay UDP");
+            if (udp != null && ev.ping_config != null && ev.ping_config.other_high_latency_threshold > 0) udp.RivalSilentMs = ev.ping_config.other_high_latency_threshold;
             roomPk = sim1210 == null && ev.pk_phases_v2 != null && ev.pk_phases_v2.Length > 0 ? ev.pk_phases_v2 : null; pkSelf = new int[roomPk != null ? roomPk.Length : 0]; pkRival = new int[pkSelf.Length]; // IN 1040 event_detail.pk_phases_v2 (LOG_NET_v2:745)
             if (sim && sim1210 == null && Sim1042) udp = RecoveredRoomUdp.OpenSim(pid ?? "sim-self");
             if (udp != null && roomPk != null) udp.RivalPhase = (score, ts) => { int pi = PkPhaseOf(ts); if (pi >= 0) lock (pkLock) pkRival[pi] = score; }; // DealHitNoteAction -> PlayRoomPkPresenter.RefreshRivalPkScore(hitAction.PhaseScore, ts): score<0 se ignora
@@ -270,7 +271,8 @@ namespace BBPC.UnityRuntime
             if (hud != null) hud.OnQuit = QuitMatch;
             if (hud != null) { var cv = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); cv.AllowRemote = Application.isPlaying; var mr = RecoveredVsLoading.RolesOf(me); var rr = RecoveredVsLoading.RolesOf(rv); hud.SetHeadIcons(cv, mr.Count > 0 ? mr[0] : null, rr.Count > 0 ? rr[0] : null); }
             if (hud != null) hud.PlaceInfos(pr.Roles);
-            if (udp != null) udp.RivalKey = hud.RivalKey;
+            if (udp != null && hud != null) udp.RivalKey = hud.RivalKey;
+            if (udp != null && udp.Live) AttachLive(pr, s);
             if (hud != null) raceCoin = RecoveredRaceCoin.Attach(fe, pr, hud, me.stage_info.stage.game_config, me.play_type); // Race Coin con evento (VSPlayRoomCoinManager.InitCoinModel)
             if (hud != null) race = RecoveredVsRace.Create(fe, hud, me.play_type == 2); // VSRacePresenter (solo S22/RunSeason)
             if (race != null) RecoveredVsPlatform.Attach(fe, race, me.play_type, me.rank_info != null ? me.rank_info.rank : SelfSeasonRank(), rv != null && rv.rank_info != null ? rv.rank_info.rank : -1); // RoleDecorContainer.RefreshSkateboard (plataformas por rango, solo S22)
@@ -282,6 +284,7 @@ namespace BBPC.UnityRuntime
                 PrepareRecord(s.Notes); pk = RecoveredPkSliders.Attach(fe, hud, pkp, sn, rn, simRecord != null ? simRecord.actions : null, s.Notes);
                 if (pk != null) pk.SetRace(race, me.play_type == 2);
                 if (pk != null && sim1210 == null) pk.SetRivalScores(pkRival);
+                if (pk != null && sim1210 == null) pk.SendScore = SendPkScore;
                 if (pk != null) pk.SetHeadIcons(fe.GetComponent<RecoveredCoverCache>(), mr2.Count > 0 ? mr2[0] : null, rr2.Count > 0 ? rr2[0] : null);
             }
         }
@@ -291,13 +294,76 @@ namespace BBPC.UnityRuntime
 
         private void Update()
         {
+            WatchSocket();
             if (hud == null || udp == null || fe.PlayRoom == null || fe.PlayRoom.Session == null || State != Stage.Playing) return;
             hud.SetScores(Live5000(0), udp.RivalScore); if (race != null) race.SetScore(Live5000(0), udp.RivalScore); hud.SetTime(fe.PlayRoom.Session.TimeMs); if (pk != null) pk.Tick(fe.PlayRoom.Session.TimeMs); hud.SetNet(udp.SelfNetState, udp.RivalNetState);
         }
 
+        // ---- VS 1v1 contra una persona (OnlineVSPlayRoomPresenter) ----
+        private bool centralized, rivalGone, interrupted, lagBad; private int lagBadCount, lagOkCount; private double rivalOne; private GameObject waitDialog;
+        private sealed class RemoteHit { public int offset; public bool miss; }
+        private readonly Dictionary<long, RemoteHit> remote = new Dictionary<long, RemoteHit>(); // (ts, key) -> lo que el rival dijo de esa nota: vsTsHitOffset / vsHitResult
+        private static long NoteId(int ts, int key) { return ((long)ts << 3) | (uint)(key & 7); }
+        private void AttachLive(RecoveredPlayRoom pr, RecoveredStageSession s)
+        {
+            int combos = 0; foreach (var n in s.Notes) if (!n.Human) combos += 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0); rivalOne = (double)fullScore / Math.Max(1, combos);
+            udp.PlayTime = () => fe.PlayRoom != null && fe.PlayRoom.Session != null ? fe.PlayRoom.Session.TimeMs : 0f;
+            udp.RivalNote = a => { RemoteHit h; long id = NoteId(a.Ts, a.Key); if (!remote.TryGetValue(id, out h)) remote[id] = h = new RemoteHit { offset = a.TsHitOffset }; if (a.HitResult == 2) { h.miss = true; h.offset = a.TsHitOffset; } };
+            udp.RivalLast = OnRivalLast; udp.Global = OnGlobal; s.CpuJudge = JudgeRivalNote;
+            pr.RemoteRivalAnim = () => !rivalGone;
+            pr.HideRivalNotes = () => lagBad || (!matchMode && udp != null && (rivalGone || udp.SelfNetState != 0 || udp.RivalNetState != 0)); // UpdateRivalNotesNeedHide 0x2D37658
+        }
+        // VSCellStateController 0x2A213C4: la nota del rival se resuelve con lo recibido; sin datos es Miss al pasar ts + 150.
+        // En matchmaking y con el rival desconectado, VSDealRecord cuenta ese Miss en local (ViewModelNeedRecord 0x2D3AEB4): resta un combo de la puntuacion del rival. En sala privada el marcador se queda como estaba.
+        private HitQuality JudgeRivalNote(RecoveredStageNote n, float t)
+        {
+            RemoteHit h; int limit = n.Action.ts + 150;
+            if (remote.TryGetValue(NoteId(n.Action.ts, n.Action.key), out h))
+            {
+                if (h.miss) return t >= (n.Head != HitQuality.None ? h.offset : limit) ? HitQuality.Miss : HitQuality.None;
+                return t >= h.offset ? HitQuality.Perfect : HitQuality.None;
+            }
+            if (t <= limit) return HitQuality.None;
+            if (rivalGone && matchMode && udp != null) udp.LocalRivalMiss(rivalOne);
+            return HitQuality.Miss;
+        }
+        // DealRemoteHitActions 0x2D36600 con lastHitAction: PlayRoleHitAnim 0x2D3C244 (el toque vacio solo mueve al rol en sala privada), UpdateRivalRoleIfNeed 0x2D3C408 y DealLagForHideNote 0x2D3C45C (mas de 150 ms, 5 veces -> ocultar; 1 buena -> mostrar).
+        private void OnRivalLast(RoomUdpHitAction a)
+        {
+            var pr = fe.PlayRoom; if (pr == null || pr.Session == null || State != Stage.Playing) return;
+            if (pr.Roles != null && (a.Type == 1 || !matchMode)) pr.Roles.PlayVsHit(vsRival.boss, a.Key, a.HitResult == 1 || a.HitResult == 2);
+            SetRole(vsRival, a.RoleIndex);
+            if ((long)pr.Session.TimeMs - a.TsHitOffset > 150) { if (++lagBadCount >= 5) { if (!lagBad) Debug.Log("[BBPC.RoomBattle] notas del rival ocultas por retraso"); lagBad = true; lagOkCount = 0; } }
+            else if (++lagOkCount >= 1) { lagBad = false; lagBadCount = 0; }
+        }
+        // SendPkScore 0x2817950: a fin+300 ms, solo si el 1042 trajo is_centralized; [propio, rival].
+        private void SendPkScore(int phase, int own, int rivalScore)
+        {
+            if (!centralized || udp == null || !udp.Live) return; var rv = Rival(); string rid = rv != null && rv.user != null && !string.IsNullOrEmpty(rv.user.player_id) ? rv.user.player_id : udp.RivalPlayerId;
+            udp.SendSync(RoomUdpSyncEvent.PkScore, phase, new List<RoomUdpPkResult> { new RoomUdpPkResult { PlayerId = me.user.player_id, Score = own }, new RoomUdpPkResult { PlayerId = rid, Score = rivalScore } });
+        }
+        // GLOBAL_MESSAGE tipo 3 -> PlayRoomPkPresenter.SyncPkScore 0x2817CCC: manda el servidor en los dos lados (barra, decision de fase y pk_results del 1130).
+        private void OnGlobal(RoomUdpGlobalMessage g)
+        {
+            if (g.Type != 3 || g.PhaseId < 0 || g.PhaseId >= pkSelf.Length) return; int? own = null, riv = null;
+            foreach (var k in g.PkResults) if (k.PlayerId == me.user.player_id) own = k.Score; else riv = k.Score;
+            if (own.HasValue) pkSelf[g.PhaseId] = own.Value; if (riv.HasValue) lock (pkLock) pkRival[g.PhaseId] = riv.Value;
+            if (pk != null) pk.SyncScores(g.PhaseId, own, riv); Debug.Log("[BBPC.RoomBattle] PK fase " + g.PhaseId + " del servidor: propio=" + own + " rival=" + riv);
+        }
+        // WS cerrado con los reintentos agotados (WSState 0): StartSubscribeRoomState b__181_0 0x2D3D228 en partida y _SendBattleResultAsync_d__49 al reportar -> ShowGameInterruptedDialog. En sala privada lo vigila RecoveredPrivateRoom.
+        private void WatchSocket()
+        {
+            if (!matchMode || sim || interrupted || got1131 || sock == null || !sock.ClosedByRemote || (State != Stage.Playing && State != Stage.Reporting)) return;
+            interrupted = true; Debug.LogWarning("[BBPC.RoomBattle] WS de la partida perdido: dialogo de partida interrumpida"); StopAllCoroutines(); CloseWait();
+            if (fe.PlayRoom != null && fe.PlayRoom.Audio != null) fe.PlayRoom.Audio.StopPlayback();
+            RecoveredOnlineAlert.ShowGameInterrupted(fe, () => { if (fe.PlayRoom != null && fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); EndBattle(); });
+        }
+        private void CloseWait() { if (waitDialog != null) Destroy(waitDialog); waitDialog = null; }
+
         public void CleanupNow() { Cleanup(); }
         private void Cleanup()
         {
+            CloseWait();
             if (raceCoin != null) { raceCoin.Dispose(); raceCoin = null; } frenzyRc = null; if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } if (hud != null) { hud.Dispose(); hud = null; } if (vsResult != null) { vsResult.Dispose(); vsResult = null; }
             if (tour != null) { Destroy(tour.gameObject); tour = null; }
             if (fe != null && fe.PlayRoom != null) { fe.PlayRoom.NoteSpawned -= OnSwitchNote; fe.PlayRoom.SetVsMode(false); }
@@ -445,12 +511,13 @@ namespace BBPC.UnityRuntime
         {
             if (udp == null || c.Phase != LaneInputPhase.Began) return;
             var s = fe.PlayRoom.Session; ownScore = Live5000(s.Score.Score); ownCombo = s.Score.CurrentCombo;
-            udp.AddAction(new RoomUdpHitAction { Key = c.Key, TsHitOffset = (int)time, Score = ownScore, Combo = ownCombo }); // pulsacion cruda (type 0): vista en el log sin hit_result
+            udp.AddAction(new RoomUdpHitAction { Key = c.Key, TsHitOffset = (int)time, Score = ownScore, Combo = ownCombo, RoleIndex = vsSelf.index }); // pulsacion cruda (type 0): vista en el log sin hit_result
         }
 
         private void OnJudged(RecoveredStageNote n, HitQuality q)
         {
             if (udp == null || !n.Human) return;
+            int roleIndex = vsSelf.index; // GetSelfRoleIndex se lee al emitir el golpe y ViewModelNeedRecord 0x2D3AEB4 emite antes de TrySwitchRole: la nota SwitchBF lleva todavia el rol anterior
             if (n.Action.action_flag == 1 && q != HitQuality.Miss && switched.Add(n)) SwitchRole(vsSelf, n.Action.key);
             var s = fe.PlayRoom.Session; vsScore = Math.Min(fullScore, Math.Max(0.0, vsScore + HitVs(q))); // GameStageViewModel.VSAddPlayerScore 0x2CF8D3C: score<=0 -> 0 y tope TotalScore (VSScoreHelper+0x28)
             ownScore = Live5000(0); ownCombo = s.Score.CurrentCombo;
@@ -470,7 +537,9 @@ namespace BBPC.UnityRuntime
             }
             // PlayRoomPkPresenter.CalculatePkScore (via OnlineVSPlayRoomPresenter.<InitializeViewModel>b__0): solo notas isPkNode (ts dentro de una fase PK); suma GetScore (3/4/5 -> 1/2/3) a la fase y envia su total como phase_score; el resto -1.
             int phaseScore = -1, pph = PkPhaseOf((int)n.Action.ts); if (pph >= 0) { if (q == HitQuality.Good || q == HitQuality.Great || q == HitQuality.Perfect) pkSelf[pph] += (int)q - 2; phaseScore = pkSelf[pph]; if (pk != null && q != HitQuality.Miss) pk.SelfHit(n.Action.ts, (int)q); }
-            udp.AddAction(new RoomUdpHitAction { Type = 1, Key = n.Action.key, Ts = (int)n.Action.ts, TsHitOffset = (int)s.TimeMs, HitResult = (int)q, Score = ownScore, Combo = ownCombo, PhaseScore = phaseScore });
+            // <InitializeViewModel>b__0 0x2D3E050: HitCheckPoint = vsCheckHitCount, checkpoints del hold ya acertados (0 en la cabeza, en las notas simples y en Miss). NoteType (EffectNodeType) no se envia: el port no tiene esas notas y LOG_NET_v2 no trae ninguna.
+            int check = 0; if (q != HitQuality.Miss && n.Hold) foreach (var c in n.Checkpoints) if (c.HasValue && ResultCounts.IsValid(c.Value.Quality)) check++;
+            udp.AddAction(new RoomUdpHitAction { Type = 1, Key = n.Action.key, Ts = (int)n.Action.ts, TsHitOffset = (int)s.JudgeMs, HitCheckPoint = check, RoleIndex = roleIndex, HitResult = (int)q, Score = ownScore, Combo = ownCombo, PhaseScore = phaseScore });
         }
 
         private void OnPlayState(RecoveredPlayState st)
@@ -484,18 +553,19 @@ namespace BBPC.UnityRuntime
         }
 
         // VSRoleAsset de cada jugador: roles con prefab cargado (IsSinglePrefabAsset = uno solo) y el que esta en pantalla.
-        private sealed class VsRoles { public bool boss; public readonly List<RecoveredServerRole> roles = new List<RecoveredServerRole>(); public int index; }
+        private sealed class VsRoles { public bool boss; public readonly List<RecoveredServerRole> roles = new List<RecoveredServerRole>(); public readonly List<string> md5 = new List<string>(); /* null = BF_Default */ public int index; }
         private readonly VsRoles vsSelf = new VsRoles(), vsRival = new VsRoles(); private RecoveredVsTour tour;
         private readonly HashSet<RecoveredStageNote> switched = new HashSet<RecoveredStageNote>(); private readonly List<int[]> rivalSwitch = new List<int[]>(); // (ts_hit_offset, key) de las SwitchBF que el registro del rival acerto
         private RecoveredTeamVsMatch.TvSwitch[] Switches { get { return sim1210 != null ? sim1210.switches : start != null && start.payload != null && start.payload.event_detail != null ? start.payload.event_detail.switches : null; } }
         private IEnumerator PrepareVsRoles(RecoveredBattlePlayer p, VsRoles set)
         {
-            set.roles.Clear(); set.index = 0;
+            // El indice viaja en RoleIndex: cada rol del jugador conserva su posicion. El BF por defecto tambien es un rol (LoadPrefabAsync d__85 lo carga del juego) y uno que aqui no se puede cargar sale como BF_Default sin correr a los demas.
+            set.roles.Clear(); set.md5.Clear(); set.index = 0;
             foreach (var r in RecoveredVsLoading.RolesOf(p))
             {
-                if (r == null || r.animation == null || string.IsNullOrEmpty(r.animation.md5) || r.rid == "__DEFAULT_BF__") continue;
+                if (r == null) continue; set.roles.Add(r); set.md5.Add(null); if (r.animation == null || string.IsNullOrEmpty(r.animation.md5) || r.rid == "__DEFAULT_BF__") continue;
                 string err = null; yield return RecoveredDynamicRoles.PrepareRole(r.rid, r.animation.url, r.animation.md5, null, e => err = e, () => this == null, "BF");
-                if (err != null) Debug.LogWarning("[BBPC.RoomBattle] rol " + r.rid + " no cargado: " + err); else { set.roles.Add(r); Debug.Log("[BBPC.RoomBattle] rol de jugador listo: " + r.rid); }
+                if (err != null) Debug.LogWarning("[BBPC.RoomBattle] rol " + r.rid + " no cargado: " + err); else { set.md5[set.md5.Count - 1] = r.animation.md5; Debug.Log("[BBPC.RoomBattle] rol de jugador listo: " + r.rid); }
             }
         }
         // InitPrefabList: play_type 1 -> BF = propio, Boss = rival; play_type 2 -> al reves. Sin rol cargado -> BF_Default.
@@ -504,19 +574,24 @@ namespace BBPC.UnityRuntime
             var rr = pr.Roles; if (rr == null) return; rr.BeginVsRoles(); vsSelf.boss = selfBoss; vsRival.boss = !selfBoss;
             foreach (var v in new[] { vsSelf, vsRival })
             {
-                var r = v.roles.Count > 0 ? v.roles[0] : null; bool own = rr.SetVsRole(v.boss, r != null ? r.animation.md5 : null);
+                var r = v.roles.Count > 0 ? v.roles[0] : null; bool own = rr.SetVsRole(v.boss, r != null ? v.md5[0] : null);
                 Debug.Log("[BBPC.RoomBattle] " + (v.boss ? "Boss (izquierda)" : "BF (derecha)") + " = " + (v == vsSelf ? "propio " : "rival ") + (own ? r.rid : "BF_Default") + " de " + v.roles.Count);
             }
         }
         // Nota SwitchBF (action_flag 1). VSRoleAnimationPresenter.TrySwitchRole 0x2D6C6A0: acertada (no Miss) y, si es hold, solo con su cabeza -> siguiente rol del lado de la nota, con vuelta al primero; con un solo rol no hace nada.
-        // Refresca prefab, icono de la barra de vida y de PkSliders y la etiqueta. Aplazar el cambio (PostponeSwitch...) solo ocurre durante las animaciones de S14/S17. Rival humano (1040): pendiente (sus golpes llegan por UDP).
+        // Refresca prefab, icono de la barra de vida y de PkSliders y la etiqueta. Aplazar el cambio (PostponeSwitch...) solo ocurre durante las animaciones de S14/S17.
         private void SwitchRole(VsRoles v, int key)
         {
-            var rr = fe.PlayRoom != null ? fe.PlayRoom.Roles : null; if (rr == null || v.roles.Count < 2) return;
-            v.index = (v.index + 1) % v.roles.Count; var r = v.roles[v.index]; rr.SetVsRole(v.boss, r.animation.md5); rr.PlayVsHit(v.boss, key);
+            if (v.roles.Count < 2) return; SetRole(v, (v.index + 1) % v.roles.Count); if (fe.PlayRoom != null && fe.PlayRoom.Roles != null) fe.PlayRoom.Roles.PlayVsHit(v.boss, key);
+        }
+        // UpdateRivalRoleIfNeed 0x2D3C408 / InstantiateBfByIndex: indice absoluto del rol; fuera de la lista o el que ya esta = nada.
+        private void SetRole(VsRoles v, int index)
+        {
+            var rr = fe.PlayRoom != null ? fe.PlayRoom.Roles : null; if (rr == null || index == v.index || index < 0 || index >= v.roles.Count) return;
+            v.index = index; var r = v.roles[index]; rr.SetVsRole(v.boss, v.md5[index]);
             var cv = fe.GetComponent<RecoveredCoverCache>(); RecoveredServerRole a = v == vsSelf ? r : null, b = v == vsRival ? r : null;
             if (hud != null) { hud.PlaceInfos(rr, v == vsSelf ? 0 : 1); if (cv != null) hud.SetHeadIcons(cv, a, b); } if (pk != null && cv != null) pk.SetHeadIcons(cv, a, b);
-            Debug.Log("[BBPC.RoomBattle] SwitchBF " + (v == vsSelf ? "propio" : "rival") + " -> " + r.rid + " (" + (v.index + 1) + "/" + v.roles.Count + ") t=" + (int)fe.PlayRoom.Session.TimeMs);
+            Debug.Log("[BBPC.RoomBattle] cambio de rol " + (v == vsSelf ? "propio" : "rival") + " -> " + r.rid + " (" + (v.index + 1) + "/" + v.roles.Count + ") t=" + (int)fe.PlayRoom.Session.TimeMs);
         }
         // SingleHit/SingleHoldBeatmapCell.RefreshHeadSpriteIfInVersusPlayRoom: HeadNode = switchLight (note_switch la propia, note_switch_reival la CPU), 156x156, solo si el jugador de ese lado tiene mas de un rol; con uno se ve como nota normal.
         private static Sprite[] switchSprites;
@@ -565,7 +640,7 @@ namespace BBPC.UnityRuntime
 
         private void OnEnded(RecoveredStageResult r)
         {
-            ended = r; State = Stage.Reporting; if (raceCoin != null) { raceCoin.Dispose(); frenzyRc = raceCoin; raceCoin = null; } if (hud != null) { hud.Dispose(); hud = null; } StartCoroutine(Report(r));
+            ended = r; State = Stage.Reporting; if (udp != null && udp.Live) udp.SendSync(RoomUdpSyncEvent.Finish, 0, null); /* SendFinishSyncMessage: antes del 1130 (LOG_NET_v2:18316) */ if (raceCoin != null) { raceCoin.Dispose(); frenzyRc = raceCoin; raceCoin = null; } if (hud != null) { hud.Dispose(); hud = null; } StartCoroutine(Report(r));
         }
 
         private static string Q(string v) { return v == null ? "null" : "\"" + v.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""; }
@@ -647,7 +722,7 @@ namespace BBPC.UnityRuntime
             if (sim1210 != null) StartCoroutine(ReportMatch(r));
             GameObject waitDlg = null; if (sim1210 != null && sim1210.dummy != null && sim1210.dummy.result_delay > 0) waitDlg = RecoveredWaitForResultDialog.Show(fe, fe.transform, RecoveredLocalization.Text("vs_online_waiting_battle_result", "Waiting for the battle result...")); // ShowDummyWaitingResultDialog
             if (sim) { yield return new WaitForSecondsRealtime(sim1210 != null && sim1210.dummy != null && sim1210.dummy.result_delay > 0 ? sim1210.dummy.result_delay / 1000f : 1f); if (waitDlg != null) Destroy(waitDlg); if (int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_FEVER"), out feverHit)) feverStartTs = ServerNow() + 3000; HandleResult(SimResult(r)); yield break; } // dummy.result_delay (VSMatchInfoModel.DummyModel): espera al resultado del rival simulado (ShowDummyWaitingResultDialog sin portar; uso inferido del nombre). kill_delay/fever_delay sin consumidor encontrado en Ghidra.
-            if (fe.PlayRoom.UsedBotplay && !(matchMode && RecoveredNetPolicy.SendUnverified("BBPC_VS_REAL"))) { Debug.Log("[BBPC.RoomBattle] botplay: no se envia 1130 (sin reporte real)"); yield break; }
+            if (fe.PlayRoom.UsedBotplay && !(Debug.isDebugBuild && RecoveredVsMatch.SimWs) /* simws: el WS es 127.0.0.1 */ && !(matchMode && RecoveredNetPolicy.SendUnverified("BBPC_VS_REAL"))) { Debug.Log("[BBPC.RoomBattle] botplay: no se envia 1130 (sin reporte real)"); yield break; }
             var inv = CultureInfo.InvariantCulture; var sb = new StringBuilder();
             // score/interrupt_score = suma float de VSScoreHelper (TryCachePlayResult 0x29E8834: score=RoundToInt(f), interrupt_score=f, full_score=dificultad*1000); combos = nodeCount (= total_combo_count)
             double one = (double)fullScore / Math.Max(1, r.nodeCount);
@@ -680,19 +755,18 @@ namespace BBPC.UnityRuntime
               .Append("},\"back_run\":0,\"net_unstable\":0,\"c_count\":").Append(r.clickCount).Append("},\"status\":0}");
             // pk_results: ver RoomPkResultsJson (fases de pk_phases_v2 del IN 1040).
             Debug.Log("[BBPC.RoomBattle] fin de partida: score=" + own + "/" + fullScore + " (" + score.ToString("0.###", inv) + ") rival(UDP)=" + rivalScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " -> OUT 1130");
-            // El log muestra 1130 dos veces con ~1 s de diferencia; se reenvia una vez si no llega el 1130 propio.
-            sock.Send(1130, sb.ToString()); timesSent1130 = 1; sent1130 = true;
-            yield return new WaitForSecondsRealtime(1.0f);
-            if (!gotOwn1130 && !sent1132) { sock.Send(1130, sb.ToString()); timesSent1130++; }
+            // _SendBattleResultAsync_d__49: el mismo 1130 (cuerpo y client_id) cada 1000 ms hasta el IN 1130 propio; despues el 1132 cada 1000 ms hasta el IN 1131, sin limite (LOG_NET_v2:18339/18363 y 18385/18411).
+            waitDialog = RecoveredWaitForResultDialog.Show(fe, fe.transform, RecoveredLocalization.Text("vs_online_waiting_battle_result", "Waiting for the battle result...")); // ShowWaitingResultDialog 0x29E9E90
+            string body = sb.ToString(), confirm = "{\"battle_id\":" + battleId + ",\"status\":0}", idReport = Guid.NewGuid().ToString("N"), idConfirm = Guid.NewGuid().ToString("N");
+            while (!gotOwn1130 && !got1131 && State == Stage.Reporting) { sock.Send(1130, body, idReport); float t = Time.realtimeSinceStartup + 1f; while (!gotOwn1130 && !got1131 && Time.realtimeSinceStartup < t) yield return null; }
+            while (!got1131 && State == Stage.Reporting) { sock.Send(1132, confirm, idConfirm); float t = Time.realtimeSinceStartup + 1f; while (!got1131 && Time.realtimeSinceStartup < t) yield return null; }
         }
 
         private void OnOtherReport(string json)
         {
-            var m = Parse(json); string self = SelfAuid(); gotOwn1130 = true;
+            var m = Parse(json); string self = SelfAuid(); if (m != null && m.auid == self) gotOwn1130 = true; // solo el propio confirma; el del rival puede llegar antes (LOG_NET_v2)
             Debug.Log("[BBPC.RoomBattle] IN 1130 de " + (m != null ? m.auid : "?") + (m != null && m.auid == self ? " (propio)" : " (rival)"));
-            if (!sent1132) { sent1132 = true; sock.Send(1132, "{\"battle_id\":" + battleId + ",\"status\":0}"); StartCoroutine(Resend1132()); }
         }
-        private IEnumerator Resend1132() { yield return new WaitForSecondsRealtime(1.0f); if (State == Stage.Reporting) sock.Send(1132, "{\"battle_id\":" + battleId + ",\"status\":0}"); }
 
         private void OnGameResult(string json)
         {
@@ -725,6 +799,7 @@ namespace BBPC.UnityRuntime
                 if (vsResult != null) vsResult.Dispose();
                 vsResult = RecoveredVsResult.Show(fe, fe.PlayRoom, me.stage_info.stage, me.play_type, me.stage_info.stage.title, me.stage_info.stage.artist, me.stage_info.stage.CurrentDifficulty, own, riv, () => { if (fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); });
             }
+            CloseWait(); if (matchMode && sock != null) sock.StopReconnect();
             if (!got1131) { got1131 = true; // OnlineVSPlayerResultManager.RequestNextBattleInfo (0x29E9958): OUT 930 game_location 4 (PlayRoomResult) y OUT 1170 {battle_id, extra{sync_time,sync_time_success:false}} (LOG_NET_v2:18450/18455)
                 if (!sim) RecoveredWebSocket.SetLocation(matchMode ? 4 : 5, 4, roomId);
                 if (!sim && !matchMode) sock.Send(1170, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ServerNow() + ",\"sync_time_success\":false},\"status\":0}"); }
@@ -756,6 +831,8 @@ namespace BBPC.UnityRuntime
         private void QuitMatch()
         {
             if (State != Stage.Playing || awaitingNext) return;
+            // Con TransferBySimulation (matchmaking) b__182_0 para el audio, oculta las notas y llama a ProcessToNext 0x2D3B528: el resultado se reporta en ese momento, con el UDP y el WS todavia abiertos.
+            if (matchMode && !sim && fe.PlayRoom != null && fe.PlayRoom.Session != null) { Debug.Log("[BBPC.RoomBattle] QuitButton en matchmaking: termino y reporto"); fe.PlayRoom.Session.EndNow(); return; }
             bool host = me != null && me.duty == 1; Debug.Log("[BBPC.RoomBattle] QuitButton: " + (host ? "host, espero IN 1180" : "invitado, salgo de la sala"));
             if (udp != null) { udp.Close(); udp = null; } fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState;
             if (hud != null) { hud.Dispose(); hud = null; }
@@ -767,7 +844,7 @@ namespace BBPC.UnityRuntime
         {
             var m = Parse(json); string self = SelfAuid(); if (m == null || m.payload == null || m.payload.room == null || m.payload.room.players == null) return;
             foreach (var p in m.payload.room.players) if (p != null && p.user != null && p.user.auid != self) return;
-            hud.SetRivalLeft();
+            rivalGone = true; hud.SetRivalLeft(); if (udp != null) udp.RivalCombo = 0; // UpdateWeakNetTip 0x2D37450
         }
         private void OnPlayerExit(string json)
         {

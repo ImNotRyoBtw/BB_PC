@@ -57,6 +57,11 @@ namespace BBPC.UnityRuntime
         public Action<RecoveredStageNote,HitQuality> Judged;
         public Action<RecoveredAmbient> Ambient;
         public Action<RecoveredStageResult> Ended;
+        // VS 1v1 en vivo: VSCellStateController 0x2A20480 decide la celda CPU con lo recibido del rival (vsTsHitOffset/vsHitResult). None = aun nada, Perfect = acertada (en un hold, sujeta hasta la cola), Miss = fallada o soltada. null = resto de modos.
+        public Func<RecoveredStageNote,float,HitQuality> CpuJudge;
+        public float JudgeMs; // PlayingTime del juicio en curso (toque o fotograma)
+        // OnlineVSPlayRoomPresenter.ProcessToNext 0x2D3B528 antes de tiempo (QuitAction b__182_0 0x2D3D398 en matchmaking): termina con lo jugado hasta ahora.
+        public void EndNow(){if(Finished)return;Finished=true;Ended?.Invoke(Summary());}
         private readonly Dictionary<LaneContact,RecoveredStageNote> contacts=new Dictionary<LaneContact,RecoveredStageNote>();
         private readonly RecoveredAmbient[] temporal;
         public RecoveredStageSession(RecoveredBeatmap chart,float duration,int playType=0,RecoveredHealth health=null)
@@ -102,7 +107,7 @@ namespace BBPC.UnityRuntime
         {
             if(Finished||Dead)return;
             if(float.IsNaN(time)||float.IsInfinity(time))throw new ArgumentOutOfRangeException(nameof(time),"Non-finite playing time");
-            TimeMs=time;Progress=Math.Max(Progress,Math.Max(0,Math.Min(1,time/FinishDuration)));
+            TimeMs=JudgeMs=time;Progress=Math.Max(Progress,Math.Max(0,Math.Min(1,time/FinishDuration)));
             // ComponentsUpdate 0x2D15DBC: Live -> Position -> State -> Finish.
             while(SpawnIndex<Notes.Count&&Notes[SpawnIndex].Action.ts<=time+1423f/Speed)
             { var n=Notes[SpawnIndex++];n.Spawned=true;SpawnedCount++;Spawn?.Invoke(n); }
@@ -110,6 +115,12 @@ namespace BBPC.UnityRuntime
             foreach(var n in Notes)
             {
                 if(!n.Spawned||n.Complete)continue;
+                if(!n.Human&&CpuJudge!=null)
+                {
+                    var q=CpuJudge(n,time);if(q==HitQuality.None)continue;
+                    if(q!=HitQuality.Miss&&n.Hold){if(n.Head==HitQuality.None){n.Head=HitQuality.Perfect;n.HeadTimeMs=time;}if(time<n.Action.ts+n.Action.duration)continue;}
+                    if(n.Head==HitQuality.None)n.Head=q;n.Hit=q;Record(n);continue;
+                }
                 if(!n.Human&&time>n.Action.ts)
                 {
                     // GameStageViewModel.DealRecord 0x2CF76D0 cases 2/3 (CPUSingleHit/CPUSingleHold): the record only marks the cell result (5) and its id; no score, combo or blood.
@@ -142,7 +153,7 @@ namespace BBPC.UnityRuntime
         }
         public void Input(LaneContact contact,float time)
         {
-            if(contact==null)throw new ArgumentNullException(nameof(contact));if(Finished||Dead)return;InputSamples++;
+            if(contact==null)throw new ArgumentNullException(nameof(contact));if(Finished||Dead)return;JudgeMs=time;InputSamples++;
             if(contact.Phase==LaneInputPhase.Began)ClickCount++;
             contacts.TryGetValue(contact,out var bound);
             foreach(var n in Notes)

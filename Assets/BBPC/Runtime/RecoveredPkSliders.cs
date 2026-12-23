@@ -144,9 +144,10 @@ namespace BBPC.UnityRuntime
             if (cur == 0) { idx = -1; for (int i = 0; i < phases.Count; i++) if (phases[i].start > t) { idx = i; break; } } // FindUsefulPhase: primera fase que aun no empezo
             if (idx < 0) return;
             var ph = phases[idx]; int s = ph.start, e = ph.end;
-            if (t >= s - AdvancePrepareMs && t < s && cur != 1) { Prepare(ph); cur = 1; }
+            if (t >= s - AdvancePrepareMs && t < s && cur != 1) { Prepare(ph); cur = 1; synced = false; }
             if (t >= s && t <= e && cur != 2) { Show(); cur = 2; }
             if (t > e && t <= e + FinishWaitMs && cur != 3) { cur = 3; if (chasing != null) chasing.FinishPk(); if (race != null) race.LockedPkRace(); if (TeamRaceLock != null) TeamRaceLock(); } // FinishPk (_FinishPk_d__17): S22 -> IntenseChasing.FinishPk + VSRacePresenter.LockedPkRace (sin settlement/coin en theme 2)
+            if (cur == 3 && !synced && t >= e + SyncDelayMs) { synced = true; if (SendScore != null) SendScore(idx, ph.selfScore, live != null ? live[idx] : ph.rivalScore); } // _FinishPk_d__17: Delay(300) + SendPkScore 0x2817950
             if (t <= e + FinishWaitMs) { if (cur == 2) InPk(t, ph); return; }
             if (!executing) { executing = true; Settle(ph); Finish(ph); fe.StartCoroutine(ExecuteRoutine(ph)); }
             cur = 0;
@@ -227,6 +228,13 @@ namespace BBPC.UnityRuntime
         }
         // Rival en vivo (sala / 1040): phase_score acumulado de sus hit actions (PlayRoomPkPresenter.RefreshRivalPkScore 0x281782C), en vez de los golpes de un registro.
         private int[] live;
+        private const int SyncDelayMs = 300; private bool synced; public Action<int, int, int> SendScore; // (fase, propio, rival)
+        // PlayRoomPkPresenter.SyncPkScore 0x2817CCC: el GLOBAL_MESSAGE del servidor sobrescribe los dos lados de la fase; si llega antes de fin+2000 ms decide ExecutePk.
+        public void SyncScores(int phase, int? self, int? rival)
+        {
+            if (phase < 0 || phase >= phases.Count) return; var ph = phases[phase]; if (self.HasValue) ph.selfScore = self.Value; if (rival.HasValue) { ph.rivalScore = rival.Value; if (live != null) live[phase] = rival.Value; }
+            if (phase == idx && (cur == 2 || cur == 3)) Refresh(Total(ph), ph.rivalScore, ph);
+        }
         public void SetRivalScores(int[] byPhase) { if (byPhase != null && byPhase.Length == phases.Count) live = byPhase; }
         private void InPk(float t, Phase ph)
         {

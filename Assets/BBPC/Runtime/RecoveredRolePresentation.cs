@@ -206,7 +206,7 @@ namespace BBPC.UnityRuntime
             var s=Slot(boss);if(s.boss!=s.mirror&&(key==0||key==3))key=3-key;actors[boss?1:0]?.Play(new[]{"left","down","up","right"}[key]+(miss?"_fail":"_success"),at);
         }
         // El rol recien puesto hace la animacion del golpe (TrySwitchRole va antes que RefreshWith).
-        public void PlayVsHit(bool boss,int key){if(vsSlots!=null)PlayVs(boss,key,false,time);}
+        public void PlayVsHit(bool boss,int key,bool miss=false){if(vsSlots!=null&&key>=0&&key<4)PlayVs(boss,key,miss,time);}
         private void InstallActor(int slot,GameObject go)
         {
             if(go!=null)

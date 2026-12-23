@@ -105,7 +105,7 @@ namespace BBPC.UnityRuntime
         }
         // Partida VS de sala: el HUD de freeplay (Health/Score/Time) se sustituye por el de OnlineVSPlayRoom (RecoveredVsHud) y no se muestra la pantalla de resultados de freeplay.
         public bool VsMode {get;private set;}
-        public void SetVsMode(bool on){VsMode=on;if(Audio!=null)Audio.PauseOnFocusLoss=!on; /* partidas online (sala privada, 3v3, BossFight, WorldBoss, Trial): no se pausan al minimizar; freeplay si */if(Overlays!=null)Overlays.NoPause=on;if(InputSource!=null)InputSource.KeepReadingOnFocus=on;foreach(var n in new[]{"Health","Score","Time"}){var g=View.Find(n);if(g!=null)g.SetActive(!on);}}
+        public void SetVsMode(bool on){VsMode=on;if(Audio!=null)Audio.PauseOnFocusLoss=!on; /* partidas online (sala privada, 3v3, BossFight, WorldBoss, Trial): no se pausan al minimizar; freeplay si */if(Overlays!=null)Overlays.NoPause=on;if(InputSource!=null)InputSource.KeepReadingOnFocus=on;if(!on){HideRivalNotes=RemoteRivalAnim=null;hiddenCpu.Clear();}foreach(var n in new[]{"Health","Score","Time"}){var g=View.Find(n);if(g!=null)g.SetActive(!on);}}
         private static void Hide(RecoveredUiTree tree,string name){var go=tree.Find(name);if(go!=null)go.SetActive(false);}
         public void SampleInput(LaneContact contact,float time)
         {
@@ -191,7 +191,7 @@ namespace BBPC.UnityRuntime
             var pool=n.Hold?holds:taps;RecoveredUiTree tree;
             if(pool.Count>0){tree=pool.Dequeue();tree.Root.SetActive(true);}
             else{tree=RecoveredUiBuilder.Build(gameplay,Array.Find(gameplay.scenes,x=>x.name==(n.Hold?"HoldCell":"HitCell")),View.Find(n.Human?"PlayerCellNodesContainer":"RivalCellNodesContainer").transform);CreatedViews++;}
-            live.Add(n,tree);
+            live.Add(n,tree);if(!n.Human&&HideRivalNotes!=null&&HideRivalNotes())hiddenCpu.Add(n);
             // BaseBeatmapCell.RefreshUISprite -> KeyNoteUIManager.GetUISprite(key,type,light=isPlayerCell 0x28427F8): CPU cells (CellType 2/3) read KeyNoteInfo.transparency
             // (boss_*_arrow head, boss_trail line, boss_trail_end tail; resources.assets 5873) instead of KeyNoteInfo.normal. The CPU lane never judges those notes.
             var rival=!n.Human;
@@ -212,6 +212,8 @@ namespace BBPC.UnityRuntime
             NoteSpawned?.Invoke(n,tree); // RefreshHeadSpriteToCoin (RecoveredRaceCoin)
         }
         public Action<RecoveredStageNote,RecoveredUiTree> NoteSpawned;
+        // VS 1v1 en vivo. HideRivalNotes: BaseBeatmapCellModel.VSHideContent, leido al crear cada celda CPU (CellLiveController 0x2E01DEC <- OnlineVSHelper, UpdateRivalNotesNeedHide 0x2D37658). RemoteRivalAnim: el rol del rival lo anima su ultima accion UDP (PlayRoleHitAnim), no la celda.
+        public Func<bool> HideRivalNotes,RemoteRivalAnim;private readonly HashSet<RecoveredStageNote> hiddenCpu=new HashSet<RecoveredStageNote>();
         private void Position(RecoveredStageNote n)
         {
             if(!live.TryGetValue(n,out var tree))return;
@@ -232,7 +234,7 @@ namespace BBPC.UnityRuntime
                 // anchoredPosition would introduce -50 from its bottom anchor in the 100px root.
                 body.localPosition=new Vector3(0,length-(holding?25:0),0);body.sizeDelta=new Vector2(body.sizeDelta.x,Math.Max(0,length-held-(holding?25:0)));
             }
-            root.gameObject.SetActive(!n.Complete);
+            root.gameObject.SetActive(!n.Complete&&!(hiddenCpu.Count>0&&hiddenCpu.Contains(n)));
         }
         private void Recycle(RecoveredStageNote n)
         {if(holdFx.Remove(n))Effects.HoldEnd(n.Action.key,n.Human);if(live.TryGetValue(n,out var tree)){tree.Root.SetActive(false);(n.Hold?holds:taps).Enqueue(tree);live.Remove(n);}}
@@ -241,7 +243,7 @@ namespace BBPC.UnityRuntime
             Text(View,"ScoreNumLabel",Session.Score.Score.ToString());Text(View,"HPCountLabel",Session.Score.Blood+"/"+Session.Score.CurrentMaxBlood);
             // DealRecord cases 2/3 (CPU cells) change no score/combo, so no judgement popup is shown for them; role animations still run (RefreshWith).
             if(n.Human)Feedback.Show(quality,Session.Score.CurrentCombo);
-            Roles.Judged(n,quality,Session.TimeMs);
+            if(n.Human||RemoteRivalAnim==null||!RemoteRivalAnim())Roles.Judged(n,quality,Session.TimeMs);
         }
         private void ShowResult(RecoveredStageResult result)
         {

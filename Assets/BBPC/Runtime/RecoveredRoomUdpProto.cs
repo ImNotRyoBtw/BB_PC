@@ -12,9 +12,33 @@ namespace BBPC.UnityRuntime
     public sealed class RoomUdpStats { public int AckTotal, Ping, PingLoss, RecentActionDelay; public int[] AckIds; }
     public sealed class RoomUdpNetMessage { public int State, Ping; }
     public sealed class RoomUdpPkResult { public string PlayerId; public int Score; }
-    public sealed class RoomUdpGlobalMessage { public int Id, Type; public List<RoomUdpPkResult> PkResults = new List<RoomUdpPkResult>(); }
+    public sealed class RoomUdpGlobalMessage { public int Id, Type, PhaseId; /* phase_id = campo 10 (dump 6.1 GlobalMessage) */ public List<RoomUdpPkResult> PkResults = new List<RoomUdpPkResult>(); }
     public sealed class RoomUdpHitAction { public int Type, Key, Ts, TsHitOffset, HitCheckPoint, HitResult, Score, RoleIndex, Combo, NoteType, PhaseScore; }
-    public sealed class RoomUdpBattleMessage { public int Id; public List<RoomUdpHitAction> Actions = new List<RoomUdpHitAction>(); }
+    // SyncEvent (BattleMessage campo 4). Type 1 = fin de la partida (SendFinishSyncMessage; LOG_NET_v2:18316), 2 = puntos de una fase PK (SendPkScore 0x2817950; LOG_NET_v2:4683).
+    public sealed class RoomUdpSyncEvent { public const int Finish = 1, PkScore = 2; public int Type, Phase; public List<RoomUdpPkResult> PkResults = new List<RoomUdpPkResult>(); }
+    public sealed class RoomUdpBattleMessage { public int Id; public List<RoomUdpHitAction> Actions = new List<RoomUdpHitAction>(); public List<RoomUdpSyncEvent> Syncs = new List<RoomUdpSyncEvent>(); }
+
+    // Recepcion de AbsPlayRoomUDPManager (6.1): DealReceiveData 0x3476DC8 valida el token; DealReceiveBattleMessages 0x34770E4 guarda por jugador los Id ya vistos (acepta mensajes desordenados y descarta los repetidos por la
+    // redundancia y el doble envio) y la ultima accion es la del mensaje de mayor Id. GLOBAL se deduplica por id. Sin UnityEngine para probarla offline (tools/legacy/RoomUdpCheck.cs).
+    public sealed class RoomUdpReceiver
+    {
+        private readonly HashSet<string> seen = new HashSet<string>(); private readonly HashSet<int> globals = new HashSet<int>();
+        private int lastId;
+        public readonly List<RoomUdpHitAction> Actions = new List<RoomUdpHitAction>(); // sin consumir, en orden de llegada
+        public RoomUdpHitAction Last; public bool LastFresh; // lastHitAction y si cambio desde el ultimo Take
+        public int Duplicates, Late;
+        public void Add(string player, RoomUdpBattleMessage m)
+        {
+            if (!seen.Add((player ?? "") + "/" + m.Id)) { Duplicates++; return; }
+            if (m.Id < lastId) Late++;
+            Actions.AddRange(m.Actions);
+            if (m.Id >= lastId) { lastId = m.Id; if (m.Actions.Count > 0) { Last = m.Actions[m.Actions.Count - 1]; LastFresh = true; } }
+        }
+        public bool NewGlobal(RoomUdpGlobalMessage g) { return globals.Add(g.Id); }
+        // DealRemoteHitActions 0x2D36600: con mas de 300 ms de retraso se salta el efecto; el toque se mide con TsHitOffset y el golpe con el ts de la nota.
+        public const int ExpireMs = 300;
+        public static bool Expired(RoomUdpHitAction a, long playTime) { return playTime - (a.Type == 0 ? a.TsHitOffset : a.Ts) > ExpireMs; }
+    }
 
     public sealed class RoomUdpPacket
     {
@@ -52,12 +76,15 @@ namespace BBPC.UnityRuntime
                 var h = new W(); h.Int(1, a.Type); h.Int(2, a.Key); h.Int(3, a.Ts); h.Int(4, a.TsHitOffset); h.Int(5, a.HitCheckPoint); h.Int(6, a.HitResult); h.Int(7, a.Score); h.Int(8, a.RoleIndex); h.Int(9, a.Combo); h.Int(10, a.NoteType); h.Int(11, a.PhaseScore);
                 w.Msg(2, h.Bytes());
             }
+            foreach (var e in m.Syncs) { var h = new W(); h.Int(1, e.Type); h.Int(2, e.Phase); foreach (var k in e.PkResults) h.Msg(3, WPk(k)); w.Msg(4, h.Bytes()); }
             return w.Bytes();
         }
+        private static byte[] WPk(RoomUdpPkResult p) { var r = new W(); r.Str(1, p.PlayerId); r.Int(2, p.Score); return r.Bytes(); }
+        private static RoomUdpPkResult PPk(R s) { var k = new RoomUdpPkResult(); int ff, ww; while (s.Next(out ff, out ww)) { if (ff == 1 && ww == 2) k.PlayerId = s.S(); else if (ff == 2 && ww == 0) k.Score = (int)s.V(); else s.Skip(ww); } return k; }
         private static byte[] WGlobal(RoomUdpGlobalMessage g)
         {
-            var w = new W(); w.Int(1, g.Id); w.Int(2, g.Type);
-            foreach (var p in g.PkResults) { var r = new W(); r.Str(1, p.PlayerId); r.Int(2, p.Score); w.Msg(11, r.Bytes()); }
+            var w = new W(); w.Int(1, g.Id); w.Int(2, g.Type); w.Int(10, g.PhaseId);
+            foreach (var p in g.PkResults) w.Msg(11, WPk(p));
             return w.Bytes();
         }
 
@@ -120,7 +147,13 @@ namespace BBPC.UnityRuntime
                     }
                     m.Actions.Add(a);
                 }
-                else r.Skip(wt); // events(3)/syncs(4): el port no los usa en sala 1v1
+                else if (f == 4 && wt == 2)
+                {
+                    var h = r.Sub(); var e = new RoomUdpSyncEvent(); int hf, hw;
+                    while (h.Next(out hf, out hw)) { if (hf == 1 && hw == 0) e.Type = (int)h.V(); else if (hf == 2 && hw == 0) e.Phase = (int)h.V(); else if (hf == 3 && hw == 2) e.PkResults.Add(PPk(h.Sub())); else h.Skip(hw); }
+                    m.Syncs.Add(e);
+                }
+                else r.Skip(wt); // events(3): el port no los usa en 1v1
             }
             return m;
         }
@@ -129,8 +162,8 @@ namespace BBPC.UnityRuntime
             var g = new RoomUdpGlobalMessage(); int f, wt;
             while (r.Next(out f, out wt))
             {
-                if (f == 1 && wt == 0) g.Id = (int)r.V(); else if (f == 2 && wt == 0) g.Type = (int)r.V();
-                else if (f == 11 && wt == 2) { var s = r.Sub(); var k = new RoomUdpPkResult(); int ff, ww; while (s.Next(out ff, out ww)) { if (ff == 1 && ww == 2) k.PlayerId = s.S(); else if (ff == 2 && ww == 0) k.Score = (int)s.V(); else s.Skip(ww); } g.PkResults.Add(k); }
+                if (f == 1 && wt == 0) g.Id = (int)r.V(); else if (f == 2 && wt == 0) g.Type = (int)r.V(); else if (f == 10 && wt == 0) g.PhaseId = (int)r.V();
+                else if (f == 11 && wt == 2) g.PkResults.Add(PPk(r.Sub()));
                 else r.Skip(wt);
             }
             return g;

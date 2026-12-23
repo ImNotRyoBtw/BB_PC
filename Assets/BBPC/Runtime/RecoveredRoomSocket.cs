@@ -68,6 +68,9 @@ namespace BBPC.UnityRuntime
             while (!stop && !pingUploaded) { Send(920, "{\"udp_info\":" + (string.IsNullOrEmpty(UdpInfoJson) ? "{}" : UdpInfoJson) + ",\"match_elapsed\":" + matchClock.ElapsedMilliseconds + "}"); for (int i = 0; i < 20 && !stop && !pingUploaded; i++) Thread.Sleep(50); }
         }
 
+        // Tras el 1131 ya no hace falta reconectar.
+        public void StopReconnect() { transferred = true; }
+
         public void Close()
         {
             stop = true; Connected = false;
@@ -93,7 +96,7 @@ namespace BBPC.UnityRuntime
         {
             if (!matchMode) { RunOnce(url, 15000); if (!stop) ClosedByRemote = true; return; }
             for (int i = 0; i <= 60 && !stop && !transferred; i++) { if (i > 0) { Sleep(1000); if (stop || transferred) break; Debug.Log("[BBPC.RoomWS] match: reconexion " + i); } RunOnce(url + "&match_elapsed=" + matchClock.ElapsedMilliseconds, i == 0 ? 15000 : 3000); }
-            if (!stop) ClosedByRemote = true;
+            if (!stop) ClosedByRemote = true; // reintentos agotados (WSState 0)
         }
         private void RunOnce(string url, int connectMs)
         {
@@ -155,7 +158,7 @@ namespace BBPC.UnityRuntime
             inbox.Enqueue(json); if (legacy != null) legacy.AddWs(type, json);
             if (type == 910) Interlocked.Increment(ref syncEchoes);
             // WSOnMessagePrepare 930: el servidor manda {server_id:N} cada 5 s y el cliente responde server_id N+1 (LOG_NET_v2:407/409, :506/508, :517/519...). Con un server_id fijo el servidor cierra el WS (~15 s).
-            if (type == 920 || type == 1040 || type == 1210) pingUploaded = true; if (type == 1040 || type == 1210) transferred = true;
+            if (type == 920 || type == 1040 || type == 1210) pingUploaded = true; if (type == 1210) transferred = true; // con 1040 el WS sigue vivo y la partida se juega sobre el: un cierre reconecta igual que en la busqueda
             if (type == 930) Send(930, "{\"background\":false,\"server_id\":" + (LongField(json, "server_id") + 1) + ",\"app_location\":" + RecoveredWebSocket.AppLocationValue + ",\"game_location\":" + RecoveredWebSocket.GameLocationValue + ",\"is_ad_showing\":false,\"token\":\"" + Esc(room) + "\"}");
             if (received == 1 && tx == null && !matchMode)
             {
@@ -221,10 +224,11 @@ namespace BBPC.UnityRuntime
         }
 
         // needAck = true para los mensajes de sala con respuesta IN 1 {event_detail:{request_type}} (1032 RoomHostMatch, 1034 RoomMatchCancel, 1180: V4_2 #1160/#2523/#2469).
-        public void Send(int type, string payload, bool needAck = false)
+        public void Send(int type, string payload, string clientId) { Send(type, payload, false, clientId); } // reenvios del mismo mensaje: conservan el client_id (LOG_NET_v2:18339/18363)
+        public void Send(int type, string payload, bool needAck = false, string clientId = null)
         {
             long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset);
-            string msg = "{\"client_id\":\"" + Guid.NewGuid().ToString("N") + "\",\"token\":\"" + Esc(room) + "\",\"auid\":\"" + Esc(auid) + "\",\"ts\":" + ts.ToString(CultureInfo.InvariantCulture) + ",\"type\":" + type + ",\"payload\":" + payload + ",\"need_ack\":" + (needAck ? "true" : "false") + "}";
+            string msg = "{\"client_id\":\"" + (clientId ?? Guid.NewGuid().ToString("N")) + "\",\"token\":\"" + Esc(room) + "\",\"auid\":\"" + Esc(auid) + "\",\"ts\":" + ts.ToString(CultureInfo.InvariantCulture) + ",\"type\":" + type + ",\"payload\":" + payload + ",\"need_ack\":" + (needAck ? "true" : "false") + "}";
             try
             {
                 var bytes = Encoding.UTF8.GetBytes(msg);

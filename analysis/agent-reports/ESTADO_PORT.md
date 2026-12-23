@@ -260,3 +260,4 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - 23-dic, evento: celda de intercambio agotada vista con datos simulados.
 - 23-dic, ruleta de eventos: rol animado del centro, filtro gris de todo ganado y premios y botones de Summon corregidos frente a la captura 6.1; fondo de la sala Boss corregido (la sala de un solo jugador, sin comparar). godentry con su malla g1/g2. Informe ruleta-decors-20261223.md.
 - 23-dic, decoraciones de rol en 1v1 y Trial (RecoveredRoleDecors.cs), vistas en simulacion con decoraciones reales; en 3v3 el original no las muestra. Falta: cancion normal, salas y menu de decoraciones.
+- 23-dic, decoraciones, segunda tanda: BF equipado con sus decoraciones en cancion normal, menu de decoraciones de Skins en solo lectura, y sin OperationCanceledException al cancelar conversiones. Sala privada y sala Boss no las llevan en el original. Falta: equipar, GF equipada en cancion normal y editor de equipo.

@@ -37,7 +37,7 @@ namespace BBPC.UnityRuntime
         {
             if (song == null || song.stage == null || (song.stage.asset_flag & 1) == 0) yield break;
             var user = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null; var r = user != null ? user.bf : null;
-            if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_SIM_DECOR") == "1") { r = SongCatalog.Read<RecoveredServerRole>(System.IO.File.ReadAllText(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/own_bf_sim.json"))); SimEquip(new[] { r }); }
+            if (SimOn) r = SimOwnBf();
             if (r == null || r.rid == "__DEFAULT_BF__" || r.animation == null || string.IsNullOrEmpty(r.animation.md5)) yield break;
             string err = null; yield return RecoveredDynamicRoles.PrepareRole(r.rid, r.animation.url, r.animation.md5, null, e => err = e, cancelled, "BF"); if (cancelled()) yield break;
             if (err != null) { Debug.LogWarning("[BBPC.OwnBf] " + r.rid + " no cargado, se queda el BF de la cancion: " + err); yield break; }
@@ -63,6 +63,17 @@ namespace BBPC.UnityRuntime
             if (pr != null && pr.Roles != null) pr.Roles.ShowVsDecors(true);
         }
 
+        public static bool SimOn { get { return Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_SIM_DECOR") == "1"; } }
+        private static string SimText(string file) { return System.IO.File.ReadAllText(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/" + file)); }
+        private static RecoveredServerRole simBf;
+        public static RecoveredServerRole SimOwnBf() { if (simBf == null) { simBf = SongCatalog.Read<RecoveredServerRole>(SimText("own_bf_sim.json")); SimEquip(new[] { simBf }); } return simBf; }
+        // Decoraciones reales grabadas en los premios de Navidad (tipo 5), como si fueran propias.
+        public static IEnumerable<RecoveredServerDecor> SimOwned()
+        {
+            foreach (var x in SongCatalog.Read<RecoveredHolidayEvent.SimDecorEnv>(SimText("holiday_rewards_christmaseve2026.json")).data.exchange) if (x.reward != null && x.reward.type == 5 && x.reward.decor != null) yield return x.reward.decor;
+            // las equipadas en la simulacion, para ver sus celdas (no traen titulo ni icono)
+            foreach (var at in SimOwnBf().decor_info.Values) if (at != null && at.decor != null && at.decor.type == 1 && at.decor.decor != null) yield return new RecoveredServerDecor { did = at.decor.decor.did, title = at.decor.decor.did, animation = at.decor.decor.animation, locations = at.decor.decor.locations };
+        }
         // Solo pruebas (Development Build, BBPC_SIM_DECOR=1): decoraciones reales grabadas en Sim/role_decors_sim.json sobre los roles de la simulacion; su ancla de rol se conserva.
         public static void SimEquip(IEnumerable<RecoveredServerRole> roles)
         {

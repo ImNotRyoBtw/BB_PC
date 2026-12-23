@@ -168,6 +168,21 @@ namespace BBPC.UnityRuntime
             });
         }
         private SpriteRenderer[] decorSprites; private bool decorTop;
+        // Content > {rol, decoraciones}: misma colocacion que ShowDecor, con todos los lugares. decorSprites[0] es la de CenterTop si la hay (GetSpriteTopCenter).
+        private GameObject Decorate(Transform parent, GameObject role, System.Collections.Generic.List<RecoveredRoleDecors.Part> parts)
+        {
+            var content = new GameObject("Content"); content.transform.SetParent(parent, false); role.transform.SetParent(content.transform, false);
+            RecoveredIdleReplay.Attach(role, RecoveredRolePlayer.Attach(role)); var c = RecoveredRolePresentation.Pivot(role).localPosition;
+            var all = new System.Collections.Generic.List<SpriteRenderer>(); decorTop = false;
+            foreach (var part in parts) // Prepare los da en orden 2, 7, 9
+            {
+                var go = RecoveredDynamicRoles.InstantiateRole(part.md5, part.prefab, content.transform); if (go == null) continue;
+                go.transform.localPosition = new Vector3(c.x + part.anchor.x, c.y + part.anchor.y, 0f);
+                var sr = go.GetComponentsInChildren<SpriteRenderer>(true); if (sr.Length > 0) sr[0].sortingOrder = part.order; if (part.location == 2 && sr.Length > 0) decorTop = true;
+                all.AddRange(sr); RecoveredIdleReplay.Attach(go, RecoveredRolePlayer.Attach(go));
+            }
+            decorSprites = all.ToArray(); return content;
+        }
 
         public void Hide()
         {
@@ -178,7 +193,7 @@ namespace BBPC.UnityRuntime
 
         // Skin de pago: spinner pequeno en la posicion de la vista previa, PrepareRole (cancelable al elegir otra skin), InstantiateRole + RecoveredRolePlayer idle.
         // Si falla se mantiene la portada estatica (done(false)). Original: RoleDecorBasePart.Load muestra LoadingIndicator en el contenedor del rol; CancelLoad al cambiar.
-        public void LoadRole(string key, string rid, RemoteSongFile animation, bool girlRole, Vector2 target, Vector2 offset, Transform spinnerSource, Action<bool> done)
+        public void LoadRole(string key, string rid, RemoteSongFile animation, bool girlRole, Vector2 target, Vector2 offset, Transform spinnerSource, Action<bool> done, RecoveredFrontend fe = null, RecoveredServerRole decorated = null)
         {
             if (shown == key && actor != null) { image.rectTransform.anchoredPosition = Display ? DispPos : Exact ? Vector2.zero : offset; image.enabled = true; done?.Invoke(true); return; }
             if (loadingKey == key) return;
@@ -186,19 +201,21 @@ namespace BBPC.UnityRuntime
             if (animation == null || string.IsNullOrEmpty(animation.url) || string.IsNullOrEmpty(animation.md5)) { loadingKey = null; Debug.LogWarning("[BBPC.Skins] rol " + rid + " sin animation url/md5; portada estatica"); done?.Invoke(false); return; }
             if (!isActiveAndEnabled) { loadingKey = null; Debug.LogWarning("[BBPC.Skins] vista previa inactiva; portada estatica"); done?.Invoke(false); return; } // StartCoroutine falla en objetos inactivos
             ShowSpinner(spinnerSource, offset);
-            StartCoroutine(LoadRoutine(my, key, rid, animation, girlRole, target, offset, done));
+            StartCoroutine(LoadRoutine(my, key, rid, animation, girlRole, target, offset, done, fe, decorated));
         }
 
-        private IEnumerator LoadRoutine(int my, string key, string rid, RemoteSongFile animation, bool girlRole, Vector2 target, Vector2 offset, Action<bool> done)
+        private IEnumerator LoadRoutine(int my, string key, string rid, RemoteSongFile animation, bool girlRole, Vector2 target, Vector2 offset, Action<bool> done, RecoveredFrontend fe, RecoveredServerRole decorated)
         {
             string err = null; var t0 = System.Diagnostics.Stopwatch.StartNew();
             yield return RecoveredDynamicRoles.PrepareRole(rid, animation.url, animation.md5, null, e => err = e, () => gen != my, girlRole ? "GF" : "BF");
             if (gen != my) yield break; // cancelado por otra seleccion
+            var parts = new System.Collections.Generic.List<RecoveredRoleDecors.Part>(); // RoleDecorContainer.LoadRoleWithDecor: rol + decoraciones del diccionario
+            if (err == null && decorated != null) { yield return RecoveredRoleDecors.Prepare(fe, decorated, parts, () => gen != my); if (gen != my) yield break; }
             bool ok = false;
             if (err == null)
             {
                 string prefab = girlRole ? "gf_play" : "bf_play";
-                ok = ShowCore(key, null, prefab, target, offset, girlRole, parent => { var go = RecoveredDynamicRoles.InstantiateRole(animation.md5, prefab, parent); if (go != null) RecoveredIdleReplay.Attach(go, RecoveredRolePlayer.Attach(go)); return go; });
+                ok = ShowCore(key, null, prefab, target, offset, girlRole, parent => { var go = RecoveredDynamicRoles.InstantiateRole(animation.md5, prefab, parent); if (go != null && parts.Count > 0) return Decorate(parent, go, parts); if (go != null) RecoveredIdleReplay.Attach(go, RecoveredRolePlayer.Attach(go)); return go; });
                 if (!ok) err = "InstantiateRole/bounds fallo (" + prefab + ")";
             }
             if (gen != my) yield break;
@@ -236,7 +253,7 @@ namespace BBPC.UnityRuntime
         // CustomBfPanel.Update (0x28BA52C, rama boy): cada 4.78 s PlayAniByIndex(Random.Range(0,4)) SIN sonido.
         private void PlayRandom(bool sound)
         {
-            if (dynamicRole) { var rp = actor != null ? actor.GetComponent<RecoveredRolePlayer>() : null; if (rp != null && !girl) { LastPose = Poses[UnityEngine.Random.Range(0, 4)]; if (!rp.Play(LastPose)) LastPose = null; else { var rr = actor.GetComponent<RecoveredIdleReplay>(); if (rr != null) rr.Restart(); } } if (sound) PlayClick(); return; }
+            if (dynamicRole) { var rp = actor != null ? actor.GetComponentInChildren<RecoveredRolePlayer>() : null; if (rp != null && !girl) { LastPose = Poses[UnityEngine.Random.Range(0, 4)]; if (!rp.Play(LastPose)) LastPose = null; else { var rr = rp.GetComponent<RecoveredIdleReplay>(); if (rr != null) rr.Restart(); } } if (sound) PlayClick(); return; }
             if (animator == null) return;
             if (girl)
             {

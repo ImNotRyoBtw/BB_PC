@@ -79,7 +79,7 @@ Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"
 
 **Sin portar**
 - Los efectos que apagan decoraciones (`MidEffectController` d__20/22/24, `KillEffectPresenter`, `VSRoleFateEffectPresenter`, Tom & Jerry) no existen en el port para 1v1. El que sí existe (`GeneralKillEffectByMidConfig`) no las apaga en el original, así que siguen visibles. En Trial, `GodKillEffect` apaga las del creador, que no lleva.
-- Editor de equipo y menú de decoraciones (`DecorativePanel`): `RecoveredRoleDecors.Prepare` ya sirve para cargarlas; falta colocarlas en esas vistas.
+- Editor de equipo: `RecoveredRoleDecors.Prepare` ya sirve para cargarlas; falta colocarlas en esa vista. El menú de decoraciones está en la sección 5.
 
 ## 5. Segunda tanda: el resto de pantallas
 
@@ -103,11 +103,22 @@ Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"
 
 Código: `RecoveredRoleDecors.PrepareOwnBf` (carga), `RecoveredRolePresentation.SetOwnBf` (colocación), `RecoveredFrontend.PrepareRemoteStageFlow(..., ownBf)`, `RecoveredPlayRoom.OwnBf` (se conserva al reintentar) y las tres llamadas de `RecoveredAdventure.cs`. Si el rol no carga, queda el BF de la canción y un aviso en el log.
 
-- **Visto** (20261223_164022_2 a 4, canción 5Q71/Vpo8): BF "Old Movie" con GF, Amy y fantasma, quietas, colocadas como en el 1v1. La cuenta es invitada y lleva el BF por defecto, así que el rol y las decoraciones son simulados (`BBPC_SIM_DECOR=1`, `Sim/own_bf_sim.json`, solo en Development Build).
-- **(sin probar)** Adventure, reintentar, una canción que cambie de `bf_index`, y un BF equipado de verdad. Sin captura del original para comparar posiciones.
+- **Visto** (20261223_164022_2 a 4, canción 5Q71/Vpo8): BF "Old Movie" con GF, Amy y fantasma, quietas, colocadas como en el 1v1. El rol y las decoraciones son simulados (`BBPC_SIM_DECOR=1`, `Sim/own_bf_sim.json`, solo en Development Build).
+- **Visto con el BF equipado real de la cuenta** (20261223_170456, 3BR/wKr, "Temp BF", sin decoraciones): sustituye al de la canción y sigue tras el cambio de fondo y GF.
+- **(sin probar)** Reintentar, un cambio de `bf_index` comprobado, y decoraciones equipadas de verdad. Sin captura del original para comparar posiciones.
 - La primera vez que se usa un rol, su conversión alarga la carga.
 - **Sin portar:** el GF equipado (`SupportCustomGF`, `InstantiateGfByIndex` 0x2D0F56C).
 
 **1v1 y Trial con la caché llena**
 - 1v1 simulado (20261223_164545): las seis decoraciones ya están en "READY?", 0,6 s después del aviso de inicio, y siguen al acabar la cuenta atrás. Se cargaron antes de que empezara la partida.
 - Trial (20261223_164724_2 y 3): "YOU" queda por encima de la GF del rol propio. El creador no lleva decoraciones y su nombre queda sobre su rol.
+
+**Menú de decoraciones de Skins (solo lectura y dibujo)**
+- Original: `DecorativePanel` (0x2C3DD3C a 0x2C40A98) dentro de `CustomBfPanel`, `DecorButton`, `DecorTripletCellView` y `DecorHelper.GetCellStateByModel` 0x2DA67C8. El panel ya venía en `navigation.json`; la fila de celdas se ha sacado con `UiPackWorker` del mismo bundle que el editor de equipo y se ha añadido al pack `8cc8a349...`.
+- Código: `RecoveredDecorPanel.cs` (nuevo), `RecoveredSkinsScreen.cs` (los tres botones lo abren) y `RecoveredSkinPreview.cs` (el rol de la vista previa ya lleva sus decoraciones).
+- Tocar una celda cambia solo la vista previa; al cerrar vuelve lo equipado. "Elegir" en una celda hace lo mismo y avisa de que equipar no está disponible: no envía nada.
+- **Visto** (20261223_165618 y 20261223_170033, con el rol y las decoraciones simulados): abrir en los tres lugares, marco del lugar abierto, lista, cambio de vista previa, quitar la decoración, cerrar, y salir y volver a entrar en la pantalla. Estados de celda vistos: disponible, en vista previa, en uso, en uso en otro lugar, no disponible y "Using GF".
+- **(sin probar)** Los toques reales (se abrió y se eligió con el paso de prueba `decorpanel`), el botón de orden, el aviso de "Elegir" y una cuenta con decoraciones propias.
+- El botón de la primera fila queda algo tapado por la segunda. Son las medidas del prefab; no hay captura del original para compararlo.
+- **Sin portar:** equipar (`_OnUseClick_d__37` 0x2C410C8 → `UserProfileManager.UpdateBFAsync`), la etiqueta NEW y las decoraciones del editor de equipo (tipos GF y Ornament).
+- **Riesgo que ya existía, sin tocar:** el original envía las decoraciones puestas al elegir un BF (`ConvertBFToPostInfo` 0x28B3D30). El port envía `"decors":{}` (`RecoveredRolePost.cs`, clase `Role`), así que pulsar "Elegir" con un BF podría quitarle las decoraciones en el servidor. Leído en el código; no se ha enviado nada. El guardado del equipo sí las conserva.

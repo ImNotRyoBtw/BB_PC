@@ -77,6 +77,7 @@ namespace BBPC.UnityRuntime
             if (changeName != null) { changeName.gameObject.SetActive(true); if (changeName.TryGetComponent<Button>(out var cnb)) { cnb.interactable = true; cnb.onClick.RemoveAllListeners(); cnb.onClick.AddListener(() => StartCoroutine(RecoveredRenameDialog.OpenChange(frontend, RefreshNameZone))); } }
             sortButton = panel.transform.Find("MainPanel/ShowBF/SortButton");
             decorButtons = panel.transform.Find("DecorativePanel/DecorButtons"); // CustomBfPanel.decorButtons (0x160): Top/Left/Right "+" (hijos 0/1/2)
+            decorPanel = RecoveredDecorPanel.Create(frontend, panel.transform.Find("DecorativePanel"), covers, RefreshDecorPreview, RefreshDecorPreview, m => { Say(m); tipUntil = Time.unscaledTime + 3.5f; });
             pinButton = panel.transform.Find("MainPanel/ShowBF/StateSetButtons/TopButton");
             hideButton = panel.transform.Find("MainPanel/ShowBF/StateSetButtons/HideButton");
             if (sortButton != null && sortButton.TryGetComponent<Button>(out var sb)) { sb.interactable = true; sb.onClick.RemoveAllListeners(); sb.onClick.AddListener(() => { sortMode = (sortMode + 1) % SortKeys.Length; Populate(); }); }
@@ -178,6 +179,7 @@ namespace BBPC.UnityRuntime
             if (defaultRole != null && !string.IsNullOrWhiteSpace(defaultRole.rid) && seen.Add(defaultRole.rid)) list.Add(new Entry { Role = defaultRole, Index = i++, Default = true });
             if (roles != null) foreach (var item in roles) if (item?.role != null && !string.IsNullOrWhiteSpace(item.role.rid) && seen.Add(item.role.rid))
                 list.Add(new Entry { Custom = item, Role = item.role, State = item.arrange_state != null ? item.arrange_state.state : 0, Ts = item.arrange_state != null ? item.arrange_state.ts : 0, HasTs = item.arrange_state != null, UnlockTs = item.restriction != null ? item.restriction.unlock_ts : 0, Index = i++ });
+            if (RecoveredRoleDecors.SimOn && flag == RecoveredProfileFlag.BF && seen.Add(RecoveredRoleDecors.SimOwnBf().rid)) list.Add(new Entry { Role = RecoveredRoleDecors.SimOwnBf(), Index = i++ }); // solo pruebas
             return list;
         }
 
@@ -324,10 +326,24 @@ namespace BBPC.UnityRuntime
             }
         }
 
+        // DecorativePanel: OnCellPreview / HidePanel -> LoadRoleWithDecor; HideSortButton(!abierto) esconde orden y PIN/HIDE mientras esta abierto.
+        private RecoveredDecorPanel decorPanel; private List<Entry> lastRoles; private string lastEquipped; private bool refreshing;
+        private void RefreshDecorPreview() { if (lastRoles != null && !refreshing) RefreshPreview(lastRoles, lastEquipped); }
+        internal RecoveredDecorPanel DecorPanel { get { return decorPanel; } }
+
         private void RefreshPreview(List<Entry> roles, string equipped)
         {
+            lastRoles = roles; lastEquipped = equipped;
             var entry = roles.Find(r => r.Role.rid == previewRid); var role = entry?.Role;
             var shown = Shown(entry); string pfx = flag == RecoveredProfileFlag.BF ? "bf-" : "gf-", pkey = shown != null ? pfx + RoleKey(shown) : null; // BF EX: portada/animacion del nivel previsualizado
+            RecoveredServerRole decorated = null;
+            if (decorPanel != null)
+            {
+                bool canDecor = frontend.Account.Config != null && frontend.Account.Config.decor_enable && flag == RecoveredProfileFlag.BF && entry != null && !entry.Default && role != null;
+                refreshing = true; decorPanel.SetRole(canDecor ? role : null); refreshing = false;
+                decorated = decorPanel.PreviewRole(); if (decorated != null) pkey += decorPanel.PreviewKey();
+                if (sortButton != null) sortButton.gameObject.SetActive(!decorPanel.Showing);
+            }
             // EXStateButton.Refresh(rol previsualizado.EXLevel): solo pestana BF (GfSelected/DeathSelected -> null).
             if (exButton != null) exButton.Refresh(flag == RecoveredProfileFlag.BF && shown != null && RecoveredExBf.IsFullEx(role) ? shown.ex_level : null);
             // Original viewport proportions (reference video, 480x854): the character is ~20% of the width and ~12% of the height.
@@ -357,7 +373,7 @@ namespace BBPC.UnityRuntime
                     skinPreview.LoadRole(pkey, role.rid, shown.animation, gf,
                         bf ? new Vector2(size2.x * .20f, size2.y * .12f) : new Vector2(size2.x * .20f, size2.y * .15f),
                         bf ? new Vector2(0, -size2.y * .055f) : new Vector2(0, -size2.y * .031f), sp != null ? sp.transform : null,
-                        ok => { if (cover == null || previewRid != myRid) return; if (ok) cover.enabled = false; else { var bd = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); bd.Bind(covers, shown.icon, cover, null, true, true); } /* fallo: portada estatica */ });
+                        ok => { if (cover == null || previewRid != myRid) return; if (ok) cover.enabled = false; else { var bd = cover.GetComponent<RecoveredCoverBinding>() ?? cover.gameObject.AddComponent<RecoveredCoverBinding>(); bd.Bind(covers, shown.icon, cover, null, true, true); } /* fallo: portada estatica */ }, frontend, decorated);
                 }
                 else if (!animated) skinPreview.Hide();
             }
@@ -392,17 +408,17 @@ namespace BBPC.UnityRuntime
             // PIN / HIDE toggle state 1 / 2 <-> 0 through role/action. The default role has no arrange entry, so it is not offered.
             bool arrangeable = entry != null && owned && !entry.Default;
             // StateSetButtons.Refresh(null model) hides the PIN/HIDE group (CustomBfPanel.RefreshSetButton / StateSetButtons 0x28B731C).
-            if (pinButton != null && pinButton.parent != null) pinButton.parent.gameObject.SetActive(arrangeable);
+            if (pinButton != null && pinButton.parent != null) pinButton.parent.gameObject.SetActive(arrangeable && !(decorPanel != null && decorPanel.Showing));
             // CustomBfPanel.RefreshAnimationList 0x28B8A78: GetMoreButton is active when the list has < 2 roles, never in the GF tab.
             if (getMoreButton != null) getMoreButton.gameObject.SetActive(roles.Count < 2 && flag != RecoveredProfileFlag.GF);
             // CustomBfPanel.RefreshAnimationList 0x28B8A78: decorButtons activo si DecorEnable() && pestana BF (type 0) && BF no por defecto; hijos 0/1/2 segun role.decor_info tenga clave 2/7/9 (DecorLocation).
-            // El DecorativePanel (editor de decors, endpoints role_decor/info|anchor sin captura de red) no esta portado: los "+" quedan visibles sin accion.
+            // Los "+" abren RecoveredDecorPanel (solo lectura: equipar no se envia).
             if (decorButtons != null)
             {
                 bool decorOn = frontend.Account.Config != null && frontend.Account.Config.decor_enable && flag == RecoveredProfileFlag.BF && entry != null && !entry.Default && role != null;
                 decorButtons.gameObject.SetActive(decorOn);
                 var di = role?.decor_info; string[] dk = { "2", "7", "9" };
-                for (int dki = 0; dki < 3 && dki < decorButtons.childCount; dki++) { bool has = decorOn && di != null && di.ContainsKey(dk[dki]); decorButtons.GetChild(dki).gameObject.SetActive(has); if (has && decorButtons.GetChild(dki).TryGetComponent<Button>(out var dbtn)) { dbtn.interactable = true; dbtn.onClick.RemoveAllListeners(); var loc = dk[dki]; dbtn.onClick.AddListener(() => Debug.Log("[BBPC.Skins] Decor '+' loc=" + loc + " (DecorativePanel no portado)")); } }
+                for (int dki = 0; dki < 3 && dki < decorButtons.childCount; dki++) { bool has = decorOn && di != null && di.ContainsKey(dk[dki]); decorButtons.GetChild(dki).gameObject.SetActive(has); }
             }
             BindArrange(pinButton, arrangeable, entry, 1, RecoveredLocalization.Text("order_top", "PIN"), RecoveredLocalization.Text("order_topped", "PINNED"));
             BindArrange(hideButton, arrangeable, entry, 2, RecoveredLocalization.Text("order_hide", "HIDE"), RecoveredLocalization.Text("order_hidden", "HIDDEN"));

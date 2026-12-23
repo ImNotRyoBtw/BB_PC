@@ -3,9 +3,10 @@
   "scenes": [
     "BattleBFTeamEditDialog",
     "TeamTripleCell",
-    "EditEXBFLevelDialog"
+    "EditEXBFLevelDialog",
+    "DecorTripletCellView"
   ],
-  "sprites": 110,
+  "sprites": 117,
   "animators": [
     {
       "object": "Content",

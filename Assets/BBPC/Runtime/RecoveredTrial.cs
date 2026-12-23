@@ -89,7 +89,7 @@ namespace BBPC.UnityRuntime
         public const string CellPack = "7a1e0c3ad4f84b6a9e3d5c7b1f2a4d60", ListPack = "7a1e0c32d4f84b6a9e3d5c7b1f2a4d60", ResultPack = "7a1e0c37d4f84b6a9e3d5c7b1f2a4d60", HudPack = "7a1e0c3bd4f84b6a9e3d5c7b1f2a4d60", LoadingPack = "7a1e0c3cd4f84b6a9e3d5c7b1f2a4d60";
 
         // RewardDisplay del original = prefab TrialReward / TrialRewardSmall (sharedassets32): hijos diamond (tipo 1), shield (KeepStar, 4), booster (StarBooster, 8) con Image + Quantity "xN".
-        public static void FillRewards(RecoveredFrontend fe, GameObject parent, Reward[] rewards, bool small, bool display = false)
+        public static void FillRewards(RecoveredFrontend fe, GameObject parent, Reward[] rewards, bool small, bool display = false, bool fit = false)
         {
             if (parent == null || rewards == null) return;
             bool onlyTrialTypes = true; foreach (var rw0 in rewards) if (rw0.type != 1 && rw0.type != 4 && rw0.type != 8) onlyTrialTypes = false;
@@ -108,7 +108,7 @@ namespace BBPC.UnityRuntime
                 foreach (Transform c in prefab) c.gameObject.SetActive(c.name == kind);
                 var k = prefab.Find(kind); var q = k != null ? k.Find("Quantity") : null; if (q != null && q.TryGetComponent<Text>(out var qt)) qt.text = "x" + rw.quantity;
                 var rr = (RectTransform)t.Root.transform; rr.sizeDelta = small ? new Vector2(124f, 32f) : new Vector2(124f, 93f);
-                var le = t.Root.AddComponent<LayoutElement>(); le.preferredWidth = rr.sizeDelta.x; le.preferredHeight = rr.sizeDelta.y;
+                var le = t.Root.AddComponent<LayoutElement>(); le.preferredHeight = rr.sizeDelta.y; if (!fit) le.preferredWidth = rr.sizeDelta.x; else t.Root.AddComponent<HorizontalLayoutGroup>(); // fit: ancho = icono (66,3 / 58) + texto, como el HorizontalLayoutGroup del prefab
                 if (rr.childCount > 0) { var inn = (RectTransform)rr.GetChild(0); inn.anchorMin = Vector2.zero; inn.anchorMax = Vector2.one; inn.offsetMin = inn.offsetMax = Vector2.zero; }
                 t.Root.SetActive(true); Debug.Log("[BBPC.Trial] reward " + kind + " parentRect=" + ((RectTransform)parent.transform).rect.size + " root=" + rr.rect.size + " img=" + (k != null && k.Find("Image") != null ? ((RectTransform)k.Find("Image")).rect.size.ToString() : "-"));
             }

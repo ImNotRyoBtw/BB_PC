@@ -247,6 +247,7 @@ namespace BBPC.UnityRuntime
         private static readonly Dictionary<string,Pack> roles=new Dictionary<string,Pack>();
         private static readonly List<string> roleOrder=new List<string>();
         private static readonly HashSet<string> rolesPreparing=new HashSet<string>();
+        private static readonly HashSet<string> rolesAbandoned=new HashSet<string>(StringComparer.Ordinal);
         private const int RoleCacheLimit=24;
         // Prefabs looked up in a role bundle (Ghidra report skins-carga-demanda): BF skins bf_play/bf_play_ugoku/bf_play_giant/bf_death, GF skins gf_play. Absent ones are dropped, not faked.
         private static readonly string[] RoleBfPrefabs={"bf_play","bf_play_ugoku","bf_play_giant","bf_death"};
@@ -273,8 +274,9 @@ namespace BBPC.UnityRuntime
             if(rolesPreparing.Contains(md5))
             {
                 while(rolesPreparing.Contains(md5)){if(cancelled())yield break;yield return null;}
-                if(roles.ContainsKey(md5))progress(1f);else error("Role preparation failed");
-                yield break;
+                if(roles.ContainsKey(md5)){progress(1f);yield break;}
+                if(!rolesAbandoned.Remove(md5)){error("Role preparation failed");yield break;}
+                // quien la preparaba la cancelo (p. ej. otra celda de la ruleta): la retoma el que esperaba
             }
             rolesPreparing.Add(md5);
             try
@@ -293,7 +295,7 @@ namespace BBPC.UnityRuntime
                 if(!roles.ContainsKey(md5)){error("Role conversion produced no pack");yield break;}
                 progress(1f);
             }
-            finally{rolesPreparing.Remove(md5);}
+            finally{rolesPreparing.Remove(md5);if(!roles.ContainsKey(md5)&&cancelled())rolesAbandoned.Add(md5);else rolesAbandoned.Remove(md5);}
         }
         // Like ConvertWithFallbacks but a role bundle simply may not contain some of the candidate prefabs: the worker names the first missing root, it is removed and the conversion repeated.
         private static RecoveredRoleSource ConvertRole(string converter,string directory,Job job,CancellationToken cancellation)

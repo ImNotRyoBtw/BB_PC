@@ -17,7 +17,7 @@ namespace BBPC.UnityRuntime
     // Refresh: visible si model.MinRank <= rango del jugador (season record.rank_info.rank); OnEnable: UseNoParent activo, UseFew/UseMore apagados; RefreshRelicUsage(n): UseNoParent solo con n==0/null, el texto "{0}" del
     // UseFew/UseMore segun cuantas reliquias (3 -> few, 10 -> more). Clic: ShowDialog(SummonIntroductionDialogForBattle) (Tracker battle_mode/relic_window/enter): botones use_3_relic / use_10_relic / use_no_relic.
     // Datos reales: battle/season {relics:63, divinity:1, battle_1v1_entry.summon_entry{min_rank:300, rewards, use_relics:[3,10], god_slaying}} (Logs_frida_v3 LOG_NET_uddp.txt:150).
-    // NO portado: la lista de recompensas (RewardDisplay) del dialogo ni los sprites fewer/more/notEnoughRelic; el uso de reliquias en el match (MatchStartInfo.Versus.Match(UseRelicCount)) no se envia a match/v2.
+    // NO portado: el uso de reliquias en el match (MatchStartInfo.Versus.Match(UseRelicCount)) no se envia a match/v2.
     public static class RecoveredRelicUsage
     {
         // RelicCenter.Update(relics) del END (BossFightAssaultEnd/BossFightRoomEnd/TeamVSRoomEnd Start, VSHelper.ReportResult): solo si event_detail.relics trae valor (Nullable<int>). Sin GET: el contador vive en battle/season data.relics (se re-pide al abrir el panel VS).
@@ -119,9 +119,9 @@ namespace BBPC.UnityRuntime
                     // rewardParent tiene HorizontalLayoutGroup: las RewardDisplay son hijos suyos (junto al texto "Possible Rewards:")
                     bool trialKinds = true; foreach (var er in entry.rewards) if (er.type != 1 && er.type != 4 && er.type != 8) trialKinds = false;
                     if (trialKinds)
-                    { // RewardDisplay del dialogo (foto 05:34:23): icono pequeno + "xN" inline (prefab TrialRewardSmall: diamond/shield/booster con Quantity)
+                    { // rewardDisplayPrefab del dialogo = SummonIntroductionDialogReward (bundle summondialog, 123,85x93): mismos hijos y medidas que TrialReward (icono 66,3 / 58 + "xN")
                         var conv = new RecoveredTrial.Reward[entry.rewards.Length]; for (int i = 0; i < conv.Length; i++) conv[i] = new RecoveredTrial.Reward { type = entry.rewards[i].type, quantity = entry.rewards[i].quantity };
-                        RecoveredTrial.FillRewards(fe, rp.gameObject, conv, true);
+                        RecoveredTrial.FillRewards(fe, rp.gameObject, conv, false, false, true);
                     }
                     else for (int i = 0; i < entry.rewards.Length; i++) { var rw = new RecoveredTaskReward { type = entry.rewards[i].type, quantity = entry.rewards[i].quantity }; RecoveredRewardDisplay.Create(fe, rp.transform, rw, 110f); }
                 }
@@ -133,6 +133,14 @@ namespace BBPC.UnityRuntime
             if (entry.god_slaying != null && entry.god_slaying.use_relics != null && entry.god_slaying.use_relics.Length > 0) setX("Use25", entry.god_slaying.use_relics[0]);
             RecoveredRenameDialog.Wire(tree.Find("Use1"), () => pick("use_" + (opts.Length > 0 ? opts[0] : 3) + "_relic", opts.Length > 0 ? opts[0] : 3));
             RecoveredRenameDialog.Wire(tree.Find("Use10") ?? tree.Find("Use"), () => pick("use_" + (opts.Length > 1 ? opts[1] : 10) + "_relic", opts.Length > 1 ? opts[1] : 10));
+            // <Refresh>b__21_0 (0x2B85468): Button.enabled = use_relics[i] <= reliquias; imagen = fewer/moreRelicSprite (button01/button02, los del prefab) o notEnoughRelicSprite (button03).
+            Action<string, int> enough = (btnName, need) =>
+            {
+                var u = tree.Find(btnName); if (u == null || !u.TryGetComponent<Button>(out var ub) || need <= (d != null ? d.relics : 0)) return;
+                ub.enabled = false; if (!u.TryGetComponent<Image>(out var ui)) return; var sd = RecoveredSummon.PackData(); if (sd == null) return;
+                foreach (var a in sd.assets) if (a.name == "button03") { var sp = RecoveredUiBuilder.Asset<Sprite>(sd, a.id); if (sp != null) ui.sprite = sp; break; }
+            };
+            if (opts.Length > 0) enough("Use1", opts[0]); if (opts.Length > 1) enough(tree.Find("Use10") != null ? "Use10" : "Use", opts[1]);
             { var gp25 = tree.Find("25Parent"); if (gp25 != null) gp25.SetActive(entry.god_slaying != null); } // godSlayingButtonParent activo si hay god_slaying (SummonIntroductionDialogBase.Refresh)
             if (entry.god_slaying != null && entry.god_slaying.use_relics != null && entry.god_slaying.use_relics.Length > 0)
             { // GodSlayingButton.<Refresh>b__10_0 (RelicCountObservable): Button.enabled = UseRelics[0] <= reliquias; imagen = buttonValidSprite (button01, el del prefab) o buttonInvalidSprite (button03). Valid ya es el sprite del nodo.

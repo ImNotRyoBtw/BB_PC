@@ -750,3 +750,9 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 - `RecoveredLegacyPresentation.cs` (tema 6), enganchado en `RecoveredPkSliders`; `EntryEffectWorker` modos `legacy` y `roleeffect`. Simulaciones: `vsmatch sim s29pka|s29pkb|s29pkc` (`tools/legacy/make_legacy_sim.py`).
 - `RecoveredRolePresentation.Sample` renderiza el stage ahi mismo: lo que toque el rol en ese fotograma va en `BeforeRender`, no en un LateUpdate.
 - Con la temporada viva en tema 6, las simulaciones de S28 no muestran su efecto de muerte: usar `BBPC_FORCE_THEME=2`. `waitsong` va en milisegundos.
+
+## 23-dic HUD y resultado de VS 1v1
+- RecoveredVsEmoji.cs (ojo, moneda, panel, burbujas, repeticion y grabacion de emoticonos) y RecoveredVsSocial.cs (favorito, amigo, me gusta y emoticono en el resultado).
+- WS 3020 (emoticono) y 958 (me gusta). RecoveredToast: el prefab traia (0,280) y se sumaba a los 220 del contenedor; ahora Fill().
+- RecoveredVsMatching.StartFakeRival (barra del rival) y pagina rota sobre el escenario en RecoveredRoomBattle.
+- Falta: probar contra el servidor real. Detalle y variables BBPC_SIM_* en analysis/agent-reports/vs-hud-resultado-20261223.md.

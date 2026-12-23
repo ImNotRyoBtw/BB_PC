@@ -110,16 +110,22 @@ namespace BBPC.UnityRuntime
             b.StartLoading(json); return b;
         }
 
-        private static void Players1210(RecoveredVs1210Match md, out RecoveredBattlePlayer me1, out RecoveredBattlePlayer rv1)
+        // VSHelper.GetSelfRank 0x2766784: el 1210 no trae el rango propio; sale del record de la temporada (battle/season). Sin el, la placa propia salia sin insignia en la carga y en el resultado.
+        private static RecoveredBattleRank SelfRank(RecoveredFrontend fe)
         {
-            int pt = md.play_type == 0 ? 1 : md.play_type; me1 = new RecoveredBattlePlayer { play_type = pt, duty = 1, stage_info = new SongItem { stage = md.stage }, user = md.player_info };
+            var d = SeasonRank(fe, "rank_info"); if (d == null) return null; Func<string, int> g = k => { object v; return d.TryGetValue(k, out v) ? (int)N(v) : 0; };
+            return new RecoveredBattleRank { rank = g("rank"), level = g("level"), star = g("star"), rank_num = g("rank_num"), bonus_point = g("bonus_point") };
+        }
+        private static void Players1210(RecoveredFrontend fe, RecoveredVs1210Match md, out RecoveredBattlePlayer me1, out RecoveredBattlePlayer rv1)
+        {
+            int pt = md.play_type == 0 ? 1 : md.play_type; me1 = new RecoveredBattlePlayer { play_type = pt, duty = 1, stage_info = new SongItem { stage = md.stage }, user = md.player_info, rank_info = SelfRank(fe) };
             rv1 = new RecoveredBattlePlayer { play_type = pt == 1 ? 2 : 1, user = md.rival_info_v2.user, rank_info = md.rival_info_v2.rank_info, relation = md.rival_info_v2.relation }; if (rv1.user.player_id != "sim-rival") md.rival_info_v2.realPlayerId = rv1.user.player_id; rv1.realPlayerId = md.rival_info_v2.realPlayerId; rv1.user.player_id = "sim-rival";
         }
         // VSLoadingPresenter.MatchGame: revelacion del rival antes de pedir su registro y cargar.
-        public static RecoveredVsMatching Reveal1210(RecoveredVs1210Match md)
+        public static RecoveredVsMatching Reveal1210(RecoveredFrontend fe, RecoveredVs1210Match md)
         {
             if (RecoveredVsMatching.Current == null || md.rival_info_v2 == null || md.rival_info_v2.user == null || md.player_info == null || md.stage == null) return null;
-            RecoveredBattlePlayer me1, rv1; Players1210(md, out me1, out rv1); return RecoveredVsMatching.Current.Reveal(me1, rv1, md.stage, 0);
+            RecoveredBattlePlayer me1, rv1; Players1210(fe, md, out me1, out rv1); return RecoveredVsMatching.Current.Reveal(me1, rv1, md.stage, 0);
         }
 
         // Matchmaking 1v1 por simulacion (RecoveredVsMatch): 1210 real + registro del rival (process/resource/v2) -> misma carga/partida que la sala (StartLoading) sin WS/UDP. Reportes (battle/report, process/report) NO se envian.
@@ -130,7 +136,7 @@ namespace BBPC.UnityRuntime
             WbProcRes res = SongCatalog.Read<WbProcRes>(processJson); WbProcWrap w = null;
             if (res == null || res.processes == null || !res.processes.TryGetValue(md.match_id ?? "", out w) || w.process == null) { Debug.LogWarning("[BBPC.RoomBattle] process/resource/v2 sin registro para match_id=" + md.match_id); return null; }
             var b = frontend.gameObject.AddComponent<RecoveredRoomBattle>(); b.fe = frontend; b.sim = true; b.roomId = "SIM"; b.battleId = 1; b.sim1210 = md; b.simRecord = w.process; b.simPlayType = md.play_type == 0 ? 1 : md.play_type; b.simSelf = md.player_info.auid;
-            RecoveredBattlePlayer me1, rv1; Players1210(md, out me1, out rv1);
+            RecoveredBattlePlayer me1, rv1; Players1210(frontend, md, out me1, out rv1);
             b.start = new RecoveredBattleMsg { type = 1210, payload = new RecoveredBattlePayload { room = new RecoveredBattleRoom { id = "SIM", players = new[] { me1, rv1 } }, event_detail = new RecoveredBattleEvent() } };
             Debug.Log("[BBPC.RoomBattle] 1210 -> carga: " + md.stage.sid + "/" + md.stage.aid + " rival=" + rv1.user.screen_name + " delay=" + md.delay);
             b.BeginLoading(); return b;
@@ -661,9 +667,10 @@ namespace BBPC.UnityRuntime
             Func<string, long> g = k => { object v; return d.TryGetValue(k, out v) ? N(v) : 0; };
             return "{\"rank\":" + g("rank") + ",\"level\":" + g("level") + ",\"star\":" + g("star") + ",\"bonus_point\":" + g("bonus_point") + ",\"rank_num\":" + g("rank_num") + ",\"update_ts\":" + g("update_ts") + "}";
         }
-        private System.Collections.Generic.Dictionary<string, object> SeasonRank(string key)
+        private System.Collections.Generic.Dictionary<string, object> SeasonRank(string key) { return SeasonRank(fe, key); }
+        private static System.Collections.Generic.Dictionary<string, object> SeasonRank(RecoveredFrontend fe, string key)
         {
-            var se = fe.Services.Season; if (se == null || string.IsNullOrEmpty(se.raw)) return null;
+            var se = fe != null && fe.Services != null ? fe.Services.Season : null; if (se == null || string.IsNullOrEmpty(se.raw)) return null;
             try { object rec; var d = RecoveredConfiguration.Parse(se.raw).Values; if (!d.TryGetValue("record", out rec)) return null; var rd = rec as System.Collections.Generic.Dictionary<string, object>; object ri; if (rd == null || !rd.TryGetValue(key, out ri)) return null; return ri as System.Collections.Generic.Dictionary<string, object>; } catch { return null; }
         }
         // VSHelper.GetSelfRank = rango propio de la temporada (battle/season record.rank_info); la sala 1210 simulada no trae rank_info del jugador

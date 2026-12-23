@@ -46,7 +46,7 @@ namespace BBPC.UnityRuntime
         // Clic en Cancelar: CancellationTokenSource.Cancel (para la espera en curso) -> POST action -> BackToTab -> cierre del WS. Un 1210 que llegue despues se ignora (el Flow ya no existe y el WS esta cerrado).
         private void CancelNow()
         {
-            if (done) return; done = true; StopAllCoroutines(); CloseSocket(); if (RecoveredVsMatching.Current != null) RecoveredVsMatching.Current.Dispose();
+            if (done) return; done = true; StopAllCoroutines(); CloseSocket(); var vm = RecoveredVsMatching.Current; if (vm != null) RecoveredArenaTransition.Play(fe, fe.transform, () => { if (vm != null) vm.Dispose(); }); // BackToTab 0x2743054: ArenaTransitionDialog y la pestana detras
             string mid = null; if (got1210 != null) { try { mid = SongCatalog.Read<RecoveredVs1210Msg>(got1210).payload.event_detail.match.match_id; } catch { } }
             int at = got1210 == null ? 1 : 3;
             string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"type\":1,\"action_type\":" + at + ",\"match_id\":" + (mid == null ? "null" : "\"" + mid + "\"") + "}";
@@ -79,8 +79,10 @@ namespace BBPC.UnityRuntime
         {
             var s = fe.Services; string procJson = null; var clock = System.Diagnostics.Stopwatch.StartNew(); // VSGameManager.matchTime: arranca con la busqueda, antes del GET (match_elapsed del WS y del 920)
             Debug.Log("[BBPC.VsMatch] Tracker battle_mode/home/click_battle");
-            RecoveredVsMatching.Show(fe, () => { if (!done) CancelNow(); });
-            SimMode = simDir != null; bool online = false; string season = (s.Season != null ? s.Season.season_id : 0).ToString();
+            // La busqueda se abre con la pagina rota (video 6.1, 0:05): la pantalla se monta con todo tapado y ahi empieza a contar (VSLoadingPresenter.Start).
+            SimMode = simDir != null; bool shown = false; Action show = () => { if (shown) return; shown = true; if (!done) RecoveredVsMatching.Show(fe, () => { if (!done) CancelNow(); }); };
+            RecoveredArenaTransition.Play(fe, fe.transform, show); for (float w = 0f; !shown && w < 5f; w += Time.unscaledDeltaTime) yield return null; if (!shown) { Debug.LogWarning("[BBPC.VsMatch] pagina rota sin terminar: se abre la busqueda sin ella"); show(); } clock.Restart();
+            bool online = false; string season = (s.Season != null ? s.Season.season_id : 0).ToString();
             if (simDir != null)
             {
                 string error = null; try { procJson = File.ReadAllText(Path.Combine(simDir, "process_resource_v2_" + SimKey + ".json")); if (!SimWs) got1210Later = File.ReadAllText(Path.Combine(simDir, "ws_1210_" + SimKey + ".json")); } catch (Exception e) { error = e.Message; }
@@ -141,7 +143,7 @@ namespace BBPC.UnityRuntime
                 StartCoroutine(PostAction(body, v => { act = v; answered = true; })); for (float t = 0; !answered && t < 20f; t += Time.unscaledDeltaTime) yield return null; // 20 s; un fallo no detiene la partida
                 Save("match_action.json", act ?? "null"); if (act == null) Debug.LogWarning("[BBPC.VsMatch] match/action sin respuesta: se sigue");
             }
-            var view = RecoveredRoomBattle.Reveal1210(mm); if (view == null) { Fail("1210 incompleto", "vs_match_fail_error", "Match failed"); yield break; }
+            var view = RecoveredRoomBattle.Reveal1210(fe, mm); if (view == null) { Fail("1210 incompleto", "vs_match_fail_error", "Match failed"); yield break; }
             while (view != null && !view.Shown) yield return null;
             if (!SimMode)
             {

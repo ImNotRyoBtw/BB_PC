@@ -129,7 +129,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator HideCancel(int delayMs) { if (delayMs > 0) yield return new WaitForSecondsRealtime(delayMs / 1000f); var c = t10T.Find("CancelButton") ?? t30T.Find("CancelButton"); if (c != null) c.SetActive(false); }
         private IEnumerator RevealFlow()
         {
-            BeginSnap(); while (!snapped) yield return null; HideSnappedCell(); // SetDoNotNeedScroll
+            BeginSnap(); textFrozen = true; StartCoroutine(HideCancel(0)); while (!snapped) yield return null; HideSnappedCell(); // SetDoNotNeedScroll
             var red = t10T.Find("RedBgImg"); var redObj = t10T.Find("Red"); if (red != null) red.SetActive(true);
             Debug.Log("[BBPC.VsMatching] ScrollerSnapped: redBgImage ON, EnterVSPanel"); StartCoroutine(Miss(redObj));
             var ec = tsT.Find("EnemyCell"); if (ec != null) { ec.SetActive(true); var erq = FindDeep(ec.transform, "RoleQueue"); if (erq != null) { StartCoroutine(helper.LoadRoles(erq, RecoveredVsLoading.RolesOf(rival), null)); StartCoroutine(FreezeAnimators(erq)); } /* MatchGame: RoleQueue.RefreshAnimators(roleQueue, roles del rival) */ var pl = ec.GetComponent<RecoveredUiClipPlayer>(); if (pl != null) pl.PlayState(me != null && me.play_type == 1 ? "EnemyLeft" : "EnemyRight"); }
@@ -174,11 +174,13 @@ namespace BBPC.UnityRuntime
             while (p < 100) { yield return new WaitForSecondsRealtime(UnityEngine.Random.Range(0, 150) / 1000f); p = Mathf.Min(100, p + 5 * UnityEngine.Random.Range(1, 4)); SetRivalProgress(p); }
         }
         private static void SetSlider(Slider s, int pct) { if (s == null) return; if (!s.gameObject.activeSelf) s.gameObject.SetActive(true); s.value = Mathf.Clamp(pct, 0, 100); }
-        private void Update() { if (timeText != null) timeText.text = TimeSpan.FromSeconds(Time.unscaledTime - t0).ToString("mm\\:ss"); }
+        private bool textFrozen; // _Start_b__46_1 0x2744CC0: al llegar la ruleta a su sitio, Cancelar se apaga y textChange = 0 (el reloj se queda parado)
+        private void Update() { if (timeText != null && !textFrozen) timeText.text = TimeSpan.FromSeconds(Time.unscaledTime - t0).ToString("mm\\:ss"); }
+        private bool cancelSent;
         private void Cancel()
         {
             RecoveredSoundManager.PlayOneShot("SE_Tap"); Debug.Log("[BBPC.VsMatching] Tracker battle_mode/matching_page/click_cancel");
-            var cb = onCancel; Dispose(); if (cb != null) cb();
+            if (cancelSent) return; cancelSent = true; if (onCancel != null) onCancel(); else Dispose(); // cb (RecoveredVsMatch.CancelNow) cierra la pantalla detras de la pagina rota
         }
     }
 }

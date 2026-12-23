@@ -61,7 +61,7 @@ namespace BBPC.UnityRuntime
             if (send != null && !dryRun && RecoveredNetPolicy.SendVerified("BBPC_SOCIAL_REAL")) { Debug.Log("[BBPC.VsEmoji] WS 3020 " + eid + " battle_id=" + battleId); send(3020, "{\"emoticon\":" + raw + ",\"battle_id\":" + battleId + ",\"play_mode\":" + appLocation + ",\"location\":3}"); }
             else Debug.Log("[BBPC.VsEmoji] WS 3020 " + eid + (send == null ? " no enviado: la partida no tiene WS" : " (dry-run, no enviado)"));
             long ts = pr != null && pr.Session != null ? (long)pr.Session.TimeMs : 0; if (appLocation != 4 || ts <= 0) return;
-            if (!sentInfo.ContainsKey(eid)) sentInfo[eid] = raw; sentActions.Add(new KeyValuePair<long, string>(ts, eid)); Debug.Log("[BBPC.VsEmoji] grabado para process/report ts=" + ts);
+            if (!sentInfo.ContainsKey(eid)) sentInfo[eid] = raw; sentActions.Add(new KeyValuePair<long, string>(ts, eid)); Debug.Log("[BBPC.VsEmoji] grabado para process/report ts=" + ts); if (Debug.isDebugBuild) { bool ok = false; try { ok = RecoveredConfiguration.Parse("{" + RecordJson(this) + "}").Values.ContainsKey("emoticon_info"); } catch (Exception) { } Debug.Log("[BBPC.VsEmoji] registro n=" + sentActions.Count + " json valido=" + ok); }
         }
         // Campos de process/report; sin emoticonos el original manda {} y [].
         public static string RecordJson(RecoveredVsEmoji e)

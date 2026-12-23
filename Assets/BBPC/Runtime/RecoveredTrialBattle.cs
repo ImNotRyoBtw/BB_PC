@@ -80,7 +80,7 @@ namespace BBPC.UnityRuntime
             ghost.Sort((x, y) => x.Key.CompareTo(y.Key));
             pr.SetVsMode(true);
             fmDone = new bool[proc != null && proc.free_moves != null ? proc.free_moves.Length : 0]; geDone = new bool[proc != null && proc.god_effects != null ? proc.god_effects.Length : 0]; emDone = new bool[proc != null && proc.emoticon_send_actions != null ? proc.emoticon_send_actions.Length : 0];
-            if (pr.Roles != null) { pr.Roles.BossManual = true; ApplyBoss(0); }
+            if (pr.Roles != null) { pr.Roles.BossManual = true; if (makerMd5.Length > 0) pr.Roles.BeginVsRoles(true); ApplyBoss(0); }
             s.NoDeath = true; // TrialPlayRoomPresenter: currentBlood<1 solo incrementa un contador de PlayRoomCenter (+0x78); sin Revive/GameOver por vida (Ghidra TrialScene, grep Revive vacio)
             string rival = lv.player != null && lv.player.user != null ? System.Text.RegularExpressions.Regex.Replace(lv.player.user.screen_name ?? "", "<[^>]+>", "") : "";
             hud = RecoveredVsHud.Create(fe, pr, 1, rival, "", "", lv.stage.CurrentDifficulty, s.FinishDuration, RecoveredTrial.HudPack, lv.record_info != null ? lv.record_info.scores : null, lv.stars); // pack level36 MainCanvas (TrialChallengeRoom) con TrialCondition
@@ -101,13 +101,13 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.TrialBattle] HUD adjunto; nodos=" + comboTotal + " full=" + full + " ghost eventos=" + ghost.Count);
         }
 
-        // TrialAnimationPresenter.InstantiateBossByIndex: prefab bf_play del rol del maker -> RoleDecorContainer boss (ReplaceActor hereda posicion/lado del actor del stage); SetLeftHeadIcon = icono de cabeza del rol.
+        // TrialAnimationPresenter.InstantiateBossByIndex: prefab bf_play del rol del maker -> RoleDecorContainer boss en espejo (0x2ACD618: UpdateRoleFromPrefab + SetRoleMirror(true)), igual que en VS 1v1; SetLeftHeadIcon = icono de cabeza del rol.
         private void ApplyBoss(int i)
         {
-            var rr = fe.PlayRoom != null ? fe.PlayRoom.Roles : null; var bfs = lv.record_info != null ? lv.record_info.battle_bfs : null; if (rr == null || bfs == null || i < 0 || i >= makerMd5.Length || makerMd5[i] == null) return;
-            var parent = rr.BossRoot; var par = parent != null ? parent.transform.parent : null; if (par == null) return;
-            var go = RecoveredDynamicRoles.InstantiateRole(makerMd5[i], "bf_play", par); if (go == null) { Debug.LogWarning("[BBPC.TrialBattle] rol " + bfs[i].rid + " sin prefab bf_play"); return; }
-            rr.ReplaceActor(1, go); bossCur = i; Debug.Log("[BBPC.TrialBattle] boss = rol del maker " + i + " " + bfs[i].rid);
+            var rr = fe.PlayRoom != null ? fe.PlayRoom.Roles : null; var bfs = lv.record_info != null ? lv.record_info.battle_bfs : null; if (rr == null || bfs == null || i < 0 || i >= makerMd5.Length || i > 0 && makerMd5[i] == null) return;
+            if (!rr.SetVsRole(true, makerMd5[i])) Debug.LogWarning("[BBPC.TrialBattle] rol " + bfs[i].rid + " sin cargar: BF_Default");
+            bossCur = i; Debug.Log("[BBPC.TrialBattle] boss = rol del maker " + i + " " + bfs[i].rid);
+            if (Debug.isDebugBuild && rr.BossRoot != null && rr.BfRoot != null) Debug.Log("[BBPC.TrialBattle] x boss=" + RecoveredRolePresentation.Pivot(rr.BossRoot).position.x.ToString("0.00") + " bf=" + RecoveredRolePresentation.Pivot(rr.BfRoot).position.x.ToString("0.00"));
             if (hud != null) { var cv = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); cv.AllowRemote = Application.isPlaying; hud.SetHeadIcons(cv, null, bfs[i]); }
         }
 
@@ -123,7 +123,7 @@ namespace BBPC.UnityRuntime
             }
             if (emoAnchor != null && fe.PlayRoom.Roles != null && fe.PlayRoom.Roles.BossRoot != null && fe.PlayRoom.Roles.SceneCamera != null)
             {
-                var vp = fe.PlayRoom.Roles.SceneCamera.WorldToViewportPoint(fe.PlayRoom.Roles.BossRoot.transform.position); var mr = ((RectTransform)emoAnchor.parent).rect;
+                var vp = fe.PlayRoom.Roles.SceneCamera.WorldToViewportPoint(RecoveredRolePresentation.Pivot(fe.PlayRoom.Roles.BossRoot).position); var mr = ((RectTransform)emoAnchor.parent).rect;
                 emoAnchor.anchoredPosition = new Vector2((vp.x - .5f) * mr.width, (vp.y - .5f) * mr.height);
             }
             var fm = proc != null ? proc.free_moves : null;
@@ -142,7 +142,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator GodKill(RecoveredEntryEffectPlayer.Pack pack, string id)
         {
             var rr = fe.PlayRoom != null ? fe.PlayRoom.Roles : null; if (rr == null || rr.BossRoot == null || rr.BfRoot == null) yield break;
-            if (godBusy) yield break; godBusy = true; var killer = rr.BossRoot.transform; var victim = rr.BfRoot; Debug.Log("[BBPC.TrialBattle] kill divino " + id + " dur=" + pack.DurationSec + " s");
+            if (godBusy) yield break; godBusy = true; var killer = rr.Slot(true).container; var victim = rr.BfRoot; Debug.Log("[BBPC.TrialBattle] kill divino " + id + " dur=" + pack.DurationSec + " s");
             float y0 = killer.localPosition.y; yield return Move(killer, y0, y0 + 2f);
             yield return new WaitForSeconds(0.7f);
             if (victim != null)

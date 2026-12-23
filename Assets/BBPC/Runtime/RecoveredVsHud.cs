@@ -8,7 +8,7 @@ namespace BBPC.UnityRuntime
     // HUD de la partida VS (escena OnlineVSPlayRoom = level11 de data.unity3d; pack generado con tools\uipack\level_to_pack.py + level_anim.py).
     // Logica del original (Ghidra): VSScoreGroup.SetScore/SetRivalName/SetPlayerPlayType, VSLifeBar.UpdateLifeTypeA (max = dificultad*250, valor = rival-propio+max/2; 0 puntos o empate -> max 1, valor .5),
     // VSPlayTimeBar.UpdatePlayTime (slider = t/duracion, texto = restante mm:ss o hh:mm:ss, solo avanza), VSBattlerInfoText.SetName/SetStatus/RefreshNetIcon, VSRivalClickKeyEffect.Play (trigger "Play").
-    // NO portado: iconos de cabeza (RawImage), VSTouchEffect (anima UIGradient), emoticonos, monedas, PK.
+    // NO portado: iconos de cabeza (RawImage), emoticonos, monedas, PK.
     [DefaultExecutionOrder(100)]
     public sealed class RecoveredVsHud : MonoBehaviour
     {
@@ -60,7 +60,7 @@ namespace BBPC.UnityRuntime
             SetInfo(0, "UI/Stage/BattlerInfo/PlayerBattlerInfo", "YOU", selfGuild); SetInfo(1, "UI/Stage/BattlerInfo/RivalBattlerInfo", rivalName, rivalGuild);
             var ct = P("UI/Stage/TrialCondition"); if (ct != null) { condGo = ct.gameObject; condText = ct.GetComponentInChildren<Text>(true); if (condScores == null) condGo.SetActive(false); }
             SetScores(0, 0);
-            rivalKeys = RecoveredRivalKeys.Attach(pr, mc);
+            rivalKeys = RecoveredRivalKeys.Attach(pr, mc, playType == 2);
             Debug.Log("[BBPC.VsHud] HUD montado playType=" + playType + " rival=" + rivalName + " dificultad=" + difficulty + " duracion=" + dur + " ms");
             RecoveredHitTips.Attach(pr, mc);
         }

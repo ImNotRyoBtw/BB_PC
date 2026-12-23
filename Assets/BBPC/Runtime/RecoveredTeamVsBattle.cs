@@ -74,11 +74,13 @@ namespace BBPC.UnityRuntime
         {
             var pr = fe.PlayRoom; var s = pr.Session; comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = stage.CurrentDifficulty * 1000; ownScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000
             var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore += HitVs(q); if (pk != null && q != HitQuality.Miss) pk.SelfHit(n.Action.ts, (int)q); } };
-            LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true); if (pr.State == RecoveredPlayState.Prepared) pr.Overlays.Hide(); /* sin icono de inicio: arranca el servidor */
+            LoadRecords(); if (shownRival != null) shownRival.Attach(s); pr.StateChanged += OnPlayState; pr.SetVsMode(true); if (pr.State == RecoveredPlayState.Prepared) pr.Overlays.Hide(); /* sin icono de inicio: arranca el servidor */
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             s.NoDeath = true; // TeamVSPlayRoomPresenter no referencia vida/Revive (Ghidra): sin input no hay muerte ni overlay Revive, la partida corre hasta el final
             hud = TvHud.Create(fe, pr, stage, s.FinishDuration, room, season);
             roles = TvRoles.Begin(fe, room, selfIdx); roles.ComboProvider = ComboSum; if (hud != null && hud.Mc != null) roles.AttachHud(hud.Mc); else Debug.LogWarning("[BBPC.TeamVsRoles] sin HUD: roles no montados");
+            // TeamVSPlayRoomPresenter b__93_0: solo las notas de CurrentShowNodeRivalID (ShowTeamNode, SingleHoldBeatmapCell.CheckHideNode 0x2D0CC58) se ven y disparan el efecto de tecla; las de los demas rivales y companeros, no.
+            if (hud != null && hud.Mc != null) { var keys = RecoveredRivalKeys.Attach(pr, hud.Mc); s.CpuPoint = (n, q, check) => { if (q != HitQuality.Miss) keys(n.Action.key); }; }
             if (hud != null) RecoveredHitTips.Attach(pr, hud.Mc, () => roles != null && roles.EntryActive);
             AttachEmoji();
             AttachPk(s);
@@ -124,6 +126,7 @@ namespace BBPC.UnityRuntime
             return sum;
         }
 
+        private RecoveredRivalRecord shownRival;
         private void LoadRecords()
         {
             var pl = room.players; scores = new double[pl.Length]; rec = new List<KeyValuePair<int, float>>[pl.Length]; cursor = new int[pl.Length]; comboEv = new List<int[]>[pl.Length]; comboAbs = new bool[pl.Length]; comboCur = new int[pl.Length]; comboVal = new int[pl.Length];
@@ -133,6 +136,11 @@ namespace BBPC.UnityRuntime
             {
                 TvProcWrap w; if (i == selfIdx || pl[i] == null || pl[i].player == null || pl[i].player.user == null || res == null || res.processes == null || !res.processes.TryGetValue(pl[i].player.user.player_id, out w) || w.process == null) continue;
                 bool fake = pl[i].team_vs != null && pl[i].team_vs.hit_type == 0, ally = pl[i].team_vs != null && pl[i].team_vs.faction == faction; var dst = ally ? pkAlly : pkEnemy;
+                if (!ally && shownRival == null && w.process.actions != null) // primer rival de la lista que puede mostrar notas (RefreshRivalID 0x2B2739C recorre rivalInfos en orden)
+                {
+                    shownRival = new RecoveredRivalRecord(); foreach (var a in w.process.actions) shownRival.Add(a.ts, a.key, a.ts_hit_offset, a.ts_hit_end, RecoveredLegacyRules.RecordedHitResult(a.hit_result == 0 ? -1 : a.hit_result, a.ts, a.ts_hit_offset, a.ts_hit_end), fake && a.hit_check_count <= 0 ? RecoveredRivalRecord.All : Math.Max(0, a.hit_check_count));
+                    Debug.Log("[BBPC.TeamVsBattle] notas del rival visibles: jugador " + i + ", acciones=" + shownRival.Count);
+                }
                 var hits = RecordHits(w.process, fake); int side = SideCombos(w.process.role); var l = new List<KeyValuePair<int, float>>(); var ev = new List<int[]>(); int[] tot = new int[6];
                 foreach (var h in hits) { l.Add(new KeyValuePair<int, float>(h[0], (float)(HitVs((HitQuality)h[1]) * comboTotal / side))); ev.Add(new[] { h[0], h[1] >= 3 ? 1 : 0 }); if (h[1] >= 3) dst.Add(new[] { h[0], h[1] - 2, h[2] }); tot[h[1]]++; }
                 rec[i] = l; comboEv[i] = ev; n++;
@@ -278,7 +286,7 @@ namespace BBPC.UnityRuntime
             var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 200;
             var r = (RectTransform)mc; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one;
             foreach (var n in new[] { "VSTouchEffect", "UI/LagPanel", "UI/TipsMask", "UI/CoinUI", "UI/Stage/HItResult", "UI/Stage/VSNetGroup", "UI/Stage/PKSliders", "UI/Stage/ConditionTextBg", "UI/VSTeamEmoticonPresenters/AssaultProgress", "UI/VSTeamEmoticonPresenters/EmoticonComponent/DialogImage", "UI/TomJerryProgressComponent", "TestDetail", "Notes", "RoomDecors",
-                "Keys/KeysContainer/KeyBoard1", "Keys/KeysContainer/KeyBoard2", "Keys/KeysContainer/KeyBoard3", "Keys/KeysContainer/KeyBoard4", "Keys/KeysContainer/Drum1", "Keys/KeysContainer/Drum2", "Keys/KeysContainer/Drum3", "Keys/KeysContainer/Drum4", "Keys/KeysContainer/RivalCllickEffect" })
+                "Keys/KeysContainer/KeyBoard1", "Keys/KeysContainer/KeyBoard2", "Keys/KeysContainer/KeyBoard3", "Keys/KeysContainer/KeyBoard4", "Keys/KeysContainer/Drum1", "Keys/KeysContainer/Drum2", "Keys/KeysContainer/Drum3", "Keys/KeysContainer/Drum4" })
             { var t = P(n); if (t != null) t.gameObject.SetActive(false); }
             // TeamVSEmoticonPresenters.Start (0x2B161A0): muteButton (ojo, MuteButton) + EmoticonComponent.RefreshData(1, "multiplayer_battle_game_room") y SetActive(true): ambos botones se ven siempre en la sala 3v3. Emojis por red (UDP/WS) y silenciar emojis rivales NO portados: solo log.
             foreach (var bn in new[] { "UI/VSTeamEmoticonPresenters/MuteButton", "UI/VSTeamEmoticonPresenters/EmoticonComponent/EmojiButton" }) { var bt = P(bn); var b = bt != null ? bt.GetComponent<Button>() : null; if (b != null) { string nm = bn; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => Debug.Log("[BBPC.TeamVsHud] " + nm + " pulsado (sin accion: emojis/mute de rivales no portados)")); } }

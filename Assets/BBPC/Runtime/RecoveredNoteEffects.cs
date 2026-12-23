@@ -150,11 +150,13 @@ namespace BBPC.UnityRuntime
         public void HoldBegin(int key,bool human)
         {
             if(key<0||key>=4)return;int i=(human?1:2)*4+key;if(fxClips[i]==null)return;
-            fxElapsed[i]=0;fxLoopActive[i]=true;Sample(fx[i],fxClips[i],0);
+            fxElapsed[i]=0;fxLoopActive[i]=human;Sample(fx[i],fxClips[i],0);
         }
+        // KeyNoteUIManager.PlayExtraEffect(key, light=0, hit=1): DarkHit, un disparo por golpe del rival.
+        public void RivalHit(int key){HoldBegin(key,false);}
         public void HoldEnd(int key,bool human)
         {
-            if(key<0||key>=4)return;int i=(human?1:2)*4+key;if(fxClips[i]==null)return;
+            if(key<0||key>=4||!human)return;int i=4+key;if(fxClips[i]==null)return;
             fxLoopActive[i]=false;if(fxClips[i].loop&&fxElapsed[i]>=0){fxElapsed[i]=-1;var fc=fx[i].color;fc.a=0;fx[i].color=fc;}
         }
         private static bool ClipOk(RecoveredEffectClip c){return c!=null&&c.channels!=null&&c.channels.Length>0&&c.duration>0;}

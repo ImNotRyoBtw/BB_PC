@@ -271,8 +271,12 @@ namespace BBPC.UnityRuntime
             if (hud != null) hud.OnQuit = QuitMatch;
             if (hud != null) { var cv = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); cv.AllowRemote = Application.isPlaying; var mr = RecoveredVsLoading.RolesOf(me); var rr = RecoveredVsLoading.RolesOf(rv); hud.SetHeadIcons(cv, mr.Count > 0 ? mr[0] : null, rr.Count > 0 ? rr[0] : null); }
             if (hud != null) hud.PlaceInfos(pr.Roles);
-            if (udp != null && hud != null) udp.RivalKey = hud.RivalKey;
+            if (udp != null && hud != null) udp.RivalKey = (k, empty) => { if (hud != null && (pr.HideRivalNotes == null || !pr.HideRivalNotes())) hud.RivalKey(k, empty); }; // 0x2D38ADC: con las notas del rival ocultas no hay efecto
             if (udp != null && udp.Live) AttachLive(pr, s);
+            if (simRecord != null && simRecord.actions != null) // 1210: las celdas CPU siguen el registro (VSCellStateController) y el rol del rival canta en la cabeza (Judged) y en cada checkpoint
+            {
+                PrepareRecord(s.Notes); rivalCells.Attach(s); s.CpuPoint = (n, q, check) => { if (check && pr.Roles != null) pr.Roles.Judged(n, q, s.TimeMs); };
+            }
             if (hud != null) raceCoin = RecoveredRaceCoin.Attach(fe, pr, hud, me.stage_info.stage.game_config, me.play_type); // Race Coin con evento (VSPlayRoomCoinManager.InitCoinModel)
             if (hud != null) race = RecoveredVsRace.Create(fe, hud, me.play_type == 2); // VSRacePresenter (solo S22/RunSeason)
             if (race != null) RecoveredVsPlatform.Attach(fe, race, me.play_type, me.rank_info != null ? me.rank_info.rank : SelfSeasonRank(), rv != null && rv.rank_info != null ? rv.rank_info.rank : -1); // RoleDecorContainer.RefreshSkateboard (plataformas por rango, solo S22)
@@ -400,6 +404,7 @@ namespace BBPC.UnityRuntime
         }
         // Rival = registro grabado: cada accion se reproduce a su ts_hit_offset (HitActions Type 1 con el puntaje acumulado y HitResult del registro; 5 perfect, 4 great, 3 good, 2 miss); miss_events restan y cortan el combo (igual que WorldBoss).
         private List<int[]> recordMiss; private int rivalCombo; // notas del lado CPU ausentes del registro (ts+150, key); combos del lado del rival
+        private readonly RecoveredRivalRecord rivalCells = new RecoveredRivalRecord();
         private List<int[]> recordChecks; // (ts, key) de los checkpoints de hold que puntua el rival grabado
         // Registro del rival -> lo que puntua su lado CPU. CombineRecordToBeatMap (0x29F5808) pone vsHitResult = ComputeHitResult y vsCheckHitCount (ausente = -1, ctor 0x29F2D8C; los rivales ficticios no traen ninguno).
         // VSCellStateController.DealHoldCellModelHit: con cabeza distinta de Miss, cada checkpoint i vale Perfect al llegar a ts + intervalo*(i+1) - 60 (HoldIntermediateCheckDelta 0x2D0E7BC), hasta vsCheckHitCount o, si es -1, mientras no pase ts_hit_end + 60.
@@ -411,9 +416,9 @@ namespace BBPC.UnityRuntime
                 int limit = a.hit_result == 0 ? -1 : a.hit_check_count; a.hit_result = RecoveredLegacyRules.RecordedHitResult(a.hit_result == 0 ? -1 : a.hit_result, a.ts, a.ts_hit_offset, a.ts_hit_end);
                 foreach (var n in notes) if (!n.Human && n.Action.ts == a.ts && n.Action.key == a.key) { seen.Add(n); if (n.Action.action_flag == 1 && a.hit_result != 2) rivalSwitch.Add(new[] { a.ts_hit_offset, a.key }); break; }
                 RecoveredStageNote note = null; foreach (var n in notes) if (n.Hold && n.Action.ts == a.ts && n.Action.key == a.key) { note = n; if (!n.Human) break; }
-                if (note == null || a.hit_result == 2) continue; int done = 0;
+                rivalCells.Add(a.ts, a.key, a.ts_hit_offset, 0, a.hit_result, 0); if (note == null || a.hit_result == 2) continue; int done = 0;
                 foreach (int t in note.CheckpointTimes) { if (limit >= 0 ? done >= limit : a.ts_hit_end + 60 <= t - 60) break; recordChecks.Add(new[] { Math.Max(t - 60, a.ts_hit_offset), a.key }); done++; }
-                a.hit_check_count = done;
+                rivalCells.Add(a.ts, a.key, a.ts_hit_offset, limit >= 0 ? a.ts_hit_end : a.ts_hit_end + 60, a.hit_result, done); a.hit_check_count = done;
             }
             // Celda CPU sin tsHitOffset (nota que el registro no tiene): Miss al pasar ts+150 (VSCellStateController 0x2A213C4). Es de donde salen los Miss del rival; miss_events trae los mismos en los registros humanos y falta en los ficticios.
             // VSScoreHelper..ctor 0x2A21E30: el rival reparte TotalScore entre SUS combos (riverComboCount, VSRefreshVSScoreHelper 0x2D08064), no entre los del jugador.

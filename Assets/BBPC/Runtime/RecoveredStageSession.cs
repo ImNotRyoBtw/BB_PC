@@ -17,6 +17,7 @@ namespace BBPC.UnityRuntime
         public bool Spawned,Recycled;
         public float Y;
         public float HeadTimeMs;
+        public int CpuChecks; // checkpoints ya pasados por la celda CPU
         public RecoveredStageNote(RecoveredBeatmapAction action,CellKind kind,int role)
         { Action=action;Kind=kind;RoleAnimation=role;CheckpointTimes=action.Kind==CellKind.SingleHold?HoldCheckpointSchedule.Create(action.ts,action.duration,action.Bpm):Array.Empty<int>();Checkpoints=new HitResult?[CheckpointTimes.Length]; }
         public bool Hold => Action.Kind==CellKind.SingleHold;
@@ -59,6 +60,8 @@ namespace BBPC.UnityRuntime
         public Action<RecoveredStageResult> Ended;
         // VS 1v1 en vivo: VSCellStateController 0x2A20480 decide la celda CPU con lo recibido del rival (vsTsHitOffset/vsHitResult). None = aun nada, Perfect = acertada (en un hold, sujeta hasta la cola), Miss = fallada o soltada. null = resto de modos.
         public Func<RecoveredStageNote,float,HitQuality> CpuJudge;
+        // Un aviso por resultado de la celda CPU (cabeza o nota simple: checkpoint=false; cada checkpoint: true), como los DealRecord de VSCellStateController 0x2A213C4. CpuChecks = cuantos checkpoints pasa (null = todos).
+        public Action<RecoveredStageNote,HitQuality,bool> CpuPoint;public Func<RecoveredStageNote,int> CpuChecks;
         public float JudgeMs; // PlayingTime del juicio en curso (toque o fotograma)
         // OnlineVSPlayRoomPresenter.ProcessToNext 0x2D3B528 antes de tiempo (QuitAction b__182_0 0x2D3D398 en matchmaking): termina con lo jugado hasta ahora.
         public void EndNow(){if(Finished)return;Finished=true;Ended?.Invoke(Summary());}
@@ -118,15 +121,15 @@ namespace BBPC.UnityRuntime
                 if(!n.Human&&CpuJudge!=null)
                 {
                     var q=CpuJudge(n,time);if(q==HitQuality.None)continue;
-                    if(q!=HitQuality.Miss&&n.Hold){if(n.Head==HitQuality.None){n.Head=HitQuality.Perfect;n.HeadTimeMs=time;}if(time<n.Action.ts+n.Action.duration)continue;}
-                    if(n.Head==HitQuality.None)n.Head=q;n.Hit=q;Record(n);continue;
+                    if(q!=HitQuality.Miss&&n.Hold){CpuHold(n,time);if(time<n.Action.ts+n.Action.duration)continue;}
+                    bool first=n.Head==HitQuality.None;if(first)n.Head=q;n.Hit=q;if(first)CpuRecord(n,q);continue;
                 }
                 if(!n.Human&&time>n.Action.ts)
                 {
                     // GameStageViewModel.DealRecord 0x2CF76D0 cases 2/3 (CPUSingleHit/CPUSingleHold): the record only marks the cell result (5) and its id; no score, combo or blood.
-                    // A CPU hold is closed when its tail passes (the lane keeps animating the held note until then).
-                    if(n.Hold&&time<n.Action.ts+n.Action.duration)continue;
-                    n.Head=HitQuality.Perfect;n.Hit=HitQuality.Perfect;Record(n);continue;
+                    // CellStateController 0x2D060D8: the CPU hold gets HeadHitResult=5 and its only notification as soon as PlayingTime > ts; the cell stays held until its tail passes.
+                    if(n.Hold){CpuHold(n,time);if(time>=n.Action.ts+n.Action.duration)n.Hit=HitQuality.Perfect;continue;}
+                    n.Head=HitQuality.Perfect;n.Hit=HitQuality.Perfect;CpuRecord(n,HitQuality.Perfect);continue;
                 }
                 if(n.Head==HitQuality.None&&NoteJudgement.MissDeadlinePassed(n.Action.ts,time))
                 { n.Head=HitQuality.Miss;n.Hit=HitQuality.Miss;Record(n);if(Dead)break; }
@@ -191,7 +194,15 @@ namespace BBPC.UnityRuntime
             }
             if(contact.Ended)contacts.Remove(contact);
         }
-        private void Record(RecoveredStageNote note)
+        private void CpuHold(RecoveredStageNote n,float time)
+        {
+            if(n.Head==HitQuality.None){n.Head=HitQuality.Perfect;n.HeadTimeMs=time;CpuRecord(n,HitQuality.Perfect);}
+            if(CpuPoint==null&&CpuChecks==null)return;
+            int max=CpuChecks!=null?CpuChecks(n):n.CheckpointTimes.Length;
+            while(n.CpuChecks<max&&time>=n.CheckpointTimes[n.CpuChecks]-60){n.CpuChecks++;CpuPoint?.Invoke(n,HitQuality.Perfect,true);} // HoldIntermediateCheckDelta
+        }
+        private void CpuRecord(RecoveredStageNote n,HitQuality q){Record(n,q);CpuPoint?.Invoke(n,q,false);}
+        private void Record(RecoveredStageNote note,HitQuality cpu=HitQuality.None)
         {
             var record=new NormalRecord(note,note.Action.NodeId,note.Kind,note.Counts,note.Hit,note.Head);
             int previousCombo=Score.CurrentCombo;
@@ -205,7 +216,7 @@ namespace BBPC.UnityRuntime
             if(role==0||role==1||role==5||role==7)AnimationBossRequests++;
             if(role==4||role==5||role==6||role==7)AnimationGfRequests++;
             if(Score.CurrentCombo>previousCombo)ComboIncreased?.Invoke(note);
-            Judged?.Invoke(note,outcome.NotificationQuality);
+            Judged?.Invoke(note,cpu!=HitQuality.None?cpu:outcome.NotificationQuality); // el registro CPU siempre queda en Perfect; el resultado real (Miss del rival) va aparte
             if(Score.Blood<=0&&!Dead&&!NoDeath){Dead=true;Died?.Invoke(Summary());}
         }
         private readonly System.Collections.Generic.List<RecoveredStageNote> recordedNotes=new System.Collections.Generic.List<RecoveredStageNote>();

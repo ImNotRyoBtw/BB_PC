@@ -292,6 +292,8 @@ namespace BBPC.UnityRuntime
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             var ev = start.payload.event_detail;
             hud = BossFightHud.Create(fe, pr, covers, me.stage, s.FinishDuration, ev.bossfight, start.payload.room.players, selfIdx, roles); roles = null; // el HUD es dueno de los roles
+            // BossFightPlayRoomPresenter b__91_0 0x2C0E3B0: con assaultMode 0, efecto de tecla en cada registro de la CPU (cabeza y checkpoints).
+            if (hud != null && hud.Mc != null) { var keys = RecoveredRivalKeys.Attach(pr, hud.Mc); s.CpuPoint = (n, q, check) => keys(n.Action.key); }
         }
 
         // Jugadores hit_type 1: registros de GET battle/process/resource/v2 (V4_2 #224 -> Sim\process_resource_v2_bossfight.json), reproducidos a su ts_hit_offset.
@@ -441,6 +443,7 @@ namespace BBPC.UnityRuntime
     // TimeBar, ConditionText. Roles en escena: WorldBossRoles(bossFight=true) sobre PlayerNameRoleComponent de level15. NO portado: BossFightEmoticonPresenters, CoinUI, animaciones de cabezas (Animator Play/Play_Reverse) y la animacion de PromoteKill.
     public sealed class BossFightHud : MonoBehaviour
     {
+        public Transform Mc { get { return mc; } }
         private WorldBossRoles roles; private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText; private float durationMs, curTime;
         private int selfIdx = -1, refScore, halfRef, totalScore, winType; private float coefficient; private readonly List<Text> nameTexts = new List<Text>(), scoreTexts = new List<Text>();
         private string[] names; private RectTransform[] heads = new RectTransform[3]; private RectTransform bossHead;

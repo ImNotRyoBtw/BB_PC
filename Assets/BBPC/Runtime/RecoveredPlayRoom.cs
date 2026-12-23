@@ -209,10 +209,29 @@ namespace BBPC.UnityRuntime
                 var lineImage=tree.Find("Line2D").GetComponent<Image>();lineImage.sprite=useSkin&&skinLine!=null?skinLine:rival?RivalSprite("boss_trail"):RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.trails[n.Action.key]);
                 if(useSkin&&skinLine!=null&&skinType>=0)lineImage.type=(Image.Type)skinType; // KeyNoteInfo.imgType (GetUISprite devuelve (Sprite, Image.Type))
             }
+            if(n.Hold)MaskRivalLine(n,tree,rival);
             NoteSpawned?.Invoke(n,tree); // RefreshHeadSpriteToCoin (RecoveredRaceCoin)
         }
         public Action<RecoveredStageNote,RecoveredUiTree> NoteSpawned;
         // VS 1v1 en vivo. HideRivalNotes: BaseBeatmapCellModel.VSHideContent, leido al crear cada celda CPU (CellLiveController 0x2E01DEC <- OnlineVSHelper, UpdateRivalNotesNeedHide 0x2D37658). RemoteRivalAnim: el rol del rival lo anima su ultima accion UDP (PlayRoleHitAnim), no la celda.
+        // CPUSingleHoldCell: MaskHeadNode (flecha de 150x150, mask_material 42: solo stencil) antes de Line2D (masked_material 43): la linea no se transparenta a traves de la flecha del rival.
+        private static Material maskHead,maskedLine;
+        private void MaskRivalLine(RecoveredStageNote n,RecoveredUiTree tree,bool rival)
+        {
+            var line=tree.Find("Line2D").GetComponent<Image>();var mt=line.transform.parent.Find("MaskHeadNode");
+            if(!rival){line.material=null;if(mt!=null)mt.gameObject.SetActive(false);return;}
+            if(maskHead==null)
+            {
+                maskHead=new Material(Graphic.defaultGraphicMaterial){name="mask_material"};maskHead.SetFloat("_Stencil",1);maskHead.SetFloat("_StencilComp",8);maskHead.SetFloat("_StencilOp",2);maskHead.SetFloat("_ColorMask",0);maskHead.SetFloat("_UseUIAlphaClip",1);maskHead.EnableKeyword("UNITY_UI_ALPHACLIP");
+                maskedLine=new Material(Graphic.defaultGraphicMaterial){name="masked_material"};maskedLine.SetFloat("_Stencil",2);maskedLine.SetFloat("_StencilComp",3);maskedLine.SetFloat("_StencilOp",0);maskedLine.SetFloat("_StencilReadMask",1);maskedLine.SetFloat("_StencilWriteMask",0);
+            }
+            if(mt==null)
+            {
+                var go=new GameObject("MaskHeadNode",typeof(RectTransform),typeof(Image));go.layer=line.gameObject.layer;mt=go.transform;mt.SetParent(line.transform.parent,false);mt.SetSiblingIndex(line.transform.GetSiblingIndex());
+                var r=(RectTransform)mt;r.anchorMin=r.anchorMax=r.pivot=new Vector2(.5f,.5f);r.sizeDelta=new Vector2(150,150);var im=go.GetComponent<Image>();im.raycastTarget=false;im.material=maskHead;
+            }
+            mt.gameObject.SetActive(true);mt.GetComponent<Image>().sprite=RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.heads[n.Action.key]);line.material=maskedLine;
+        }
         public Func<bool> HideRivalNotes,RemoteRivalAnim;private readonly HashSet<RecoveredStageNote> hiddenCpu=new HashSet<RecoveredStageNote>();
         private void Position(RecoveredStageNote n)
         {
@@ -226,15 +245,18 @@ namespace BBPC.UnityRuntime
                 // RefreshCurrentNode 0x2D0BB24 replaces HeadNode with the original looping node.
                 // The scored head must not remain as a frozen arrow at the receptor.
                 head.gameObject.SetActive(!holding);
+                // CPUSingleHoldCell (resources.assets 5928): su HeadShapeChangeNode lleva el Animator apagado y empty_image, asi que en el hold del rival no se ve ningun bucle; solo la linea acortandose.
                 if(holding){if(holdFx.Add(n))Effects.HoldBegin(n.Action.key,n.Human);}else if(holdFx.Remove(n))Effects.HoldEnd(n.Action.key,n.Human);
-                var changed=tree.Find("HeadShapeChangeNode").GetComponent<Image>();changed.gameObject.SetActive(holding);
-                if(holding){changed.rectTransform.localPosition=new Vector3(0,held,0);Effects.SampleHold(changed,n.Action.key,(Session.TimeMs-n.HeadTimeMs)/1000f);}
+                var changed=tree.Find("HeadShapeChangeNode").GetComponent<Image>();bool loop=holding&&n.Human;changed.gameObject.SetActive(loop);
+                if(loop){changed.rectTransform.localPosition=new Vector3(0,held,0);Effects.SampleHold(changed,n.Action.key,(Session.TimeMs-n.HeadTimeMs)/1000f);}
                 var tail=tree.Find("TailNode").GetComponent<RectTransform>();tail.localPosition=new Vector3(0,length+(holding?0:25),0);
                 var body=tree.Find("Line2D").GetComponent<RectTransform>();// DealDrawing 0x2D0C0CC/0x2D0C4CC uses localPosition; original Line2D rotates 180 degrees around Z.
                 // anchoredPosition would introduce -50 from its bottom anchor in the 100px root.
                 body.localPosition=new Vector3(0,length-(holding?25:0),0);body.sizeDelta=new Vector2(body.sizeDelta.x,Math.Max(0,length-held-(holding?25:0)));
             }
-            root.gameObject.SetActive(!n.Complete&&!(hiddenCpu.Count>0&&hiddenCpu.Contains(n)));
+            // Rival que falla: SingleHitBeatmapCell b__8_0 0x2D0BAE4 sale con Miss y SingleHoldBeatmapCell b__33_1 0x2D0D350 con cabeza no valida, asi que la nota sigue bajando entera hasta reciclarse. Hold soltado antes: celda oculta (b__33_0 0x2D0D2CC, estado 2).
+            bool cpuMissed=!n.Human&&n.Head==HitQuality.Miss;
+            root.gameObject.SetActive((!n.Complete||cpuMissed)&&!(hiddenCpu.Count>0&&hiddenCpu.Contains(n)));
         }
         private void Recycle(RecoveredStageNote n)
         {if(holdFx.Remove(n))Effects.HoldEnd(n.Action.key,n.Human);if(live.TryGetValue(n,out var tree)){tree.Root.SetActive(false);(n.Hold?holds:taps).Enqueue(tree);live.Remove(n);}}

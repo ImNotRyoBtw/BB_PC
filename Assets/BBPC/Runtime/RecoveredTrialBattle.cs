@@ -90,6 +90,12 @@ namespace BBPC.UnityRuntime
                 string maker = lv.player != null && lv.player.user != null ? lv.player.user.auid : "maker"; var an = emoAnchor;
                 emoji = RecoveredBattleEmoji.AttachReceiver(fe, hud.Mc, a => an, fe.Services.Identity.Auid, 1, "BBPC.TrialBattle"); makerAuid = maker;
             }
+            if (proc != null && proc.actions != null) // celdas CPU = registro del maker; TrialChallengePresenter b__1 0x2AA06E8: efecto de tecla en cada golpe que no sea Miss. El rol del maker no se anima por notas (BossManual)
+            {
+                var cells = new RecoveredRivalRecord();
+                foreach (var a in proc.actions) { int q = RecoveredLegacyRules.RecordedHitResult(a.hit_result == 0 ? -1 : a.hit_result, a.ts, a.ts_hit_offset, a.ts_hit_end); cells.Add(a.ts, a.key, a.ts_hit_offset, a.ts_hit_end, q, a.hit_result == 0 || a.hit_check_count < 0 ? RecoveredRivalRecord.ByEnd : a.hit_check_count); }
+                cells.Attach(s); s.CpuPoint = (n, q, check) => { if (q != HitQuality.Miss && hud != null) hud.RivalKey(n.Action.key, false); };
+            }
             Debug.Log("[BBPC.TrialBattle] emoticonos del maker: acciones=" + emDone.Length + " info=" + (proc != null && proc.emoticon_info != null ? proc.emoticon_info.Count : -1) + " receptor=" + (emoji != null) + " hud.Mc=" + (hud != null && hud.Mc != null));
             if (pr.State == RecoveredPlayState.Prepared) pr.StartPreparedPlayback(); // TrialChallengePresenter.StartGame: cuenta atras automatica (CountDownContainer) al terminar la carga
             Debug.Log("[BBPC.TrialBattle] HUD adjunto; nodos=" + comboTotal + " full=" + full + " ghost eventos=" + ghost.Count);

@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
         public const string Pack = "3b5a1d0e7c2f4a96b8d1e0c4f7a29b13";
         private RecoveredUiTree tree; private RecoveredUiData packData; private UcData animData; private Transform mc; private Slider life, timeBar; private Text timeText, ownScore, rivalScore;
         private int refScore, halfRef; private float durationMs, curTime; private GameObject[] hi = new GameObject[2], disc = new GameObject[2]; private int[] netState = { 99, 99 };
-        private readonly Dictionary<int, RecoveredUiClipPlayer> keyFx = new Dictionary<int, RecoveredUiClipPlayer>();
+        private Action<int> rivalKeys;
         private int selfPlayType; private bool rivalLeft; public Action OnQuit;
         private int[] condScores; private int condProgress, condPrev = -1; private GameObject condGo; private Text condText; // TrialConditionPresenter (escena TrialChallengeRoom, level36)
         private static readonly string[] KeyNames = { "Left", "Down", "Up", "Right" };
@@ -60,14 +60,8 @@ namespace BBPC.UnityRuntime
             SetInfo(0, "UI/Stage/BattlerInfo/PlayerBattlerInfo", "YOU", selfGuild); SetInfo(1, "UI/Stage/BattlerInfo/RivalBattlerInfo", rivalName, rivalGuild);
             var ct = P("UI/Stage/TrialCondition"); if (ct != null) { condGo = ct.gameObject; condText = ct.GetComponentInChildren<Text>(true); if (condScores == null) condGo.SetActive(false); }
             SetScores(0, 0);
-            if (anim != null && anim.animators != null)
-                for (int k = 0; k < 4; k++)
-                {
-                    var t = P("Keys/KeysContainer/RivalCllickEffect/" + KeyNames[k] + "/KeyEffect"); if (t == null) continue;
-                    string oid = null; foreach (var kv in tree.Objects) if (kv.Value == t.gameObject) oid = kv.Key;
-                    foreach (var a in anim.animators) if (a.owner == oid) keyFx[k] = RecoveredUiClipPlayer.Attach(t.gameObject, anim, a, pack);
-                }
-            Debug.Log("[BBPC.VsHud] HUD montado playType=" + playType + " rival=" + rivalName + " dificultad=" + difficulty + " duracion=" + dur + " ms, efectos de tecla=" + keyFx.Count);
+            rivalKeys = RecoveredRivalKeys.Attach(pr, mc);
+            Debug.Log("[BBPC.VsHud] HUD montado playType=" + playType + " rival=" + rivalName + " dificultad=" + difficulty + " duracion=" + dur + " ms");
             RecoveredHitTips.Attach(pr, mc);
         }
 
@@ -169,7 +163,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.VsHud] rival desconectado: Disconnect + " + lbl);
         }
 
-        public void RivalKey(int key, bool emptyTouch) { RecoveredUiClipPlayer p; if (keyFx.TryGetValue(key, out p) && p != null) p.PlayState("LeftKey"); } // el estado del Animator tras el trigger "Play"
+        public void RivalKey(int key, bool emptyTouch) { if (rivalKeys != null) rivalKeys(key); } // el estado del Animator tras el trigger "Play"
 
         // OnlineVSPlayRoomPresenter.SetCanvasEnable(bool): mainCanvas.enabled (HUD VS); devuelve los canvas que apago para restaurarlos.
         public System.Collections.Generic.List<Canvas> SetCanvasEnable(bool on, System.Collections.Generic.List<Canvas> restore)

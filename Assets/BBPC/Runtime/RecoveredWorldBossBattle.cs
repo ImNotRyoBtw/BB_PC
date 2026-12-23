@@ -143,6 +143,7 @@ namespace BBPC.UnityRuntime
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             var ev = start.payload.event_detail;
             hud = WorldBossHud.Create(fe, pr, me.stage.CurrentDifficulty, s.FinishDuration, ev.world_boss != null ? ev.world_boss.win_conditions : null, start.payload.room.players, me, roles);
+            if (hud != null && hud.Mc != null) { var keys = RecoveredRivalKeys.Attach(pr, hud.Mc); s.CpuPoint = (n, q, check) => keys(n.Action.key); } // WorldBossPlayRoomPresenter: RivalEffect en cada registro de la CPU
         }
 
         // Jugadores 2..9: registros de golpes (hit_type 1, process_id) de GET battle/process/resource/v2 (WorldBossFakeUserCenter): se reproducen a su ts_hit_offset con el mismo reparto de puntos; miss_events restan.
@@ -252,6 +253,7 @@ namespace BBPC.UnityRuntime
     // VSPlayTimeBar, WorldBossScoreComponent (PlayerScoreCell: RefreshName/RefreshScore). NO portado: iconos de cabeza en el slider (RawImage), NameRankInfoWorldBoss x9 (siguen a los roles), emoticonos, LifeBar (sangre), RPG.
     public sealed class WorldBossHud : MonoBehaviour
     {
+        public Transform Mc { get { return mc; } }
         private WorldBossRoles roles; private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText; private float durationMs, curTime;
         private int selfIdx = -1, refScore, halfRef; private readonly Dictionary<int, float> cond = new Dictionary<int, float>();
         private readonly List<Text> scoreTexts = new List<Text>(); private int players;

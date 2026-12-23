@@ -13,7 +13,7 @@ Solo lectura del juego; no se ha tocado `Assets/` ni `tools/`. Nada de esto est�
 - **La única partida humana 1v1 en vivo grabada es la de v2: sala privada, 6.0.x.** No hay ningún log de un 1040 de matchmaking 1v1; todo lo de ese caso es *solo código*.
 - `LOG_NET_udp_V4.txt` y los de v3 no tienen HIT_ACTIONS (solo PING). En `V4_2` los dos 1040 son BossFight (l. 1204) y 3v3 (l. 2796). En `logs_frida_v2/LOG_NET_v4.txt` es World Boss.
 - El hook escribe cada envío dos veces (`(send)` y `-> conectado`): no confundir con el doble envío real, que lleva `abs_id` consecutivo.
-- **`IsTransferBySimulation` vale true en TODO el matchmaking, también con rival humano.** `TryTransferBySimulation` (6.1 0x2705390) la pone a 1 al empezar (`sturh` en 0x270560C) y el 1040 solo cambia `TransferState` a 2. Varias ramas de la partida dependen de ella (§5): sala privada y match con humano no se comportan igual.
+- **`IsTransferBySimulation` vale true en TODO el matchmaking, también con rival humano.** `TryTransferBySimulation` (6.1 0x2705390) la pone a 1 al empezar (`sturh` en 0x270560C) y el 1040 solo cambia `TransferState` a 2 (`UpdateTransferBySimulationState` 0x26F70F4). Busqué borrados con cualquier forma de escritura en las clases VS: solo hay dos, al iniciar otra búsqueda (`MatchRivalAsync` 0x2A44DD0) y al abrir una sala (`PrepareRequestGameRoomInfo` 0x26F4370); ninguno durante la partida. Varias ramas de la partida dependen de ella (§5): sala privada y match con humano no se comportan igual.
 
 ## 1. Paquetes y campos de HitAction
 
@@ -142,7 +142,7 @@ En v2 no se perdió ni desordenó ningún mensaje (1387 OUT, 1138 IN): el log **
 Inicio (6.1): `CheckGameSyncStart` (0x2D6ED8C) arranca el audio cuando el reloj sincronizado pasa `CurrentMatchStartTs`. `CalculateTs` (0x26F94F0) suma la cuenta atrás + 16 ms y, si hay efectos de entrada, su duración + 1800 ms. Si el 1042 llega con `start_ts` pasado → diálogo de fallo (`StartGame` 0x270B554).
 
 **Matchmaking con humano (solo código, 6.1)**, para `StartMatch1040`:
-- Confirmado: 1040 → `TransferState` 2; `TryLoadAssetsWithProgress` es la misma rutina que en sala, así que envía los mismos 1041 (llamadores 0x2700F48 y 0x270D838); `StartTrackLocation` también se activa (0x2706520); 1042 → `TransferState` 3, que es lo que espera `TryStartIfTransferToOnline` (0x276AB30): pone al rival al 100 % y entra a la partida.
+- Confirmado: 1040 → `TransferState` 2; `TryLoadAssetsWithProgress` es la misma rutina que en sala, así que envía los mismos 1041 (llamadores 0x2700F48 y 0x270D838); `StartTrackLocation` se activa en la rama del rival humano, tras cargar los roles de ambos (0x2706520; la rama del 1210 sale antes); 1042 → `TransferState` 3, que es lo que espera `TryStartIfTransferToOnline` (0x276AB30): pone al rival al 100 % y entra a la partida.
 - Confirmado: al cerrar resultados, `VSPlayRoomEndPresenter.OnDestroy` (0x2787B00) → `ExitGameRoom`. No pedir otra batalla (1180) es correcto.
 - Sin demostrar: JSON exacto del 1040, su `battle_id` (el cliente parte de 1 y luego usa el de la sala) y si envía 1170 (el port no lo manda en match).
 
@@ -153,22 +153,22 @@ Inicio (6.1): `CheckGameSyncStart` (0x2D6ED8C) arranca el audio cuando el reloj 
 | # | Original | Port | Diferencia visible | Corrección propuesta |
 |---|---|---|---|---|
 | 1 | `HitCheckPoint` en cada checkpoint | No se envía (`RB:457`) | El rival original toma cada checkpoint como cabeza: el hold no se cierra y se repiten monedas | `RB` `OnJudged`: índice de checkpoint 1..n; 0 en cabeza y Miss |
-| 2 | SYNC tipo 2 a fin+300 ms; adopta GLOBAL tipo 3 antes de fin+2000 | Ni envía ni aplica (`UDP:182-185` solo registra) | Resultado de fase y `pk_results` del 1130 pueden diferir entre ambos jugadores | `UDP`: `SendSync(tipo, fase, resultados)` con doble envío; evento GLOBAL deduplicado por id. `RB`: guardar en `pkSelf`/`pkRival`. `PK:149` `Tick`: disparar a +300 ms. Solo si `is_centralized` |
+| 2 | SYNC tipo 2 a fin+300 ms; adopta GLOBAL tipo 3 antes de fin+2000 | Ni envía ni aplica (`UDP:182-185` solo registra) | Resultado de fase y `pk_results` del 1130 pueden diferir entre ambos jugadores | `UDP`: `SendSync(tipo, fase, resultados)` con doble envío; evento GLOBAL deduplicado por id. `RB`: guardar en `pkSelf`/`pkRival` (JSON del 1130). **`pkSelf` no llega a la barra**: el lado propio es `ph.selfScore`, que suma `SelfHit`, y `ExecuteRoutine` decide con `Total(ph)`. Hay que fijar además `ph.selfScore` de esa fase (por índice) antes de `ExecuteRoutine` y refrescar, porque `SyncPkScore` sobrescribe **ambos** lados. `PK:149` `Tick`: disparar a +300 ms. Solo si `is_centralized` |
 | 3 | `RoleIndex` en toda acción; la última fija la skin | Ni se envía (`RB:433`, `RB:457`) ni se lee (`UDP:172-177`) | Ninguno ve el cambio de skin del otro | Enviar el índice propio; al recibir, fijar el rol por **índice absoluto** (no "siguiente"), con límites. El `SwitchRole`/`vsRival` en curso de otro agente sirve de base |
 | 4 | 1130 hasta la confirmación **propia**, luego 1132 hasta el 1131, cada 1 s | Un solo reenvío de cada (`RB:643`, `RB:652`); `OnOtherReport` (`RB:646`) da por confirmado también el 1130 **del rival** | Con pérdida de red se queda esperando el resultado; en v2 el del rival llegó antes que el propio | Filtrar por auid propio y repetir ambos hasta respuesta o salida |
 | 5 | Matchmaking: salir tras abandono reporta el resultado | `QuitMatch` (`RB:713`) cierra sin 1130 | Se pierde el resultado de la partida | Con `matchMode`: parar audio y terminar por `Report` |
 | 6 | Matchmaking: con el rival caído, sus notas se juzgan en local | `OnRivalLeftInGame` (`RB:723`) solo cambia el HUD | Marcador del rival congelado | Aclarar antes el origen de los juicios (§5.3) |
-| 7 | WS cerrado en partida → diálogo de interrupción | Solo lo vigila `RecoveredPrivateRoom.cs:440`; no lo encontré para `matchMode` | En match se seguiría jugando sin aviso | Vigilar `sock.ClosedByRemote` en `RB` `Update` con `matchMode` |
+| 7 | WS cerrado en partida → diálogo de interrupción | Solo lo vigila `RecoveredPrivateRoom.cs:440`; no lo encontré para `matchMode` | En match se seguiría jugando sin aviso | Vigilar el cierre en `RB` con `matchMode`. Ojo: el original solo avisa con `WSState` 0; antes intenta reconectar (estados 4 y 5, `WSOnReconnecting` 0x26F72DC, `WSOnReconnectingTimeout` 0x26F74B4), y `ClosedByRemote` salta a la primera caída |
 | 8 | SYNC tipo 1 al terminar | No se envía | Efecto en el servidor desconocido | Enviarlo en `OnEnded` antes del 1130 |
 | 9 | Acepta mensajes desordenados; marcador de la última acción del mayor Id | `UDP:171` los descarta; marcador en cada acción (`UDP:174`) | Se pierden golpes si un paquete adelanta a otro más de lo que cubre la redundancia | Conjunto de ids vistos por jugador; estado solo del mayor Id |
 | 10 | Reconecta el socket al fallar | `RunRx` (`UDP:100-103`) traga el error | Tras un cambio de red puede no volver el UDP | Recrear `UdpClient` tras 1 s |
-| 11 | Caducidad de 300 ms en efectos y juicios | No se aplica | Tras un corte, ráfaga de efectos atrasados | Filtrar al consumir con el tiempo de canción; no filtrar marcador ni rol |
-| 12 | Rival sin NET_INFO > 3000 ms → icono de latencia | No | Falta el icono | `UDP` `Update`, con `ping_config` |
+| 11 | Caducidad de 300 ms en efectos y juicios | No se aplica | Tras un corte, ráfaga de efectos atrasados | Filtrar al consumir con el tiempo de canción. El original se salta `DealHitNoteAction` **entero**: efecto, juicio, combo, contadores P/G/g/M del rival y `RefreshRivalPkScore`; marcador, rol y lag no. **Solo junto con la 2 o después**: sola empeora el PK del port (258/276 en vez de 270/303, §3) |
+| 12 | Rival sin NET_INFO > 3000 ms → icono de latencia | No | Falta el icono | `UDP` `Update`, con `ping_config`: `ahora − última recepción − LastPingTime > 3000` |
 | 13 | Pulsación y golpe del mismo instante se funden | Dos acciones | Más tráfico y animación doble posible | Convertir la pendiente en `AddAction` |
 | 14 | Ocultar notas del rival con lag > 150 ms ×5 | No localizado | Solo con mala red | Tras 11 |
 | 15 | Token validado, MTU, NoteType, estadísticas, media de 3 | No | Sin efecto visible esperado | Baja prioridad |
 
-Orden sugerido: 1, 3 y 4 son pequeños e independientes; luego 2 y 8 juntos (comparten `SendSync`); después 5 y 7.
+Orden sugerido: 1, 3 y 4 son pequeños e independientes; luego 2 y 8 juntos (comparten `SendSync`); después 5 y 7. La 11 nunca antes que la 2.
 
 Ya coincide: doble envío, adopción de parámetros, `PhaseScore` −1 fuera de fase, PK del rival por `phase_score`, comparación a fin+2000, 1041/1042/1160 y arranque por `start_ts` + efectos de entrada.
 

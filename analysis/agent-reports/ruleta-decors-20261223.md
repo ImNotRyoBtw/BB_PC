@@ -70,12 +70,12 @@ Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"
 - 1v1 simulado (20261223_155335_4 a 7): GF, Amy y Mini Ghost en los dos lados, espejados en el izquierdo. GF y Amy detrás del rol; el fantasma, delante.
 - Trial (20261223_155946_5 a 7): solo en el rol propio; el del creador, sin decoraciones.
 - Etiqueta del jugador por encima de la GF en los dos lados (20261223_161920_4 y 5).
-- **Diferencia con el original en el 1v1:** allí se cargan antes de empezar. Aquí convertir cada una por primera vez tarda 3-6 s y bloquearía la carga frente al reloj del servidor, así que van en segundo plano con prioridad baja. Con la caché vacía la carga siguió en 2,7 s y las decoraciones aparecieron entre los segundos 9 y 18 de la canción (un tirón de 107 ms en ese tramo del log). Ya convertidas deberían estar desde la cuenta atrás; eso último no se ha capturado.
+- **Diferencia con el original en el 1v1:** allí se cargan antes de empezar. Aquí convertir cada una por primera vez tarda 3-6 s y bloquearía la carga frente al reloj del servidor, así que van en segundo plano con prioridad baja. Con la caché vacía la carga siguió en 2,7 s y las decoraciones aparecieron entre los segundos 9 y 18 de la canción (un tirón de 107 ms en ese tramo del log). Ya convertidas están desde la cuenta atrás (sección 5).
 
 - Centro de la ruleta (20261223_160447_1 a 5) con decoraciones reales de `christmaseve_2026`: globo y perro dormido, bien. "Standing Dog" no se ve: su ancla en el lugar 9 (1,73 + 0,62 = 2,35) cae fuera de la cámara (medio ancho 1,70). Sale de los datos del servidor con la misma fórmula que las otras dos; sin captura del original para confirmarlo.
 - Las ruletas grabadas no traen premios de tipo 5: solo se ha visto con el comando de prueba.
 
-**No visto:** encendido en la cuenta atrás con la caché llena o tras un efecto de entrada, cambio de rol a mitad de canción, temporada de carrera, y una partida real con decoraciones equipadas de verdad. Las posiciones no se han podido comparar con una captura del original: no hay ninguna con decoraciones.
+**No visto:** encendido tras un efecto de entrada, cambio de rol a mitad de canción, temporada de carrera, y una partida real con decoraciones equipadas de verdad. Las posiciones no se han podido comparar con una captura del original: no hay ninguna con decoraciones.
 
 **Sin portar**
 - Los efectos que apagan decoraciones (`MidEffectController` d__20/22/24, `KillEffectPresenter`, `VSRoleFateEffectPresenter`, Tom & Jerry) no existen en el port para 1v1. El que sí existe (`GeneralKillEffectByMidConfig`) no las apaga en el original, así que siguen visibles. En Trial, `GodKillEffect` apaga las del creador, que no lleva.
@@ -107,3 +107,7 @@ Código: `RecoveredRoleDecors.PrepareOwnBf` (carga), `RecoveredRolePresentation.
 - **(sin probar)** Adventure, reintentar, una canción que cambie de `bf_index`, y un BF equipado de verdad. Sin captura del original para comparar posiciones.
 - La primera vez que se usa un rol, su conversión alarga la carga.
 - **Sin portar:** el GF equipado (`SupportCustomGF`, `InstantiateGfByIndex` 0x2D0F56C).
+
+**1v1 y Trial con la caché llena**
+- 1v1 simulado (20261223_164545): las seis decoraciones ya están en "READY?", 0,6 s después del aviso de inicio, y siguen al acabar la cuenta atrás. Se cargaron antes de que empezara la partida.
+- Trial (20261223_164724_2 y 3): "YOU" queda por encima de la GF del rol propio. El creador no lleva decoraciones y su nombre queda sobre su rol.

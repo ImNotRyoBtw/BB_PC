@@ -1,6 +1,7 @@
 """Partida 1v1 contra una persona, toda en 127.0.0.1 (driver: `vsmatch simws <clave>`). Servidor WS + UDP y el rival de LOG_NET_v2 (sus golpes reales, nota a nota).
-Uso: python vs_human_sim.py <ws_1040_in_vs_asset.json> <LOG_NET_v2.txt> <carta wab_8rZ.json.gz> [loss=10] [leave=ms] [wsdrop=ms] [silent=ms] [seconds=600]
+Uso: python vs_human_sim.py <ws_1040_in_vs_asset.json> <LOG_NET_v2.txt> <carta wab_8rZ.json.gz> [loss=10] [leave=ms] [wsdrop=ms] [silent=ms] [pk=200,400,303,100] [seconds=600]
   loss: % de datagramas perdidos en cada sentido, mas repetidos y desorden   leave: el rival abandona (IN 1050)   wsdrop: corta el WS una vez   silent: el rival deja de mandar NET_INFO 6 s
+  pk: puntos que el servidor da al rival en cada fase (SYNC y GLOBAL), distintos de los que suman sus golpes: el port tiene que decidir con ellos
 Los dos jugadores llevan 3 roles (el 2.o, el BF por defecto). El 1130 y el 1132 se responden al tercer intento y el 1130 del rival llega antes que el propio.
 Comprueba lo que manda el port con las reglas del original (DealHitActionToHoldNote, RoleIndex, SYNC de PK). No imprime identidades ni usa la red externa."""
 import base64, copy, gzip, hashlib, json, random, re, socket, struct, sys, threading, time
@@ -33,6 +34,8 @@ for l in open(sys.argv[2], encoding='utf8', errors='replace'):
         if acts: script.append((max(a.get(4, 0) for a in acts) + 60, mid, acts, None))
         for s in syncs:
             d = dict(s); r = [dict(pb(x)) for g, x in s if g == 3]; script.append((phases[d.get(2, 0)]['end'] + 300 if d.get(1) == 2 else 10 ** 9, mid, [], (d.get(1), d.get(2, 0), [k.get(2, 0) for k in r])))
+if 'pk' in opt:
+    P = [int(x) for x in opt['pk'].split(',')]; script = [(t, m, x, (y[0], y[1], [P[y[1]]] + y[2][1:]) if y and y[0] == 2 else y) for t, m, x, y in script]
 script.sort(key=lambda x: (x[0], x[1])); log('rival: %d mensajes, %d acciones, cambios de rol hasta el indice %d' % (len(script), sum(len(x[2]) for x in script), idx))
 act = lambda a: enc([(k, a[k]) for k in sorted(a) if a[k]])
 def battle(mid, acts, sync):
@@ -165,6 +168,10 @@ def summary():
         mine = {s[3][1]: s[3][2][0] for s in script if s[3] and s[3][0] == 2}; pk = [x['result'] for x in G.result['battle'].get('pk_results', [])]; want = [2 if tot[p] > mine[p] else 1 if tot[p] == mine[p] else 0 for p in range(4)]
         check('pk_results del 1130 = decision con los valores del servidor', pk == want, '%s / %s' % (pk, want)); check('puntuacion del rival', G.result['battle']['rival_score'] == G.last, '%s / %s' % (G.result['battle']['rival_score'], G.last))
     else: print('      rival tras abandonar: puntuacion %s (ultima enviada %s), miss %s; propia %s, progreso %s' % (G.result['battle']['rival_score'], G.last, G.result['battle']['rival_miss'], G.result['score'], G.result['progress']))
+    late = {}
+    for t, x in G.got.values():
+        if x and t > 0: k = t // 20000 * 20; late[k] = min(late.get(k, 10 ** 9), t - x[-1].get(4, 0))
+    print('      retraso del reloj de cancion del port por tramos (s: ms)', late)
     b = G.result['battle']; print('      rival en el 1130: P/G/g/M %s/%s/%s/%s' % (b['rival_perfect'], b['rival_great'], b['rival_good'], b['rival_miss']))
     gaps = lambda l: [y[0] - x[0] for x, y in zip(l, l[1:])]; g = gaps(G.sent1130) + gaps(G.sent1132)
     check('1130 y 1132 cada segundo hasta la respuesta', len(G.sent1130) == 3 and len(G.sent1132) == 3 and all(950 < x < 1200 for x in g), str(g)); check('mismo client_id y cuerpo en los reenvios', len({x[1:] for x in G.sent1130}) == 1 and len({x[1] for x in G.sent1132}) == 1 and G.sent1130[0][1] != G.sent1132[0][1])

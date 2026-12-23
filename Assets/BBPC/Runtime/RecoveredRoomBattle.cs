@@ -789,7 +789,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.RoomBattle] IN 1131 GameResult -> " + txt + " (resultado final del servidor)");
             Sprite evIcon = frenzyRc != null ? frenzyRc.LightSprite : null; int evPoint = frenzyRc != null ? frenzyRc.SelfCoins : -1; // VSPlayRoomCoinManager: !NoActivity -> EventActivePoint = selfCoinCount (+0x18 .Value)
             if (frenzyRc != null) { var ss = fe.Services != null ? fe.Services.Season : null; frenzyRc.FeverGate(feverHit, feverStartTs, ss != null ? ss.season_id : 0); frenzyRc = null; } // OnReportResultFinish -> DealRaceCoin
-            if (ended != null) fe.Results.SetReportStatus(ended, txt);
+            if (ended != null) fe.Results.SetReportStatus(ended, mine != null && mine.battle != null ? "" : txt); // el resultado original no lleva este texto: solo sirve si no hay resultado que montar
             if (mine != null) RecoveredRelicUsage.UpdateRelics(fe, mine.relics); // VSReportHelper.UpdateResultIfInOnlineVSModel (0x27333B0): self RoomUserModel.Result(+0x50).Relics (OnlineVSBattleRoomResultModel+0xB8) -> RelicCenter.Update si HasValue; JSON: players[].result.relics (LOG_NET_v2:18429, 62)
             if (mine != null && mine.battle != null && me != null && me.stage_info != null && me.stage_info.stage != null)
             {

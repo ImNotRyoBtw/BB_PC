@@ -12,15 +12,15 @@ namespace BBPC.UnityRuntime
     // <Name> + HolidayTaskCell [+ HolidayExchangeCell, HolidaySignInCell segun el tipo]). ActivityType (VSActivityModel): 1 LotteryAndTask {Roulette, Tasks},
     // 2 ExchangeTaskAndSignIn {Exchange, Tasks, SignIn} (Christmas Eve S29), 3 LotteryTaskAndSignIn {Roulette, Tasks, SignIn}. HolidayEventDialogTab: buttonL/M/R en el orden de las paginas.
     // GET battle/activity/tasks {season_id,activity_id,type}: "1" tareas, "2" check-in (data.signin). GET battle/activity/rewards: "1" ruleta/shop, "2" lista exchange (el servidor devuelve las tres listas con cualquier type).
-    // POST battle/activity/reward (VSActivePointRewardAcquireModel): type 1 = tarea o dia de check-in (id=tid, cost 0), 2 = ruleta (SOLO dry-run), 3 = articulo (id=gid, cost=quantity). Con driver no se envia nada (RecoveredNetPolicy).
-    // NO portado: POST de la ruleta y RoleDisplay 3D; dialogo de error de carga (HolidayTaskScroller.RefreshAll -> CreateErrorDialog con el mensaje del servidor): solo log.
+    // POST battle/activity/reward (VSActivePointRewardAcquireModel): type 1 = tarea o dia de check-in (id=tid, cost 0), 2 = ruleta (id=lottery.id), 3 = articulo (id=gid, cost=quantity). Con driver no se envia nada (RecoveredNetPolicy).
+    // Ruleta (HolidayRoulettePresenter.OnClickDrawFun 0x293D264): boton -> POST type 2 {id=lottery.id, cost} -> data.pid = celda premiada; con todo ganado (wins = probabilities) el mismo boton compra shop[0] (type 3).
+    // SIN trafico grabado del POST type 2: la respuesta {rewards,pid,cost} sale de VSActivityManager.ActivityRewardRespModel. NO portado: RoleDisplay 3D del centro y el filtro gris (SetGrayOn) del estado "todo ganado".
     public sealed class RecoveredHolidayEvent : MonoBehaviour
     {
         public static RecoveredHolidayEvent Current { get; private set; }
         private sealed class Task { public string tid, desc; public int target, finish, status, rewardQty; public bool needProgress, shortTerm; public long expiration; public RecoveredTaskReward[] rewards; }
 
         private RecoveredFrontend fe; private RecoveredUiTree dlg; private RecoveredUiData cellPack;
-        private string lotteryId; private int lotteryCost = -1;
         private string activityId; private int seasonId; private string sim; private ActivityState st; private Dictionary<string, object> model;
         private long activePoint { get { return st.point; } set { st.point = value; } }
         private readonly List<Task> tasks = new List<Task>();
@@ -48,18 +48,21 @@ namespace BBPC.UnityRuntime
         // Solo Development Build (driver `holidaysim [xmas] [saldo]`): modelo y respuestas GET grabadas (Sim\holiday_*). Nada sale a la red; reclamar/intercambiar solo cambia el estado de la simulacion.
         // `saldo` sustituye active_point (el real grabado de Navidad es 0) para ver los estados de compra.
         public static void OpenSim(RecoveredFrontend frontend, string tag = "halloween", int points = -1) { if (Debug.isDebugBuild) Begin(frontend, tag, points); }
+        // tag "next" = evento siguiente grabado (christmas_2026, tipo 3) con la ruleta real de Halloween 2026 (sin premios ganados); "nextwins" = la misma pantalla con la respuesta real "todo ganado" (LogF id 136).
+        private static bool SimNext(string tag) { return tag == "next" || tag == "nextwins"; }
         private static string SimFile(string tag, string kind)
         {
+            if (SimNext(tag)) { if (kind != "rewards") tag = "xmas"; else if (tag == "nextwins") { string w = Path.Combine(Application.streamingAssetsPath, "Recovered606", "Sim", "holiday_rewards_halloween2024_wins_LogF.json"); return File.Exists(w) ? File.ReadAllText(w) : null; } }
             string n = tag == "xmas" ? (kind == "model" ? "holiday_model_" : kind == "rewards" ? "holiday_rewards_" : kind == "signin" ? "holiday_tasks_type2_" : "holiday_tasks_type1_") + "christmaseve2026.json" : "holiday_" + kind + "_halloween2026_LogReal606.json";
             string f = Path.Combine(Application.streamingAssetsPath, "Recovered606", "Sim", n); return File.Exists(f) ? File.ReadAllText(f) : null;
         }
         // Devuelve el modelo holiday_activity[id] y rellena id/season/estado con lo grabado. Halloween (LogReal606) no trae type/estados: tipo 1.
         private static Dictionary<string, object> SimModel(string tag, out string id, out int season, out ActivityState state)
         {
-            if (tag == "xmas")
+            if (tag == "xmas" || SimNext(tag))
             {
                 var j = SongCatalog.Read<SimIds>(SimFile(tag, "model")); id = j.activity.activity_id; season = j.activity.season_id; string wrapped = "{\"status\":1,\"data\":" + SimFile(tag, "model") + "}";
-                var v = RecoveredConfiguration.Parse(wrapped).Values; state = ParseState(D(v, "activity"), null); return D(D(v, "holiday_activity"), id);
+                var v = RecoveredConfiguration.Parse(wrapped).Values; state = ParseState(D(v, "activity"), null); if (SimNext(tag)) { id = S(D(v, "next_activity"), "activity_id"); state.type = 3; state.task = state.signin = 0; } return D(D(v, "holiday_activity"), id);
             }
             var m = RecoveredConfiguration.Parse(SimFile(tag, "model")).Values; id = S(m, "activity_id"); season = (int)L(m, "season_id"); state = ParseState(m, null); state.type = 1; return D(m, "model");
         }
@@ -165,8 +168,8 @@ namespace BBPC.UnityRuntime
             var rp0 = dlg.Find("RoulettePage"); if (rp0 != null) foreach (var t in rp0.GetComponentsInChildren<Transform>(true)) if (t.name == "NameBoxComponent") t.gameObject.SetActive(false);
             BindTabs(data, dir);
             var add = dlg.Find("AddButton"); if (add != null && add.TryGetComponent<Button>(out var ab)) { ab.onClick.RemoveAllListeners(); ab.onClick.AddListener(() => ShowPage(pages.FindIndex(p => p.node == "TaskPage"))); } // HolidayTokenPresenter: GoToPage<TaskCenterPage>
+            { var draw = dlg.Find("DrawButton"); if (draw != null && draw.TryGetComponent<Button>(out var db)) { drawButton = db; drawImage = draw.GetComponent<Image>(); commonButton = drawImage != null ? drawImage.sprite : null; db.transition = Selectable.Transition.None; db.onClick.RemoveAllListeners(); db.onClick.AddListener(() => Draw(-1)); } } // commonButton = sprite del prefab
             ShowPage(Mathf.Clamp(st.EntryPage, 0, pages.Count - 1));
-            var draw = dlg.Find("DrawButton"); if (draw != null && draw.TryGetComponent<Button>(out var db)) { db.onClick.RemoveAllListeners(); db.onClick.AddListener(() => Debug.Log("[BBPC.Holiday] POST /beatmusic/battle/activity/reward (dry-run, NO enviado) body={\"client_id\":\"<uuid>\",\"season_id\":" + seasonId + ",\"activity_id\":\"" + activityId + "\",\"type\":2,\"id\":\"" + lotteryId + "\",\"cost\":" + lotteryCost + ",\"active_type\":9}  // VSActivePointRewardAcquireModel.Builder.AsRoulette (Ghidra 0x2A05F30): Type=2, ID=lottery.id, Cost=payments[0].quantity; AsEvent: active_type=9")); }
             { var cvx = dlg.Find("Canvas"); var bgx = dlg.Find("bg"); var cc = cvx != null ? cvx.GetComponent<Canvas>() : null; var c4 = new Vector3[4]; if (bgx != null) ((RectTransform)bgx.transform).GetWorldCorners(c4);
               Debug.Log("[BBPC.Holiday] diag root=" + dlg.Root.activeInHierarchy + " canvas=" + (cc != null ? cc.renderMode + " cam=" + (cc.worldCamera != null) + " order=" + cc.sortingOrder + " en=" + cc.enabled : "null") + " bgActive=" + (bgx != null && bgx.activeInHierarchy) + " corners=" + c4[0] + c4[2] + " scale=" + dlg.Root.transform.lossyScale + " layer=" + dlg.Root.layer + " parent=" + dlg.Root.transform.parent.name); }
             Debug.Log("[BBPC.Holiday] dialogo abierto " + activityId + " season=" + seasonId + " tipo=" + st.type + " puntos=" + activePoint + " task_status=" + st.task + " signin_status=" + st.signin + " pagina=" + current + (sim != null ? " SIM " + sim : ""));
@@ -198,8 +201,8 @@ namespace BBPC.UnityRuntime
             if (sim != null && st.task == 0) { ParseTasks(SimFile(sim, "tasks")); st.task = tasks.Exists(t => t.status == 1) ? 1 : 0; } // grabacion sin task_status: solo el punto rojo
             RefreshHints();
         }
-        // SignIn/Tasks = CheckAnyCompleteButNotReceived; ExchangeShopPage = siempre false; ruleta: sin punto (no verificado).
-        private void RefreshHints() { foreach (var p in pages) if (p.hint != null) p.hint.SetActive(p.node == "TaskPage" ? st.task == 1 : p.node == "SignInPage" && st.signin == 1); }
+        // SignIn/Tasks = CheckAnyCompleteButNotReceived; ExchangeShopPage = siempre false; ruleta = VSActivityModel.ShouldShowHintOnLottery (0x29EF748): lottery_cost <= active_point.
+        private void RefreshHints() { foreach (var p in pages) if (p.hint != null) p.hint.SetActive(p.node == "TaskPage" ? st.task == 1 : p.node == "RoulettePage" ? st.point >= st.cost : p.node == "SignInPage" && st.signin == 1); }
 
         // HolidayEventDialog.ActivePage: loadingMask visible, resto de paginas ocultas, refresca los datos de la pagina y la activa.
         private void ShowPage(int page)
@@ -229,8 +232,9 @@ namespace BBPC.UnityRuntime
         private IEnumerator Load(Page p, int token)
         {
             string body = null; Func<bool> stale = () => dlg == null || (token >= 0 && token != pageToken);
-            if (p.node == "RoulettePage") { if (!p.ready) yield return LoadRoulette(); yield break; }
+            if (p.node == "RoulettePage") { yield return LoadRoulette(stale); yield break; } // RefreshDataForActivePanel: pide los datos cada vez que se entra
             yield return Fetch(p.node != "ExchangeShopPage", p.node == "TaskPage" ? "1" : "2", v => body = v);
+            if (body == null && !stale() && p.node == "TaskPage") { LoadError(p); yield break; }
             if (body == null || stale()) yield break; if (pages[current] == p) dlg.Find(p.node).SetActive(true); // activa antes de crear celdas: las portadas se enlazan con el objeto activo
             if (p.node == "TaskPage") { ParseTasks(body); st.task = tasks.Exists(t => t.status == 1) ? 1 : 0; BuildTasks(); }
             else if (p.node == "SignInPage")
@@ -321,9 +325,9 @@ namespace BBPC.UnityRuntime
             if (activePoint < g.quantity) { string m = S(model, "token_not_enough_message"); Error(string.IsNullOrEmpty(m) ? "not_enough_coins" : "", string.IsNullOrEmpty(m) ? "Not enough coins" : m); Debug.Log("[BBPC.Holiday] saldo insuficiente " + activePoint + " < " + g.quantity + " gid=" + g.gid); return; }
             StartCoroutine(Post(3, g.gid, g.quantity, new[] { g.reward }, false, () => { g.purchased++; BuildExchange(); }, "vs_internet_error", "Network error", "ExchangeShopPage"));
         }
-        private void Error(string key, string fallback)
+        private void Error(string key, string fallback, Action retry = null, Action cancel = null)
         {
-            var root = RecoveredErrorDialog.Show(fe, Parent, key, fallback, null, "ok"); if (root == null) return;
+            var root = RecoveredErrorDialog.Show(fe, Parent, key, fallback, retry, retry != null ? "retry" : "ok", cancel); if (root == null) return;
             var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = 80; } // por encima del dialogo del evento (70)
         }
         private static void Label(Transform root, string path, string text) { var t = root.Find(path); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = text ?? ""; }
@@ -375,7 +379,8 @@ namespace BBPC.UnityRuntime
             if (sim != null || !RecoveredNetPolicy.SendVerified("BBPC_HOLIDAY_REAL"))
             {
                 Debug.Log("[BBPC.Holiday] POST /beatmusic/battle/activity/reward (dry-run, NO enviado) body=" + body); busy = false;
-                if (sim != null) { Deal(expected, cost); applied(); RefreshHints(); }
+                if (sim != null && type == 2) { drawn = simDraw; activePoint -= cost; RefreshPoint(); }
+                else if (sim != null) { Deal(expected, cost); applied(); RefreshHints(); }
                 yield break;
             }
             if (useMask) Mask(true);
@@ -383,11 +388,12 @@ namespace BBPC.UnityRuntime
             busy = false; if (dlg != null && useMask) Mask(false);
             RewardEnv env = null; try { env = resp == null ? null : SongCatalog.Read<RewardEnv>(resp); } catch (Exception e) { Debug.LogWarning("[BBPC.Holiday] reward respuesta: " + e.Message); }
             if (env == null || env.status != 1 || env.err_code != 0 || env.data == null) { Debug.LogWarning("[BBPC.Holiday] reward no aceptado err_code=" + (env != null ? env.err_code : -1) + " " + (env != null ? env.message : "")); if (dlg != null) Error(failKey, failText); yield break; }
+            if (type == 2) { drawn = env.data; activePoint -= cost; if (dlg != null) RefreshPoint(); yield break; } // el premio se ensena al parar la ruleta
             Deal(env.data.rewards, cost);
             if (dlg == null) yield break; applied(); RefreshHints();
             var p = pages.Find(x => x.node == page); if (p != null) yield return Load(p, -1); // RefreshAll: el estado definitivo es el del servidor
         }
-        public class RewardData { public RecoveredTaskReward[] rewards; public int cost; } public class RewardEnv { public int status, err_code; public string message; public RewardData data; }
+        public class RewardData { public RecoveredTaskReward[] rewards; public string pid; public int cost; } public class RewardEnv { public int status, err_code; public string message; public RewardData data; }
         // TaskCenterHelper.ObtainReward d__20: IncreaseActivePoint(-cost) + DealRewards (9 = copos) + ShowRewardModels (GetRewardDialog por premio; 9 no se ensena).
         private void Deal(RecoveredTaskReward[] rewards, int cost)
         {
@@ -430,63 +436,82 @@ namespace BBPC.UnityRuntime
         }
 
         // ---- Ruleta: GET battle/activity/rewards {season_id,activity_id,type=1} (LogReal606 id 354). Celdas RouletteCell*_<pos> (probabilities[].pos). Solo diamante (1) y BF (2); tipos 3/4/8 sin vista portada.
-        public class RouletteProb { public int pos, probability; public string title, display_probability; public RecoveredTaskReward[] rewards; }
+        public class RouletteProb { public int pos, probability; public string pid, title, display_probability; public RecoveredTaskReward[] rewards; }
         public class RoulettePay { public int guess, ptype, quantity; }
-        public class RouletteLottery { public string id; public RoulettePay[] payments; public RouletteProb[] probabilities; }
+        public class RouletteLottery { public string id; public int type; public string[] wins; public RoulettePay[] payments; public RouletteProb[] probabilities; }
         public class RouletteGoods { public string gid; public int ptype, quantity, pstatus, limit, purchased; public RecoveredTaskReward reward; }
         public class RouletteData { public RouletteLottery[] lotteries; public RouletteGoods[] shop, exchange; }
         public class RouletteEnv { public int status; public RouletteData data; }
         private RouletteProb[] probs; private Transform[] cells; private bool[] owned; private Transform halo, preview; private Text rewardName;
         private RecoveredUiData rarityData; private RecoveredCoverCache covers;
-        private bool playing, winning; private float rewardTime, timing; private int haloIndex = -1, rewardIndex = -1; private GameObject drawingMask;
+        private bool playing, winning; private float rewardTime = 0.6f /* Start: 0x3f19999a */, timing; private int haloIndex = -1, rewardIndex = -1; private GameObject drawingMask;
 
-        private IEnumerator LoadRoulette()
+        private RouletteLottery lottery; private RouletteGoods common; private int drawCost = int.MaxValue; private bool allOwned; private Button drawButton; private Image drawImage; private Sprite commonButton;
+        private RewardData drawn, simDraw; private readonly List<string> simWins = new List<string>();
+
+        // HolidayEventLuckyWheelPage._RefreshDataForActivePanel_d__3 (0x29455CC): GET rewards type 1; si falla, CreateErrorDialog con retry / cancel (cancel cierra el dialogo del evento). Luego RoulettePresenter.RefreshData (0x2689930).
+        private IEnumerator LoadRoulette(Func<bool> stale)
         {
             string body = null; yield return Fetch(false, "1", v => body = v);
-            if (body == null || dlg == null) yield break;
-            var env = SongCatalog.Read<RouletteEnv>(body); if (env == null || env.data == null || env.data.lotteries == null || env.data.lotteries.Length == 0) yield break;
-            var lot = env.data.lotteries[0];
-            lotteryId = lot.id; lotteryCost = lot.payments != null && lot.payments.Length > 0 ? lot.payments[0].quantity : -1;
-            var page = dlg.Find("RoulettePage"); if (page == null) yield break;
+            if (stale()) yield break; RouletteEnv env = null; try { env = body == null ? null : SongCatalog.Read<RouletteEnv>(body); } catch (Exception e) { Debug.LogWarning("[BBPC.Holiday] ruleta: " + e.Message); }
+            if (env == null || env.data == null || env.data.lotteries == null || env.data.lotteries.Length == 0 || env.data.lotteries[0].probabilities == null) { LoadError(pages.Find(p => p.node == "RoulettePage")); yield break; }
+            var page = dlg.Find("RoulettePage"); if (page == null) yield break; if (pages[current].node == "RoulettePage") page.SetActive(true); // activa antes de enlazar portadas
+            lottery = env.data.lotteries[0]; common = env.data.shop != null && env.data.shop.Length > 0 ? env.data.shop[0] : null;
+            playing = winning = false; timing = 0; drawingMask = dlg.Find("DrawingMaskImage"); if (drawingMask != null) drawingMask.SetActive(false);
             // probabilitiesModels ordenado por pos: indice de lista == indice de RouletteCell (rouletteCellArr) == SetHaloPos(index).
-            var list = new List<RouletteProb>(lot.probabilities); list.Sort((a, b) => a.pos.CompareTo(b.pos)); probs = list.ToArray();
-            cells = new Transform[probs.Length]; owned = new bool[probs.Length];
+            var list = new List<RouletteProb>(lottery.probabilities); list.Sort((a, b) => a.pos.CompareTo(b.pos)); probs = list.ToArray();
+            cells = new Transform[probs.Length]; owned = new bool[probs.Length]; var wins = new List<string>(simWins); if (lottery.wins != null) wins.AddRange(lottery.wins);
             for (int k = 0; k < probs.Length; k++)
             {
+                owned[k] = wins.Contains(probs[k].pid); // LotteryModelV2.CheckWins (0x27D1708), type 2
                 foreach (var t in page.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("RouletteCell") && t.name.EndsWith("_" + probs[k].pos)) { cells[k] = t; break; }
-                if (cells[k] == null || probs[k].rewards == null || probs[k].rewards.Length == 0) continue;
-                BindReward(cells[k], probs[k].rewards[0]);
+                if (cells[k] == null) continue; if (probs[k].rewards == null || probs[k].rewards.Length == 0) { cells[k].gameObject.SetActive(false); continue; }
+                BindCell(k);
             }
             halo = null; foreach (var t in page.GetComponentsInChildren<Transform>(true)) if (t.name == "HaloImage") { halo = t; break; }
             foreach (var t in page.GetComponentsInChildren<Transform>(true)) if (t.name == "PreviewImage") { preview = t; break; }
             if (preview != null) { var rn = preview.Find("RewardNameText"); rewardName = rn != null ? rn.GetComponent<Text>() : null; }
-            drawingMask = dlg.Find("DrawingMaskImage");
             InitShowReward();
-            RefreshDrawButton(page.transform, env.data.shop);
+            allOwned = wins.Count >= probs.Length && NotOwnedCount() == 0; // CheckHasAll: wins.Count == probabilities.Count
+            if (Debug.isDebugBuild && sim != null && Environment.GetEnvironmentVariable("BBPC_HOLIDAY_SIMFINISHED") == "1") allOwned = true; // SIM: ver el estado Finished sin ganar todo el pozo
+            RefreshDrawButton(page.transform);
             { var ex = dlg.Find("ExplainButton"); if (ex != null && ex.TryGetComponent<Button>(out var eb)) { eb.onClick.RemoveAllListeners(); eb.onClick.AddListener(() => ShowPrizePool()); } }
-            Debug.Log("[BBPC.Holiday] ruleta: " + probs.Length + " celdas con datos");
+            RefreshHints();
+            Debug.Log("[BBPC.Holiday] ruleta " + lottery.id + ": " + probs.Length + " celdas, ganadas=" + (probs.Length - NotOwnedCount()) + " coste=" + drawCost + " puntos=" + activePoint + " todo=" + allOwned);
+        }
+        private void LoadError(Page p)
+        {
+            Mask(false); Error("loading_fail_retry", "Loading failed, please retry", () => { if (dlg != null && p != null && current >= 0 && pages[current] == p) { p.ready = false; StartCoroutine(Activate(p, ++pageToken)); } }, Close);
+        }
+        // RouletteCell.RefreshData (0x267ED34): fondo por tipo de premio (backgroundForType, igual en Halloween26 y Christmas26: pequenas 2/3/5/7 = shipindi, resto = suanshidi; las grandes conservan el suyo), GotMaskImage si esta
+        // ganada (y sin icono de rareza) y clic = ShowRewardByModel (0x2689F8C): SE_Tap + halo y vista previa en esa celda.
+        private void BindCell(int k)
+        {
+            var c = cells[k]; c.gameObject.SetActive(true); var rw = probs[k].rewards[0]; BindReward(c, rw);
+            if (c.name.Contains("Small")) { var sp = RecoveredUiPacks.Find(cellPack, rw.type == 2 || rw.type == 3 || rw.type == 5 || rw.type == 7 ? "shipindi" : "suanshidi"); if (sp != null && c.TryGetComponent<Image>(out var im)) im.sprite = sp; }
+            var got = c.Find("GotMaskImage"); if (got != null) got.gameObject.SetActive(owned[k]);
+            var ri = c.Find("BFCover/RarityIcon"); if (ri != null && ri.TryGetComponent<Image>(out var rimg)) rimg.enabled = !owned[k];
+            if (c.TryGetComponent<Button>(out var b)) { int index = k; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { if (playing) return; RecoveredSoundManager.PlayOneShot("SE_Tap"); haloIndex = index; StartCoroutine(SetHaloPos(index)); }); }
         }
 
-        // S8HolidayDrawButton / LotteryDrawButtonBase (Ghidra RoulettePresenter.RefreshData 0x2689930: SetState(Finished) y luego SetState segun BattleActiveRewardsModel.GetStateOfIndex -> LotteryModelV2.CheckHasAll):
-        //   DrawPointText = "x"+costo (GetCost = payments[0].quantity). Drawable (no tiene todo el pozo): ClearState = sprite comun y ExtraGoodsCell OCULTO.
-        //   Finished (tiene todo): sprite extra (choujianganniu2) + RefreshExtraGoodsCell (S8HolidayDrawButton 0x293DC60) con shop[0] = CommonGoodsModel (get_CommonGoodsModel = primera de VSActivityManager).
+        // S8HolidayDrawButton / LotteryDrawButtonBase (Ghidra RoulettePresenter.RefreshData 0x2689930: estado segun BattleActiveRewardsModel.GetStateOfIndex -> LotteryModelV2.CheckHasAll):
+        //   DrawPointText = "x"+costo (GetCost 0x293D0F8 = payments con ptype 4; con todo ganado = shop[0].quantity, vacio si se agoto). Drawable: ClearState = sprite comun y ExtraGoodsCell OCULTO.
+        //   Finished (tiene todo): sprite extra + RefreshExtraGoodsCell (0x293DC60) con shop[0] = CommonGoodsModel (get_CommonGoodsModel = primera de VSActivityManager).
         //   ExtraGoodsCell.RefreshUI (0x267D348): CostPointText = quantity, TimesText = purchased"/"limit, BuyButton+TimesText visibles si purchased<limit y pstatus!=0, LimitImage el inverso; premio por RewardDisplay.
-        //   Click de compra: SE_Tap + TaskCenterHelper.CheckActivePointAndObtainReward(AsCommonGoods: Type=3, ID=gid, Cost=quantity) -> POST battle/activity/reward (dry-run, no se envia).
-        // NO portado: setEffectOn/Off (UnityEvents del prefab, el pack no los exporta).
-        private void RefreshDrawButton(Transform page, RouletteGoods[] shop)
+        //   SetMinCharge (0x293D070): el coste mostrado pasa a VSActivityModel.lottery_cost (puntos rojos).
+        // NO portado: setEffectOn/Off = S8HolidayEventDialog.SetGrayOn/Off (filtro gris con shader BlackAndWhite).
+        private void RefreshDrawButton(Transform page)
         {
-            Transform dp = null, cell = null, btn = null;
-            foreach (var t in page.GetComponentsInChildren<Transform>(true)) { if (t.name == "DrawPointText" && dp == null) dp = t; else if (t.name == "ExtraGoodsCell" && cell == null) cell = t; else if (t.name == "DrawButton" && btn == null) btn = t; }
-            if (dp != null && lotteryCost >= 0 && dp.TryGetComponent<Text>(out var dtx)) dtx.text = "x" + lotteryCost;
-            bool finished = owned != null && owned.Length > 0 && NotOwnedCount() == 0; if (Debug.isDebugBuild && sim != null && Environment.GetEnvironmentVariable("BBPC_HOLIDAY_SIMFINISHED") == "1") finished = true; // SIM: ver el estado Finished sin ganar todo el pozo
-            var g = shop != null && shop.Length > 0 ? shop[0] : null;
-            if (cell == null) return;
-            if (!finished || g == null || g.reward == null) { cell.gameObject.SetActive(false); return; }
-            if (btn != null && btn.TryGetComponent<Image>(out var bi)) { var sp = RecoveredUiPacks.Find(cellPack, "choujianganniu2"); if (sp != null) bi.sprite = sp; }
-            cell.gameObject.SetActive(true);
-            // SetFinished (Ghidra): coste del boton = goods.quantity (MaxInt si purchased>=limit); interactable = purchased<limit.
-            if (dp != null && dp.TryGetComponent<Text>(out var dtx2)) dtx2.text = "x" + (g.purchased >= g.limit ? int.MaxValue : g.quantity);
-            if (btn != null && btn.TryGetComponent<Button>(out var dbn)) dbn.interactable = g.purchased < g.limit;
+            Transform dp = null, cell = null;
+            foreach (var t in page.GetComponentsInChildren<Transform>(true)) { if (t.name == "DrawPointText" && dp == null) dp = t; else if (t.name == "ExtraGoodsCell" && cell == null) cell = t; }
+            RoulettePay pay = lottery.payments == null ? null : Array.Find(lottery.payments, x => x != null && x.ptype == 4); var g = common;
+            drawCost = !allOwned ? (pay != null ? pay.quantity : int.MaxValue) : g != null && g.purchased < g.limit ? g.quantity : int.MaxValue;
+            if (dp != null && dp.TryGetComponent<Text>(out var dtx)) dtx.text = drawCost == int.MaxValue ? "" : "x" + drawCost;
+            st.cost = drawCost; SetDrawable(true);
+            if (!allOwned || g == null || g.reward == null) { if (cell != null) cell.gameObject.SetActive(false); if (drawImage != null) drawImage.sprite = commonButton; return; }
+            if (drawImage != null) { var sp = RecoveredUiPacks.Find(cellPack, "choujianganniu2") ?? RecoveredUiPacks.Find(cellPack, "anniu01"); if (sp != null) drawImage.sprite = sp; } // extraButton: Halloween26 / Christmas26
+            if (drawButton != null) drawButton.interactable = g.purchased < g.limit;
+            if (cell == null) return; cell.gameObject.SetActive(true);
             var cost = cell.Find("CostPointText"); if (cost != null && cost.TryGetComponent<Text>(out var ct)) ct.text = g.quantity.ToString();
             var times = cell.Find("TimesText"); if (times != null && times.TryGetComponent<Text>(out var tt)) tt.text = g.purchased + "/" + g.limit;
             bool can = g.purchased < g.limit && g.pstatus != 0;
@@ -495,8 +520,53 @@ namespace BBPC.UnityRuntime
             var di = cell.Find("DiamondImage"); if (di != null) di.gameObject.SetActive(g.reward.type == 1);
             if (g.reward.type == 1 && di != null) { var dt = di.Find("DiamondText"); if (dt != null && dt.TryGetComponent<Text>(out var dx)) dx.text = g.reward.quantity.ToString(); }
             else BindReward(cell, g.reward);
-            if (buy != null && buy.TryGetComponent<Button>(out var bb)) { bb.onClick.RemoveAllListeners(); bb.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Debug.Log("[BBPC.Holiday] POST /beatmusic/battle/activity/reward (dry-run, NO enviado) body={\"client_id\":\"<uuid>\",\"season_id\":" + seasonId + ",\"activity_id\":\"" + activityId + "\",\"type\":3,\"id\":\"" + g.gid + "\",\"cost\":" + g.quantity + ",\"active_type\":9}  // AsCommonGoods (Ghidra 0x2A05FC4)"); }); }
+            if (buy != null && buy.TryGetComponent<Button>(out var bb)) { bb.onClick.RemoveAllListeners(); bb.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Tap"); BuyCommon(); }); }
             Debug.Log("[BBPC.Holiday] ExtraGoodsCell: gid=" + g.gid + " cost=" + g.quantity + " " + g.purchased + "/" + g.limit);
+        }
+        // LotteryDrawButtonBase.SetState: Drawable = activo y en su sitio; Drawing = inactivo y offsetOnPressed (0,-25).
+        private void SetDrawable(bool on) { if (drawButton == null) return; drawButton.enabled = on; ((RectTransform)drawButton.transform).anchoredPosition = on ? Vector2.zero : new Vector2(0, -25f); }
+        // TaskCenterHelper.CheckEventActivePointAndObtainReward: true si hay saldo; si no, aviso token_not_enough_message (o not_enough_coins).
+        private bool CanPay(int cost, string what)
+        {
+            if (activePoint >= cost) return true; string m = S(model, "token_not_enough_message"); Error(string.IsNullOrEmpty(m) ? "not_enough_coins" : "", string.IsNullOrEmpty(m) ? "Not enough coins" : m);
+            Debug.Log("[BBPC.Holiday] saldo insuficiente " + activePoint + " < " + cost + " " + what); return false;
+        }
+        private void BuyCommon()
+        {
+            var g = common; if (busy || g == null || g.purchased >= g.limit || !CanPay(g.quantity, "gid=" + g.gid)) return;
+            StartCoroutine(Buy(g));
+        }
+        private IEnumerator Buy(RouletteGoods g)
+        {
+            if (drawingMask != null) drawingMask.SetActive(true);
+            yield return Post(3, g.gid, g.quantity, new[] { g.reward }, false, () => { g.purchased++; var pg = dlg.Find("RoulettePage"); if (pg != null) RefreshDrawButton(pg.transform); }, "vs_internet_error", "Network error", "RoulettePage");
+            if (dlg != null && drawingMask != null) drawingMask.SetActive(false);
+        }
+        // HolidayRoulettePresenter.OnClickDrawFun (0x293D264). simPos: solo simulacion (driver `holidaydraw N`), celda que "responde" el servidor; -1 = la primera sin ganar.
+        private void Draw(int simPos)
+        {
+            if (dlg == null || playing || busy || lottery == null || probs == null) return;
+            RecoveredSoundManager.PlayOneShot("SE_Tap");
+            if (allOwned) { BuyCommon(); return; }
+            if (drawCost == int.MaxValue || !CanPay(drawCost, "ruleta=" + lottery.id)) return;
+            if (sim != null)
+            {
+                int i = simPos >= 0 ? Array.FindIndex(probs, p => p.pos == simPos) : Array.IndexOf(owned, false); if (i < 0) return;
+                simDraw = new RewardData { rewards = probs[i].rewards, pid = probs[i].pid, cost = drawCost };
+            }
+            StartCoroutine(DrawFlow());
+        }
+        private IEnumerator DrawFlow()
+        {
+            if (drawingMask != null) drawingMask.SetActive(true);
+            winning = false; timing = 0; playing = true; SetDrawable(false); drawn = null; // isOnClickPlaying antes del POST: el halo ya gira mientras responde
+            yield return Post(2, lottery.id, drawCost, null, false, null, "vs_internet_error", "Network error", null);
+            if (dlg == null) yield break;
+            if (drawn == null) { playing = false; SetDrawable(true); if (drawingMask != null) drawingMask.SetActive(false); yield break; }
+            RefreshHints(); // OnDrawStateChange -> RefreshAllHints
+            rewardIndex = Mathf.Clamp(Array.FindIndex(probs, p => p.pid == drawn.pid), 0, probs.Length - 1); // GetRewardIndexByPid acotado como el original
+            Debug.Log("[BBPC.Holiday] ruleta: premio pid=" + drawn.pid + " indice=" + rewardIndex + (sim != null ? " SIM" : ""));
+            yield return DrawAni();
         }
 
         // RewardDisplay (vistas por tipo): 1 DiamondText, 2/7/10 BFCover, 3 NameBoxComponent, 4 KeepStar, 8 StarBooster. Mismo patron para RouletteCell y PreviewImage. Devuelve el titulo.
@@ -518,7 +588,18 @@ namespace BBPC.UnityRuntime
                 title = r.name_box.box_title ?? "";
                 var nb = root.Find("NameBoxComponent"); if (nb == null) return title; nb.gameObject.SetActive(true);
                 foreach (var pth in new[] { "NameParent/NameText", "rankingText", "FriendOrEmoji", "GuildParent", "NameParent/GuildParent" }) { var q = nb.Find(pth); if (q != null) q.gameObject.SetActive(false); }
-                (nb.gameObject.GetComponent<RecoveredCoverBinding>() ?? nb.gameObject.AddComponent<RecoveredCoverBinding>()).BindLocalSprite(covers, r.name_box.fore_box, nb.GetComponent<Image>());
+                (nb.gameObject.GetComponent<RecoveredCoverBinding>() ?? nb.gameObject.AddComponent<RecoveredCoverBinding>()).BindSprite(covers, r.name_box.fore_box, nb.GetComponent<Image>());
+            }
+            else if (r.type == 5 && r.decor != null)
+            {
+                title = r.decor.title ?? ""; var dc = root.Find("DecorCover"); if (dc == null) return title; dc.gameObject.SetActive(true);
+                var loc = dc.Find("IconImage"); if (loc != null && loc.TryGetComponent<Image>(out var li)) { li.sprite = RecoveredRewardSprites.DecorLocation(r.decor); li.enabled = li.sprite != null; }
+                var icon = dc.Find("DecorIcon"); if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && r.decor.icon != null) { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, r.decor.icon, raw); }
+            }
+            else if (r.type == 7 && r.cover != null)
+            {
+                var cv = root.Find("BFCover"); if (cv == null) return title; cv.gameObject.SetActive(true); foreach (var n in new[] { "RarityIcon", "UpgradeIcon" }) { var q = cv.Find(n); if (q != null) q.gameObject.SetActive(false); }
+                var icon = cv.Find("BFIcon"); if (icon != null && icon.TryGetComponent<RawImage>(out var raw)) { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, r.cover, raw); }
             }
             else if (r.type == 4 || r.type == 8)
             {
@@ -592,8 +673,9 @@ namespace BBPC.UnityRuntime
         {
             if (halo != null) halo.gameObject.SetActive(false);
             if (preview != null) foreach (var n in new[] { "DiamondText", "NameBoxComponent", "BFCover", "KeepStar", "StarBooster", "RoleDisplay" }) { var c = preview.Find(n); if (c != null) c.gameObject.SetActive(false); }
-            if (rewardName != null) rewardName.text = "";
+            if (rewardName != null) rewardName.text = ""; CenterBg(true);
         }
+        private void CenterBg(bool on) { var g = dlg != null ? dlg.Find("CenterBgImage") : null; if (g != null) g.SetActive(on); } // visible solo sin vista previa (InitShowReward / ShowRewardByModel 0x268A054)
 
         // ---- Animacion (RoulettePresenter, Ghidra _global/RoulettePresenter.c): Update 0x26890A8, StartDrawAni_d__40 0x268B68C, SetHaloPos_d__35 0x268AF30, GetTargetPos 0x26894B4, GetDistance 0x2689524.
         private int NotOwnedCount() { int c = 0; for (int i = 0; i < owned.Length; i++) if (!owned[i]) c++; return c; }
@@ -609,17 +691,8 @@ namespace BBPC.UnityRuntime
             do { start = start + 1 < n ? start + 1 : 0; d += owned[start] ? 0 : 1; } while (start != target);
             return d;
         }
-        // SIM (Development): OnClickDrawFun sin POST: el destino lo elige el driver (`holidaydraw N`), en el original sale de la respuesta (pid -> GetRewardIndexByPid).
-        public void SimDraw(int pos)
-        {
-            if (!Debug.isDebugBuild || sim == null || probs == null || playing) return;
-            rewardIndex = Array.FindIndex(probs, p => p.pos == pos); if (rewardIndex < 0) return;
-            Debug.Log("[BBPC.Holiday] SIM OnClickDrawFun: Tracker holiday/click/draw; SE_Tap; sin POST; destino=" + pos);
-            RecoveredSoundManager.PlayOneShot("SE_Tap");
-            if (drawingMask != null) drawingMask.SetActive(true);
-            playing = true; winning = false; timing = 0; if (haloIndex < 0) haloIndex = 0; // haloIndex arranca en 0 (campo por defecto)
-            StartCoroutine(DrawAni());
-        }
+        // SIM (Development): Draw con la celda elegida por el driver (`holidaydraw N`); en el original sale de la respuesta (pid -> GetRewardIndexByPid).
+        public void SimDraw(int pos) { if (Debug.isDebugBuild && sim != null) Draw(pos); }
         private IEnumerator DrawAni()
         {
             int count = NotOwnedCount();
@@ -650,15 +723,19 @@ namespace BBPC.UnityRuntime
             }
             if (index < probs.Length && probs[index].rewards != null && probs[index].rewards.Length > 0 && preview != null)
             {   // ShowRewardByModel(probabilitiesModels[index]): PreviewImage con el premio bajo el halo. RoleDisplay (3D RoleDecorContainer) no portado: el BF se muestra con BFCover.
-                string t = BindReward(preview, probs[index].rewards[0]); if (rewardName != null) rewardName.text = t;
+                CenterBg(false); string t = BindReward(preview, probs[index].rewards[0]); if (rewardName != null) rewardName.text = t;
             }
             if (winning && index == rewardIndex)
             {
-                playing = false; // original: Update sigue activo hasta que RefreshData limpia isOnClickPlaying; aqui se detiene en el premio.
                 yield return new WaitForSeconds(0.3f); // 0x3fd3333340000000
-                RecoveredSoundManager.PlayOneShot("SE_Up_Level");
-                if (drawingMask != null) drawingMask.SetActive(false);
-                Debug.Log("[BBPC.Holiday] SIM ruleta termina en pos=" + probs[index].pos + " (original: ShowRewardModels(getModels) + refresh, no portado)");
+                if (dlg == null) yield break; winning = false; playing = false; timing = 0;
+                RecoveredSoundManager.PlayOneShot("SE_Up_Level"); SetDrawable(true);
+                var got = drawn; drawn = null; if (sim != null && got != null) simWins.Add(got.pid);
+                Debug.Log("[BBPC.Holiday] ruleta termina en pos=" + probs[index].pos);
+                // refreshDataAction (GET rewards) y RewardHelper.ShowRewardModels(getModels); la mascara se quita al final.
+                if (got != null) Deal(got.rewards, 0);
+                yield return LoadRoulette(() => dlg == null || pages[current].node != "RoulettePage");
+                if (dlg != null && drawingMask != null) drawingMask.SetActive(false);
             }
         }
 

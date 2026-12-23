@@ -70,7 +70,7 @@ namespace BBPC.UnityRuntime
             catch(FormatException e){Status="Temporada rechazada: "+e.Message;}
         }
         public void RefreshSeasonForVersusPanel(){StartCoroutine(RefreshSeasonThenMailbox());}
-        private IEnumerator RefreshSeasonThenMailbox(){yield return FetchSeason(Season!=null?Season.season_id:0);yield return FetchMailbox();}
+        private IEnumerator RefreshSeasonThenMailbox(){string prevActivity=Season?.activity_id;yield return FetchSeason(Season!=null?Season.season_id:0);if(Season!=null&&Season.activity_id!=prevActivity)yield return BootDynamic();/* empezo otro evento con el juego abierto: sus textos (holiday.<id>) pueden venir sin rellenar en la configuracion del arranque */yield return FetchMailbox();}
         [Serializable] private sealed class MailItem{public string mail_id,description;public RecoveredTaskReward[] rewards;public int display_type;}
         [Serializable] private sealed class MailData{public MailItem[] mails;}
         [Serializable] private sealed class MailEnvelope{public int status;public MailData data;}

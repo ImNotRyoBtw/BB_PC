@@ -11,7 +11,7 @@ namespace BBPC.UnityRuntime
     {
         public const string PackMd5 = "1c0e8ef7e26673b17204bba4ebd71564";
 
-        public static GameObject Show(RecoveredFrontend frontend, Transform parent, string messageKey, string fallback, Action onDone = null, string doneKey = "retry")
+        public static GameObject Show(RecoveredFrontend frontend, Transform parent, string messageKey, string fallback, Action onDone = null, string doneKey = "retry", Action onCancel = null)
         {
             try
             {
@@ -30,7 +30,8 @@ namespace BBPC.UnityRuntime
                 SetText(tree, "TitleText", RecoveredLocalization.Text("tips", "Tips"));
                 SetText(tree, "MessageText", RecoveredLocalization.Text(messageKey, fallback));
                 SetText(tree, "DoneText", RecoveredLocalization.Text(doneKey, doneKey == "ok" ? "OK" : "Retry"));
-                var cancel = tree.Find("CancelButton"); if (cancel != null) cancel.SetActive(false);
+                var cancel = tree.Find("CancelButton"); if (cancel != null) cancel.SetActive(onCancel != null); // DialogTool.CreateErrorDialog 0x2CF2804: con cancelAction se ve con I18N "cancel"
+                if (onCancel != null && cancel != null && cancel.TryGetComponent<Button>(out var cbt)) { SetText(tree, "CancelText", RecoveredLocalization.Text("cancel", "Cancel")); cbt.interactable = true; cbt.transition = Selectable.Transition.None; cbt.onClick.RemoveAllListeners(); cbt.onClick.AddListener(() => { UnityEngine.Object.Destroy(root); onCancel(); }); }
                 var done = tree.Find("DoneButton");
                 if (done != null && done.TryGetComponent<Button>(out var b)) { b.interactable = true; b.transition = Selectable.Transition.None; b.onClick.RemoveAllListeners(); b.onClick.AddListener(() => { UnityEngine.Object.Destroy(root); if (onDone != null) onDone(); }); }
                 return root;

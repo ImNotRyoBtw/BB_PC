@@ -1,0 +1,48 @@
+# Pendientes de partida (23-dic-2026)
+
+Nada de esto está dado por bueno: lo verifica el usuario en el Player. Direcciones = VA de la 6.0.6 en `1_GHIDRA_legible_Assembly-CSharp`.
+
+## 1. Evento `christmas_2026` (tipo 3: ruleta, tareas y check-in)
+
+**Qué faltaba.** El diálogo ya abría por tipo, pero la ruleta era solo dibujo: el botón escribía en el registro, las celdas ganadas no se marcaban y el sprite del botón "extra" se buscaba con el nombre de Halloween.
+
+**Cambios (`RecoveredHolidayEvent.cs`)**
+- Sorteo completo según `HolidayRoulettePresenter.OnClickDrawFun` (0x293D264): máscara, botón pulsado (0,-25), comprobación de saldo, POST tipo 2, el halo gira hasta la celda cuyo `pid` devuelve el servidor, 0,3 s, sonido, premio y nueva lectura de datos.
+- Celdas: máscara "conseguido" con `wins`, fondo según tipo de premio, clic en la celda = vista previa, premios de tipo 5 (decoración) y 7 (emoticono).
+- Todo ganado: el botón compra el artículo repetible (`shop[0]`, tipo 3). Sprite extra `choujianganniu2` (Halloween) o `anniu01` (Navidad), leídos del typetree.
+- Punto rojo de la ruleta = coste ≤ saldo (0x29EF748). Antes estaba siempre apagado.
+- Error de carga de una página: aviso con reintentar y cancelar (cancelar cierra el evento).
+- `RecoveredServiceClient.RefreshSeasonThenMailbox`: si cambia el evento con el juego abierto se vuelve a pedir `app_config/dynamic`. La copia de hoy trae "invalid text!" en los textos de `christmas_2026`.
+
+**Sin evidencia.** No hay tráfico grabado del POST tipo 2: el cuerpo sale de `AsRoulette` (0x2A05F30) y la respuesta `{rewards,pid,cost}` de `ActivityRewardRespModel`.
+
+**No portado.** Personaje 3D en el centro de la ruleta y filtro gris del estado "todo ganado".
+
+**Visto en el Player** (simulado, POST en dry-run). Diálogo de `christmas_2026` con su paquete: sorteo con halo, premio y celda marcada (700 → 500); estado con los 10 ganados, artículo repetible 59/99 → 60/99 (500 → 450). El título sale como "invalid text!" porque es lo que manda hoy el servidor. Capturas `20261223_evento_montaje.jpg` y `20261223_evento2_montaje.jpg`.
+
+**Datos de prueba.** `holidaysim next` = modelo real de `christmas_2026` con la ruleta real de Halloween 2026; `holidaysim nextwins` = respuesta real con los 10 premios ganados (LogF, id 136). La ruleta de Navidad aún no existe en ningún log.
+
+## 2. Audio desfasado con la CPU al 100 %
+
+**Causa.** El port usaba `AudioSettings.dspTime` como reloj de la canción también en partidas en vivo. Sin CPU, el mezclador se salta bloques y `dspTime` avanza menos que el tiempo real: canción, notas y audio se retrasan juntos. El registro no lo veía porque comparaba el audio con ese mismo reloj.
+
+**Original.** En vivo, `AudioPlayer` trabaja en modo 1: hora de servidor − inicio de partida (0x2CDEDC4). Solo recoloca el audio al empezar y al volver de segundo plano (`VSPlay`, 0x2CE85C0).
+
+**Cambio.** `RecoveredAudioPlayback.PlayVs(..., live)` usa ese modo en 1v1 contra humano, 3v3, BossFight y WorldBoss. Freeplay, Trial y rival grabado siguen igual, como en el original.
+
+**Adaptación de Windows.** Si el audio se aleja más de 150 ms del reloj se recoloca con la fórmula de `VSPlay`, como mucho una vez por segundo. El original no lo hace a mitad de partida.
+
+## 3. Golpes del rival
+
+- **39 caducados: no es un fallo.** Contados sobre la grabación: con los 60 ms de retraso del simulador caducan exactamente 39 acciones, todas checkpoints de notas largas, y 958 + 39 = 997. El checkpoint lleva el `ts` de la cabeza y el original salta lo que pase de 300 ms (`DealRemoteHitActions`, 0x2D36600). No se cambia nada.
+
+## 4. Sala privada: agregar amigo
+
+Confirmado y corregido: `refer` 2 e `immediate` true. `FriendOrEmojiComponent` (0x2D88DD4) no pasa `refer`, `RequestFriendApply` (0x2995FD0) usa entonces `GetFriendReferFromAppLocation` (0x2C6CA04), y el enum del dump da `PrivateRoom = 2` y `WorldBoss = 7`. POST real no enviado.
+
+## 5. 3v3, Trial y `fever_hit`
+
+- **Volteo en el cruce**: a los 250 ms, de golpe, en roles y NPC.
+- **Emoticono en 3v3**: burbuja en pantalla con sitio por puesto, (80,-75), (120,-260) y (210,40), x negada en el bando Boss (`.ctor` de `TeamActingComponent`). Se apaga al moverse y en el cruce.
+- **`fever_hit`**: con rival grabado se lee de la respuesta de `battle/report`. Solo tendría efecto en la temporada 16.
+- **Decoraciones por rol en Trial**: no portadas. Ningún modo del port pinta decoraciones de skin dentro de la partida, así que hace falta ese sistema entero.

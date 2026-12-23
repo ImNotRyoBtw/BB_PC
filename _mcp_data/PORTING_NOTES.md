@@ -766,3 +766,9 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 - Trial: `RecoveredTrialBattle` pone el rol propio (`battle_bfs` del perfil o el equipado) y lo cambia con las notas SwitchBF propias. `BeginVsRoles` ya no tiene `keepBf`. Driver: `trialown N` (SIMULA el equipo propio con los roles del maker del nivel N); Remembrance es el nivel 6 y trae notas SwitchBF. `waitsong` va en ms.
 - 3v3: `TvRoles.RefreshScore`/`MoveToRank` (CheckPosition), placa del segundo puesto debajo (`FixPlate`/`SetOpposite`) y cruce de la carrera por desplazamiento + volteo del sprite. La carrera se prueba con `BBPC_FORCE_THEME=2` y `teamvs sim`.
 - Falta: emoticono por puesto en 3v3, decoraciones por rol en Trial, confirmar el desempate a puntos iguales. Ver analysis/agent-reports/legacy-3v3-20261223.md.
+
+## 23-dic - Menús frente a 6.1
+- `RecoveredNoHdr`: el original tiene useHDR=false en los tres niveles; se apaga en todas las cámaras (menús y partida). Sin probar en una canción.
+- Conversor UI: emite `spriteScaler` (RectTransformSpriteScaler) y la marca `scaler.v1`; `RecoveredSpriteScaler` coloca los SpriteRenderer dentro de un RectTransform. Los packs locales 7e4a…93/97 y b055… no se han reconvertido.
+- Tienda: `SizeLotteryAreas` (alto = ancho del canvas / 824) y Canvas de "Get" en orden 10, aplicados con la tienda visible.
+- Falta: Summon, sala de Boss Fight, editor de decoraciones de Team. Informe: `analysis/agent-reports/menus-vs-6.1-20261223.md`.

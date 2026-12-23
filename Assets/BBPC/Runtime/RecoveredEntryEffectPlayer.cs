@@ -666,13 +666,21 @@ namespace BBPC.UnityRuntime
             yield return DoOrtho(cam, normal, 0.3f);
             if (state != null) state(false);
         }
+        // VS: hijo de EntryEffectCommon del lado, en su origen. RoleDecorEntryEffectPart.UpdateEntryEffectFromCacheItem 0x263806C: lado izquierdo (Boss) -> prefabLeft y, si no hay, el normal con localScale.x = -|x|.
+        static void Place(RecoveredEntryEffectPlayer.Pack pack, RecoveredFrontend fe, GameObject role, Action done)
+        {
+            var roles = fe != null && fe.PlayRoom != null ? fe.PlayRoom.Roles : null; var slot = roles == null ? null : role == roles.BossRoot ? roles.Slot(true) : role == roles.BfRoot ? roles.Slot(false) : null;
+            var parent = slot != null ? slot.effects : role.transform.parent != null ? role.transform.parent : role.transform; bool left = slot != null && slot.boss;
+            var t = RecoveredEntryEffectPlayer.Play(pack, parent, left, done, role.layer).transform;
+            if (slot == null) t.position = role.transform.position; else if (left && !(pack.root.ContainsKey("prefabLeft") && pack.root["prefabLeft"] is Dictionary<string, object>)) t.localScale = new Vector3(-1f, 1f, 1f);
+        }
         static IEnumerator PlayAll(GameObject role, List<RecoveredEntryEffectPlayer.Pack> packs, string who, Action done)
         {
+            var fe = UnityEngine.Object.FindObjectOfType<RecoveredFrontend>();
             if (role != null)
                 foreach (var pack in packs)
                 {
-                    bool fin = false; var parent = role.transform.parent != null ? role.transform.parent : role.transform;
-                    RecoveredEntryEffectPlayer.Play(pack, parent, false, () => fin = true, role.layer).transform.position = role.transform.position;
+                    bool fin = false; Place(pack, fe, role, () => fin = true);
                     Debug.Log("[BBPC.EntryEffect] VS " + who + " reproduce"); while (!fin) yield return null;
                 }
             done();
@@ -710,9 +718,7 @@ namespace BBPC.UnityRuntime
                 else if (e.efid == RecoveredEntryEffectDialog.RankEfid) { Debug.Log("[BBPC.EntryEffect] VS " + who + ": efecto de rango (nivel segun rank del jugador, pendiente de resolver rank del rival)"); continue; }
                 else if (e.animation != null) { yield return RecoveredEntryEffectPlayer.Prepare(e.animation, p => pack = p, err => Debug.LogWarning("[BBPC.EntryEffect] VS " + who + " " + e.efid + ": " + err)); }
                 if (pack == null) continue;
-                bool done = false;
-                var parent = role.transform.parent != null ? role.transform.parent : role.transform;
-                RecoveredEntryEffectPlayer.Play(pack, parent, false, () => done = true, role.layer).transform.position = role.transform.position;
+                bool done = false; Place(pack, fe, role, () => done = true);
                 Debug.Log("[BBPC.EntryEffect] VS " + who + " reproduce " + e.efid);
                 while (!done) yield return null;
             }

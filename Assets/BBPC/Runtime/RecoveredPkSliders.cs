@@ -187,8 +187,8 @@ namespace BBPC.UnityRuntime
                 else if (go == null) Debug.LogWarning("[BBPC.PkSliders] rol perdedor no disponible");
                 else
                 {
-                    bool fin = false; var parent = go.transform.parent != null ? go.transform.parent : go.transform; bool left = race != null ? race.OnLeft(loserBoss) : loserBoss;
-                    var pl = RecoveredEntryEffectPlayer.Play(ph.pack, parent, left, () => fin = true, go.layer); pl.transform.localPosition = new Vector3(race != null ? race.MoveOffset(loserBoss) : 0f, 0f, 0f); pl.AttachRole(go); // ShowUnderAttackEffectWithDuration 0x282FC6C: Instantiate(prefab, eTransform) y SetObjPosition solo mueve con BasedOnRolePosition (0): eTransform=UnderAttack local 0 bajo BF/Boss (origen del contenedor + desplazamiento de carrera), no la posicion del rol
+                    bool fin = false; var slot = roles.Slot(loserBoss); var parent = slot != null ? slot.effects : go.transform.parent != null ? go.transform.parent : go.transform; bool left = race != null ? race.OnLeft(loserBoss) : loserBoss;
+                    var pl = RecoveredEntryEffectPlayer.Play(ph.pack, parent, left, () => fin = true, go.layer); pl.transform.localPosition = Vector3.zero; pl.AttachRole(go); // ShowUnderAttackEffectWithDuration 0x282FC6C: Instantiate(prefab, eTransform) y SetObjPosition solo mueve con BasedOnRolePosition (0): eTransform=UnderAttack local 0 bajo BF/Boss (origen del contenedor + desplazamiento de carrera), no la posicion del rol
                     if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] kill effect sobre " + (loserBoss ? "boss" : "bf") + " dur=" + ph.pack.DurationSec + " s");
                     float lim = ph.pack.DurationSec + 5f; while (!fin && lim > 0f) { lim -= Time.deltaTime; yield return null; }
                 }

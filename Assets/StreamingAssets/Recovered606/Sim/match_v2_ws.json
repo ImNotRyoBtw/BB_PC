@@ -1,0 +1,1 @@
+{"status":1,"data":{"type":1,"ws_url":"ws://127.0.0.1:8771/ws/room?ws_id=sim&type=match&room_type=match","udp_hosts":["127.0.0.1"],"udp_timeout":200,"sync_timeout":3000,"udp_servers":[{"host":"127.0.0.1","ip":"127.0.0.1","port":8771}]}}

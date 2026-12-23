@@ -13,7 +13,7 @@ namespace BBPC.UnityRuntime
     // (5..100; el 100 lleva client_offset) -> IN 1042 {event_detail.start_ts} -> OUT 1160 -> partida solo por UDP -> OUT 1130 GameResultReport -> IN 1130 -> OUT 1132 -> IN 1131 GameResult.
     public sealed class RecoveredBattleUdpServer { public string host, ip; public int port; }
     public sealed class RecoveredBattlePing { public string ip; public int interval, high_latency_threshold, other_high_latency_threshold; }
-    public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; public int fever_hit; public long fever_start_ts; public RecoveredVs1210Pk[] pk_phases_v2; }
+    public sealed class RecoveredBattleEvent { public RecoveredBattleUdpServer udp_server; public RecoveredBattlePing ping_config; public long start_ts; public int fever_hit; public long fever_start_ts; public RecoveredVs1210Pk[] pk_phases_v2; public RecoveredTeamVsMatch.TvSwitch[] switches; }
     public sealed class RecoveredBattleRank { public int rank, min_star, level, star, bonus_point, rank_num; public long update_ts; }
     public sealed class RecoveredBattleRoomResult { public int result, result_status, rival_score, rival_perfect, rival_great, rival_good, rival_miss; public string rival_auid; }
     public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public int? relics; public int? gain_diamond; public float[] multiple_factors; public RecoveredTaskReward[] extra_rewards; public RecoveredBattleRoomResult battle; }
@@ -25,7 +25,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredVs1210Rival { public RecoveredServerUser user; public RecoveredBattleRank rank_info; }
     public sealed class RecoveredVs1210Dummy { public int result_delay, kill_delay, fever_delay; }
     public sealed class RecoveredVs1210Stats { public string id; public int match_type, battle_type, battle_times, process_score, round_index, relics; public bool is_degrade, is_arena; }
-    public sealed class RecoveredVs1210Match { public RecoveredVs1210Pk[] pk_phases_v2; public SongMetadata stage; public RecoveredServerUser player_info; public string match_id; public RecoveredVs1210Rival rival_info_v2; public int play_type, delay; public RecoveredVs1210Dummy dummy; public RecoveredVs1210Stats stats; }
+    public sealed class RecoveredVs1210Match { public RecoveredVs1210Pk[] pk_phases_v2; public SongMetadata stage; public RecoveredServerUser player_info; public string match_id; public RecoveredVs1210Rival rival_info_v2; public int play_type, delay; public RecoveredVs1210Dummy dummy; public RecoveredVs1210Stats stats; public RecoveredTeamVsMatch.TvSwitch[] switches; }
     public sealed class RecoveredVs1210Detail { public RecoveredVs1210Match match; }
     public sealed class RecoveredVs1210Payload { public RecoveredVs1210Detail event_detail; }
     public sealed class RecoveredVs1210Msg { public int type; public RecoveredVs1210Payload payload; }
@@ -109,6 +109,18 @@ namespace BBPC.UnityRuntime
             b.StartLoading(json); return b;
         }
 
+        private static void Players1210(RecoveredVs1210Match md, out RecoveredBattlePlayer me1, out RecoveredBattlePlayer rv1)
+        {
+            int pt = md.play_type == 0 ? 1 : md.play_type; me1 = new RecoveredBattlePlayer { play_type = pt, duty = 1, stage_info = new SongItem { stage = md.stage }, user = md.player_info };
+            rv1 = new RecoveredBattlePlayer { play_type = pt == 1 ? 2 : 1, user = md.rival_info_v2.user, rank_info = md.rival_info_v2.rank_info }; rv1.user.player_id = "sim-rival";
+        }
+        // VSLoadingPresenter.MatchGame: revelacion del rival antes de pedir su registro y cargar.
+        public static RecoveredVsMatching Reveal1210(RecoveredVs1210Match md)
+        {
+            if (RecoveredVsMatching.Current == null || md.rival_info_v2 == null || md.rival_info_v2.user == null || md.player_info == null || md.stage == null) return null;
+            RecoveredBattlePlayer me1, rv1; Players1210(md, out me1, out rv1); return RecoveredVsMatching.Current.Reveal(me1, rv1, md.stage, 0);
+        }
+
         // Matchmaking 1v1 por simulacion (RecoveredVsMatch): 1210 real + registro del rival (process/resource/v2) -> misma carga/partida que la sala (StartLoading) sin WS/UDP. Reportes (battle/report, process/report) NO se envian.
         public static RecoveredRoomBattle StartLoadingFrom1210(RecoveredFrontend frontend, string json1210, string processJson)
         {
@@ -117,8 +129,7 @@ namespace BBPC.UnityRuntime
             WbProcRes res = SongCatalog.Read<WbProcRes>(processJson); WbProcWrap w = null;
             if (res == null || res.processes == null || !res.processes.TryGetValue(md.match_id ?? "", out w) || w.process == null) { Debug.LogWarning("[BBPC.RoomBattle] process/resource/v2 sin registro para match_id=" + md.match_id); return null; }
             var b = frontend.gameObject.AddComponent<RecoveredRoomBattle>(); b.fe = frontend; b.sim = true; b.roomId = "SIM"; b.battleId = 1; b.sim1210 = md; b.simRecord = w.process; b.simPlayType = md.play_type == 0 ? 1 : md.play_type; b.simSelf = md.player_info.auid;
-            var me1 = new RecoveredBattlePlayer { play_type = b.simPlayType, duty = 1, stage_info = new SongItem { stage = md.stage }, user = md.player_info };
-            var rv1 = new RecoveredBattlePlayer { play_type = b.simPlayType == 1 ? 2 : 1, user = md.rival_info_v2.user, rank_info = md.rival_info_v2.rank_info }; rv1.user.player_id = "sim-rival";
+            RecoveredBattlePlayer me1, rv1; Players1210(md, out me1, out rv1);
             b.start = new RecoveredBattleMsg { type = 1210, payload = new RecoveredBattlePayload { room = new RecoveredBattleRoom { id = "SIM", players = new[] { me1, rv1 } }, event_detail = new RecoveredBattleEvent() } };
             Debug.Log("[BBPC.RoomBattle] 1210 -> carga: " + md.stage.sid + "/" + md.stage.aid + " rival=" + rv1.user.screen_name + " delay=" + md.delay);
             b.BeginLoading(); return b;
@@ -183,7 +194,8 @@ namespace BBPC.UnityRuntime
             }
             // EntryEffectPresenter.Init: carga la cache de EE de ambos jugadores durante la carga (VSRoleAssets.CalculateOffsetTs -> EntryEffectTs)
             RecoveredEntryEffectVs.Managed = true; eeSelf.Clear(); eeRival.Clear();
-            vsSelfMd5 = null; vsRivalMd5 = null; yield return PrepareVsRole(me, m => vsSelfMd5 = m); yield return PrepareVsRole(Rival(), m => vsRivalMd5 = m); // VSRoleAssets.LoadPlayerPrefabsWithRefresh / TryLoadRivalPrefabsIfNeed: roles del 1040 durante la carga
+            yield return PrepareVsRoles(me, vsSelf); yield return PrepareVsRoles(Rival(), vsRival); // VSRoleAssets.LoadPlayerPrefabsWithRefresh / TryLoadRivalPrefabsIfNeed: los (hasta 3) roles de cada jugador, durante la carga
+            yield return RecoveredVsTour.Preload(fe, Switches, () => this == null || State != Stage.Loading); // TryLoadCommonModeAssets: fondos de switches[]
             { var rvp = Rival(); yield return RecoveredEntryEffectVs.Resolve(me.user != null ? me.user.entry_effects : null, "self", eeSelf, me.rank_info != null ? me.rank_info.rank : 0); yield return RecoveredEntryEffectVs.Resolve(rvp != null && rvp.user != null ? rvp.user.entry_effects : null, "rival", eeRival, rvp != null && rvp.rank_info != null ? rvp.rank_info.rank : 0); }
             { long off = RecoveredEntryEffectVs.OffsetMs(eeSelf, eeRival); eeShift = off > 0 ? off + 1800 : 0; Debug.Log("[BBPC.RoomBattle] EntryEffectTs=" + off + " ms -> desplazo countdown/inicio " + eeShift + " ms (OnlineVSGameManager.CalculateTs: EE + 0x708)"); }
             if (sim1210 != null && sim1210.pk_phases_v2 != null) yield return RecoveredPkSliders.PreloadBars(sim1210.pk_phases_v2); // TryLoadCommonModeAssets: pk_bar dentro de la carga
@@ -252,11 +264,12 @@ namespace BBPC.UnityRuntime
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             pr.InputObserved = OnInput; pr.StateChanged += OnPlayState;
             RecoveredBattlePlayer rv = Rival(); string self = SelfAuid();
-            ApplyVsRoles(pr, me.play_type == 2);
+            ApplyVsRoles(pr, me.play_type == 2); pr.NoteSpawned += OnSwitchNote; tour = RecoveredVsTour.Attach(fe, Switches);
             pr.SetVsMode(true); s.NoDeath = true; if (sim && pr.State == RecoveredPlayState.Paused) pr.Resume(); // solo sim: una perdida de foco ANTES de SetVsMode (PauseOnFocusLoss aun true en el freeplay previo) dejaba la partida simulada pausada (icono play) y nunca llegaba al resultado
             hud = RecoveredVsHud.Create(fe, pr, me.play_type, rv != null && rv.user != null ? rv.user.screen_name ?? "" : "", GuildOf(me), GuildOf(rv), me.stage_info.stage.CurrentDifficulty, s.FinishDuration);
             if (hud != null) hud.OnQuit = QuitMatch;
             if (hud != null) { var cv = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); cv.AllowRemote = Application.isPlaying; var mr = RecoveredVsLoading.RolesOf(me); var rr = RecoveredVsLoading.RolesOf(rv); hud.SetHeadIcons(cv, mr.Count > 0 ? mr[0] : null, rr.Count > 0 ? rr[0] : null); }
+            if (hud != null) hud.PlaceInfos(pr.Roles);
             if (udp != null) udp.RivalKey = hud.RivalKey;
             if (hud != null) raceCoin = RecoveredRaceCoin.Attach(fe, pr, hud, me.stage_info.stage.game_config, me.play_type); // Race Coin con evento (VSPlayRoomCoinManager.InitCoinModel)
             if (hud != null) race = RecoveredVsRace.Create(fe, hud, me.play_type == 2); // VSRacePresenter (solo S22/RunSeason)
@@ -286,7 +299,8 @@ namespace BBPC.UnityRuntime
         private void Cleanup()
         {
             if (raceCoin != null) { raceCoin.Dispose(); raceCoin = null; } frenzyRc = null; if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } if (hud != null) { hud.Dispose(); hud = null; } if (vsResult != null) { vsResult.Dispose(); vsResult = null; }
-            if (fe != null && fe.PlayRoom != null) fe.PlayRoom.SetVsMode(false);
+            if (tour != null) { Destroy(tour.gameObject); tour = null; }
+            if (fe != null && fe.PlayRoom != null) { fe.PlayRoom.NoteSpawned -= OnSwitchNote; fe.PlayRoom.SetVsMode(false); }
         }
 
         // ---- Solo Development Build (paso "vssim" del driver): simula 1040 (jugadores/stage), HitActions del rival, NET_INFO y 1131 sin red ni POST. Requiere una cancion ya en Playing. ----
@@ -329,7 +343,7 @@ namespace BBPC.UnityRuntime
             foreach (var a in simRecord.actions)
             {
                 int limit = a.hit_result == 0 ? -1 : a.hit_check_count; a.hit_result = RecoveredLegacyRules.RecordedHitResult(a.hit_result == 0 ? -1 : a.hit_result, a.ts, a.ts_hit_offset, a.ts_hit_end);
-                foreach (var n in notes) if (!n.Human && n.Action.ts == a.ts && n.Action.key == a.key) { seen.Add(n); break; }
+                foreach (var n in notes) if (!n.Human && n.Action.ts == a.ts && n.Action.key == a.key) { seen.Add(n); if (n.Action.action_flag == 1 && a.hit_result != 2) rivalSwitch.Add(new[] { a.ts_hit_offset, a.key }); break; }
                 RecoveredStageNote note = null; foreach (var n in notes) if (n.Hold && n.Action.ts == a.ts && n.Action.key == a.key) { note = n; if (!n.Human) break; }
                 if (note == null || a.hit_result == 2) continue; int done = 0;
                 foreach (int t in note.CheckpointTimes) { if (limit >= 0 ? done >= limit : a.ts_hit_end + 60 <= t - 60) break; recordChecks.Add(new[] { Math.Max(t - 60, a.ts_hit_offset), a.key }); done++; }
@@ -356,11 +370,12 @@ namespace BBPC.UnityRuntime
                 combo = kv.Value[0] == 1 || hr == 2 ? 0 : combo + 1;
                 ev.Add(new KeyValuePair<int, RoomUdpHitAction>(kv.Key, new RoomUdpHitAction { Type = 1, Key = kv.Value[1], HitResult = hr, Ts = kv.Key, TsHitOffset = kv.Key, Score = (int)Math.Round(score), Combo = combo }));
             }
-            int i = 0; Debug.Log("[BBPC.RoomBattle] vs1210: reproduciendo " + ev.Count + " eventos del rival");
-            while (State == Stage.Playing && udp != null && i < ev.Count)
+            rivalSwitch.Sort((x, y) => x[0].CompareTo(y[0])); int i = 0, sw = 0; Debug.Log("[BBPC.RoomBattle] vs1210: reproduciendo " + ev.Count + " eventos del rival, SwitchBF acertadas=" + rivalSwitch.Count);
+            while (State == Stage.Playing && udp != null && (i < ev.Count || sw < rivalSwitch.Count))
             {
                 var pr = fe.PlayRoom; if (pr == null || pr.Session == null) { yield return null; continue; }
                 while (i < ev.Count && ev[i].Key <= pr.Session.TimeMs) { udp.InjectRival("sim-rival", ev[i].Value); i++; }
+                while (sw < rivalSwitch.Count && rivalSwitch[sw][0] <= pr.Session.TimeMs) SwitchRole(vsRival, rivalSwitch[sw++][1]);
                 yield return null;
             }
         }
@@ -436,6 +451,7 @@ namespace BBPC.UnityRuntime
         private void OnJudged(RecoveredStageNote n, HitQuality q)
         {
             if (udp == null || !n.Human) return;
+            if (n.Action.action_flag == 1 && q != HitQuality.Miss && switched.Add(n)) SwitchRole(vsSelf, n.Action.key);
             var s = fe.PlayRoom.Session; vsScore = Math.Min(fullScore, Math.Max(0.0, vsScore + HitVs(q))); // GameStageViewModel.VSAddPlayerScore 0x2CF8D3C: score<=0 -> 0 y tope TotalScore (VSScoreHelper+0x28)
             ownScore = Live5000(0); ownCombo = s.Score.CurrentCombo;
             if (sim1210 != null) // registro de golpes propio (VSPlayerHitRecordModel, formato de process/resource/v2): accion al juzgar; los Miss van a miss_events; combo_events por cada combo
@@ -467,25 +483,52 @@ namespace BBPC.UnityRuntime
             EndBattle();
         }
 
-        private string vsSelfMd5, vsRivalMd5;
-        private IEnumerator PrepareVsRole(RecoveredBattlePlayer p, Action<string> set)
+        // VSRoleAsset de cada jugador: roles con prefab cargado (IsSinglePrefabAsset = uno solo) y el que esta en pantalla.
+        private sealed class VsRoles { public bool boss; public readonly List<RecoveredServerRole> roles = new List<RecoveredServerRole>(); public int index; }
+        private readonly VsRoles vsSelf = new VsRoles(), vsRival = new VsRoles(); private RecoveredVsTour tour;
+        private readonly HashSet<RecoveredStageNote> switched = new HashSet<RecoveredStageNote>(); private readonly List<int[]> rivalSwitch = new List<int[]>(); // (ts_hit_offset, key) de las SwitchBF que el registro del rival acerto
+        private RecoveredTeamVsMatch.TvSwitch[] Switches { get { return sim1210 != null ? sim1210.switches : start != null && start.payload != null && start.payload.event_detail != null ? start.payload.event_detail.switches : null; } }
+        private IEnumerator PrepareVsRoles(RecoveredBattlePlayer p, VsRoles set)
         {
-            var l = RecoveredVsLoading.RolesOf(p); var r = l.Count > 0 ? l[0] : null;
-            if (r == null || r.animation == null || string.IsNullOrEmpty(r.animation.md5) || r.rid == "__DEFAULT_BF__") yield break;
-            string err = null; yield return RecoveredDynamicRoles.PrepareRole(r.rid, r.animation.url, r.animation.md5, null, e => err = e, () => this == null, "BF");
-            if (err != null) Debug.LogWarning("[BBPC.RoomBattle] rol " + r.rid + " no cargado: " + err); else { set(r.animation.md5); Debug.Log("[BBPC.RoomBattle] rol de jugador listo: " + r.rid); }
+            set.roles.Clear(); set.index = 0;
+            foreach (var r in RecoveredVsLoading.RolesOf(p))
+            {
+                if (r == null || r.animation == null || string.IsNullOrEmpty(r.animation.md5) || r.rid == "__DEFAULT_BF__") continue;
+                string err = null; yield return RecoveredDynamicRoles.PrepareRole(r.rid, r.animation.url, r.animation.md5, null, e => err = e, () => this == null, "BF");
+                if (err != null) Debug.LogWarning("[BBPC.RoomBattle] rol " + r.rid + " no cargado: " + err); else { set.roles.Add(r); Debug.Log("[BBPC.RoomBattle] rol de jugador listo: " + r.rid); }
+            }
         }
+        // InitPrefabList: play_type 1 -> BF = propio, Boss = rival; play_type 2 -> al reves. Sin rol cargado -> BF_Default.
         private void ApplyVsRoles(RecoveredPlayRoom pr, bool selfBoss)
         {
-            var rr = pr.Roles; if (rr == null) return;
-            for (int i = 0; i < 2; i++)
+            var rr = pr.Roles; if (rr == null) return; rr.BeginVsRoles(); vsSelf.boss = selfBoss; vsRival.boss = !selfBoss;
+            foreach (var v in new[] { vsSelf, vsRival })
             {
-                string md5 = i == 0 ? vsSelfMd5 : vsRivalMd5; if (md5 == null) continue; bool boss = i == 0 ? selfBoss : !selfBoss;
-                var parent = (boss ? rr.BossRoot : rr.BfRoot); var par = parent != null ? parent.transform.parent : null; if (par == null) continue;
-                var go = RecoveredDynamicRoles.InstantiateRole(md5, "bf_play", par);
-                if (go == null) { Debug.LogWarning("[BBPC.RoomBattle] rol " + md5 + " sin prefab bf_play"); continue; }
-                rr.ReplaceActor(boss ? 1 : 0, go); Debug.Log("[BBPC.RoomBattle] actor " + (boss ? "boss" : "bf") + " = rol del jugador " + (i == 0 ? "propio" : "rival"));
+                var r = v.roles.Count > 0 ? v.roles[0] : null; bool own = rr.SetVsRole(v.boss, r != null ? r.animation.md5 : null);
+                Debug.Log("[BBPC.RoomBattle] " + (v.boss ? "Boss (izquierda)" : "BF (derecha)") + " = " + (v == vsSelf ? "propio " : "rival ") + (own ? r.rid : "BF_Default") + " de " + v.roles.Count);
             }
+        }
+        // Nota SwitchBF (action_flag 1). VSRoleAnimationPresenter.TrySwitchRole 0x2D6C6A0: acertada (no Miss) y, si es hold, solo con su cabeza -> siguiente rol del lado de la nota, con vuelta al primero; con un solo rol no hace nada.
+        // Refresca prefab, icono de la barra de vida y de PkSliders y la etiqueta. Aplazar el cambio (PostponeSwitch...) solo ocurre durante las animaciones de S14/S17. Rival humano (1040): pendiente (sus golpes llegan por UDP).
+        private void SwitchRole(VsRoles v, int key)
+        {
+            var rr = fe.PlayRoom != null ? fe.PlayRoom.Roles : null; if (rr == null || v.roles.Count < 2) return;
+            v.index = (v.index + 1) % v.roles.Count; var r = v.roles[v.index]; rr.SetVsRole(v.boss, r.animation.md5); rr.PlayVsHit(v.boss, key);
+            var cv = fe.GetComponent<RecoveredCoverCache>(); RecoveredServerRole a = v == vsSelf ? r : null, b = v == vsRival ? r : null;
+            if (hud != null) { hud.PlaceInfos(rr, v == vsSelf ? 0 : 1); if (cv != null) hud.SetHeadIcons(cv, a, b); } if (pk != null && cv != null) pk.SetHeadIcons(cv, a, b);
+            Debug.Log("[BBPC.RoomBattle] SwitchBF " + (v == vsSelf ? "propio" : "rival") + " -> " + r.rid + " (" + (v.index + 1) + "/" + v.roles.Count + ") t=" + (int)fe.PlayRoom.Session.TimeMs);
+        }
+        // SingleHit/SingleHoldBeatmapCell.RefreshHeadSpriteIfInVersusPlayRoom: HeadNode = switchLight (note_switch la propia, note_switch_reival la CPU), 156x156, solo si el jugador de ese lado tiene mas de un rol; con uno se ve como nota normal.
+        private static Sprite[] switchSprites;
+        private void OnSwitchNote(RecoveredStageNote n, RecoveredUiTree tree)
+        {
+            if (n.Action.action_flag != 1 || (n.Human ? vsSelf : vsRival).roles.Count < 2) return;
+            if (switchSprites == null || switchSprites[0] == null)
+            {
+                switchSprites = new Sprite[2]; for (int i = 0; i < 2; i++) { var t = new Texture2D(2, 2, TextureFormat.RGBA32, false); t.LoadImage(System.IO.File.ReadAllBytes(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/VsSwitch/" + (i == 0 ? "note_switch" : "note_switch_reival") + ".png"))); switchSprites[i] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f)); }
+            }
+            var head = tree.Find("HeadNode"); var im = head != null ? head.GetComponent<UnityEngine.UI.Image>() : null; if (im == null) return;
+            im.sprite = switchSprites[n.Human ? 0 : 1]; ((RectTransform)head.transform).sizeDelta = new Vector2(156f, 156f); Debug.Log("[BBPC.RoomBattle] nota SwitchBF " + (n.Human ? "propia" : "rival") + " ts=" + n.Action.ts + " key=" + n.Action.key);
         }
         private int PkPhaseOf(int ts)
         {

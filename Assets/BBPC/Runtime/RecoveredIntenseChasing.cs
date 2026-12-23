@@ -28,6 +28,7 @@ namespace BBPC.UnityRuntime
         // VSGameManager.IsSeason22: CurrentSeasonModel.Theme == 2 (battle/season del servidor: season_theme)
         public static bool IsSeason22(RecoveredFrontend fe)
         {
+            if (Debug.isDebugBuild && System.Environment.GetEnvironmentVariable("BBPC_FORCE_THEME") == "2") return true; // solo Development Build: partidas grabadas de S28 con otra temporada en curso
             string raw = fe != null && fe.Services != null ? fe.Services.SeasonRawJson : null; if (string.IsNullOrEmpty(raw)) return false;
             var m = Regex.Match(raw, "\"season_theme\"\\s*:\\s*(\\d+)"); return m.Success && m.Groups[1].Value == "2";
         }

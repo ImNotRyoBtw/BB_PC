@@ -16,6 +16,7 @@ namespace BBPC.UnityRuntime
     // LADO: hay 2 TeamActingComponent (asBoss true = pares/Boss, false = BF); Boss va a la IZQUIERDA y BF a la DERECHA por defecto (status false, sin swap), sea cual sea el equipo propio. TeamRacePresenter.Init: isRight = CurrentSelfFaction==1;
     // el equipo propio solo cambia de lado por SwitchPosition (CheckLead: el que va por delante queda a la derecha), asi que la foto 05:46:51 (Sonic = BF a la izquierda) se explica por ir perdiendo.
     // Portados: efecto de entrada (PlayEntryEffects), NPC lv1-3, TeamRace/ShowLeading, kill effect del PK. NO portado: RefreshTeamRank/SetOpposite, ConnectUI, emoticonos por red, rol "god", DefaultTransformation, PerformSongAndExit/NPCS14 (solo Season20; no corre en S28).
+    [DefaultExecutionOrder(100)] // LateUpdate tras el movimiento de camara de RecoveredPlayRoom
     public sealed class TvRoles : MonoBehaviour
     {
         private static readonly Vector2[] PosNormal = { new Vector2(0.05f, -0.45f), new Vector2(0.6f, -1.05f), new Vector2(0.95f, 0f) }, PosFlight = { new Vector2(0.05f, -0.45f), new Vector2(0.6f, -1.35f), new Vector2(0.95f, 0.3f) }; // First, Second, Third (container 1, 2, 3)
@@ -28,8 +29,7 @@ namespace BBPC.UnityRuntime
         }
 
         private sealed class Npc { public int faction; public bool left, ally; public string id, md5; public Transform container; public GameObject actor; public int level; public bool prepared; }
-        private sealed class Sw { public long ts; public string name, md5; public bool ready, done; }
-        private List<Sw> switches = new List<Sw>();
+        private RecoveredTeamVsMatch.TvSwitch[] models; private RecoveredVsTour tour; private bool tourReady;
         private List<Npc> npcs = new List<Npc>(); private int[] upgrade = new int[0]; private int allyLv, enemyLv; public Func<bool, float, int> ComboProvider;
         private RecoveredFrontend fe; private List<Slot> slots = new List<Slot>(); private Transform root; private Camera stageCam; private int stageLayer; private bool alive = true, hudReady;
 
@@ -52,22 +52,11 @@ namespace BBPC.UnityRuntime
                 var n = room.npcs[i]; if (n == null || n.animation == null || string.IsNullOrEmpty(n.animation.md5)) continue;
                 var q = new Npc { faction = i, id = n.npc_id, ally = i == selfFaction, left = i == 0 }; w.npcs.Add(q); w.StartCoroutine(w.PrepareNpc(q, n.animation));
             }
-            // IN 1040 switches[] (ts ms de cancion, next_bg = bundle propio del fondo): se prepara al inicio y se cambia al llegar ts (TeamBgPresenter no investigado; fade original sin portar).
-            for (int i = 0; room.switches != null && i < room.switches.Length; i++)
-            {
-                var sw = room.switches[i]; if (sw == null || sw.next_bg == null || sw.next_bg.resource == null || string.IsNullOrEmpty(sw.next_bg.resource.md5)) continue;
-                var q = new Sw { ts = sw.ts, name = sw.next_bg.name }; w.switches.Add(q); w.StartCoroutine(w.PrepareSwitch(q, sw.next_bg.resource));
-            }
+            w.models = room.switches; w.StartCoroutine(w.PrepareTour()); // IN 1040 switches[]: TeamTourPresenter, misma base que el 1v1
             return w;
         }
 
-        private IEnumerator PrepareSwitch(Sw q, RemoteSongFile f)
-        {
-            string err = null;
-            yield return RecoveredDynamicRoles.PrepareRole(q.name, f.url, f.md5, null, e => err = e, () => this == null || !alive, "PREFAB:" + q.name);
-            if (!alive) yield break;
-            if (err != null) Debug.LogWarning("[BBPC.TeamVsRoles] fondo " + q.name + " no cargado: " + err); else { q.md5 = f.md5.ToLowerInvariant(); q.ready = true; }
-        }
+        private IEnumerator PrepareTour() { yield return RecoveredVsTour.Preload(fe, models, () => this == null || !alive); tourReady = alive; }
 
         private IEnumerator PrepareNpc(Npc q, RemoteSongFile f)
         {
@@ -140,7 +129,7 @@ namespace BBPC.UnityRuntime
             }
             float rest = dx - done; foreach (var s in mv) { if (s.container == null) continue; var l = s.container.localPosition; l.x += rest; s.container.localPosition = l; ShiftInfo(s, prev); }
         }
-        private void ShiftInfo(Slot s, Dictionary<Slot, Vector3> prev) { if (s.info != null && s.nameplateFixed) s.fix += ToUi(s.container.position, s.info) - ToUi(prev[s], s.info); prev[s] = s.container.position; }
+        private void ShiftInfo(Slot s, Dictionary<Slot, Vector3> prev) { if (s.info != null && s.nameplateFixed) s.fix += s.container.position - prev[s]; prev[s] = s.container.position; }
         public void RaceDisable() { raceOn = false; }
         private void RaceSwitch(bool status) { if (raceSwapped == status || raceBusy || !hudReady) return; StartCoroutine(RaceRoutine(status)); }
         private IEnumerator RaceRoutine(bool status)
@@ -159,7 +148,7 @@ namespace BBPC.UnityRuntime
             }
             for (int i = 0; i < items.Count; i++) { var tr = items[i].Key; if (tr == null) continue; var p = from[i]; p.x += items[i].Value * dx; tr.localPosition = p; var sc = tr.localScale; sc.x = -fromS[i]; tr.localScale = sc; }
             raceSwapped = status;
-            foreach (var kv in wasPos) { var s = kv.Key; if (s.container == null || s.info == null || !s.nameplateFixed) continue; s.fix += ToUi(s.container.position, s.info) - ToUi(kv.Value, s.info); s.info.gameObject.SetActive(true); } // ResetPosition: el texto vuelve sobre su rol
+            foreach (var kv in wasPos) { var s = kv.Key; if (s.container == null || s.info == null || !s.nameplateFixed) continue; s.fix += s.container.position - kv.Value; s.info.gameObject.SetActive(true); } // ResetPosition: el texto vuelve sobre su rol
             raceBusy = false;
         }
 
@@ -171,8 +160,7 @@ namespace BBPC.UnityRuntime
             int ownCombo = fe.PlayRoom.Session.Score.CurrentCombo; int allySum = ownCombo + (ComboProvider != null ? ComboProvider(true, t) : 0), enemySum = ComboProvider != null ? ComboProvider(false, t) : 0;
             while (allyLv < upgrade.Length && allySum >= upgrade[allyLv]) allyLv++;
             while (enemyLv < upgrade.Length && enemySum >= upgrade[enemyLv]) enemyLv++;
-            foreach (var sw in switches) if (!sw.done && sw.ready && t >= sw.ts && fe.PlayRoom.Roles != null)
-            { sw.done = true; Debug.Log("[BBPC.TeamVsRoles] cambio de fondo " + sw.name + " ts=" + sw.ts + " t=" + t + " -> " + fe.PlayRoom.Roles.SwitchBackground(sw.md5, sw.name)); }
+            if (tourReady && tour == null) { tourReady = false; tour = RecoveredVsTour.Attach(fe, models); }
             foreach (var q in npcs) { int lv = (q.ally ? allyLv : enemyLv) + 1; if (q.actor != null && q.level != lv) SetNpcLevel(q, lv); }
         }
 
@@ -250,15 +238,17 @@ namespace BBPC.UnityRuntime
             s.actor = actor; s.tried = true; Debug.Log("[BBPC.TeamVsRoles] rol " + s.idx + " pos=" + s.pos + (s.left ? " izq " : " der ") + (s.role != null ? s.role.rid : "def") + " " + (actor != null ? "ok" : "sin actor"));
         }
 
+        // MainCanvas usa UICamera (level22), hija de Main Camera: la sigue al moverse, con ortho fijo 5 (6,5 en la temporada de carrera, TeamRacePresenter.cameras).
         private Vector3 ToUi(Vector3 world, Transform info)
         {
             var ui = fe.PortraitCamera; if (stageCam == ui) return new Vector3(world.x, world.y, info.position.z);
-            var vp = stageCam.WorldToViewportPoint(world); vp.z = ui.WorldToViewportPoint(info.position).z; return ui.ViewportToWorldPoint(vp);
+            var c = stageCam.transform.position; float size = s22 ? 6.5f : 5f;
+            return ui.ViewportToWorldPoint(new Vector3(.5f + (world.x - c.x) / (2f * size * stageCam.aspect), .5f + (world.y - c.y) / (2f * size), ui.WorldToViewportPoint(info.position).z));
         }
 
         private static void SetLayer(GameObject go, int layer) { go.layer = layer; foreach (Transform t in go.transform) SetLayer(t.gameObject, layer); }
 
-        // NameRankInfo.LateUpdate mantiene rootContainer.position = fixPosition (techo del primer SpriteRenderer + ortho/5*0,3).
+        // NameRankInfo.LateUpdate 0x2B082DC mantiene rootContainer.position = fixPosition, en mundo (sin dividir por el ortho, a diferencia del 1v1) (techo del primer SpriteRenderer + ortho/5*0,3).
         private void LateUpdate()
         {
             if (!hudReady) return; float up = stageCam.orthographicSize / 5f * 0.3f;
@@ -268,10 +258,10 @@ namespace BBPC.UnityRuntime
                 if (!s.nameplateFixed && s.actor != null)
                 {
                     var sr = s.actor.GetComponentInChildren<SpriteRenderer>(); if (sr != null && sr.sprite != null && sr.bounds.size.y > 0.01f)
-                    { var b = sr.bounds; s.fix = ToUi(new Vector3(s.actor.transform.position.x, b.max.y + up, s.actor.transform.position.z), s.info); s.nameplateFixed = true; s.info.gameObject.SetActive(true); }
+                    { var b = sr.bounds; s.fix = new Vector3(s.actor.transform.position.x, b.max.y + up, s.actor.transform.position.z); s.nameplateFixed = true; s.info.gameObject.SetActive(true); }
                 }
-                if (!s.nameplateFixed && s.tried && s.actor == null) { s.fix = ToUi(new Vector3(s.container.position.x, s.container.position.y + up, s.container.position.z), s.info); s.nameplateFixed = true; s.info.gameObject.SetActive(!s.entryHide); }
-                if (s.nameplateFixed) s.info.position = s.fix;
+                if (!s.nameplateFixed && s.tried && s.actor == null) { s.fix = new Vector3(s.container.position.x, s.container.position.y + up, s.container.position.z); s.nameplateFixed = true; s.info.gameObject.SetActive(!s.entryHide); }
+                if (s.nameplateFixed) s.info.position = ToUi(s.fix, s.info);
             }
         }
 
@@ -322,6 +312,6 @@ namespace BBPC.UnityRuntime
             s.entryHide = false; if (s.info != null && s.nameplateFixed) s.info.gameObject.SetActive(true); done();
         }
 
-        public void Dispose() { alive = false; if (root != null) Destroy(root.gameObject); Destroy(gameObject); }
+        public void Dispose() { alive = false; if (tour != null) Destroy(tour.gameObject); if (root != null) Destroy(root.gameObject); Destroy(gameObject); }
     }
 }

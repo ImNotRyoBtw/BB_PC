@@ -17,6 +17,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredRoomSocket : MonoBehaviour
     {
         private const string AllowedPrefix = "wss://api.makeawesomeapps.com/";
+        private static bool Allowed(string u) { return !string.IsNullOrEmpty(u) && (u.StartsWith(AllowedPrefix, StringComparison.Ordinal) || (Debug.isDebugBuild && RecoveredVsMatch.SimWs && u.StartsWith("ws://127.0.0.1:", StringComparison.Ordinal))); } // el WS local solo para `vsmatch simws`
         private RecoveredServiceClient services;
         private readonly ConcurrentQueue<string> inbox = new ConcurrentQueue<string>();
         private Thread rx, tx; private volatile bool stop; private volatile string query;
@@ -46,11 +47,11 @@ namespace BBPC.UnityRuntime
         // WS de matchmaking 1v1 (battle/match/v2.data.ws_url = .../ws/room?ws_id&type=match&room_type=match; Logs_frida_v3 LOG_NET_uddp.txt:462-493): sin room_id/battle_id; el cliente hace PING UDP a udp_servers[0],
         // manda OUT 920 PingUpload {udp_info,match_elapsed} y responde 930 con app_location 4. IN 1210 = TransferToSimulation, IN 1040/1042 = partida online real; el servidor cierra el WS tras el 1210.
         private bool matchMode; private RecoveredLegacyRecorder legacy; private System.Diagnostics.Stopwatch matchClock;
-        public static RecoveredRoomSocket OpenMatch(RecoveredServiceClient services, string wsUrl, string udpHost, int udpPort, string playerId)
+        public static RecoveredRoomSocket OpenMatch(RecoveredServiceClient services, string wsUrl, string udpHost, int udpPort, string playerId, System.Diagnostics.Stopwatch clock)
         {
-            if (string.IsNullOrEmpty(wsUrl) || !wsUrl.StartsWith(AllowedPrefix, StringComparison.Ordinal)) { Debug.LogWarning("[BBPC.RoomWS] ws_url de match no permitida: " + wsUrl); return null; }
+            if (!Allowed(wsUrl)) { Debug.LogWarning("[BBPC.RoomWS] ws_url de match no permitida: " + wsUrl); return null; }
             var go = new GameObject("BBPC.MatchSocket"); DontDestroyOnLoad(go);
-            var s = go.AddComponent<RecoveredRoomSocket>(); s.matchMode = true; s.matchClock = System.Diagnostics.Stopwatch.StartNew();
+            var s = go.AddComponent<RecoveredRoomSocket>(); s.matchMode = true; s.matchClock = clock;
             s.keepAliveMs = ReadGamingInterval(services); s.udpHost = udpHost; s.udpPort = udpPort; s.playerId = playerId; s.services = services; s.room = ""; s.battleId = 0; s.auid = services.Identity.Auid; s.query = services.WebSocketQuery();
             s.url = wsUrl + (string.IsNullOrEmpty(s.query) ? "" : (wsUrl.Contains("?") ? "&" : "?") + s.query);
             s.legacy = RecoveredLegacyRecorder.Begin(services); s.rx = new Thread(s.RunRx) { IsBackground = true, Name = "BBPC.MatchWS" }; s.rx.Start();
@@ -86,7 +87,15 @@ namespace BBPC.UnityRuntime
         private void OnDestroy() { stop = true; try { if (socket != null) socket.Abort(); } catch { } }
         private void OnApplicationQuit() { stop = true; try { if (socket != null) socket.Abort(); } catch { } }
 
+        // OnlineVSWebSocket en matchmaking: un cierre antes del 1040/1210 reconecta (max 60 veces, cada 1000 ms, 3000 ms por intento) sin repetir el 920 si ya tuvo eco; despues del 1210 el cierre se ignora.
+        private volatile bool transferred;
         private void RunRx()
+        {
+            if (!matchMode) { RunOnce(url, 15000); if (!stop) ClosedByRemote = true; return; }
+            for (int i = 0; i <= 60 && !stop && !transferred; i++) { if (i > 0) { Sleep(1000); if (stop || transferred) break; Debug.Log("[BBPC.RoomWS] match: reconexion " + i); } RunOnce(url + "&match_elapsed=" + matchClock.ElapsedMilliseconds, i == 0 ? 15000 : 3000); }
+            if (!stop) ClosedByRemote = true;
+        }
+        private void RunOnce(string url, int connectMs)
         {
             string reason = ""; var sw = System.Diagnostics.Stopwatch.StartNew();
             try
@@ -97,7 +106,7 @@ namespace BBPC.UnityRuntime
                 int kaMs = KeepAliveMs(); if (kaMs > 0) socket.Options.KeepAliveInterval = TimeSpan.FromMilliseconds(kaMs);
                 Debug.Log("[BBPC.RoomWS] KeepAliveInterval=" + kaMs + "ms (gaming_interval)");
                 Debug.Log("[BBPC.RoomWS] conectando " + url.Substring(0, url.IndexOf('?') > 0 ? url.IndexOf('?') : url.Length) + " (ws_id " + (url.Contains("ws_id=") ? "ok" : "?") + ")");
-                using (var cts = new CancellationTokenSource(15000)) socket.ConnectAsync(new Uri(url), cts.Token).Wait();
+                using (var cts = new CancellationTokenSource(connectMs)) socket.ConnectAsync(new Uri(url), cts.Token).Wait();
                 Connected = true; Debug.Log("[BBPC.RoomWS] abierto state=" + socket.State);
                 var buf = new byte[32768];
                 while (!stop && socket.State == WebSocketState.Open)
@@ -119,7 +128,7 @@ namespace BBPC.UnityRuntime
                 var inner = e is AggregateException && e.InnerException != null ? e.InnerException : e;
                 reason = "error " + inner.GetType().Name + ": " + inner.Message + (inner is WebSocketException ? " (ws=" + ((WebSocketException)inner).WebSocketErrorCode + ")" : "");
             }
-            Connected = false; if (!stop) ClosedByRemote = true;
+            Connected = false;
             Debug.Log("[BBPC.RoomWS] cerrado tras " + sw.ElapsedMilliseconds + "ms: " + reason);
         }
 
@@ -146,7 +155,7 @@ namespace BBPC.UnityRuntime
             inbox.Enqueue(json); if (legacy != null) legacy.AddWs(type, json);
             if (type == 910) Interlocked.Increment(ref syncEchoes);
             // WSOnMessagePrepare 930: el servidor manda {server_id:N} cada 5 s y el cliente responde server_id N+1 (LOG_NET_v2:407/409, :506/508, :517/519...). Con un server_id fijo el servidor cierra el WS (~15 s).
-            if (type == 920 || type == 1040 || type == 1210) pingUploaded = true;
+            if (type == 920 || type == 1040 || type == 1210) pingUploaded = true; if (type == 1040 || type == 1210) transferred = true;
             if (type == 930) Send(930, "{\"background\":false,\"server_id\":" + (LongField(json, "server_id") + 1) + ",\"app_location\":" + RecoveredWebSocket.AppLocationValue + ",\"game_location\":" + RecoveredWebSocket.GameLocationValue + ",\"is_ad_showing\":false,\"token\":\"" + Esc(room) + "\"}");
             if (received == 1 && tx == null && !matchMode)
             {

@@ -8,7 +8,8 @@ namespace BBPC.UnityRuntime
     // HUD de la partida VS (escena OnlineVSPlayRoom = level11 de data.unity3d; pack generado con tools\uipack\level_to_pack.py + level_anim.py).
     // Logica del original (Ghidra): VSScoreGroup.SetScore/SetRivalName/SetPlayerPlayType, VSLifeBar.UpdateLifeTypeA (max = dificultad*250, valor = rival-propio+max/2; 0 puntos o empate -> max 1, valor .5),
     // VSPlayTimeBar.UpdatePlayTime (slider = t/duracion, texto = restante mm:ss o hh:mm:ss, solo avanza), VSBattlerInfoText.SetName/SetStatus/RefreshNetIcon, VSRivalClickKeyEffect.Play (trigger "Play").
-    // NO portado: seguimiento de posicion sobre el role (los roles del port van a textura), iconos de cabeza (RawImage), VSTouchEffect (anima UIGradient), emoticonos, monedas, PK.
+    // NO portado: iconos de cabeza (RawImage), VSTouchEffect (anima UIGradient), emoticonos, monedas, PK.
+    [DefaultExecutionOrder(100)]
     public sealed class RecoveredVsHud : MonoBehaviour
     {
         public const string Pack = "3b5a1d0e7c2f4a96b8d1e0c4f7a29b13";
@@ -72,6 +73,31 @@ namespace BBPC.UnityRuntime
         public Transform PkRoot { get { return P("UI/Stage/PKSliders"); } }
         public RecoveredUiTree Tree { get { return tree; } } public RecoveredUiData PackData { get { return packData; } } public UcData AnimData { get { return animData; } }
 
+        // VSBattlerInfoText. ResetPosition 0x2A1FA64 (tras cada instanciacion de rol y al acabar SwitchPosition) guarda fixPosition en MUNDO: x del pivote del rol, borde superior del sprite + ortho de la camara principal/5*0,4.
+        // PlayType 2 intercambia bfInfoText/bossInfoText (InitPrefabList). LateUpdate 0x2A1FD44: RootContainer.position = GetPositionWithCamera (0x2A1FCA0, ensamblador) = (fix.x/(ortho/5), fix.y); solo x va dividida.
+        // bfObject (+0x78) nunca se asigna en la clase (SetName no lo escribe y no esta serializado): su rama no se ejecuta. La camara de MainCanvas (UICamera, level11) es hija de Main Camera: la sigue al moverse, pero su ortho es fijo, 5
+        // (6,5 en la temporada de carrera: RacePresenter.cameras = [Main Camera, UICamera]); los zooms y ambients solo cambian el de Main Camera.
+        public float UiCameraSize = 5f; private readonly Transform[] infoRoot = new Transform[2]; private readonly Vector3[] infoFix = new Vector3[2]; private RecoveredRolePresentation infoRoles;
+        public void PlaceInfos(RecoveredRolePresentation roles, int only = -1)
+        {
+            if (mc == null || roles == null || roles.SceneCamera == null) return; infoRoles = roles;
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 w; if ((only >= 0 && i != only) || !roles.VsInfoPosition((i == 0) == (selfPlayType == 2), out w)) continue;
+                w.y += roles.SceneCamera.orthographicSize / 5f * 0.4f; infoFix[i] = w; infoRoot[i] = P("UI/Stage/BattlerInfo/" + (i == 0 ? "PlayerBattlerInfo" : "RivalBattlerInfo") + "/BattlerName");
+                if (Debug.isDebugBuild) Debug.Log("[BBPC.VsHud] etiqueta " + (i == 0 ? "propia" : "rival") + " fix x=" + w.x.ToString("0.00") + " y=" + w.y.ToString("0.00"));
+            }
+        }
+        // Tras RecoveredPlayRoom.LateUpdate (Roles.Sample mueve la camara) y RecoveredVsRace.
+        private void LateUpdate()
+        {
+            if (infoRoles == null || infoRoles.SceneCamera == null || mc == null) return; var cam = infoRoles.SceneCamera; var c = cam.transform.position; var r = ((RectTransform)mc).rect;
+            for (int i = 0; i < 2; i++)
+            {
+                var label = infoRoot[i]; if (label == null) continue; float x = infoFix[i].x / (cam.orthographicSize / 5f) - c.x, y = infoFix[i].y - c.y;
+                var p = mc.TransformPoint(new Vector3(r.center.x + x / (2f * UiCameraSize * cam.aspect) * r.width, r.center.y + y / (2f * UiCameraSize) * r.height, 0f)); label.position = new Vector3(p.x, p.y, label.position.z);
+            }
+        }
         private static void Flip(Transform t) { if (t != null) t.localScale = new Vector3(-1, 1, 1); }
 
         private void SetInfo(int i, string path, string name, string guild)

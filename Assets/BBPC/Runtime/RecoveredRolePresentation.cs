@@ -159,6 +159,54 @@ namespace BBPC.UnityRuntime
             if(old!=null){go.transform.localPosition=old.root.transform.localPosition;var sc=go.transform.localScale;var os=old.root.transform.localScale;go.transform.localScale=new Vector3(Mathf.Abs(sc.x)*(os.x<0?-1f:1f),sc.y,sc.z);old.root.SetActive(false);DestroyOwned(old.root);actors[slot]=null;}
             InstallActor(slot,go);RoleChanges++;
         }
+        // ---- VS 1v1 (VSRoleAnimationPresenter). Los bf/boss del bundle del stage NO se usan: PrefabsList.Init recibe null y las listas son los roles de los jugadores (InitPrefabList 0x2D68364).
+        // level11: Roles/{BF,Boss} (moveTransform de la carrera) > RoleDecorContainer (SortingGroup 3) > Role, todo en (0,0) escala 1. RoleDecorBasePart.ReplaceContentFromPrefab 0x2632958 = Instantiate(prefab, Role, false): el rol conserva
+        // SU posicion/escala (x ~ +1,3..1,5, lado derecho; los *_ugoku la llevan en el hijo) y el del Boss pasa a la izquierda porque SetRoleMirror(true) 0x2D6A9D4 pone Role.localScale.x = -|x|.
+        public sealed class VsSlot{public bool boss,mirror;public Transform root,container,content,role,effects;}
+        private VsSlot[] vsSlots;private int vsGf;
+        public Transform SceneRoot=>world.transform;
+        public VsSlot Slot(bool boss)=>vsSlots==null?null:vsSlots[boss?1:0];
+        public void BeginVsRoles()
+        {
+            if(stage==null||vsSlots!=null)return;vsSlots=new VsSlot[2];vsGf=0;
+            for(int i=0;i<2;i++)
+            {
+                var s=vsSlots[i]=new VsSlot{boss=i==1};s.root=Child(world.transform,i==1?"Boss":"BF");s.container=Child(s.root,"RoleDecorContainer");s.container.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder=3;
+                s.content=Child(s.container,"Content");s.role=Child(s.content,"Role");s.effects=Child(s.root,"UnderAttack");if(i==1)s.role.localScale=new Vector3(-1,1,1);
+                var old=actors[i];if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);actors[i]=null;}
+            }
+        }
+        private static Transform Child(Transform parent,string name){var go=new GameObject(name);go.layer=30;go.transform.SetParent(parent,false);return go.transform;}
+        // InstantiateBfByIndex / InstantiateBossByIndex: sin prefab -> Resources RolePrefabs/BF/BF_Default.
+        public bool SetVsRole(bool boss,string md5)
+        {
+            var s=Slot(boss);if(s==null)return false;int slot=boss?1:0;var go=string.IsNullOrEmpty(md5)?null:RecoveredDynamicRoles.InstantiateRole(md5,"bf_play",s.role);bool own=go!=null;
+            if(go==null){var pf=Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(RecoveredSkinPreview.DefaultBfBundle,"BF_Default"));if(pf!=null)go=UnityEngine.Object.Instantiate(pf,s.role,false);}
+            if(go==null)return false;var old=actors[slot];if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);actors[slot]=null;}
+            InstallActor(slot,go);if(s.mirror)Flip(go);RoleChanges++;return own;
+        }
+        // RoleDecorBasePart.FindAnimationPivotTransform 0x2632B38: *_ugoku -> primer hijo.
+        public static Transform Pivot(GameObject role)=>role.name.Contains("_ugoku")&&role.transform.childCount>0?role.transform.GetChild(0):role.transform;
+        private static void Flip(GameObject role){var t=Pivot(role);var v=t.localScale;v.x=-v.x;t.localScale=v;}
+        // BoyAnimator.SwitchSpriteRender(mirror) 0x28552BC al cruzarse en la carrera.
+        public void SetVsMirror(bool status){if(vsSlots==null)return;for(int i=0;i<2;i++)if(vsSlots[i].mirror!=status){vsSlots[i].mirror=status;if(actors[i]!=null)Flip(actors[i].root);}}
+        // RaceComponent.SetScaleAndPosition 0x280E388 (temporada de carrera): Role y los nodos de efectos.
+        public void SetVsRace(Vector2 position,float scale){if(vsSlots==null)return;foreach(var s in vsSlots){float x=s.boss?-1f:1f;s.role.localPosition=s.effects.localPosition=new Vector3(position.x*x,position.y,0);s.role.localScale=new Vector3(scale*x,scale,scale);s.effects.localScale=Vector3.one*scale;}}
+        // Efectos sobre un rol: fuera del nodo Role (que esta escalado/espejado).
+        public static Transform EffectParent(GameObject role){for(var t=role.transform.parent;t!=null;t=t.parent)if(t.name=="RoleDecorContainer")return t.parent;return role.transform.parent!=null?role.transform.parent:role.transform;}
+        // RoleDecorBasePart.GetVSInfoPosition(top) 0x2632BD0: x del pivote, borde superior del sprite.
+        public bool VsInfoPosition(bool boss,out Vector3 position)
+        {
+            position=Vector3.zero;var a=actors[boss?1:0];if(vsSlots==null||a==null)return false;var p=Pivot(a.root);var r=p.GetComponentInChildren<SpriteRenderer>();if(r==null)return false;
+            position=new Vector3(p.position.x,r.bounds.max.y,0);return true;
+        }
+        // RoleDecorMirrorPresenter.SetDecorMirrorWithEffect / SetRoleMirror: el Boss (Role en espejo) y el BF tras cruzarse usan las animaciones izquierda/derecha intercambiadas (SetHorizontalKeyRevers).
+        private void PlayVs(bool boss,int key,bool miss,float at)
+        {
+            var s=Slot(boss);if(s.boss!=s.mirror&&(key==0||key==3))key=3-key;actors[boss?1:0]?.Play(new[]{"left","down","up","right"}[key]+(miss?"_fail":"_success"),at);
+        }
+        // El rol recien puesto hace la animacion del golpe (TrySwitchRole va antes que RefreshWith).
+        public void PlayVsHit(bool boss,int key){if(vsSlots!=null)PlayVs(boss,key,false,time);}
         private void InstallActor(int slot,GameObject go)
         {
             if(go!=null)
@@ -198,17 +246,22 @@ namespace BBPC.UnityRuntime
         // 3v3 (IN 1040 switches[].next_bg): el fondo viene de OTRO bundle (resource md5/url, prefab = name) ya preparado con RecoveredDynamicRoles.PrepareRole(...,"PREFAB:<name>").
         public bool SwitchBackground(string md5,string prefab)
         {
-            var go=RecoveredDynamicRoles.InstantiateRole(md5,prefab,world.transform);if(go==null)return false;
-            decorations.Clear();if(background!=null){background.SetActive(false);DestroyOwned(background);}
-            background=go;Layer(go);RoleChanges++;
+            var go=CreateBackground(md5,prefab);if(go==null)return false;ShowBackground(go);return true;
+        }
+        public GameObject CreateBackground(string md5,string prefab){var go=RecoveredDynamicRoles.InstantiateRole(md5,prefab,world.transform);if(go!=null){Layer(go);go.SetActive(false);}return go;}
+        public void ShowBackground(GameObject go)
+        {
+            if(go==null)return;decorations.Clear();if(background!=null&&background!=go){background.SetActive(false);DestroyOwned(background);}
+            background=go;go.SetActive(true);RoleChanges++;
             foreach(var animator in go.GetComponentsInChildren<RecoveredSpriteAnimator>(true)){var actor=new Actor{root=animator.gameObject,dynamicAnimator=animator};actor.Play(animator.DefaultState,time);decorations.Add(actor);}
-            return true;
         }
         public void Apply(RecoveredAmbient ambient)
         {
             if(stage==null)return;time=Mathf.Max(time,ambient.ts/1000f);
             // ChangeCameraOrRoles 0x2D17640 L2845: roles are instantiated only when bf, gf AND boss indices are all >=0.
-            if(ambient.bf_index>=0&&ambient.gf_index>=0&&ambient.boss_index>=0)
+            // VS (VSPlayRoomPresenter.ChangeCameraOrRoles): solo camara, TryInstantiateGf y TryInstantiateBg; los indices bf/boss del ambient no tocan los roles de los jugadores.
+            if(vsSlots!=null){if(ambient.gf_index>=0&&ambient.gf_index!=vsGf){vsGf=ambient.gf_index;ChangeActor(2,stage.gfs,ambient.gf_index);}}
+            else if(ambient.bf_index>=0&&ambient.gf_index>=0&&ambient.boss_index>=0)
             {
                 ChangeActor(0,stage.bfs,ambient.bf_index);
                 ChangeActor(1,stage.bosses,ambient.boss_index);
@@ -240,6 +293,7 @@ namespace BBPC.UnityRuntime
                 if((holdCount&1)!=0){holdCount++;HoldRefreshSkipped++;return;}
                 holdCount=1;
             }
+            if(vsSlots!=null){time=timestamp/1000f;PlayVs(note.Action.hit_type!=2,note.Action.key,quality==HitQuality.Miss,time);return;} // VSRefresh 0x2D6C070: el lado de la nota, no el role_animation_type del ambient
             time=timestamp/1000f;int role=note.RoleAnimation;string direction=new[]{"left","down","up","right"}[note.Action.key];string state=direction+(quality==HitQuality.Miss?"_fail":"_success");
             if(role==0||role==2||role==6||role==7)actors[0]?.Play(state,time);
             if(!BossManual&&(role==0||role==1||role==5||role==7))actors[1]?.Play(state,time);
@@ -263,6 +317,7 @@ namespace BBPC.UnityRuntime
         {
             for(int i=0;i<actors.Length;i++){if(actors[i]!=null){actors[i].root.SetActive(false);DestroyOwned(actors[i].root);}actors[i]=null;}
             foreach(var old in others)if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);}others.Clear();
+            if(vsSlots!=null){foreach(var s in vsSlots)if(s.root!=null)DestroyOwned(s.root.gameObject);vsSlots=null;}
             if(background!=null){background.SetActive(false);DestroyOwned(background);}decorations.Clear();background=null;stage=null;image.enabled=false;BfIndex=BossIndex=BackgroundIndex=-1;CameraChanges=RoleChanges=0;
             touching=false;noResult=true;currentHoldValue=-1;holdCount=0;HoldRefreshSkipped=0;
         }

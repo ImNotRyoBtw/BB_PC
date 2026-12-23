@@ -103,9 +103,13 @@ namespace BBPC.UnityRuntime
         private RecoveredVsLoading helper; private Transform infoL, infoR; private Slider selfSlider, rivalSlider; private RecoveredBattlePlayer me, rival; private SongMetadata stage; private bool selfLeft;
         public RecoveredVsMatching Reveal(RecoveredBattlePlayer self, RecoveredBattlePlayer rv, SongMetadata st, int delayMs)
         {
+            if (me != null) return this; // RecoveredVsMatch ya la hizo al acabar el delay del 1210
             me = self; rival = rv; stage = st; selfLeft = me != null && me.play_type == 2; helper = RecoveredVsLoading.Helper(fe, transform, stage, 165);
             var ni = t30T.Find("NameInfo"); var infos = new List<Transform>(); if (ni != null) foreach (Transform c in ni.transform) if (c.name == "RoleRankInfo") infos.Add(c);
             if (infos.Count >= 2) { infos.Sort((a, b) => ((RectTransform)a).anchoredPosition.x.CompareTo(((RectTransform)b).anchoredPosition.x)); infoL = infos[0]; infoR = infos[1]; }
+            // SortingGroup de RoleQueue en level7: 20 en los RoleRankInfo (entre Canvas10=10 y Canvas30=30) y 15 en EnemyCell. El pack no trae el orden (sortingGroup nulo) y desde cc2c82c UiBuilder crea el grupo con 0:
+            // los roles quedaban detras de Canvas10. Aqui Canvas10=160 y Canvas30=170.
+            SortQueue(infoL, 168); SortQueue(infoR, 168); SortQueue(tsT.Find("EnemyCell")?.transform, 165);
             if (infoL != null)
             {
                 var selfInfo = selfLeft ? infoL : infoR; var rivalInfo = selfLeft ? infoR : infoL; selfSlider = SliderOf(selfInfo); rivalSlider = SliderOf(rivalInfo);
@@ -118,7 +122,9 @@ namespace BBPC.UnityRuntime
             StartCoroutine(HideCancel(delayMs)); StartCoroutine(RevealFlow());
             return this;
         }
+        private static void SortQueue(Transform cell, int order) { var q = cell != null ? FindDeep(cell, "RoleQueue") : null; if (q == null) return; (q.GetComponent<UnityEngine.Rendering.SortingGroup>() ?? q.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>()).sortingOrder = order; }
         private static Slider SliderOf(Transform info) { var s = info != null ? info.Find("LoadingSlider") : null; return s != null ? s.GetComponent<Slider>() : null; }
+        public void HideCancelButton() { StartCoroutine(HideCancel(0)); }
         private IEnumerator HideCancel(int delayMs) { if (delayMs > 0) yield return new WaitForSecondsRealtime(delayMs / 1000f); var c = t10T.Find("CancelButton") ?? t30T.Find("CancelButton"); if (c != null) c.SetActive(false); }
         private IEnumerator RevealFlow()
         {

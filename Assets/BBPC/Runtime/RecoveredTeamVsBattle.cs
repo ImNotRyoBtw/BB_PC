@@ -65,9 +65,16 @@ namespace BBPC.UnityRuntime
                 yield return null;
             }
             if (room.pk_phases_v2 != null) yield return RecoveredPkSliders.PreloadBars(room.pk_phases_v2); // TryLoadCommonModeAssets: pk_bar dentro de la carga
+            if (room.pk_phases_v2 != null && room.pk_phases_v2.Length > 0) yield return RecoveredLegacyPresentation.PreloadSeasons(FirstRoles()); // theme 6: effect_config de cada jugador
             AttachSession(); Loaded = true; progress(100); if (fe.Loading != null) fe.Loading.Root.SetActive(false);
             Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1041 loading_progress 100 (no enviado); cargado en " + (int)((Time.realtimeSinceStartup - t0) * 1000) + " ms");
             done(true);
+        }
+
+        private List<RecoveredServerRole> FirstRoles()
+        {
+            var l = new List<RecoveredServerRole>(); foreach (var p in room.players) if (p != null && p.player != null && p.player.user != null) { var r = RecoveredVsLoading.RolesOf(new RecoveredBattlePlayer { user = p.player.user, rank_info = p.player.rank_info }); if (r.Count > 0) l.Add(r[0]); }
+            return l;
         }
 
         private void AttachSession()
@@ -105,7 +112,7 @@ namespace BBPC.UnityRuntime
             int other = 1 - faction; var sn = hud.FactionName(faction); var rn = hud.FactionName(other);
             pk = RecoveredPkSliders.AttachTeam(fe, hud.PkRoot, hud.Tree, hud.PackData, hud.AnimData, room.pk_phases_v2, s.Notes, sn, rn, hud.FactionColor(faction, Color.white), hud.FactionColor(other, Color.white), (faction & 1) == 0 ? 2 : 1,
                 TvHud.FactionTexture(faction), TvHud.FactionTexture(other));
-            if (pk != null) { pk.SetTeamHits(pkAlly, pkEnemy); if (roles != null) { pk.TeamActors = roles.Actors; pk.TeamRacePk = roles.RacePk; pk.TeamRaceLock = roles.RaceLock; } }
+            if (pk != null) { pk.SetTeamHits(pkAlly, pkEnemy); if (roles != null) { pk.TeamActors = roles.Actors; pk.TeamRacePk = roles.RacePk; pk.TeamRaceLock = roles.RaceLock; pk.SetLegacySeats(roles.LegacySeats()); } }
             Debug.Log("[BBPC.TeamVsBattle] PK 3v3: " + room.pk_phases_v2.Length + " fases, golpes aliados=" + pkAlly.Count + " rivales=" + pkEnemy.Count + " montado=" + (pk != null));
         }
 
@@ -130,7 +137,7 @@ namespace BBPC.UnityRuntime
         private void LoadRecords()
         {
             var pl = room.players; scores = new double[pl.Length]; rec = new List<KeyValuePair<int, float>>[pl.Length]; cursor = new int[pl.Length]; comboEv = new List<int[]>[pl.Length]; comboAbs = new bool[pl.Length]; comboCur = new int[pl.Length]; comboVal = new int[pl.Length];
-            TvProcRes res = null; try { res = SongCatalog.Read<TvProcRes>(System.IO.File.ReadAllText(SimPath("process_resource_v2_teamvs.json"))); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVsBattle] registros: " + e.Message); }
+            TvProcRes res = null; try { res = SongCatalog.Read<TvProcRes>(System.IO.File.ReadAllText(SimPath("process_resource_v2_" + RecoveredTeamVsMatch.SimProcess + ".json"))); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVsBattle] registros: " + e.Message); }
             Debug.Log("[BBPC.TeamVsBattle] SIM GET battle/process/resource/v2 (no enviado): registros de " + (res != null && res.processes != null ? res.processes.Count : 0) + " jugadores"); int n = 0;
             for (int i = 0; i < pl.Length; i++)
             {

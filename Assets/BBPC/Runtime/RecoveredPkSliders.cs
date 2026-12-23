@@ -42,15 +42,16 @@ namespace BBPC.UnityRuntime
 
         // 3v3 (TeamPkPresenter, level22 MainCanvas/UI/Stage/PKSliders). TeamPkPresenter._Init_d__12: PkSliders.Init(playType, rival=nombre de faccion rival, self=nombre de faccion propia, rColor, sColor) +
         // SetHeadIcon(IconInfo rival, IconInfo self). playType = 2 si la faccion propia es par (Boss) / 1 si impar (BF) (hash &1). Sin red: puntos de aliados/rivales = registros (SetTeamHits).
-        // Efectos de fase (TeamVSPKAnimationController, TeamLegacyController, TeamRacePresenter) NO portados: solo el slider (Prepare/Show/UpdateProgress/RefreshScore/RefreshAnim/Finish).
+        // Resolucion de la fase: theme 6 -> TeamLegacyController.StopLegacySettlement (RecoveredLegacyPresentation.LaunchTeam); resto -> GeneralKillEffect (ExecuteRoutine) y TeamRacePresenter (TvRoles).
         public static RecoveredPkSliders AttachTeam(RecoveredFrontend fe, Transform pkRoot, RecoveredUiTree tree, RecoveredUiData pack, UcData anim, RecoveredVs1210Pk[] pk, IList<RecoveredStageNote> notes, string selfName, string rivalName, Color selfColor, Color rivalColor, int playType, Texture selfIcon, Texture rivalIcon)
         {
             if (pkRoot == null || tree == null || pk == null || pk.Length == 0) return null;
-            var c = pkRoot.gameObject.AddComponent<RecoveredPkSliders>(); c.team = true; c.chasing = RecoveredIntenseChasing.Create(fe); // TeamPkPresenter.StartPk/ExecutePk: IntenseChasingEffectController si IsSeason22
+            var c = pkRoot.gameObject.AddComponent<RecoveredPkSliders>(); c.team = true; c.selfBoss = playType == 2; c.legacy = RecoveredLegacyPresentation.Attach(c.gameObject, fe, pkRoot); /* antes de Build: theme 6 no precarga el GeneralKillEffect */ c.chasing = RecoveredIntenseChasing.Create(fe); // TeamPkPresenter.StartPk/ExecutePk: IntenseChasingEffectController si IsSeason22
             try { c.Build(fe, pkRoot, tree, pack, anim, pk, selfName, rivalName, null, notes); c.TeamStyle(selfColor, rivalColor, playType, selfIcon, rivalIcon); } catch (Exception e) { Debug.LogWarning("[BBPC.PkSliders] " + e); Destroy(c); return null; }
             return c;
         }
-        private RecoveredLegacyPresentation legacy; // solo VS 1v1 en theme 6; null en el resto
+        private RecoveredLegacyPresentation legacy; // solo en theme 6 (1v1 y 3v3); null en el resto
+        public void SetLegacySeats(IList<RecoveredLegacyPresentation.Seat> seats) { if (legacy != null) legacy.SetTeam(seats); }
         private bool team, teamRight; private RecoveredPkTossing tossing; // caja/moneda del PK (PkDisplayConfig del pk_bar)
         private void TeamStyle(Color selfColor, Color rivalColor, int playType, Texture selfIcon, Texture rivalIcon)
         {

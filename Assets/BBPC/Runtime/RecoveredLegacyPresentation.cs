@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace BBPC.UnityRuntime
 {
-    // Presentacion de Legacy II (S29, season_theme 6) en VS 1v1: lo que pasa al resolver una fase PK.
+    // Presentacion de Legacy II (S29, season_theme 6) en VS 1v1 y 3v3: lo que pasa al resolver una fase PK. Lo propio de 3v3 esta en LaunchTeam.
     // PlayRoomPkPresenter.ExecutePk (6.1 0x28458E0) -> VSLegacyController.StopLegacySettlement (0x282E840): DismissTossing(resultado) y, 1000 ms despues, lanza sin esperar las acciones de
     // LegacyResolutionConfig (asset legacy_resolution_config del bundle resolutions[].win_animation) -> 500 ms -> fin. No hay ShowEffectByWorldFaction, ni carrera, ni espera a que acabe el efecto:
     // por eso la siguiente fase PK puede empezar con la resolucion anterior en pantalla.
@@ -30,8 +30,16 @@ namespace BBPC.UnityRuntime
 
         private RecoveredFrontend fe; private Transform stage; private RecoveredServerRole selfRole, rivalRole;
         private Transform sceneRoot; private RecoveredEntryEffectPlayer background; private float backgroundLeft;
-        private sealed class Victim { public bool boss, self; public RecoveredEntryEffectPlayer player; public Sprite icon; public float ghost; public bool counting; public Transform timer; public Image fill; }
-        private readonly Victim[] victims = new Victim[2]; // [0] BF, [1] Boss
+        // Puesto de un jugador en el escenario. 1v1: dos fijos ([0] BF, [1] Boss). 3v3: los da TvRoles.LegacySeats.
+        public sealed class Seat
+        {
+            public string label; public Func<GameObject> actor; public Transform effects; public Func<Transform> timer;
+            public bool flipX, mirror; // flipX: x de la posicion animada del rol invertida; mirror: prefab con escala x -1
+            public int order; // desplazamiento de sortingOrder del efecto (los contenedores 3v3 del port van en RoleOrderBase)
+            public int position; public bool ally; public RecoveredServerRole role; // solo 3v3
+        }
+        private sealed class Victim { public Seat seat; public RecoveredEntryEffectPlayer player; public Sprite icon; public float ghost; public bool counting; public Transform timer; public Image fill; }
+        private Victim[] victims = new Victim[2]; private IList<Seat> team;
 
         public static int Theme(RecoveredFrontend fe)
         {
@@ -138,16 +146,41 @@ namespace BBPC.UnityRuntime
             if (phase == null || phase.resolutions == null) return null; if (phase.resolution_strategy == 0) return phase.resolutions.FirstOrDefault();
             return phase.resolution_strategy == 1 ? phase.resolutions.FirstOrDefault(r => r != null && (r.world_faction ?? 0) == (winnerBoss ? -1 : 1)) : null;
         }
+        public void SetTeam(IList<Seat> seats) { team = seats; victims = new Victim[seats.Count]; }
+        // effect_config del primer rol de cada jugador, en la carga y de uno en uno (TeamVSAnimationPresenter.GetEffectConfig 0x2B46DF8: indice 0, no el rol activo).
+        public static IEnumerator PreloadSeasons(IEnumerable<RecoveredServerRole> roles)
+        {
+            if (Theme(FindObjectOfType<RecoveredFrontend>()) != RecoveredLegacyRules.LegacyMixSeason) yield break;
+            foreach (var r in roles) if (r != null) yield return ReadSeason(r);
+        }
+        // TeamMidEffectController.PlayLegacyResolution (6.1 0x281F408): cada ganador resuelve sus acciones con su propia coleccion. El ataque va a la victima de su misma Position (sin pareja no hay ataque);
+        // el fondo es comun (AddField): uno por fase, el del ganador de mayor position. Defense iria sobre el propio ganador.
+        private void LaunchTeam(Resolution r, bool selfWins)
+        {
+            var fields = new List<KeyValuePair<int, LegacyWinnerAction>>();
+            foreach (var w in team)
+            {
+                if (w.ally != selfWins) continue; bool collection = Collection(w.role); if (Debug.isDebugBuild) Debug.Log("[BBPC.Legacy] ganador " + w.label + " coleccion=" + collection);
+                foreach (var a in r.rules.ActionsFor(collection, x => null, true))
+                {
+                    if (a.IsField) { LegacyResolutionConfig.AddField(fields, w.position, a); continue; }
+                    if (a.type != LegacyActionType.Attack) { Debug.LogWarning("[BBPC.Legacy] accion sin portar: " + a.type); continue; }
+                    for (int i = 0; i < team.Count; i++) if (team[i].ally != selfWins && team[i].position == w.position) { ShowAttack(r, i, team[i]); break; }
+                }
+            }
+            foreach (var f in fields) if (f.Value.type == LegacyActionType.Background) ShowBackground(r); else Debug.LogWarning("[BBPC.Legacy] accion sin portar: " + f.Value.type);
+        }
         public void Launch(RecoveredVs1210Pk phase, int result, bool selfBoss)
         {
             if (result != 0 && result != 2) return; // empate: nada
             bool selfWins = result == 2, winnerBoss = selfWins == selfBoss; var info = Info(phase, winnerBoss); Resolution r; string md5 = info != null && info.win_animation != null && info.win_animation.md5 != null ? info.win_animation.md5.ToLowerInvariant() : null;
             if (md5 == null || !loaded.TryGetValue(md5, out r)) { Debug.LogWarning("[BBPC.Legacy] fase sin resolucion cargada: " + md5); return; }
+            if (team != null) { if (Debug.isDebugBuild) Debug.Log("[BBPC.Legacy] resolucion " + md5 + " gana el equipo " + (selfWins ? "propio" : "rival")); LaunchTeam(r, selfWins); return; }
             bool collection = Collection(selfWins ? selfRole : rivalRole); if (Debug.isDebugBuild) Debug.Log("[BBPC.Legacy] resolucion " + md5 + " gana " + (selfWins ? "propio" : "rival") + " (" + (winnerBoss ? "boss" : "bf") + ") coleccion=" + collection);
             foreach (var a in r.rules.ActionsFor(collection, x => null))
                 switch (a.type)
                 {
-                    case LegacyActionType.Attack: ShowAttack(r, !winnerBoss, !selfWins); break;
+                    case LegacyActionType.Attack: ShowAttack(r, winnerBoss ? 0 : 1, DuelSeat(!winnerBoss, !selfWins)); break;
                     case LegacyActionType.Background: ShowBackground(r); break;
                     default: Debug.LogWarning("[BBPC.Legacy] accion sin portar: " + a.type); break;
                 }
@@ -162,15 +195,28 @@ namespace BBPC.UnityRuntime
             if (Debug.isDebugBuild) Debug.Log("[BBPC.Legacy] fondo durante " + backgroundLeft + " s");
         }
 
-        private void ShowAttack(Resolution r, bool loserBoss, bool loserSelf)
+        // prefabOnLeftSide vacio: en 1v1 (switchScale) el lado izquierdo usa el normal en espejo.
+        private Seat DuelSeat(bool boss, bool self)
         {
-            var roles = Roles(); var slot = roles != null ? roles.Slot(loserBoss) : null; var go = roles == null ? null : loserBoss ? roles.BossRoot : roles.BfRoot; if (r.attack == null || slot == null || go == null) { Debug.LogWarning("[BBPC.Legacy] ataque sin rol o sin pack"); return; }
-            Dismiss(loserBoss ? 1 : 0); // DismissUnderAttackEffect: el rol recupera su aspecto antes de capturar el original para el nuevo
-            var v = new Victim { boss = loserBoss, self = loserSelf, icon = r.icon }; victims[loserBoss ? 1 : 0] = v;
-            v.player = RecoveredEntryEffectPlayer.Play(r.attack, slot.effects, false, () => StartGhost(v), go.layer); v.player.name = "UnderAttackEffect"; v.player.transform.localPosition = Vector3.zero;
-            if (loserBoss) v.player.transform.localScale = new Vector3(-1f, 1f, 1f); // prefabOnLeftSide vacio: el lado izquierdo usa el normal en espejo
-            v.player.AttachVictim(go, loserBoss);
-            if (Debug.isDebugBuild) Debug.Log("[BBPC.Legacy] ataque sobre " + (loserBoss ? "boss" : "bf") + " (" + (loserSelf ? "propio" : "rival") + ") dur=" + r.attack.DurationSec + " s, despues " + GhostSec() + " s de estado");
+            var roles = Roles(); var slot = roles != null ? roles.Slot(boss) : null;
+            return new Seat { label = (boss ? "boss" : "bf") + " (" + (self ? "propio" : "rival") + ")", effects = slot != null ? slot.effects : null, flipX = boss, mirror = boss, actor = () => { var p = Roles(); return p == null ? null : boss ? p.BossRoot : p.BfRoot; },
+                timer = () => stage != null ? stage.Find("BattlerInfo/" + (self ? "Player" : "Rival") + "BattlerInfo/BattlerName/Layout/SkillTimer") : null };
+        }
+        private void ShowAttack(Resolution r, int i, Seat seat)
+        {
+            var go = seat.actor(); if (r.attack == null || seat.effects == null || go == null) { Debug.LogWarning("[BBPC.Legacy] ataque sin rol o sin pack: " + seat.label); return; }
+            Dismiss(i); // DismissUnderAttackEffect: el rol recupera su aspecto antes de capturar el original para el nuevo
+            var v = new Victim { seat = seat, icon = r.icon }; victims[i] = v;
+            v.player = RecoveredEntryEffectPlayer.Play(r.attack, seat.effects, false, () => StartGhost(v), go.layer); v.player.name = "UnderAttackEffect"; v.player.transform.localPosition = Vector3.zero;
+            if (seat.mirror) v.player.transform.localScale = new Vector3(-1f, 1f, 1f); if (seat.order != 0) ShiftOrder(v.player.transform, seat.order);
+            v.player.AttachVictim(go, seat.flipX);
+            if (Debug.isDebugBuild) Debug.Log("[BBPC.Legacy] ataque sobre " + seat.label + " dur=" + r.attack.DurationSec + " s, despues " + GhostSec() + " s de estado");
+        }
+        private static void ShiftOrder(Transform t, int by)
+        {
+            var g = t.GetComponent<UnityEngine.Rendering.SortingGroup>(); if (g != null) { g.sortingOrder += by; return; } // lo de dentro se ordena respecto al grupo
+            var r = t.GetComponent<Renderer>(); if (r != null) r.sortingOrder += by; var m = r as SpriteMask; if (m != null && m.isCustomRangeActive) { m.frontSortingOrder += by; m.backSortingOrder += by; }
+            foreach (Transform c in t) ShiftOrder(c, by);
         }
         private RecoveredRolePresentation Roles() { return fe != null && fe.PlayRoom != null ? fe.PlayRoom.Roles : null; }
         private float GhostSec()
@@ -182,7 +228,7 @@ namespace BBPC.UnityRuntime
         // UnderAttackPart tras la animacion: SkillTimer.RefreshIcon(AttackIcon, JerryAttack) + RefreshTimer(restante / GhostTime) cada frame; a 0, TimerFinish -> DismissUnderAttackEffect.
         private void StartGhost(Victim v)
         {
-            v.ghost = GhostSec(); v.counting = true; var t = stage != null ? stage.Find("BattlerInfo/" + (v.self ? "Player" : "Rival") + "BattlerInfo/BattlerName/Layout/SkillTimer") : null; if (t == null) { Debug.LogWarning("[BBPC.Legacy] SkillTimer no encontrado"); return; }
+            v.ghost = GhostSec(); v.counting = true; var t = v.seat.timer(); if (t == null) { Debug.LogWarning("[BBPC.Legacy] SkillTimer no encontrado"); return; }
             v.timer = t; var bg = t.Find("BgImage"); if (bg == null) return; var fill = bg.Find("FillImage"); v.fill = fill != null ? fill.GetComponent<Image>() : null;
             foreach (Transform c in bg) if (c != fill) c.gameObject.SetActive(c.name == "JerryImage");
             var icon = bg.Find("JerryImage"); var im = icon != null ? icon.GetComponent<Image>() : null; if (im != null && v.icon != null) { im.sprite = v.icon; im.enabled = true; }
@@ -205,10 +251,10 @@ namespace BBPC.UnityRuntime
         {
             if (background != null && (backgroundLeft -= Time.deltaTime) <= 0f) { Destroy(background.gameObject); background = null; }
             Hook(Roles());
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < victims.Length; i++)
             {
                 var v = victims[i]; if (v == null) continue; if (v.player == null) { Dismiss(i); continue; }
-                if (v.counting) { v.ghost -= Time.deltaTime; if (v.fill != null) v.fill.fillAmount = Mathf.Clamp01(v.ghost / GhostSec()); if (v.ghost <= 0f) { if (Debug.isDebugBuild) Debug.Log("[BBPC.Legacy] fin del estado de " + (v.boss ? "boss" : "bf")); Dismiss(i); continue; } }
+                if (v.counting) { v.ghost -= Time.deltaTime; if (v.fill != null) v.fill.fillAmount = Mathf.Clamp01(v.ghost / GhostSec()); if (v.ghost <= 0f) { if (Debug.isDebugBuild) Debug.Log("[BBPC.Legacy] fin del estado de " + v.seat.label); Dismiss(i); continue; } }
             }
         }
         // La transferencia al rol va justo antes de camera.Render() del stage: en LateUpdate llegaba un fotograma tarde y _UVRect era el del sprite anterior.
@@ -217,12 +263,12 @@ namespace BBPC.UnityRuntime
         private void ApplyVictims()
         {
             if (this == null || hooked == null) return;
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < victims.Length; i++)
             {
                 var v = victims[i]; if (v == null || v.player == null) continue;
-                var go = v.boss ? hooked.BossRoot : hooked.BfRoot; if (go != null && go != v.player.Victim) v.player.BindVictim(go); else v.player.ApplyVictim();
+                var go = v.seat.actor(); if (go != null && go != v.player.Victim) v.player.BindVictim(go); else v.player.ApplyVictim();
             }
         }
-        private void OnDestroy() { Hook(null); Dismiss(0); Dismiss(1); if (sceneRoot != null) Destroy(sceneRoot.gameObject); }
+        private void OnDestroy() { Hook(null); for (int i = 0; i < victims.Length; i++) Dismiss(i); if (sceneRoot != null) Destroy(sceneRoot.gameObject); }
     }
 }

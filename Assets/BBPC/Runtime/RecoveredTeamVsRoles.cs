@@ -88,6 +88,19 @@ namespace BBPC.UnityRuntime
             var l = new List<KeyValuePair<GameObject, bool>>(); foreach (var s in slots) if (s.actor != null && s.ally == ally) l.Add(new KeyValuePair<GameObject, bool>(s.actor, s.left != raceSwapped)); return l;
         }
 
+        // TeamMidEffectController.AddContainerData (Legacy II, S29): contenedor, placa, Ally y Position de cada jugador. role = primer rol (GetEffectConfig, indice 0).
+        // Nadie sale de la lista al desconectarse: TeamActingComponent.SetNetWorkIcon solo cambia el icono de red.
+        public IList<RecoveredLegacyPresentation.Seat> LegacySeats()
+        {
+            var l = new List<RecoveredLegacyPresentation.Seat>();
+            foreach (var s in slots)
+            {
+                if (s.container == null) continue; var sl = s;
+                l.Add(new RecoveredLegacyPresentation.Seat { label = (s.left ? "boss" : "bf") + (s.pos + 1) + (s.self ? " (propio)" : s.ally ? " (aliado)" : " (rival)"), position = s.pos, ally = s.ally, role = s.role, actor = () => sl.actor, effects = s.container, timer = () => F(sl.info, "GuildPart/Layout/SkillTimer") });
+            }
+            return l;
+        }
+
         // TeamRacePresenter (PlayRoom.S16Effect, solo isRacing = IsSeason22): SetScore(boss, bf) -> CheckLead (0x2807F50): sin lock/showingLeadEffect; el equipo que va por delante queda a la DERECHA
         // (propio por delante -> status = !isRight; rival -> isRight; empate nada). SwitchPosition (_SwitchPosition_d__22): si currentStatue==status o isChanging nada;
         // PrepareSwitch (oculta los NameRankInfo) + Sequence 0,5 s: bf/bossActingComponent y NPC DOLocalMoveX (status ? BF -2,9 / Boss +2,9 : 0) + escala x del contenedor (status ? -1 : 1); al acabar currentStatue = status y se muestran los nombres.

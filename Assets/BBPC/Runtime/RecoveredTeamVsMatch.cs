@@ -40,6 +40,7 @@ namespace BBPC.UnityRuntime
         private sealed class Cell { public Transform root, queue, loading, indicator, nameBox, rankEffect, rankImage; public Image progress, parentImg, coverImg; public Text nameText; public bool has; }
 
         // Desarrollo: segundos hasta que el simulador entrega la sala (IN 1040); <0 = no llega (se queda emparejando hasta cancelar/timeout). Driver: `teamvs sim`.
+        public static string SimRoom = "teamvs_room_1040", SimProcess = "teamvs"; // Development: sala y registros de Sim/ (driver teamvs sim|sim29|sim29pk)
         public static float SimRoomDelay = -1f;
         private const float TimeoutSeconds = 120f, ReferencedSize = 113.52f; // AppConfig teamvs_load_duration por defecto; PlayerInfoCell.referencedSize
         // Curva de loading_progress propio (V4_2: OUT 1041, t relativo a IN 1040 #2796 = +0 ms): (segundos, %)
@@ -80,7 +81,7 @@ namespace BBPC.UnityRuntime
             StartCoroutine(Timeout());
             if (SimRoomDelay < 0f) { Debug.Log("[BBPC.TeamVs] sin sala simulada (SimRoomDelay<0): la sala no llega"); yield break; }
             yield return new WaitForSecondsRealtime(SimRoomDelay); if (finished || cancelling) yield break;
-            TvRoom room = null; string rf = Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/teamvs_room_1040.json");
+            TvRoom room = null; string rf = Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/" + SimRoom + ".json");
             try { room = SongCatalog.Read<TvRoom>(File.ReadAllText(rf)); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVs] sala simulada ilegible: " + e.Message); }
             if (room == null || room.players == null) { Debug.LogWarning("[BBPC.TeamVs] sin sala simulada: se queda emparejando"); yield break; }
             yield return RunRoom(room, cid, sid);

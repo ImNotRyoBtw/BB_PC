@@ -22,6 +22,9 @@ Nada de esto está dado por bueno: lo verifica el usuario en el Player. Direccio
 
 **Datos de prueba.** `holidaysim next` = modelo real de `christmas_2026` con la ruleta real de Halloween 2026; `holidaysim nextwins` = respuesta real con los 10 premios ganados (LogF, id 136). La ruleta de Navidad aún no existe en ningún log.
 
+**Celda de intercambio agotada (vista):** gris, con marca verde, sin botón y al final de la lista (`20261223_evento_agotado.jpg`). Se hizo con `purchased = limit` en la copia simulada de la build de prueba, ya restaurada.
+El driver bloquea `click` y `drag` sobre las celdas de canje (regla sin giros ni compras), pero `clickname` no pasa por ese bloqueo: el canje simulado de la tanda anterior se pulsó así, con el POST en dry-run. Convendría que `clickname` respetara la misma regla.
+
 ## 2. Audio desfasado con la CPU al 100 %
 
 **Causa.** El port usaba `AudioSettings.dspTime` como reloj de la canción también en partidas en vivo. Sin CPU, el mezclador se salta bloques y `dspTime` avanza menos que el tiempo real: canción, notas y audio se retrasan juntos. El registro no lo veía porque comparaba el audio con ese mismo reloj.
@@ -60,6 +63,9 @@ Confirmado y corregido: `refer` 2 e `immediate` true. `FriendOrEmojiComponent` (
 - **Emoticono en 3v3**: burbuja en un canvas de pantalla con sitio por puesto: (80,-75), (120,-260) y (210,40), escala 0,9, x negada y espejo en el bando Boss (`.ctor` de `TeamActingComponent`, confirmado en el typetree de level22). Se apaga al cambiar de puesto y en el cruce, que la deja en (±140,40) a escala 1 (`SetEmojiPos`, 0x2D62E04).
 - **Icono por defecto sin rol**: textura original `VersusBattle/DefaultPlayerHeadIcon` del APK, en 1v1 y Trial.
 - **`fever_hit`**: con rival grabado se lee de la respuesta de `battle/report`. Solo tendría efecto en la temporada 16.
+- **Burbuja antes del cruce:** medida en pantalla, unas (-78,-65) y (-123,-252) frente a (-80,-75) y (-120,-260) (`20261223_3v3_emoji.jpg`).
+- **Visto en el Player:** el cruce (`20261223_3v3_montaje.jpg`: a 44,0 s sin voltear, a 44,3 s ya volteados) y la burbuja propia tras el cruce en su sitio (`20261223_3v3_emoji_cruce.jpg`).
+- **No visto:** el icono por defecto. Los dos roles del Trial de prueba tienen icono propio.
 - **Decoraciones por rol en Trial: no portadas.** Ningún modo del port pinta decoraciones de skin dentro de la partida; hace falta ese sistema entero (`RoleDecorDecorPart`).
 
 ## 6. `EntryEffects/godentry` y efecto de muerte de S28
@@ -67,6 +73,8 @@ Confirmado y corregido: `refer` 2 e `immediate` true. `FriendOrEmojiComponent` (
 - **`godentry`** regenerado con el conversor actual (`configPathId` 5324 del `data.unity3d`) y `ee_fill_particles.py`. Las dos máscaras tenían el corte nulo; ahora 0,2, igual que en el typetree. También entran datos que el conversor viejo no sacaba: animaciones de material (de 21 a 37 curvas en un clip), `SortingGroup` y un material más.
 - El audio se conserva del paquete anterior: el conversor no encuentra `resources.resource` dentro de `data.unity3d`. Son los mismos dos clips.
 - Sin exportar: la malla propia de `g1` y `g2` (id 535); el conversor solo admite el cuadrado de Unity.
+- **Máscara del rol, no se copiaba.** El clip `entry_right` anima `RoleEntryAnimExtra.targetSpriteMaskInteraction` (curva entera: 1 hasta 3,42 s, luego 0) y `RoleEntryAnim` (0x263EF04) la pasa cada fotograma a los sprites y partículas del rol. El conversor la dejaba como «unresolved» y el port no la aplicaba: el rol se veía flotando encima del portal los 2 s previos a cruzarlo (`20261223_135011_*`). Corregido en `EntryEffectWorker.cs` (las dos copias) y en `RecoveredEntryEffectPlayer`. También afectaba al ataque de S28 `3e67bfb0…`. Además la vista previa dibujaba en una `RenderTexture` de profundidad 16, sin stencil, y ahí ningún `SpriteMask` recorta: pasa a 24, también en `RecoveredSkinPreview`. Visto: el rol asoma por el portal poco a poco (`20261223_godentry.jpg`, en la vista previa; en la entrada de una partida VS no se ha visto). Con el cambio, `s29pkc` se ve igual (`20261223_legacy_mascara.jpg`). La caché de efectos sube a v5: los efectos bajados se reconvierten solos la próxima vez que se usen; las canciones no.
+- **Efecto de muerte de S28** (`vsmatch sim 1`, `BBPC_FORCE_THEME=2`): fase 1, 213 a 209, `kill effect sobre boss dur=4.4 s`; se ven el planeta y el agujero negro junto al rival (`20261223_s28_muerte.jpg`). En 3v3, fuego sobre los tres perdedores (`20261223_3v3_montaje.jpg`). Las otras dos fases del 1v1 acaban en empate y no lanzan efecto, así que sus dos ataques no se han visto. Sin comparar con un vídeo del original.
 
 ## 7. HDR apagado en partida (`RecoveredNoHdr`, commit 367b63d)
 

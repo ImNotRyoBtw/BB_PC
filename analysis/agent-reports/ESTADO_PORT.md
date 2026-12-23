@@ -255,3 +255,6 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - 23-dic, golpes del rival en 1v1: los 39 caducados son comportamiento original (checkpoints de notas largas, 300 ms); nota larga de ambos en la misma tecla y toque vacio vistos con el rival local, sin cambios de codigo.
 - 23-dic, sala privada: agregar amigo manda refer 2 (PrivateRoom) e immediate true, como el original (0x2C6CA04). POST real no enviado.
 - 23-dic, HDR apagado en partida: Akage, Oh God No y vsmatch s29pkc sin perdida visible frente a capturas anteriores del port; el original tiene useHDR=false en los tres niveles.
+- 23-dic, 3v3 y Trial: burbuja por puesto, volteo a 250 ms del cruce e icono por defecto sin rol (este ultimo no visto). Decoraciones por rol en Trial: sin portar.
+- 23-dic, godentry regenerado; el rol respeta la mascara del portal (targetSpriteMaskInteraction + stencil en las vistas previas); cache entry-effects v5. Efecto de muerte de S28 visto en la fase que se gana.
+- 23-dic, evento: celda de intercambio agotada vista con datos simulados.

@@ -28,6 +28,7 @@ namespace BBPC.UnityRuntime
         // Modo RoleDisplay del LotteryCentralDisplay (MainDialog del pack tematico, typetree): RawImage 230x345 <- RenderTexture RoleDisplayRect 318x477 <- RoleDisplayCamera (ortografica 2.1, pos relativa
         // al RoleDecorContainer), bg SpriteRenderer detras (orden -1), MaxHeightReference del container. Requiere Exact = true.
         public bool Display; public Vector2 DispSize, DispPos, DispCam, DispBgPos; public Vector2Int DispRt; public float DispOrtho, DispMaxRef, DispBgScale; public Sprite DispBg; public int DispClear = 1, DispBgOrder = -1; public Color DispBgColor = new Color(0, 0, 0, 0);
+        public bool NoActions; // solo idle: RoleDecorContainer.LoadRole no lanza poses (las poses al azar son de CustomBfPanel.Update)
         public bool Active => actor != null;
         public bool IsLoading(string key) { return loadingKey == key; }
         public string Key => shown;
@@ -256,7 +257,7 @@ namespace BBPC.UnityRuntime
         private void Update()
         {
             if (actor == null) return;
-            if (!girl) { actionTimer += Time.deltaTime; if (actionTimer >= ActionPeriod) { PlayRandom(false); actionTimer = 0; Debug.Log("[BBPC.Skins] auto anim " + LastPose); } }
+            if (!girl && !NoActions) { actionTimer += Time.deltaTime; if (actionTimer >= ActionPeriod) { PlayRandom(false); actionTimer = 0; Debug.Log("[BBPC.Skins] auto anim " + LastPose); } }
             if (animator == null) { cam.Render(); return; }
             timer += Time.deltaTime;
             if (timer >= IdlePeriod)

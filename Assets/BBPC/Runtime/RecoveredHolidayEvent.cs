@@ -14,7 +14,7 @@ namespace BBPC.UnityRuntime
     // GET battle/activity/tasks {season_id,activity_id,type}: "1" tareas, "2" check-in (data.signin). GET battle/activity/rewards: "1" ruleta/shop, "2" lista exchange (el servidor devuelve las tres listas con cualquier type).
     // POST battle/activity/reward (VSActivePointRewardAcquireModel): type 1 = tarea o dia de check-in (id=tid, cost 0), 2 = ruleta (id=lottery.id), 3 = articulo (id=gid, cost=quantity). Con driver no se envia nada (RecoveredNetPolicy).
     // Ruleta (HolidayRoulettePresenter.OnClickDrawFun 0x293D264): boton -> POST type 2 {id=lottery.id, cost} -> data.pid = celda premiada; con todo ganado (wins = probabilities) el mismo boton compra shop[0] (type 3).
-    // SIN trafico grabado del POST type 2: la respuesta {rewards,pid,cost} sale de VSActivityManager.ActivityRewardRespModel. NO portado: RoleDisplay 3D del centro y el filtro gris (SetGrayOn) del estado "todo ganado".
+    // SIN trafico grabado del POST type 2: la respuesta {rewards,pid,cost} sale de VSActivityManager.ActivityRewardRespModel. Centro: rol animado (ShowCenterRole) y filtro gris SetGrayOn/Off con todo ganado (RefreshGray).
     public sealed class RecoveredHolidayEvent : MonoBehaviour
     {
         public static RecoveredHolidayEvent Current { get; private set; }
@@ -158,7 +158,7 @@ namespace BBPC.UnityRuntime
                 if (canvas.TryGetComponent<Canvas>(out var cv)) { cv.overrideSorting = true; cv.sortingOrder = 70; }
                 var r = (RectTransform)canvas.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one;
             }
-            // RoleDisplay/DrawingMaskImage: vista previa 3D de la ruleta (RoleDisplay con camara propia), no portada.
+            // RoleDisplay (RawImage de PreviewImage): se activa al mostrar un rol (ShowCenterRole). CanvasWithNoEffect no tiene hijos en Halloween26/Christmas26.
             foreach (var n in new[] { "RoleDisplay", "CanvasWithNoEffect" }) { var g = dlg.Find(n); if (g != null) g.SetActive(false); }
             // LocalizedDynamicConfigText (path "holiday.<id>.main_title" en los dialogos de evento) -> app_config/dynamic localized_string.
             SetDynamicText(fe, dlg, sc, activityId, "main_title");
@@ -214,6 +214,7 @@ namespace BBPC.UnityRuntime
                 if (pages[i].anim != null) pages[i].anim.PlayState(i == page ? "selected" : "idle");
                 if (i != page) dlg.Find(pages[i].node).SetActive(false);
             }
+            if (gray != null) gray.SetActive(false);
             StartCoroutine(Activate(pages[page], ++pageToken));
         }
         private void Mask(bool on)
@@ -450,7 +451,7 @@ namespace BBPC.UnityRuntime
         private RewardData drawn, simDraw; private readonly List<string> simWins = new List<string>();
 
         // HolidayEventLuckyWheelPage._RefreshDataForActivePanel_d__3 (0x29455CC): GET rewards type 1; si falla, CreateErrorDialog con retry / cancel (cancel cierra el dialogo del evento). Luego RoulettePresenter.RefreshData (0x2689930).
-        private IEnumerator LoadRoulette(Func<bool> stale)
+        private IEnumerator LoadRoulette(Func<bool> stale, bool firstIn = true)
         {
             string body = null; yield return Fetch(false, "1", v => body = v);
             if (stale()) yield break; RouletteEnv env = null; try { env = body == null ? null : SongCatalog.Read<RouletteEnv>(body); } catch (Exception e) { Debug.LogWarning("[BBPC.Holiday] ruleta: " + e.Message); }
@@ -471,7 +472,7 @@ namespace BBPC.UnityRuntime
             halo = null; foreach (var t in page.GetComponentsInChildren<Transform>(true)) if (t.name == "HaloImage") { halo = t; break; }
             foreach (var t in page.GetComponentsInChildren<Transform>(true)) if (t.name == "PreviewImage") { preview = t; break; }
             if (preview != null) { var rn = preview.Find("RewardNameText"); rewardName = rn != null ? rn.GetComponent<Text>() : null; }
-            InitShowReward();
+            if (firstIn || haloIndex < 0) InitShowReward(); else StartCoroutine(SetHaloPos(haloIndex)); // RefreshData: SetHaloPos(firstIn ? -1 : haloIndex)
             allOwned = wins.Count >= probs.Length && NotOwnedCount() == 0; // CheckHasAll: wins.Count == probabilities.Count
             if (Debug.isDebugBuild && sim != null && Environment.GetEnvironmentVariable("BBPC_HOLIDAY_SIMFINISHED") == "1") allOwned = true; // SIM: ver el estado Finished sin ganar todo el pozo
             RefreshDrawButton(page.transform);
@@ -499,7 +500,7 @@ namespace BBPC.UnityRuntime
         //   Finished (tiene todo): sprite extra + RefreshExtraGoodsCell (0x293DC60) con shop[0] = CommonGoodsModel (get_CommonGoodsModel = primera de VSActivityManager).
         //   ExtraGoodsCell.RefreshUI (0x267D348): CostPointText = quantity, TimesText = purchased"/"limit, BuyButton+TimesText visibles si purchased<limit y pstatus!=0, LimitImage el inverso; premio por RewardDisplay.
         //   SetMinCharge (0x293D070): el coste mostrado pasa a VSActivityModel.lottery_cost (puntos rojos).
-        // NO portado: setEffectOn/Off = S8HolidayEventDialog.SetGrayOn/Off (filtro gris con shader BlackAndWhite).
+        //   setEffectOn/Off = S8HolidayEventDialog.SetGrayOn/Off (RefreshGray).
         private void RefreshDrawButton(Transform page)
         {
             Transform dp = null, cell = null;
@@ -507,7 +508,7 @@ namespace BBPC.UnityRuntime
             RoulettePay pay = lottery.payments == null ? null : Array.Find(lottery.payments, x => x != null && x.ptype == 4); var g = common;
             drawCost = !allOwned ? (pay != null ? pay.quantity : int.MaxValue) : g != null && g.purchased < g.limit ? g.quantity : int.MaxValue;
             if (dp != null && dp.TryGetComponent<Text>(out var dtx)) dtx.text = drawCost == int.MaxValue ? "" : "x" + drawCost;
-            st.cost = drawCost; SetDrawable(true);
+            st.cost = drawCost; SetDrawable(true); RefreshGray();
             if (!allOwned || g == null || g.reward == null) { if (cell != null) cell.gameObject.SetActive(false); if (drawImage != null) drawImage.sprite = commonButton; return; }
             if (drawImage != null) { var sp = RecoveredUiPacks.Find(cellPack, "choujianganniu2") ?? RecoveredUiPacks.Find(cellPack, "anniu01"); if (sp != null) drawImage.sprite = sp; } // extraButton: Halloween26 / Christmas26
             if (drawButton != null) drawButton.interactable = g.purchased < g.limit;
@@ -569,16 +570,83 @@ namespace BBPC.UnityRuntime
             yield return DrawAni();
         }
 
+        // S8HolidayEventDialog.SetGrayState (0x2942170) + SetGrayIgnoreEnable (0x29421BC): SetFinished pone GrayFactor 1 y ClearState/OnDisable lo quitan (setEffectOn/Off del S8HolidayDrawButton).
+        // Rectangulos en uv del Canvas: centro = canvas/2 + anchoredPosition; mitad = rect * escala de "bg" / 2 (en Ignore el alto va sin escalar).
+        private GameObject gray;
+        private void RefreshGray()
+        {
+            if (!allOwned || current < 0 || pages[current].node != "RoulettePage") { if (gray != null) gray.SetActive(false); return; } // OnDisable del boton (0x2941D70) lo quita al salir de la pagina
+            if (gray == null)
+            {
+                var cv = dlg.Find("Canvas"); var bw = dlg.Find("GrayEffectRect"); var ig = dlg.Find("GrayEffectIngoreRect"); var bg = dlg.Find("bg"); var page = dlg.Find("RoulettePage");
+                var sh = Resources.Load<Shader>("Shaders/BBPCBlackWhiteRect"); if (cv == null || bw == null || ig == null || bg == null || page == null || sh == null) { Debug.LogWarning("[BBPC.Holiday] filtro gris: faltan objetos o shader"); return; }
+                Canvas.ForceUpdateCanvases();
+                Vector2 size = ((RectTransform)cv.transform).rect.size, sc = bg.transform.localScale, one = new Vector2(sc.x, 1f);
+                var m = new Material(sh); m.SetFloat("_GrayFactor", 1f); GrayRect(m, "Gray", (RectTransform)bw.transform, size, sc); GrayRect(m, "Ignore", (RectTransform)ig.transform, size, one);
+                gray = new GameObject("BBPC.BlackAndWhite", typeof(RectTransform), typeof(Canvas), typeof(Image)); gray.layer = cv.layer; gray.transform.SetParent(cv.transform, false);
+                var r = (RectTransform)gray.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+                var gc = gray.GetComponent<Canvas>(); gc.overrideSorting = true; gc.sortingOrder = 75; // encima del dialogo (70) y debajo de los avisos (80), que en el original usan otra camara
+                var im = gray.GetComponent<Image>(); im.raycastTarget = false; im.material = m;
+                Debug.Log("[BBPC.Holiday] filtro gris canvas=" + size + " x=" + m.GetFloat("_GrayXMin") + ".." + m.GetFloat("_GrayXMax") + " y=" + m.GetFloat("_GrayYMin") + ".." + m.GetFloat("_GrayYMax"));
+            }
+            gray.SetActive(true);
+        }
+        private static void GrayRect(Material m, string n, RectTransform t, Vector2 canvas, Vector2 scale)
+        {
+            Vector2 c = canvas * .5f + t.anchoredPosition, h = Vector2.Scale(t.rect.size, scale) * .5f;
+            m.SetFloat("_" + n + "XMin", (c.x - h.x) / canvas.x); m.SetFloat("_" + n + "XMax", (c.x + h.x) / canvas.x); m.SetFloat("_" + n + "YMin", (c.y - h.y) / canvas.y); m.SetFloat("_" + n + "YMax", (c.y + h.y) / canvas.y);
+        }
+
+        // Rol animado del centro (ShowRewardByModel 0x268A054, tipo 2): la vista BFCover del RewardDisplay "Roulette" es null en el prefab y el rol lo pinta RoleDecorContainer -> RoleDisplayCamera -> RawImage RoleDisplay.
+        // Camara, RenderTexture y MaxHeightReference se leen del pack; el objeto RoleDisplay de la camara lleva escala 1.14286, que agranda el rol respecto a la camara ortografica.
+        private RecoveredSkinPreview centerRole; private int centerGen;
+        private void HideCenterRole() { centerGen++; if (centerRole != null) centerRole.Hide(); }
+        private void ShowCenterRole(RecoveredServerRole role)
+        {
+            HideCenterRole(); if (role == null || preview == null) return;
+            if (centerRole == null && !BuildCenterRole()) return;
+            StartCoroutine(CenterRole(centerGen, role));
+        }
+        private bool BuildCenterRole()
+        {
+            var sc = Array.Find(cellPack.scenes, x => x.name.EndsWith("EventDialog")); var slot = preview.Find("RoleDisplay"); if (sc == null || slot == null) return false;
+            var cam = Array.Find(sc.objects, o => o.name == "RoleDisplayCamera" && o.camera != null && o.camera.orthographicSize > 0f); if (cam == null) { Debug.LogWarning("[BBPC.Holiday] pack sin RoleDisplayCamera"); return false; }
+            var par = Array.Find(sc.objects, o => o.transformId == cam.parent); var box = par == null ? null : Array.Find(sc.objects, o => o.name == "RoleDecorContainer" && o.parent == par.transformId); var max = box == null ? null : Array.Find(sc.objects, o => o.name == "MaxHeightReference" && o.parent == box.transformId);
+            float scale = par != null ? par.scale[1] : 1f; var tt = cam.camera.targetTexture; var size = ((RectTransform)slot).rect.size;
+            slot.gameObject.SetActive(true); if (slot.TryGetComponent<RawImage>(out var raw)) raw.enabled = false; // su RenderTexture se dibuja en el RawImage hijo
+            var p = centerRole = RecoveredSkinPreview.Create(slot); p.Exact = p.Display = p.NoActions = true; p.DispSize = size; p.DispPos = Vector2.zero;
+            p.DispRt = tt != null && tt.width > 0 ? new Vector2Int(tt.width, tt.height) : new Vector2Int(Mathf.RoundToInt(size.x), Mathf.RoundToInt(size.y));
+            p.DispOrtho = cam.camera.orthographicSize / scale; p.DispCam = new Vector2(cam.position[0], cam.position[1]); p.DispMaxRef = max != null ? max.position[1] : 1f; p.DispClear = cam.camera.clearFlags;
+            var bc = cam.camera.backgroundColor; if (bc != null && bc.Length == 4) p.DispBgColor = new Color(bc[0], bc[1], bc[2], bc[3]);
+            Debug.Log("[BBPC.Holiday] RoleDisplay rt=" + p.DispRt + " ortho=" + p.DispOrtho + " max=" + p.DispMaxRef + " rect=" + size); return true;
+        }
+        private IEnumerator CenterRole(int my, RecoveredServerRole role)
+        {
+            // Con la ruleta girando el halo cambia cada 0,08 s: no se convierte un rol que ya no se va a ver (el original cancela la carga anterior en cada paso).
+            if (playing && role.animation != null && !RecoveredDynamicRoles.IsRoleReady(role.animation.md5)) yield return new WaitForSeconds(0.25f);
+            if (my != centerGen || dlg == null || centerRole == null || !centerRole.isActiveAndEnabled) yield break;
+            var size = centerRole.DispSize; centerRole.LoadRole("holiday:" + role.rid, role.rid, role.animation, role.type == 2, size, Vector2.zero, RoleSpinner(), ok => { if (!ok) Debug.LogWarning("[BBPC.Holiday] rol del centro sin cargar " + role.rid); });
+        }
+        // RoleLoading (LoadingIndicator, sprite splash_progress de 0.66 unidades) en el origen de RoleDisplay = centro de la camara.
+        private GameObject spinnerSource;
+        private Transform RoleSpinner()
+        {
+            if (spinnerSource != null) return spinnerSource.transform; var sp = RecoveredUiPacks.Find(cellPack, "splash_progress"); if (sp == null) return null;
+            spinnerSource = new GameObject("RoleLoading", typeof(RectTransform), typeof(Image)); spinnerSource.layer = preview.gameObject.layer; spinnerSource.transform.SetParent(centerRole.transform.parent, false); spinnerSource.SetActive(false);
+            spinnerSource.GetComponent<Image>().sprite = sp; ((RectTransform)spinnerSource.transform).sizeDelta = Vector2.one * (sp.rect.width / sp.pixelsPerUnit) * centerRole.DispSize.y / (2f * centerRole.DispOrtho);
+            return spinnerSource.transform;
+        }
+
         // RewardDisplay (vistas por tipo): 1 DiamondText, 2/7/10 BFCover, 3 NameBoxComponent, 4 KeepStar, 8 StarBooster. Mismo patron para RouletteCell y PreviewImage. Devuelve el titulo.
         private string BindReward(Transform root, RecoveredTaskReward r)
         {
             foreach (var n in new[] { "DiamondText", "NameBoxComponent", "BFCover", "DecorCover", "KeepStar", "StarBooster", "GotMaskImage" }) { var c = root.Find(n); if (c != null) c.gameObject.SetActive(false); }
-            var rd = root.Find("RoleDisplay"); if (rd != null) rd.gameObject.SetActive(false);
+            if (root == preview) HideCenterRole();
             string title = "";
             if (r.type == 1) { var dt = root.Find("DiamondText"); if (dt != null) { dt.gameObject.SetActive(true); var tx = dt.GetComponent<Text>(); if (tx != null) tx.text = r.quantity.ToString(); } }
             else if (r.type == 2 && r.role != null)
             {
-                title = r.role.title ?? "";
+                title = r.role.title ?? ""; if (root == preview) { ShowCenterRole(r.role); return title; }
                 var cv = root.Find("BFCover"); if (cv == null) return title; cv.gameObject.SetActive(true);
                 var ri = cv.Find("RarityIcon"); if (rarityData != null) RecoveredRarity.Apply(rarityData, cv.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, r.role);
                 var icon = cv.Find("BFIcon"); if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && r.role.icon != null) { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, r.role.icon, raw); } // caja = rect authored del BFIcon
@@ -672,7 +740,8 @@ namespace BBPC.UnityRuntime
         private void InitShowReward()
         {
             if (halo != null) halo.gameObject.SetActive(false);
-            if (preview != null) foreach (var n in new[] { "DiamondText", "NameBoxComponent", "BFCover", "KeepStar", "StarBooster", "RoleDisplay" }) { var c = preview.Find(n); if (c != null) c.gameObject.SetActive(false); }
+            if (preview != null) foreach (var n in new[] { "DiamondText", "NameBoxComponent", "BFCover", "KeepStar", "StarBooster" }) { var c = preview.Find(n); if (c != null) c.gameObject.SetActive(false); }
+            HideCenterRole();
             if (rewardName != null) rewardName.text = ""; CenterBg(true);
         }
         private void CenterBg(bool on) { var g = dlg != null ? dlg.Find("CenterBgImage") : null; if (g != null) g.SetActive(on); } // visible solo sin vista previa (InitShowReward / ShowRewardByModel 0x268A054)
@@ -692,6 +761,8 @@ namespace BBPC.UnityRuntime
             return d;
         }
         // SIM (Development): Draw con la celda elegida por el driver (`holidaydraw N`); en el original sale de la respuesta (pid -> GetRewardIndexByPid).
+        // Driver `holidaycell N` (indice): mismo efecto que tocar la celda (ShowRewardByModel), solo vista previa y sin POST.
+        public void SimCell(int index) { if (!Debug.isDebugBuild || playing || cells == null || index < 0 || index >= cells.Length) return; haloIndex = index; StartCoroutine(SetHaloPos(index)); }
         public void SimDraw(int pos) { if (Debug.isDebugBuild && sim != null) Draw(pos); }
         private IEnumerator DrawAni()
         {
@@ -722,7 +793,7 @@ namespace BBPC.UnityRuntime
                 halo.gameObject.SetActive(true); halo.position = cells[index].position; ((RectTransform)halo).sizeDelta = ((RectTransform)cells[index]).sizeDelta;
             }
             if (index < probs.Length && probs[index].rewards != null && probs[index].rewards.Length > 0 && preview != null)
-            {   // ShowRewardByModel(probabilitiesModels[index]): PreviewImage con el premio bajo el halo. RoleDisplay (3D RoleDecorContainer) no portado: el BF se muestra con BFCover.
+            {   // ShowRewardByModel(probabilitiesModels[index]): PreviewImage con el premio bajo el halo; un rol sale animado (ShowCenterRole).
                 CenterBg(false); string t = BindReward(preview, probs[index].rewards[0]); if (rewardName != null) rewardName.text = t;
             }
             if (winning && index == rewardIndex)
@@ -734,7 +805,7 @@ namespace BBPC.UnityRuntime
                 Debug.Log("[BBPC.Holiday] ruleta termina en pos=" + probs[index].pos);
                 // refreshDataAction (GET rewards) y RewardHelper.ShowRewardModels(getModels); la mascara se quita al final.
                 if (got != null) Deal(got.rewards, 0);
-                yield return LoadRoulette(() => dlg == null || pages[current].node != "RoulettePage");
+                yield return LoadRoulette(() => dlg == null || pages[current].node != "RoulettePage", false);
                 if (dlg != null && drawingMask != null) drawingMask.SetActive(false);
             }
         }

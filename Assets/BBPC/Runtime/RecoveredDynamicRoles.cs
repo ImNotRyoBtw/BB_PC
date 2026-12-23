@@ -248,7 +248,7 @@ namespace BBPC.UnityRuntime
         private static readonly List<string> roleOrder=new List<string>();
         private static readonly HashSet<string> rolesPreparing=new HashSet<string>();
         private static readonly HashSet<string> rolesAbandoned=new HashSet<string>(StringComparer.Ordinal);
-        private const int RoleCacheLimit=24;
+        private const int RoleCacheLimit=36;// 1v1: 2 jugadores x 3 roles x (rol + 3 decoraciones) = 24, mas los fondos/NPC de la partida
         // Prefabs looked up in a role bundle (Ghidra report skins-carga-demanda): BF skins bf_play/bf_play_ugoku/bf_play_giant/bf_death, GF skins gf_play. Absent ones are dropped, not faked.
         private static readonly string[] RoleBfPrefabs={"bf_play","bf_play_ugoku","bf_play_giant","bf_death"};
         private static readonly string[] RoleGfPrefabs={"gf_play"};

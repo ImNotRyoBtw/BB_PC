@@ -273,7 +273,7 @@ namespace BBPC.UnityRuntime
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             pr.InputObserved = OnInput; pr.StateChanged += OnPlayState;
             RecoveredBattlePlayer rv = Rival(); string self = SelfAuid();
-            ApplyVsRoles(pr, me.play_type == 2); pr.NoteSpawned += OnSwitchNote; tour = RecoveredVsTour.Attach(fe, Switches);
+            ApplyVsRoles(pr, me.play_type == 2); StartCoroutine(RecoveredRoleDecors.ShowOnStart(pr)); pr.NoteSpawned += OnSwitchNote; tour = RecoveredVsTour.Attach(fe, Switches);
             pr.SetVsMode(true); if (pr.State == RecoveredPlayState.Prepared) pr.Overlays.Hide(); /* el icono de inicio es de freeplay: level11 no lo tiene, arranca el servidor */ s.NoDeath = true; if (sim && pr.State == RecoveredPlayState.Paused) pr.Resume(); // solo sim: una perdida de foco ANTES de SetVsMode (PauseOnFocusLoss aun true en el freeplay previo) dejaba la partida simulada pausada (icono play) y nunca llegaba al resultado
             hud = RecoveredVsHud.Create(fe, pr, me.play_type, rv != null && rv.user != null ? rv.user.screen_name ?? "" : "", GuildOf(me), GuildOf(rv), me.stage_info.stage.CurrentDifficulty, s.FinishDuration);
             if (hud != null) hud.OnQuit = QuitMatch;
@@ -514,7 +514,7 @@ namespace BBPC.UnityRuntime
             var canv = new System.Collections.Generic.List<Canvas>(); if (sim1210 != null) { if (hud != null) canv = hud.SetCanvasEnable(false, null); } else yield return new WaitForSecondsRealtime(1f); // OnlineVSPlayRoomPresenter.SetCanvasEnable(false) -> mainCanvas.enabled = false mientras dura el EE (aqui: canvas del HUD VS; el fondo/roles del port viven en View y no se tocan)
             yield return RecoveredEntryEffectVs.ShowBoth(selfBoss ? rr.BossRoot : rr.BfRoot, eeSelf, selfBoss ? rr.BfRoot : rr.BossRoot, eeRival, on =>
             {
-                if (hud == null || (on && canv.Count > 0)) return; canv = hud.SetCanvasEnable(!on, on ? null : canv);
+                if (!on) rr.ShowVsDecors(true); /* SetCanvasEnable(true) 0x2D37F5C -> SetRoleDecorsEnable(true) */ if (hud == null || (on && canv.Count > 0)) return; canv = hud.SetCanvasEnable(!on, on ? null : canv);
             }, rr.SceneCamera);
         }
 
@@ -568,17 +568,17 @@ namespace BBPC.UnityRuntime
         }
 
         // VSRoleAsset de cada jugador: roles con prefab cargado (IsSinglePrefabAsset = uno solo) y el que esta en pantalla.
-        private sealed class VsRoles { public bool boss; public readonly List<RecoveredServerRole> roles = new List<RecoveredServerRole>(); public readonly List<string> md5 = new List<string>(); /* null = BF_Default */ public int index; }
+        private sealed class VsRoles { public bool boss; public readonly List<RecoveredServerRole> roles = new List<RecoveredServerRole>(); public readonly List<string> md5 = new List<string>(); /* null = BF_Default */ public readonly List<List<RecoveredRoleDecors.Part>> decors = new List<List<RecoveredRoleDecors.Part>>(); public int index; }
         private readonly VsRoles vsSelf = new VsRoles(), vsRival = new VsRoles(); private RecoveredVsTour tour;
         private readonly HashSet<RecoveredStageNote> switched = new HashSet<RecoveredStageNote>(); private readonly List<int[]> rivalSwitch = new List<int[]>(); // (ts_hit_offset, key) de las SwitchBF que el registro del rival acerto
         private RecoveredTeamVsMatch.TvSwitch[] Switches { get { return sim1210 != null ? sim1210.switches : start != null && start.payload != null && start.payload.event_detail != null ? start.payload.event_detail.switches : null; } }
         private IEnumerator PrepareVsRoles(RecoveredBattlePlayer p, VsRoles set)
         {
             // El indice viaja en RoleIndex: cada rol del jugador conserva su posicion. El BF por defecto tambien es un rol (LoadPrefabAsync d__85 lo carga del juego) y uno que aqui no se puede cargar sale como BF_Default sin correr a los demas.
-            set.roles.Clear(); set.md5.Clear(); set.index = 0;
-            foreach (var r in RecoveredVsLoading.RolesOf(p))
+            set.roles.Clear(); set.md5.Clear(); set.decors.Clear(); set.index = 0; var all = RecoveredVsLoading.RolesOf(p); if (sim) RecoveredRoleDecors.SimEquip(all);
+            foreach (var r in all)
             {
-                if (r == null) continue; set.roles.Add(r); set.md5.Add(null); if (r.animation == null || string.IsNullOrEmpty(r.animation.md5) || r.rid == "__DEFAULT_BF__") continue;
+                if (r == null) continue; set.roles.Add(r); set.md5.Add(null); set.decors.Add(new List<RecoveredRoleDecors.Part>()); yield return RecoveredRoleDecors.Prepare(fe, r, set.decors[set.decors.Count - 1], () => this == null); if (r.animation == null || string.IsNullOrEmpty(r.animation.md5) || r.rid == "__DEFAULT_BF__") continue;
                 string err = null; yield return RecoveredDynamicRoles.PrepareRole(r.rid, r.animation.url, r.animation.md5, null, e => err = e, () => this == null, "BF");
                 if (err != null) Debug.LogWarning("[BBPC.RoomBattle] rol " + r.rid + " no cargado: " + err); else { set.md5[set.md5.Count - 1] = r.animation.md5; Debug.Log("[BBPC.RoomBattle] rol de jugador listo: " + r.rid); }
             }
@@ -589,7 +589,7 @@ namespace BBPC.UnityRuntime
             var rr = pr.Roles; if (rr == null) return; rr.BeginVsRoles(); vsSelf.boss = selfBoss; vsRival.boss = !selfBoss;
             foreach (var v in new[] { vsSelf, vsRival })
             {
-                var r = v.roles.Count > 0 ? v.roles[0] : null; bool own = rr.SetVsRole(v.boss, r != null ? v.md5[0] : null);
+                var r = v.roles.Count > 0 ? v.roles[0] : null; bool own = rr.SetVsRole(v.boss, r != null ? v.md5[0] : null); rr.SetVsDecors(v.boss, r != null ? v.decors[0] : null);
                 Debug.Log("[BBPC.RoomBattle] " + (v.boss ? "Boss (izquierda)" : "BF (derecha)") + " = " + (v == vsSelf ? "propio " : "rival ") + (own ? r.rid : "BF_Default") + " de " + v.roles.Count);
             }
         }
@@ -603,7 +603,7 @@ namespace BBPC.UnityRuntime
         private void SetRole(VsRoles v, int index)
         {
             var rr = fe.PlayRoom != null ? fe.PlayRoom.Roles : null; if (rr == null || index == v.index || index < 0 || index >= v.roles.Count) return;
-            v.index = index; var r = v.roles[index]; rr.SetVsRole(v.boss, v.md5[index]);
+            v.index = index; var r = v.roles[index]; rr.SetVsRole(v.boss, v.md5[index]); rr.SetVsDecors(v.boss, v.decors[index]);
             var cv = fe.GetComponent<RecoveredCoverCache>(); RecoveredServerRole a = v == vsSelf ? r : null, b = v == vsRival ? r : null;
             if (hud != null) { hud.PlaceInfos(rr, v == vsSelf ? 0 : 1); if (cv != null) hud.SetHeadIcons(cv, a, b); } if (pk != null && cv != null) pk.SetHeadIcons(cv, a, b);
             Debug.Log("[BBPC.RoomBattle] cambio de rol " + (v == vsSelf ? "propio" : "rival") + " -> " + r.rid + " (" + (v.index + 1) + "/" + v.roles.Count + ") t=" + (int)fe.PlayRoom.Session.TimeMs);

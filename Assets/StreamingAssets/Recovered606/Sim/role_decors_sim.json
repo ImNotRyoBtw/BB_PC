@@ -1,0 +1,88 @@
+{
+ "2": {
+  "type": 2,
+  "role": {
+   "rid": "gf_newweek5",
+   "type": 2,
+   "title": "Snow Day GF",
+   "as_decor_info": {
+    "locations": [
+     {
+      "location": 2,
+      "anchor": [
+       0.8,
+       0.037
+      ]
+     }
+    ],
+    "animation": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_i_newweek5",
+     "md5": "fc25ab1b426370713805f1bd8a394e89"
+    }
+   }
+  }
+ },
+ "7": {
+  "type": 1,
+  "decor": {
+   "did": "deco_amy",
+   "type": 0,
+   "title": "Amy",
+   "animation": {
+    "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_deco_amy",
+    "md5": "3fd7b8ed50c2a2744da9b528108f458a"
+   },
+   "locations": [
+    {
+     "location": 9,
+     "anchor": [
+      0.2,
+      0.11
+     ]
+    },
+    {
+     "location": 7,
+     "anchor": [
+      0.074,
+      0.214
+     ]
+    }
+   ]
+  }
+ },
+ "9": {
+  "type": 1,
+  "decor": {
+   "did": "deco_minighost",
+   "type": 0,
+   "title": "Mini Ghost",
+   "animation": {
+    "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_deco_minighost",
+    "md5": "da29e28d85faee091e425f3a7cbe52df"
+   },
+   "locations": [
+    {
+     "location": 7,
+     "anchor": [
+      -0.136,
+      0.084
+     ]
+    },
+    {
+     "location": 9,
+     "anchor": [
+      0.15,
+      0.24
+     ]
+    },
+    {
+     "location": 2,
+     "anchor": [
+      0.1,
+      0.24
+     ]
+    }
+   ]
+  }
+ }
+}

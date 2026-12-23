@@ -17,7 +17,7 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend fe; private RecoveredTrialList.Level lv; private RecoveredVsHud hud; private WbProc proc; private List<KeyValuePair<int, float>> ghost; private int cursor; private double ghostScore, ownScore; private int comboTotal = 1, full = 3000; private bool attached, ended; private RecoveredTrialLoading loading;
         // Rol(es) propios. TrialGameManager.SetAsset (6.0.6 0x2AA933C): VSTeamRolesManager (equipo de VS del perfil, battle_bfs) o, si esta vacio, el BF equipado; TrialRoleAsset.LoadBfPrefabs quita los huecos. Mas de uno -> notas SwitchBF con icono propio.
         public static RecoveredServerRole[] SimOwnRoles; // solo Development (paso trialown): equipo simulado
-        private readonly List<RecoveredServerRole> ownRoles = new List<RecoveredServerRole>(); private readonly List<string> ownMd5 = new List<string>(); private int bfCur; private readonly HashSet<RecoveredStageNote> switched = new HashSet<RecoveredStageNote>(); private static Sprite switchSprite;
+        private readonly List<RecoveredServerRole> ownRoles = new List<RecoveredServerRole>(); private readonly List<string> ownMd5 = new List<string>(); private readonly List<List<RecoveredRoleDecors.Part>> ownDecors = new List<List<RecoveredRoleDecors.Part>>(); private int bfCur; private readonly HashSet<RecoveredStageNote> switched = new HashSet<RecoveredStageNote>(); private static Sprite switchSprite;
         private string[] makerMd5; private readonly List<RecoveredServerRole> makerRoles = new List<RecoveredServerRole>(); private int bossCur; private int fmCur; private bool[] fmDone, geDone; private readonly Dictionary<string, RecoveredEntryEffectPlayer.Pack> godPacks = new Dictionary<string, RecoveredEntryEffectPlayer.Pack>(); private bool godBusy; private bool[] emDone; private string makerAuid; private RecoveredBattleEmoji emoji; private RectTransform emoAnchor; // rol(es) del maker (record_info.battle_bfs) + replay: free_moves (BossAnimator) y god_effects type 2 (cambio de rol)
         public class Env { public int status; public WbProcWrap data; }
 
@@ -45,9 +45,10 @@ namespace BBPC.UnityRuntime
             var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null;
             var team = SimOwnRoles ?? (su != null ? su.battle_bfs : null); if (team != null) foreach (var r in team) if (r != null && !string.IsNullOrEmpty(r.rid)) ownRoles.Add(r);
             if (ownRoles.Count == 0 && su != null && su.bf != null && !string.IsNullOrEmpty(su.bf.rid)) ownRoles.Add(su.bf);
+            RecoveredRoleDecors.SimEquip(ownRoles);
             foreach (var r in ownRoles)
             {
-                ownMd5.Add(null); if (r.animation == null || string.IsNullOrEmpty(r.animation.md5) || r.rid == "__DEFAULT_BF__") continue; string err = null;
+                ownMd5.Add(null); ownDecors.Add(new List<RecoveredRoleDecors.Part>()); yield return RecoveredRoleDecors.Prepare(fe, r, ownDecors[ownDecors.Count - 1], () => this == null); /* TrialRoleAsset.LoadBfDecorAsset; el rol del maker va sin decoraciones: UpdateDecorAsset 0x2A98664 sale si playType != 1 */ if (r.animation == null || string.IsNullOrEmpty(r.animation.md5) || r.rid == "__DEFAULT_BF__") continue; string err = null;
                 yield return RecoveredDynamicRoles.PrepareRole(r.rid, r.animation.url, r.animation.md5, null, e => err = e, () => this == null, "BF");
                 if (err != null) Debug.LogWarning("[BBPC.TrialBattle] rol propio " + r.rid + " no cargado: " + err); else ownMd5[ownMd5.Count - 1] = r.animation.md5;
             }
@@ -92,7 +93,7 @@ namespace BBPC.UnityRuntime
             ghost.Sort((x, y) => x.Key.CompareTo(y.Key));
             pr.SetVsMode(true);
             fmDone = new bool[proc != null && proc.free_moves != null ? proc.free_moves.Length : 0]; geDone = new bool[proc != null && proc.god_effects != null ? proc.god_effects.Length : 0]; emDone = new bool[proc != null && proc.emoticon_send_actions != null ? proc.emoticon_send_actions.Length : 0];
-            if (pr.Roles != null) { pr.Roles.BossManual = true; pr.Roles.BeginVsRoles(); ApplyBf(0); ApplyBoss(0); pr.NoteSpawned += OnSwitchNote; } // InstantiateGameEnv: InstantiateBfByIndex(0) + InstantiateBossByIndex(0)
+            if (pr.Roles != null) { pr.Roles.BossManual = true; pr.Roles.BeginVsRoles(); ApplyBf(0); ApplyBoss(0); StartCoroutine(RecoveredRoleDecors.ShowOnStart(pr)); pr.NoteSpawned += OnSwitchNote; } // InstantiateGameEnv: InstantiateBfByIndex(0) + InstantiateBossByIndex(0)
             s.NoDeath = true; // TrialPlayRoomPresenter: currentBlood<1 solo incrementa un contador de PlayRoomCenter (+0x78); sin Revive/GameOver por vida (Ghidra TrialScene, grep Revive vacio)
             string rival = lv.player != null && lv.player.user != null ? System.Text.RegularExpressions.Regex.Replace(lv.player.user.screen_name ?? "", "<[^>]+>", "") : "";
             hud = RecoveredVsHud.Create(fe, pr, 1, rival, "", "", lv.stage.CurrentDifficulty, s.FinishDuration, RecoveredTrial.HudPack, lv.record_info != null ? lv.record_info.scores : null, lv.stars); // pack level36 MainCanvas (TrialChallengeRoom) con TrialCondition
@@ -128,7 +129,7 @@ namespace BBPC.UnityRuntime
         // TrialAnimationPresenter.InstantiateBfByIndex 0x2ACD1A4: prefab del rol propio en bfContainer (sin prefab, BF_Default) y etiqueta recolocada.
         private void ApplyBf(int i)
         {
-            var rr = fe.PlayRoom != null ? fe.PlayRoom.Roles : null; if (rr == null) return; bfCur = i; var r = i < ownRoles.Count ? ownRoles[i] : null; bool own = rr.SetVsRole(false, r != null ? ownMd5[i] : null);
+            var rr = fe.PlayRoom != null ? fe.PlayRoom.Roles : null; if (rr == null) return; bfCur = i; var r = i < ownRoles.Count ? ownRoles[i] : null; bool own = rr.SetVsRole(false, r != null ? ownMd5[i] : null); rr.SetVsDecors(false, r != null ? ownDecors[i] : null);
             Debug.Log("[BBPC.TrialBattle] bf = rol propio " + (i + 1) + "/" + ownRoles.Count + " " + (own ? r.rid : "BF_Default") + " t=" + (int)fe.PlayRoom.Session.TimeMs);
             if (hud != null) { HeadIcons(r, null); hud.PlaceInfos(rr, 0); }
         }

@@ -607,6 +607,19 @@ namespace BBPC.UnityRuntime
             if (centerRole == null && !BuildCenterRole()) return;
             StartCoroutine(CenterRole(centerGen, role));
         }
+        private void ShowCenterDecor(RecoveredServerDecor decor)
+        {
+            HideCenterRole(); var part = RecoveredRoleDecors.ForDisplay(decor); if (part == null || preview == null) return;
+            if (centerRole == null && !BuildCenterRole()) return;
+            StartCoroutine(CenterDecor(centerGen, decor, part));
+        }
+        private IEnumerator CenterDecor(int my, RecoveredServerDecor decor, RecoveredRoleDecors.Part part)
+        {
+            bool ready = RecoveredDynamicRoles.IsRoleReady(part.md5); if (!ready) { centerRole.ShowDecor("holiday:display", null); if (playing) yield return new WaitForSeconds(0.25f); }
+            Func<bool> gone = () => my != centerGen || dlg == null || centerRole == null; if (gone()) yield break;
+            if (!ready) { string err = null; yield return RecoveredDynamicRoles.PrepareRole(part.id, decor.animation.url, part.md5, null, e => err = e, gone, "PREFAB:Decor"); if (gone()) yield break; if (err != null) { Debug.LogWarning("[BBPC.Holiday] decoracion del centro sin cargar " + part.id + ": " + err); yield break; } }
+            bool ok = centerRole.ShowDecor("holiday:" + part.id, part); Debug.Log("[BBPC.Holiday] centro decoracion " + part.id + " lugar=" + part.location + " " + ok);
+        }
         private bool BuildCenterRole()
         {
             var sc = Array.Find(cellPack.scenes, x => x.name.EndsWith("EventDialog")); var slot = preview.Find("RoleDisplay"); if (sc == null || slot == null) return false;
@@ -660,7 +673,8 @@ namespace BBPC.UnityRuntime
             }
             else if (r.type == 5 && r.decor != null)
             {
-                title = r.decor.title ?? ""; var dc = root.Find("DecorCover"); if (dc == null) return title; dc.gameObject.SetActive(true);
+                title = r.decor.title ?? ""; if (root == preview) { ShowCenterDecor(r.decor); return title; }
+                var dc = root.Find("DecorCover"); if (dc == null) return title; dc.gameObject.SetActive(true);
                 var loc = dc.Find("IconImage"); if (loc != null && loc.TryGetComponent<Image>(out var li)) { li.sprite = RecoveredRewardSprites.DecorLocation(r.decor); li.enabled = li.sprite != null; }
                 var icon = dc.Find("DecorIcon"); if (icon != null && icon.TryGetComponent<RawImage>(out var raw) && r.decor.icon != null) { icon.gameObject.SetActive(true); RecoveredVisibleBind.Defer(icon.gameObject, covers, r.decor.icon, raw); }
             }
@@ -763,6 +777,13 @@ namespace BBPC.UnityRuntime
         // SIM (Development): Draw con la celda elegida por el driver (`holidaydraw N`); en el original sale de la respuesta (pid -> GetRewardIndexByPid).
         // Driver `holidaycell N` (indice): mismo efecto que tocar la celda (ShowRewardByModel), solo vista previa y sin POST.
         public void SimCell(int index) { if (!Debug.isDebugBuild || playing || cells == null || index < 0 || index >= cells.Length) return; haloIndex = index; StartCoroutine(SetHaloPos(index)); }
+        // Solo driver: vista previa de una decoracion real de christmaseve_2026 (exchange 6..8) en el centro de la ruleta; las ruletas grabadas no traen premios de tipo 5.
+        public void SimDecor(int index)
+        {
+            if (!Debug.isDebugBuild || preview == null) return; int n = 0;
+            foreach (var x in SongCatalog.Read<SimDecorEnv>(SimFile("xmas", "rewards")).data.exchange) if (x.reward != null && x.reward.type == 5 && n++ == index) { BindReward(preview, x.reward); return; }
+        }
+        private sealed class SimDecorEnv { public SimDecorData data; } private sealed class SimDecorData { public SimDecorItem[] exchange; } private sealed class SimDecorItem { public RecoveredTaskReward reward; }
         public void SimDraw(int pos) { if (Debug.isDebugBuild && sim != null) Draw(pos); }
         private IEnumerator DrawAni()
         {

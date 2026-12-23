@@ -36,8 +36,9 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredRoleDecorLocation {public long mflag;public float[] anchor;public RecoveredRoleDecorEquip decor;}
     // RoleLocationDecorInfo."decor" = RoleDecorModel {type (RoleDecorType: 1 decor, 2 role/GF), decor{did}, role{rid}}; present only when something is equipped at that location.
     public sealed class RecoveredRoleDecorEquip {public int type;public RecoveredDecorId decor;public RecoveredDecorRid role;}
-    public sealed class RecoveredDecorId {public string did;}
-    public sealed class RecoveredDecorRid {public string rid;}
+    public sealed class RecoveredDecorId {public string did;public RemoteSongFile animation;public RecoveredDecorLocation[] locations;}
+    public sealed class RecoveredDecorRid {public string rid;public RecoveredAsDecorInfo as_decor_info;}
+    public sealed class RecoveredAsDecorInfo {public RemoteSongFile animation;public RecoveredDecorLocation[] locations;} // RoleModel.as_decor_info: la GF usada como decoracion trae su propio bundle
     public sealed class RecoveredServerEntryEffect {public string efid,title;public int type,rarity;public SongImage cover;public RemoteSongFile animation;}
     public sealed class RecoveredServerArrow {public string arr_id;public RemoteSongFile animation;}
     public sealed class RecoveredServerClickEffect {public string ceff_id;public RemoteSongFile animation;}

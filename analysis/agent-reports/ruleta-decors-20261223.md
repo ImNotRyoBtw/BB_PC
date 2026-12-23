@@ -28,6 +28,11 @@ El gris se apaga al pasar a Tasks (visto).
 | Summon | Premios pequeños y diálogo 20 px más bajo | `rewardDisplayPrefab` = `SummonIntroductionDialogReward`, 123,85x93 con icono 66,3 / 58; el port usaba `TrialRewardSmall` (32 de alto) | Corregido: mismas medidas y posiciones que la captura |
 | Summon | Use x3 y Use x10 en color sin reliquias suficientes | `SummonIntroductionDialogBase.<Refresh>b__21_0` (0x2B85468): `notEnoughRelicSprite` = `button03` y botón desactivado | Corregido |
 | Summon | "Slay God" en una línea; en el móvil, en dos | Mismo prefab, texto y tamaño; el ajuste automático queda justo en el límite del hueco (150) | Sin tocar: depende de la resolución |
+| Sala Boss | Tras el jefe se transparentaba el panel VS | `level13` Main Camera: color sólido (0,0,0). En el port la sala cuelga de la página VS | Corregido (fondo negro bajo `Main Canvas`); visto en 20261223_154607_1 |
+| Sala Boss | "Corruption 12/18" frente a "BOSSES 0/18", tres jugadores frente a uno, otro jefe | Datos de la simulación grabada (S28, sala de 3) | Sin diferencia de dibujo |
+| Bosses This Week | Solo cambian los jefes de la semana | Rotación del servidor | Sin tocar |
+
+Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"), porque la simulación siempre trae tres.
 
 ## 3. `EntryEffects/godentry`: malla propia g1/g2
 
@@ -35,3 +40,24 @@ El gris se apaga al pasar a Tasks (visto).
 - `RecoveredEntryEffectPlayer.OwnMesh` la reconstruye.
 - Sus materiales usan `Particles/Standard Unlit`, que no entra en la build (ningún material del proyecto lo referencia) y caían al material por defecto. Nuevo `Assets/BBPC/Resources/Shaders/BBPCParticlesStandardUnlit.shader`.
 - Visto en la prueba 20261223_153130 (6 y 7): anillo, plumas y los rayos de luz empezando a salir. No visto: el efecto entero a plena intensidad ni dentro de una partida.
+
+## 4. Decoraciones de rol en partida
+
+**Dónde las muestra el original.** 1v1 (`VSRoleAnimationPresenter.UpdateDecorAsset` 0x2D69F2C) y Trial, solo el rol propio (`TrialAnimationPresenter.UpdateDecorAsset` 0x2A98664 sale si playType != 1). También en la canción normal con el BF equipado (`GameRoleAnimationPresenter.InstantiateBfByIndex` 0x2D0EC3C). **En 3v3 no**: ninguna clase de `TeamVS*` llama a `UpdateDecorFromPrefabWithAnchors` ni a `LoadRoleWithDecor`; el encargo lo daba por hecho.
+
+**Evidencia usada**
+- Datos: `decor_info` con claves 2, 7 y 9. Decoración normal: su bundle, prefab `Decor`. GF como decoración: bundle de `as_decor_info`, prefab `gf_play`.
+- Se bajaron 14 bundles reales del CDN (13 decoraciones y 1 GF): todas las decoraciones son SpriteRenderer + Animator con `Idle` y `PlayWithBpm = true`, clip sin bucle.
+- Jerarquía (typetree `level11`, `level36`): `Content > {Role, Decors > CenterTop (2, orden -120), LeftBottom (7, -110), RightBottom (9, 160)}`.
+- Posición (0x26348FC): pivote del rol + ancla del rol + ancla de la decoración, z = 0.
+- Espejo con el rol en el lado Boss (0x2D6AB2C). En la carrera lleva la escala y posición del rol (`RaceComponent.resetTrans[1]`).
+- Animación al ritmo del idle del rol (0x2D6BA78). Apagadas al entrar (0x2D691FC); se encienden con el HUD tras el efecto de entrada o al empezar (0x2D37F5C).
+- Todo depende de `decor_enable`.
+
+**Código**
+- `Assets/BBPC/Runtime/RecoveredRoleDecors.cs` (nuevo): carga con el rol y calcula anclas.
+- `RecoveredRolePresentation.cs`: `SetVsDecors`, `ShowVsDecors`, espejo, carrera e idle.
+- `RecoveredRoomBattle.cs` y `RecoveredTrialBattle.cs`: carga, cambio de rol y encendido.
+- `RecoveredReadContracts.cs`: `animation`, `locations` y `as_decor_info`. `RecoveredDynamicRoles.cs`: límite de la caché de roles de 24 a 36.
+- Ruleta, premio de tipo 5: decoración sobre `BF_Default` con las anclas de `DisplayBfModel` (ctor 0x2780F38); lugar 9 si admite derecha, 7 si izquierda, si no 2 (`RecoveredHolidayEvent.ShowCenterDecor`, `RecoveredSkinPreview.ShowDecor`).
+- Pruebas: `BBPC_SIM_DECOR=1` pone en la simulación tres decoraciones reales (`Sim/role_decors_sim.json`); `holidaydecor N` enseña una de Navidad en el centro.

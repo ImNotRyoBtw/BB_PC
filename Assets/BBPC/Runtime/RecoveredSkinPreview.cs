@@ -117,7 +117,8 @@ namespace BBPC.UnityRuntime
             // RoleDecorContainer.ResizeIfNeed 0x2D730FC (lo llama RoleDecorRolePart.OnLoadFinish): si la parte superior del rol supera MaxHeightReference (hijo del container, localPosition y=1.58, typetree)
             // el contenido se escala (round2(maxTop-bottom) / round2(top-bottom)). El ancla tras escalar (bottom center fijo) se deduce del uso de GetSpriteBottomCenter: el setter final de posicion no es legible en Ghidra.
             {
-                Bounds rb = default; bool ra = false; foreach (var r in actor.GetComponentsInChildren<SpriteRenderer>(true)) if (r.enabled && r.sprite != null) { if (!ra) { rb = r.bounds; ra = true; } else rb.Encapsulate(r.bounds); }
+                Bounds rb = default; bool ra = false; foreach (var r in actor.GetComponentsInChildren<SpriteRenderer>(true)) if (r.enabled && r.sprite != null && (decorSprites == null || Array.IndexOf(decorSprites, r) < 0)) { if (!ra) { rb = r.bounds; ra = true; } else rb.Encapsulate(r.bounds); }
+                if (ra && decorSprites != null && decorTop && decorSprites.Length > 0 && decorSprites[0].bounds.max.y > rb.max.y) rb.max = new Vector3(rb.max.x, decorSprites[0].bounds.max.y, rb.max.z); // GetSpriteTopCenter: el mayor entre el rol y CenterTop
                 float maxTop = world.transform.position.y + (Display ? DispMaxRef : 1.58f);
                 if (ra && rb.max.y > maxTop)
                 {
@@ -150,6 +151,23 @@ namespace BBPC.UnityRuntime
             cam.Render();
             return true;
         }
+
+        // Decoracion sobre el BF de muestra (RoulettePresenter, premio de tipo 5): Content > {rol, decoracion}. part null = solo el BF mientras se carga.
+        public bool ShowDecor(string key, RecoveredRoleDecors.Part part)
+        {
+            gen++; HideSpinner(); loadingKey = null;
+            return ShowCore(key, null, "BF_Default", DispSize, Vector2.zero, false, parent =>
+            {
+                var prefab = Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(DefaultBfBundle, "BF_Default")); if (prefab == null) return null;
+                var content = new GameObject("Content"); content.transform.SetParent(parent, false); var role = Instantiate(prefab, content.transform, false); role.AddComponent<RecoveredVsHome.IdleKeeper>();
+                decorSprites = null; if (part == null) return content;
+                var go = RecoveredDynamicRoles.InstantiateRole(part.md5, part.prefab, content.transform); if (go == null) return content;
+                var c = RecoveredRolePresentation.Pivot(role).localPosition; go.transform.localPosition = new Vector3(c.x + part.anchor.x, c.y + part.anchor.y, 0f);
+                decorSprites = go.GetComponentsInChildren<SpriteRenderer>(true); decorTop = part.location == 2; if (decorSprites.Length > 0) decorSprites[0].sortingOrder = part.order;
+                RecoveredIdleReplay.Attach(go, RecoveredRolePlayer.Attach(go)); return content;
+            });
+        }
+        private SpriteRenderer[] decorSprites; private bool decorTop;
 
         public void Hide()
         {
@@ -209,7 +227,7 @@ namespace BBPC.UnityRuntime
             if (cam != null) cam.targetTexture = null;
             if (rt != null) { rt.Release(); Destroy(rt); rt = null; }
             if (world != null) { world.SetActive(false); Destroy(world); } /* Destroy es diferido: sin SetActive el actor viejo (mismo mundo 50000,50000, layer 30) se renderiza bajo el nuevo un frame */
-            world = actor = null; cam = null; animator = null; shown = null; dynamicRole = false;
+            decorSprites = null; world = actor = null; cam = null; animator = null; shown = null; dynamicRole = false;
         }
 
         // CustomBfPanel.<Start>b__4, BF branch.

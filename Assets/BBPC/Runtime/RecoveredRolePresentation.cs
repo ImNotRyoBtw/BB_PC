@@ -9,7 +9,7 @@ namespace BBPC.UnityRuntime
     // Windows rendering adapter for original prefabs/clips; session remains the only judgement/timeline owner.
     public sealed class RecoveredRolePresentation : IDisposable
     {
-        private sealed class Actor
+        internal sealed class Actor
         {
             public GameObject root;public Animator animator;public RecoveredSpriteAnimator dynamicAnimator;public string state="idle";public float started,nextIdle;public int requests,frames;public Sprite previous;public bool girlDance,nextLeft;
             public RecoveredSpriteAnimator[] passive=new RecoveredSpriteAnimator[0];public float[] passiveTimes=new float[0];public bool[] passiveActive=new bool[0];public float passiveLast;
@@ -155,7 +155,7 @@ namespace BBPC.UnityRuntime
         // ---- VS 1v1 (VSRoleAnimationPresenter). Los bf/boss del bundle del stage NO se usan: PrefabsList.Init recibe null y las listas son los roles de los jugadores (InitPrefabList 0x2D68364).
         // level11: Roles/{BF,Boss} (moveTransform de la carrera) > RoleDecorContainer (SortingGroup 3) > Role, todo en (0,0) escala 1. RoleDecorBasePart.ReplaceContentFromPrefab 0x2632958 = Instantiate(prefab, Role, false): el rol conserva
         // SU posicion/escala (x ~ +1,3..1,5, lado derecho; los *_ugoku la llevan en el hijo) y el del Boss pasa a la izquierda porque SetRoleMirror(true) 0x2D6A9D4 pone Role.localScale.x = -|x|.
-        public sealed class VsSlot{public bool boss,mirror;public Transform root,container,content,role,effects;}
+        public sealed class VsSlot{public bool boss,mirror;public Transform root,container,content,role,effects,decors;internal readonly List<Actor> parts=new List<Actor>();}
         private VsSlot[] vsSlots;private int vsGf;
         public Transform SceneRoot=>world.transform;
         public VsSlot Slot(bool boss)=>vsSlots==null?null:vsSlots[boss?1:0];
@@ -166,7 +166,7 @@ namespace BBPC.UnityRuntime
             for(int i=0;i<2;i++)
             {
                 var s=vsSlots[i]=new VsSlot{boss=i==1};s.root=Child(world.transform,i==1?"Boss":"BF");s.container=Child(s.root,"RoleDecorContainer");s.container.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder=3;
-                s.content=Child(s.container,"Content");s.role=Child(s.content,"Role");s.effects=Child(s.root,"UnderAttack");if(i==1)s.role.localScale=new Vector3(-1,1,1);
+                s.content=Child(s.container,"Content");s.role=Child(s.content,"Role");s.effects=Child(s.root,"UnderAttack");s.decors=Child(s.content,"Decors");s.decors.gameObject.SetActive(false);if(i==1)s.role.localScale=s.decors.localScale=new Vector3(-1,1,1);
                 var old=actors[i];if(old==null)continue;old.root.SetActive(false);DestroyOwned(old.root);actors[i]=null;
             }
         }
@@ -179,13 +179,30 @@ namespace BBPC.UnityRuntime
             if(go==null)return false;var old=actors[slot];if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);actors[slot]=null;}
             InstallActor(slot,go);if(s.mirror)Flip(go);RoleChanges++;return own;
         }
+        // ---- Decoraciones del rol (VSRoleAnimationPresenter.UpdateDecorAsset 0x2D69F2C -> RoleDecorContainer.UpdateDecorFromPrefabWithAnchors 0x2D6CA14). level11/level36: Content > {Role, Decors > CenterTop (2), LeftBottom (7), RightBottom (9)}, todo en 0 y escala 1.
+        // Decors se espeja con el rol (SetDecorMirror 0x2D6AB2C) y en la carrera lleva la misma escala/posicion (RaceComponent.resetTrans[1]); en el cruce de carriles solo gira el rol. VSRoleAnimationPresenter.Start 0x2D691FC las deja apagadas; SetCanvasEnable(true) las enciende.
+        public void SetVsDecors(bool boss,List<RecoveredRoleDecors.Part> parts)
+        {
+            var s=Slot(boss);if(s==null)return;foreach(var a in s.parts){a.root.SetActive(false);DestroyOwned(a.root);}s.parts.Clear();
+            var owner=actors[boss?1:0];if(parts==null||owner==null)return;var center=Pivot(owner.root).localPosition;
+            foreach(var p in parts)
+            {
+                var go=RecoveredDynamicRoles.InstantiateRole(p.md5,p.prefab,s.decors);if(go==null){Debug.LogWarning("[BBPC.Decor] sin prefab "+p.prefab+" en "+p.id);continue;}
+                Layer(go);go.transform.localPosition=new Vector3(center.x+p.anchor.x,center.y+p.anchor.y,0); // UpdateLocalPosition 0x26348FC: escribe la posicion del propio objeto
+                var sr=go.GetComponentInChildren<SpriteRenderer>();if(sr!=null)sr.sortingOrder=p.order; // UpdateSpriteRenderer 0x263461C
+                // PlayIdleIfNeed 0x2634B34, al ritmo del idle del rol: decoracion (PlayWithBpm) relanza Idle al terminar el clip; GF -> GirlAnimator alterna IdleLeft/IdleRight.
+                var an=go.GetComponentInChildren<RecoveredSpriteAnimator>(true);var part=new Actor{root=go,dynamicAnimator=an,nextIdle=time+idleInterval,girlDance=an!=null&&p.girl&&an.HasState("IdleLeft")&&an.HasState("IdleRight")&&!an.HasState("idle"),passiveLast=time};
+                part.Play(part.girlDance?"IdleLeft":part.IdleState,time);s.parts.Add(part);
+            }
+        }
+        public void ShowVsDecors(bool on){if(vsSlots==null)return;foreach(var s in vsSlots)if(s.decors.gameObject.activeSelf!=on)s.decors.gameObject.SetActive(on);}
         // RoleDecorBasePart.FindAnimationPivotTransform 0x2632B38: *_ugoku -> primer hijo.
         public static Transform Pivot(GameObject role)=>role.name.Contains("_ugoku")&&role.transform.childCount>0?role.transform.GetChild(0):role.transform;
         private static void Flip(GameObject role){var t=Pivot(role);var v=t.localScale;v.x=-v.x;t.localScale=v;}
         // BoyAnimator.SwitchSpriteRender(mirror) 0x28552BC al cruzarse en la carrera.
         public void SetVsMirror(bool status){if(vsSlots==null)return;for(int i=0;i<2;i++)if(vsSlots[i].mirror!=status){vsSlots[i].mirror=status;if(actors[i]!=null)Flip(actors[i].root);}}
         // RaceComponent.SetScaleAndPosition 0x280E388 (temporada de carrera): Role y los nodos de efectos.
-        public void SetVsRace(Vector2 position,float scale){if(vsSlots==null)return;foreach(var s in vsSlots){float x=s.boss?-1f:1f;s.role.localPosition=s.effects.localPosition=new Vector3(position.x*x,position.y,0);s.role.localScale=new Vector3(scale*x,scale,scale);s.effects.localScale=Vector3.one*scale;}}
+        public void SetVsRace(Vector2 position,float scale){if(vsSlots==null)return;foreach(var s in vsSlots){float x=s.boss?-1f:1f;s.role.localPosition=s.decors.localPosition=s.effects.localPosition=new Vector3(position.x*x,position.y,0);s.role.localScale=s.decors.localScale=new Vector3(scale*x,scale,scale);s.effects.localScale=Vector3.one*scale;}}
         // Efectos sobre un rol: fuera del nodo Role (que esta escalado/espejado).
         public static Transform EffectParent(GameObject role){for(var t=role.transform.parent;t!=null;t=t.parent)if(t.name=="RoleDecorContainer")return t.parent;return role.transform.parent!=null?role.transform.parent:role.transform;}
         // RoleDecorBasePart.GetVSInfoPosition(top) 0x2632BD0: x del pivote, borde superior del sprite.
@@ -303,7 +320,7 @@ namespace BBPC.UnityRuntime
         public void Sample(float timestamp,bool render=true)
         {
             if(stage==null)return;time=Mathf.Max(0,timestamp/1000f);
-            foreach(var actor in actors)actor?.Sample(time,actor.girlDance?60/bpm:idleInterval,true);foreach(var actor in decorations)actor.Sample(time,idleInterval,false);foreach(var actor in others)actor?.Sample(time,idleInterval,true);
+            foreach(var actor in actors)actor?.Sample(time,actor.girlDance?60/bpm:idleInterval,true);foreach(var actor in decorations)actor.Sample(time,idleInterval,false);foreach(var actor in others)actor?.Sample(time,idleInterval,true);if(vsSlots!=null)foreach(var s in vsSlots)if(s.decors.gameObject.activeSelf)foreach(var part in s.parts)part.Sample(time,idleInterval,true);
             if(cameraDuration>0){float t=Mathf.Clamp01((time-cameraStart)/cameraDuration);camera.transform.localPosition=Vector3.LerpUnclamped(cameraFrom,cameraTo,t*(2-t));camera.orthographicSize=Mathf.LerpUnclamped(cameraSizeFrom,cameraSizeTo,t*(2-t));if(t>=1)cameraDuration=0;} // BBPC: GameCameraPresenter.ChangeCamera es un DOMove/DOOrthoSize de un solo disparo (0x2D0E400): al terminar no sigue escribiendo el tamano (antes pisaba el pulso de IntenseChasing).
             camera.scene=ui.scene;if(render){BeforeRender?.Invoke();camera.Render();}
         }
@@ -313,7 +330,7 @@ namespace BBPC.UnityRuntime
         {
             for(int i=0;i<actors.Length;i++){if(actors[i]!=null){actors[i].root.SetActive(false);DestroyOwned(actors[i].root);}actors[i]=null;}
             foreach(var old in others)if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);}others.Clear();
-            if(vsSlots!=null){foreach(var s in vsSlots)if(s.root!=null)DestroyOwned(s.root.gameObject);vsSlots=null;}
+            if(vsSlots!=null){foreach(var s in vsSlots){s.parts.Clear();if(s.root!=null)DestroyOwned(s.root.gameObject);}vsSlots=null;}
             if(background!=null){background.SetActive(false);DestroyOwned(background);}decorations.Clear();background=null;stage=null;image.enabled=false;BfIndex=BossIndex=BackgroundIndex=-1;CameraChanges=RoleChanges=0;
             touching=false;noResult=true;currentHoldValue=-1;holdCount=0;HoldRefreshSkipped=0;
         }

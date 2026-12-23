@@ -107,6 +107,8 @@ namespace BBPC.UnityRuntime
                 Check(r,post.Values.Count==3&&post.Values["client_id"].Equals(operation.ClientId)&&(long)post.Values["mflag"]==1,"Exact BF POST outer schema");
                 var bf=(Dictionary<string,object>)post.Values["bf"];
                 Check(r,bf.Count==2&&bf["rid"].Equals("fixture-owned")&&((Dictionary<string,object>)bf["decors"]).Count==0,"decors is an empty object");
+                var worn=new RecoveredServerRole{rid="fixture-owned",decor_info=new Dictionary<string,RecoveredRoleDecorLocation>{{"2",new RecoveredRoleDecorLocation{decor=new RecoveredRoleDecorEquip{type=1,decor=new RecoveredDecorId{did="d1"}}}},{"7",new RecoveredRoleDecorLocation()},{"9",new RecoveredRoleDecorLocation{decor=new RecoveredRoleDecorEquip{type=2,role=new RecoveredDecorRid{rid="g1"}}}}}};
+                Check(r,new RecoveredBfOperation(RecoveredProfileFlag.BF,"fixture-owned",3,worn).Json.EndsWith("\"bf\":{\"rid\":\"fixture-owned\",\"decors\":{\"2\":{\"type\":1,\"did\":\"d1\"},\"9\":{\"type\":2,\"rid\":\"g1\"}},\"ex_level\":3}}"),"Equipped decors survive BF change");
                 foreach(var flagValue in new[]{RecoveredProfileFlag.GF,RecoveredProfileFlag.Revive})
                 {
                     var variant=new RecoveredBfOperation(flagValue,"synthetic-role");

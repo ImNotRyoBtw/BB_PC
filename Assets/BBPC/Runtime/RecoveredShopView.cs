@@ -128,7 +128,7 @@ namespace BBPC.UnityRuntime
         private void AddSkin(RecoveredServerRole role, HashSet<string> seen)
         {
             if (string.IsNullOrWhiteSpace(role.rid) || !seen.Add(role.rid)) return;
-            var operation = new RecoveredBfOperation(Flag, role.rid);
+            var operation = new RecoveredBfOperation(Flag, role.rid, null, Flag == RecoveredProfileFlag.BF ? Services.BfDecorSource(role.rid) : null);
             bool owned = Services.OwnsRole(operation), selected = Services.SelectedRole(Flag) == role.rid;
             specs.Add(new Spec { title = role.title ?? role.rid, info = "R" + (role.rarity_v2 ?? role.rarity) + " · " + (selected ? "EN USO" : owned ? "DISPONIBLE" : "BLOQUEADO"),
                 action = selected ? "USANDO" : owned ? "Equipar" : "BLOQUEADO", enabled = owned && !selected,
@@ -165,7 +165,7 @@ namespace BBPC.UnityRuntime
             {
                 if (item?.role == null || string.IsNullOrWhiteSpace(item.role.rid)) continue;
                 var good = item; var role = good.role;
-                var operation = new RecoveredBfOperation(RecoveredProfileFlag.BF, role.rid);
+                var operation = new RecoveredBfOperation(RecoveredProfileFlag.BF, role.rid, null, Services.BfDecorSource(role.rid));
                 bool owned = good.owned || Services.OwnsRole(operation);
                 bool selected = Services.SelectedRole(RecoveredProfileFlag.BF) == role.rid;
                 var spec = new Spec { title = role.title ?? role.rid, info = owned ? "ADQUIRIDO" : good.original_price + " diamantes (precio original)",

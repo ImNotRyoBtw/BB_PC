@@ -506,6 +506,14 @@ namespace BBPC.UnityRuntime
             if(ok)yield return Get(RecoveredReadContracts.Profile,pb=>{Account.ApplyServerProfile(pb,Identity.Auid);ProfileVerified=true;AccountChanged?.Invoke();});
             receive(ok);
         }
+        // Rol propio con sus decoraciones puestas (mismo criterio que RecoveredBattleTeamDialog.DecorSources): el del perfil si es el BF en uso; si no, el de role/own.
+        public RecoveredServerRole BfDecorSource(string rid)
+        {
+            var user=Account.ServerProfile!=null?Account.ServerProfile.user:null;
+            if(user!=null&&user.bf!=null&&user.bf.rid==rid&&user.bf.decor_info!=null)return user.bf;
+            var own=Account.ServerRoles;if(own!=null&&own.bfs!=null)foreach(var b in own.bfs)if(b!=null&&b.role!=null&&b.role.rid==rid)return b.role;
+            return null;
+        }
         public bool OwnsRole(RecoveredBfOperation operation)
         {
             if(operation==null)return false;

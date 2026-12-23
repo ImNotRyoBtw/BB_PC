@@ -1,7 +1,4 @@
 using System;
-using System.IO;
-using System.Runtime.Serialization;
-using System.Runtime.Serialization.Json;
 using System.Text;
 
 namespace BBPC.UnityRuntime
@@ -26,17 +23,6 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredBfOperation
     {
         public const string Route="/beatmusic/role/config";
-        [DataContract] private sealed class EmptyDecor {}
-        [DataContract] private sealed class Role
-        {[DataMember(Order=0)] public string rid;[DataMember(Order=1)] public EmptyDecor decors=new EmptyDecor();[DataMember(Order=2,EmitDefaultValue=false)] public int? ex_level;} // RoleModel.ConvertBFToPostInfo: "ex_level" solo si el rol previsualizado es EX
-        [DataContract] private sealed class Payload
-        {
-            [DataMember(Order=0)] public string client_id;
-            [DataMember(Order=1)] public long mflag;
-            [DataMember(Order=2,EmitDefaultValue=false)] public Role bf;
-            [DataMember(Order=3,EmitDefaultValue=false)] public Role gf;
-            [DataMember(Order=4,EmitDefaultValue=false)] public Role revive;
-        }
         public sealed class ResultData {public int? result=null;}
         public string ClientId {get;}
         public RecoveredProfileFlag Flag {get;}
@@ -45,23 +31,18 @@ namespace BBPC.UnityRuntime
         public string Json {get;}
         public RecoveredBfOperation(string rid):this(RecoveredProfileFlag.BF,rid){}
         public RecoveredBfOperation(RecoveredProfileFlag flag,string rid):this(flag,rid,null){}
-        public RecoveredBfOperation(RecoveredProfileFlag flag,string rid,int? exLevel)
+        // decorSource (solo BF): rol cuyo decor_info lleva las decoraciones puestas. RoleModel.ConvertBFToPostInfo 0x28B3D30 las reenvia al elegir un BF; mandar {} con decoraciones puestas podria quitarlas.
+        public RecoveredBfOperation(RecoveredProfileFlag flag,string rid,int? exLevel,RecoveredServerRole decorSource=null)
         {
             if(string.IsNullOrWhiteSpace(rid)||rid.Length>256)throw new ArgumentException("Role RID required");
             if(flag!=RecoveredProfileFlag.BF&&flag!=RecoveredProfileFlag.GF&&flag!=RecoveredProfileFlag.Revive)
                 throw new NotSupportedException("Only BF, GF and Revive equip is reconstructed; decor and entry-effect flags need their own controller");
             Rid=rid;Flag=flag;Key=flag.ToString().ToLowerInvariant();
             ClientId=Guid.NewGuid().ToString("N");
-            using(var stream=new MemoryStream())
-            {
-                var payload=new Payload{client_id=ClientId,mflag=(long)flag};
-                var role=new Role{rid=rid,ex_level=flag==RecoveredProfileFlag.BF?exLevel:null};
-                if(flag==RecoveredProfileFlag.BF)payload.bf=role;
-                else if(flag==RecoveredProfileFlag.GF)payload.gf=role;
-                else payload.revive=role;
-                new DataContractJsonSerializer(typeof(Payload)).WriteObject(stream,payload);
-                Json=Encoding.UTF8.GetString(stream.ToArray());
-            }
+            bool bf=flag==RecoveredProfileFlag.BF;var sb=new StringBuilder();
+            sb.Append("{\"client_id\":\"").Append(ClientId).Append("\",\"mflag\":").Append((long)flag).Append(",\"").Append(Key).Append("\":");
+            RecoveredRolePostInfo.Append(sb,rid,bf?decorSource:null,bf?exLevel:null);
+            sb.Append('}');Json=sb.ToString();
         }
         public static bool Succeeded(string body)
         {
@@ -92,20 +73,28 @@ namespace BBPC.UnityRuntime
                 if(i>0)sb.Append(',');
                 if(string.IsNullOrEmpty(rids[i])){sb.Append("null");continue;}
                 if(rids[i].Length>256)throw new ArgumentException("Role RID too long");
-                sb.Append("{\"rid\":").Append(Quote(rids[i])).Append(",\"decors\":{");
-                var src=decorSources!=null&&i<decorSources.Length?decorSources[i]:null;bool first=true;
-                if(src!=null&&src.decor_info!=null)foreach(var kv in src.decor_info)
-                {
-                    var d=kv.Value!=null?kv.Value.decor:null;if(d==null)continue;string id=d.type==1?(d.decor!=null?d.decor.did:null):d.type==2?(d.role!=null?d.role.rid:null):null;
-                    if(string.IsNullOrEmpty(id))continue;
-                    if(!first)sb.Append(',');first=false;
-                    sb.Append(Quote(kv.Key)).Append(":{\"type\":").Append(d.type).Append(d.type==1?",\"did\":":",\"rid\":").Append(Quote(id)).Append('}');
-                }
-                sb.Append('}');
-                if(exLevels!=null&&i<exLevels.Length&&exLevels[i].HasValue)sb.Append(",\"ex_level\":").Append(exLevels[i].Value);
-                sb.Append('}');
+                RecoveredRolePostInfo.Append(sb,rids[i],decorSources!=null&&i<decorSources.Length?decorSources[i]:null,exLevels!=null&&i<exLevels.Length?exLevels[i]:null);
             }
             sb.Append("]}");Json=sb.ToString();
+        }
+    }
+
+    // RoleModel.ConvertBFToPostInfo 0x28B3D30: {"rid","decors":{"<DecorLocation>":{"type","did"|"rid"}}[,"ex_level"]}. Lo comparten la eleccion de BF y el equipo VS.
+    internal static class RecoveredRolePostInfo
+    {
+        internal static void Append(StringBuilder sb,string rid,RecoveredServerRole src,int? exLevel)
+        {
+            sb.Append("{\"rid\":").Append(Quote(rid)).Append(",\"decors\":{");bool first=true;
+            if(src!=null&&src.decor_info!=null)foreach(var kv in src.decor_info)
+            {
+                var d=kv.Value!=null?kv.Value.decor:null;if(d==null)continue;string id=d.type==1?(d.decor!=null?d.decor.did:null):d.type==2?(d.role!=null?d.role.rid:null):null;
+                if(string.IsNullOrEmpty(id))continue;
+                if(!first)sb.Append(',');first=false;
+                sb.Append(Quote(kv.Key)).Append(":{\"type\":").Append(d.type).Append(d.type==1?",\"did\":":",\"rid\":").Append(Quote(id)).Append('}');
+            }
+            sb.Append('}');
+            if(exLevel.HasValue)sb.Append(",\"ex_level\":").Append(exLevel.Value);
+            sb.Append('}');
         }
         private static string Quote(string v){return "\""+v.Replace("\\","\\\\").Replace("\"","\\\"")+"\"";}
     }

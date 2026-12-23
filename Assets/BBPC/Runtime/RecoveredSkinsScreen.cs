@@ -469,7 +469,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator Equip(string rid)
         {
             if (busy) yield break;
-            var operation = new RecoveredBfOperation(flag, rid, flag == RecoveredProfileFlag.BF ? RecoveredExBf.SelectedLevel(frontend.Account.ServerRoles, rid) : null); // ConvertBFToPostInfo(ConstructPreviewingBF): ex_level del nivel EX elegido
+            var operation = new RecoveredBfOperation(flag, rid, flag == RecoveredProfileFlag.BF ? RecoveredExBf.SelectedLevel(frontend.Account.ServerRoles, rid) : null, flag == RecoveredProfileFlag.BF ? Services.BfDecorSource(rid) : null); // ConvertBFToPostInfo(ConstructPreviewingBF): ex_level del nivel EX elegido
             if (RecoveredExBf.DryRun) { Debug.Log("[BBPC.Skins] DRYRUN POST " + RecoveredBfOperation.Route + " body=" + operation.Json + " (no se envia)"); yield break; }
             if (RecoveredStorage.Isolated || !Services.Identity.HasPair || !Services.TimeSynced || !Services.ProfileVerified || !Services.OwnRolesVerified || Services.BfChangeRunning || !Services.OwnsRole(operation))
             { Say("Equipar requiere perfil y propiedad verificados; no se modifica el inventario local."); yield break; }

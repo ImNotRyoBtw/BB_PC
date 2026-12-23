@@ -761,3 +761,8 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 - 3v3: `RecoveredLegacyPresentation` admite un puesto por jugador (`SetTeam`/`LaunchTeam`); cada ganador ataca al rival de su misma Position y el fondo es común. Driver: `teamvs sim29pk` (simulación, `tools/legacy/make_legacy_sim.py`).
 - Trial: el boss usa los contenedores de VS (`BeginVsRoles(true)` + `SetVsRole`); `ReplaceActor` eliminado. Queda en su lado tras los cambios de rol.
 - Falta: bundles y 1210 reales de 3v3, sonidos, NPC/Defense, CheckPosition y el cambio del BF propio en Trial (TrySwitchRole 0x2ACE188). Ver analysis/agent-reports/legacy-3v3-20261223.md.
+
+## 23-dic-2026: BF propio del Trial y puestos del 3v3 (4107f29, b9a29b6)
+- Trial: `RecoveredTrialBattle` pone el rol propio (`battle_bfs` del perfil o el equipado) y lo cambia con las notas SwitchBF propias. `BeginVsRoles` ya no tiene `keepBf`. Driver: `trialown N` (SIMULA el equipo propio con los roles del maker del nivel N); Remembrance es el nivel 6 y trae notas SwitchBF. `waitsong` va en ms.
+- 3v3: `TvRoles.RefreshScore`/`MoveToRank` (CheckPosition), placa del segundo puesto debajo (`FixPlate`/`SetOpposite`) y cruce de la carrera por desplazamiento + volteo del sprite. La carrera se prueba con `BBPC_FORCE_THEME=2` y `teamvs sim`.
+- Falta: emoticono por puesto en 3v3, decoraciones por rol en Trial, confirmar el desempate a puntos iguales. Ver analysis/agent-reports/legacy-3v3-20261223.md.

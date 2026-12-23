@@ -729,3 +729,8 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 - RecoveredLegacyRules.cs (reglas 6.1), RecoveredLegacyRecorder.cs (graba WS/HTTP de partida si theme==6), RecoveredVsMatch.cs (match/v2 legible, type 0), PrepareRecord en RecoveredRoomBattle.cs, Settle/SelfHit en RecoveredPkSliders.cs.
 - DTO leidos con SongCatalog.Read: nunca [Serializable] (exige todos los campos). Queda RecoveredBossAssault.cs:19-23.
 - Falta: LegacyResolutionConfig/NPCAsset S29 reales; sin ellos no hay presentacion Legacy.
+
+## 22-dic VS 1v1 (parte 2)
+- Roles VS en RecoveredRolePresentation.BeginVsRoles/SetVsRole; fondos en RecoveredVsTour; etiquetas en RecoveredVsHud.LateUpdate.
+- Driver: `vssim` = 1210 grabado S29; `vsmatch simws s29` + tools/legacy/match_ws_sim.py; `vsrivalleft`; env BBPC_FORCE_THEME=2 para ver S28.
+- Packs viejos con SortingGroup sin orden quedan a 0 (RecoveredUiBuilder:93): fijar el orden o regenerar el pack.

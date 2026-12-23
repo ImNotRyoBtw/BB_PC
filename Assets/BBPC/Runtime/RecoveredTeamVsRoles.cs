@@ -26,7 +26,7 @@ namespace BBPC.UnityRuntime
         private sealed class Slot
         {
             public int idx, pos; public bool left, self, ally; public TvPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried, entryHide; public string md5; public RecoveredServerRole role; public Vector3 fix;
-            public int rank; public bool moving; public Vector2 basePos; public float shift; // currentRank {Ranking, en movimiento}; basePos = localPosition del contenedor dentro del TeamActingComponent; shift = desplazamiento de carrera (alli lo lleva el padre)
+            public int rank; public bool moving; public Vector2 basePos; public float shift; public GameObject bubble; public Vector2 emojiPos; public bool emojiMirror; public float emojiScale = 0.9f; /* BgImage en level22; SetEmojiPos la pone a 1 */ // currentRank {Ranking, en movimiento}; basePos = localPosition del contenedor dentro del TeamActingComponent; shift = desplazamiento de carrera (alli lo lleva el padre)
             public void Apply() { if (container != null) container.localPosition = new Vector3(basePos.x * (left ? -1f : 1f) + shift, basePos.y, 0f); }
         }
 
@@ -43,7 +43,7 @@ namespace BBPC.UnityRuntime
             {
                 var p = room.players[i]; if (p == null || p.team_vs == null || p.player == null || p.player.user == null) continue;
                 int pos = Mathf.Clamp(p.team_vs.position, 0, 2);
-                var s = new Slot { idx = i, pos = pos, p = p, self = i == selfIdx, left = p.team_vs.faction == 0, ally = p.team_vs.faction == selfFaction }; w.slots.Add(s);
+                var s = new Slot { idx = i, pos = pos, p = p, self = i == selfIdx, left = p.team_vs.faction == 0, ally = p.team_vs.faction == selfFaction, emojiMirror = p.team_vs.faction == 0 }; EmojiRank(s, pos); w.slots.Add(s);
                 var roles = RecoveredVsLoading.RolesOf(new RecoveredBattlePlayer { user = p.player.user, rank_info = p.player.rank_info }); s.role = roles.Count > 0 ? roles[0] : null; // LoadFirstPrefabs
                 w.StartCoroutine(w.Prepare(s));
             }
@@ -85,6 +85,17 @@ namespace BBPC.UnityRuntime
         // TeamMidEffectController.PlayerInfo (Ally/Container): actores de rol del equipo propio (ally) o rival, con su lado izquierdo (los del equipo propio van a la izquierda)
         // RoleDecorContainer del jugador (emoticonos): placa NameRankInfo del slot con ese auid.
         public Transform InfoOf(string auid) { foreach (var s in slots) if (s.p != null && s.p.player != null && s.p.player.user != null && s.p.player.user.auid == auid) return s.info != null ? s.info : s.container; return null; }
+        // ShowEmoticonComponent de cada RoleDecorContainer: canvas de pantalla con la burbuja en TeamActingComponent.firstPos/secondPos/thirdPos (.ctor: normal y flight iguales; x negada en el bando Boss).
+        // SetPosition (0x2AED854) la recoloca al ocupar un puesto; al empezar a moverse (CheckPosition) y en el cruce (PrepareSwitch 0x2AEEBE0) se apaga, y el cruce la deja en SetEmojiPos: (-140;40) espejada o (140;40).
+        private static readonly Vector2[] EmojiRankPos = { new Vector2(80f, -75f), new Vector2(120f, -260f), new Vector2(210f, 40f) };
+        public GameObject BubbleOf(string auid, Transform canvas)
+        {
+            var s = slots.Find(x => x.p != null && x.p.player != null && x.p.player.user != null && x.p.player.user.auid == auid); if (s == null || s.container == null) return null;
+            if (s.bubble == null && (s.bubble = RecoveredVsEmoji.MakeBubble(fe, canvas, canvas)) != null) PlaceEmoji(s); return s.bubble;
+        }
+        private static void PlaceEmoji(Slot s) { if (s.bubble != null) RecoveredVsEmoji.PlaceBubble(s.bubble, s.emojiPos, s.emojiMirror, s.emojiScale); }
+        private static void EmojiRank(Slot s, int k) { var p = EmojiRankPos[Mathf.Clamp(k, 0, 2)]; s.emojiPos = new Vector2(s.left ? -p.x : p.x, p.y); PlaceEmoji(s); }
+        private static void EmojiOff(Slot s) { if (s.bubble != null) s.bubble.SetActive(false); } // SetEmojiEnable(false)
         public IList<KeyValuePair<GameObject, bool>> Actors(bool ally)
         {
             var l = new List<KeyValuePair<GameObject, bool>>(); foreach (var s in slots) if (s.actor != null && s.ally == ally) l.Add(new KeyValuePair<GameObject, bool>(s.actor, s.left != raceSwapped)); return l;
@@ -145,26 +156,27 @@ namespace BBPC.UnityRuntime
             float rest = dx - done; foreach (var s in mv) { if (s.container != null) ShiftX(s, rest); }
         }
         private static void ShiftX(Slot s, float dx) { var was = s.container.position; s.shift += dx; s.Apply(); if (s.nameplateFixed) s.fix += s.container.position - was; } // solo el paso del adelanto: si ademas cambia de puesto, FixPlate recalcula al llegar
-        // TeamActingComponent.SetDecorMirrorWithEffect -> IAnimator.SwitchSpriteRender (el original lo llama tras Delay(250 ms), a mitad del cruce; aqui, al acabar): se voltea el pivote del rol, no su contenedor (la secuencia solo invierte OffenseAndDefenseComponent), asi que el x propio del rol no se refleja (foto 05:46:51).
+        // TeamActingComponent.SetDecorMirrorWithEffect -> IAnimator.SwitchSpriteRender (tras Delay(250 ms), a mitad del cruce): se voltea el pivote del rol, no su contenedor (la secuencia solo invierte OffenseAndDefenseComponent), asi que el x propio del rol no se refleja (foto 05:46:51).
         private static void Mirror(GameObject actor) { var p = RecoveredRolePresentation.Pivot(actor); var v = p.localScale; v.x = -v.x; p.localScale = v; }
         public void RaceDisable() { raceOn = false; }
         private void RaceSwitch(bool status) { if (raceSwapped == status || raceBusy || !hudReady) return; StartCoroutine(RaceRoutine(status)); }
         private IEnumerator RaceRoutine(bool status)
         {
             raceBusy = true; var items = new List<KeyValuePair<Transform, float>>(); var own = new List<Slot>(); // los primeros own.Count de items son jugadores: se mueve su shift, no su sitio (CheckPosition puede estar moviendolo)
-            foreach (var s in slots) if (s.container != null) { items.Add(new KeyValuePair<Transform, float>(s.container, s.left ? 1f : -1f)); own.Add(s); if (s.info != null && s.nameplateFixed) s.info.gameObject.SetActive(false); } // PrepareSwitch: oculta el texto
+            foreach (var s in slots) if (s.container != null) { items.Add(new KeyValuePair<Transform, float>(s.container, s.left ? 1f : -1f)); own.Add(s); if (s.info != null && s.nameplateFixed) s.info.gameObject.SetActive(false); EmojiOff(s); s.emojiMirror = s.left != status; s.emojiPos = new Vector2(s.emojiMirror ? -140f : 140f, 40f); s.emojiScale = 1f; PlaceEmoji(s); } // PrepareSwitch: oculta el texto
             foreach (var q in npcs) if (q.container != null) items.Add(new KeyValuePair<Transform, float>(q.container, q.left ? 1f : -1f));
             var from = new List<Vector3>(); var fromS = new List<float>(); for (int i = 0; i < items.Count; i++) { from.Add(i < own.Count ? new Vector3(own[i].shift, 0f, 0f) : items[i].Key.localPosition); fromS.Add(items[i].Key.localScale.x); }
             Debug.Log("[BBPC.TeamVsRace] SwitchPosition status=" + status + " p=" + raceP + " r=" + raceR);
-            float dx = status ? RaceShift : -RaceShift;
+            float dx = status ? RaceShift : -RaceShift; bool flipped = false;
+            Action flip = () => { flipped = true; raceSwapped = status; foreach (var s in own) if (s.actor != null) Mirror(s.actor); for (int i = own.Count; i < items.Count; i++) if (items[i].Key != null) { var sc = items[i].Key.localScale; sc.x = -fromS[i]; items[i].Key.localScale = sc; } }; // Delay(250 ms): SetDecorMirrorWithEffect y NPCComponent.SetFacing, de golpe
             for (float t = 0f; t < RaceSec; t += Time.deltaTime)
             {
-                if (!alive) yield break; float k = Mathf.Clamp01(t / RaceSec), e = 1f - (1f - k) * (1f - k); // OutQuad (ease por defecto de DOTween)
-                for (int i = 0; i < items.Count; i++) { var tr = items[i].Key; if (tr == null) continue; var p = from[i]; p.x += items[i].Value * dx * e; if (i < own.Count) { own[i].shift = p.x; own[i].Apply(); continue; } tr.localPosition = p; var sc = tr.localScale; sc.x = Mathf.Lerp(fromS[i], -fromS[i], e); tr.localScale = sc; }
+                if (!alive) yield break; if (!flipped && t >= 0.25f) flip(); float k = Mathf.Clamp01(t / RaceSec), e = 1f - (1f - k) * (1f - k); // OutQuad (ease por defecto de DOTween)
+                for (int i = 0; i < items.Count; i++) { var tr = items[i].Key; if (tr == null) continue; var p = from[i]; p.x += items[i].Value * dx * e; if (i < own.Count) { own[i].shift = p.x; own[i].Apply(); continue; } tr.localPosition = p; }
                 yield return null;
             }
-            for (int i = 0; i < items.Count; i++) { var tr = items[i].Key; if (tr == null) continue; var p = from[i]; p.x += items[i].Value * dx; if (i < own.Count) { own[i].shift = p.x; own[i].Apply(); continue; } tr.localPosition = p; var sc = tr.localScale; sc.x = -fromS[i]; tr.localScale = sc; }
-            raceSwapped = status; foreach (var s in own) if (s.actor != null) Mirror(s.actor);
+            for (int i = 0; i < items.Count; i++) { var tr = items[i].Key; if (tr == null) continue; var p = from[i]; p.x += items[i].Value * dx; if (i < own.Count) { own[i].shift = p.x; own[i].Apply(); continue; } tr.localPosition = p; }
+            if (!flipped) flip();
             raceBusy = false; foreach (var s in own) if (s.container != null && s.nameplateFixed && !s.moving) Refix(s); // ResetPosition: el texto vuelve sobre su rol
         }
 
@@ -186,9 +198,9 @@ namespace BBPC.UnityRuntime
         private IEnumerator MoveToRank(Slot s, int k)
         {
             if (Debug.isDebugBuild) Debug.Log("[BBPC.TeamVsRoles] puesto de " + s.idx + (s.left ? " izq " : " der ") + s.rank + " -> " + Rank[k]);
-            if (s.info != null) s.info.gameObject.SetActive(false); Vector2 from = s.basePos, to = Pos[k];
+            if (s.info != null) s.info.gameObject.SetActive(false); EmojiOff(s); Vector2 from = s.basePos, to = Pos[k];
             for (float t = 0f; t < 0.5f; t += Time.deltaTime) { if (!alive || s.container == null) yield break; float e = 1f - t / 0.5f; s.basePos = Vector2.LerpUnclamped(from, to, 1f - e * e); s.Apply(); yield return null; } // OutQuad, ease por defecto de DOTween
-            if (!alive || s.container == null) yield break; s.basePos = to; s.Apply(); s.rank = Rank[k]; SetOpposite(s);
+            if (!alive || s.container == null) yield break; s.basePos = to; s.Apply(); s.rank = Rank[k]; SetOpposite(s); EmojiRank(s, k);
             var sg = s.container.GetComponent<SortingGroup>(); if (sg != null) sg.sortingOrder = WorldBossRoles.RoleOrderBase + s.rank; s.moving = false; if (s.nameplateFixed) Refix(s);
         }
         private void ShowPlate(Slot s) { if (s.info != null) s.info.gameObject.SetActive(s.nameplateFixed && !s.moving && !raceBusy && !s.entryHide); }

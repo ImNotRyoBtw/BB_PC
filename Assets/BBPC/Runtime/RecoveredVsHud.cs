@@ -123,9 +123,15 @@ namespace BBPC.UnityRuntime
         {
             Bind1(covers, "BFHeadIcon", self); Bind1(covers, "BossHeadIcon", rivalRole);
         }
+        // LoadAllHeadIcons (VSRoleAssets, TrialRoleAsset d__50): sin rol o sin icono propio, Resources "VersusBattle/DefaultPlayerHeadIcon" (textura original del APK).
+        public void DefaultHeadIcon(string name)
+        {
+            var lb = P("UI/Stage/LifeBar"); var tex = Resources.Load<Texture2D>("VersusBattle/DefaultPlayerHeadIcon"); if (lb == null || tex == null) return;
+            foreach (var ri in lb.GetComponentsInChildren<RawImage>(true)) if (ri.name == name) { ri.texture = tex; ri.enabled = true; ri.gameObject.SetActive(true); Debug.Log("[BBPC.VsHud] HeadIcon " + name + " por defecto"); return; }
+        }
         private void Bind1(RecoveredCoverCache covers, string name, RecoveredServerRole role)
         {
-            var lb = P("UI/Stage/LifeBar"); if (lb == null || role == null || role.head_icon == null) return;
+            var lb = P("UI/Stage/LifeBar"); if (lb == null || role == null) return; if (role.head_icon == null) { DefaultHeadIcon(name); return; }
             foreach (var ri in lb.GetComponentsInChildren<RawImage>(true)) if (ri.name == name) { var b = ri.GetComponent<RecoveredCoverBinding>() ?? ri.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, role.head_icon, ri, null, true); ri.enabled = true; ri.gameObject.SetActive(true); Debug.Log("[BBPC.VsHud] HeadIcon " + name + " rol=" + role.rid); return; }
             Debug.LogWarning("[BBPC.VsHud] LifeBar sin RawImage " + name);
         }

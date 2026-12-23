@@ -45,7 +45,7 @@ namespace BBPC.UnityRuntime
             Playing=true;
             syncBase=serverNowMs;syncWatch.Restart();dspBase=AudioSettings.dspTime-(serverNowMs-vsMatchStartMs)/1000.0;realigned=0;lastRealign=-10;
             State.Mode=live?1:0;State.VsMatchStartTime=vsMatchStartMs;Source.pitch=1f;
-            if(Debug.isDebugBuild&&Source.GetComponent<MixerStall>()==null&&Environment.GetEnvironmentVariable("BBPC_SIM_AUDIOSTALL")!=null)Source.gameObject.AddComponent<MixerStall>().Range(Environment.GetEnvironmentVariable("BBPC_SIM_AUDIOSTALL"),()=>(SyncNow()-State.VsMatchStartTime)/1000.0);
+            if(Debug.isDebugBuild&&transform.Find("MixerStall")==null&&Environment.GetEnvironmentVariable("BBPC_SIM_AUDIOSTALL")!=null){var sg=new GameObject("MixerStall");sg.transform.SetParent(transform,false);sg.AddComponent<AudioSource>().Play();sg.AddComponent<MixerStall>().Range(Environment.GetEnvironmentVariable("BBPC_SIM_AUDIOSTALL"),()=>(SyncNow()-State.VsMatchStartTime)/1000.0);}
             if(serverNowMs<vsMatchStartMs){State.TimeStartTime=(double)Clock.GetTime();State.DspStartTime=AudioSettings.dspTime+(vsMatchStartMs-serverNowMs)/1000.0;Source.PlayScheduled(State.DspStartTime);preheated=true;}
             else{float t=Mathf.Clamp((serverNowMs-vsMatchStartMs)/1000f,0f,Source.clip.length);Source.time=t;State.PlayedDuration=(double)t;State.DspStartTime=AudioSettings.dspTime;State.TimeStartTime=(double)Clock.GetTime();Source.Play();preheated=true;}
         }

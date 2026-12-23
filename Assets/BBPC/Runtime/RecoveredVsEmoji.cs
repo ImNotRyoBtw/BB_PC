@@ -47,13 +47,23 @@ namespace BBPC.UnityRuntime
         private GameObject Bubble(RecoveredFrontend fe, bool boss)
         {
             int i = boss ? 1 : 0; if (bubbles[i] != null) return bubbles[i];
+            var c = MakeBubble(fe, transform, transform.parent.parent); if (c != null) PlaceBubble(c, new Vector2(boss ? -140f : 140f, 40f), boss); return bubbles[i] = c;
+        }
+        // SetEmojiPos (0x2D62E04): BgImage (bgImageTransform) en su sitio y espejado en el lado izquierdo de lectura; el contenido se vuelve a espejar para quedar derecho.
+        public static void PlaceBubble(GameObject c, Vector2 pos, bool mirror, float scale = 1f)
+        {
+            var bg = c.transform.Find("BgImage") as RectTransform; if (bg != null) { bg.anchoredPosition = pos; bg.localScale = new Vector3(mirror ? -scale : scale, scale, 1f); }
+            foreach (var n in new[] { "BgImage/EmojiTransform", "BgImage/SpriteLoadingIndicator" }) { var t = c.transform.Find(n); if (t != null) t.localScale = new Vector3(mirror ? -1f : 1f, 1f, 1f); }
+        }
+        // ShowEmoticonComponent en un canvas de toda la pantalla (tmp = padre temporal; mc = canvas del HUD), apagado.
+        public static GameObject MakeBubble(RecoveredFrontend fe, Transform tmp, Transform mc)
+        {
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredBattleEmoji.EmojiPack }); var sc = pack != null ? Array.Find(pack.scenes, x => x.name == "EmoticonShopDialog") : null; if (sc == null) return null;
-            var tr = RecoveredUiBuilder.Build(pack, sc, transform, fe.PortraitCamera); var c = tr.Find("ShowEmoticonComponent"); if (c == null) { Destroy(tr.Root); return null; }
-            var mc = transform.parent.parent; c.transform.SetParent(mc, false); Destroy(tr.Root); var rt = (RectTransform)c.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one;
+            var tr = RecoveredUiBuilder.Build(pack, sc, tmp, fe.PortraitCamera); var c = tr.Find("ShowEmoticonComponent"); if (c == null) { Destroy(tr.Root); return null; }
+            c.transform.SetParent(mc, false); Destroy(tr.Root); var rt = (RectTransform)c.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one;
             var cv = c.GetComponent<Canvas>() ?? c.AddComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 260;
-            var bg = c.transform.Find("BgImage") as RectTransform; if (bg != null) { bg.gameObject.SetActive(true); bg.anchorMin = bg.anchorMax = bg.pivot = new Vector2(.5f, .5f); bg.sizeDelta = new Vector2(224f, 228f); bg.anchoredPosition = new Vector2(boss ? -140f : 140f, 40f); bg.localScale = new Vector3(boss ? -1f : 1f, 1f, 1f); }
-            foreach (var n in new[] { "BgImage/EmojiTransform", "BgImage/SpriteLoadingIndicator" }) { var t = c.transform.Find(n); if (t != null) t.localScale = new Vector3(boss ? -1f : 1f, 1f, 1f); }
-            c.SetActive(false); return bubbles[i] = c;
+            var bg = c.transform.Find("BgImage") as RectTransform; if (bg != null) { bg.gameObject.SetActive(true); bg.anchorMin = bg.anchorMax = bg.pivot = new Vector2(.5f, .5f); bg.sizeDelta = new Vector2(224f, 228f); }
+            c.SetActive(false); return c;
         }
 
         private void Send(string eid, string raw)

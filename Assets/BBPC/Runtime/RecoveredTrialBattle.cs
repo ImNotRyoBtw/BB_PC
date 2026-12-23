@@ -96,7 +96,7 @@ namespace BBPC.UnityRuntime
             s.NoDeath = true; // TrialPlayRoomPresenter: currentBlood<1 solo incrementa un contador de PlayRoomCenter (+0x78); sin Revive/GameOver por vida (Ghidra TrialScene, grep Revive vacio)
             string rival = lv.player != null && lv.player.user != null ? System.Text.RegularExpressions.Regex.Replace(lv.player.user.screen_name ?? "", "<[^>]+>", "") : "";
             hud = RecoveredVsHud.Create(fe, pr, 1, rival, "", "", lv.stage.CurrentDifficulty, s.FinishDuration, RecoveredTrial.HudPack, lv.record_info != null ? lv.record_info.scores : null, lv.stars); // pack level36 MainCanvas (TrialChallengeRoom) con TrialCondition
-            if (hud != null) { HeadIcons(ownRoles.Count > 0 ? ownRoles[0] : null, makerRoles.Count > 0 ? makerRoles[0] : null); hud.PlaceInfos(pr.Roles); } // TrialChallengePresenter.Start: VSLifeBar.SetHeadIcon(bfHeadIcons[0], godHeadIcons[0])
+            if (hud != null) { HeadIcons(ownRoles.Count > 0 ? ownRoles[0] : null, makerRoles.Count > 0 ? makerRoles[0] : null); if (ownRoles.Count == 0) hud.DefaultHeadIcon("BFHeadIcon"); if (makerRoles.Count == 0) hud.DefaultHeadIcon("BossHeadIcon"); hud.PlaceInfos(pr.Roles); } // TrialChallengePresenter.Start: VSLifeBar.SetHeadIcon(bfHeadIcons[0], godHeadIcons[0])
             if (hud != null && hud.Mc != null && emDone.Length > 0) // el emoticono del maker cuelga del rol boss (RoleDecorContainer.ShowEmoji); aqui un ancla UI que sigue al boss en pantalla
             {
                 var ag = new GameObject("BBPC.MakerEmoAnchor", typeof(RectTransform)); emoAnchor = (RectTransform)ag.transform; emoAnchor.SetParent(hud.Mc, false); emoAnchor.anchorMin = emoAnchor.anchorMax = new Vector2(.5f, .5f); emoAnchor.sizeDelta = Vector2.zero;

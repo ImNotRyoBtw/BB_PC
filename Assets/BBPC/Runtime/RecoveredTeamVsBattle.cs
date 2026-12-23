@@ -97,7 +97,7 @@ namespace BBPC.UnityRuntime
         {
             if (hud == null || hud.Mc == null || roles == null) return;
             var pres = hud.Mc.Find("UI/VSTeamEmoticonPresenters"); var sp = selfIdx >= 0 ? room.players[selfIdx] : null; string me = sp != null && sp.player != null && sp.player.user != null ? sp.player.user.auid : fe.Services.Identity.Auid; var rr = roles;
-            var em = RecoveredBattleEmoji.Attach(fe, pres, a => rr.InfoOf(a), me, 9, "BBPC.TeamVsHud"); if (em == null) return;
+            var em = RecoveredBattleEmoji.Attach(fe, pres, a => rr.InfoOf(a), me, 9, "BBPC.TeamVsHud"); if (em == null) return; em.BubbleOf = a => rr.BubbleOf(a, hud.Mc); // burbuja de su RoleDecorContainer, con sitio por puesto
             if (Debug.isDebugBuild && RecoveredTeamVsPrepare.SimFile != null)
             {
                 var riv = new List<string>(); for (int i = 0; i < room.players.Length; i++) { var p = room.players[i]; if (p != null && !p.self && p.player != null && p.player.user != null && !string.IsNullOrEmpty(p.player.user.auid)) riv.Add(p.player.user.auid); }

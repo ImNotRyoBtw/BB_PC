@@ -17,12 +17,12 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredBattleRank { public int rank, min_star, level, star, bonus_point, rank_num; public long update_ts; }
     public sealed class RecoveredBattleRoomResult { public int result, result_status, rival_score, rival_perfect, rival_great, rival_good, rival_miss; public string rival_auid; }
     public sealed class RecoveredBattleReport { public int score, perfect, great, good, miss; public int? relics; public int? gain_diamond; public float[] multiple_factors; public RecoveredTaskReward[] extra_rewards; public RecoveredBattleRoomResult battle; }
-    public sealed class RecoveredBattlePlayer { public int location, status, duty, play_type, loading_progress; public SongItem stage_info; public RecoveredServerUser user; public RecoveredBattleReport result; public RecoveredBattleRank rank_info; }
+    public sealed class RecoveredBattlePlayer { public int location, status, duty, play_type, loading_progress; public SongItem stage_info; public RecoveredServerUser user; public RecoveredBattleReport result; public RecoveredBattleRank rank_info; public int relation; public string realPlayerId; /* player_id real cuando user.player_id se sustituye (1210) */ public string RealPlayerId { get { return realPlayerId ?? (user != null && user.player_id != "sim-rival" ? user.player_id : null); } } }
     public sealed class RecoveredBattleRoom { public string id, utoken; public int battle_id; public RecoveredBattlePlayer[] players; }
     public sealed class RecoveredBattlePayload { public RecoveredBattleRoom room; public RecoveredBattleEvent event_detail; }
     // WS IN 1210 TransferToSimulation (OnlineVSGameManager.UpdateTransferBySimulationState 0x26D6D50: guarda TempRoomEvent y TransferState=1): resultado del matchmaking 1v1 SIN rival humano (stats.is_degrade): VSMatchInfoModel
     // con rival_info_v2, dummy{result_delay,kill_delay,fever_delay}, delay, pk_phases_v2... El rival es un registro grabado (GET battle/process/resource/v2?process_ids=<match_id>, mismo formato que WorldBoss). Log real: Logs_frida_v3 LOG_NET_uddp.txt:488/1257.
-    public sealed class RecoveredVs1210Rival { public RecoveredServerUser user; public RecoveredBattleRank rank_info; }
+    public sealed class RecoveredVs1210Rival { public RecoveredServerUser user; public RecoveredBattleRank rank_info; public int relation; public string realPlayerId; }
     public sealed class RecoveredVs1210Dummy { public int result_delay, kill_delay, fever_delay; }
     public sealed class RecoveredVs1210Stats { public string id; public int match_type, battle_type, battle_times, process_score, round_index, relics; public bool is_degrade, is_arena; }
     public sealed class RecoveredVs1210Match { public RecoveredVs1210Pk[] pk_phases_v2; public SongMetadata stage; public RecoveredServerUser player_info; public string match_id; public RecoveredVs1210Rival rival_info_v2; public int play_type, delay; public RecoveredVs1210Dummy dummy; public RecoveredVs1210Stats stats; public RecoveredTeamVsMatch.TvSwitch[] switches; }
@@ -91,6 +91,7 @@ namespace BBPC.UnityRuntime
             if ((type == 1050 || type == 1060) && State == Stage.Playing && hud != null && !sim) { OnRivalLeftInGame(json); return; }
             if (type == 1110 && (State == Stage.Loading || State == Stage.Ready) && !sim) { OnRoomRestart(json); return; }
             if (type == 1042 && State == Stage.Ready) { RecoveredBattleMsg m = Parse(json); if (m != null && m.payload != null && m.payload.event_detail != null) { centralized = m.payload.event_detail.is_centralized; StartCoroutine(RunMatch(m.payload.event_detail.start_ts)); } return; }
+            if (type == 3020) { var em = Parse(json); string ra = em != null ? em.auid : null; if (ra == null || ra == SelfAuid()) return; string raw = RecoveredVsEmoji.RawEmoticon(json); if (vsResult != null && RecoveredVsSocial.Current != null) RecoveredVsSocial.Current.Receive(ra, raw); else if (vsEmoji != null) vsEmoji.Receive(ra, raw); return; } // EmoticonManager.SubscribeEmoticonReceiveEvent: el eco propio (IsSelfSendResponse) se ignora
             if (type == 1130 && State == Stage.Reporting) { OnOtherReport(json); return; }
             if (type == 1131 && (State == Stage.Reporting || State == Stage.Playing)) { OnGameResult(json); return; }
             if ((type == 1220 || type == 1070) && (State == Stage.Loading || State == Stage.Ready)) { OnRoomEndedInLoading(type); return; } // OnlineLoadingPresenter (0x4c4 GameEndInLoading / 0x42e RoomDismiss): hasBrokeLoad + cancela la carga + ShowRoomDismissTipDialog
@@ -112,7 +113,7 @@ namespace BBPC.UnityRuntime
         private static void Players1210(RecoveredVs1210Match md, out RecoveredBattlePlayer me1, out RecoveredBattlePlayer rv1)
         {
             int pt = md.play_type == 0 ? 1 : md.play_type; me1 = new RecoveredBattlePlayer { play_type = pt, duty = 1, stage_info = new SongItem { stage = md.stage }, user = md.player_info };
-            rv1 = new RecoveredBattlePlayer { play_type = pt == 1 ? 2 : 1, user = md.rival_info_v2.user, rank_info = md.rival_info_v2.rank_info }; rv1.user.player_id = "sim-rival";
+            rv1 = new RecoveredBattlePlayer { play_type = pt == 1 ? 2 : 1, user = md.rival_info_v2.user, rank_info = md.rival_info_v2.rank_info, relation = md.rival_info_v2.relation }; if (rv1.user.player_id != "sim-rival") md.rival_info_v2.realPlayerId = rv1.user.player_id; rv1.realPlayerId = md.rival_info_v2.realPlayerId; rv1.user.player_id = "sim-rival";
         }
         // VSLoadingPresenter.MatchGame: revelacion del rival antes de pedir su registro y cargar.
         public static RecoveredVsMatching Reveal1210(RecoveredVs1210Match md)
@@ -271,6 +272,7 @@ namespace BBPC.UnityRuntime
             if (hud != null) hud.OnQuit = QuitMatch;
             if (hud != null) { var cv = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); cv.AllowRemote = Application.isPlaying; var mr = RecoveredVsLoading.RolesOf(me); var rr = RecoveredVsLoading.RolesOf(rv); hud.SetHeadIcons(cv, mr.Count > 0 ? mr[0] : null, rr.Count > 0 ? rr[0] : null); }
             if (hud != null) hud.PlaceInfos(pr.Roles);
+            if (hud != null) vsEmoji = RecoveredVsEmoji.Attach(fe, hud, pr, me.play_type, self, rv != null && rv.user != null ? rv.user.auid : null, simRecord, sim1210 != null || matchMode ? 4 : 5, battleId, !sim && sock != null ? (Action<int, string>)((t, p) => sock.Send(t, p)) : null, sim && RecoveredVsMatch.SimMode);
             if (udp != null && hud != null) udp.RivalKey = (k, empty) => { if (hud != null && (pr.HideRivalNotes == null || !pr.HideRivalNotes())) hud.RivalKey(k, empty); }; // 0x2D38ADC: con las notas del rival ocultas no hay efecto
             if (udp != null && udp.Live) AttachLive(pr, s);
             if (simRecord != null && simRecord.actions != null) // 1210: las celdas CPU siguen el registro (VSCellStateController) y el rol del rival canta en la cabeza (Judged) y en cada checkpoint
@@ -293,6 +295,7 @@ namespace BBPC.UnityRuntime
             }
         }
 
+        private RecoveredVsEmoji vsEmoji; private string matchReply; private bool matchReporting;
         private RecoveredBattlePlayer Rival() { string self = SelfAuid(); if (start != null && start.payload != null && start.payload.room != null && start.payload.room.players != null) foreach (var p in start.payload.room.players) if (p != null && p.user != null && p.user.auid != self) return p; return null; }
         private static string GuildOf(RecoveredBattlePlayer p) { return p != null && p.user != null && p.user.guild != null ? p.user.guild.guild_name : null; }
 
@@ -698,6 +701,7 @@ namespace BBPC.UnityRuntime
             if (bfs[0] == null && bfs[1] == null && bfs[2] == null && su != null && su.bf != null && !string.IsNullOrEmpty(su.bf.rid)) bfs[0] = su.bf.rid;
             var efs = new string[2]; if (su != null && su.entry_effects != null) for (int i = 0; i < 2 && i < su.entry_effects.Length; i++) efs[i] = su.entry_effects[i] != null ? su.entry_effects[i].efid : null;
             string clientId = Guid.NewGuid().ToString("D"); var rk = SeasonRank("rank_info"); var mrk = SeasonRank("max_rank_info"); var rvu = sim1210.rival_info_v2; var st = sim1210.stats ?? new RecoveredVs1210Stats();
+            string emoJson = RecoveredVsEmoji.RecordJson(vsEmoji);
             Func<bool, string> build = withProcess =>
             {
                 var sb = new StringBuilder();
@@ -709,7 +713,7 @@ namespace BBPC.UnityRuntime
                 sb.Append(",\"c_count\":0,\"arrow\":").Append(Q(string.IsNullOrEmpty(prof.arrow) ? "__DEFAULT__" : prof.arrow)).Append(",\"click_effect\":").Append(Q(string.IsNullOrEmpty(prof.click_effect) ? "__DEFAULT__" : prof.click_effect)).Append(",\"season_id\":").Append(fe.Services.Season != null ? fe.Services.Season.season_id : 0).Append(",\"match_id\":").Append(Q(sim1210.match_id));
                 if (rk != null) sb.Append(",\"rank_info\":").Append(RankJson(rk)); if (mrk != null) sb.Append(",\"max_rank_info\":").Append(RankJson(mrk));
                 sb.Append(",\"rival_auid\":").Append(Q(rvu.user.auid)); if (rvu.rank_info != null) sb.Append(",\"rival_rank_info\":").Append(RankJson(rvu.rank_info)); sb.Append(",\"rival_score\":").Append(rivalScore).Append(PkResultsJson()).Append("}");
-                if (withProcess) sb.Append(",\"process\":{\"client_version\":\"" + RecoveredServiceClient.AppVersion + "\",\"miss_expire\":150,\"sid\":\"").Append(r.sid).Append("\",\"bm_md5\":").Append(Q(me.stage_info.stage.beatmap != null ? me.stage_info.stage.beatmap.md5 : null)).Append(",\"role\":").Append(me.play_type == 1 ? 2 : me.play_type == 2 ? 1 : 0).Append(",\"actions\":[").Append(string.Join(",", procAct.ConvertAll(x => "{\"ts\":" + x[0] + ",\"key\":" + x[1] + ",\"ts_hit_offset\":" + x[2] + ",\"ts_hit_end\":" + x[3] + ",\"hit_result\":" + x[4] + ",\"hit_check_count\":" + x[5] + "}").ToArray())).Append("],\"emoticon_info\":{},\"miss_events\":[").Append(string.Join(",", procMiss.ToArray())).Append("],\"combo_events\":[").Append(string.Join(",", procCombo.ToArray())).Append("]}");
+                if (withProcess) sb.Append(",\"process\":{\"client_version\":\"" + RecoveredServiceClient.AppVersion + "\",\"miss_expire\":150,\"sid\":\"").Append(r.sid).Append("\",\"bm_md5\":").Append(Q(me.stage_info.stage.beatmap != null ? me.stage_info.stage.beatmap.md5 : null)).Append(",\"role\":").Append(me.play_type == 1 ? 2 : me.play_type == 2 ? 1 : 0).Append(",\"actions\":[").Append(string.Join(",", procAct.ConvertAll(x => "{\"ts\":" + x[0] + ",\"key\":" + x[1] + ",\"ts_hit_offset\":" + x[2] + ",\"ts_hit_end\":" + x[3] + ",\"hit_result\":" + x[4] + ",\"hit_check_count\":" + x[5] + "}").ToArray())).Append("],").Append(emoJson).Append(",\"miss_events\":[").Append(string.Join(",", procMiss.ToArray())).Append("],\"combo_events\":[").Append(string.Join(",", procCombo.ToArray())).Append("]}");
                 sb.Append(",\"stats\":{\"id\":").Append(Q(st.id)).Append(",\"match_type\":").Append(st.match_type).Append(",\"battle_type\":").Append(st.battle_type).Append(",\"battle_times\":").Append(st.battle_times).Append(",\"process_score\":").Append(st.process_score).Append(",\"is_degrade\":").Append(st.is_degrade ? "true" : "false").Append(",\"is_arena\":").Append(st.is_arena ? "true" : "false").Append(",\"round_index\":").Append(st.round_index).Append(",\"relics\":").Append(st.relics).Append("},\"back_run\":0,\"net_unstable\":0,\"c_count\":").Append(r.clickCount).Append("}");
                 return sb.ToString();
             };
@@ -718,15 +722,15 @@ namespace BBPC.UnityRuntime
             RecoveredVsMatch.SaveReport("vs_battle_report.json", rep); RecoveredVsMatch.SaveReport("vs_process_report.json", proc);
             Debug.Log("[BBPC.VsMatch] battle/report body=" + rep.Length + " B, process/report json=" + proc.Length + " B (acciones=" + procAct.Count + " miss=" + procMiss.Count + ") rjm=" + rjm + " score=" + own + " rival=" + rivalScore + " res=" + res);
             var legacy = RecoveredLegacyRecorder.Begin(fe.Services, RecoveredVsMatch.SimMode); if (legacy != null) legacy.AddHttp("battle_report_out", rep);
-            if (!RecoveredNetPolicy.SendUnverified("BBPC_VS_REAL") || RecoveredVsMatch.SimMode) { Debug.Log("[BBPC.VsMatch] DRY-RUN: battle/report y process/report NO enviados"); yield break; }
-            string back = null; yield return fe.Services.PostVsReport("/beatmusic/battle/report", Encoding.UTF8.GetBytes(rep), false, rjm, v => back = v); RecoveredVsMatch.SaveReport("vs_battle_report_reply.json", back ?? "null"); if (legacy != null) legacy.AddHttp("battle_report_reply", back ?? "null");
+            if (!RecoveredNetPolicy.SendUnverified("BBPC_VS_REAL") || RecoveredVsMatch.SimMode) { Debug.Log("[BBPC.VsMatch] DRY-RUN: battle/report y process/report NO enviados"); if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_SIM_REPLY") == "1") matchReply = System.IO.File.ReadAllText(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/battle_report_reply_s29.json")); yield break; }
+            matchReporting = true; string back = null; yield return fe.Services.PostVsReport("/beatmusic/battle/report", Encoding.UTF8.GetBytes(rep), false, rjm, v => back = v); matchReply = back; matchReporting = false; RecoveredVsMatch.SaveReport("vs_battle_report_reply.json", back ?? "null"); if (legacy != null) legacy.AddHttp("battle_report_reply", back ?? "null");
             string back2 = null; yield return fe.Services.PostVsReport("/beatmusic/battle/process/report", RecoveredVsMatch.Gzip(proc), true, rjm, v => back2 = v); RecoveredVsMatch.SaveReport("vs_process_report_reply.json", back2 ?? "null");
         }
         private IEnumerator Report(RecoveredStageResult r)
         {
             if (sim1210 != null) StartCoroutine(ReportMatch(r));
             GameObject waitDlg = null; if (sim1210 != null && sim1210.dummy != null && sim1210.dummy.result_delay > 0) waitDlg = RecoveredWaitForResultDialog.Show(fe, fe.transform, RecoveredLocalization.Text("vs_online_waiting_battle_result", "Waiting for the battle result...")); // ShowDummyWaitingResultDialog
-            if (sim) { yield return new WaitForSecondsRealtime(sim1210 != null && sim1210.dummy != null && sim1210.dummy.result_delay > 0 ? sim1210.dummy.result_delay / 1000f : 1f); if (waitDlg != null) Destroy(waitDlg); if (int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_FEVER"), out feverHit)) feverStartTs = ServerNow() + 3000; HandleResult(SimResult(r)); yield break; } // dummy.result_delay (VSMatchInfoModel.DummyModel): espera al resultado del rival simulado (ShowDummyWaitingResultDialog sin portar; uso inferido del nombre). kill_delay/fever_delay sin consumidor encontrado en Ghidra.
+            if (sim) { yield return new WaitForSecondsRealtime(sim1210 != null && sim1210.dummy != null && sim1210.dummy.result_delay > 0 ? sim1210.dummy.result_delay / 1000f : 1f); if (waitDlg != null) Destroy(waitDlg); if (int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_FEVER"), out feverHit)) feverStartTs = ServerNow() + 3000; while (matchReporting) yield return null; HandleResult(WithReply(SimResult(r))); yield break; } // dummy.result_delay (VSMatchInfoModel.DummyModel): espera al resultado del rival simulado (ShowDummyWaitingResultDialog sin portar; uso inferido del nombre). kill_delay/fever_delay sin consumidor encontrado en Ghidra.
             if (fe.PlayRoom.UsedBotplay && !(Debug.isDebugBuild && RecoveredVsMatch.SimWs) /* simws: el WS es 127.0.0.1 */ && !(matchMode && RecoveredNetPolicy.SendUnverified("BBPC_VS_REAL"))) { Debug.Log("[BBPC.RoomBattle] botplay: no se envia 1130 (sin reporte real)"); yield break; }
             var inv = CultureInfo.InvariantCulture; var sb = new StringBuilder();
             // score/interrupt_score = suma float de VSScoreHelper (TryCachePlayResult 0x29E8834: score=RoundToInt(f), interrupt_score=f, full_score=dificultad*1000); combos = nodeCount (= total_combo_count)
@@ -767,6 +771,16 @@ namespace BBPC.UnityRuntime
             while (!got1131 && State == Stage.Reporting) { sock.Send(1132, confirm, idConfirm); float t = Time.realtimeSinceStartup + 1f; while (!got1131 && Time.realtimeSinceStartup < t) yield return null; }
         }
 
+        // 1210: gemas, multiplicadores, premios y "me gusta" del resultado salen de la respuesta de battle/report (VSPlayRoomEndPresenter: gain_diamond, multiple_factors, extra_rewards, relics, likes). El marcador es el local.
+        private VsLike[] matchLikes;
+        private RecoveredBattleReport WithReply(RecoveredBattleReport rep)
+        {
+            if (rep == null || string.IsNullOrEmpty(matchReply)) return rep; VsReportReply p = null; try { p = SongCatalog.Read<VsReportReply>(matchReply); } catch (Exception e) { Debug.LogWarning("[BBPC.VsMatch] respuesta de battle/report ilegible: " + e.Message); }
+            if (p == null || p.data == null) return rep; rep.gain_diamond = p.data.gain_diamond ?? rep.gain_diamond; rep.multiple_factors = p.data.multiple_factors ?? rep.multiple_factors; rep.extra_rewards = p.data.extra_rewards ?? rep.extra_rewards; rep.relics = p.data.relics ?? rep.relics; matchLikes = p.data.likes;
+            if (RecoveredVsMatch.SimMode && matchLikes != null) { var rv = Rival(); var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null; foreach (var l in matchLikes) if (l != null && l.from == "<redacted>") { l.from = rv != null ? rv.RealPlayerId : null; l.to = su != null && !string.IsNullOrEmpty(su.player_id) ? su.player_id : me.user.player_id; } } // solo sim: la muestra trae los ids tapados
+            return rep;
+        }
+
         private void OnOtherReport(string json)
         {
             var m = Parse(json); string self = SelfAuid(); if (m != null && m.auid == self) gotOwn1130 = true; // solo el propio confirma; el del rival puede llegar antes (LOG_NET_v2)
@@ -799,10 +813,12 @@ namespace BBPC.UnityRuntime
             if (mine != null && mine.battle != null && me != null && me.stage_info != null && me.stage_info.stage != null)
             {
                 RecoveredBattlePlayer rv = Rival(); var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null;
-                var own = new VsSideResult { name = su != null ? su.screen_name : "", guild = GuildOf(me), score = mine.score, perfect = mine.perfect, great = mine.great, good = mine.good, miss = mine.miss, player = pOwn ?? me, rewards = mine.extra_rewards, eventPoint = evPoint, eventIcon = evIcon, gainDiamond = mine.gain_diamond ?? 0, multiples = mine.multiple_factors };
-                var riv = new VsSideResult { name = rv != null && rv.user != null ? rv.user.screen_name : "", guild = GuildOf(rv), score = mine.battle.rival_score, perfect = mine.battle.rival_perfect, great = mine.battle.rival_great, good = mine.battle.rival_good, miss = mine.battle.rival_miss, player = pRiv ?? rv };
+                var own = new VsSideResult { name = su != null ? su.screen_name : "", guild = GuildOf(me), score = mine.score, perfect = mine.perfect, great = mine.great, good = mine.good, miss = mine.miss, player = pOwn ?? me, rewards = mine.extra_rewards, eventPoint = evPoint, eventIcon = evIcon, gainDiamond = mine.gain_diamond ?? 0, multiples = mine.multiple_factors, fullScore = fullScore, totalCombo = comboTotal };
+                var riv = new VsSideResult { name = rv != null && rv.user != null ? rv.user.screen_name : "", guild = GuildOf(rv), score = mine.battle.rival_score, perfect = mine.battle.rival_perfect, great = mine.battle.rival_great, good = mine.battle.rival_good, miss = mine.battle.rival_miss, player = pRiv ?? rv, fullScore = fullScore, totalCombo = RivalCombos() };
+                var social = new VsSocialContext { selfAuid = self, appLocation = sim1210 != null || matchMode ? 4 : 5, dryRun = sim && (RecoveredVsMatch.SimMode || sim1210 == null), realOnline = !sim, likes = matchLikes }; if (!sim) { social.roomToken = roomId; social.battleId = battleId; if (sock != null) social.send = (t, p) => sock.Send(t, p); }
+                // _TryProcessToNext_g__OnReportResultFinish_133_0 / OnlineVSPlayRoomPresenter._ProcessToNext_b__157_0 0x2D3D820: tras DealRaceCoin, ArenaTransitionDialog.Open(SceneHelper.ShowVSResultRoom): la pagina rota cierra y el resultado aparece con todo tapado.
                 if (vsResult != null) vsResult.Dispose();
-                vsResult = RecoveredVsResult.Show(fe, fe.PlayRoom, me.stage_info.stage, me.play_type, me.stage_info.stage.title, me.stage_info.stage.artist, me.stage_info.stage.CurrentDifficulty, own, riv, () => { if (fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); });
+                RecoveredArenaTransition.Play(fe, fe.transform, () => { if (this != null && fe.PlayRoom != null && fe.PlayRoom.State != RecoveredPlayState.Closed) vsResult = RecoveredVsResult.Show(fe, fe.PlayRoom, me.stage_info.stage, me.play_type, me.stage_info.stage.title, me.stage_info.stage.artist, me.stage_info.stage.CurrentDifficulty, own, riv, () => { if (fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); }, social); });
             }
             CloseWait(); if (matchMode && sock != null) sock.StopReconnect();
             if (!got1131) { got1131 = true; // OnlineVSPlayerResultManager.RequestNextBattleInfo (0x29E9958): OUT 930 game_location 4 (PlayRoomResult) y OUT 1170 {battle_id, extra{sync_time,sync_time_success:false}} (LOG_NET_v2:18450/18455)
@@ -810,6 +826,7 @@ namespace BBPC.UnityRuntime
                 if (!sim && !matchMode) sock.Send(1170, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ServerNow() + ",\"sync_time_success\":false},\"status\":0}"); }
         }
 
+        private int RivalCombos() { int c = 0; var s = fe.PlayRoom != null ? fe.PlayRoom.Session : null; if (s != null) foreach (var n in s.Notes) if (!n.Human) c += 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0); return c; }
         private IEnumerator NextTimeout() { yield return new WaitForSecondsRealtime(10f); if (awaitingNext && State != Stage.Done) { Debug.LogWarning("[BBPC.RoomBattle] IN 1180 no llego en 10 s: salgo de la sala"); awaitingNext = false; EndBattle(); } }
         private void OnNextBattle(string json)
         {

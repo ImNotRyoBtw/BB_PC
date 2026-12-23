@@ -50,7 +50,7 @@ namespace BBPC.UnityRuntime
         private static void OnLike(string payload)
         {
             var fe = UnityEngine.Object.FindObjectOfType<RecoveredFrontend>(); if (fe == null) return;
-            if (fe.PlayRoom != null && fe.PlayRoom.State != RecoveredPlayState.Closed) { Debug.Log("[BBPC.WS] 959 ignorado: partida en curso"); return; } // LikeNotificationManager.BlockLike
+            if (fe.PlayRoom != null && fe.PlayRoom.State != RecoveredPlayState.Closed && RecoveredVsSocial.Current == null) { Debug.Log("[BBPC.WS] 959 ignorado: partida en curso"); return; } // LikeNotificationManager.BlockLike
             LikePayload p = null; try { p = SongCatalog.Read<LikePayload>(payload); } catch (Exception e) { Debug.LogWarning("[BBPC.WS] 959 ilegible: " + e.Message); }
             if (p == null || p.source == null || p.target == null || p.source.user == null || p.target.user == null) { Debug.LogWarning("[BBPC.WS] 959 sin source/target"); return; }
             string self = fe.Services != null && fe.Services.Identity != null ? fe.Services.Identity.Auid : null;

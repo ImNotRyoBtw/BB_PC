@@ -8,7 +8,7 @@ namespace BBPC.UnityRuntime
     // HUD de la partida VS (escena OnlineVSPlayRoom = level11 de data.unity3d; pack generado con tools\uipack\level_to_pack.py + level_anim.py).
     // Logica del original (Ghidra): VSScoreGroup.SetScore/SetRivalName/SetPlayerPlayType, VSLifeBar.UpdateLifeTypeA (max = dificultad*250, valor = rival-propio+max/2; 0 puntos o empate -> max 1, valor .5),
     // VSPlayTimeBar.UpdatePlayTime (slider = t/duracion, texto = restante mm:ss o hh:mm:ss, solo avanza), VSBattlerInfoText.SetName/SetStatus/RefreshNetIcon, VSRivalClickKeyEffect.Play (trigger "Play").
-    // NO portado: iconos de cabeza (RawImage), emoticonos, monedas, PK.
+    // NO portado: iconos de cabeza (RawImage), monedas, PK. Emoticonos y ojo: RecoveredVsEmoji.
     [DefaultExecutionOrder(100)]
     public sealed class RecoveredVsHud : MonoBehaviour
     {
@@ -41,7 +41,7 @@ namespace BBPC.UnityRuntime
             var cgo = tree.Find("MainCanvas"); mc = cgo.transform; cgo.transform.SetParent(tree.Root.transform, false);
             var cv = cgo.GetComponent<Canvas>(); cv.overrideSorting = true; cv.sortingOrder = 100;
             var r = (RectTransform)mc; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one;
-            foreach (var n in new[] { "VSTouchEffect", "UI/LagPanel", "UI/TomJerryProgressComponent", "UI/TipsMask", "UI/CoinUI", "UI/EmoticonPresenters", "UI/Stage/PKSliders", "UI/Stage/HItResult", "Notes",
+            foreach (var n in new[] { "VSTouchEffect", "UI/LagPanel", "UI/TomJerryProgressComponent", "UI/TipsMask", "UI/CoinUI", "UI/EmoticonPresenters" /* lo enciende RecoveredVsEmoji */, "UI/Stage/PKSliders", "UI/Stage/HItResult", "Notes",
                 "Keys/KeysContainer/KeyBoard1", "Keys/KeysContainer/KeyBoard2", "Keys/KeysContainer/KeyBoard3", "Keys/KeysContainer/KeyBoard4", "Keys/KeysContainer/Drum1", "Keys/KeysContainer/Drum2", "Keys/KeysContainer/Drum3", "Keys/KeysContainer/Drum4" }) Off(n);
             foreach (var g in tree.Objects.Values) if (g != null && (g.name == "BossHeadIcon" || g.name == "BFHeadIcon")) g.SetActive(false); // sin textura de avatar: un RawImage vacio saldria blanco
             selfPlayType = playType;

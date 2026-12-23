@@ -21,6 +21,15 @@ namespace BBPC.UnityRuntime
         private static List<RecoveredFriendsDialog.EmojiItem> items;
         private RecoveredFrontend fe; private string logTag, selfAuid; private int playMode;
         private Transform popup; private Image muteImg; private Sprite spOn, spOff; private Func<string, Transform> anchorOf;
+        // 1v1 (RecoveredVsEmoji / RecoveredVsSocial): burbuja del propio prefab, envio y grabacion a cargo de quien lo monta, y cierre al tocar fuera (EmoticonPresenters.ReceivedFingerDownHandler con blockTouchRects).
+        public Func<string, GameObject> BubbleOf; public Action<string, string> OnSend; public RectTransform[] BlockTouchRects; public Camera TouchCamera;
+        public void SetOpenScale(float s) { openScale = new Vector3(s, s, 1f); if (popup != null && !popupOpen) popup.localScale = new Vector3(s, 0f, 1f); }
+        private void Update()
+        {
+            if (!popupOpen || BlockTouchRects == null || !Input.GetMouseButtonDown(0)) return;
+            foreach (var r in BlockTouchRects) if (r != null && RectTransformUtility.RectangleContainsScreenPoint(r, Input.mousePosition, TouchCamera)) return;
+            Tween(false);
+        }
         private Vector3 openScale = new Vector3(1.66f, 1.66f, 1f); private bool loading, popupOpen; private Coroutine tween;
         private RecoveredUiData emoPack; private RecoveredCoverCache covers;
         private readonly Dictionary<string, GameObject> bubbles = new Dictionary<string, GameObject>(); private readonly Dictionary<string, Coroutine> hides = new Dictionary<string, Coroutine>();
@@ -118,7 +127,7 @@ namespace BBPC.UnityRuntime
         private void Send(RecoveredFriendsDialog.EmojiItem it)
         {
             if (popupOpen) Tween(false);
-            Debug.Log("[" + logTag + "] WS 3020 SendEmoticon " + it.eid + " (dry-run, no enviado) body={\"emoticon\":" + it.raw + ",\"battle_id\":1,\"play_mode\":" + playMode + ",\"location\":1}");
+            if (OnSend != null) OnSend(it.eid, it.raw); else Debug.Log("[" + logTag + "] WS 3020 SendEmoticon " + it.eid + " (dry-run, no enviado) body={\"emoticon\":" + it.raw + ",\"battle_id\":1,\"play_mode\":" + playMode + ",\"location\":1}");
             Receive(selfAuid, it.raw);
         }
 
@@ -126,12 +135,12 @@ namespace BBPC.UnityRuntime
         public void Receive(string auid, string rawEmoticon)
         {
             if (auid != selfAuid && Muted) { Debug.Log("[" + logTag + "] emoji de " + auid + " ignorado (mute)"); return; }
-            var anchor = anchorOf != null ? anchorOf(auid) : null; if (anchor == null) { Debug.LogWarning("[" + logTag + "] emoji de jugador sin contenedor: " + auid); return; }
+            var anchor = anchorOf != null ? anchorOf(auid) : null; if (anchor == null && (BubbleOf == null || BubbleOf(auid) == null)) { Debug.LogWarning("[" + logTag + "] emoji de jugador sin contenedor: " + auid); return; }
             StartCoroutine(Show(auid, anchor, rawEmoticon));
         }
         private IEnumerator Show(string auid, Transform anchor, string raw)
         {
-            GameObject comp; if (!bubbles.TryGetValue(auid, out comp) || comp == null) { comp = MakeBubble(anchor); bubbles[auid] = comp; }
+            GameObject comp; if (!bubbles.TryGetValue(auid, out comp) || comp == null) { comp = BubbleOf != null ? BubbleOf(auid) : MakeBubble(anchor); bubbles[auid] = comp; }
             if (comp == null) yield break;
             var et = comp.transform.Find("BgImage/EmojiTransform"); if (et == null) { Debug.LogWarning("[" + logTag + "] ShowEmoticonComponent sin BgImage/EmojiTransform"); yield break; }
             var li = comp.transform.Find("BgImage/SpriteLoadingIndicator"); if (li != null) li.gameObject.SetActive(true);

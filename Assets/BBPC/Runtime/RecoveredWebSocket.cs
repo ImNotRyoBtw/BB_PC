@@ -282,6 +282,8 @@ namespace BBPC.UnityRuntime
             string pl = "{\"target_id\":\"" + Esc(targetId) + "\",\"type\":1," + (string.IsNullOrEmpty(replyClientId) ? "" : "\"reply_client_id\":\"" + Esc(replyClientId) + "\",") + "\"emoticon\":" + emoticonJson + ",\"__season_id__\":" + seasonId + "}";
             Debug.Log("[BBPC.WS] 954 payload=" + pl); return Send(PrivateMessage, pl, false);
         }
+        // 958 (EmoticonManager.SendLike 0x2771A10, log real LOG_NET_v2): payload {target_id, token, sub_ids:[...]}, need_ack:false. El servidor difunde el 959 a sub_ids.
+        public string SendLike(string payloadJson) { Debug.Log("[BBPC.WS] 958 me gusta"); return Send(958, payloadJson, false); }
         // 956 (EmotionNotificationManager.SendPrivateMessageIgnore, 0x3BC): {target_id, content_type (IgnoreType 2 = mensaje privado), action_type (IgnoreAction 1 = ignorar, 2 = bloquear 15 min)}. refer_type/guild_id no se escriben (el parametro referType del original no se asigna al modelo).
         public string SendPrivateIgnore(string targetId, int contentType, int actionType)
         {

@@ -6,23 +6,23 @@ using UnityEngine.UI;
 namespace BBPC.UnityRuntime
 {
     [Serializable] public sealed class VsRevData { public string[] rev, extra, hlg, swA, swB, xswA, xswB; }
-    public sealed class VsSideResult { public string name, guild; public int score, perfect, great, good, miss; public RecoveredBattlePlayer player; public RecoveredTaskReward[] rewards; public int eventPoint = -1, gainDiamond; public Sprite eventIcon; public float[] multiples; }
+    public sealed class VsSideResult { public string name, guild; public int score, perfect, great, good, miss; public RecoveredBattlePlayer player; public RecoveredTaskReward[] rewards; public int eventPoint = -1, gainDiamond; public Sprite eventIcon; public float[] multiples; public int fullScore, totalCombo; }
 
     // Pantalla de resultado VS (escena VersusPlayRoomEnd = level9, VSPlayRoomEndPresenter). Pack 5f0c2a7e... (level_to_pack + level_vsrev.py).
     // Ghidra: InitUI (titulo/artista/dificultad, OK="ok"), UpdatePlayerResult/UpdateScores (score + P/G/g/M en %, 1 decimal, AwayFromZero; "0%" si total 0), VSMatchResult.GetPlayerResultType (Win si propio>rival,
     // Draw si iguales (redondeado), Lose si menor), IsNarrowScore (|dif| <= narrow_win_score_gap; defecto del original 100, valor de servidor no confirmado), VSResultComponent.UpdateRoleBF (vs_you_win/vs_narrow_win/vs_you_lose/vs_narrow_lose),
     // SetResultBackground + VSReversController (Revers si playType 1; ExtraRevers si Lose en playType 2 / no-Lose en playType 1; SetDraw oculta los 2 primeros reversibles).
-    // RefreshReward (InitPlayerResult): players[].result.extra_rewards + EventActivePoint (selfCoinCount si hay actividad) -> MergeByQuantityIgnoreRefer -> RewardDisplay en PlayerResult/RewardParent. DiamondRewardBar: ver DiamondBar. NO portado: iconos de rango, NameBox decorado, emoji/like/amigo, favoritos, nombre de role, reclamo del multiplicador (anuncio + POST).
+    // RefreshReward (InitPlayerResult): players[].result.extra_rewards + EventActivePoint (selfCoinCount si hay actividad) -> MergeByQuantityIgnoreRefer -> RewardDisplay en PlayerResult/RewardParent. DiamondRewardBar: ver DiamondBar. Favoritos, amigo, emoji y me gusta: RecoveredVsSocial. NO portado: reclamo del multiplicador (anuncio + POST).
     public sealed class RecoveredVsResult : MonoBehaviour
     {
         public const string Pack = "5f0c2a7e9b1d4e38a6c4d2f0b7e91a35";
         private RecoveredUiTree tree; private Transform root; private RecoveredVsLoading helper; private SongMetadata song;
         private Transform P(string p) { return root != null ? root.Find(p) : null; }
 
-        public static RecoveredVsResult Show(RecoveredFrontend fe, RecoveredPlayRoom pr, SongMetadata song, int playType, string title, string artist, int difficulty, VsSideResult own, VsSideResult rival, Action ok)
+        public static RecoveredVsResult Show(RecoveredFrontend fe, RecoveredPlayRoom pr, SongMetadata song, int playType, string title, string artist, int difficulty, VsSideResult own, VsSideResult rival, Action ok, VsSocialContext social = null)
         {
             var r = pr.gameObject.AddComponent<RecoveredVsResult>();
-            try { r.song = song; r.Build(fe, pr, playType, title, artist, difficulty, own, rival, ok); } catch (Exception e) { Debug.LogWarning("[BBPC.VsResult] " + e); }
+            try { r.song = song; r.Build(fe, pr, playType, title, artist, difficulty, own, rival, ok); if (r.root != null) RecoveredVsSocial.Attach(fe, r.root, song, own, rival, social); } catch (Exception e) { Debug.LogWarning("[BBPC.VsResult] " + e); }
             return r;
         }
 
@@ -38,7 +38,9 @@ namespace BBPC.UnityRuntime
             Txt(b + "/ScoreInfos/PerfectImg/PerfectScoreText", Pct(s.perfect, tot)); Txt(b + "/ScoreInfos/GreatImg/GreatScoreText", Pct(s.great, tot));
             Txt(b + "/ScoreInfos/GoodImg/GoodScoreText", Pct(s.good, tot)); Txt(b + "/ScoreInfos/MissImg/MissScoreText", Pct(s.miss, tot));
             { string[] hi = { "PerfectImg", "GreatImg", "GoodImg", "MissImg" }; for (int q = 0; q < 4; q++) { var him = P(b + "/ScoreInfos/" + hi[q]); var cv = RecoveredUiConfig.ResultCover(q); if (him != null && cv != null && him.TryGetComponent<Image>(out var hm)) hm.sprite = cv; } } // PlayerResultComponent.hitResultImages[i].sprite = SceneConfig.result[i].cover (variante ui_config)
-            Off(b + "/ScoreInfos/NotObtainedImg");
+            var num = narrow ? RecoveredVsSocial.ByNumber(s) : null; // UpdateScores: ajustado -> puntos + NotObtainedImg
+            if (num != null) { Txt(b + "/ScoreInfos/PerfectImg/PerfectScoreText", num[0]); Txt(b + "/ScoreInfos/GreatImg/GreatScoreText", num[1]); Txt(b + "/ScoreInfos/GoodImg/GoodScoreText", num[2]); Txt(b + "/ScoreInfos/MissImg/MissScoreText", num[3]); var no = P(b + "/ScoreInfos/NotObtainedImg"); if (no != null) no.gameObject.SetActive(true); Txt(b + "/ScoreInfos/NotObtainedImg/NotObtainedText", num[4]); }
+            else Off(b + "/ScoreInfos/NotObtainedImg");
             // UpdatePlayerInfos: RoleText (= RoleRankInfo/NameText "as <bf/boss>"), RankImageComponent, RankEffect, NameBoxComponent; UpdateRoleBF -> RoleQueue. Se reutiliza el relleno de RoleRankInfo de la pantalla de carga.
             var info = P(b + "/RoleRankInfo");
             if (info != null && s.player != null && helper != null)
@@ -53,7 +55,7 @@ namespace BBPC.UnityRuntime
                 Off(b + "/RoleRankInfo/NameText"); Off(b + "/RoleRankInfo/RoleQueue"); Off(b + "/RoleRankInfo/RoleContainer");
             }
             if (side == "PlayerResult") Rewards(b + "/RewardParent", s, fe0);
-            Off(b + "/LoadingSlider"); Off(b + "/ArenaWins"); Off(b + "/RoleRankInfo/LeftTextBgImage/LikeButton");
+            Off(b + "/LoadingSlider"); Off(b + "/ArenaWins");
             // UpdateRoleBF: solo el resultado propio se ve (RivalResult/MainResult viene apagado en el prefab).
             foreach (var k in new[] { "WIn", "Lose", "Draw" }) Off(b + "/MainResult/" + k);
             string tip = type == 0 ? "WIn" : type == 1 ? "Lose" : "Draw"; var tg = P(b + "/MainResult/" + tip); if (tg != null) tg.gameObject.SetActive(true);
@@ -149,7 +151,7 @@ namespace BBPC.UnityRuntime
             int o = Mathf.RoundToInt(own.score), v = Mathf.RoundToInt(rival.score); int type = o > v ? 0 : (v <= o ? 2 : 1); bool narrow = Math.Abs(own.score - rival.score) <= 100f;
             Txt("Content/SongInfo/SongNameText", title ?? ""); Txt("Content/SongInfo/ArtistText", artist ?? "");
             var dt = P("Content/SongInfo/DifficultyText"); if (dt != null) RecoveredDifficultyStyles.ApplyLabel(dt.GetComponent<Text>(), difficulty);
-            Off("Content/SongInfo/FavoritesButton"); Off("Content/BlackMask"); Off("Content/OKButton/LoadingIndicator");
+            Off("Content/BlackMask"); Off("Content/OKButton/LoadingIndicator");
             Side("PlayerResult", own, type, narrow); Side("RivalResult", rival, type == 0 ? 1 : type == 1 ? 0 : 2, narrow); DiamondBar(own);
             var rev = JsonUtility.FromJson<VsRevData>(System.IO.File.ReadAllText(System.IO.Path.Combine(RecoveredUiPacks.FindDirectory(Pack), "vsrev.json")));
             // SetResultBackground

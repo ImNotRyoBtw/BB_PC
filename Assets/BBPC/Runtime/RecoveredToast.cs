@@ -72,7 +72,7 @@ namespace BBPC.UnityRuntime
         }
 
         // ToastMessageManager.ShowLiked(info1, info2) -> LikedToastMessage (prefab del bundle toastmessage, mismo BaseToastMessage que la invitacion): [UserInfo1][corazon "Image"][UserInfo2]; SE_Like_Tap lo pone LikeNotificationManager.ShowLikeDialog.
-        public static void ShowLiked(RecoveredFrontend frontend, RecoveredServerUser from, RecoveredBattleRank fromRank, RecoveredServerUser to, RecoveredBattleRank toRank)
+        public static void ShowLiked(RecoveredFrontend frontend, RecoveredServerUser from, RecoveredBattleRank fromRank, RecoveredServerUser to, RecoveredBattleRank toRank, string selfAuid = null)
         {
             try
             {
@@ -88,7 +88,10 @@ namespace BBPC.UnityRuntime
                 Action<string, RecoveredServerUser, RecoveredBattleRank> fill = (n, u, rk) =>
                 {
                     var ui = tree.Find(n); if (ui == null || u == null) return;
-                    RecoveredNameBox.Bind(ui.transform.Find("Name&Rank/NameBoxComponent"), covers, u.name_box, u.screen_name, u.guild != null ? u.guild.guild_name : null, true);
+                    // PopupUserInfo.Init 0x2D87080: NameBoxComponent.Refresh(nombre, rankNum, boxModel null, clan) -> sin marco; el propio se llama "vs_you" y va en verde (0,1,0), los demas en blanco.
+                    string me = selfAuid ?? (frontend.Services != null && frontend.Services.Identity != null ? frontend.Services.Identity.Auid : null); bool mine = me != null && u.auid == me; var nbx = ui.transform.Find("Name&Rank/NameBoxComponent");
+                    RecoveredNameBox.Bind(nbx, covers, null, mine ? RecoveredLocalization.Text("vs_you", "You") : u.screen_name, u.guild != null ? u.guild.guild_name : null, true);
+                    var nf = nbx != null ? nbx.Find("NameParent/NameText") : null; if (nf != null && nf.TryGetComponent<Text>(out var nft)) nft.color = mine ? Color.green : Color.white;
                     var rg = ui.transform.Find("Name&Rank/RankImageComponent"); if (rg != null) RecoveredNameBox.ApplyRank(rg, rk != null ? rk.rank : 0, rk != null ? rk.level : 0, rk != null ? rk.rank_num : 0);
                 };
                 fill("UserInfo1", from, fromRank); fill("UserInfo2", to, toRank);

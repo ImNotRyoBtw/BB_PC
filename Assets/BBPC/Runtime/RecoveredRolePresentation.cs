@@ -304,12 +304,14 @@ namespace BBPC.UnityRuntime
         // Keep their latch semantics, including release order; keyboard and mouse use the same path.
         public void InputSampled(LaneContact contact)
         {if(contact.Ended)touching=false;else if(contact.Phase==LaneInputPhase.Began)touching=true;}
+        // La camara del stage se dibuja aqui mismo: lo que dependa del sprite de este fotograma (RoleEntryAnim.LateUpdate -> DealTransfer) tiene que escribirse antes, no en un LateUpdate posterior.
+        internal event System.Action BeforeRender;
         public void Sample(float timestamp,bool render=true)
         {
             if(stage==null)return;time=Mathf.Max(0,timestamp/1000f);
             foreach(var actor in actors)actor?.Sample(time,actor.girlDance?60/bpm:idleInterval,true);foreach(var actor in decorations)actor.Sample(time,idleInterval,false);foreach(var actor in others)actor?.Sample(time,idleInterval,true);
             if(cameraDuration>0){float t=Mathf.Clamp01((time-cameraStart)/cameraDuration);camera.transform.localPosition=Vector3.LerpUnclamped(cameraFrom,cameraTo,t*(2-t));camera.orthographicSize=Mathf.LerpUnclamped(cameraSizeFrom,cameraSizeTo,t*(2-t));if(t>=1)cameraDuration=0;} // BBPC: GameCameraPresenter.ChangeCamera es un DOMove/DOOrthoSize de un solo disparo (0x2D0E400): al terminar no sigue escribiendo el tamano (antes pisaba el pulso de IntenseChasing).
-            camera.scene=ui.scene;if(render)camera.Render();
+            camera.scene=ui.scene;if(render){BeforeRender?.Invoke();camera.Render();}
         }
         private static void DestroyOwned(UnityEngine.Object instance)
         {if(instance==null)return;if(Application.isPlaying)UnityEngine.Object.Destroy(instance);else UnityEngine.Object.DestroyImmediate(instance);}

@@ -39,16 +39,16 @@ namespace BBPC.UnityRuntime
 
         // ---- JSON helpers (MiniJson de RecoveredParticleBuilder, por reflexion: archivo de otra zona) ----
         static MethodInfo jsonParse;
-        static object ParseJson(string t)
+        internal static object ParseJson(string t)
         {
             if (jsonParse == null) jsonParse = typeof(RecoveredParticleBuilder).GetNestedType("MiniJson", BindingFlags.NonPublic).GetMethod("Parse", BindingFlags.Public | BindingFlags.Static);
             return jsonParse.Invoke(null, new object[] { t });
         }
         internal static double Num(Dictionary<string, object> d, string k) { object o; if (d != null && d.TryGetValue(k, out o)) { if (o is double) return (double)o; if (o is bool) return (bool)o ? 1 : 0; } return 0; }
-        static bool Bool(Dictionary<string, object> d, string k, bool def = false) { object o; if (d != null && d.TryGetValue(k, out o)) { if (o is bool) return (bool)o; if (o is double) return (double)o != 0; } return def; }
-        static string Str(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) ? o as string : null; }
-        static Dictionary<string, object> Dic(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) ? o as Dictionary<string, object> : null; }
-        static List<object> Lst(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) ? o as List<object> : null; }
+        internal static bool Bool(Dictionary<string, object> d, string k, bool def = false) { object o; if (d != null && d.TryGetValue(k, out o)) { if (o is bool) return (bool)o; if (o is double) return (double)o != 0; } return def; }
+        internal static string Str(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) ? o as string : null; }
+        internal static Dictionary<string, object> Dic(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) ? o as Dictionary<string, object> : null; }
+        internal static List<object> Lst(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) ? o as List<object> : null; }
         static Vector3 V3(List<object> l) { return l == null || l.Count < 3 ? Vector3.zero : new Vector3((float)(double)l[0], (float)(double)l[1], (float)(double)l[2]); }
         static float Fl(object o) { return o is double ? (float)(double)o : 0f; }
 
@@ -194,7 +194,8 @@ namespace BBPC.UnityRuntime
         {
             string shader = Str(m, "shader"); Shader sh = null;
             if (shader == "?" || shader == null) return null; // Sprites-Default (builtin): material por defecto del SpriteRenderer
-            sh = Shader.Find(shader == "Unlit/Blooming2D" ? "BBPC/Blooming2D" : shader == "Sprites/Color" ? "BBPC/SpritesColor" : shader);
+            sh = Shader.Find(shader == "Unlit/Blooming2D" ? "BBPC/Blooming2D" : shader == "Sprites/Color" ? "BBPC/SpritesColor" : shader == "Sprites/Overlay" ? "BBPC/SpritesOverlay"
+                : shader == "TapMusic/S29/Spreading Attack Mist" ? "BBPC/S29SpreadingMist" : shader == "TapMusic/S29/Full Background Fog" ? "BBPC/S29BackgroundFog" : shader == "TapMusic/S29/Corrosion Particles" ? "BBPC/S29CorrosionParticles" : shader); // shaders propios de los bundles win_animation de S29, transcritos en Resources/Shaders
             if (sh == null) { Debug.LogWarning("[BBPC.EntryEffect] shader no disponible: " + shader + " (material " + Str(m, "name") + "); se usa el material por defecto"); return null; }
             var mat = new Material(sh) { name = Str(m, "name") };
             var cols = Dic(m, "colors"); if (cols != null) foreach (var kv in cols) { var l = kv.Value as List<object>; if (l != null && l.Count == 4 && mat.HasProperty(kv.Key)) mat.SetColor(kv.Key, new Color(Fl(l[0]), Fl(l[1]), Fl(l[2]), Fl(l[3]))); }
@@ -260,6 +261,14 @@ namespace BBPC.UnityRuntime
                 c.maskInteraction = (SpriteMaskInteraction)(int)Num(sr, "maskInteraction"); c.enabled = Bool(sr, "enabled", true);
                 string mid = Str(sr, "material"); Material mat; if (mid != null && pack.materials.TryGetValue(mid, out mat)) c.sharedMaterial = mat;
             }
+            var sg = Dic(n, "sortingGroup"); if (sg != null) { var c = go.AddComponent<UnityEngine.Rendering.SortingGroup>(); c.sortingOrder = (int)Num(sg, "order"); c.enabled = Bool(sg, "enabled", true); }
+            var mr = Dic(n, "meshRenderer");
+            if (mr != null)
+            {
+                if (Str(n, "mesh") == "Quad") go.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx"); // malla incorporada de Unity (fileID 10210)
+                var c = go.AddComponent<MeshRenderer>(); string mid = Str(mr, "material"); Material mat; if (mid != null && pack.materials.TryGetValue(mid, out mat)) c.sharedMaterial = mat;
+                c.sortingOrder = (int)Num(mr, "sortingOrder"); c.enabled = Bool(mr, "enabled", true); c.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; c.receiveShadows = false;
+            }
             var sm = Dic(n, "spriteMask");
             if (sm != null)
             {
@@ -286,6 +295,7 @@ namespace BBPC.UnityRuntime
                 RecoveredStageParticles.LinkSubEmitters(go, sys, n, ps);
                 var pr = Dic(n, "particleRenderer"); if (pr != null) { ParticleApplyRenderer(psr, pr); psr.enabled = Bool(pr, "m_Enabled", true); psr.sortingOrder = (int)Num(Dic(n, "particleSorting"), "order"); }
                 string pm = Str(n, "particleMaterial"); Material mat; if (pm != null && pack.materials.TryGetValue(pm, out mat)) psr.sharedMaterial = mat;
+                RecoveredStageParticles.ApplySprites(sys, psr, ps, pack.dir); // UVModule modo Sprites: tex/texRect del conversor
                 var main = sys.main; main.playOnAwake = Bool(ps, "playOnAwake", true); main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate; systems.Add(sys);
             }
             var children = Lst(n, "children"); string np = path == null ? "" : (path == "" ? Str(n, "name") : path + "/" + Str(n, "name"));
@@ -397,6 +407,7 @@ namespace BBPC.UnityRuntime
 
         void RestoreRole()
         {
+            if (victimHelper != null) { ReleaseVictim(); return; }
             if (role == null || roleSrs == null) return;
             for (int i = 0; i < roleSrs.Length; i++) if (roleSrs[i] != null) { roleSrs[i].sharedMaterial = roleOrigMats[i]; roleSrs[i].SetPropertyBlock(null); }
             role.transform.localScale = roleOrigScale; role.transform.localPosition = roleOrigPos; role.transform.localEulerAngles = roleOrigEuler; roleMatApplied = false; roleSwapId = null; if (roleSwapMat != null) Destroy(roleSwapMat); roleSwapMat = null; role = null;
@@ -425,6 +436,68 @@ namespace BBPC.UnityRuntime
             }
         }
 
+        // ---- Victima de Legacy II (S29). RoleEntryAnim.DealTransfer 6.1 (0x265C6D0), en LateUpdate: el Animator con roleAnimatorController mueve un auxiliar con SpriteRenderer y se copia al rol
+        // color = auxiliar * original; material nuevo a partir del material del auxiliar + transferredShaderParams; _UVRect = GetOuterUV(sprite); posicion = original + auxiliar (x invertida a la izquierda);
+        // giro = auxiliar * original; escala = original * auxiliar. Al acabar animDurationMs se destruye el prefab (KeepEffectInstance 0) y el rol sigue en la ultima pose hasta que se destruye este objeto (GhostTime).
+        // Solo lo usa RecoveredLegacyPresentation: AttachRole (S28, VIP, rango) no cambia.
+        SpriteRenderer victimHelper; Color[] victimColors; MaterialPropertyBlock[] victimBlocks; Quaternion victimRot; bool victimLeft; Material victimMat; string victimMatId;
+        public void AttachVictim(GameObject roleObj, bool left)
+        {
+            string ctl = Str(pack.root, "roleController"); Dictionary<string, object> cd; victimLeft = left;
+            if (roleDummy == null)
+            {
+                var go = new GameObject("RoleEntryAnim"); go.layer = layer; roleDummy = go.transform; roleDummy.SetParent(transform, false); victimHelper = go.AddComponent<SpriteRenderer>(); // sin sprite: no dibuja nada
+                if (ctl != null && pack.controllers.TryGetValue(ctl, out cd)) { roleAnim = new Anim { owner = roleDummy, controller = cd }; anims.Add(roleAnim); StartAnim(roleAnim); }
+            }
+            BindVictim(roleObj);
+        }
+        // RoleDecorRolePart.RebindCurrentRoleEntryTarget: si el rol cambia de prefab (nota Switch) la transferencia sigue sobre el nuevo.
+        public void BindVictim(GameObject roleObj)
+        {
+            ReleaseVictim(); if (roleObj == null) return; role = roleObj; var pv = RecoveredRolePresentation.Pivot(role); roleOrigPos = pv.localPosition; roleOrigScale = pv.localScale; victimRot = pv.localRotation;
+            roleSrs = role.GetComponentsInChildren<SpriteRenderer>(true); int n = roleSrs.Length; roleOrigMats = new Material[n]; victimColors = new Color[n]; victimBlocks = new MaterialPropertyBlock[n];
+            for (int i = 0; i < n; i++) { roleOrigMats[i] = roleSrs[i].sharedMaterial; victimColors[i] = roleSrs[i].color; if (roleSrs[i].HasPropertyBlock()) { victimBlocks[i] = new MaterialPropertyBlock(); roleSrs[i].GetPropertyBlock(victimBlocks[i]); } }
+            ApplyVictim();
+        }
+        public GameObject Victim { get { return role; } }
+        public void ApplyVictim()
+        {
+            if (role == null || roleDummy == null || victimHelper == null) return; var cfg = Dic(pack.root, "config"); var pv = RecoveredRolePresentation.Pivot(role);
+            if (!Bool(cfg, "disableSpriteRendererTransformTransfer"))
+            {
+                int st = ~(int)Num(cfg, "disabledSpriteRendererTransformTransferType") & 7; var d = roleDummy;
+                if ((st & 1) != 0) pv.localPosition = roleOrigPos + new Vector3(victimLeft ? -d.localPosition.x : d.localPosition.x, d.localPosition.y, d.localPosition.z);
+                if ((st & 2) != 0) pv.localRotation = d.localRotation * victimRot; if ((st & 4) != 0) pv.localScale = Vector3.Scale(roleOrigScale, d.localScale);
+            }
+            bool tint = !Bool(cfg, "disableSpriteRendererColorTransfer"), uv = Bool(cfg, "writeUVRectToShader"); string swap = null;
+            if (!Bool(cfg, "disableSpriteMaterialTransfer") && roleAnim != null && roleAnim.clip != null) { var sw = Lst(roleAnim.clip, "matSwaps"); if (sw != null) foreach (var o in sw) foreach (var k in Lst((Dictionary<string, object>)o, "keys")) { var kd = (Dictionary<string, object>)k; if (Num(kd, "t") <= roleAnim.time + 1e-5) swap = Str(kd, "material"); } }
+            if (swap != null && swap != victimMatId)
+            {
+                Material pm; victimMatId = swap; var old = victimMat;
+                if (pack.materials.TryGetValue(swap, out pm)) { victimMat = new Material(pm); if (Debug.isDebugBuild) Debug.Log("[BBPC.Legacy] rol: material " + pm.name + " (" + pm.shader.name + ") en " + roleSrs.Length + " SpriteRenderer t=" + roleAnim.time.ToString("0.00")); }
+                foreach (var sr in roleSrs) if (sr != null && victimMat != null) sr.sharedMaterial = victimMat; if (old != null && old != victimMat) Destroy(old);
+            }
+            if (victimMat != null) { var ps = Lst(cfg, "transferredShaderParams"); if (ps != null) foreach (var o in ps) { var pd = (Dictionary<string, object>)o; string nm = Str(pd, "name"); Color c; if ((int)Num(pd, "type") == 0 && nm != null && roleProps.TryGetValue(nm, out c)) victimMat.SetColor(nm, c); } }
+            MaterialPropertyBlock b = null;
+            for (int i = 0; i < roleSrs.Length; i++)
+            {
+                var sr = roleSrs[i]; if (sr == null) continue; if (tint) sr.color = victimHelper.color * victimColors[i];
+                if (uv && victimMat != null && sr.sprite != null) { if (b == null) b = new MaterialPropertyBlock(); sr.GetPropertyBlock(b); b.SetVector("_UVRect", UnityEngine.Sprites.DataUtility.GetOuterUV(sr.sprite)); sr.SetPropertyBlock(b); }
+            }
+        }
+        void ReleaseVictim()
+        {
+            if (roleSrs != null) for (int i = 0; i < roleSrs.Length; i++) if (roleSrs[i] != null) { roleSrs[i].sharedMaterial = roleOrigMats[i]; roleSrs[i].color = victimColors[i]; roleSrs[i].SetPropertyBlock(victimBlocks[i]); }
+            if (role != null) { var pv = RecoveredRolePresentation.Pivot(role); pv.localPosition = roleOrigPos; pv.localRotation = victimRot; pv.localScale = roleOrigScale; }
+            if (victimMat != null) Destroy(victimMat); victimMat = null; victimMatId = null; roleSrs = null; role = null;
+        }
+        // JudgeState (0x285D434): al terminar animDurationMs solo queda la transferencia al rol.
+        void FinishVictimEffect()
+        {
+            done = true; foreach (var s in sources) if (s != null) s.Stop(); sources.Clear(); autoPlay.Clear(); systems.Clear(); anims.RemoveAll(a => a != roleAnim);
+            foreach (Transform c in transform) if (c != roleDummy) Destroy(c.gameObject); if (onFinished != null) onFinished();
+        }
+
         void Update()
         {
             if (done) return;
@@ -437,6 +510,7 @@ namespace BBPC.UnityRuntime
                 if (a.time >= len) { a.time = Bool(a.clip, "loop") ? a.time % Mathf.Max(len, 0.0001f) : len; if (!Bool(a.clip, "loop")) a.finished = true; }
                 Evaluate(a, a.time); if (!a.finished) allDone = false;
             }
+            if (victimHelper != null) { if (elapsed >= duration) FinishVictimEffect(); return; } // ApplyVictim lo llama RecoveredLegacyPresentation justo antes del render del stage
             ApplyRoleTransfer();
             if (Debug.isDebugBuild && !hidDbg && Environment.GetEnvironmentVariable("BBPC_EE_HIDE_PREFAB") == "1") { hidDbg = true; foreach (var rr in GetComponentsInChildren<Renderer>(true)) rr.enabled = false; } // solo pruebas: ver el rol sin los popups del prefab
             if (!Hold && allDone && elapsed >= Mathf.Max(duration, 0f)) { done = true; RestoreRole(); if (onFinished != null) onFinished(); }

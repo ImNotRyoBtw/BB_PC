@@ -21,7 +21,7 @@ namespace BBPC.UnityRuntime
     public sealed class RecoveredPkSliders : MonoBehaviour
     {
         private const int AdvancePrepareMs = 5000, FinishWaitMs = 2000; // PlayRoomPkPresenter (prefab: advancePrepareMsTime 5000, finishWaitMsTime 2000)
-        private sealed class Phase { public int type, start, end, selfScore, rivalScore, selfMax, rivalMax; public string barMd5, barUrl; public RecoveredVs1210PkResolution res; public RecoveredEntryEffectPlayer.Pack pack; public bool loading; public List<int[]> rivalHits = new List<int[]>(), allyHits = new List<int[]>(); public int allyScore; }
+        private sealed class Phase { public int type, start, end, selfScore, rivalScore, selfMax, rivalMax; public string barMd5, barUrl; public RecoveredVs1210PkResolution res; public RecoveredVs1210Pk raw; public RecoveredEntryEffectPlayer.Pack pack; public bool loading; public List<int[]> rivalHits = new List<int[]>(), allyHits = new List<int[]>(); public int allyScore; }
         private readonly List<Phase> phases = new List<Phase>();
         private RecoveredFrontend fe; private Transform root;
         private Image progress, titleBg, titleFg, conFg, selfFg, rivalFg; private Slider conSlider, selfSlider, rivalSlider;
@@ -35,7 +35,7 @@ namespace BBPC.UnityRuntime
         public static RecoveredPkSliders Attach(RecoveredFrontend fe, RecoveredVsHud hud, RecoveredVs1210Pk[] pk, string selfName, string rivalName, IList<WbAct> rivalActions, IList<RecoveredStageNote> notes)
         {
             if (hud == null || hud.PkRoot == null || pk == null || pk.Length == 0) return null;
-            var c = hud.PkRoot.gameObject.AddComponent<RecoveredPkSliders>(); c.chasing = RecoveredIntenseChasing.Create(fe); // S22 (RunSeason): IntenseChasingEffectController
+            var c = hud.PkRoot.gameObject.AddComponent<RecoveredPkSliders>(); c.chasing = RecoveredIntenseChasing.Create(fe); c.legacy = RecoveredLegacyPresentation.Attach(c.gameObject, fe, hud.PkRoot); // S22 (RunSeason): IntenseChasingEffectController; S29 (theme 6): VSLegacyController.StopLegacySettlement
             try { c.Build(fe, hud.PkRoot, hud.Tree, hud.PackData, hud.AnimData, pk, selfName, rivalName, rivalActions, notes); } catch (Exception e) { Debug.LogWarning("[BBPC.PkSliders] " + e); }
             return c;
         }
@@ -50,6 +50,7 @@ namespace BBPC.UnityRuntime
             try { c.Build(fe, pkRoot, tree, pack, anim, pk, selfName, rivalName, null, notes); c.TeamStyle(selfColor, rivalColor, playType, selfIcon, rivalIcon); } catch (Exception e) { Debug.LogWarning("[BBPC.PkSliders] " + e); Destroy(c); return null; }
             return c;
         }
+        private RecoveredLegacyPresentation legacy; // solo VS 1v1 en theme 6; null en el resto
         private bool team, teamRight; private RecoveredPkTossing tossing; // caja/moneda del PK (PkDisplayConfig del pk_bar)
         private void TeamStyle(Color selfColor, Color rivalColor, int playType, Texture selfIcon, Texture rivalIcon)
         {
@@ -119,8 +120,8 @@ namespace BBPC.UnityRuntime
             foreach (var ph in pk)
             {
                 if (ph == null || ph.phase == null) continue;
-                var p = new Phase { type = ph.phase.type, start = ph.phase.start, end = ph.phase.end, barMd5 = ph.pk_bar != null ? ph.pk_bar.md5 : null, barUrl = ph.pk_bar != null ? ph.pk_bar.url : null, res = ph.resolutions != null && ph.resolutions.Length > 0 ? ph.resolutions[0] : null };
-                if (p.res != null && p.res.action_type == 3 && p.res.win_animation != null && !string.IsNullOrEmpty(p.res.win_animation.md5)) { p.loading = true; var pp = p; fe.StartCoroutine(RecoveredEntryEffectPlayer.Prepare(new RemoteSongFile { url = pp.res.win_animation.url, md5 = pp.res.win_animation.md5 }, pk0 => { pp.pack = pk0; pp.loading = false; }, err => { pp.loading = false; Debug.LogWarning("[BBPC.PkSliders] win_animation " + pp.res.win_animation.md5 + ": " + err); })); } // GetMidConfig (S12MidEffectConfig) del win_animation de la resolucion: precarga como los efectos de entrada
+                var p = new Phase { type = ph.phase.type, start = ph.phase.start, end = ph.phase.end, barMd5 = ph.pk_bar != null ? ph.pk_bar.md5 : null, barUrl = ph.pk_bar != null ? ph.pk_bar.url : null, res = ph.resolutions != null && ph.resolutions.Length > 0 ? ph.resolutions[0] : null, raw = ph };
+                if (legacy == null && p.res != null && p.res.action_type == 3 && p.res.win_animation != null && !string.IsNullOrEmpty(p.res.win_animation.md5)) { p.loading = true; var pp = p; fe.StartCoroutine(RecoveredEntryEffectPlayer.Prepare(new RemoteSongFile { url = pp.res.win_animation.url, md5 = pp.res.win_animation.md5 }, pk0 => { pp.pack = pk0; pp.loading = false; }, err => { pp.loading = false; Debug.LogWarning("[BBPC.PkSliders] win_animation " + pp.res.win_animation.md5 + ": " + err); })); } // GetMidConfig (S12MidEffectConfig) del win_animation de la resolucion: precarga como los efectos de entrada
                 // VSPlayRoomPresenter.PreparePkAction 0x2D4AA48 y TeamVSPlayRoomPresenter.PreparePkAction (misma cuenta en 1v1 y 3v3): celdas de Get[Team]PkNodeList (ts en [start,end]); Hit +1, Hold +NeedJudgeCount+1; CellType<2 (jugador) -> sCount, >=2 (CPU) -> rCount; PrepareSlider: max = cuenta*3
                 if (notes != null) { int sC = 0, rC = 0; foreach (var n in notes) if (n.Action.ts >= p.start && n.Action.ts <= p.end) { int c = 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0); if (n.Human) sC += c; else rC += c; } p.selfMax = sC * 3; p.rivalMax = rC * 3; }
                 if (rivalActions != null) foreach (var a in rivalActions) if (a.ts >= p.start && a.ts <= p.end && a.hit_result >= 3 && a.hit_result <= 5) p.rivalHits.Add(new[] { a.ts_hit_offset, (a.hit_result - 2) * (1 + Math.Max(a.hit_check_count, 0)) });
@@ -134,7 +135,7 @@ namespace BBPC.UnityRuntime
         public void SetHeadIcons(RecoveredCoverCache covers, RecoveredServerRole self, RecoveredServerRole rival)
         {
             Action<List<RawImage>, RecoveredServerRole> bind = (list, role) => { if (role == null || role.head_icon == null) return; foreach (var ri in list) { var b = ri.GetComponent<RecoveredCoverBinding>() ?? ri.gameObject.AddComponent<RecoveredCoverBinding>(); b.NativeScale = 0.9f; b.Bind(covers, role.head_icon, ri, null, true); ri.enabled = true; ri.gameObject.SetActive(true); } };
-            bind(bfImages, self); bind(bossImages, rival);
+            bind(bfImages, self); bind(bossImages, rival); if (legacy != null) legacy.SetRoles(self, rival);
         }
 
         // PkPhase.Update/UpdatePkType con el tiempo de la cancion (AudioPlayer.PlayingTimestamp = Session.TimeMs en el port)
@@ -163,6 +164,7 @@ namespace BBPC.UnityRuntime
             if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] ExecutePk fase " + idx + " resultado=" + result + " (" + Total(ph) + " vs " + ph.rivalScore + ")");
             if (team && TeamRacePk != null) TeamRacePk(result); // ExecutePk: FinishPkRace + LeadingEffect (Forget) antes del efecto de victoria
             if (tossing != null && tossing.Active) yield return tossing.Dismiss(result, team ? teamRight : !selfBoss); // Stop*Settlement -> DismissTossing: el efecto va detras; sin caja no hay espera
+            if (legacy != null) { legacy.Launch(ph.raw, result, selfBoss); yield return new WaitForSeconds(0.5f); executing = false; yield break; } // StopLegacySettlement 0x282E840: lanza sin esperar, 500 ms y termina (sin GeneralKillEffect, carrera ni persecucion)
             if (team && result != 1 && ph.res != null && ph.res.action_type == 3)
             {
                 // TeamLegacyController._ShowEffectByWorldFaction_d__21 (solo Fail/Win, action_type 3) -> DealS21MidEffect -> TeamMidEffectController.GeneralKillEffectByMidConfig(config, selfWin = result==2):
@@ -299,7 +301,7 @@ namespace BBPC.UnityRuntime
         // ---- PkSliderUIPresenter.RefreshSliderUI (0x28109F8) / RefreshTitle / RefreshSlider con el SliderUIInfoConfig convertido ----
         private static readonly Dictionary<string, PkBarConfig> cache = new Dictionary<string, PkBarConfig>();
         private static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
-        private static string BarDir(string md5) { return Path.Combine(RecoveredStorage.Root, "BBPC.Content606/pk-bars/" + md5.ToLowerInvariant() + "-v2"); }
+        private static string BarDir(string md5) { string shipped = Path.Combine(Application.streamingAssetsPath, "Recovered606/PkBars/" + md5.ToLowerInvariant()); if (File.Exists(Path.Combine(shipped, "result.json"))) return shipped; /* barras de S29 de la cache del movil, ya convertidas */ return Path.Combine(RecoveredStorage.Root, "BBPC.Content606/pk-bars/" + md5.ToLowerInvariant() + "-v2"); }
         private static readonly HashSet<string> barPending = new HashSet<string>();
         private static readonly HashSet<string> barTried = new HashSet<string>();
         // VSRoleAssets.<TryLoadCommonModeAssets>d__31 (_global l.1614): await LoadEffectConfigAsync (0x2813E40) de cada pk_bar DENTRO de la carga de la partida (la pantalla de carga espera). Fallo: log + prefab por defecto (sin reintento posterior).
@@ -307,6 +309,7 @@ namespace BBPC.UnityRuntime
         {
             if (phases == null) yield break;
             foreach (var ph in phases) { if (ph == null || ph.pk_bar == null || string.IsNullOrEmpty(ph.pk_bar.md5) || string.IsNullOrEmpty(ph.pk_bar.url)) continue; yield return EnsureBar(ph.pk_bar.url, ph.pk_bar.md5); }
+            yield return RecoveredLegacyPresentation.Preload(phases); // theme 6: win_animation (LegacyResolutionConfig) en la misma carga
         }
         // PKSliderResourceManager.LoadEffectConfigAsync (0x2813E40): RemoteBundleRequest(model url/md5) + GetItem<SliderUIInfoConfig>("slider_config") + Cache(MemoryCacher<string,...>, clave = URL).
         // Fallo: ExceptionHelper.Handle (solo log) y el prefab queda con su config por defecto. Aqui: descarga GET -> transport/<md5> (md5 verificado) -> EntryEffectWorker.exe (job mode=pkbar) -> pk-bars/<md5>-v2/config.json + PNG (+ display/ si trae PkConfig).

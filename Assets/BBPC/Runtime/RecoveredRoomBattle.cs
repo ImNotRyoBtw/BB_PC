@@ -273,7 +273,7 @@ namespace BBPC.UnityRuntime
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             pr.InputObserved = OnInput; pr.StateChanged += OnPlayState;
             RecoveredBattlePlayer rv = Rival(); string self = SelfAuid();
-            ApplyVsRoles(pr, me.play_type == 2); StartCoroutine(RecoveredRoleDecors.ShowOnStart(pr)); pr.NoteSpawned += OnSwitchNote; tour = RecoveredVsTour.Attach(fe, Switches);
+            ApplyVsRoles(pr, me.play_type == 2); StartCoroutine(RecoveredRoleDecors.ShowOnStart(pr)); fe.StartCoroutine(LoadVsDecors(pr)); pr.NoteSpawned += OnSwitchNote; tour = RecoveredVsTour.Attach(fe, Switches);
             pr.SetVsMode(true); if (pr.State == RecoveredPlayState.Prepared) pr.Overlays.Hide(); /* el icono de inicio es de freeplay: level11 no lo tiene, arranca el servidor */ s.NoDeath = true; if (sim && pr.State == RecoveredPlayState.Paused) pr.Resume(); // solo sim: una perdida de foco ANTES de SetVsMode (PauseOnFocusLoss aun true en el freeplay previo) dejaba la partida simulada pausada (icono play) y nunca llegaba al resultado
             hud = RecoveredVsHud.Create(fe, pr, me.play_type, rv != null && rv.user != null ? rv.user.screen_name ?? "" : "", GuildOf(me), GuildOf(rv), me.stage_info.stage.CurrentDifficulty, s.FinishDuration);
             if (hud != null) hud.OnQuit = QuitMatch;
@@ -578,9 +578,20 @@ namespace BBPC.UnityRuntime
             set.roles.Clear(); set.md5.Clear(); set.decors.Clear(); set.index = 0; var all = RecoveredVsLoading.RolesOf(p); if (sim) RecoveredRoleDecors.SimEquip(all);
             foreach (var r in all)
             {
-                if (r == null) continue; set.roles.Add(r); set.md5.Add(null); set.decors.Add(new List<RecoveredRoleDecors.Part>()); yield return RecoveredRoleDecors.Prepare(fe, r, set.decors[set.decors.Count - 1], () => this == null); if (r.animation == null || string.IsNullOrEmpty(r.animation.md5) || r.rid == "__DEFAULT_BF__") continue;
+                if (r == null) continue; set.roles.Add(r); set.md5.Add(null); set.decors.Add(new List<RecoveredRoleDecors.Part>()); if (r.animation == null || string.IsNullOrEmpty(r.animation.md5) || r.rid == "__DEFAULT_BF__") continue;
                 string err = null; yield return RecoveredDynamicRoles.PrepareRole(r.rid, r.animation.url, r.animation.md5, null, e => err = e, () => this == null, "BF");
                 if (err != null) Debug.LogWarning("[BBPC.RoomBattle] rol " + r.rid + " no cargado: " + err); else { set.md5[set.md5.Count - 1] = r.animation.md5; Debug.Log("[BBPC.RoomBattle] rol de jugador listo: " + r.rid); }
+            }
+        }
+        // VSRoleAssets._LoadAllDecors_d__25 las carga junto con los roles. Aqui cada una se convierte la primera vez (3-6 s): en segundo plano, de una en una y con prioridad baja, para no retrasar el "cargado" frente al reloj del servidor.
+        // Primero las de los roles en pantalla; si no llegan a la cuenta atras aparecen en cuanto estan. Al acabar la partida termina la que este a medias (queda en cache) y para. Corre en fe: si este objeto se destruye, PrepareRole no se queda a medias.
+        private IEnumerator LoadVsDecors(RecoveredPlayRoom pr)
+        {
+            var song = pr.Session; Func<bool> stop = () => this == null || pr == null || pr.Roles == null || pr.Session != song || pr.State == RecoveredPlayState.Closed || pr.State == RecoveredPlayState.Results;
+            for (int i = 0; i < 3; i++) foreach (var v in new[] { vsSelf, vsRival })
+            {
+                if (stop()) yield break; if (i >= v.roles.Count) continue; var l = v.decors[i]; RecoveredDynamicRoles.LowPriority = true; yield return RecoveredRoleDecors.Prepare(fe, v.roles[i], l, stop, true); RecoveredDynamicRoles.LowPriority = false; if (stop()) yield break;
+                if (l.Count > 0 && v.index == i) { pr.Roles.SetVsDecors(v.boss, l); if (hud != null) hud.PlaceInfos(pr.Roles, v == vsSelf ? 0 : 1); }
             }
         }
         // InitPrefabList: play_type 1 -> BF = propio, Boss = rival; play_type 2 -> al reves. Sin rol cargado -> BF_Default.

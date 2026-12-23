@@ -13,7 +13,7 @@ namespace BBPC.UnityRuntime
         // RoleDecorDecorPart.sortingOrder / decorLocation (typetree level11 y level36)
         private static readonly int[] Locations = { 2, 7, 9 }, Orders = { -120, -110, 160 };
 
-        public static IEnumerator Prepare(RecoveredFrontend fe, RecoveredServerRole role, List<Part> parts, Func<bool> cancelled)
+        public static IEnumerator Prepare(RecoveredFrontend fe, RecoveredServerRole role, List<Part> parts, Func<bool> cancelled, bool finishCurrent = false)
         {
             var cfg = fe.Account != null ? fe.Account.Config : null; if (cfg == null || !cfg.decor_enable) yield break; // AppConfigManager.DecorEnable
             if (role == null || role.decor_info == null) yield break;
@@ -23,7 +23,7 @@ namespace BBPC.UnityRuntime
                 bool girl = at.decor.type == 2; var d = at.decor.decor; var g = at.decor.role != null ? at.decor.role.as_decor_info : null;
                 string id = girl ? (at.decor.role != null ? at.decor.role.rid : null) : d != null ? d.did : null; var file = girl ? (g != null ? g.animation : null) : d != null ? d.animation : null;
                 if (string.IsNullOrEmpty(id) || id == "__NO_ORNAMENTS__" || file == null || string.IsNullOrEmpty(file.md5)) continue;
-                string err = null; yield return RecoveredDynamicRoles.PrepareRole(id, file.url, file.md5, null, e => err = e, cancelled, girl ? "GF" : "PREFAB:Decor"); if (cancelled()) yield break;
+                string err = null; yield return RecoveredDynamicRoles.PrepareRole(id, file.url, file.md5, null, e => err = e, finishCurrent ? () => false : cancelled, girl ? "GF" : "PREFAB:Decor"); if (cancelled()) yield break;
                 if (err != null) { Debug.LogWarning("[BBPC.Decor] " + id + " no cargada: " + err); continue; }
                 // UpdateLocalPosition 0x26348FC: ancla del rol en ese lugar + ancla de la decoracion para ese lugar (FindDecorAnchor 0x2634700; sin entrada, cero)
                 parts.Add(new Part { id = id, md5 = file.md5, prefab = girl ? "gf_play" : "Decor", girl = girl, location = Locations[i], order = Orders[i], anchor = V(at.anchor) + Anchor(girl ? g.locations : d.locations, Locations[i]) });
@@ -42,10 +42,10 @@ namespace BBPC.UnityRuntime
         private static Vector2 V(float[] a) { return a != null && a.Length > 1 ? new Vector2(a[0], a[1]) : Vector2.zero; }
         private static Vector2 Anchor(RecoveredDecorLocation[] l, int location) { if (l != null) foreach (var x in l) if (x != null && x.location == location) return V(x.anchor); return Vector2.zero; }
 
-        // CheckGameSyncStart: al empezar (isGaming) SetCanvasEnable(true) -> SetRoleDecorsEnable(true), aunque no haya habido efecto de entrada.
+        // CheckGameSyncStart 0x2D36EE0: al llegar a CurrentMatchStartTs (inicio de la cuenta atras) SetCanvasEnable(true) -> SetRoleDecorsEnable(true), aunque no haya habido efecto de entrada.
         public static IEnumerator ShowOnStart(RecoveredPlayRoom pr)
         {
-            while (pr != null && (pr.State == RecoveredPlayState.Prepared || pr.State == RecoveredPlayState.Countdown)) yield return null;
+            while (pr != null && pr.State == RecoveredPlayState.Prepared) yield return null;
             if (pr != null && pr.Roles != null) pr.Roles.ShowVsDecors(true);
         }
 

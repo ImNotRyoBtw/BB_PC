@@ -29,7 +29,8 @@ El gris se apaga al pasar a Tasks (visto).
 | Summon | Use x3 y Use x10 en color sin reliquias suficientes | `SummonIntroductionDialogBase.<Refresh>b__21_0` (0x2B85468): `notEnoughRelicSprite` = `button03` y botón desactivado | Corregido |
 | Summon | "Slay God" en una línea; en el móvil, en dos | Mismo prefab, texto y tamaño; el ajuste automático queda justo en el límite del hueco (150) | Sin tocar: depende de la resolución |
 | Sala Boss | Tras el jefe se transparentaba el panel VS | `level13` Main Camera: color sólido (0,0,0). En el port la sala cuelga de la página VS | Corregido (fondo negro bajo `Main Canvas`); visto en 20261223_154607_1 |
-| Sala Boss | "Corruption 12/18" frente a "BOSSES 0/18", tres jugadores frente a uno, otro jefe | Datos de la simulación grabada (S28, sala de 3) | Sin diferencia de dibujo |
+| Sala Boss | "Corruption 12/18" frente a "BOSSES 0/18", tres jugadores frente a uno, otro jefe | Datos de la simulación grabada (S28, sala de 3) | No comparable: hace falta la sala de un jugador |
+| Sala Boss | Mancha morada con orejas blancas sobre "Edit Team" | Es `bf_ex_glitchedfinn`, tercer rol del jugador simulado de la derecha: su bundle trae ese portal morado | No es un fallo de la sala |
 | Bosses This Week | Solo cambian los jefes de la semana | Rotación del servidor | Sin tocar |
 
 Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"), porque la simulación siempre trae tres.
@@ -39,11 +40,11 @@ Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"
 - El conversor (`tools/freeplay/EntryEffectWorker.cs`, las dos copias iguales) exporta ahora `meshData` (vértices, submallas, normales, uv, colores) cuando el MeshFilter usa una malla del propio bundle. En godentry son g1 (22 vértices) y g2 (20), en 8 nodos.
 - `RecoveredEntryEffectPlayer.OwnMesh` la reconstruye.
 - Sus materiales usan `Particles/Standard Unlit`, que no entra en la build (ningún material del proyecto lo referencia) y caían al material por defecto. Nuevo `Assets/BBPC/Resources/Shaders/BBPCParticlesStandardUnlit.shader`.
-- Visto en la prueba 20261223_153130 (6 y 7): anillo, plumas y los rayos de luz empezando a salir. No visto: el efecto entero a plena intensidad ni dentro de una partida.
+- Visto en la prueba 20261223_153130 (6 y 7): anillo, plumas y los rayos de luz empezando a salir. En 20261223_161436_4 a 7 (lanzado con `eeplay` sobre un 1v1 simulado), los rayos ya con intensidad y translúcidos, sin manchas opacas. No visto: como efecto de entrada real al empezar una partida, ni comparado con el original.
 
 ## 4. Decoraciones de rol en partida
 
-**Dónde las muestra el original.** 1v1 (`VSRoleAnimationPresenter.UpdateDecorAsset` 0x2D69F2C) y Trial, solo el rol propio (`TrialAnimationPresenter.UpdateDecorAsset` 0x2A98664 sale si playType != 1). También en la canción normal con el BF equipado (`GameRoleAnimationPresenter.InstantiateBfByIndex` 0x2D0EC3C). **En 3v3 no**: ninguna clase de `TeamVS*` llama a `UpdateDecorFromPrefabWithAnchors` ni a `LoadRoleWithDecor`; el encargo lo daba por hecho.
+**Dónde las muestra el original.** 1v1 (`VSRoleAnimationPresenter.UpdateDecorAsset` 0x2D69F2C) y Trial, solo el rol propio (`TrialAnimationPresenter.UpdateDecorAsset` 0x2A98664 sale si playType != 1). También en la canción normal con el BF equipado (`GameRoleAnimationPresenter.InstantiateBfByIndex` 0x2D0EC3C). **En 3v3 no (contradice el encargo)**: ninguna clase de `TeamVS*` llama a `UpdateDecorFromPrefabWithAnchors` ni a `LoadRoleWithDecor`; el encargo lo daba por hecho.
 
 **Evidencia usada**
 - Datos: `decor_info` con claves 2, 7 y 9. Decoración normal: su bundle, prefab `Decor`. GF como decoración: bundle de `as_decor_info`, prefab `gf_play`.
@@ -51,11 +52,14 @@ Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"
 - Jerarquía (typetree `level11`, `level36`): `Content > {Role, Decors > CenterTop (2, orden -120), LeftBottom (7, -110), RightBottom (9, 160)}`.
 - Posición (0x26348FC): pivote del rol + ancla del rol + ancla de la decoración, z = 0.
 - Espejo con el rol en el lado Boss (0x2D6AB2C). En la carrera lleva la escala y posición del rol (`RaceComponent.resetTrans[1]`).
-- Animación al ritmo del idle del rol (0x2D6BA78). Apagadas al entrar (0x2D691FC); se encienden con el HUD tras el efecto de entrada o al empezar (0x2D37F5C).
+- Animación al ritmo del idle del rol (0x2D6BA78). Apagadas al entrar (0x2D691FC); se encienden con el HUD (0x2D37F5C).
 - Todo depende de `decor_enable`.
+- 3v3 en 6.1: en dump.cs los cargadores siguen solo en `VSRoleAsset(s)` y `TrialRoleAsset`; `TeamVSRoleAssets` no tiene ninguno. No hay decompilado 6.1 de esas clases para ver las llamadas.
+- Etiqueta del jugador: con decoración arriba se coloca sobre su borde superior (`VSBattlerInfoText.ResetPosition` 0x2A1FA64 + `GetTopDecorPosition` 0x2D72F0C).
+- Se encienden al empezar la cuenta atrás (`CurrentMatchStartTs`, 0x2D36EE0).
 
 **Código**
-- `Assets/BBPC/Runtime/RecoveredRoleDecors.cs` (nuevo): carga con el rol y calcula anclas.
+- `Assets/BBPC/Runtime/RecoveredRoleDecors.cs` (nuevo): carga y calcula anclas.
 - `RecoveredRolePresentation.cs`: `SetVsDecors`, `ShowVsDecors`, espejo, carrera e idle.
 - `RecoveredRoomBattle.cs` y `RecoveredTrialBattle.cs`: carga, cambio de rol y encendido.
 - `RecoveredReadContracts.cs`: `animation`, `locations` y `as_decor_info`. `RecoveredDynamicRoles.cs`: límite de la caché de roles de 24 a 36.
@@ -65,14 +69,15 @@ Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"
 **Visto**
 - 1v1 simulado (20261223_155335_4 a 7): GF, Amy y Mini Ghost en los dos lados, espejados en el izquierdo. GF y Amy detrás del rol; el fantasma, delante.
 - Trial (20261223_155946_5 a 7): solo en el rol propio; el del creador, sin decoraciones.
-- Aún no estaban durante la pantalla de carga; con la canción empezada, sí.
+- Etiqueta del jugador por encima de la GF en los dos lados (20261223_161920_4 y 5).
+- **Diferencia con el original en el 1v1:** allí se cargan antes de empezar. Aquí convertir cada una por primera vez tarda 3-6 s y bloquearía la carga frente al reloj del servidor, así que van en segundo plano con prioridad baja. Con la caché vacía la carga siguió en 2,7 s y las decoraciones aparecieron entre los segundos 9 y 18 de la canción (un tirón de 107 ms en ese tramo del log). Ya convertidas deberían estar desde la cuenta atrás; eso último no se ha capturado.
 
 - Centro de la ruleta (20261223_160447_1 a 5) con decoraciones reales de `christmaseve_2026`: globo y perro dormido, bien. "Standing Dog" no se ve: su ancla en el lugar 9 (1,73 + 0,62 = 2,35) cae fuera de la cámara (medio ancho 1,70). Sale de los datos del servidor con la misma fórmula que las otras dos; sin captura del original para confirmarlo.
 - Las ruletas grabadas no traen premios de tipo 5: solo se ha visto con el comando de prueba.
 
-**No visto:** encendido tras un efecto de entrada, cambio de rol a mitad de canción, temporada de carrera, y una partida real con decoraciones equipadas de verdad. Las posiciones no se han podido comparar con una captura del original: no hay ninguna con decoraciones.
+**No visto:** encendido en la cuenta atrás con la caché llena o tras un efecto de entrada, cambio de rol a mitad de canción, temporada de carrera, y una partida real con decoraciones equipadas de verdad. Las posiciones no se han podido comparar con una captura del original: no hay ninguna con decoraciones.
 
 **Sin portar**
 - Canción normal con el BF equipado y sus decoraciones.
-- Ocultarlas en los efectos de muerte que las apagan: `MidEffectController` (God, WinnerKill, S19HugeKill), `KillEffectPresenter`, `VSRoleFateEffectPresenter` y Tom & Jerry.
+- Los efectos que apagan decoraciones (`MidEffectController` d__20/22/24, `KillEffectPresenter`, `VSRoleFateEffectPresenter`, Tom & Jerry) no existen en el port para 1v1. El que sí existe (`GeneralKillEffectByMidConfig`) no las apaga en el original, así que siguen visibles. En Trial, `GodKillEffect` apaga las del creador, que no lleva.
 - Sala privada, sala Boss, editor de equipo y menú de decoraciones (`DecorativePanel`): `RecoveredRoleDecors.Prepare` ya sirve para cargarlas; falta colocarlas en esas vistas.

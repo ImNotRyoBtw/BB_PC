@@ -74,6 +74,7 @@ namespace BBPC.UnityRuntime
                 var start=new ProcessStartInfo(exe,"\""+jobPath+"\" \""+directory+"\" \""+schema+"\""){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=converter,RedirectStandardError=true,RedirectStandardOutput=true};
                 using(var process=Process.Start(start))
                 {
+                    if(LowPriority)try{process.PriorityClass=ProcessPriorityClass.BelowNormal;}catch(Exception){} // ya termino
                     // Real worker progress: lines "PROGRESS <done>/<total> <phase>" on stdout -> WorkerProgress 0..1 (monotonic), read by PrepareCore for the progress bar.
                     var outText=new StringBuilder();
                     process.OutputDataReceived+=(sender,ev)=>{if(ev.Data==null)return;lock(outText)outText.AppendLine(ev.Data);if(ev.Data.StartsWith("PROGRESS "))ParseWorkerProgress(ev.Data);};
@@ -265,6 +266,8 @@ namespace BBPC.UnityRuntime
         public static bool HasRolePrefab(string md5,string prefabName)=>!string.IsNullOrEmpty(md5)&&roles.TryGetValue(md5.ToLowerInvariant(),out var pack)&&pack.source.prefabs.Any(p=>p.name==prefabName);
         public static string[] RolePrefabNames(string md5)=>!string.IsNullOrEmpty(md5)&&roles.TryGetValue(md5.ToLowerInvariant(),out var pack)?pack.source.prefabs.Select(p=>p.name).ToArray():new string[0];
         // type: "BF" or "GF" restricts the lookup (saves one converter retry); null looks for both families.
+        // Conversion con la cancion en marcha (decoraciones del 1v1): que no le quite CPU al juego.
+        public static volatile bool LowPriority;
         public static IEnumerator PrepareRole(string rid,string url,string md5,Action<float> progress,Action<string> error,Func<bool> cancelled,string type=null,bool allowNetwork=true)
         {
             progress=progress??(x=>{});error=error??(e=>{});cancelled=cancelled??(()=>false);

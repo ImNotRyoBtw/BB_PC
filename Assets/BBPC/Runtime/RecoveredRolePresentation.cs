@@ -11,7 +11,7 @@ namespace BBPC.UnityRuntime
     {
         internal sealed class Actor
         {
-            public GameObject root;public Animator animator;public RecoveredSpriteAnimator dynamicAnimator;public string state="idle";public float started,nextIdle;public int requests,frames;public Sprite previous;public bool girlDance,nextLeft;
+            public GameObject root;public Animator animator;public RecoveredSpriteAnimator dynamicAnimator;public string state="idle";public float started,nextIdle;public int requests,frames;public Sprite previous;public bool girlDance,nextLeft;public int location;
             public RecoveredSpriteAnimator[] passive=new RecoveredSpriteAnimator[0];public float[] passiveTimes=new float[0];public bool[] passiveActive=new bool[0];public float passiveLast;
             public string IdleState=>dynamicAnimator!=null?dynamicAnimator.DefaultState:"idle";
             public Sprite Sprite=>dynamicAnimator!=null?dynamicAnimator.CurrentSprite:animator?.GetComponent<SpriteRenderer>()?.sprite;
@@ -191,7 +191,7 @@ namespace BBPC.UnityRuntime
                 Layer(go);go.transform.localPosition=new Vector3(center.x+p.anchor.x,center.y+p.anchor.y,0); // UpdateLocalPosition 0x26348FC: escribe la posicion del propio objeto
                 var sr=go.GetComponentInChildren<SpriteRenderer>();if(sr!=null)sr.sortingOrder=p.order; // UpdateSpriteRenderer 0x263461C
                 // PlayIdleIfNeed 0x2634B34, al ritmo del idle del rol: decoracion (PlayWithBpm) relanza Idle al terminar el clip; GF -> GirlAnimator alterna IdleLeft/IdleRight.
-                var an=go.GetComponentInChildren<RecoveredSpriteAnimator>(true);var part=new Actor{root=go,dynamicAnimator=an,nextIdle=time+idleInterval,girlDance=an!=null&&p.girl&&an.HasState("IdleLeft")&&an.HasState("IdleRight")&&!an.HasState("idle"),passiveLast=time};
+                var an=go.GetComponentInChildren<RecoveredSpriteAnimator>(true);var part=new Actor{root=go,location=p.location,dynamicAnimator=an,nextIdle=time+idleInterval,girlDance=an!=null&&p.girl&&an.HasState("IdleLeft")&&an.HasState("IdleRight")&&!an.HasState("idle"),passiveLast=time};
                 part.Play(part.girlDance?"IdleLeft":part.IdleState,time);s.parts.Add(part);
             }
         }
@@ -209,7 +209,11 @@ namespace BBPC.UnityRuntime
         public bool VsInfoPosition(bool boss,out Vector3 position)
         {
             position=Vector3.zero;var a=actors[boss?1:0];if(vsSlots==null||a==null)return false;var p=Pivot(a.root);var r=p.GetComponentInChildren<SpriteRenderer>();if(r==null)return false;
-            position=new Vector3(p.position.x,r.bounds.max.y,0);return true;
+            position=new Vector3(p.position.x,r.bounds.max.y,0);
+            // VSBattlerInfoText.ResetPosition 0x2A1FA64: con decoracion en CenterTop (HaveValidTopDecor) la altura es la del borde superior de esa decoracion. Se calcula con el sprite: Decors puede seguir apagado.
+            var top=Slot(boss).parts.Find(x=>x.location==2);var ts=top!=null&&top.root!=null?top.root.GetComponentInChildren<SpriteRenderer>(true):null;
+            if(ts!=null&&ts.sprite!=null){var b=ts.sprite.bounds;var m=ts.transform.localToWorldMatrix;position.y=Mathf.Max(m.MultiplyPoint3x4(new Vector3(b.center.x,b.max.y,0)).y,m.MultiplyPoint3x4(new Vector3(b.center.x,b.min.y,0)).y);}
+            return true;
         }
         // RoleDecorMirrorPresenter.SetDecorMirrorWithEffect / SetRoleMirror: el Boss (Role en espejo) y el BF tras cruzarse usan las animaciones izquierda/derecha intercambiadas (SetHorizontalKeyRevers).
         private void PlayVs(bool boss,int key,bool miss,float at)

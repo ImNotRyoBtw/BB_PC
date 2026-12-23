@@ -1,9 +1,10 @@
-# Genera la SIMULACION de VS 1v1 con dos fases PK de Legacy II (S29): Sim/ws_1210_s29pk{a,b}.json + process_resource_v2_s29pk{a,b}.json.
+# Genera la SIMULACION de VS 1v1 con dos fases PK de Legacy II (S29): Sim/ws_1210_s29pk{a,b,c}.json + process_resource_v2_s29pk{a,b,c}.json.
 # NO es una captura: parte del 1210 real sanitizado (ws_1210_s29.json, sin fases PK) y le anade pk_phases_v2 con los md5 reales de los cuatro bundles de S29
 # (cache del movil, analysis/phone-6.1-20261222). Las URL son ficticias (el JSON real de las fases no se ha visto): el contenido va empaquetado en
 # StreamingAssets/Recovered606/{Legacy,PkBars}/<md5>, asi que no se descargan. Los golpes del rival dentro de las fases tambien se cambian para decidir quien gana.
 #   a: propio a la izquierda (play_type 2), pierde la primera (madness, como el video) y gana la segunda (corrosion); los dos con skin de S29 -> tambien Background.
 #   b: propio a la derecha (play_type 1) con skin de S28 (sin Background al ganar): gana la primera (corrosion) y pierde la segunda (madness) antes de que acabe el estado de la primera.
+#   c: como a, pero el rival gana las dos (como el video vs1_1): la segunda victima es la misma y aun lleva el estado de la primera.
 # Uso: python tools/legacy/make_legacy_sim.py ; driver: "vsmatch sim s29pka".
 import copy, json, os
 SIM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'StreamingAssets', 'Recovered606', 'Sim')
@@ -48,3 +49,4 @@ for n in sorted(os.listdir(SIM)):
 own28 = load('ws_1210_s29.json')['payload']['event_detail']['match']['player_info']['battle_bfs'][0]
 build('s29pka', 2, R['bf_s29_dsidetricky'], R['bf_s29_glitchedpatrick'], [(MAD, 33000, 41000, 2, 'rival'), (CORR, 50000, 60000, 2, 'propio')])
 build('s29pkb', 1, own28, R['bf_s29_dsidetricky'], [(CORR, 33000, 41000, 1, 'propio'), (MAD, 50000, 60000, 1, 'rival')])
+build('s29pkc', 2, R['bf_s29_dsidetricky'], R['bf_s29_glitchedpatrick'], [(MAD, 33000, 41000, 2, 'rival'), (CORR, 50000, 60000, 2, 'rival')])

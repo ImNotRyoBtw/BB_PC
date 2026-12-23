@@ -745,3 +745,8 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 - `UiPackWorker`: curvas constantes con curvas discretas, `renderer.material` de fondos (marca `srmat.v1`, regenera los `bg:` viejos) y `FillMeshSeams`.
 - `RecoveredErrorDialog.Show`: BaseDialog anidado salia con escala 0 (invisible).
 - Falta: respuestas reales de los POST, tipo 3 en el Player y el icono de copo en `RecoveredRaceCoin.LoadConfig`. Informe: `analysis/agent-reports/evento-navidad-20261222.md`.
+
+## 23-dic: Legacy II (S29) en VS 1v1
+- `RecoveredLegacyPresentation.cs` (tema 6), enganchado en `RecoveredPkSliders`; `EntryEffectWorker` modos `legacy` y `roleeffect`. Simulaciones: `vsmatch sim s29pka|s29pkb|s29pkc` (`tools/legacy/make_legacy_sim.py`).
+- `RecoveredRolePresentation.Sample` renderiza el stage ahi mismo: lo que toque el rol en ese fotograma va en `BeforeRender`, no en un LateUpdate.
+- Con la temporada viva en tema 6, las simulaciones de S28 no muestran su efecto de muerte: usar `BBPC_FORCE_THEME=2`. `waitsong` va en milisegundos.

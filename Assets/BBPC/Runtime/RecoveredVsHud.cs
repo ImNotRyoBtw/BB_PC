@@ -15,7 +15,7 @@ namespace BBPC.UnityRuntime
         public const string Pack = "3b5a1d0e7c2f4a96b8d1e0c4f7a29b13";
         private RecoveredUiTree tree; private RecoveredUiData packData; private UcData animData; private Transform mc; private Slider life, timeBar; private Text timeText, ownScore, rivalScore;
         private int refScore, halfRef; private float durationMs, curTime; private GameObject[] hi = new GameObject[2], disc = new GameObject[2]; private int[] netState = { 99, 99 };
-        private Action<int> rivalKeys;
+        private Action<int, bool> rivalKeys;
         private int selfPlayType; private bool rivalLeft; public Action OnQuit;
         private int[] condScores; private int condProgress, condPrev = -1; private GameObject condGo; private Text condText; // TrialConditionPresenter (escena TrialChallengeRoom, level36)
         private static readonly string[] KeyNames = { "Left", "Down", "Up", "Right" };
@@ -163,7 +163,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.VsHud] rival desconectado: Disconnect + " + lbl);
         }
 
-        public void RivalKey(int key, bool emptyTouch) { if (rivalKeys != null) rivalKeys(key); } // el estado del Animator tras el trigger "Play"
+        public void RivalKey(int key, bool emptyTouch) { if (rivalKeys != null) rivalKeys(key, emptyTouch); } // el estado del Animator tras el trigger "Play"
 
         // OnlineVSPlayRoomPresenter.SetCanvasEnable(bool): mainCanvas.enabled (HUD VS); devuelve los canvas que apago para restaurarlos.
         public System.Collections.Generic.List<Canvas> SetCanvasEnable(bool on, System.Collections.Generic.List<Canvas> restore)

@@ -143,7 +143,7 @@ namespace BBPC.UnityRuntime
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             var ev = start.payload.event_detail;
             hud = WorldBossHud.Create(fe, pr, me.stage.CurrentDifficulty, s.FinishDuration, ev.world_boss != null ? ev.world_boss.win_conditions : null, start.payload.room.players, me, roles);
-            if (hud != null && hud.Mc != null) { var keys = RecoveredRivalKeys.Attach(pr, hud.Mc, false); s.CpuPoint = (n, q, check) => keys(n.Action.key); } // WorldBossPlayRoomPresenter: RivalEffect en cada registro de la CPU
+            if (hud != null && hud.Mc != null) { var keys = RecoveredRivalKeys.Attach(pr, hud.Mc, false); s.CpuPoint = (n, q, check) => keys(n.Action.key, false); } // WorldBossPlayRoomPresenter: RivalEffect en cada registro de la CPU
         }
 
         // Jugadores 2..9: registros de golpes (hit_type 1, process_id) de GET battle/process/resource/v2 (WorldBossFakeUserCenter): se reproducen a su ts_hit_offset con el mismo reparto de puntos; miss_events restan.

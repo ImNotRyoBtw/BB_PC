@@ -13,7 +13,7 @@ namespace BBPC.UnityRuntime
     {
         private static readonly string[] Names = { "Left", "Down", "Up", "Right" }; // mismo orden que GameDetailKeyType
         // flippable: los presenters que llaman a VSTouchEffectController.SetPlayerPlayType (1v1, 3v3); BossFight y WorldBoss no lo hacen.
-        public static Action<int> Attach(RecoveredPlayRoom pr, Transform mainCanvas, bool flippable = true)
+        public static Action<int, bool> Attach(RecoveredPlayRoom pr, Transform mainCanvas, bool flippable = true)
         {
             // El nodo KeyEffect (393x394) y su controlador son los mismos en los HUD de VS, Trial, 3v3, BossFight y WorldBoss: los datos salen del pack de VS.
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RecoveredVsHud.Pack }); var anim = pack != null ? RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(RecoveredVsHud.Pack)) : null;
@@ -28,7 +28,7 @@ namespace BBPC.UnityRuntime
             }
             Debug.Log("[BBPC.RivalKeys] efectos de tecla del rival=" + n);
             var touch = RecoveredTouchEffect.Create(pr, mainCanvas, flippable);
-            return key => { if (key < 0 || key > 3) return; if (touch != null) touch.Rival(); if (pr != null && pr.Effects != null) pr.Effects.RivalHit(key); if (fx[key] != null) fx[key].PlayState("LeftKey"); };
+            return (key, empty) => { if (key < 0 || key > 3) return; if (touch != null && !empty) touch.Rival(); /* toque vacio (0x2D38ADC, isEmptyTouch): aro si, borde rojo no */ if (pr != null && pr.Effects != null) pr.Effects.RivalHit(key); if (fx[key] != null) fx[key].PlayState("LeftKey"); };
         }
     }
 

@@ -105,6 +105,7 @@ Código: `RecoveredRoleDecors.PrepareOwnBf` (carga), `RecoveredRolePresentation.
 
 - **Visto** (20261223_164022_2 a 4, canción 5Q71/Vpo8): BF "Old Movie" con GF, Amy y fantasma, quietas, colocadas como en el 1v1. El rol y las decoraciones son simulados (`BBPC_SIM_DECOR=1`, `Sim/own_bf_sim.json`, solo en Development Build).
 - **Visto con el BF equipado real de la cuenta** (20261223_170456, 3BR/wKr, "Temp BF", sin decoraciones): sustituye al de la canción y sigue tras el cambio de fondo y GF.
+- **Visto en Adventure** (20261223_170710_2, capítulo 1, sección 3, con el rol simulado): el mismo BF con sus decoraciones.
 - **(sin probar)** Reintentar, un cambio de `bf_index` comprobado, y decoraciones equipadas de verdad. Sin captura del original para comparar posiciones.
 - La primera vez que se usa un rol, su conversión alarga la carga.
 - **Sin portar:** el GF equipado (`SupportCustomGF`, `InstantiateGfByIndex` 0x2D0F56C).

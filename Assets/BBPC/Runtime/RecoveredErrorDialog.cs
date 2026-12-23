@@ -22,6 +22,10 @@ namespace BBPC.UnityRuntime
                 var tree = RecoveredUiBuilder.Build(pack, scene, parent, frontend.PortraitCamera);
                 var root = tree.Root; root.transform.SetAsLastSibling();
                 var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = 60; }
+                if (cv != null && cv.transform.localScale == Vector3.zero)
+                {   // BaseDialog trae escala 0 serializada (la pone su CanvasScaler como canvas raiz); anidado en otro canvas (pagina Versus) nadie la cambia y el aviso no se veia.
+                    var ct = (RectTransform)cv.transform; ct.anchorMin = Vector2.zero; ct.anchorMax = Vector2.one; ct.offsetMin = ct.offsetMax = Vector2.zero; ct.localScale = Vector3.one;
+                }
                 var rt = (RectTransform)root.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero; rt.localScale = Vector3.one; rt.localPosition = new Vector3(rt.localPosition.x, rt.localPosition.y, 0);
                 SetText(tree, "TitleText", RecoveredLocalization.Text("tips", "Tips"));
                 SetText(tree, "MessageText", RecoveredLocalization.Text(messageKey, fallback));

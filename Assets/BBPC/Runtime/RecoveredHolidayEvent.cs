@@ -325,8 +325,6 @@ namespace BBPC.UnityRuntime
         {
             var root = RecoveredErrorDialog.Show(fe, Parent, key, fallback, null, "ok"); if (root == null) return;
             var cv = root.GetComponentInChildren<Canvas>(true); if (cv != null) { cv.overrideSorting = true; cv.sortingOrder = 80; } // por encima del dialogo del evento (70)
-            var dp = root.transform.Find("Parent/DialogPanel"); var cs = new Vector3[4]; if (dp != null) { Canvas.ForceUpdateCanvases(); ((RectTransform)dp).GetWorldCorners(cs); }
-            Debug.Log("[BBPC.Holiday] aviso: canvas=" + (cv != null ? cv.isRootCanvas + "/" + cv.overrideSorting + "/" + cv.sortingOrder + "/" + cv.enabled + "/" + cv.gameObject.activeInHierarchy : "null") + " panel=" + cs[0] + cs[2] + " pos=" + root.transform.position + " esc=" + root.transform.lossyScale);
         }
         private static void Label(Transform root, string path, string text) { var t = root.Find(path); if (t != null && t.TryGetComponent<Text>(out var tx)) tx.text = text ?? ""; }
 

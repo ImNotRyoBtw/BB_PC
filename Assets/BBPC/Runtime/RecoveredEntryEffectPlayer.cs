@@ -55,6 +55,12 @@ namespace BBPC.UnityRuntime
         // ---- Descarga + conversion + carga ----------------------------------------------------------------------------------------
         public static string Failure(string md5) { string e; return md5 != null && failures.TryGetValue(md5, out e) ? e : null; }
         // Efectos de Rango/VIP/God/WorldBoss: viven en Resources del APK (EntryEffectManager.CheckLocal); convertidos con EntryEffectWorker + ee_fill_particles.py y enviados en StreamingAssets/Recovered606/EntryEffects/<nombre>.
+        // Carpeta ya convertida por otro modo del worker (pk_bar/display). null si no existe: no es un error.
+        public static Pack FromDirectory(string dir, string key)
+        {
+            Pack p; if (cache.TryGetValue(dir, out p)) return p; if (!File.Exists(Path.Combine(dir, "ee.json"))) return null;
+            try { p = Load(dir, key); cache[dir] = p; return p; } catch (Exception e) { Debug.LogException(e); return null; }
+        }
         public static Pack Shipped(string name)
         {
             Pack p; string key = "shipped:" + name; if (cache.TryGetValue(key, out p)) return p;
@@ -210,7 +216,7 @@ namespace BBPC.UnityRuntime
         }
         sealed class Anim
         {
-            public Transform owner; public Dictionary<string, object> controller, state; public Dictionary<string, object> clip; public List<Track> tracks = new List<Track>(); public float time; public bool finished;
+            public Transform owner; public Dictionary<string, object> controller, state; public Dictionary<string, object> clip; public List<Track> tracks = new List<Track>(); public float time, played; public bool finished;
         }
 
         int layer = EffectLayer; Pack pack; Action onFinished; readonly List<Anim> anims = new List<Anim>(); readonly List<AudioSource> sources = new List<AudioSource>(); readonly List<ParticleSystem> systems = new List<ParticleSystem>();
@@ -396,21 +402,44 @@ namespace BBPC.UnityRuntime
             role.transform.localScale = roleOrigScale; role.transform.localPosition = roleOrigPos; role.transform.localEulerAngles = roleOrigEuler; roleMatApplied = false; roleSwapId = null; if (roleSwapMat != null) Destroy(roleSwapMat); roleSwapMat = null; role = null;
         }
 
+        // Animator con triggers (PkDisplayConfig): Hold mantiene el objeto vivo tras acabar el clip y sigue las transiciones del controller (estado actual y AnyState). Sin mezcla: cambio en seco.
+        public bool Hold; readonly HashSet<string> triggers = new HashSet<string>();
+        public void SetTrigger(string name) { triggers.Add(name); }
+        void StepState(Anim a)
+        {
+            if (a.state == null) return; var states = Lst(a.controller, "states");
+            foreach (var list in new[] { Lst(a.controller, "anyState"), Lst(a.state, "transitions") })
+            {
+                if (list == null) continue;
+                foreach (var o in list)
+                {
+                    var tr = (Dictionary<string, object>)o; int dest = (int)Num(tr, "destination"); var cs = Lst(tr, "conditions"); bool exit = Bool(tr, "hasExitTime"); if (dest < 0 || dest >= states.Count || (cs == null || cs.Count == 0) && !exit) continue;
+                    bool ok = true; if (cs != null) foreach (var c in cs) { var cd = (Dictionary<string, object>)c; if (Num(cd, "mode") != 1 || !triggers.Contains(Str(cd, "param") ?? "")) { ok = false; break; } }
+                    float len = a.clip != null ? (float)Num(a.clip, "duration") : 0f; if (!ok || exit && a.played < len * (float)Num(tr, "exitTime")) continue;
+                    if (cs != null) foreach (var c in cs) triggers.Remove(Str((Dictionary<string, object>)c, "param"));
+                    a.state = (Dictionary<string, object>)states[dest]; a.clip = null; a.tracks.Clear(); a.time = a.played = 0f; a.finished = false;
+                    string cid = Str(a.state, "clip"); if (string.IsNullOrEmpty(cid) || !pack.clips.TryGetValue(cid, out a.clip)) return;
+                    foreach (var k in Lst(a.clip, "curves")) AddTrack(a, (Dictionary<string, object>)k, false); foreach (var k in Lst(a.clip, "sprites")) AddTrack(a, (Dictionary<string, object>)k, true);
+                    Evaluate(a, 0f); return;
+                }
+            }
+        }
+
         void Update()
         {
             if (done) return;
-            float dt = Time.deltaTime; elapsed += dt;
+            float dt = Time.deltaTime; elapsed += dt; if (Hold) foreach (var a in anims) StepState(a);
             bool allDone = true;
             foreach (var a in anims)
             {
                 if (a.clip == null || a.finished) continue;
-                a.time += dt * (float)(Num(a.state, "speed") == 0 ? 1 : Num(a.state, "speed")); float len = (float)Num(a.clip, "duration");
+                float adv = dt * (float)(Num(a.state, "speed") == 0 ? 1 : Num(a.state, "speed")); a.time += adv; a.played += adv; float len = (float)Num(a.clip, "duration");
                 if (a.time >= len) { a.time = Bool(a.clip, "loop") ? a.time % Mathf.Max(len, 0.0001f) : len; if (!Bool(a.clip, "loop")) a.finished = true; }
                 Evaluate(a, a.time); if (!a.finished) allDone = false;
             }
             ApplyRoleTransfer();
             if (Debug.isDebugBuild && !hidDbg && Environment.GetEnvironmentVariable("BBPC_EE_HIDE_PREFAB") == "1") { hidDbg = true; foreach (var rr in GetComponentsInChildren<Renderer>(true)) rr.enabled = false; } // solo pruebas: ver el rol sin los popups del prefab
-            if (allDone && elapsed >= Mathf.Max(duration, 0f)) { done = true; RestoreRole(); if (onFinished != null) onFinished(); }
+            if (!Hold && allDone && elapsed >= Mathf.Max(duration, 0f)) { done = true; RestoreRole(); if (onFinished != null) onFinished(); }
         }
 
         void Evaluate(Anim a, float time)

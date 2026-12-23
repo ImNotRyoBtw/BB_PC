@@ -50,12 +50,12 @@ namespace BBPC.UnityRuntime
             try { c.Build(fe, pkRoot, tree, pack, anim, pk, selfName, rivalName, null, notes); c.TeamStyle(selfColor, rivalColor, playType, selfIcon, rivalIcon); } catch (Exception e) { Debug.LogWarning("[BBPC.PkSliders] " + e); Destroy(c); return null; }
             return c;
         }
-        private bool team;
+        private bool team, teamRight; private RecoveredPkTossing tossing; // caja/moneda del PK (PkDisplayConfig del pk_bar)
         private void TeamStyle(Color selfColor, Color rivalColor, int playType, Texture selfIcon, Texture rivalIcon)
         {
             if (rivalText != null) rivalText.color = rivalColor; if (selfText != null) selfText.color = selfColor; // Init: Graphic.set_color(rColor/sColor) de cada Text de nombre
             // PkSliders.Init (0x2814A40, desensamblado ARM64): playType 2 -> Concurrent.localScale = (-1,1,1) (fmov #-1,#1,#1); playType 1 -> Vector3.one; otro: sin cambio
-            if (playType == 2) concurrentObj.transform.localScale = new Vector3(-1f, 1f, 1f); else if (playType == 1) concurrentObj.transform.localScale = Vector3.one;
+            teamRight = playType == 1; if (playType == 2) concurrentObj.transform.localScale = new Vector3(-1f, 1f, 1f); else if (playType == 1) concurrentObj.transform.localScale = Vector3.one;
             Action<List<RawImage>, Texture> set = (l, t) => { if (t == null) return; foreach (var ri in l) { ri.texture = t; ri.enabled = true; } }; set(bfImages, selfIcon); set(bossImages, rivalIcon); // SetHeadIcon(IconInfo rival, IconInfo self)
             if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] team playType=" + playType + " nombres=" + (selfText != null ? selfText.text : "?") + "/" + (rivalText != null ? rivalText.text : "?"));
         }
@@ -85,7 +85,7 @@ namespace BBPC.UnityRuntime
 
         private void Build(RecoveredFrontend frontend, Transform pkRoot, RecoveredUiTree uiTree, RecoveredUiData pack, UcData anim, RecoveredVs1210Pk[] pk, string selfName, string rivalName, IList<WbAct> rivalActions, IList<RecoveredStageNote> notes)
         {
-            fe = frontend; root = pkRoot;
+            fe = frontend; root = pkRoot; tossing = RecoveredPkTossing.Attach(gameObject, frontend);
             progress = Find<Image>("PlayTimeImage"); titleBg = progress; titleBgRect = progress != null ? (RectTransform)progress.transform : null;
             titleFg = Find<Image>("PlayTimeImage/PlayTimeImage2"); titleFgRect = titleFg != null ? (RectTransform)titleFg.transform : null;
             concurrentObj = root.Find("Concurrent").gameObject; sequentialObj = root.Find("Sequential").gameObject;
@@ -146,7 +146,7 @@ namespace BBPC.UnityRuntime
             var ph = phases[idx]; int s = ph.start, e = ph.end;
             if (t >= s - AdvancePrepareMs && t < s && cur != 1) { Prepare(ph); cur = 1; synced = false; }
             if (t >= s && t <= e && cur != 2) { Show(); cur = 2; }
-            if (t > e && t <= e + FinishWaitMs && cur != 3) { cur = 3; if (chasing != null) chasing.FinishPk(); if (race != null) race.LockedPkRace(); if (TeamRaceLock != null) TeamRaceLock(); } // FinishPk (_FinishPk_d__17): S22 -> IntenseChasing.FinishPk + VSRacePresenter.LockedPkRace (sin settlement/coin en theme 2)
+            if (t > e && t <= e + FinishWaitMs && cur != 3) { cur = 3; if (tossing != null) tossing.Show(); if (chasing != null) chasing.FinishPk(); if (race != null) race.LockedPkRace(); if (TeamRaceLock != null) TeamRaceLock(); } // FinishPk (_FinishPk_d__17): S22 -> IntenseChasing.FinishPk + VSRacePresenter.LockedPkRace (sin settlement/coin en theme 2)
             if (cur == 3 && !synced && t >= e + SyncDelayMs) { synced = true; if (SendScore != null) SendScore(idx, ph.selfScore, live != null ? live[idx] : ph.rivalScore); } // _FinishPk_d__17: Delay(300) + SendPkScore 0x2817950
             if (t <= e + FinishWaitMs) { if (cur == 2) InPk(t, ph); return; }
             if (!executing) { executing = true; Settle(ph); Finish(ph); fe.StartCoroutine(ExecuteRoutine(ph)); }
@@ -162,6 +162,7 @@ namespace BBPC.UnityRuntime
             int result = Total(ph) > ph.rivalScore ? 2 : Total(ph) < ph.rivalScore ? 0 : 1;
             if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] ExecutePk fase " + idx + " resultado=" + result + " (" + Total(ph) + " vs " + ph.rivalScore + ")");
             if (team && TeamRacePk != null) TeamRacePk(result); // ExecutePk: FinishPkRace + LeadingEffect (Forget) antes del efecto de victoria
+            if (tossing != null && tossing.Active) yield return tossing.Dismiss(result, team ? teamRight : !selfBoss); // Stop*Settlement -> DismissTossing: el efecto va detras; sin caja no hay espera
             if (team && result != 1 && ph.res != null && ph.res.action_type == 3)
             {
                 // TeamLegacyController._ShowEffectByWorldFaction_d__21 (solo Fail/Win, action_type 3) -> DealS21MidEffect -> TeamMidEffectController.GeneralKillEffectByMidConfig(config, selfWin = result==2):
@@ -205,7 +206,7 @@ namespace BBPC.UnityRuntime
         {
             phaseType = ph.type; startMs = ph.start; endMs = ph.end;
             var cfg = LoadConfig(ph.barMd5); if (cfg != null) RefreshSliderUI(cfg); else Debug.LogWarning("[BBPC.PkSliders] pk_bar " + ph.barMd5 + " sin config (descarga/conversion pendiente o fallida): prefab por defecto");
-            root.gameObject.SetActive(false); ResetSlider();
+            root.gameObject.SetActive(false); ResetSlider(); if (tossing != null) tossing.Prepare(string.IsNullOrEmpty(ph.barMd5) ? null : Path.Combine(BarDir(ph.barMd5), "display"), ph.barMd5); // InitSettlementConfig 0x282BD20
             if (Debug.isDebugBuild) Debug.Log("[BBPC.PkSliders] PrepareSlider fase " + idx + " tipo=" + ph.type + " [" + ph.start + "," + ph.end + "] max propio=" + ph.selfMax + " rival=" + ph.rivalMax);
         }
         // PkSliders.ShowSlider
@@ -298,7 +299,7 @@ namespace BBPC.UnityRuntime
         // ---- PkSliderUIPresenter.RefreshSliderUI (0x28109F8) / RefreshTitle / RefreshSlider con el SliderUIInfoConfig convertido ----
         private static readonly Dictionary<string, PkBarConfig> cache = new Dictionary<string, PkBarConfig>();
         private static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
-        private static string BarDir(string md5) { return Path.Combine(RecoveredStorage.Root, "BBPC.Content606/pk-bars/" + md5.ToLowerInvariant() + "-v1"); }
+        private static string BarDir(string md5) { return Path.Combine(RecoveredStorage.Root, "BBPC.Content606/pk-bars/" + md5.ToLowerInvariant() + "-v2"); }
         private static readonly HashSet<string> barPending = new HashSet<string>();
         private static readonly HashSet<string> barTried = new HashSet<string>();
         // VSRoleAssets.<TryLoadCommonModeAssets>d__31 (_global l.1614): await LoadEffectConfigAsync (0x2813E40) de cada pk_bar DENTRO de la carga de la partida (la pantalla de carga espera). Fallo: log + prefab por defecto (sin reintento posterior).
@@ -308,7 +309,7 @@ namespace BBPC.UnityRuntime
             foreach (var ph in phases) { if (ph == null || ph.pk_bar == null || string.IsNullOrEmpty(ph.pk_bar.md5) || string.IsNullOrEmpty(ph.pk_bar.url)) continue; yield return EnsureBar(ph.pk_bar.url, ph.pk_bar.md5); }
         }
         // PKSliderResourceManager.LoadEffectConfigAsync (0x2813E40): RemoteBundleRequest(model url/md5) + GetItem<SliderUIInfoConfig>("slider_config") + Cache(MemoryCacher<string,...>, clave = URL).
-        // Fallo: ExceptionHelper.Handle (solo log) y el prefab queda con su config por defecto. Aqui: descarga GET -> transport/<md5> (md5 verificado) -> EntryEffectWorker.exe (job mode=pkbar) -> pk-bars/<md5>-v1/config.json + PNG.
+        // Fallo: ExceptionHelper.Handle (solo log) y el prefab queda con su config por defecto. Aqui: descarga GET -> transport/<md5> (md5 verificado) -> EntryEffectWorker.exe (job mode=pkbar) -> pk-bars/<md5>-v2/config.json + PNG (+ display/ si trae PkConfig).
         private static IEnumerator EnsureBar(string url, string md5)
         {
             md5 = md5.ToLowerInvariant(); barTried.Add(md5); string dir = BarDir(md5);

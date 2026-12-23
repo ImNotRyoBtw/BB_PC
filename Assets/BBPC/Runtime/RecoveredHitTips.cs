@@ -10,11 +10,13 @@ namespace BBPC.UnityRuntime
     //  - Visible desde que se entra a la sala; con efectos de entrada se apaga al empezar (CheckGameSyncStart 0x2D3653C) y el callback lo vuelve a encender si aun no empezo (b__115_0 0x2D3D0DC).
     //    WorldBoss trae el nodo apagado: solo lo enciende ese callback (b__94_0 0x2A8A024).
     //  - DismissCountDownPanel (1v1 0x2D38070, BossFight 0x2C07E48, WorldBoss 0x2A835A0, 3v3 0x2B22198, Trial 0x2A9D4F4): SetActive(false) de golpe, sin animacion, al arrancar la partida (4 periodos + 16 ms).
-    //  - ChangeCountDownImage 0x2D38968 -> CountDownContainer.GetSprite 0x284247C: indice 0 y 1 = READY, 2 = SET, 3 = GO (hasta el indice 0 queda el READY del prefab).
-    // El port ya lleva reloj y sonidos de la cuenta atras en Overlays (imagen de la sala offline, y=284, que se pisaria con el panel): aqui solo se apaga esa imagen y se pinta la de la sala online.
+    //  - ChangeCountDownImage 0x2D38968 -> CountDownContainer.GetSprite 0x284247C(indice de periodo): 0 y 1 -> lista[1], 2 -> lista[2], 3 -> lista[3], otro -> lista[0] (vacio, 4x4). La lista entera es la de
+    //    SceneConfig.countDown (ReSetUIConfig 0x284222C): white READY/SET/GO, black PREPARE/HOLD/START.
+    //  DIFERENCIA a proposito: hasta CountDownStartTs el original deja el sprite del prefab, que es el PREPARE de black en las dos variantes; aqui la espera ensena ya lista[1] de la variante activa.
+    // El port ya lleva reloj y sonidos de la cuenta atras en Overlays (imagen de la sala offline, y=284, que se pisaria con el panel): aqui se mantiene apagada esa imagen y se pinta la de la sala online.
     public sealed class RecoveredHitTips : MonoBehaviour
     {
-        private RecoveredPlayRoom pr; private GameObject mask; private Image tips, count, offline; private Func<bool> hidden; private int shown = -1; private bool on;
+        private RecoveredPlayRoom pr; private GameObject mask; private Image tips, count, offline; private Func<bool> hidden; private readonly Sprite[] list = new Sprite[4]; private int shown = -1; private bool on;
 
         // hidden: condicion extra para no mostrarlo (efectos de entrada en curso; WorldBoss antes de su callback).
         public static RecoveredHitTips Attach(RecoveredPlayRoom pr, Transform mainCanvas, Func<bool> hidden = null)
@@ -25,10 +27,22 @@ namespace BBPC.UnityRuntime
             if (c.tips != null) { var sp = RecoveredUiConfig.Png("tips"); if (sp != null) c.tips.sprite = sp; c.tips.gameObject.SetActive(true); }
             var custom = t.Find("CustomTips"); if (custom != null) custom.gameObject.SetActive(false); // VSPlayRoomCustomTipGroup: apagado en el prefab
             var view = pr.Overlays != null && pr.Overlays.CountdownView != null ? pr.Overlays.CountdownView.Find("SpriteImage") : null; c.offline = view != null ? view.GetComponent<Image>() : null;
-            if (c.count != null && c.offline != null) c.offline.enabled = false;
+            c.LoadList(); c.Paint(1); c.KeepSingle();
             c.on = true; c.Set(c.Want()); return c;
         }
         private static Image Img(Transform t, string n) { var x = t.Find(n); return x != null ? x.GetComponent<Image>() : null; }
+        // Lista completa de una sola variante, fijada al montar; si le falta alguna imagen se usa entera la de la sala offline.
+        private void LoadList()
+        {
+            bool full = true; for (int i = 1; i < 4; i++) { list[i] = RecoveredUiConfig.Png("cd_" + i); full &= list[i] != null; }
+            if (!full && pr.Overlays != null) for (int i = 1; i < 4; i++) list[i] = pr.Overlays.CountdownSprite(i);
+        }
+        private void Paint(int s)
+        {
+            if (count == null || s == shown) return; shown = s; if (list[s] != null) count.sprite = list[s];
+            if (Debug.isDebugBuild) Debug.Log("[BBPC.HitTips] cuenta " + s + " variante=" + RecoveredUiConfig.Variant + " estado=" + pr.State);
+        }
+        private void KeepSingle() { if (count != null && offline != null && offline.enabled) offline.enabled = false; } // tambien si el HUD anterior la restauro al destruirse
         private bool Want() { return (pr.State == RecoveredPlayState.Prepared || pr.State == RecoveredPlayState.Countdown) && (hidden == null || !hidden()); }
         private void Set(bool v)
         {
@@ -37,9 +51,8 @@ namespace BBPC.UnityRuntime
         }
         private void LateUpdate()
         {
-            if (pr == null || mask == null) return; bool v = Want(); Set(v); if (!v || count == null || pr.State != RecoveredPlayState.Countdown || pr.Countdown == null) return;
-            int index = 4 - pr.Countdown.Remaining, s = index <= 1 ? 1 : Mathf.Min(index, 3); if (s == shown) return; shown = s;
-            var sp = RecoveredUiConfig.Png("cd_" + s) ?? pr.Overlays.CountdownSprite(s); if (sp != null) count.sprite = sp;
+            if (pr == null || mask == null) return; KeepSingle(); bool v = Want(); Set(v); if (!v) return;
+            int index = pr.State == RecoveredPlayState.Countdown && pr.Countdown != null ? 4 - pr.Countdown.Remaining : 0; Paint(Mathf.Clamp(index, 1, 3));
         }
         private void OnDestroy() { if (offline != null) offline.enabled = true; }
     }

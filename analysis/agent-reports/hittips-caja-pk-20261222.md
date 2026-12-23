@@ -25,6 +25,9 @@ Direcciones: VA. `6.0.6` = Ghidra legible de Assembly-CSharp; `6.1` = `analysis/
 - `Assets/BBPC/Runtime/RecoveredHitTips.cs` (nuevo). Una llamada `Attach` en `RecoveredVsHud.Build` (1v1 y Trial challenge), `RecoveredTeamVsBattle.AttachSession`, `RecoveredBossFightBattle` y `RecoveredWorldBossBattle`.
 - `UiConfig/{white,black}/tips.png`: `tipsIcon` exportado de los dos bundles ui_config (white "Prompt" 828x368, black "yd" 828x372).
 - READY/SET/GO de las salas online pasa a salir en su sitio (y = -168,8) en vez del de la sala offline (y = 284), que se pisaría con el panel. Reloj y sonidos no cambian.
+- **Cuenta atrás mezclada ("PREPARE" y luego "SET / GO"), corregido.** Venía de mi primera versión (9f2152b): dejaba el sprite del prefab (el PREPARE de la variante black) durante la espera y pasaba a la lista white al empezar a contar. El original hace justo eso: no toca la imagen hasta `CountDownStartTs` (`currentCountdownIndex` = -1). Ahora la espera ya enseña el elemento 1 de la variante activa. Es una **diferencia a propósito** con el código original.
+- La lista se carga entera de una sola variante (como `ReSetUIConfig` 0x284222C) y se fija al montar el HUD. La imagen de la sala offline se mantiene apagada en cada fotograma, también al encadenar partidas.
+- Las PNG black `cd_1..3` estaban recortadas (603x190, 526x254, 475x190) y la `Image` de 757x364 las estiraba. Regeneradas con su rect original de 756x364. También las usa freeplay.
 - Difiere: en 3v3 el original apaga todo el canvas del HUD durante los efectos de entrada; aquí solo se oculta el panel. En BossFight y WorldBoss el port no reproduce efectos de entrada.
 
 ## 2. Caja sorpresa del PK
@@ -72,7 +75,22 @@ Capturas en `_mcp_data/shots/20261222_*`. "Moneda" = `BBPC_PK_TOSS_TEST=1` (solo
 | Trial sim | `214859_1..3` | READY, GO, fuera al arrancar |
 
 - La sala 3v3 simulada trae barras de S28 aunque la temporada sea S29. El lado izquierdo de 3v3 se probó invirtiendo las facciones del JSON en la copia de la build de prueba (restaurado después).
-- No probado: resultado Win con moneda, variante black en pantalla, efectos de entrada en 1v1, y la caja contra el servidor.
+- No probado: resultado Win con moneda, efectos de entrada en 1v1, y la caja contra el servidor.
+
+### Cuenta atrás tras la corrección (una sola variante)
+
+| Prueba | Capturas | Qué se ve |
+|---|---|---|
+| 1v1 white | `222437_1..6` | READY, SET, GO, fuera |
+| 1v1 black | `222653_1..6` | PREPARE, HOLD, START, fuera |
+| BossFight white / black | `222914_1..7` / `223130_1..7` | READY, SET, GO / PREPARE, HOLD, START |
+| 3v3 white | `223407_1..7` | READY, SET, GO |
+| WorldBoss black | `223617_1..6` | PREPARE, HOLD, START |
+| Trial black | `223840_1..6` | PREPARE, HOLD, START |
+
+- En todas, el log `[BBPC.HitTips] cuenta N variante=...` da una sola variante y pinta el elemento 1 antes de hacer visible el panel.
+- La foto de la espera en BossFight y 3v3 cayó aún en la pantalla de carga: en la espera solo hay log, no imagen.
+- Sin probar: 3v3 black, WorldBoss y Trial white, dos partidas seguidas y freeplay con las PNG black nuevas.
 
 ## 4. Qué falta y qué lo desbloquea
 - **La caja de S29 no se puede ver todavía.** Ningún bundle que tengamos la trae: el único `PkDisplayConfig` del APK 6.1 es la moneda de S25. Hace falta la url y el md5 de un `pk_bar` de S29 (`pk_phases_v2[].pk_bar` de un 1210 o 1040 real de S29 con PK). El grabador de la build lo guarda si sale una partida así. Con ese mensaje el port descarga el bundle, lo convierte y la enseña sin tocar código, salvo que use componentes que el conversor no exporte (quedaría en `warnings`).

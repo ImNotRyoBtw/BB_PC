@@ -739,3 +739,9 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 - `RecoveredHitTips.cs` (TipsMask + CountDownImage de sala) y `RecoveredPkTossing.cs` (PkDisplayConfig: FinishPk la saca, DismissTossing la resuelve). Enganches en RecoveredPkSliders.
 - `EntryEffectWorker` modo `pkbar` exporta `PkConfig` a `pk-bars/<md5>-v2/display/`. Arreglado `curveCount` (2022.3 suma `discreteCurveCount`); revisar si `StagePackWorker` pierde curvas constantes por lo mismo.
 - Prueba del motor (solo Dev): `BBPC_PK_TOSS_TEST=1` usa la moneda de S25. Falta un `pk_bar` de S29. Informe: `analysis/agent-reports/hittips-caja-pk-20261222.md`.
+
+## 23-dic: evento de temporada (Navidad)
+- `RecoveredHolidayEvent.cs` elige paginas por `activity.type` (1 ruleta+tareas, 2 intercambio+tareas+check-in, 3 ruleta+tareas+check-in). Driver: `holidayopen`, `holidaysim [halloween|xmas] [saldo]`, `holidaypopup`; max 60 pasos por script.
+- `UiPackWorker`: curvas constantes con curvas discretas, `renderer.material` de fondos (marca `srmat.v1`, regenera los `bg:` viejos) y `FillMeshSeams`.
+- `RecoveredErrorDialog.Show`: BaseDialog anidado salia con escala 0 (invisible).
+- Falta: respuestas reales de los POST, tipo 3 en el Player y el icono de copo en `RecoveredRaceCoin.LoadConfig`. Informe: `analysis/agent-reports/evento-navidad-20261222.md`.

@@ -182,7 +182,7 @@ Ya coincide: doble envío, adopción de parámetros, `PhaseScore` −1 fuera de 
 
 # Parte 2: implementación (22-dic-2026)
 
-Commits: b9aa05a (15 correcciones), baafcc1 (icono de inicio, popups VS, rival local), d11574e (`start_ts` pasado), 497a252 (texto inventado del resultado), 0f886e1 (notas del rival), 11525e7 y 695f1fc (notas falladas y destello de los bordes). Sin partidas ni POST reales.
+Commits: b9aa05a (15 correcciones), baafcc1 (icono de inicio, popups VS, rival local), d11574e (`start_ts` pasado), 497a252 (texto inventado del resultado), 0f886e1 (notas del rival), 11525e7 y 695f1fc (notas falladas y destello de los bordes), 1b166f2 (aro gris fuera de pantalla). Sin partidas ni POST reales.
 
 ## P2.1 Las 15 diferencias
 
@@ -241,3 +241,12 @@ Causa del fallo visto: `CPUSingleHoldCell` (resources.assets 5928) trae apagado 
 En 3v3 el rival que se muestra es el primero de la lista con registro (adaptación del port).
 
 Comparación con la partida real 6.1 (`analysis/phone-6.1-20261222/vs1_1.mp4`, fuera de git): en 0:50 se ven las notas grises translúcidas del rival, el aro gris en sus teclas y el borde rojo a la derecha; en 1:15, el borde verde a la izquierda. Las propias falladas siguen bajando con su línea completa. Faltan en el HUD del port los botones de emoticono y de ojo (`EmoticonPresenters`).
+
+Fallo encontrado al mirar las ráfagas: el aro gris no se veía en ningún modo. El pack no trae el `AspectRatioFitter` de `KeysContainer` (WidthControlsHeight, 0,646875 en level11/19/22/35/36), así que medía 0 de alto y el efecto caía por debajo de la pantalla. Corregido en 1b166f2.
+
+Ráfagas en el Player con la build de 1b166f2 (un fotograma por instante de canción):
+
+- Hold del rival sin tocar nada (k0, 511 ms y 1364 ms): aro gris en su tecla, borde rojo, línea recortada, su rol canta y sin bucle del jugador. El aro deja de repetirse a los 300 ms de la cabeza porque el checkpoint lleva el `Ts` de la cabeza y caduca, como en el original.
+- Los dos a la vez (mi hold k2 y el suyo k0): bucle verde solo en mi tecla, aro gris en la suya, borde verde a la izquierda y rojo a la derecha.
+- BossFight, WorldBoss, Trial y 3v3: arrancan sin ▶, con roles y efecto gris en la tecla del rival. En los tres modos con el boss a la izquierda el rojo sale a la izquierda.
+- Con el PC al 100 % el reloj de audio del port se retrasó hasta 19 s en 160 s (p4b); en las pasadas siguientes, SYNC a fin+272…+325 ms. El rival local tiene `follow=1` para seguir ese reloj.

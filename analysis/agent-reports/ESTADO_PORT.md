@@ -254,3 +254,4 @@ eward_dryrun.json). Next inicia la 1a seccion del siguiente capitulo (dry-run de
 - 23-dic, audio desfasado: las partidas en vivo usan la hora del servidor como reloj de cancion (modo 1 del original) en vez de dspTime; el audio se recoloca solo. Medido con el mezclador parado 8 s: el reloj viejo quedaba 5,1 s atras, ahora <50 ms al acabar.
 - 23-dic, golpes del rival en 1v1: los 39 caducados son comportamiento original (checkpoints de notas largas, 300 ms); nota larga de ambos en la misma tecla y toque vacio vistos con el rival local, sin cambios de codigo.
 - 23-dic, sala privada: agregar amigo manda refer 2 (PrivateRoom) e immediate true, como el original (0x2C6CA04). POST real no enviado.
+- 23-dic, HDR apagado en partida: Akage, Oh God No y vsmatch s29pkc sin perdida visible frente a capturas anteriores del port; el original tiene useHDR=false en los tres niveles.

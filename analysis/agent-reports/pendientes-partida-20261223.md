@@ -67,3 +67,14 @@ Confirmado y corregido: `refer` 2 e `immediate` true. `FriendOrEmojiComponent` (
 - **`godentry`** regenerado con el conversor actual (`configPathId` 5324 del `data.unity3d`) y `ee_fill_particles.py`. Las dos máscaras tenían el corte nulo; ahora 0,2, igual que en el typetree. También entran datos que el conversor viejo no sacaba: animaciones de material (de 21 a 37 curvas en un clip), `SortingGroup` y un material más.
 - El audio se conserva del paquete anterior: el conversor no encuentra `resources.resource` dentro de `data.unity3d`. Son los mismos dos clips.
 - Sin exportar: la malla propia de `g1` y `g2` (id 535); el conversor solo admite el cuadrado de Unity.
+
+## 7. HDR apagado en partida (`RecoveredNoHdr`, commit 367b63d)
+
+- **Original:** las cámaras de las escenas traen `m_HDR=true`, pero los tres niveles de `GraphicsSettings` llevan `useHDR=false`, que manda sobre la cámara. Se dibuja sin HDR; el cambio se queda.
+- **Comparado con capturas del port anteriores al cambio** (no con el original), en instantes parecidos pero no idénticos:
+
+| Prueba | Antes | Ahora | Visto |
+|---|---|---|---|
+| Akage `lzkY/Vp8z` | `20261211_193240_2` | `20261223_hdr_akage.jpg` | mismo rojo de fondo (191,43,69 / 191,43,68); no hay captura antigua del tramo del contorno rojo (126 s) |
+| Oh God No `4mbk/moDE` | `20261215_105749_1/2` | `20261223_hdr_ohgodno.jpg` | brasas presentes, 29 partículas en el log en las dos |
+| `vsmatch sim s29pkc` | `20261223_052619_*` | `20261223_hdr_s29pkc.jpg` | niebla, caras y máscara con brillo parecido; las caras salen en sitios aleatorios, así que no se puede restar píxel a píxel |

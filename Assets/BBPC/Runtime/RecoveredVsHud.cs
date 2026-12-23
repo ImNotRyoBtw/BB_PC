@@ -49,6 +49,8 @@ namespace BBPC.UnityRuntime
             if (playType == 2)
             {
                 Flip(P("UI/Stage/ScoreGroup")); Flip(P("UI/Stage/LifeBar")); Flip(P("UI/Stage/VSNetGroup/Reversible"));
+                // OnlineVSNetGroup.SetPlayerPlayType (0x26BF840, ensamblador): Reversible = (-1,1,1), LagText = (-1,1,1), QuitButtonText = Vector3.one. En el prefab QuitButton y su Text ya van a -1: con PlayType 1 se anulan entre si.
+                Flip(P("UI/Stage/VSNetGroup/Reversible/LagText")); var quitText = P("UI/Stage/VSNetGroup/Reversible/QuitButton/Text"); if (quitText != null) quitText.localScale = Vector3.one;
                 foreach (var n in new[] { "BossScore/ScoreTitleLabel", "BossScore/ScoreNumText", "BossScore/ScoreComboText", "BFScore/ScoreTitleLabel", "BFScore/ScoreNumText", "BFScore/ScoreComboText" }) Flip(P("UI/Stage/ScoreGroup/" + n));
             }
             ownScore = C<Text>("UI/Stage/ScoreGroup/BFScore/ScoreNumText"); rivalScore = C<Text>("UI/Stage/ScoreGroup/BossScore/ScoreNumText");
@@ -155,12 +157,12 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < 2; i++) { if (netState[i] == s[i]) continue; netState[i] = s[i]; if (disc[i] != null) disc[i].SetActive(s[i] == -1); if (hi[i] != null) hi[i].SetActive(s[i] == 1); }
         }
 
-        // OnlineVSPlayRoomPresenter.UpdateWeakNetTip con IsRivalDisconnectNet: SetRivalLeaveTextVisible (selfPlayType 2 -> BFLeaveText, 1 -> BossLeaveText: "vs_online_leaved_game") + SetQuitButtonVisible.
+        // OnlineVSPlayRoomPresenter.UpdateWeakNetTip con IsRivalDisconnectNet: SetRivalLeaveTextVisible (selfPlayType 2 -> BFLeaveText, 1 -> BossLeaveText) + SetQuitButtonVisible.
                 public void SetRivalLeft()
         {
             if (rivalLeft) return; rivalLeft = true; SetNet(0, -1);
             string lbl = selfPlayType == 2 ? "UI/Stage/VSNetGroup/BFLeaveGameLabel" : "UI/Stage/VSNetGroup/BossLeaveGameLabel";
-            var t = P(lbl); if (t != null) { t.gameObject.SetActive(true); var x = t.GetComponent<Text>(); if (x != null) x.text = RecoveredLocalization.Text("vs_online_leaved_game", "Has left the game"); }
+            var t = P(lbl); if (t != null) { t.gameObject.SetActive(true); } // texto del prefab, "Has left the game": la clase no lo cambia ni lleva componente de idioma (vs_online_leaved_game = "You have left the room" es de OnlineRoomStatePresenter)
             var q = P("UI/Stage/VSNetGroup/Reversible/QuitButton");
             if (q != null) { q.gameObject.SetActive(true); var qb = q.GetComponent<Button>(); if (qb != null) { qb.interactable = true; qb.onClick.RemoveAllListeners(); qb.onClick.AddListener(() => { qb.interactable = false; if (OnQuit != null) OnQuit(); }); } } // _Awake_b__11_0: desactiva el boton y lanza QuitAction
             Debug.Log("[BBPC.VsHud] rival desconectado: Disconnect + " + lbl);

@@ -12,6 +12,7 @@ namespace BBPC.UnityRuntime
     // playersInfo[ranking] = (RoleDecorContainer, NameRankInfo), UpdateRoleFromPrefab, UpdateSpriteGroupOrderWithOrder(11 - ranking), NameRankInfo.SetName(nombre, isSelf, guild), Init(false),
     // NameRankInfoWorldBoss.RefreshRank(ranking), ResetPosition(container, top = true). RefreshScore(lista ordenada por puntuacion): RefreshRank(contador) de cada jugador valido.
     // Typetree level19: 9 RoleDecorContainer (Layer9: 0..2 y=-1,4; Layer6: 3..5 y=-0,7; Layer3: 6..8 y=0; x segun tabla; escala 0,45; padres en el origen, camara ortho 5 en (0,0,-10)).
+    [DefaultExecutionOrder(100)] // LateUpdate tras el movimiento de camara de RecoveredPlayRoom
     public sealed class WorldBossRoles : MonoBehaviour
     {
         // El Canvas del escenario del port (order 99) tapa a los SpriteRenderer de orden bajo: el original usa 11-ranking entre los sprites del escenario; aqui se desplaza por encima del escenario (99) y por debajo del HUD (200).
@@ -190,12 +191,12 @@ namespace BBPC.UnityRuntime
                 {
                     var sr = s.actor.GetComponentInChildren<SpriteRenderer>(); if (sr != null && sr.sprite != null && sr.bounds.size.y > 0.01f)
                     {
-                        var b = sr.bounds; s.fix = ToUi(new Vector3(s.actor.transform.position.x, b.max.y + up, s.actor.transform.position.z), s.info); s.nameplateFixed = true; s.info.gameObject.SetActive(true);
+                        var b = sr.bounds; s.fix = new Vector3(s.actor.transform.position.x, b.max.y + up, s.actor.transform.position.z); s.nameplateFixed = true; s.info.gameObject.SetActive(true);
                         Debug.Log("[BBPC.WBRoles] nameplate " + s.idx + " fix=" + s.fix + " bounds=" + b.size);
                     }
                 }
-                if (!s.nameplateFixed && s.tried && s.actor == null) { s.fix = ToUi(new Vector3(s.container.position.x, s.container.position.y + up, s.container.position.z), s.info); s.nameplateFixed = true; s.info.gameObject.SetActive(true); } // sin rol: el nombre sigue en su puesto
-                if (s.nameplateFixed) s.info.position = s.fix;
+                if (!s.nameplateFixed && s.tried && s.actor == null) { s.fix = new Vector3(s.container.position.x, s.container.position.y + up, s.container.position.z); s.nameplateFixed = true; s.info.gameObject.SetActive(true); } // sin rol: el nombre sigue en su puesto
+                if (s.nameplateFixed) s.info.position = ToUi(s.fix, s.info); // fix en mundo; en level19 MainCanvas usa la propia Main Camera, asi que sigue movimiento y zoom
             }
         }
 

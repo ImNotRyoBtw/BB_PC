@@ -1,0 +1,562 @@
+{
+ "status": 1,
+ "data": {
+  "daily": {
+   "tasks": [],
+   "expiration": 1798088400000
+  },
+  "weekly": {
+   "tasks": [],
+   "expiration": 1798174800000
+  },
+  "season": {
+   "tasks": [
+    [
+     {
+      "tid": "christmaseve_2026#29_2_17_1",
+      "type": 1,
+      "target": 1,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 10
+       }
+      ],
+      "status": 0,
+      "desc": "Play 3V3 Battle 1 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_17_3",
+      "type": 1,
+      "target": 3,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 35
+       }
+      ],
+      "status": 0,
+      "desc": "Play 3V3 Battle 3 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_17_5",
+      "type": 1,
+      "target": 5,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 60
+       }
+      ],
+      "status": 0,
+      "desc": "Play 3V3 Battle 5 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_17_10",
+      "type": 1,
+      "target": 10,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 120
+       }
+      ],
+      "status": 0,
+      "desc": "Play 3V3 Battle 10 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_2_2",
+      "type": 1,
+      "target": 2,
+      "finish": 1,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 15
+       }
+      ],
+      "status": 0,
+      "desc": "Play Online Battle 2 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_2_5",
+      "type": 1,
+      "target": 5,
+      "finish": 1,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 20
+       }
+      ],
+      "status": 0,
+      "desc": "Play Online Battle 5 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_2_10",
+      "type": 1,
+      "target": 10,
+      "finish": 1,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 40
+       }
+      ],
+      "status": 0,
+      "desc": "Play Online Battle 10 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_2_25",
+      "type": 1,
+      "target": 25,
+      "finish": 1,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 120
+       }
+      ],
+      "status": 0,
+      "desc": "Play Online Battle 25 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_2_50",
+      "type": 1,
+      "target": 50,
+      "finish": 1,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 200
+       }
+      ],
+      "status": 0,
+      "desc": "Play Online Battle 50 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_14_3",
+      "type": 1,
+      "target": 3,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 150
+       }
+      ],
+      "status": 0,
+      "desc": "Clear All Limited Bosses",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_8_1",
+      "type": 1,
+      "target": 1,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 10
+       }
+      ],
+      "status": 0,
+      "desc": "Play 'BOSS FIGHT' 1 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_8_5",
+      "type": 1,
+      "target": 5,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 40
+       }
+      ],
+      "status": 0,
+      "desc": "Play 'BOSS FIGHT' 5 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_8_10",
+      "type": 1,
+      "target": 10,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 50
+       }
+      ],
+      "status": 0,
+      "desc": "Play 'BOSS FIGHT' 10 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_8_20",
+      "type": 1,
+      "target": 20,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 100
+       }
+      ],
+      "status": 0,
+      "desc": "Play 'BOSS FIGHT' 20 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_9_1",
+      "type": 1,
+      "target": 1,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 20
+       }
+      ],
+      "status": 0,
+      "desc": "Clear 'BOSS FIGHT' 1 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_9_3",
+      "type": 1,
+      "target": 3,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 45
+       }
+      ],
+      "status": 0,
+      "desc": "Clear 'BOSS FIGHT' 3 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_9_7",
+      "type": 1,
+      "target": 7,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 100
+       }
+      ],
+      "status": 0,
+      "desc": "Clear 'BOSS FIGHT' 7 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_9_15",
+      "type": 1,
+      "target": 15,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 200
+       }
+      ],
+      "status": 0,
+      "desc": "Clear 'BOSS FIGHT' 15 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_16_1",
+      "type": 1,
+      "target": 1,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 35
+       }
+      ],
+      "status": 0,
+      "desc": "Clear SUPER BOSS 1 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_16_3",
+      "type": 1,
+      "target": 3,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 100
+       }
+      ],
+      "status": 0,
+      "desc": "Clear SUPER BOSS 3 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_16_5",
+      "type": 1,
+      "target": 5,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 160
+       }
+      ],
+      "status": 0,
+      "desc": "Clear SUPER BOSS 5 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_1_1",
+      "type": 1,
+      "target": 1,
+      "finish": 1,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 10
+       }
+      ],
+      "status": 1,
+      "desc": "Check in 1 day(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_1_2",
+      "type": 1,
+      "target": 2,
+      "finish": 2,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 15
+       }
+      ],
+      "status": 1,
+      "desc": "Check in 2 day(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_1_3",
+      "type": 1,
+      "target": 3,
+      "finish": 3,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 20
+       }
+      ],
+      "status": 1,
+      "desc": "Check in 3 day(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_1_4",
+      "type": 1,
+      "target": 4,
+      "finish": 4,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 25
+       }
+      ],
+      "status": 1,
+      "desc": "Check in 4 day(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_1_5",
+      "type": 1,
+      "target": 5,
+      "finish": 4,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 40
+       }
+      ],
+      "status": 0,
+      "desc": "Check in 5 day(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_12_1000",
+      "type": 1,
+      "target": 1000,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 65
+       }
+      ],
+      "status": 0,
+      "desc": "Spend 1000 Gems",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_12_2500",
+      "type": 1,
+      "target": 2500,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 120
+       }
+      ],
+      "status": 0,
+      "desc": "Spend 2500 Gems",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_12_5000",
+      "type": 1,
+      "target": 5000,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 200
+       }
+      ],
+      "status": 0,
+      "desc": "Spend 5000 Gems",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_15_1",
+      "type": 1,
+      "target": 1,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 15
+       }
+      ],
+      "status": 0,
+      "desc": "Play SUPER BOSS 1 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_15_3",
+      "type": 1,
+      "target": 3,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 45
+       }
+      ],
+      "status": 0,
+      "desc": "Play SUPER BOSS 3 time(s)",
+      "need_progress": true
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_2_15_5",
+      "type": 1,
+      "target": 5,
+      "finish": 0,
+      "rewards": [
+       {
+        "type": 9,
+        "quantity": 75
+       }
+      ],
+      "status": 0,
+      "desc": "Play SUPER BOSS 5 time(s)",
+      "need_progress": true
+     }
+    ]
+   ],
+   "expiration": 1798178340000
+  }
+ }
+}

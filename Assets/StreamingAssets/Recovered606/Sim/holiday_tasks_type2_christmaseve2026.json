@@ -1,0 +1,362 @@
+{
+ "status": 1,
+ "data": {
+  "signin": {
+   "tasks": [
+    [
+     {
+      "tid": "christmaseve_2026#29_3_1_1",
+      "type": 1,
+      "target": 1,
+      "finish": 1,
+      "rewards": [
+       {
+        "type": 1,
+        "quantity": 250
+       },
+       {
+        "type": 5,
+        "decor": {
+         "did": "deco_goose",
+         "type": 0,
+         "title": "Untitled Goose",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/deco_goose__6.png"
+          ],
+          "uri": "/mtools/beatmusic/role/deco_goose__6.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_goose4",
+          "md5": "ac6baae2c408502f75662547d25b3924"
+         },
+         "cp_enable": 1,
+         "locations": [
+          {
+           "location": 7,
+           "anchor": [
+            -0.22,
+            -0.09
+           ]
+          },
+          {
+           "location": 9,
+           "anchor": [
+            -0.16,
+            -0.12
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "type": 4,
+        "quantity": 2
+       }
+      ],
+      "status": 1,
+      "desc": "DAY 1",
+      "need_progress": false
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_3_1_2",
+      "type": 1,
+      "target": 2,
+      "finish": 2,
+      "rewards": [
+       {
+        "type": 1,
+        "quantity": 250
+       },
+       {
+        "type": 5,
+        "decor": {
+         "did": "deco_polarbear",
+         "type": 0,
+         "title": "Polar Bear",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/deco_polarbear__0.png"
+          ],
+          "uri": "/mtools/beatmusic/role/deco_polarbear__0.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_polarbear",
+          "md5": "45d05cb5c75fc29c89edd44f6b9274e4"
+         },
+         "cp_enable": 1,
+         "locations": [
+          {
+           "location": 7,
+           "anchor": [
+            -0.1,
+            0.63
+           ]
+          },
+          {
+           "location": 9,
+           "anchor": [
+            0.08,
+            0.15
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "type": 8,
+        "quantity": 2
+       }
+      ],
+      "status": 1,
+      "desc": "DAY 2",
+      "need_progress": false
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_3_1_3",
+      "type": 1,
+      "target": 3,
+      "finish": 3,
+      "rewards": [
+       {
+        "type": 2,
+        "role": {
+         "rid": "bf_drummerboy",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "drummerboy",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_n_drummerboy__0.png"
+          ],
+          "uri": "/mtools/beatmusic/role/bf_n_drummerboy__0.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_n_drummerboy",
+          "md5": "a15eb51d8a2a6d774070636e2458ab93"
+         },
+         "decor_info": {
+          "2": {
+           "mflag": 18,
+           "anchor": [
+            0.0,
+            0.58
+           ]
+          },
+          "7": {
+           "mflag": 16,
+           "anchor": [
+            -0.61,
+            -0.32
+           ]
+          },
+          "9": {
+           "mflag": 16,
+           "anchor": [
+            0.52,
+            -0.99
+           ]
+          }
+         }
+        }
+       }
+      ],
+      "status": 1,
+      "desc": "DAY 3",
+      "need_progress": false
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_3_1_4",
+      "type": 1,
+      "target": 4,
+      "finish": 4,
+      "rewards": [
+       {
+        "type": 1,
+        "quantity": 500
+       },
+       {
+        "type": 5,
+        "decor": {
+         "did": "deco_pin",
+         "type": 0,
+         "title": "Pin",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/deco_pin__0.png"
+          ],
+          "uri": "/mtools/beatmusic/role/deco_pin__0.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_pin",
+          "md5": "3033288e4854784c04665b6798a9c836"
+         },
+         "cp_enable": 1,
+         "locations": [
+          {
+           "location": 7,
+           "anchor": [
+            0.0,
+            -0.11
+           ]
+          },
+          {
+           "location": 9,
+           "anchor": [
+            -0.065,
+            0.013
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "type": 4,
+        "quantity": 3
+       },
+       {
+        "type": 8,
+        "quantity": 3
+       }
+      ],
+      "status": 1,
+      "desc": "DAY 4",
+      "need_progress": false
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_3_1_5",
+      "type": 1,
+      "target": 5,
+      "finish": 4,
+      "rewards": [
+       {
+        "type": 2,
+        "role": {
+         "rid": "bf_cutebf",
+         "type": 0,
+         "rarity": 5,
+         "rarity_v2": 20,
+         "title": "Cute BF",
+         "icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_n_cutebf__2.png"
+          ],
+          "uri": "/mtools/beatmusic/role/bf_n_cutebf__2.png"
+         },
+         "head_icon": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/bf_n_cutebf_iconO.png"
+          ],
+          "uri": "mtools/beatmusic/resource/bf_n_cutebf_iconO.png"
+         },
+         "head_icon_dark": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/bf_n_cutebf_iconG.png"
+          ],
+          "uri": "mtools/beatmusic/resource/bf_n_cutebf_iconG.png"
+         },
+         "animation": {
+          "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_n_cutebf_KJ2qyCd",
+          "md5": "0a4f1d7543ff76545d1b5b97cf335637"
+         },
+         "decor_info": {
+          "2": {
+           "mflag": 18,
+           "anchor": [
+            0.161,
+            1.088
+           ]
+          },
+          "7": {
+           "mflag": 16,
+           "anchor": [
+            -0.548,
+            -0.108
+           ]
+          },
+          "9": {
+           "mflag": 16,
+           "anchor": [
+            0.744,
+            -0.808
+           ]
+          }
+         }
+        }
+       }
+      ],
+      "status": 0,
+      "desc": "DAY 5",
+      "need_progress": false
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_3_1_6",
+      "type": 1,
+      "target": 6,
+      "finish": 4,
+      "rewards": [
+       {
+        "type": 1,
+        "quantity": 1000
+       },
+       {
+        "type": 4,
+        "quantity": 2
+       },
+       {
+        "type": 8,
+        "quantity": 2
+       }
+      ],
+      "status": 0,
+      "desc": "DAY 6",
+      "need_progress": false
+     }
+    ],
+    [
+     {
+      "tid": "christmaseve_2026#29_3_1_7",
+      "type": 1,
+      "target": 7,
+      "finish": 4,
+      "rewards": [
+       {
+        "type": 3,
+        "name_box": {
+         "box_id": "s9_nameframe_winter",
+         "box_title": "2023 Winter",
+         "unlock_status": false,
+         "draw_info": {
+          "type": 0
+         },
+         "fore_box": {
+          "urls": [
+           "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/s9_nameframe_winter.png"
+          ],
+          "uri": "/mtools/beatmusic/image/s9_nameframe_winter.png"
+         },
+         "color": "#FFD700"
+        }
+       }
+      ],
+      "status": 0,
+      "desc": "DAY 7",
+      "need_progress": false
+     }
+    ]
+   ],
+   "expiration": 1798178340000
+  }
+ }
+}

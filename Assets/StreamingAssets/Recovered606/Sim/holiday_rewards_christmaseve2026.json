@@ -1,0 +1,471 @@
+{
+ "status": 1,
+ "data": {
+  "shop": [
+   {
+    "gid": "74",
+    "ptype": 4,
+    "quantity": 50,
+    "pstatus": 1,
+    "limit": 99,
+    "purchased": 0,
+    "reward": {
+     "type": 1,
+     "quantity": 100
+    }
+   }
+  ],
+  "lotteries": [],
+  "exchange": [
+   {
+    "gid": "shop_59",
+    "ptype": 4,
+    "quantity": 500,
+    "pstatus": 1,
+    "limit": 1,
+    "purchased": 0,
+    "reward": {
+     "type": 2,
+     "role": {
+      "rid": "bf_xmas_deer",
+      "type": 0,
+      "rarity": 5,
+      "rarity_v2": 20,
+      "title": "Deer BF - XMAS",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_deer_xmas__0.png"
+       ],
+       "uri": "/mtools/beatmusic/role/bf_deer_xmas__0.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_deer_xmas",
+       "md5": "b8d24b1ef39700a3c43e361d5bdf9d63"
+      },
+      "decor_info": {
+       "2": {
+        "mflag": 18,
+        "anchor": [
+         -0.15,
+         0.78
+        ]
+       },
+       "7": {
+        "mflag": 16,
+        "anchor": [
+         -0.921,
+         -0.089
+        ]
+       },
+       "9": {
+        "mflag": 16,
+        "anchor": [
+         0.388,
+         -0.727
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "gid": "shop_58",
+    "ptype": 4,
+    "quantity": 1500,
+    "pstatus": 1,
+    "limit": 1,
+    "purchased": 0,
+    "reward": {
+     "type": 2,
+     "role": {
+      "rid": "bf_majinsanta_xmas",
+      "type": 0,
+      "rarity": 5,
+      "rarity_v2": 20,
+      "title": "Majin as BF - XMAS",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_majinsanta_xmas_cover.png"
+       ],
+       "uri": "/mtools/beatmusic/role/bf_majinsanta_xmas_cover.png"
+      },
+      "head_icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/resource/icon-majincrim_iconO.png"
+       ],
+       "uri": "mtools/beatmusic/resource/icon-majincrim_iconO.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_majinsanta_xmas",
+       "md5": "14a1b42d060697d4d892445f00197ca7"
+      },
+      "decor_info": {
+       "2": {
+        "mflag": 18,
+        "anchor": [
+         0.291,
+         1.203
+        ]
+       },
+       "7": {
+        "mflag": 16,
+        "anchor": [
+         -0.55,
+         0.033
+        ]
+       },
+       "9": {
+        "mflag": 16,
+        "anchor": [
+         0.544,
+         -0.923
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "gid": "shop_57",
+    "ptype": 4,
+    "quantity": 1500,
+    "pstatus": 1,
+    "limit": 1,
+    "purchased": 0,
+    "reward": {
+     "type": 1,
+     "quantity": 1500
+    }
+   },
+   {
+    "gid": "shop_46",
+    "ptype": 4,
+    "quantity": 700,
+    "pstatus": 1,
+    "limit": 1,
+    "purchased": 0,
+    "reward": {
+     "type": 2,
+     "role": {
+      "rid": "bf_darkfriends",
+      "type": 0,
+      "rarity": 5,
+      "rarity_v2": 20,
+      "title": "Darkfriends BF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/bf_n_darkfriends__0.png"
+       ],
+       "uri": "/mtools/beatmusic/role/bf_n_darkfriends__0.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_bf_n_darkfriends7",
+       "md5": "fa8f8fd7542a3750086d333ff73ad03b"
+      },
+      "decor_info": {
+       "2": {
+        "mflag": 18,
+        "anchor": [
+         0.19,
+         0.58
+        ]
+       },
+       "7": {
+        "mflag": 16,
+        "anchor": [
+         -0.43,
+         -0.12
+        ]
+       },
+       "9": {
+        "mflag": 16,
+        "anchor": [
+         0.69,
+         -0.78
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "gid": "shop_56",
+    "ptype": 4,
+    "quantity": 500,
+    "pstatus": 1,
+    "limit": 1,
+    "purchased": 0,
+    "reward": {
+     "type": 2,
+     "role": {
+      "rid": "gf_jammy_xmas",
+      "type": 2,
+      "title": "Jammy GF - XMAS",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/gf_i_jammyxmas__9.png"
+       ],
+       "uri": "/mtools/beatmusic/role/gf_i_jammyxmas__9.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_i_jammyxmas",
+       "md5": "0295ca6f534dc9c35a6839d012d82e25"
+      },
+      "as_decor_info": {
+       "locations": [
+        {
+         "location": 2,
+         "anchor": [
+          -0.052,
+          0.208
+         ]
+        }
+       ],
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_i_jammyxmas",
+        "md5": "0295ca6f534dc9c35a6839d012d82e25"
+       }
+      }
+     }
+    }
+   },
+   {
+    "gid": "shop_55",
+    "ptype": 4,
+    "quantity": 500,
+    "pstatus": 1,
+    "limit": 1,
+    "purchased": 0,
+    "reward": {
+     "type": 2,
+     "role": {
+      "rid": "gf_jammy",
+      "type": 2,
+      "title": "Jammy GF",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/gf_i_jammy__9.png"
+       ],
+       "uri": "/mtools/beatmusic/role/gf_i_jammy__9.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_i_jammy",
+       "md5": "8af9a93e89ed21cb447bc75da02633a9"
+      },
+      "as_decor_info": {
+       "locations": [
+        {
+         "location": 2,
+         "anchor": [
+          0.041,
+          0.2
+         ]
+        }
+       ],
+       "animation": {
+        "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_gf_i_jammy",
+        "md5": "8af9a93e89ed21cb447bc75da02633a9"
+       }
+      }
+     }
+    }
+   },
+   {
+    "gid": "shop_54",
+    "ptype": 4,
+    "quantity": 400,
+    "pstatus": 1,
+    "limit": 1,
+    "purchased": 0,
+    "reward": {
+     "type": 5,
+     "decor": {
+      "did": "deco_dogballoon",
+      "type": 0,
+      "title": "Doggy Balloon",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/deco_dog1__0.png"
+       ],
+       "uri": "/mtools/beatmusic/role/deco_dog1__0.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_dogballoon",
+       "md5": "4818957ef60d3d3f12c84c2da4c90b3e"
+      },
+      "cp_enable": 1,
+      "locations": [
+       {
+        "location": 2,
+        "anchor": [
+         -0.5,
+         0.61
+        ]
+       },
+       {
+        "location": 7,
+        "anchor": [
+         0.11,
+         0.87
+        ]
+       },
+       {
+        "location": 9,
+        "anchor": [
+         0.09,
+         1.74
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "gid": "shop_53",
+    "ptype": 4,
+    "quantity": 400,
+    "pstatus": 1,
+    "limit": 1,
+    "purchased": 0,
+    "reward": {
+     "type": 5,
+     "decor": {
+      "did": "deco_dogstand",
+      "type": 0,
+      "title": "Standing Dog",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/deco_dog1__8.png"
+       ],
+       "uri": "/mtools/beatmusic/role/deco_dog1__8.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_dogstand",
+       "md5": "efdada60669cc2ae4cee2a8a40bbff22"
+      },
+      "cp_enable": 1,
+      "locations": [
+       {
+        "location": 7,
+        "anchor": [
+         1.141,
+         -0.662
+        ]
+       },
+       {
+        "location": 9,
+        "anchor": [
+         1.73,
+         -0.27
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "gid": "shop_52",
+    "ptype": 4,
+    "quantity": 400,
+    "pstatus": 1,
+    "limit": 1,
+    "purchased": 0,
+    "reward": {
+     "type": 5,
+     "decor": {
+      "did": "deco_dogsleep",
+      "type": 0,
+      "title": "Sleeping Dog",
+      "icon": {
+       "urls": [
+        "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/deco_dog2__0.png"
+       ],
+       "uri": "/mtools/beatmusic/role/deco_dog2__0.png"
+      },
+      "animation": {
+       "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/role/android_dogsleep",
+       "md5": "b198c8bb75225e8634c463138f21b44e"
+      },
+      "cp_enable": 1,
+      "locations": [
+       {
+        "location": 7,
+        "anchor": [
+         0.0,
+         -0.37
+        ]
+       },
+       {
+        "location": 9,
+        "anchor": [
+         0.24,
+         -0.21
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "gid": "shop_51",
+    "ptype": 4,
+    "quantity": 200,
+    "pstatus": 1,
+    "limit": 5,
+    "purchased": 0,
+    "reward": {
+     "type": 4,
+     "quantity": 1
+    }
+   },
+   {
+    "gid": "shop_50",
+    "ptype": 4,
+    "quantity": 500,
+    "pstatus": 1,
+    "limit": 1,
+    "purchased": 0,
+    "reward": {
+     "type": 1,
+     "quantity": 1200
+    }
+   },
+   {
+    "gid": "shop_49",
+    "ptype": 4,
+    "quantity": 200,
+    "pstatus": 1,
+    "limit": 2,
+    "purchased": 0,
+    "reward": {
+     "type": 1,
+     "quantity": 400
+    }
+   },
+   {
+    "gid": "shop_48",
+    "ptype": 4,
+    "quantity": 100,
+    "pstatus": 1,
+    "limit": 5,
+    "purchased": 0,
+    "reward": {
+     "type": 1,
+     "quantity": 150
+    }
+   },
+   {
+    "gid": "shop_47",
+    "ptype": 4,
+    "quantity": 30,
+    "pstatus": 1,
+    "limit": 99,
+    "purchased": 0,
+    "reward": {
+     "type": 1,
+     "quantity": 30
+    }
+   }
+  ]
+ }
+}

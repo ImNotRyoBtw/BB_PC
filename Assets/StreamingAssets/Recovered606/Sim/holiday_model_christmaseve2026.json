@@ -1,0 +1,213 @@
+{
+ "captured": "2026-12-23 00:13 GET battle/season + app_config/dynamic, cuenta invitada; solo campos del evento",
+ "activity": {
+  "type": 2,
+  "activity_id": "christmaseve_2026",
+  "active_point": 0,
+  "active_type": 9,
+  "task_status": 1,
+  "lottery_cost": 50,
+  "signin_status": 1,
+  "introduce_close_ts": 1798178340000,
+  "close_ts": 1798178340000,
+  "season_id": 29
+ },
+ "next_activity": {
+  "activity_id": "christmas_2026",
+  "open_ts": 1798178400000
+ },
+ "holiday_activity": {
+  "christmaseve_2026": {
+   "entry_cover": {
+    "uri": "/mtools/beatmusic/image/S9EventEntry_7862aba500.png",
+    "urls": [
+     "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/S9EventEntry_7862aba500.png"
+    ]
+   },
+   "entry_title": "Christmas Eve",
+   "entry_title_color": "#C74640",
+   "entry_time_color": "#FF7139",
+   "popup_window": {
+    "name": "Christmas23_1_Re_26_PopupDialog",
+    "android": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Christmas23_1_Re_26_PopupDialog_66e2008345.assetbundle",
+     "md5": "66e20083454fb3743bfbc50122e0223b"
+    },
+    "ios": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Christmas23_1_Re_26_PopupDialog_0f3e545c9e.assetbundle",
+     "md5": "0f3e545c9ed310f1105297c8cfd830ed"
+    }
+   },
+   "main_window": {
+    "name": "Christmas23_1EventDialog",
+    "android": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Christmas23_1EventDialog_1c1c96242b.assetbundle",
+     "md5": "1c1c96242b1699eac920c96f27008dcb"
+    },
+    "ios": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Christmas23_1EventDialog_944cbb10c0.assetbundle",
+     "md5": "944cbb10c0caf4d680e78dbb876ca972"
+    }
+   },
+   "token_not_enough_message": "Not enough Snowflakes",
+   "playroom_config": {
+    "name": "Christmas23_1_Re_26_Config",
+    "android": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Christmas23_1_Re_26_Config_8517700b59.assetbundle",
+     "md5": "8517700b59527864c9b625cdf4f08838"
+    },
+    "ios": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Christmas23_1_Re_26_Config_962edf40b0.assetbundle",
+     "md5": "962edf40b064436ff7d36de16adbb9ad"
+    }
+   }
+  },
+  "christmas_2026": {
+   "entry_cover": {
+    "uri": "/mtools/beatmusic/image/entrance_b9b631b4da.png",
+    "urls": [
+     "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/entrance_b9b631b4da.png"
+    ]
+   },
+   "entry_title": "invalid text!",
+   "entry_title_color": "#C74640",
+   "entry_time_color": "#FF7139",
+   "popup_window": {
+    "name": "Christmas26PopupDialog",
+    "android": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Christmas26PopupDialog_ee18d8dcdd.assetbundle",
+     "md5": "ee18d8dcdde010fc1cd908fe536f76e9"
+    },
+    "ios": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Christmas26PopupDialog_b8bfd70880.assetbundle",
+     "md5": "b8bfd70880f27d5bd1c1b03e1bad0a8d"
+    }
+   },
+   "main_window": {
+    "name": "Christmas26EventDialog",
+    "android": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Christmas26EventDialog_629639b797.assetbundle",
+     "md5": "629639b797cfb266cfbe6be2600942b0"
+    },
+    "ios": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Christmas26EventDialog_151a549a5d.assetbundle",
+     "md5": "151a549a5d347f4463668a655b49380b"
+    }
+   },
+   "token_not_enough_message": "invalid text!",
+   "playroom_config": {
+    "name": "Christmas26Config",
+    "android": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Christmas26Config_352f9978ed.assetbundle",
+     "md5": "352f9978ede3c61cbb65dff3eb59337a"
+    },
+    "ios": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Christmas26Config_4316cde656.assetbundle",
+     "md5": "4316cde656abb82a17fd1ddfaecbab07"
+    }
+   }
+  }
+ },
+ "localized_string": {
+  "holiday": {
+   "christmaseve_2026": {
+    "popup_title": "Christmas Eve",
+    "main_title": "Christmas Eve Lucky Board"
+   },
+   "christmas_2026": {
+    "popup_title": "invalid text!",
+    "main_title": "invalid text!"
+   }
+  }
+ },
+ "collection_info": {
+  "christmaseve_2026": {
+   "description": "Christmas Eve BOSS",
+   "entry_cover": {
+    "uri": "/mtools/beatmusic/image/bossentrance_e2de339248.png",
+    "urls": [
+     "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/bossentrance_e2de339248.png"
+    ]
+   },
+   "remote_prefab": {
+    "name": "Christmas23_1_Re_26_BossClearDialog",
+    "android": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Christmas23_1_Re_26_BossClearDialog_10065ee13a.assetbundle",
+     "md5": "10065ee13aec8336644dd42de6d0964e"
+    },
+    "ios": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Christmas23_1_Re_26_BossClearDialog_ab5b3d985f.assetbundle",
+     "md5": "ab5b3d985f2be60fd0973b319f7f2fce"
+    }
+   }
+  },
+  "christmas_2026": {
+   "description": "invalid text!",
+   "entry_cover": {
+    "uri": "/mtools/beatmusic/image/bossentrance_90ccc58b7a.png",
+    "urls": [
+     "http://cdn.makeawesomeapps.com/mtools/beatmusic/image/bossentrance_90ccc58b7a.png"
+    ]
+   },
+   "remote_prefab": {
+    "name": "Christmas26BossClearDialog",
+    "android": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Christmas26BossClearDialog_c726982cdd.assetbundle",
+     "md5": "c726982cdd12d1a9c295ea0129ec1526"
+    },
+    "ios": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Christmas26BossClearDialog_78bc812077.assetbundle",
+     "md5": "78bc8120779599b1abde3b3176405eca"
+    }
+   }
+  }
+ },
+ "holiday_background_replacement": {
+  "christmaseve_2026": {
+   "background_pack": {
+    "android": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Chirstmas23_1_Re_26_044a1e6cb0.assetbundle",
+     "md5": "044a1e6cb0950179e545a35ff8ba9c0d"
+    },
+    "ios": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Chirstmas23_1_Re_26_7e37309892.assetbundle",
+     "md5": "7e37309892e61b592405e2ab6b6cbbbe"
+    }
+   },
+   "background_prefab_pack": {
+    "name": "Christmas_re_VSBG",
+    "android": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Christmas_re_VSBG_1ccaa7f21f.assetbundle",
+     "md5": "1ccaa7f21fb3087ce6d18f3a6af1b91b"
+    },
+    "ios": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Christmas_re_VSBG_98e40b4392.assetbundle",
+     "md5": "98e40b4392d634154461f127a08b0fde"
+    }
+   }
+  },
+  "christmas_2026": {
+   "background_pack": {
+    "android": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Christmas_7f1b10ba04.assetbundle",
+     "md5": "7f1b10ba04a41f9eebf9d1b2252069c6"
+    },
+    "ios": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Christmas_62e0748efc.assetbundle",
+     "md5": "62e0748efcf63004e348e90ec9e22e2e"
+    }
+   },
+   "background_prefab_pack": {
+    "name": "Christmas_VSBG",
+    "android": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/android_Christmas_VSBG_f6a2350dcd.assetbundle",
+     "md5": "f6a2350dcd8494deace84c93231826e9"
+    },
+    "ios": {
+     "url": "http://cdn.makeawesomeapps.com/mtools/beatmusic/ui/ios_Christmas_VSBG_c4b39d4eb5.assetbundle",
+     "md5": "c4b39d4eb5134a02dfacd3705147090c"
+    }
+   }
+  }
+ }
+}

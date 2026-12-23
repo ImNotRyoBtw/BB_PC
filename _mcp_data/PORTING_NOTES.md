@@ -756,3 +756,8 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 - WS 3020 (emoticono) y 958 (me gusta). RecoveredToast: el prefab traia (0,280) y se sumaba a los 220 del contenedor; ahora Fill().
 - RecoveredVsMatching.StartFakeRival (barra del rival) y pagina rota sobre el escenario en RecoveredRoomBattle.
 - Falta: probar contra el servidor real. Detalle y variables BBPC_SIM_* en analysis/agent-reports/vs-hud-resultado-20261223.md.
+
+## 23-dic-2026: Legacy II en 3v3 y boss del Trial (df7ca28, 0cfed2d, f7a4ea5)
+- 3v3: `RecoveredLegacyPresentation` admite un puesto por jugador (`SetTeam`/`LaunchTeam`); cada ganador ataca al rival de su misma Position y el fondo es común. Driver: `teamvs sim29pk` (simulación, `tools/legacy/make_legacy_sim.py`).
+- Trial: el boss usa los contenedores de VS (`BeginVsRoles(true)` + `SetVsRole`); `ReplaceActor` eliminado. Queda en su lado tras los cambios de rol.
+- Falta: bundles y 1210 reales de 3v3, sonidos, NPC/Defense, CheckPosition y el cambio del BF propio en Trial (TrySwitchRole 0x2ACE188). Ver analysis/agent-reports/legacy-3v3-20261223.md.

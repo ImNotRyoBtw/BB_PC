@@ -16,7 +16,6 @@ namespace BBPC.UnityRuntime
         private RecoveredFrontend frontend; private Transform parent; private GameObject root;
         public RecoveredCoverCache Covers; public RecoveredUiData Cells; public Action<RecoveredRaffleZone> OnProbability;
         public bool IsOpen => root != null;
-        private const float WheelSensitivity = 65f; // adaptacion a PC: el prefab trae 1 (en el movil no hay rueda); mismo valor que las listas de RecoveredHomeDialogs
 
         // LotteryRewardCategory -> (titulo, descripcion) i18n: typetree de AllBFDisplayController.categoryDisplayInfos.
         private static readonly string[] TitleKeys = { null, "shop_all_bf_category_season_limited", "shop_all_bf_category_activity", "shop_all_bf_category_season", "shop_all_bf_category_banner", "shop_all_bf_category_vs_pass_premium" };
@@ -81,13 +80,12 @@ namespace BBPC.UnityRuntime
                 }
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
-            // Prefab: BFs/Slider + FixSizedScrollerSlider en el Scroll View (0x295DC64): la barra y la lista se mueven juntas. Sin engancharlo la barra se arrastraba sola.
+            // BFs/Slider va enlazado por RecoveredUiBuilder (FixSizedScrollerSlider); aqui solo se empieza arriba.
             var bar = r.Find("BgPanel/BFs/Slider")?.GetComponent<Slider>();
             if (sr0 != null)
             {
                 if (sr0.viewport == null) sr0.viewport = content.parent as RectTransform; if (sr0.content == null) sr0.content = content;
-                sr0.scrollSensitivity = WheelSensitivity; sr0.verticalNormalizedPosition = 1f;
-                if (bar != null) { bar.interactable = true; (sr0.GetComponent<RecoveredScrollerSlider>() ?? sr0.gameObject.AddComponent<RecoveredScrollerSlider>()).Init(sr0, bar); }
+                sr0.verticalNormalizedPosition = 1f; if (bar != null) { bar.interactable = true; bar.SetValueWithoutNotify(0f); }
                 Debug.Log("[BBPC.AllBF] lista alto=" + content.rect.height.ToString("F0") + " ventana=" + (sr0.viewport != null ? sr0.viewport.rect.height.ToString("F0") : "null") + " barra=" + (bar != null));
             }
             Debug.Log("[BBPC.AllBF] abierto premium=" + premium + " grupos=" + groups.Count);

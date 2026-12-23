@@ -172,6 +172,11 @@ namespace BBPC.UnityRuntime
                 }
                 tree.Objects[item.id].SetActive(item.active);
             }
+            // FixSizedScrollerSlider (0x295DC64) va en el Scroll View y su Slider es hermano: barra y lista enlazadas en todos los prefabs que lo traen (clanes, invitaciones, tareas, temporada, All). Sin esto la barra se movia sola.
+            foreach (var item in source.objects)
+                if (HasScript(item, "Pages.MainRoom.Component.FixSizedScrollerSlider") && tree.Objects[item.id].TryGetComponent<ScrollRect>(out var list) && list.transform.parent != null)
+                    foreach (Transform sibling in list.transform.parent)
+                        if (sibling.TryGetComponent<Slider>(out var bar)) { list.gameObject.AddComponent<RecoveredScrollerSlider>().Init(list, bar); list.scrollSensitivity = Mathf.Max(list.scrollSensitivity, 65f); break; } // rueda: adaptacion a PC (el prefab trae 1; el movil no tiene rueda)
             return tree;
         }
     }

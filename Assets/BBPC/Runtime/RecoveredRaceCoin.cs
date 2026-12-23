@@ -81,7 +81,7 @@ namespace BBPC.UnityRuntime
             yield return RecoveredUiPacks.Ensure(pack, new[] { "config:all" });
             var data = RecoveredUiPacks.Load(pack);
             if (data == null) { Debug.LogWarning("[BBPC.RaceCoin] playroom_config: " + RecoveredUiPacks.LastError); loaded = true; yield break; }
-            foreach (var a in data.assets) if (a.type == "Sprite") { var sp = RecoveredUiBuilder.Asset<Sprite>(data, a.id); if (a.name == "coin") light = sp; else if (a.name == "coin-h") dark = sp; }
+            foreach (var a in data.assets) if (a.type == "Sprite") { var sp = RecoveredUiBuilder.Asset<Sprite>(data, a.id); if (a.name == "coin" || a.name == activity || a.name == "winter_2023") light = sp; else if (a.name == "coin-h" || a.name == activity + "_dark" || a.name == "winter_2023_dark") dark = sp; } // Christmas23_1_Re_26_Config: lightSprite = winter_2023, darkSprite = winter_2023_dark
             string adir = Path.Combine(RecoveredUiPacks.FindDirectory(pack.md5) ?? "", "audio"); string[] wavs = Directory.Exists(adir) ? Directory.GetFiles(adir, "*.wav") : new string[0]; // el bundle trae un unico AudioClip (PlayRoomConfig.audioClip; "SE" en School26, valentine_tap en BlackFriday26)
             if (wavs.Length > 0) clip = LoadWav(wavs[0], Path.GetFileNameWithoutExtension(wavs[0])); else Debug.LogWarning("[BBPC.RaceCoin] sin audio SE en el pack");
             ResourceFallback(); loaded = true; Debug.Log("[BBPC.RaceCoin] PlayRoomConfig " + pack.md5 + " coin=" + (light != null) + " coin-h=" + (dark != null) + " SE=" + (clip != null ? clip.length.ToString("0.00") + "s" : "no"));

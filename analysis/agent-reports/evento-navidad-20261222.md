@@ -7,7 +7,7 @@
 - `activity.type` = 2. Es `ActivityType`: 1 ruleta+tareas, 2 intercambio+tareas+check-in, 3 ruleta+tareas+check-in. No es el `type` de los GET.
 - Bundles: los de la cache del telefono son los mismos del CDN (md5 iguales): `15a5ee59`=dialogo 1c1c9624, `83982887`=popup 66e20083, `4dc8997c`=fondo VS 1ccaa7f2, `f587a32e`=BossClearDialog 10065ee1, `texture/12bb127c`=fondo BossFight 044a1e6c. Todos son de este evento. Copias y los 5 del evento siguiente en `C:\Users\elpri\Downloads\BB_PC\analysis\agent-reports\holiday\christmas26\`.
 
-## Contador de copos en VS y resultado: FALLO DETECTADO, sin tocar (archivos de VS)
+## Contador de copos en VS y resultado: corregido el 23-dic en LoadConfig (nombres winter_2023 / winter_2023_dark); compila por revisar en la siguiente build, sin ver en partida
 - `RecoveredRaceCoin.cs`, `LoadConfig`: acepta solo sprites llamados `coin` y `coin-h`. El Config navideno (8517700b) los llama `winter_2023` y `winter_2023_dark`, asi que quedan nulos y sale la moneda dorada `coinLight` en notas, contador y resultado.
 - Arreglo: usar las referencias del MonoBehaviour: `lightSprite` = pathID 1514165504702868171 (`winter_2023`), `darkSprite` = -5290476229324790321 (`winter_2023_dark`); o, sin tocar el conversor, tomar como oscuro el sprite cuyo nombre acaba en `-h` o `_dark` y el otro como claro.
 - La fila del resultado ya existe (`RecoveredRoomBattle.cs:795/802` -> `RecoveredVsResult.cs:68/93`, tipo 9) y hereda ese icono: con el arreglo saldria el copo. El original muestra 7 (cuadros idx.jpg y 20_fin.jpg).

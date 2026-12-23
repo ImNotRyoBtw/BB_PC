@@ -56,7 +56,14 @@ Confirmado y corregido: `refer` 2 e `immediate` true. `FriendOrEmojiComponent` (
 
 ## 5. 3v3, Trial y `fever_hit`
 
-- **Volteo en el cruce**: a los 250 ms, de golpe, en roles y NPC.
-- **Emoticono en 3v3**: burbuja en pantalla con sitio por puesto, (80,-75), (120,-260) y (210,40), x negada en el bando Boss (`.ctor` de `TeamActingComponent`). Se apaga al moverse y en el cruce.
+- **Volteo en el cruce** (tema de S22/S28): a los 250 ms, de golpe, en roles y NPC (`_SwitchPosition_d__22`). Antes: roles al acabar y NPC estrechándose.
+- **Emoticono en 3v3**: burbuja en un canvas de pantalla con sitio por puesto: (80,-75), (120,-260) y (210,40), escala 0,9, x negada y espejo en el bando Boss (`.ctor` de `TeamActingComponent`, confirmado en el typetree de level22). Se apaga al cambiar de puesto y en el cruce, que la deja en (±140,40) a escala 1 (`SetEmojiPos`, 0x2D62E04).
+- **Icono por defecto sin rol**: textura original `VersusBattle/DefaultPlayerHeadIcon` del APK, en 1v1 y Trial.
 - **`fever_hit`**: con rival grabado se lee de la respuesta de `battle/report`. Solo tendría efecto en la temporada 16.
-- **Decoraciones por rol en Trial**: no portadas. Ningún modo del port pinta decoraciones de skin dentro de la partida, así que hace falta ese sistema entero.
+- **Decoraciones por rol en Trial: no portadas.** Ningún modo del port pinta decoraciones de skin dentro de la partida; hace falta ese sistema entero (`RoleDecorDecorPart`).
+
+## 6. `EntryEffects/godentry` y efecto de muerte de S28
+
+- **`godentry`** regenerado con el conversor actual (`configPathId` 5324 del `data.unity3d`) y `ee_fill_particles.py`. Las dos máscaras tenían el corte nulo; ahora 0,2, igual que en el typetree. También entran datos que el conversor viejo no sacaba: animaciones de material (de 21 a 37 curvas en un clip), `SortingGroup` y un material más.
+- El audio se conserva del paquete anterior: el conversor no encuentra `resources.resource` dentro de `data.unity3d`. Son los mismos dos clips.
+- Sin exportar: la malla propia de `g1` y `g2` (id 535); el conversor solo admite el cuadrado de Unity.

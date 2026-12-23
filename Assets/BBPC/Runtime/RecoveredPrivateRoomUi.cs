@@ -153,12 +153,13 @@ namespace BBPC.UnityRuntime
             }
         }
 
-        // AddFriend (clic): Tracker click_add_friend + FriendManager.RequestFriendApply (POST friend/apply, refer 7 = sala) + toast apply_friend_popup. Solo por clic del usuario.
+        // FriendOrEmojiComponent.Awake b__9_0 (0x2D88DD4): Tracker click_add_friend + FriendManager.RequestFriendApply(refer null, immediate true). Sin refer manda GetFriendReferFromAppLocation (0x2C6CA04):
+        // AppLocation 5 (VSPrivateRoom) -> FriendRefer.PrivateRoom = 2 (7 es WorldBoss). Solo por clic del usuario.
         private IEnumerator ApplyFriend(RecoveredRoomWsPlayer p)
         {
             string id = p.user.player_id; if (string.IsNullOrEmpty(id) || !inRoom) { Debug.LogWarning("[BBPC.Room] friend/apply: sin player_id del jugador"); yield break; }
             var extra = new RecoveredFriendExtra { app_location = 5, game_location = 1, room_id = roomId, battle_id = battleId };
-            string body = RecoveredReadContracts.FriendApplyBody(RecoveredReadContracts.NewClientId(), id, 7, extra); string resp = null;
+            string body = RecoveredReadContracts.FriendApplyBody(RecoveredReadContracts.NewClientId(), id, 2, extra, true); string resp = null;
             Debug.Log("[BBPC.Room] POST friend/apply body=" + body);
             yield return frontend.Services.PostFriendAction(RecoveredReadContracts.FriendApply, body, r => resp = r);
             if (resp == null) yield break;

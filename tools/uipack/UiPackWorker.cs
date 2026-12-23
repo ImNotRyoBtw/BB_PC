@@ -292,7 +292,7 @@ class UiConv
  static readonly JArray clipList=new JArray(),animList=new JArray(),bgList=new JArray();
  static readonly HashSet<string> clipDone=new HashSet<string>();
  static readonly List<GameObject> bgRoots=new List<GameObject>();
- static readonly string[] NamedProps={"m_Color.r","m_Color.g","m_Color.b","m_Color.a","m_Enabled","m_FillAmount","m_Alpha","m_IsActive","m_AnchoredPosition.x","m_AnchoredPosition.y","m_SizeDelta.x","m_SizeDelta.y","m_Pivot.x","m_Pivot.y","m_FlipX","m_FlipY"};
+ static readonly string[] NamedProps={"m_Color.r","m_Color.g","m_Color.b","m_Color.a","m_Enabled","m_FillAmount","m_Alpha","m_IsActive","m_AnchoredPosition.x","m_AnchoredPosition.y","m_SizeDelta.x","m_SizeDelta.y","m_Pivot.x","m_Pivot.y","m_FlipX","m_FlipY","m_EffectColor.r","m_EffectColor.g","m_EffectColor.b","m_EffectColor.a"};
  static uint Crc(string path){uint crc=0xffffffff;foreach(byte b in Encoding.UTF8.GetBytes(path)){crc^=b;for(int i=0;i<8;i++)crc=(crc>>1)^((crc&1)!=0?0xedb88320u:0);}return crc^0xffffffff;}
  static Dictionary<uint,string> PathsOf(GameObject root)
  {
@@ -313,7 +313,7 @@ class UiConv
  static JObject ClipJson(AnimationClip c,Dictionary<uint,string> paths)
  {
   var raw=JObject.FromObject(new {muscle=c.m_MuscleClip,frames=c.m_MuscleClip.m_Clip.m_StreamedClip.ReadData(),bindings=c.m_ClipBindingConstant});
-  var clip=raw["muscle"]["m_Clip"];int streamed=(int)clip["m_StreamedClip"]["curveCount"],dense=(int)clip["m_DenseClip"]["m_CurveCount"],cursor=0;
+  var clip=raw["muscle"]["m_Clip"];long cc=(long)clip["m_StreamedClip"]["curveCount"];int streamed=(int)(cc&0xffff)+(int)((cc>>16)&0xffff)/* Unity 2022: ushort curveCount + ushort discreteCurveCount (AssetStudio lo lee como un int) */,dense=(int)clip["m_DenseClip"]["m_CurveCount"],cursor=0;
   var constant=clip["m_ConstantClip"]["data"];var dc=clip["m_DenseClip"];int frames=(int)dc["m_FrameCount"];float rate=(float)dc["m_SampleRate"],begin=(float)dc["m_BeginTime"];var samples=dc["m_SampleArray"];
   var tracks=new JArray();var sprites=new JArray();
   foreach(var binding in raw["bindings"]["genericBindings"])

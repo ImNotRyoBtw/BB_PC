@@ -82,11 +82,18 @@ namespace BBPC.UnityRuntime
             try { Directory.Move(stage, final); } catch (Exception) { Directory.Move(old, final); throw; }
             try { Directory.Delete(old, true); } catch (Exception e) { Debug.LogWarning("[BBPC.UiPacks] resto " + old + ": " + e.Message); }
         }
-        public static IEnumerator Ensure(RemoteSongFile pack, string[] roots = null)
+        // Pack persistente convertido antes con menos raices (p.ej. dialogo de evento sin HolidaySignInCell): result.json lista las escenas.
+        private static bool MissingRoots(string dir, string[] roots)
+        {
+            if (roots == null || !dir.StartsWith(Application.persistentDataPath, StringComparison.OrdinalIgnoreCase)) return false;
+            try { string f = Path.Combine(dir, "result.json"), t = File.Exists(f) ? File.ReadAllText(f) : ""; foreach (var r in roots) if (!t.Contains("\"" + r + "\"")) return true; return false; } catch (Exception) { return false; }
+        }
+        // allRoots: un pack al que le falte alguna de las raices pedidas se regenera.
+        public static IEnumerator Ensure(RemoteSongFile pack, string[] roots = null, bool allRoots = false)
         {
             if (pack == null || !ValidMd5(pack.md5) || string.IsNullOrEmpty(pack.url)) yield break;
             string md5 = pack.md5.ToLowerInvariant();
-            string current = FindDirectory(md5); bool stale = current != null && Stale(current);
+            string current = FindDirectory(md5); Func<string, bool> old = dir => Stale(dir) || (allRoots && MissingRoots(dir, roots)); bool stale = current != null && old(current);
             if (current != null && !stale) yield break;
             if (stale)
             {   // El pack de StreamingAssets ya al dia sustituye al persistente viejo sin descargar.
@@ -97,7 +104,7 @@ namespace BBPC.UnityRuntime
             }
             while (inFlight.Contains(md5)) yield return null;
             if (FindDirectory(md5) != null && !stale) yield break;
-            if (stale) { current = FindDirectory(md5); if (current != null && !Stale(current)) yield break; } // lo regenero quien iba delante
+            if (stale) { current = FindDirectory(md5); if (current != null && !old(current)) yield break; } // lo regenero quien iba delante
             inFlight.Add(md5);
             try
             {

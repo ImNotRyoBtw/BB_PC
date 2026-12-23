@@ -150,6 +150,7 @@ namespace BBPC.UnityRuntime
                 case "m_SizeDelta": if (b.rt != null) { var v = b.rt.sizeDelta; v[i] = f; b.rt.sizeDelta = v; } break;
                 case "m_Pivot": if (b.rt != null) { var v = b.rt.pivot; v[i] = f; b.rt.pivot = v; } break;
                 case "m_Color": if (b.g != null) { var c = b.g.color; c[i] = f; b.g.color = c; } else if (b.sr != null) { var c = b.sr.color; c[i] = f; b.sr.color = c; } break;
+                case "m_EffectColor": { var sh = b.t.GetComponent<RecoveredUiShadow>(); if (sh != null && sh.effectColor[i] != f) { sh.effectColor[i] = f; if (b.g != null) b.g.SetVerticesDirty(); } break; } // Coffee.UIEffects.UIShadow
                 case "m_Alpha": if (b.cg != null) b.cg.alpha = f; break;
                 case "m_FillAmount": { var im = b.g as Image; if (im != null) im.fillAmount = f; break; }
                 case "m_IsActive": b.t.gameObject.SetActive(f > .5f); break;

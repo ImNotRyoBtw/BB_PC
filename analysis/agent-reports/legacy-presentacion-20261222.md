@@ -41,19 +41,19 @@ Vídeo de referencia: `analysis/phone-6.1-20261222/vs1_1.mp4` (72-80 s madness, 
 
 | Prueba | Visto |
 |---|---|
-| `s29pka` (izquierda, tipo 2; pierde y gana) | Barra de dos sliders con rótulo LEGACY II, cofre, motosierra, textos, tinte rojo, anillo; en la segunda, corrosion sobre el rival mientras el tinte propio sigue. Máscara presente en 42 fotogramas consecutivos (67,4-68,0 s y 72,0-72,6 s) |
+| `s29pka` (izquierda, tipo 2; pierde y gana) | Barra de dos sliders con rótulo LEGACY II, cofre, motosierra, textos, tinte rojo, anillo; en la segunda, corrosion sobre el rival mientras el tinte propio sigue. Máscara presente en las 42 capturas de dos ráfagas (67,4-68,0 s y 72,0-72,6 s) |
 | `s29pkb` (derecha, tipo 1; gana y pierde) | Barra de un slider, ataque en espejo, sin fondo al ganar con skin de S28, fondo al ganar el rival, un anillo por lado |
 | `s29pkc` (el rival gana las dos, como el vídeo) | Mismo lado dos veces: el rol recupera su aspecto, recibe el segundo ataque y al final queda normal. En esta prueba los cuatro bundles se convirtieron dentro del juego desde `transport` |
 
 Orden y tiempos como en el vídeo: cofre, explosión, niebla, caras, máscara al aclararse la niebla y anillo a los 4 s.
-Las capturas anteriores a esta build (01:17-01:28) son de antes de los dos arreglos de arriba.
+En las capturas de antes de esta build faltan arreglos: las de 01:17-01:22 no tienen caras y la de 01:28 aún pierde la máscara.
 
-**Sonido**: cada ataque trae un `AudioSource` `Sound0` (playOnAwake, sin bucle; volumen 0,8 madness y 1,0 corrosion) con `GroupedAudio` 17500 (MidEffect). El port no tiene AudioMixer: el grupo solo obedece al interruptor SE. Los fondos no traen audio. **Nadie lo ha escuchado**: las capturas no lo prueban.
+**Sonido**: cada ataque trae un `AudioSource` `Sound0` (playOnAwake, sin bucle; volumen 0,8 madness y 1,0 corrosion) con `GroupedAudio` 17500 (MidEffect). El port no tiene AudioMixer: el grupo solo obedece al interruptor SE. Los fondos no traen audio. El log registra `audio: Play` con `mute=False` en los seis ataques de las tres simulaciones, pero **nadie lo ha escuchado**.
 
 ### Comprobaciones pedidas de VS humano, con la misma build
-- `vsmatch sim s29` completa: notas y rol del rival, marcador y pantalla de victoria (2000-1557). El reporte queda bloqueado por botplay.
+- `vsmatch sim s29` completa: notas y rol del rival, aro gris de tecla (tenue, también en los holds), marcador y pantalla de victoria (2000-1557). El reporte queda bloqueado por botplay.
 - `vs1210` no arranca solo: necesita `BBPC_SIM_DIR` y una canción de Freeplay ya abierta (`RecoveredTestDriver.cs:184`). Para una partida completa, `vsmatch sim`.
-- Rival que suelta un hold antes (copia temporal de la grabación con `ts_hit_end` adelantado): su rastro desaparece al soltar, puntúa menos y no afecta a mi combo.
+- Rival que suelta un hold antes (copia temporal de la grabación con `ts_hit_end` adelantado): su rastro desaparece al soltar, puntúa menos (1020 frente a 1044 a los 97,9 s) y mi combo es el mismo (685).
 - Holds de los dos en la misma tecla a la vez: **no se pudo probar**. Ninguna de las 10 cartas en caché que se pudieron abrir tiene ese caso.
 - `RecoveredCachePrune`: sin errores en las cargas.
 - Notas falladas en Freeplay (Twiddle Finger, sin botplay): **solo a medias**. Una flecha fallada sigue bajando por debajo de los receptores, pero la canción es densa y el jugador muere a los 1,56 s, así que no se vio el reciclaje ni se comparó juicio y combo. "Hug Me" no está en el catálogo de la cuenta. No se envió ningún reporte.
@@ -65,3 +65,4 @@ Las capturas anteriores a esta build (01:17-01:28) son de antes de los dos arreg
 - Sin portar: NPC y Defense (no están en los bundles) y 3v3 (`TeamLegacyController`, fuera del encargo).
 - Con la temporada viva en tema 6, las simulaciones de S28 no enseñan su `GeneralKillEffect`: su `win_animation` no es un `LegacyResolutionConfig`. Usar `BBPC_FORCE_THEME=2`.
 - `EntryEffects/godentry` se convirtió antes de arreglar el corte de SpriteMask y sigue con valor nulo; habría que regenerarlo. No se ha tocado.
+- El efecto de muerte de S28 no se ha vuelto a probar tras los cambios en `RecoveredEntryEffectPlayer` y `RecoveredRolePresentation`.

@@ -353,7 +353,8 @@ namespace BBPC.UnityRuntime
             { long kk = RecoveredHitchDiag.Mark(); Clear(); RecoveredHitchDiag.Cost("Shop.Clear", kk); }
             if (store == null) return;
             // Bind into the authored slots of the original Content (GiftBagBanner, RafflePanel, BFStorePreviewPanel, ...).
-            foreach (var name in new[] { "ThemeLotteryPanel", "VSLegacyPanel", "VSLegacyPremiumPanel", "RafflePanel" }) { var slot = content.Find(name); if (slot != null) FitHeight(slot); }
+            { var slot = content.Find("RafflePanel"); if (slot != null) FitHeight(slot); } lotteryAreas.Clear();
+            foreach (var name in new[] { "ThemeLotteryPanel", "VSLegacyPanel", "VSLegacyPremiumPanel" }) if (content.Find(name) is RectTransform zone) zone.sizeDelta = new Vector2(zone.sizeDelta.x, 0f); // la altura la da SizeLotteryAreas
             { long kk = RecoveredHitchDiag.Mark(); EnsureSlotHeights(); RecoveredHitchDiag.Cost("Shop.EnsureSlotHeights", kk); }
             { long kk = RecoveredHitchDiag.Mark(); AddBanners(); RecoveredHitchDiag.Cost("Shop.AddBanners", kk); }
             { long kk = RecoveredHitchDiag.Mark(); AddZones("ThemedLotteryPanel", "ThemeLotteryPanel", store.themed_lottery_zone); RecoveredHitchDiag.Cost("Shop.AddZonesThemedLotteryPan", kk); }
@@ -363,6 +364,7 @@ namespace BBPC.UnityRuntime
             { long kk = RecoveredHitchDiag.Mark(); AddBfStore(); RecoveredHitchDiag.Cost("Shop.AddBfStore", kk); }
             { long kk = RecoveredHitchDiag.Mark(); AddDiamonds(); RecoveredHitchDiag.Cost("Shop.AddDiamonds", kk); }
             { long kk = RecoveredHitchDiag.Mark(); RefreshWealthTexts(); RecoveredHitchDiag.Cost("Shop.RefreshWealthTexts", kk); }
+            SizeLotteryAreas();
             { long kk = RecoveredHitchDiag.Mark(); LayoutRebuilder.ForceRebuildLayoutImmediate(content); RecoveredHitchDiag.Cost("Shop.LayoutRebuilderForceRebu", kk); }
             { long kk = RecoveredHitchDiag.Mark(); if (bfDialog != null) FillBfDialog(); RecoveredHitchDiag.Cost("Shop.ifbfDialognullFillBfDial", kk); }
             loadedPopulated = true;
@@ -370,10 +372,29 @@ namespace BBPC.UnityRuntime
         }
         private bool loadedPopulated;
 
+        // ShopPanel.LotteryArea<T>.CalculatePartHeight (6.1, 0x34F5F74): k = ancho del canvas / ancho del prefab; cada panel mide (ancho, alto*k) y la zona n*(alto*k + 25).
+        // Scale(panel, k) solo lo redefine VSLegacyPanel: multiplica la escala de Container/PrefabParent (0,7 en el prefab).
+        private sealed class LotteryPart { public RectTransform slot, panel, container; public Vector2 size; public Vector3 scale; }
+        private readonly List<LotteryPart> lotteryAreas = new List<LotteryPart>();
+        private void SizeLotteryAreas()
+        {
+            float width = content.rect.width; if (width < 1f) return;
+            var heights = new Dictionary<RectTransform, float>();
+            foreach (var part in lotteryAreas)
+            {
+                if (part.panel == null || part.slot == null || part.size.x <= 0f) continue;
+                float k = width / part.size.x, h = part.size.y * k; part.panel.sizeDelta = new Vector2(width, h);
+                if (part.panel.TryGetComponent<LayoutElement>(out var le)) { le.preferredWidth = width; le.preferredHeight = h; }
+                if (part.container != null) part.container.localScale = part.scale * k;
+                heights.TryGetValue(part.slot, out var sum); heights[part.slot] = sum + h + 25f;
+            }
+            foreach (var pair in heights) pair.Key.sizeDelta = new Vector2(pair.Key.sizeDelta.x, pair.Value);
+        }
+
         // Fonts, sprites and fitters settle a frame later; rebuilding again avoids the stacked/overlapping first paint.
         private IEnumerator RelayoutNextFrames(float? restoreY = null)
         {
-            for (int i = 0; i < 3; i++) { yield return null; if (content == null) yield break; long kr = RecoveredHitchDiag.Mark(); Canvas.ForceUpdateCanvases(); RecoveredHitchDiag.Cost("Shop.ForceUpdateCanvases", kr); kr = RecoveredHitchDiag.Mark(); LayoutRebuilder.ForceRebuildLayoutImmediate(content); RecoveredHitchDiag.Cost("Shop.Relayout", kr); if (restoreY.HasValue) content.anchoredPosition = new Vector2(content.anchoredPosition.x, restoreY.Value); }
+            for (int i = 0; i < 3; i++) { yield return null; if (content == null) yield break; long kr = RecoveredHitchDiag.Mark(); SizeLotteryAreas(); Canvas.ForceUpdateCanvases(); RecoveredHitchDiag.Cost("Shop.ForceUpdateCanvases", kr); kr = RecoveredHitchDiag.Mark(); LayoutRebuilder.ForceRebuildLayoutImmediate(content); RecoveredHitchDiag.Cost("Shop.Relayout", kr); if (restoreY.HasValue) content.anchoredPosition = new Vector2(content.anchoredPosition.x, restoreY.Value); }
         }
 
         // Content's VerticalLayoutGroup reads LayoutElement; slots authored with a fixed sizeDelta but no LayoutElement collapse to 0
@@ -442,7 +463,7 @@ namespace BBPC.UnityRuntime
                     Items[i].anchoredPosition = new Vector2(d * w + offset, 0);
                     Items[i].gameObject.SetActive(Mathf.Abs(d * w + offset) < w * 1.01f);
                 }
-                for (int i = 0; i < Dots.Count; i++) if (Dots[i] != null) Dots[i].color = i == index ? Color.white : new Color(1, 1, 1, .45f);
+                for (int i = 0; i < Dots.Count; i++) if (Dots[i] != null && Dots[i].enabled != (i == index)) Dots[i].enabled = i == index;
             }
         }
 
@@ -465,12 +486,24 @@ namespace BBPC.UnityRuntime
                     foreach (var b in store.banners) if (b != null && b.enable != 0 && b.role_goods_list != null && b.role_goods_list.Length > 0)
                     {
                         var root = AddBanner(viewport, b); if (!bannerFirstItem.ContainsKey(b.id ?? "")) bannerFirstItem[b.id ?? ""] = carousel.Items.Count; carousel.Items.Add((RectTransform)root.transform); any = true;
-                        if (table != null) { var dot = Spawn("BannerIndicator", table); var img = dot.Root.GetComponent<Image>(); if (img != null) carousel.Dots.Add(img); }
+                        if (table != null) AddDot(table, carousel);
                     }
             }
             // No offers: hide the empty carousel and its title instead of leaving a blank gap.
             if (banner != null) banner.gameObject.SetActive(any);
             var title = content.Find("GiftBagTitle"); if (title != null) title.gameObject.SetActive(any);
+        }
+
+        // IndexTableManager (Index Table): un BannerIndex blanco (gundongdianx, indexSize 32,3) por banner y un unico Indicator rosa (gongdianda, estirado) dentro del seleccionado.
+        private void AddDot(Transform table, BannerCarousel carousel)
+        {
+            var dot = Spawn("BannerIndicator", table); if (!dot.Root.TryGetComponent<Image>(out var index)) return;
+            var white = RecoveredUiBuilder.Asset<Sprite>(cells, "sharedassets3.assets:Sprite:gundongdianx"); var pink = index.sprite;
+            dot.Root.name = "BannerIndex"; if (white != null) index.sprite = white; ((RectTransform)dot.Root.transform).sizeDelta = new Vector2(32.3f, 32.3f);
+            var le = dot.Root.GetComponent<LayoutElement>(); if (le != null) le.preferredWidth = le.preferredHeight = 32.3f;
+            var go = new GameObject("Indicator", typeof(RectTransform)); go.layer = dot.Root.layer; var rt = (RectTransform)go.transform; rt.SetParent(dot.Root.transform, false);
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            var im = go.AddComponent<Image>(); im.sprite = pink; im.raycastTarget = false; im.enabled = false; carousel.Dots.Add(im);
         }
 
         // ShopBannerCell.UpdateBanner 0x2677AD4: UpdatePrice = GetGoodsOriginalPrice / GetGoodsDiscountPrice (suma de los goods NO poseidos: Where(!owned).Sum), Owned si IsOwned (todos poseidos).
@@ -758,6 +791,11 @@ namespace BBPC.UnityRuntime
             {
                 if (zone?.payments == null || string.IsNullOrEmpty(zone.id)) continue;
                 var t = Spawn(prefab, slot); var z = zone;
+                if (prefab != "RafflePanel")
+                {
+                    var prt = (RectTransform)t.Root.transform; var inner = prefab == "VSLegacyPanel" ? P(t, "bg/Container/PrefabParent") as RectTransform : null;
+                    lotteryAreas.Add(new LotteryPart { slot = (RectTransform)slot, panel = prt, size = prt.sizeDelta, container = inner, scale = inner != null ? inner.localScale : Vector3.one });
+                }
                 if (prefab == "RafflePanel") BindRaffle(t, zone);
                 else
                 {
@@ -796,7 +834,8 @@ namespace BBPC.UnityRuntime
         {
             var load = Deep(t.Root.transform, "LoadingIndicator"); if (load != null) load.gameObject.SetActive(false);
             var remain = Deep(t.Root.transform, "RemainingTime");
-            if (remain != null && remain.TryGetComponent<Text>(out var rt)) rt.text = RecoveredLegacyDialog.RemainingText(zone.expiration);
+            // ThemedLotteryExteriorDisplay.RefreshUI (0x28DA338): I18N day_left_draw("<color=#FF771C>" + restante + "</color>").
+            if (remain != null && remain.TryGetComponent<Text>(out var rt)) { rt.supportRichText = true; rt.text = RecoveredTimeText.EndsInDraw(zone.expiration, "#FF771C"); }
             var slot = P(t, "Image/PrefabParent"); if (slot == null || zone.cover_res_pack == null) return;
             var pack = RecoveredUiPacks.Load(zone.cover_res_pack);
             if (pack == null || pack.scenes == null || pack.scenes.Length == 0) { Debug.LogWarning("[BBPC.Shop] " + RecoveredUiPacks.LastError); return; }

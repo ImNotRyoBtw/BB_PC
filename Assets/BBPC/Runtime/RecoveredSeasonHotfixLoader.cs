@@ -160,7 +160,7 @@ namespace BBPC.UnityRuntime
             AttachAnimations(data, dir, tree, page);
             // RoleCollectionButton._OnClick -> CreateRoleCollectionDialogForSeason (RecoveredRoleCollectDialog); el boton vive en el override de la season.
             var rcb = tree.Find("RoleCollectionButton");
-            if (rcb != null) { var rcd = gameObject.GetComponent<RecoveredRoleCollectDialog>() ?? gameObject.AddComponent<RecoveredRoleCollectDialog>(); rcd.Initialize(frontend); RecoveredRenameDialog.Wire(rcb, rcd.Open); }
+            if (rcb != null) { var rcd = gameObject.GetComponent<RecoveredRoleCollectDialog>() ?? gameObject.AddComponent<RecoveredRoleCollectDialog>(); rcd.Initialize(frontend); RecoveredRenameDialog.Wire(rcb, rcd.Open); rcd.BindButtonLabel(rcb); }
             Applied = true;
             RecoveredBoot.End("SeasonHotfix.Apply", t0);
             Debug.Log("[BBPC.Hotfix] override " + scene.name + " aplicado (" + tree.Objects.Count + " objetos)");

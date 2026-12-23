@@ -86,7 +86,7 @@ namespace BBPC.UnityRuntime
             }
             // ResetText: reset_in + tiempo restante hasta round_task_reset_ts
             long now = fe.Services.CurrentServerTimestamp ?? 0; var rt = bg.Find("Scroll View/Viewport/Content/Objects/Weekly/ResetText");
-            if (rt != null && rt.TryGetComponent<Text>(out var rtx) && data.team_vs_entry != null) rtx.text = RecoveredLocalization.Text("reset_in", "Reset in") + " " + RecoveredTimeText.RemainingString(data.team_vs_entry.round_task_reset_ts - now);
+            if (rt != null && rt.TryGetComponent<Text>(out var rtx) && data.team_vs_entry != null) rtx.text = RecoveredLocalization.Text("reset_in", "Reset in") + " <color=#FC7828>" + RecoveredTimeText.RemainingString(data.team_vs_entry.round_task_reset_ts - now) + "</color>"; // TeamVSPreparePresenter: restante en #FC7828
             // Botones de partida: sin WS grabado, solo log
             var bar = bg.Find("Overlay/Bottom/Bar");
             string[] btn = { "Fight for First", "Random", "Fight for Second" };
@@ -137,13 +137,23 @@ namespace BBPC.UnityRuntime
             if (par != null)
             {
                 foreach (var vn in new[] { "Name", "NameBoxComponent", "BFCover", "Diamond", "StarShield", "DecorCover", "StarBooster" }) { var vt = par.Find(vn); if (vt != null) vt.gameObject.SetActive(false); } // vistas por tipo del prefab: se sustituyen por el RewardDisplay reutilizable (Bar/Text/Head/Obtained se conservan)
-                if (has) { var rd = RecoveredRewardDisplay.Create(fe, par, m.rewards[0], 260f, true); }
+                // BFCoverPresenter (withQuality=1, useBG=1): rol con marco e icono de calidad, imagen dentro de referencedSize 200x200. El resto de tipos sigue con el RewardDisplay reutilizable.
+                var bf = par.Find("BFCover"); var role = has && m.rewards[0].type == 2 ? m.rewards[0].role : null; var icon = bf != null ? bf.Find("BFIcon") : null;
+                if (role != null && role.icon != null && icon != null && icon.TryGetComponent<RawImage>(out var raw))
+                {
+                    bf.gameObject.SetActive(true); icon.gameObject.SetActive(true); var up = bf.Find("UpgradeIcon"); if (up != null) up.gameObject.SetActive(false);
+                    var ri = bf.Find("RarityIcon"); RecoveredRarity.Apply(pack, bf.GetComponent<Image>(), ri != null ? ri.GetComponent<Image>() : null, role);
+                    var cb = icon.GetComponent<RecoveredCoverBinding>() ?? icon.gameObject.AddComponent<RecoveredCoverBinding>(); cb.fitBox = new Vector2(200f, 200f);
+                    cb.Bind(fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(), role.icon, raw, null, true, true);
+                }
+                else if (has) RecoveredRewardDisplay.Create(fe, par, m.rewards[0], 260f, true);
             }
             var obt = par != null ? par.Find("Obtained") : null; if (obt != null) obt.gameObject.SetActive(m.status == 2);
             var bar = par != null ? par.Find("Bar/Image") : null; if (bar != null && bar.TryGetComponent<Image>(out var img)) img.fillAmount = m.target > 0 ? (float)progress / m.target : 0f;
             var tx = par != null ? par.Find("Text") : null; if (tx != null && tx.TryGetComponent<Text>(out var t)) t.text = string.Format("{0}/{1} Wins", progress, m.target);
         }
 
+        private static readonly string[] SpriteByIndex = { "Sprite:zs_2424544928032781294", "Sprite:zz_-7099668833663386260", "Sprite:zd_-2167691532648794727" };
         // TaskProgressBar.Refresh + TaskMileStone.Refresh
         private void FillWeekly(GameObject cell, int f, string suffix)
         {
@@ -157,7 +167,9 @@ namespace BBPC.UnityRuntime
                 var ms = Cell("MileStone" + suffix + "_Remote", parent); if (ms == null) continue; var rt = (RectTransform)ms.transform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f); rt.anchoredPosition = new Vector2(w * tasks[i].target / total, 0f);
                 var am = ms.transform.Find("Amount"); if (am != null && am.TryGetComponent<Text>(out var at)) at.text = tasks[i].rewards != null && tasks[i].rewards.Length > 0 ? tasks[i].rewards[0].quantity.ToString() : "";
-                var ob = ms.transform.Find("Obtained"); if (ob != null) ob.gameObject.SetActive(tasks[i].status == 2);
+                // TaskMileStone.Refresh: diamondSpriteByIndex[i] (zs, zz, zd; el ultimo por defecto) y obtainedObjects = {Obtained, Fill}.
+                var dm = ms.transform.Find("diamond"); if (dm != null && dm.TryGetComponent<Image>(out var di)) { var sp = RecoveredUiBuilder.Asset<Sprite>(pack, SpriteByIndex[Mathf.Min(i, SpriteByIndex.Length - 1)]); if (sp != null) di.sprite = sp; }
+                bool got = tasks[i].status == 2; foreach (var on in new[] { "Obtained", "Fill" }) { var ob = ms.transform.Find(on); if (ob != null) ob.gameObject.SetActive(got); }
             }
         }
 

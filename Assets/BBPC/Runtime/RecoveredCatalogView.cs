@@ -74,7 +74,7 @@ namespace BBPC.UnityRuntime
             long kq=RecoveredHitchDiag.Mark();
             visible=index.Query(query,genre,difficulty,favoritesOnly?favorites:null,newOnly)
                 .OrderByDescending(i=>IsVerifiedLocal(i.stage)||(i.more!=null&&i.more.Any(v=>v?.stage!=null&&IsVerifiedLocal(v.stage)))).ToArray();RecoveredHitchDiag.Cost("Catalog.Filter.Query+Order",kq);
-            scroll.StopMovement();scroll.content.anchoredPosition=Vector2.zero;scroll.content.sizeDelta=new Vector2(scroll.content.sizeDelta.x,header+height*visible.Length);ApplyHeader(0);
+            scroll.StopMovement();scroll.content.anchoredPosition=Vector2.zero;scroll.content.sizeDelta=new Vector2(scroll.content.sizeDelta.x,RecoveredCatalogLayout.ContentHeight(header,height,visible.Length));ApplyHeader(0);
             first=-1;kq=RecoveredHitchDiag.Mark();Refresh();RecoveredHitchDiag.Cost("Catalog.Refresh(rows)",kq);frontend.MainRoom.Find("NoSearchResultCellView")?.SetActive(visible.Length==0);
             frontend.MainRoom.Find("NoFavorite")?.SetActive(favoritesOnly&&visible.Length==0);
         }
@@ -105,13 +105,13 @@ namespace BBPC.UnityRuntime
             int count=Math.Min(visible.Length,Math.Max(2,Mathf.CeilToInt(viewportHeight/height)+3));
             bool resized=rows.Count<count;
             while(rows.Count<count)rows.Add(RecoveredUiBuilder.Build(frontend.Data,frontend.Data.row,scroll.content));
-            int start=Math.Max(0,Math.Min(Math.Max(0,visible.Length-count),Mathf.FloorToInt((scroll.content.anchoredPosition.y-header)/height)));
+            int start=Math.Max(0,Math.Min(Math.Max(0,visible.Length-count),RecoveredCatalogLayout.RowAt(scroll.content.anchoredPosition.y,header,height)));
             bool populate=start!=first||resized;first=start;
             for(int i=0;i<rows.Count;i++)
             {
                 var row=rows[i];bool shown=i<count;row.Root.SetActive(shown);if(!shown)continue;
                 var item=visible[start+i];var rt=row.Objects[frontend.Data.row.objects[0].id].GetComponent<RectTransform>();
-                rt.anchorMin=new Vector2(0,1);rt.anchorMax=new Vector2(1,1);rt.pivot=new Vector2(.5f,1);rt.sizeDelta=new Vector2(0,height);rt.anchoredPosition=new Vector2(0,-header-height*(start+i)+visibleHeader);rt.gameObject.SetActive(true);
+                rt.anchorMin=new Vector2(0,1);rt.anchorMax=new Vector2(1,1);rt.pivot=new Vector2(.5f,1);rt.sizeDelta=new Vector2(0,height);rt.anchoredPosition=new Vector2(0,-RecoveredCatalogLayout.RowTop(header,height,start+i)+visibleHeader);rt.gameObject.SetActive(true);
                 if(populate)Populate(row,item);
             }
         }
@@ -127,10 +127,10 @@ namespace BBPC.UnityRuntime
             RecoveredDifficultyStyles.Apply(frontend.Data,row,song);
             bool local=IsVerifiedLocal(song);var play=row.Find("PlayButton").GetComponent<Button>();
             bool variants=!variant&&item.more!=null&&item.more.Length>0;
-            bool adGated=!variants&&IsAdGated(item);
+            bool adGated=IsAdGated(item);
             bool ready=!adGated&&(local||(frontend.catalogOrigin==CatalogOrigin.Verified606Snapshot&&frontend.Services.Catalog!=null&&frontend.Services.HasPersistedPair&&frontend.Services.TimeSynced));
             play.interactable=!variant||ready;
-            var playText=play.GetComponentInChildren<Text>(true);if(playText!=null)playText.text=variants?"VERSIONES":"JUGAR";
+            var playText=play.GetComponentInChildren<Text>(true);if(playText!=null)playText.text="JUGAR"; // LocalizedText "play": el original no cambia el texto en canciones con versiones
             play.onClick.AddListener(()=>{if(variant)SelectLeaf(item,true);else Select(item,true);});
             var title=row.Find(variant?"VersionText":"SongText").GetComponent<Text>();title.raycastTarget=true;var choose=title.GetComponent<Button>()??title.gameObject.AddComponent<Button>();choose.targetGraphic=title;choose.interactable=true;choose.onClick.RemoveAllListeners();choose.onClick.AddListener(()=>{if(variant)SelectLeaf(item,false);else Select(item,false);});
             var favorite=row.Find("FavoritesButton")?.GetComponent<Button>();if(favorite!=null){favorite.interactable=true;favorite.onClick.AddListener(()=>ToggleFavorite(song));}
@@ -144,7 +144,35 @@ namespace BBPC.UnityRuntime
             play.gameObject.name="PlayButton";
             var adNode=row.Find("ADButton");
             play.gameObject.SetActive(!adGated);
-            if(adNode!=null){adNode.SetActive(adGated);if(adGated){var ad=adNode.GetComponent<Button>();if(ad!=null){ad.interactable=true;ad.onClick.RemoveAllListeners();ad.onClick.AddListener(()=>{if(item.restriction!=null)item.restriction.unlock_status=true;Populate(row,item,variant);});}}}
+            if(!variant)RefreshStars(row,item,!adGated);
+            if(adNode!=null){adNode.SetActive(adGated);if(adGated)ApplyAdIcon(adNode);if(adGated){var ad=adNode.GetComponent<Button>();if(ad!=null){ad.interactable=true;ad.onClick.RemoveAllListeners();if(variants)ad.onClick.AddListener(()=>Select(item,true));else ad.onClick.AddListener(()=>{if(item.restriction!=null)item.restriction.unlock_status=true;Populate(row,item,variant);});}}}
+        }
+        private static Sprite adIcon;
+        // 6.1 cambia el icono de ADButton/Image/Image: AD-NEW (256x256) en vez de "ad".
+        private static void ApplyAdIcon(GameObject adNode)
+        {
+            if(adIcon==null){var t=Resources.Load<Texture2D>("CatalogUi606/ad_new");if(t==null)return;adIcon=Sprite.Create(t,new Rect(0,0,t.width,t.height),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect);}
+            var icon=adNode.transform.Find("Image/Image");if(icon!=null&&icon.TryGetComponent<Image>(out var image))image.sprite=adIcon;
+        }
+        // SongCellView.RefreshStars (0x286CDEC): n = floor(top_progress/100*3) iconos encendidos (alfa 1) y el resto a 0,3; textura = GameUIConfig.mainProgressTexB del ui_config, o progress_icon.light/dark
+        // de la cancion si UserProfileManager.MatchUserTs. Con versiones (more) solo queda el primer icono y el total "suma/(versiones*3+3)", sin contar las de play_type -99. Oculto si la cancion esta bloqueada por anuncio.
+        private static int StarCount(SongItem item)=>item?.achievement==null?0:Mathf.Clamp(Mathf.FloorToInt(item.achievement.top_progress.GetValueOrDefault()/100f*3f),0,3);
+        private void RefreshStars(RecoveredUiTree row,SongItem item,bool unlocked)
+        {
+            var stars=row.Find("Stars");if(stars==null)return;stars.SetActive(unlocked);if(!unlocked)return;
+            bool many=item.more!=null&&item.more.Length>0;int n=StarCount(item);
+            var icons=RecoveredGamePadUnlocked.MatchUserTs(frontend)?item.stage.progress_icon:null;var generic=RecoveredUiConfig.Png("progress_b");
+            for(int i=0;i<3;i++)
+            {
+                var star=stars.transform.Find("Star"+(i+1));if(star==null)continue;star.gameObject.SetActive(!many||i==0);if(many&&i>0||!star.TryGetComponent<RawImage>(out var raw))continue;
+                bool on=i<n;var url=icons==null?null:on?icons.light:icons.dark;var binding=star.GetComponent<RecoveredCoverBinding>();
+                if(url!=null){if(binding==null)binding=star.gameObject.AddComponent<RecoveredCoverBinding>();binding.enabled=true;binding.Bind(covers,url,raw,null,true);}
+                else{if(binding!=null)DestroyImmediate(binding);raw.texture=generic!=null?generic.texture:null;raw.enabled=raw.texture!=null;}
+                raw.color=new Color(1f,1f,1f,on?1f:.3f);
+            }
+            var number=stars.transform.Find("StarNumberText");if(number==null)return;number.gameObject.SetActive(many);if(!many||!number.TryGetComponent<Text>(out var label))return;
+            int sum=n,count=0;foreach(var version in item.more){if(version?.stage==null||version.stage.play_type==-99)continue;count++;sum+=StarCount(version);}
+            label.text=sum+"/"+(count*3+3);
         }
         public static bool IsVerifiedLocal(SongMetadata song)=>SongSelection.HasVerifiedLocalContent(song);
         // SongCellView.Refresh (0x286C93C): playButton "JUGAR" iff isUnLocked == Restriction.unlock_status; RefreshUI toggles playButton(0xA0) vs adButton(0xA8).

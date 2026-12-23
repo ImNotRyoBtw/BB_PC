@@ -25,11 +25,11 @@ namespace BBPC.UnityRuntime
         }
 
         // "day_left_draw" = "Ends in _$$_" (es: "Termina en _$$_").
-        public static string EndsInDraw(long expirationMs)
+        public static string EndsInDraw(long expirationMs, string color = null)
         {
             string time = RemainingString(expirationMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             if (time.Length == 0) return "";
-            return RecoveredLocalization.Text("day_left_draw", "Ends in _$$_").Replace("_$$_", time);
+            return RecoveredLocalization.Text("day_left_draw", "Ends in _$$_").Replace("_$$_", color == null ? time : "<color=" + color + ">" + time + "</color>");
         }
     }
 }

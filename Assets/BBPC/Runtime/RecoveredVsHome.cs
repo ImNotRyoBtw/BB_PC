@@ -45,6 +45,8 @@ namespace BBPC.UnityRuntime
             // VSNormalPanel FriendsButton (<Start>b__3): DialogTool.CreateFriendsDialog(0).ShowWithInviteData("tab_battle",0,"",0).
             friendsDialog = gameObject.AddComponent<RecoveredFriendsDialog>(); friendsDialog.Initialize(host);
             var fbn = page.Find("FriendsButton");
+            // PersonalEditorButtons / VSNormalPanel: GameUIConfig.battleTeamButton (0x28) y friendsButton (0x30) del ui_config de la cuenta.
+            if (tb != null) RecoveredNavigation.SetConfigSprite(tb.transform, "vs_team"); if (fbn != null) RecoveredNavigation.SetConfigSprite(fbn.transform, "vs_friends");
             if (fbn != null && fbn.TryGetComponent<Button>(out var friendsButton)) { friendsButton.interactable = true; friendsButton.transition = Selectable.Transition.None; friendsButton.onClick.RemoveAllListeners(); friendsButton.onClick.AddListener(friendsDialog.Open); }
             else Debug.LogWarning("[BBPC.Friends] FriendsButton ausente en la pagina VS");
             // VSNormalPanel.GuildButton (<Start>b__7): Tracker click_clan + GuildManager.SafeShowGuildDialog (RecoveredGuild.cs).

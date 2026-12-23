@@ -491,6 +491,8 @@ class UiConv
     case "UnityEngine.UI.CanvasScaler":
      scripts.Add(cls);item["scaler"]=new JObject{{"mode",(int)md["m_UiScaleMode"]},{"resolution",A(md["m_ReferenceResolution"],"xy")},{"match",(float)md["m_MatchWidthOrHeight"]},{"ppu",(float)md["m_ReferencePixelsPerUnit"]}};break;
     case "UnityEngine.UI.GraphicRaycaster":case ".GraphicRaycaster":scripts.Add("UnityEngine.UI.GraphicRaycaster");break;
+    case "Pages.MainRoom.Component.RectTransformSpriteScaler": // {parentX,parentY,posX,posY,posZ,sizeX,sizeY,sizeZ}
+     scripts.Add(cls);{var v=new JArray();foreach(var pair in new[]{new[]{"referencedParentSize","xy"},new[]{"referencedSelfPos","xyz"},new[]{"referencedSelfSize","xyz"}})foreach(var n in A(md[pair[0]],pair[1]))v.Add(n);item["spriteScaler"]=v;}break;
     default:{scripts.Add(cls);var mbs=MbSprites(c,md,cls);foreach(var e in mbs)mbSprites.Add(e);break;}
    }
   }
@@ -584,7 +586,7 @@ class UiConv
    // JsonUtility corta la recursion a ~7 niveles: copia plana (padre por indice) para los fondos de introduccion.
    if(info["introBgPrefab"]!=null&&(string)info["introBgPrefab"]==g.m_Name){var flat=new JArray();FlattenBg(node,-1,flat);File.WriteAllText(Path.Combine(output,"bg_flat.json"),new JObject{{"nodes",flat}}.ToString(Formatting.None),new UTF8Encoding(false));}
   }
-  File.WriteAllText(Path.Combine(output,"pad.v5"),"1");File.WriteAllText(Path.Combine(output,"crunch.v1"),"1");File.WriteAllText(Path.Combine(output,"srmat.v1"),"1");
+  File.WriteAllText(Path.Combine(output,"pad.v5"),"1");File.WriteAllText(Path.Combine(output,"crunch.v1"),"1");File.WriteAllText(Path.Combine(output,"srmat.v1"),"1");File.WriteAllText(Path.Combine(output,"scaler.v1"),"1");
   if(partNodes.Count>0)Directory.CreateDirectory(Path.Combine(output,"pmeshes"));File.WriteAllText(Path.Combine(output,"particles.v1"),partNodes.Count>0?"1":"none");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"ptex.v1"),"1");if(partNodes.Count>0)File.WriteAllText(Path.Combine(output,"particles.json"),new JObject{{"version",1},{"nodes",partNodes},{"materials",new JArray(partMats.Values)}}.ToString(Formatting.None),new UTF8Encoding(false));
   File.WriteAllText(Path.Combine(output,"anim.json"),new JObject{{"clips",clipList},{"animators",animList},{"bgs",bgList}}.ToString(Formatting.None),new UTF8Encoding(false));
   var pack=new JObject{{"sourceVersion","6.0.6"},{"scenes",scenes},{"assets",new JArray(assets.Values)}};

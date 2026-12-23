@@ -194,7 +194,26 @@ namespace BBPC.UnityRuntime
             if (clickGo != null && clickGo.TryGetComponent<Button>(out var clickBf)) { clickBf.interactable = true; clickBf.transition = Selectable.Transition.None; clickBf.onClick.RemoveAllListeners(); clickBf.onClick.AddListener(() => { if (skinPreview != null && skinPreview.Active) { Debug.Log("[BBPC.TeamEdit] bf click"); skinPreview.Tap(); } }); }
             else Debug.LogWarning("[BBPC.TeamEdit] BFClickButton no encontrado/sin Button");
             var content = tree.Find("IconScroll"); var cont = content != null ? content.transform.Find("Viewport/Container") : null; listContainer = cont;
+            var bar = content != null ? content.transform.parent.Find("RoleCellSlider/Slider") : null;
+            if (bar != null && content.TryGetComponent<ScrollRect>(out var listScroll)) bar.parent.gameObject.AddComponent<RoleCellSlider>().Init(listScroll, bar);
             if (cont != null) { var fit = cont.GetComponent<ContentSizeFitter>() ?? cont.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize; }
+        }
+
+        // Pages.MainRoom.RoleCellSlider (CustomSlider, TopToBottom): visible solo si la lista no cabe y se oculta 2 s despues del ultimo desplazamiento (hideTimer).
+        private sealed class RoleCellSlider : MonoBehaviour
+        {
+            private ScrollRect scroll; private Slider slider; private float hide;
+            public void Init(ScrollRect s, Transform bar)
+            {
+                scroll = s; slider = bar.GetComponent<Slider>() ?? bar.gameObject.AddComponent<Slider>();
+                var handle = bar.Find("Handle Slide Area/Handle"); if (handle != null) { slider.handleRect = (RectTransform)handle; slider.targetGraphic = handle.GetComponent<Graphic>(); }
+                slider.transition = Selectable.Transition.None; slider.direction = Slider.Direction.TopToBottom; slider.minValue = 0f; slider.maxValue = 1f;
+                slider.onValueChanged.AddListener(v => { scroll.verticalNormalizedPosition = 1f - v; hide = 2f; });
+                scroll.onValueChanged.AddListener(v => { bool fits = Fits(); slider.SetValueWithoutNotify(1f - v.y); slider.gameObject.SetActive(!fits); if (!fits) hide = 2f; });
+                slider.gameObject.SetActive(false);
+            }
+            private bool Fits() => scroll.content == null || scroll.viewport == null || scroll.content.rect.height <= scroll.viewport.rect.height;
+            private void LateUpdate() { if (hide <= 0f || slider == null) return; hide -= Time.deltaTime; if (hide <= 0f) slider.gameObject.SetActive(false); }
         }
 
         private void Populate()

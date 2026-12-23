@@ -74,7 +74,18 @@ namespace BBPC.UnityRuntime
             // Native MutualExclusionButton.SetSelecting: target GO active iff selecting == selectingNeedHiddenImage.
             // Every button in NormalNavigationBar serializes selectingNeedHiddenImage=false.
             foreach (var pair in buttons) pair.Value.targetGraphic.gameObject.SetActive(pair.Key != page);
-            Current = page; changed?.Invoke(page);
+            ApplyUiConfig(); Current = page; changed?.Invoke(page);
+        }
+        // NewNavigationBarController.Awake: el icono de Skins sale de GameUIConfig.navigationBar (0x20) del ui_config de la cuenta (white/black): [0] sin elegir (CustomButton/Image (4)/Image), [1] elegido (Bg/Image (4)).
+        private void ApplyUiConfig()
+        {
+            SetConfigSprite(buttons[MainPage.Character].transform.Find("Image (4)/Image"), "nav_bf0");
+            var bg = Bar.Find("Bg"); if (bg != null) SetConfigSprite(bg.transform.Find("Image (4)"), "nav_bf1");
+        }
+        internal static void SetConfigSprite(Transform t, string name)
+        {
+            if (t == null || !t.TryGetComponent<Image>(out var image)) return;
+            var sprite = RecoveredUiConfig.Png(name); if (sprite != null && image.sprite != sprite) image.sprite = sprite;
         }
         public Button ButtonFor(MainPage page) => buttons[page];
     }

@@ -61,7 +61,8 @@ namespace BBPC.UnityRuntime
             return envelope.data;
         }
     }
-    public sealed class SongItem { public SongMetadata stage; public SongItem[] more;public SongRestriction restriction; }
+    public sealed class SongItem { public SongMetadata stage; public SongItem[] more;public SongRestriction restriction;public SongAchievement achievement; }
+    public sealed class SongAchievement { public float? top_progress; } // StageModel.Achievement.TopProgress (0..100): estrellas de la lista
     public sealed class SongRestriction { public int unlock_type,quantity;public bool? unlock_status;public long unlock_ts;public int? unlocked_ex_level; }
     public sealed class SongMetadata
     {

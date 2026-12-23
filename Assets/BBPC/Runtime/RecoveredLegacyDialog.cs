@@ -175,7 +175,7 @@ namespace BBPC.UnityRuntime
         private Transform Find(string path) => tree?.Root.transform.Find(path);
         private void Hide(string path) { var t = Find(path); if (t != null) t.gameObject.SetActive(false); }
 
-        internal static string Remaining(long expirationMs) => RecoveredTimeText.EndsInDraw(expirationMs);
+        internal static string Remaining(long expirationMs) => RecoveredTimeText.EndsInDraw(expirationMs, "#FF771C"); // VSLegacyPanel / VSLegacyLotteryPresenter / ThemedLotteryPresenter: restante en <color=#FF771C>
 
         // RoleExhibitionComponent.Refresh / RoleExhibitionCell (decompiled): each cell GameObject is named after a role id; its Image shows
         // cellSprite[owned ? 0 : 1] = "<rid>_z" when owned, "<rid>_a" when not; ownedText = "owned/total".
@@ -197,11 +197,22 @@ namespace BBPC.UnityRuntime
                     var cell = cellsRoot.GetChild(i); total++;
                     bool has = host.Services.OwnsRole(new RecoveredBfOperation(RecoveredProfileFlag.BF, cell.name));
                     if (has) owned++;
-                    var sprite = RecoveredUiPacks.Find(pack, cell.name + (has ? "_z" : "_a"));
+                    var sprite = ExhibitionSprite(pack, scene, cell.name, has) ?? RecoveredUiPacks.Find(pack, cell.name + (has ? "_z" : "_a"));
                     if (sprite != null && cell.TryGetComponent<Image>(out var img)) img.sprite = sprite;
                 }
             var text = t.Root.transform.Find("OwnedText"); if (text != null && text.TryGetComponent<Text>(out var ot)) ot.text = owned + "/" + total;
             return t.Root.transform;
+        }
+
+        // RoleExhibitionCell.SetOwned: cellSprite[owned ? 0 : 1] de la lista serializada del prefab.
+        internal static Sprite ExhibitionSprite(RecoveredUiData pack, UiScene scene, string rid, bool owned)
+        {
+            foreach (var o in scene.objects)
+            {
+                if (o.name != rid || o.mbSprites == null) continue;
+                foreach (var m in o.mbSprites) if (m.field == "cellSprite" && m.ids != null && m.ids.Length > 1) { string id = m.ids[owned ? 0 : 1]; return string.IsNullOrEmpty(id) ? null : RecoveredUiBuilder.Asset<Sprite>(pack, id); }
+            }
+            return null;
         }
 
         private void AddExhibition(string path, RecoveredRaffleZone zone) { AddExhibition(Find(path), zone, frontend, null); }

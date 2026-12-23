@@ -105,6 +105,8 @@ namespace BBPC.UnityRuntime
                 // Contenido
                 var scroll = Deep(root, "ShopScrollView"); var sr = scroll != null ? scroll.GetComponent<ScrollRect>() : null; content = sr != null ? sr.content : null;
                 rowScene = Array.Find(pack.scenes, sc => sc.name == "EntryEffectDisplayCellRow");
+                // Shop/Parent = FixSizedScrollerSlider: la barra solo existe si la lista no cabe.
+                var bar = scroll != null && scroll.parent != null ? scroll.parent.Find("Slider") : null; if (sr != null && bar != null && bar.TryGetComponent<Slider>(out var barSlider)) scroll.parent.gameObject.AddComponent<RecoveredScrollerSlider>().Init(sr, barSlider);
                 if (content == null || rowScene == null) { Debug.LogWarning("[BBPC.EntryEffect] falta ShopScrollView/EntryEffectDisplayCellRow"); }
                 else BuildRows();
                 // Cabecera / botones
@@ -266,10 +268,12 @@ namespace BBPC.UnityRuntime
             }
 
             // RoleModel del BF equipado (OwnRolesManager: Profile.bf entre own bfs, o el default): mismo origen que la pantalla de skins.
+            // LoadRoleWithDecor del dialogo (0x2A52F20): copia de UserModel.BattleBFs[0] (0x48), el primer rol del equipo de VS; si falta se usa el BF equipado.
             private RecoveredServerRole EquippedBf()
             {
-                var own = f.Account.ServerRoles; if (own == null) return null;
-                string rid = f.Account.Profile != null ? f.Account.Profile.bf : null;
+                var su = f.Account.ServerProfile != null ? f.Account.ServerProfile.user : null; var first = su != null && su.battle_bfs != null && su.battle_bfs.Length > 0 ? su.battle_bfs[0] : null;
+                var own = f.Account.ServerRoles; if (own == null) return first;
+                string rid = first != null && !string.IsNullOrEmpty(first.rid) ? first.rid : f.Account.Profile != null ? f.Account.Profile.bf : null;
                 if (!string.IsNullOrEmpty(rid) && own.bfs != null) foreach (var r in own.bfs) if (r != null && r.role != null && r.role.rid == rid) return r.role;
                 return own.default_bf;
             }

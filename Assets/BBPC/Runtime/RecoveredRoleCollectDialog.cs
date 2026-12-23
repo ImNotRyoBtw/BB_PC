@@ -11,7 +11,7 @@ namespace BBPC.UnityRuntime
     // Prefab remoto: dynamic config data.collection_info.<season.collection_id>.remote_prefab.android {url, md5} (p. ej. collect_s28 -> S28RoleDialogRemote); celdas = RoleDisplayCellRemote (RoleDisplayCell.Init).
     // Datos: GET role/collection?season_id&collection_id -> data.roles[] (CollectionModel: role, desc, open_url, type, count, reward). OwnedText = "<propios>/<total>" de collection_descriptor.rids (CollectionManager.GetOwnedAndMaxRoleCount).
     // RoleDisplayCell.Init: BFCover = role; getMethodText = desc (o I18N already_obtained si lo posees); GetButton = !poseido (tipo 2 CollectCharacters: sin boton); OwnedImage = poseido.
-    // RoleExhibitionCell (CellObjects/<rid>): cellSprite[0]=_z (sin) / [1]=_a (poseido) segun el rol. No portado: UpgradeIcon (OwnRolesManager.GetUnlockType), accion de GetButton (open_url).
+    // RoleExhibitionCell.SetOwned: sprite = cellSprite[owned ? 0 : 1] (get_Item(~owned & 1)); el sufijo del nombre no es fiable (en S29 [0] = _z a color y [1] = _a en silueta), se usa la lista serializada. No portado: UpgradeIcon (OwnRolesManager.GetUnlockType), accion de GetButton (open_url).
     public sealed class RecoveredRoleCollectDialog : MonoBehaviour
     {
         public sealed class CollectionJ { public CollectionItemJ[] roles; }
@@ -25,6 +25,30 @@ namespace BBPC.UnityRuntime
             var source = Resources.Load<TextAsset>("RecoveredShop606/shop"); if (source != null) rarityCells = JsonUtility.FromJson<RecoveredUiData>(source.text);
         }
         public void Open() { if (!IsOpen) StartCoroutine(OpenRoutine()); }
+
+        // RoleCollectionButton.RefreshText/GetRoleText (Ghidra 0x266F284): Text hijo = collection_info.<id>.description + " <color=#FFD015>" + propios/total + "</color>"; sin total (max 0) el recuento va vacio.
+        private Text buttonLabel; private float nextLabel;
+        public void BindButtonLabel(GameObject button) { buttonLabel = button != null ? button.GetComponentInChildren<Text>(true) : null; nextLabel = 0f; }
+        private void Update()
+        {
+            if (buttonLabel == null || Time.unscaledTime < nextLabel || !buttonLabel.gameObject.activeInHierarchy) return;
+            nextLabel = Time.unscaledTime + 1f;
+            var se = frontend.Services != null ? frontend.Services.Season : null; if (se == null || string.IsNullOrEmpty(se.raw)) return;
+            var dyn = frontend.Services.DynamicConfiguration != null ? frontend.Services.DynamicConfiguration.Values : null; if (dyn == null) return;
+            if (labelRaw != se.raw) { labelRaw = se.raw; labelCid = null; try { object o; if (RecoveredConfiguration.Parse(se.raw).Values.TryGetValue("collection_id", out o)) labelCid = o as string; } catch (Exception) { } }
+            var info = M(M(dyn, "collection_info"), labelCid ?? ""); if (info == null) return;
+            object t; string title = info.TryGetValue("description", out t) ? t as string : null; if (string.IsNullOrEmpty(title)) return;
+            var rids = Rids(info); var owned = OwnedRids(); int n = 0; foreach (var rid in rids) if (owned.Contains(rid)) n++;
+            string text = title + " <color=#FFD015>" + (rids.Count > 0 ? n + "/" + rids.Count : "") + "</color>";
+            if (buttonLabel.text != text) { buttonLabel.supportRichText = true; buttonLabel.text = text; }
+        }
+        private string labelRaw, labelCid;
+        private static List<string> Rids(Dictionary<string, object> info)
+        {
+            var rids = new List<string>(); var cd = M(info, "collection_descriptor"); object o;
+            if (cd != null && cd.TryGetValue("rids", out o)) { var l = o as System.Collections.IEnumerable; if (l != null) foreach (var x in l) if (x is string) rids.Add((string)x); }
+            return rids;
+        }
 
         private static Dictionary<string, object> M(object o, string key) { var d = o as Dictionary<string, object>; object v; return d != null && d.TryGetValue(key, out v) ? v as Dictionary<string, object> : null; }
 
@@ -40,7 +64,7 @@ namespace BBPC.UnityRuntime
             var rp = M(M(info, "remote_prefab"), "android"); string md5 = null, url = null, sceneName = null;
             if (rp != null) { object o; if (rp.TryGetValue("md5", out o)) md5 = o as string; if (rp.TryGetValue("url", out o)) url = o as string; }
             { var rpp = M(info, "remote_prefab"); object o; if (rpp != null && rpp.TryGetValue("name", out o)) sceneName = o as string; }
-            var rids = new List<string>(); { var cd = M(info, "collection_descriptor"); object o; if (cd != null && cd.TryGetValue("rids", out o)) { var l = o as System.Collections.IEnumerable; if (l != null) foreach (var x in l) if (x is string) rids.Add((string)x); } }
+            var rids = Rids(info);
             var page = frontend.Navigation.Pages[MainPage.Versus];
             try { wheel = RecoveredClaimLoading.Begin(page.Root.transform, frontend.PortraitCamera); } catch (Exception e) { Debug.LogWarning("[BBPC.RoleCollect] rueda: " + e.Message); }
             yield return RecoveredUiPacks.Ensure(new RemoteSongFile { md5 = md5, url = url }, new[] { sceneName, "RoleDisplayCellRemote" });
@@ -69,32 +93,31 @@ namespace BBPC.UnityRuntime
             var owned = OwnedRids(); int ownedCount = 0; foreach (var r in rids) if (owned.Contains(r)) ownedCount++;
             RecoveredRenameDialog.SetText(tree.Find("OwnedText") != null ? tree.Find("OwnedText").transform : null, ownedCount + "/" + rids.Count);
             var li = tree.Find("LoadingIndicator"); if (li != null) li.SetActive(false);
-            // RoleExhibitionCell: sprite _a (poseido) / _z.
-            foreach (var go in tree.Objects.Values)
-            {
-                if (go == null || go.transform.parent == null || go.transform.parent.name != "CellObjects" || !go.TryGetComponent<Image>(out var im)) continue;
-                var s = Sprite(pack, go.name + (owned.Contains(go.name) ? "_a" : "_z")); if (s != null) im.sprite = s;
-            }
+            var exhibition = Array.Find(pack.scenes, x => x.name == sceneName);
+            if (exhibition != null)
+                foreach (var go in tree.Objects.Values)
+                {
+                    if (go == null || go.transform.parent == null || go.transform.parent.name != "CellObjects" || !go.TryGetComponent<Image>(out var im)) continue;
+                    var s = RecoveredLegacyDialog.ExhibitionSprite(pack, exhibition, go.name, owned.Contains(go.name)); if (s != null) im.sprite = s;
+                }
             var close = tree.Find("CloseButton"); RecoveredRenameDialog.Wire(close, () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Close(); });
             var contentGo = tree.Find("Content"); var scene = Array.Find(pack.scenes, s => s.name == "RoleDisplayCellRemote");
             CollectionJ cj = null; if (body != null) { try { cj = RecoveredReadContracts.Data<CollectionJ>(body); } catch (Exception e) { Debug.LogWarning("[BBPC.RoleCollect] role/collection: " + e.Message); } }
             int n = 0;
-            if (contentGo != null) { var crt0 = (RectTransform)contentGo.transform; crt0.anchorMin = crt0.anchorMax = new Vector2(0f, 1f); crt0.pivot = new Vector2(0f, 1f); crt0.sizeDelta = new Vector2(800f, 30f + 11 * 186f); crt0.anchoredPosition = Vector2.zero; foreach (var lg in contentGo.GetComponents<LayoutGroup>()) lg.enabled = false; foreach (var fit in contentGo.GetComponents<ContentSizeFitter>()) fit.enabled = false; }
+            if (contentGo != null) { var crt0 = (RectTransform)contentGo.transform; crt0.anchorMin = new Vector2(0f, 1f); crt0.anchorMax = Vector2.one; crt0.pivot = new Vector2(0.5f, 1f); crt0.sizeDelta = new Vector2(0f, 30f + 11 * 186f); crt0.anchoredPosition = Vector2.zero; foreach (var lg in contentGo.GetComponents<LayoutGroup>()) lg.enabled = false; foreach (var fit in contentGo.GetComponents<ContentSizeFitter>()) fit.enabled = false; }
             if (contentGo != null && scene != null && cj != null && cj.roles != null)
                 foreach (var it in cj.roles)
                 {
                     if (it == null || it.role == null) continue;
                     var cell = RecoveredUiBuilder.Build(pack, scene, contentGo.transform, frontend.PortraitCamera); RecoveredUiBuilder.UseAuthoredLayoutRoot(cell, scene.name, contentGo.transform); cell.Root.SetActive(true); // el wrapper del builder (estirado) se sustituye por la raiz autorada de 740x151
                     FillCell(cell, it, owned.Contains(it.role.rid));
-                    // Content: VerticalLayoutGroup (typetree: padding L30/T30, spacing 35, alineacion superior-centro); el builder no crea el layout, se coloca a mano (celda 151 de alto).
+                    // Content: VerticalLayoutGroup (typetree: padding L30/T30, spacing 35, alineacion superior-centro); el builder no crea el layout, se coloca a mano (celda 151 de alto, centrada: padding izquierdo 30 -> +15).
                     var le = cell.Root.GetComponent<LayoutElement>() ?? cell.Root.AddComponent<LayoutElement>(); le.ignoreLayout = true; // posicion manual (si el builder dejo un VerticalLayoutGroup en Content)
-                    var crt = (RectTransform)cell.Root.transform; crt.anchorMin = crt.anchorMax = new Vector2(0f, 1f); crt.pivot = new Vector2(0f, 1f); crt.sizeDelta = new Vector2(740f, 151f); crt.localScale = Vector3.one; crt.anchoredPosition = new Vector2(30f, -(30f + n * (151f + 35f))); if (n == 0) { var cc = new Vector3[4]; crt.GetWorldCorners(cc); var cv = new Vector3[4]; ((RectTransform)contentGo.transform).GetWorldCorners(cv); Debug.Log("[BBPC.RoleCollect] celda0 corners=" + cc[0] + cc[2] + " content=" + cv[0] + cv[2]); } n++;
+                    var crt = (RectTransform)cell.Root.transform; crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 1f); crt.sizeDelta = new Vector2(740f, 151f); crt.localScale = Vector3.one; crt.anchoredPosition = new Vector2(15f, -(30f + n * (151f + 35f))); if (n == 0) { var cc = new Vector3[4]; crt.GetWorldCorners(cc); var cv = new Vector3[4]; ((RectTransform)contentGo.transform).GetWorldCorners(cv); Debug.Log("[BBPC.RoleCollect] celda0 corners=" + cc[0] + cc[2] + " content=" + cv[0] + cv[2]); } n++;
                 }
-            if (contentGo != null && n > 0) { var rt = (RectTransform)contentGo.transform; rt.sizeDelta = new Vector2(800f, 30f + n * (151f + 35f)); }
+            if (contentGo != null && n > 0) { var rt = (RectTransform)contentGo.transform; rt.sizeDelta = new Vector2(0f, 30f + n * (151f + 35f)); }
             Debug.Log("[BBPC.RoleCollect] abierto " + sceneName + " owned=" + ownedCount + "/" + rids.Count + " celdas=" + n);
         }
-
-        private static Sprite Sprite(RecoveredUiData pack, string name) { foreach (var a in pack.assets) if (a.type == "Sprite" && a.name == name) return RecoveredUiBuilder.Asset<Sprite>(pack, a.id); return null; }
 
         private void FillCell(RecoveredUiTree cell, CollectionItemJ it, bool owned)
         {

@@ -781,7 +781,7 @@ namespace BBPC.UnityRuntime
                 bool local=ReferenceEquals(item.stage,tutorialStage)||ReferenceEquals(item.stage,elasticStage);var rowOrigin=local?CatalogOrigin.ValidatedLocal606:catalogOrigin;
                 var row = RecoveredUiBuilder.Build(Data, Data.row, scroll.content);
                 var rt = row.Objects[Data.row.objects[0].id].GetComponent<RectTransform>();
-                rt.anchorMin = new Vector2(0,1); rt.anchorMax = new Vector2(1,1); rt.pivot = new Vector2(0.5f, 1); rt.sizeDelta = new Vector2(0, rt.sizeDelta.y); rt.anchoredPosition = new Vector2(0, -headerHeight - height * index++);
+                rt.anchorMin = new Vector2(0,1); rt.anchorMax = new Vector2(1,1); rt.pivot = new Vector2(0.5f, 1); rt.sizeDelta = new Vector2(0, rt.sizeDelta.y); rt.anchoredPosition = new Vector2(0, -RecoveredCatalogLayout.RowTop(headerHeight, height, index++));
                 rt.gameObject.SetActive(true); scroll.content.gameObject.SetActive(true);
                 SetText(row, "SongText", string.IsNullOrEmpty(item.stage.title) ? "SID: " + item.stage.sid : item.stage.title);
                 SetText(row, "ArtistText", !local && catalogOrigin == CatalogOrigin.Captured606Partial ? "Captura truncada; título no recuperado" : item.stage.artist);
@@ -800,7 +800,7 @@ namespace BBPC.UnityRuntime
                     select.onClick.AddListener(() => { Selection.Select(item.stage, rowOrigin); Report(item.stage.title + " | " + Selection.PreparationBlocker()); });
                 }
             }
-            scroll.content.sizeDelta = new Vector2(scroll.content.sizeDelta.x, headerHeight + height * index);
+            scroll.content.sizeDelta = new Vector2(scroll.content.sizeDelta.x, RecoveredCatalogLayout.ContentHeight(headerHeight, height, index));
             var up = MainRoom.Find("PageUpButton"); if (up != null) up.SetActive(false); // No scrolled content in the partial fixture.
             Report(catalogOrigin + ": " + CatalogCount + " registros locales/capturados; no catálogo remoto completo. Tutorial y Elastic locales disponibles.");
         }

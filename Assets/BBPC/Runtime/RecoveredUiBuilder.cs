@@ -15,6 +15,19 @@ namespace BBPC.UnityRuntime
     public static class RecoveredUiBuilder
     {
         public static bool HasScript(UiObject item, string name) => item.scripts != null && Array.IndexOf(item.scripts, name) >= 0;
+        // Sistemas que en el original dibuja Coffee.UIExtensions.UIParticle dentro del canvas y que el port ya recrea con RecoveredParticleBuilder (ApplyRankEffect / ApplyGodParticles):
+        // si ademas se crean en espacio de mundo salen chispas gigantes por encima de los dialogos (Recompensa y Mi record).
+        private static bool UnderRankUiParticle(UiObject item, Dictionary<string, UiObject> byTransform)
+        {
+            for (var p = item; p != null; p = !string.IsNullOrEmpty(p.parent) && byTransform.TryGetValue(p.parent, out var up) ? up : null)
+                if (p.name == "RankEffectController" || p.name == "Partical" && RewardBarGod(p, byTransform)) return HasScript(p, "Coffee.UIExtensions.UIParticle") || HasScript(p, "UIParticle");
+            return false;
+        }
+        private static bool RewardBarGod(UiObject p, Dictionary<string, UiObject> byTransform)
+        {
+            while (!string.IsNullOrEmpty(p.parent) && byTransform.TryGetValue(p.parent, out var up)) p = up;
+            return p.name == "RewardBar"; // unico sitio que llama a ApplyGodParticles
+        }
         private static Vector2 V2(float[] a, int offset = 0) => new Vector2(a[offset], a[offset + 1]);
         private static Vector3 V3(float[] a) => new Vector3(a[0], a[1], a[2]);
         private static Color ColorOf(float[] a) => new Color(a[0], a[1], a[2], a[3]);
@@ -90,8 +103,9 @@ namespace BBPC.UnityRuntime
                     go.AddComponent<GraphicRaycaster>();
                     if (HasScript(item, "UnityEngine.UI.CanvasScaler") && item.scaler != null) { var s = go.AddComponent<RecoveredCanvasScaler>(); s.uiScaleMode = (CanvasScaler.ScaleMode)item.scaler.mode; s.referenceResolution = V2(item.scaler.resolution); s.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; s.matchWidthOrHeight = item.scaler.match; s.referencePixelsPerUnit = item.scaler.ppu; }
                 }
+                if (item.spriteScaler != null && item.spriteScaler.Length == 8) go.AddComponent<RecoveredSpriteScaler>().values = item.spriteScaler;
                 if (HasScript(item, "SortingGroup")) go.AddComponent<SortingGroup>().sortingOrder = item.sortingGroup;
-                if (HasScript(item, "ParticleSystem")) RecoveredStageParticles.Attach(go, item.id, data.directory, source != null ? source.name : null); // ParticleSystem world-space del prefab (particles.json del pack)
+                if (HasScript(item, "ParticleSystem") && !UnderRankUiParticle(item, originalTransforms)) RecoveredStageParticles.Attach(go, item.id, data.directory, source != null ? source.name : null); // ParticleSystem world-space del prefab (particles.json del pack)
                 if (HasScript(item, "SpriteRenderer") && item.renderer != null && !string.IsNullOrEmpty(item.renderer.sprite) && item.renderer.color != null && item.renderer.color.Length == 4)
                 {   // SpriteRenderer dentro de un prefab UI (p.ej. Matt animado del cover_res_pack): sprite/color/orden originales; el RecoveredUiClipPlayer cambia los frames.
                     var r = item.renderer; var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = Asset<Sprite>(data, r.sprite); sr.color = new Color(r.color[0], r.color[1], r.color[2], r.color[3]);

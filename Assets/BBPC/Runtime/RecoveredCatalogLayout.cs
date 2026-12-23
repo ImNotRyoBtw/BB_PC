@@ -16,6 +16,11 @@ namespace BBPC.UnityRuntime
         private float extra;
         public float HeaderHeight=>authoredHeader+extra;
         public float VisibleHeight{get;private set;}
+        // EnhancedScroller de SonglistScrollView (typetree level3): spacing 20 entre celdas (tambien tras la cabecera) y padding inferior 40.
+        public const float Spacing=20f,Bottom=40f;
+        public static float RowTop(float header,float rowHeight,int index)=>header+Spacing+(rowHeight+Spacing)*index;
+        public static float ContentHeight(float header,float rowHeight,int count)=>header+(rowHeight+Spacing)*count+Bottom;
+        public static int RowAt(float offset,float header,float rowHeight)=>Mathf.FloorToInt((offset-header-Spacing)/(rowHeight+Spacing));
         public RecoveredCatalogLayout(RecoveredFrontend host,float minimum)
         {
             this.host=host;this.minimum=minimum;scroll=host.MainRoom.Find("SonglistScrollView").GetComponent<ScrollRect>();
@@ -34,7 +39,7 @@ namespace BBPC.UnityRuntime
             float collapse=Mathf.Clamp(offset,0,Mathf.Max(0,HeaderHeight-minimum-extra));VisibleHeight=HeaderHeight-collapse;
             header.anchoredPosition=headerBase+Vector2.up*collapse;header.gameObject.SetActive(true);
             var max=viewportBase;max.y-=VisibleHeight;viewport.offsetMax=max;
-            scroll.content.sizeDelta=new Vector2(scroll.content.sizeDelta.x,HeaderHeight+rowHeight*count-VisibleHeight);
+            scroll.content.sizeDelta=new Vector2(scroll.content.sizeDelta.x,ContentHeight(HeaderHeight,rowHeight,count)-VisibleHeight);
             host.MainRoom.Find("PageUpButton")?.SetActive(offset>HeaderHeight);
         }
         private void ScrollToTop(){scroll.StopMovement();scroll.verticalNormalizedPosition=1;}

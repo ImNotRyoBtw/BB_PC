@@ -39,11 +39,11 @@ namespace BBPC.UnityRuntime
             layout.Refresh(Catalog.stories.Length,236);
             int count=Math.Min(Catalog.stories.Length,Math.Max(2,Mathf.CeilToInt((scroll.viewport?.rect.height??1792)/236)+3));bool resized=rows.Count<count;
             while(rows.Count<count)rows.Add(RecoveredUiBuilder.Build(data,data.row,scroll.content));
-            int start=Math.Max(0,Math.Min(Catalog.stories.Length-count,Mathf.FloorToInt((scroll.content.anchoredPosition.y-layout.HeaderHeight)/236)));bool populate=first!=start||resized;first=start;
+            int start=Math.Max(0,Math.Min(Catalog.stories.Length-count,RecoveredCatalogLayout.RowAt(scroll.content.anchoredPosition.y,layout.HeaderHeight,236)));bool populate=first!=start||resized;first=start;
             for(int i=0;i<rows.Count;i++)
             {
                 var row=rows[i];row.Root.SetActive(i<count);if(i>=count)continue;var story=Catalog.stories[start+i];
-                var root=row.Find("StoryCellView").GetComponent<RectTransform>();root.anchorMin=new Vector2(0,1);root.anchorMax=Vector2.one;root.pivot=new Vector2(.5f,1);root.sizeDelta=new Vector2(0,236);root.anchoredPosition=new Vector2(0,-layout.HeaderHeight-(start+i)*236+layout.VisibleHeight);root.gameObject.SetActive(true);if(!populate)continue;
+                var root=row.Find("StoryCellView").GetComponent<RectTransform>();root.anchorMin=new Vector2(0,1);root.anchorMax=Vector2.one;root.pivot=new Vector2(.5f,1);root.sizeDelta=new Vector2(0,236);root.anchoredPosition=new Vector2(0,-RecoveredCatalogLayout.RowTop(layout.HeaderHeight,236,start+i)+layout.VisibleHeight);root.gameObject.SetActive(true);if(!populate)continue;
                 row.Find("WeekText").GetComponent<Text>().text=story.title;
                 foreach(var name in new[]{"ClearImage","Stars","ADButton","CoverIcon","DifficultyText","TagImage"})row.Find(name)?.SetActive(false);
                 foreach(var go in row.Objects.Values)if(go.TryGetComponent<Button>(out var b)){b.onClick.RemoveAllListeners();b.interactable=false;}

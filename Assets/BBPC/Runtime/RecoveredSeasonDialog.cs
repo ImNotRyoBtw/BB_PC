@@ -18,8 +18,8 @@ namespace BBPC.UnityRuntime
     {
         public const string PackMd5 = "33fcd04fc9e4c4ba8f554ffe8f08e5b9";
         public sealed class RankJ { public int rank, level, star, rank_num; }
-        public sealed class RewardJ { public RankJ rank_info; public RecoveredTaskReward[] rewards; public int status; public string rank_description, reward_description; }
-        public sealed class ListJ { public RewardJ[] rank_rewards; }
+        public sealed class RewardJ { public RankJ rank_info; public RecoveredTaskReward[] rewards; public int status, highlight; public string rank_description, reward_description; }
+        public sealed class ListJ { public RewardJ[] rank_rewards; public SongImage cover; } // cover = VSSeasonModel.SeasonCover
 
         private RecoveredFrontend frontend; private RecoveredCoverCache covers; private RecoveredUiTree tree, template; private RecoveredUiData pack; private IDisposable wheel; private bool opening;
         public bool IsOpen => tree != null || opening;

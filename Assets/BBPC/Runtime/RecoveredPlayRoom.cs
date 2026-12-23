@@ -116,6 +116,7 @@ namespace BBPC.UnityRuntime
         }
         private static void Wire(RecoveredUiTree tree,string name,Action action){var b=tree.Find(name)?.GetComponent<Button>();if(b!=null){b.interactable=true;b.onClick.AddListener(()=>action());}}
         private static void Text(RecoveredUiTree tree,string name,string value){var text=tree.Find(name)?.GetComponent<Text>();if(text!=null)text.text=value;}
+        public RecoveredRoleDecors.OwnBf OwnBf; // BF equipado de la cancion en curso; se conserva al reintentar
         public void Open(PreparedTutorial content)
         {
             if(content==null||View==null)throw new InvalidOperationException("PlayRoom not prepared");
@@ -129,7 +130,7 @@ namespace BBPC.UnityRuntime
             UsedBotplay=BotplayEnabled;
             botplay=BotplayEnabled?new RecoveredStageReplay(Session,new PersistentLaneInput(),SampleInput):null;
             Session.Spawn=Spawn;Session.Position=Position;Session.Recycle=Recycle;Session.Judged=Judged;Session.Ended=ShowResult;Session.Died=ShowDeath;Session.ComboIncreased=Effects.ComboIncreased;Effects.Clear();skin=RecoveredGamePad.Current;Effects.ApplySkin(skin);Feedback.Reset();
-            kS=RecoveredHitchDiag.Mark();Roles.Open(content.Definition.sid,content.Definition.aid,content.Chart.bpm);Session.Ambient=Roles.Apply;RecoveredHitchDiag.Cost("PlayRoom.Open.Roles.Open",kS);kS=RecoveredHitchDiag.Mark();
+            kS=RecoveredHitchDiag.Mark();Roles.Open(content.Definition.sid,content.Definition.aid,content.Chart.bpm);Roles.SetOwnBf(OwnBf);Session.Ambient=Roles.Apply;RecoveredHitchDiag.Cost("PlayRoom.Open.Roles.Open",kS);kS=RecoveredHitchDiag.Mark();
             PrewarmNoteViews();RecoveredHitchDiag.Cost("PlayRoom.Open.PrewarmNoteViews",kS);kS=RecoveredHitchDiag.Mark();Session.ComponentsUpdate(0);Session.LateUpdate(0);Roles.Sample(0);RecoveredHitchDiag.Cost("PlayRoom.Open.firstUpdate+Roles.Sample",kS);kS=RecoveredHitchDiag.Mark();
             Text(View,"ScoreNumLabel","0");var scoreLabel=View.Find("ScoreNumLabel").GetComponent<Text>();if(scoreLabel.preferredHeight>scoreLabel.rectTransform.rect.height)scoreLabel.verticalOverflow=VerticalWrapMode.Overflow; // Windows reimported font metrics; keep original font, size and anchors.
             Text(View,"HPCountLabel",Session.Score.Blood+"/"+Session.Score.CurrentMaxBlood);View.Find("HPCountLabel")?.SetActive(true);

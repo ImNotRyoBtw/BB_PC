@@ -384,7 +384,7 @@ namespace BBPC.UnityRuntime
             if (Environment.GetEnvironmentVariable("BBPC_ADV_DRYRUN") == "1") return;
             RecoveredSoundManager.PlayOneShot("SE_Confirm");
             BeginSection(sec);
-            fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = sec.stage, restriction = new SongRestriction { unlock_status = true } }, true));
+            fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = sec.stage, restriction = new SongRestriction { unlock_status = true } }, true, null, true));
         }
 
         private void BeginSection(RecoveredAdvSection sec)
@@ -392,7 +392,7 @@ namespace BBPC.UnityRuntime
             var ch = Chapter(ChapterIndex); Pending = true; PendingChapter = ChapterIndex; PendingSection = SectionIndex; PendingFinal = ch != null ? ch.sections.Length : 0;
         }
         public void DebugRoom(string json) { Pending = true; PendingChapter = 1; PendingSection = 3; PendingFinal = 3; OnReported(RecoveredReadContracts.ReadReportResult(json)); }
-        public void DebugStart() { var sec = CurrentSection(); if (sec == null) return; BeginSection(sec); fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = sec.stage, restriction = new SongRestriction { unlock_status = true } }, true)); }
+        public void DebugStart() { var sec = CurrentSection(); if (sec == null) return; BeginSection(sec); fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = sec.stage, restriction = new SongRestriction { unlock_status = true } }, true, null, true)); }
         internal RecoveredFrontend Frontend { get { return fe; } }
         internal RecoveredCoverCache Covers { get { return covers; } }
         // AdventureRoomController (fin de capitulo): se muestra tras el reporte de la partida de Adventure.
@@ -410,7 +410,7 @@ namespace BBPC.UnityRuntime
             if (ch == null || ch.sections == null || ch.sections.Length == 0 || ch.sections[0].stage == null) return;
             Pending = true; PendingChapter = ch.chapter_id; PendingSection = 1; PendingFinal = ch.sections.Length;
             Debug.Log("[BBPC.Adventure] click_next_chapter -> cap=" + ch.chapter_id);
-            fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = ch.sections[0].stage, restriction = new SongRestriction { unlock_status = true } }, true));
+            fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = ch.sections[0].stage, restriction = new SongRestriction { unlock_status = true } }, true, null, true));
         }
         private RecoveredAdventureRoom room;
         // Para el driver de pruebas.

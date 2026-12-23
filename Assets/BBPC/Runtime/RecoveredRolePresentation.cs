@@ -145,6 +145,7 @@ namespace BBPC.UnityRuntime
         private void ChangeActor(int slot,string[] names,int index)
         {
             if(index<0||names==null||index>=names.Length)return;
+            if(slot==0&&own!=null&&InstallOwnBf()){BfIndex=index;return;}
             var old=actors[slot];if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);actors[slot]=null;}
             var go=RecoveredRoleAssets.Instantiate(stage.bundleMd5,names[index],world.transform);InstallActor(slot,go);
             if(slot==0)BfIndex=index;else if(slot==1)BossIndex=index;RoleChanges++;
@@ -163,13 +164,30 @@ namespace BBPC.UnityRuntime
         public void BeginVsRoles()
         {
             if(stage==null||vsSlots!=null)return;vsSlots=new VsSlot[2];vsGf=0;
+            ClearOwnBf();
             for(int i=0;i<2;i++)
             {
-                var s=vsSlots[i]=new VsSlot{boss=i==1};s.root=Child(world.transform,i==1?"Boss":"BF");s.container=Child(s.root,"RoleDecorContainer");s.container.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder=3;
-                s.content=Child(s.container,"Content");s.role=Child(s.content,"Role");s.effects=Child(s.root,"UnderAttack");s.decors=Child(s.content,"Decors");s.decors.gameObject.SetActive(false);if(i==1)s.role.localScale=s.decors.localScale=new Vector3(-1,1,1);
+                var s=vsSlots[i]=NewSlot(i==1);s.decors.gameObject.SetActive(false);if(i==1)s.role.localScale=s.decors.localScale=new Vector3(-1,1,1);
                 var old=actors[i];if(old==null)continue;old.root.SetActive(false);DestroyOwned(old.root);actors[i]=null;
             }
         }
+        private VsSlot NewSlot(bool boss)
+        {
+            var s=new VsSlot{boss=boss};s.root=Child(world.transform,boss?"Boss":"BF");s.container=Child(s.root,"RoleDecorContainer");s.container.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder=3;
+            s.content=Child(s.container,"Content");s.role=Child(s.content,"Role");s.effects=Child(s.root,"UnderAttack");s.decors=Child(s.content,"Decors");return s;
+        }
+        // ---- Cancion normal: GameRoleAnimationPresenter.InstantiateBfByIndex 0x2D0EC3C. Con asset_flag SupportCustomBF y un BF equipado que no es el de por defecto, el BF es SIEMPRE el equipado (en cada bf_index)
+        // y lleva sus decoraciones. level24: Roles/BF/RoleDecorContainerBF, SortingGroup 3. SetDecorAnimEnabled(false) apaga el Animator de cada decoracion: se quedan quietas en el sprite del prefab.
+        private VsSlot ownSlot;private RecoveredRoleDecors.OwnBf own;
+        public void SetOwnBf(RecoveredRoleDecors.OwnBf bf){if(stage==null||vsSlots!=null||bf==null)return;own=bf;InstallOwnBf();}
+        private bool InstallOwnBf()
+        {
+            if(ownSlot==null)ownSlot=NewSlot(false);
+            var go=RecoveredDynamicRoles.InstantiateRole(own.md5,"bf_play",ownSlot.role);if(go==null){Debug.LogWarning("[BBPC.OwnBf] "+own.rid+" sin prefab bf_play: BF de la cancion");ClearOwnBf();return false;}
+            var old=actors[0];if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);actors[0]=null;}
+            InstallActor(0,go);AddDecors(ownSlot,actors[0],own.decors,false);RoleChanges++;return true;
+        }
+        private void ClearOwnBf(){own=null;if(ownSlot==null)return;ownSlot.parts.Clear();ownSlot.root.gameObject.SetActive(false);DestroyOwned(ownSlot.root.gameObject);ownSlot=null;}
         private static Transform Child(Transform parent,string name){var go=new GameObject(name);go.layer=30;go.transform.SetParent(parent,false);return go.transform;}
         // InstantiateBfByIndex / InstantiateBossByIndex: sin prefab -> Resources RolePrefabs/BF/BF_Default.
         public bool SetVsRole(bool boss,string md5)
@@ -183,13 +201,18 @@ namespace BBPC.UnityRuntime
         // Decors se espeja con el rol (SetDecorMirror 0x2D6AB2C) y en la carrera lleva la misma escala/posicion (RaceComponent.resetTrans[1]); en el cruce de carriles solo gira el rol. VSRoleAnimationPresenter.Start 0x2D691FC las deja apagadas; SetCanvasEnable(true) las enciende.
         public void SetVsDecors(bool boss,List<RecoveredRoleDecors.Part> parts)
         {
-            var s=Slot(boss);if(s==null)return;foreach(var a in s.parts){a.root.SetActive(false);DestroyOwned(a.root);}s.parts.Clear();
-            var owner=actors[boss?1:0];if(parts==null||owner==null)return;var center=Pivot(owner.root).localPosition;
+            var s=Slot(boss);if(s!=null)AddDecors(s,actors[boss?1:0],parts,true);
+        }
+        private void AddDecors(VsSlot s,Actor owner,List<RecoveredRoleDecors.Part> parts,bool animated)
+        {
+            foreach(var a in s.parts){a.root.SetActive(false);DestroyOwned(a.root);}s.parts.Clear();
+            if(parts==null||owner==null)return;var center=Pivot(owner.root).localPosition;
             foreach(var p in parts)
             {
                 var go=RecoveredDynamicRoles.InstantiateRole(p.md5,p.prefab,s.decors);if(go==null){Debug.LogWarning("[BBPC.Decor] sin prefab "+p.prefab+" en "+p.id);continue;}
                 Layer(go);go.transform.localPosition=new Vector3(center.x+p.anchor.x,center.y+p.anchor.y,0); // UpdateLocalPosition 0x26348FC: escribe la posicion del propio objeto
                 var sr=go.GetComponentInChildren<SpriteRenderer>();if(sr!=null)sr.sortingOrder=p.order; // UpdateSpriteRenderer 0x263461C
+                if(!animated){s.parts.Add(new Actor{root=go,location=p.location});continue;}
                 // PlayIdleIfNeed 0x2634B34, al ritmo del idle del rol: decoracion (PlayWithBpm) relanza Idle al terminar el clip; GF -> GirlAnimator alterna IdleLeft/IdleRight.
                 var an=go.GetComponentInChildren<RecoveredSpriteAnimator>(true);var part=new Actor{root=go,location=p.location,dynamicAnimator=an,nextIdle=time+idleInterval,girlDance=an!=null&&p.girl&&an.HasState("IdleLeft")&&an.HasState("IdleRight")&&!an.HasState("idle"),passiveLast=time};
                 part.Play(part.girlDance?"IdleLeft":part.IdleState,time);s.parts.Add(part);
@@ -335,6 +358,7 @@ namespace BBPC.UnityRuntime
             for(int i=0;i<actors.Length;i++){if(actors[i]!=null){actors[i].root.SetActive(false);DestroyOwned(actors[i].root);}actors[i]=null;}
             foreach(var old in others)if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);}others.Clear();
             if(vsSlots!=null){foreach(var s in vsSlots){s.parts.Clear();if(s.root!=null)DestroyOwned(s.root.gameObject);}vsSlots=null;}
+            ClearOwnBf();
             if(background!=null){background.SetActive(false);DestroyOwned(background);}decorations.Clear();background=null;stage=null;image.enabled=false;BfIndex=BossIndex=BackgroundIndex=-1;CameraChanges=RoleChanges=0;
             touching=false;noResult=true;currentHoldValue=-1;holdCount=0;HoldRefreshSkipped=0;
         }

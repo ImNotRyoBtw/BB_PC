@@ -94,3 +94,16 @@ Sin comparar: el estado de la sala con un solo jugador (YOU y los dos huecos "+"
 - 960bf80 quitó solo ese caso (el 1v1 ya no cancela a medias). Cambiar de celda en la ruleta o salir de una pantalla la habría seguido sacando.
 - Ahora una cancelación pedida deja una línea normal (`conversion cancelada`); los demás fallos se siguen registrando como error.
 - Forzado en 20261223_164022: dos roles fuera de la caché y cuatro cambios de celda seguidos en la ruleta. Tres conversiones canceladas a medias, 0 `OperationCanceledException` en el log, y el rol elegido al final se convirtió y se vio en el centro.
+
+**Canción normal: el original sí las muestra, con el BF equipado**
+- `LoadingPresenter._StartLoadPlayRoom_d__20` carga el BF equipado (`TryLoadSelectedPrefabAsync`) y sus decoraciones (`PlayRoomDecorAsset.LoadPrefabs`). Adventure hace lo mismo (d__24).
+- `GameRoleAnimationPresenter.InstantiateBfByIndex` 0x2D0EC3C: si la canción trae `asset_flag & 1` (`SupportCustomBF`) y el BF equipado no es el de por defecto, sustituye al de la canción en todos los `bf_index`. En el catálogo local lo traen 2607 de 3332 canciones.
+- Van quietas: `SetDecorAnimEnabled(false)` 0x2D72708 apaga su `Animator`.
+- El port no usaba el BF equipado en canción normal; hubo que portar eso primero.
+
+Código: `RecoveredRoleDecors.PrepareOwnBf` (carga), `RecoveredRolePresentation.SetOwnBf` (colocación), `RecoveredFrontend.PrepareRemoteStageFlow(..., ownBf)`, `RecoveredPlayRoom.OwnBf` (se conserva al reintentar) y las tres llamadas de `RecoveredAdventure.cs`. Si el rol no carga, queda el BF de la canción y un aviso en el log.
+
+- **Visto** (20261223_164022_2 a 4, canción 5Q71/Vpo8): BF "Old Movie" con GF, Amy y fantasma, quietas, colocadas como en el 1v1. La cuenta es invitada y lleva el BF por defecto, así que el rol y las decoraciones son simulados (`BBPC_SIM_DECOR=1`, `Sim/own_bf_sim.json`, solo en Development Build).
+- **(sin probar)** Adventure, reintentar, una canción que cambie de `bf_index`, y un BF equipado de verdad. Sin captura del original para comparar posiciones.
+- La primera vez que se usa un rol, su conversión alarga la carga.
+- **Sin portar:** el GF equipado (`SupportCustomGF`, `InstantiateGfByIndex` 0x2D0F56C).

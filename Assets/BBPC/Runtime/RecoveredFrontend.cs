@@ -592,7 +592,7 @@ namespace BBPC.UnityRuntime
             PreparedTutorial content=null;
             yield return RecoveredTutorialContent.Prepare(variant,x=>content=x,error=>TutorialPreparationError=error,SetLoadingProgress);
             if(content==null){preparingTutorial=false;ShowMainRoom();ShowUnavailable(TutorialPreparationError??"Tutorial preparation failed");yield break;}
-            PlayRoom.Open(content);Canvas.ForceUpdateCanvases();
+            PlayRoom.OwnBf=null;PlayRoom.Open(content);Canvas.ForceUpdateCanvases();
             yield return null; // Finish stage layout/render before taking the native Time.time/DSP preheat samples.
             preparingTutorial=false;Loading.Root.SetActive(false);Phase=FrontendPhase.PlayRoom;IsInspection=false;
             inspectionMode=false;diagnostics.SetActive(false);
@@ -647,9 +647,10 @@ namespace BBPC.UnityRuntime
             string blocker=RecoveredStageContent.PreparationBlocker(details);
             if(blocker!=""){report("Acceso remoto confirmado. Contenido Windows pendiente: "+blocker);yield break;}
             GetComponent<RecoveredChoiceLevelDialog>()?.Close();
-            trace?.Mark("AccessConfirmed");yield return PrepareRemoteStageFlow(details,true,trace);
+            trace?.Mark("AccessConfirmed");yield return PrepareRemoteStageFlow(details,true,trace,true);
         }
-        public System.Collections.IEnumerator PrepareRemoteStageFlow(SongItem details,bool allowNetwork=true,RecoveredPreparationTrace trace=null)
+        // ownBf: cancion normal y Adventure (el BF equipado sustituye al de la cancion); los modos VS ponen sus propios roles.
+        public System.Collections.IEnumerator PrepareRemoteStageFlow(SongItem details,bool allowNetwork=true,RecoveredPreparationTrace trace=null,bool ownBf=false)
         {
             if(preparingTutorial)throw new InvalidOperationException("Content preparation already running");
             RecoveredSoundManager.Play(1); // SoundType.Play -> SE_Confirm (inicio de cancion)
@@ -657,7 +658,7 @@ namespace BBPC.UnityRuntime
             SelectedStageInfo=details;var selectedKey=Selection.Song?.Key;trace.Mark("StageInfoAccessConfirmed");
             ShowLoading();Phase=FrontendPhase.SongPreparation;preparingTutorial=true;TutorialPreparationError=null;SetLoadingProgress(0);
             Exception failure=null;
-            yield return RecoveredPreparationTrace.Guard(PrepareRemoteStageCore(details,allowNetwork,trace,selectedKey),error=>{failure=error;Debug.LogException(error);},()=>false);
+            yield return RecoveredPreparationTrace.Guard(PrepareRemoteStageCore(details,allowNetwork,trace,selectedKey,ownBf),error=>{failure=error;Debug.LogException(error);},()=>false);
             if(failure!=null)
             {
                 preparingTutorial=false;TutorialPreparationError=trace.phase+": "+failure.GetType().Name+": "+failure.Message+(failure is IndexOutOfRangeException||failure is NullReferenceException||failure is ArgumentException?" @ "+(failure.StackTrace==null?"":failure.StackTrace.Length>260?failure.StackTrace.Substring(0,260):failure.StackTrace).Replace("\n"," | "):"");
@@ -665,10 +666,11 @@ namespace BBPC.UnityRuntime
             }
             else if(trace.status=="running"){preparingTutorial=false;trace.Finish("cancelled");}
         }
-        private System.Collections.IEnumerator PrepareRemoteStageCore(SongItem details,bool allowNetwork,RecoveredPreparationTrace trace,string selectedKey)
+        private System.Collections.IEnumerator PrepareRemoteStageCore(SongItem details,bool allowNetwork,RecoveredPreparationTrace trace,string selectedKey,bool ownBf)
         {
             yield return null;
-            PreparedTutorial content=null;
+            PreparedTutorial content=null;PlayRoom.OwnBf=null;
+            if(ownBf)yield return RecoveredRoleDecors.PrepareOwnBf(this,details,x=>PlayRoom.OwnBf=x,()=>Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation);
             yield return RecoveredStageContent.Prepare(details,x=>content=x,e=>TutorialPreparationError=e,SetLoadingProgress,()=>Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation,allowNetwork,trace.Mark);
             if(Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation){preparingTutorial=false;if(content!=null)UnityEngine.Object.Destroy(content.Audio);yield break;}
             if(content==null)throw new InvalidDataException(TutorialPreparationError??"Preparación sin callback Ready");

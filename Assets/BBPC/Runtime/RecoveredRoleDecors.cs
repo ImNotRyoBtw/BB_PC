@@ -30,6 +30,20 @@ namespace BBPC.UnityRuntime
                 Debug.Log("[BBPC.Decor] " + role.rid + " lugar " + Locations[i] + " = " + id);
             }
         }
+        public sealed class OwnBf { public string rid, md5; public List<Part> decors = new List<Part>(); }
+        // Cancion normal y Adventure: LoadingPresenter._StartLoadPlayRoom_d__20 / _StartLoadAdventurePlayRoom_d__24 = OwnRolesManager.TryLoadSelectedPrefabAsync + PlayRoomDecorAsset(Profile.User.Bf).LoadPrefabs, durante la carga.
+        // Solo cuenta si la cancion trae asset_flag & 1 (AssertFlag.SupportCustomBF) y el BF equipado no es el de por defecto (IsDefaultBfUsing).
+        public static IEnumerator PrepareOwnBf(RecoveredFrontend fe, SongItem song, Action<OwnBf> done, Func<bool> cancelled)
+        {
+            if (song == null || song.stage == null || (song.stage.asset_flag & 1) == 0) yield break;
+            var user = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null; var r = user != null ? user.bf : null;
+            if (Debug.isDebugBuild && Environment.GetEnvironmentVariable("BBPC_SIM_DECOR") == "1") { r = SongCatalog.Read<RecoveredServerRole>(System.IO.File.ReadAllText(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/own_bf_sim.json"))); SimEquip(new[] { r }); }
+            if (r == null || r.rid == "__DEFAULT_BF__" || r.animation == null || string.IsNullOrEmpty(r.animation.md5)) yield break;
+            string err = null; yield return RecoveredDynamicRoles.PrepareRole(r.rid, r.animation.url, r.animation.md5, null, e => err = e, cancelled, "BF"); if (cancelled()) yield break;
+            if (err != null) { Debug.LogWarning("[BBPC.OwnBf] " + r.rid + " no cargado, se queda el BF de la cancion: " + err); yield break; }
+            var own = new OwnBf { rid = r.rid, md5 = r.animation.md5 }; yield return Prepare(fe, r, own.decors, cancelled); if (cancelled()) yield break;
+            Debug.Log("[BBPC.OwnBf] " + r.rid + " con " + own.decors.Count + " decoraciones"); done(own);
+        }
         // RoulettePresenter.ShowRewardByModel 0x268A054, premio de tipo 5: se ensena sobre OwnRolesManager.DisplayBfModel ("__DESPLAY_BF__" = RolePrefabs/BF/BF_Default; anclas del ctor 0x2780F38).
         // El lugar sale de DecorModel.GetDecorLocationInfo: contiene "R" -> 9, si no "L" -> 7, si no 2.
         public static Part ForDisplay(RecoveredServerDecor d)

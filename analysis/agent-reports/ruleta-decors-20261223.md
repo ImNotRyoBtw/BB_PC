@@ -125,3 +125,9 @@ Código: `RecoveredRoleDecors.PrepareOwnBf` (carga), `RecoveredRolePresentation.
 - El botón de la primera fila queda algo tapado por la segunda. Son las medidas del prefab; no hay captura del original para compararlo.
 - **Sin portar:** equipar (`_OnUseClick_d__37` 0x2C410C8 → `UserProfileManager.UpdateBFAsync`), la etiqueta NEW y las decoraciones del editor de equipo (tipos GF y Ornament).
 - **Corregido: elegir un BF ya no manda `"decors":{}`.** El original reenvía las decoraciones puestas (`ConvertBFToPostInfo` 0x28B3D30) y el port mandaba siempre vacío, con lo que podía quitarlas en el servidor. Ahora `RecoveredBfOperation` y el guardado de equipo comparten `RecoveredRolePostInfo.Append`, y `Services.BfDecorSource` da el rol con lo puesto. Comprobado fuera de Unity con cinco cuerpos (BF con y sin decoraciones, GF, Revive, equipo). No se ha enviado ningún POST. Diferencia: se mandan las puestas, no las de la vista previa, porque equipar decoraciones sigue sin portar. GF y Revive siguen con `{}`, sin contrastar con `UpdateGFAsync`/`UpdateReviveAsync`.
+
+**Comprobaciones finales (23-dic, 17:35)**
+- "Elegir" un BF propio en el Player, con `BBPC_DRYRUN_TEAM=1` (escribe el cuerpo en el log y no envía): cuerpo correcto con dos roles propios sin decoraciones, 0 excepciones. El caso con decoraciones solo se ha comprobado fuera de Unity.
+- Referencias en YouTube: `A6BWvx4ZK1A` (pantalla de skins, botones "+" sin decoraciones puestas), `IooPIo-BCAA` (editor de equipo, los mismos "+" y botón verde), `wbTSOMRLTmo` (3v3: ningún rol con decoraciones en los 7 fotogramas mirados, coherente con el decompilado). No apareció ningún vídeo con decoraciones puestas, así que sus posiciones siguen sin comparar.
+- Los "+" dependen del rol: el servidor da lugares a `bf_temp` (2, 7, 9) y `boss_huggywuggy` (7, 9), y ninguno a `bf_s28_bird`.
+- `bbpc_cli.py build` borra la build temporal al terminar; para entregarla hay que usar `test ... --rebuild`.

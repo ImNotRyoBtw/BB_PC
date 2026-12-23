@@ -14,17 +14,32 @@ namespace BBPC.UnityRuntime
         private const string KeySeasonSaved = "__VS_SEASON_ID_SAVED__", KeyIsNew = "__VS_IS_NEW_SEASON_SAVED__", KeyLastShow = "__VS_NEW_SEASON_PANEL_LAST_SHOWTIME__";
         private static string lastWorldBossPopupId = ""; // estatico en memoria (original: campo estatico, no persiste)
         private static bool RoomBlocks() { var r = RecoveredPrivateRoom.Current; return r != null && r.Engaged; }
+        // RankBar.<SequentialPopupDialogsAndAnimation>d__39 (0x27254AC): tras la animacion de rango y las recompensas abre la cola solo si no estan FriendsDialog ni BattleBFTeamEditDialog y !SceneHelper.ShouldIgnoreShowPopup (0x2CA0EA8: escenas de
+        // sala/carga/partida online). No mira Record ni Season: su unico bloqueo es BattleButton, desactivado mientras dura la secuencia (VSNormalPanel.<LoadData>b__17_1 0x2750248 = BehaviourAbilityScope(battleButton)).
+        private static bool Ignored(RecoveredFrontend f)
+        {
+            if (RoomBlocks() || f.Phase != FrontendPhase.MainRoom || RecoveredVsMatch.Current != null || RecoveredBossFight.Current != null || RecoveredWorldBoss.Current != null) return true;
+            var fr = f.GetComponentInChildren<RecoveredFriendsDialog>(true); var bt = f.GetComponentInChildren<RecoveredBattleTeamDialog>(true); return (fr != null && fr.IsOpen) || (bt != null && bt.IsOpen);
+        }
+        // Record y Season abiertos por el jugador. El original tiene el popup listo al entrar (bundle de Unity); aqui el pack puede tardar en convertirse la primera vez, y si entretanto se abrio uno de los dos se espera a que lo cierre en vez de taparlo.
+        public static bool PlayerDialogOpen(RecoveredFrontend f)
+        {
+            var r = f.GetComponentInChildren<RecoveredRecordDialog>(true); var s = f.GetComponentInChildren<RecoveredSeasonDialog>(true); var d = f.GetComponentInChildren<RecoveredSeasonDisplayDialog>(true);
+            return (r != null && r.IsOpen) || (s != null && s.IsOpen) || (d != null && d.IsOpen);
+        }
+        private static UnityEngine.UI.Button BattleButton(RecoveredFrontend f) { var g = f.Navigation.Pages[MainPage.Versus].Find("BattleButton"); return g != null ? g.GetComponent<UnityEngine.UI.Button>() : null; }
         public static void Offer(RecoveredFrontend f) { if (f != null && !running) f.StartCoroutine(Run(f)); }
 
         private static IEnumerator Run(RecoveredFrontend f)
         {
-            running = true;
+            running = true; UnityEngine.UI.Button battle = null;
             try
             {
                 // Bug 20: aceptar invitacion abre la pagina VS (EnsureVsPage) y SetOpen ofrece la cola; en sala/uniendose el original no muestra popups sobre la sala.
                 yield return null; if (RoomBlocks()) yield break;
                 float until = Time.unscaledTime + 25f; while (Time.unscaledTime < until && (f.Services.Season == null || f.Services.CurrentServerTimestamp == null)) yield return null;
-                var s = f.Services; if (s.Season == null || s.CurrentServerTimestamp == null) yield break;
+                var s = f.Services; if (s.Season == null || s.CurrentServerTimestamp == null || Ignored(f)) yield break;
+                battle = BattleButton(f); if (battle != null) battle.enabled = false; f.StartCoroutine(RecoveredHolidayEvent.PreloadPopup(f)); // el pack del popup se prepara mientras se resuelven los anteriores
                 // 0 SeasonDescription. VersusPanel.LoadData (0x274...): si RankHelper.SeasonIDSaved (__VS_SEASON_ID_SAVED__) != temporada actual -> IsNewSeason (__VS_IS_NEW_SEASON_SAVED__) = true.
                 // VSGameManager.RefreshSeasonInfoAsync_d__89: GET battle/season con need_description=1 si NewSeasonPanelLastShowTime (__VS_NEW_SEASON_PANEL_LAST_SHOWTIME__) + 24 h < ahora,
                 // o IsNewSeason, o no existe Pref.VS.Season.Description. ShouldShow = VSSeasonModel.Description (+0x50, solo viene con need_description) no vacia.
@@ -47,11 +62,11 @@ namespace BBPC.UnityRuntime
                         yield return null; while (dlg.IsOpen) yield return null;
                     }
                 }
-                if (RoomBlocks()) yield break;
+                if (Ignored(f)) yield break;
                 // 2 Holiday
                 yield return RecoveredHolidayEvent.PopupFlow(f);
                 // 3 WorldBoss
-                var wb = RoomBlocks() ? null : WorldBossCandidate(f);
+                var wb = Ignored(f) ? null : WorldBossCandidate(f);
                 if (wb != null)
                 {
                     lastWorldBossPopupId = wb.id;
@@ -62,7 +77,7 @@ namespace BBPC.UnityRuntime
                 // 5 Trial (TrialPopupRegistry; TrialPrepare 4 no portado)
                 yield return RecoveredTrial.PopupFlow(f);
             }
-            finally { running = false; }
+            finally { running = false; if (battle != null) battle.enabled = true; }
         }
 
         // WorldBossRegistry.ShouldShow (0x291D6B8): season_id >= 11; entrada = GetCurrentDisplayingWorldBoss(now) con GetRelation==1 (Opening), id != ultimo mostrado (WorldBossManager),

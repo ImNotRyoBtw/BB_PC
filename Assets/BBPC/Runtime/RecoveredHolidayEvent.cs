@@ -442,6 +442,12 @@ namespace BBPC.UnityRuntime
         private static string lastPopupId = ""; private static long lastPopupTs;
         public static IEnumerator PopupFlow(RecoveredFrontend frontend) { yield return PopupRoutine(frontend, false); while (popupTree != null && popupTree.Root != null && popupTree.Root.activeSelf) yield return null; }
         private static RecoveredUiTree popupTree;
+        private static RemoteSongFile PopupPack(Dictionary<string, object> model, out string name) { var a = D(D(model, "popup_window"), "android"); name = S(D(model, "popup_window"), "name"); return a == null || name == null ? null : new RemoteSongFile { url = S(a, "url"), md5 = S(a, "md5") }; }
+        public static IEnumerator PreloadPopup(RecoveredFrontend fe)
+        {
+            var s = fe.Services; if (s.Season == null || string.IsNullOrEmpty(s.Season.activity_id)) yield break; string name;
+            var pack = PopupPack(RecoveredSeasonData.HolidayModel(s.DynamicConfiguration, s.Season.activity_id), out name); if (pack != null) yield return RecoveredUiPacks.Ensure(pack, new[] { name });
+        }
         public static void OfferPopupSim(RecoveredFrontend frontend) { if (Debug.isDebugBuild && frontend != null) frontend.StartCoroutine(PopupRoutine(frontend, true)); }
         private static IEnumerator PopupRoutine(RecoveredFrontend fe, bool sim)
         {
@@ -462,7 +468,8 @@ namespace BBPC.UnityRuntime
             var android = D(D(model, "popup_window"), "android"); string name = S(D(model, "popup_window"), "name"); if (android == null || name == null) yield break;
             if (!sim) { lastPopupId = id; lastPopupTs = now; }
             var pack = new RemoteSongFile { url = S(android, "url"), md5 = S(android, "md5") };
-            yield return RecoveredUiPacks.Ensure(pack, new[] { name });
+            float asked = Time.realtimeSinceStartup; yield return RecoveredUiPacks.Ensure(pack, new[] { name }); Debug.Log("[BBPC.Holiday] popup listo en " + (int)((Time.realtimeSinceStartup - asked) * 1000) + " ms");
+            while (!sim && RecoveredVsPopupQueue.PlayerDialogOpen(fe)) yield return null;
             var data = RecoveredUiPacks.Load(pack); var sc = data == null ? null : Array.Find(data.scenes, x => x.name == name); if (sc == null) { Debug.LogWarning("[BBPC.Holiday] popup pack: " + RecoveredUiPacks.LastError); yield break; }
             var parent = fe.Navigation.Pages[MainPage.Versus].Root.transform;
             var tree = RecoveredUiBuilder.Build(data, sc, parent, fe.PortraitCamera); tree.Root.transform.SetAsLastSibling(); popupTree = tree;

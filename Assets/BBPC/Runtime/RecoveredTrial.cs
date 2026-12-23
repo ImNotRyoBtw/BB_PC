@@ -13,8 +13,8 @@ namespace BBPC.UnityRuntime
     {
         public const string DialogPack = "e8e97c15714542e4d5ff6cb8c6aacf3e";
         public const string PrefId = "Pref.Trial.last.popup.trial.id", PrefTs = "Pref.Trial.last.popup.shown.timestamp";
-        [Serializable] public class Reward { public int type, quantity; }
-        [Serializable] public class Entry { public string trial_id; public int status, target, finish; public long end_ts; public Reward[] remaining_rewards; [NonSerialized] public int min_rank = 800; }
+        [Serializable] public class Reward { [System.Runtime.Serialization.OptionalField] public int type, quantity; }
+        [Serializable] public class Entry { [System.Runtime.Serialization.OptionalField] public string trial_id; [System.Runtime.Serialization.OptionalField] public int status, target, finish; [System.Runtime.Serialization.OptionalField] public long end_ts; [System.Runtime.Serialization.OptionalField] public Reward[] remaining_rewards; [NonSerialized] public int min_rank = 800; }
         public class Summon { public Entry trial; public int min_rank; }
         public class Battle { public Summon summon_entry; }
         public class Data { public Battle battle_1v1_entry; }

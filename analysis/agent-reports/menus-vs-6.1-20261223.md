@@ -58,3 +58,7 @@ Hicieron falta tres compilaciones válidas (más una fallida por un campo inexis
 - Los packs de tienda con `RectTransformSpriteScaler` se vuelven a convertir una vez (marca `scaler.v1`).
 - La build copiada a `Builds\claude-latest` (23-dic, 12:36) se compiló mientras otra sesión editaba archivos de partida, sala privada, audio y Navidad. Incluye esos cambios sin commit, que aquí no se revisaron.
 - Los packs locales de 3v3 (`7e4a…93`, `7e4a…97`) y `b055…` usan `RectTransformSpriteScaler` y no se reconvirtieron: siguen como antes.
+- Sin comparar: sala de Boss Fight (09b/09c), porque otra sesión tuvo el candado durante más de 20 minutos y no se pudo abrir el juego, y Summon.
+- Sin repetir con el HDR apagado: "?", Legacy II, Entry Effect y 3v3 (se vieron en la primera build). No se probó ninguna canción.
+- Sin pulsar en una captura: el botón AD de canciones con versiones. Por código, `RecoveredCatalogView.Select` abre el diálogo de versiones antes de cualquier otra comprobación.
+- Sin ver en captura: el contador "suma/total" de las canciones desbloqueadas con versiones.

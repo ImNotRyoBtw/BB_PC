@@ -105,7 +105,9 @@ namespace BBPC.UnityRuntime
                         case "settoggle": { var sd = GameObject.Find("SettingsDialog(Clone)") ?? GameObject.Find("SettingsDialog"); var cb = sd != null ? sd.transform.Find("BgImage/MiniBg/List/" + s[1] + "/Parent/CheckBG") : null; if (cb != null) cb.GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); Log(n + " settoggle " + s[1] + " found=" + (cb != null) + " sound_off=" + PlayerPrefs.GetInt("key_setting_sound_off", 0) + " bgm_off=" + PlayerPrefs.GetInt("key_setting_bgm_off", 0) + " vib_off=" + PlayerPrefs.GetInt("key_setting_vibrate_off", 0)); step = Wait(1f); break; }
                         case "opentasks": { var tfe2 = FindObjectOfType<RecoveredFrontend>(); if (tfe2 != null && tfe2.HomeDialogs != null) tfe2.HomeDialogs.ShowPeriodicTasks(); Log(n + " opentasks"); step = Wait(1f); break; }
                         case "holiday": { var hfe = FindObjectOfType<RecoveredFrontend>(); var hs = hfe != null ? hfe.Services : null; if (hs != null && hs.Season != null) { var hm = RecoveredSeasonData.HolidayModel(hs.DynamicConfiguration, hs.Season.activity_id); Log(n + " holiday activity_id=" + hs.Season.activity_id + " close=" + hs.Season.activity_close_ts + " next=" + hs.Season.next_activity_id + " now=" + hs.CurrentServerTimestamp + " model=" + (hm == null ? "null" : string.Join(",", new List<string>(hm.Keys).ToArray()))); if (hm != null) { object mw; if (hm.TryGetValue("main_window", out mw)) { var d = mw as Dictionary<string, object>; object an; if (d != null && d.TryGetValue("android", out an)) Log(n + " main_window " + d["name"] + " " + ((an as Dictionary<string, object>)["url"])); } } } else Log(n + " holiday: sin Season"); step = Wait(1f); break; }
-                        case "holidaysim": { var sfe = FindObjectOfType<RecoveredFrontend>(); if (sfe != null) RecoveredHolidayEvent.OpenSim(sfe); Log(n + " holidaysim"); step = Wait(6f); break; }
+                        case "holidayfetch": { var ffe = FindObjectOfType<RecoveredFrontend>(); if (ffe != null) StartCoroutine(RecoveredHolidayEvent.CaptureReads(ffe)); Log(n + " holidayfetch"); step = Wait(40f); break; } // Dev: solo GET (tasks/rewards por type) -> server_replies
+                        case "holidaysim": { var sfe = FindObjectOfType<RecoveredFrontend>(); if (sfe != null) RecoveredHolidayEvent.OpenSim(sfe, s.Length > 1 ? s[1] : "halloween", s.Length > 2 ? int.Parse(s[2]) : -1); Log(n + " holidaysim"); step = Wait(6f); break; } // holidaysim [halloween|xmas] [saldo]
+                        case "holidayopen": { var ofe = FindObjectOfType<RecoveredFrontend>(); if (ofe != null) RecoveredHolidayEvent.Open(ofe); Log(n + " holidayopen"); step = Wait(8f); break; } // dialogo del evento vigente, solo GET
                         case "triallist": { if (!Debug.isDebugBuild) break; var lfe = FindObjectOfType<RecoveredFrontend>(); RecoveredTrialList.SimFile = System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/trial_list.json"); RecoveredTrial.OfferSim(lfe, true); Log(n + " triallist (sim)"); step = Wait(6f); break; }
                         case "teamvs": { var tvf = FindObjectOfType<RecoveredFrontend>(); if (Debug.isDebugBuild && s.Length > 1 && (s[1] == "sim" || s[1] == "sim29")) { RecoveredTeamVsPrepare.SimFile = System.IO.Path.Combine(Application.streamingAssetsPath, s[1] == "sim29" ? "Recovered606/Sim/teamvs_info_s29.json" : "Recovered606/Sim/teamvs_info.json"); RecoveredTeamVsMatch.SimRoomDelay = s.Length > 2 && s[2] == "noroom" ? -1f : 6f; } RecoveredTeamVsPrepare.Open(tvf); Log(n + " teamvs"); step = Wait(6f); break; }
                         case "trialresultreal": { if (!Debug.isDebugBuild) break; var qfe = FindObjectOfType<RecoveredFrontend>(); var ll = RecoveredTrialList.LastLevels; if (ll != null && ll.Length > 0) RecoveredTrialResult.Show(qfe, ll[0], 3000, 3); Log(n + " trialresultreal niveles=" + (ll != null ? ll.Length : 0)); step = Wait(4f); break; }
@@ -118,7 +120,7 @@ namespace BBPC.UnityRuntime
                         case "trialstart": { var sfe = FindObjectOfType<RecoveredFrontend>(); try { sfe.PlayRoom.StartPreparedPlayback(); Log(n + " trialstart (equivale a pulsar play)"); } catch (System.Exception ex) { Log(n + " trialstart fallo: " + ex.Message); } step = Wait(2f); break; }
                         case "trialprepare": { if (!Debug.isDebugBuild) break; RecoveredTrial.OfferSimPrepare(FindObjectOfType<RecoveredFrontend>()); Log(n + " trialprepare (sim)"); step = Wait(3f); break; }
                         case "trialpopup": { if (!Debug.isDebugBuild) { Log(n + " trialpopup solo Development Build"); break; } var tfe = FindObjectOfType<RecoveredFrontend>(); RecoveredTrial.OfferSim(tfe); Log(n + " trialpopup (entrada grabada, sin red)"); step = Wait(3f); break; }
-                        case "holidaypopup": { var pfe2 = FindObjectOfType<RecoveredFrontend>(); if (pfe2 != null) RecoveredHolidayEvent.OfferPopupSim(pfe2); Log(n + " holidaypopup"); step = Wait(8f); break; }
+                        case "holidaypopup": { var pfe2 = FindObjectOfType<RecoveredFrontend>(); if (pfe2 != null) RecoveredHolidayEvent.OfferPopupSim(pfe2, s.Length > 1 ? s[1] : "halloween"); Log(n + " holidaypopup"); step = Wait(8f); break; }
                         case "holidaydraw": { int hp = 0; int.TryParse(s.Length > 1 ? s[1] : "0", out hp); if (RecoveredHolidayEvent.Current != null) RecoveredHolidayEvent.Current.SimDraw(hp); Log(n + " holidaydraw " + hp); step = Wait(2f); break; }
                         case "openpass": { var pfe = FindObjectOfType<RecoveredFrontend>(); if (pfe != null && pfe.HomeDialogs != null) pfe.HomeDialogs.ShowBattlePass(); Log(n + " openpass"); step = Wait(1f); break; }
                         case "vsscroll": { UnityEngine.UI.ScrollRect sc2 = null; foreach (var r in FindObjectsOfType<UnityEngine.UI.ScrollRect>()) if (r.name == "RewardScroll" && r.transform.parent != null && r.transform.parent.parent != null && r.transform.parent.parent.name == "VSPassDialog") sc2 = r; if (sc2 != null) { sc2.StopMovement(); sc2.content.anchoredPosition = new Vector2(0, F(s[1])); } Log(n + " vsscroll " + (sc2 != null)); step = Wait(1.5f); break; }
@@ -297,8 +299,8 @@ namespace BBPC.UnityRuntime
                         case "waitstate": step = WaitState(s); break;
                         case "waitlog": step = WaitLog(s); break; // waitlog <regex sin espacios ('~' = espacio)> [timeout=S] [skip=N]: espera una linea nueva del log del juego
                         case "waitsong": step = WaitSong(s); break;
-                        case "lanestate": { var lfe = FindObjectOfType<RecoveredFrontend>(); var li = lfe != null && lfe.PlayRoom != null ? lfe.PlayRoom.InputSource : null; Log(n + " lanestate Reading=" + (li != null ? li.Reading.ToString() : "null") + " Keep=" + (li != null && li.KeepReadingOnFocus)); break; } // Dev: estado de la lectura de carriles (tras minimizar/restaurar)
                         case "burst": step = Burst(s, n); break;
+                        case "lanestate": { var lfe = FindObjectOfType<RecoveredFrontend>(); var li = lfe != null && lfe.PlayRoom != null ? lfe.PlayRoom.InputSource : null; Log(n + " lanestate Reading=" + (li != null ? li.Reading.ToString() : "null") + " Keep=" + (li != null && li.KeepReadingOnFocus)); break; } // Dev: estado de la lectura de carriles (tras minimizar/restaurar)
                         case "minrestore": step = MinRestore(); break; // Dev: minimiza la ventana propia (user32 ShowWindow) y la restaura 2 s despues: eventos de foco reales
                         case "nofocuspause": { var nfe = FindObjectOfType<RecoveredFrontend>(); if (nfe != null && nfe.PlayRoom != null && nfe.PlayRoom.Audio != null) nfe.PlayRoom.Audio.PauseOnFocusLoss = false; Log(n + " PauseOnFocusLoss=false"); break; }
                         case "pause": { var pfe0 = FindObjectOfType<RecoveredFrontend>(); if (pfe0 != null && pfe0.PlayRoom != null) pfe0.PlayRoom.Pause(); Log(n + " pause"); break; }
@@ -641,7 +643,6 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Dead] " + tag + " total=" + total + " dead=" + dead);
         }
 
-        private IEnumerator Shot(string label)
         // burst <ms> <ms>...: un fotograma por instante de cancion; codifica al final para no frenar la partida entre capturas
         private IEnumerator Burst(string[] s, int n)
         {
@@ -656,6 +657,7 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < tex.Count; i++) { File.WriteAllBytes(Path.Combine(folder, "burst" + n + "_" + i + ".png"), ImageConversion.EncodeToPNG(tex[i])); Destroy(tex[i]); }
             Log("burst: cancion " + string.Join(",", at));
         }
+        private IEnumerator Shot(string label)
         {
             yield return new WaitForEndOfFrame();
             // screencapture module is not in Packages/manifest.json: read the frame buffer instead.

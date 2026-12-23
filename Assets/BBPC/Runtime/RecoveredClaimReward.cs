@@ -7,6 +7,8 @@ namespace BBPC.UnityRuntime
     public sealed partial class RecoveredHomeDialogs
     {
         private GameObject rewardRoot;
+        private bool rewardStandalone; // premios cobrados fuera de los dialogos de Home (evento): no dependen de la lista abierta
+        public void ShowStandaloneRewards(RecoveredTaskReward[] rewards,bool preview){rewardPreview=preview;rewardStandalone=true;ShowClaimRewards(rewards,generation);}
         private bool rewardPreview; // solo pruebas (driver): sin POST ni DealReward
         private System.Collections.IEnumerator AnimateClaimLighting(GameObject popup,Transform lighting)
         {
@@ -29,11 +31,11 @@ namespace BBPC.UnityRuntime
         }
         private void ShowClaimRewards(RecoveredTaskReward[] rewards,int request,int index=0,bool periodPoints=false)
         {
-            if(!rewardPreview&&index!=0&&!Current(request))return; // index 0 = premio ya cobrado: se aplica y muestra aunque cambie la lista
+            if(!rewardPreview&&!rewardStandalone&&index!=0&&!Current(request))return; // index 0 = premio ya cobrado: se aplica y muestra aunque cambie la lista
             CloseClaimReward();
             if(index==0&&rewards!=null&&!rewardPreview){RecoveredDealReward.Apply(host.Services,rewards);StartCoroutine(RecoveredDealReward.Reconcile(host.Services));} // RewardHelper.DealReward
             while(index<(rewards?.Length??0)&&(rewards[index]==null||rewards[index].type==(int)RecoveredRewardType.ActivePoint||rewards[index].type==(int)RecoveredRewardType.EventActivePoint||(periodPoints&&(rewards[index].type==(int)RecoveredRewardType.DailyActivePoint||rewards[index].type==(int)RecoveredRewardType.WeeklyActivePoint))))index++;
-            if(index>=(rewards?.Length??0)){rewardPreview=false;return;}
+            if(index>=(rewards?.Length??0)){rewardPreview=false;rewardStandalone=false;return;}
             var reward=rewards[index];
             var resource=Resources.Load<TextAsset>("RecoveredClaimReward606/dialogs");
             if(resource==null)throw new InvalidOperationException("Missing original claim reward dialog");

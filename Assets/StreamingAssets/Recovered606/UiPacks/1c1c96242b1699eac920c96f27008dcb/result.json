@@ -1,0 +1,37 @@
+{
+  "md5": "1c1c96242b1699eac920c96f27008dcb",
+  "scenes": [
+    "Christmas23_1EventDialog",
+    "HolidayTaskCell",
+    "HolidayExchangeCell",
+    "HolidaySignInCell"
+  ],
+  "sprites": 53,
+  "animators": [
+    {
+      "object": "buttonL",
+      "controller": "tabButtonM",
+      "clips": [
+        "idleM",
+        "selectedM"
+      ]
+    },
+    {
+      "object": "buttonM",
+      "controller": "tabButtonM",
+      "clips": [
+        "idleM",
+        "selectedM"
+      ]
+    },
+    {
+      "object": "buttonR",
+      "controller": "tabButtonM",
+      "clips": [
+        "idleM",
+        "selectedM"
+      ]
+    }
+  ],
+  "warnings": []
+}

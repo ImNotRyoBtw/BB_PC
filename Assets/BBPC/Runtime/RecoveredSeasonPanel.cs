@@ -78,6 +78,8 @@ namespace BBPC.UnityRuntime
             var s = frontend.Services; if (s == null || s.Season == null) return;
             var model = RecoveredSeasonData.HolidayModel(s.DynamicConfiguration, state == PeriodState.Opening ? s.Season.activity_id : s.Season.next_activity_id);
             if (model == null) return;
+            // HolidayDisplayButtonStyle.hintObj ("Hint") suscrito a VSActivityModel.ShouldShowHint.
+            var hint = button.transform.Find("Hint"); if (hint != null) { var act = state == PeriodState.Opening ? RecoveredHolidayEvent.StateOf(s.Season) : null; hint.gameObject.SetActive(act != null && act.ShouldHint); }
             var titleT = button.transform.Find("Title"); var title = titleT == null ? null : titleT.GetComponent<Text>();
             if (title != null)
             {

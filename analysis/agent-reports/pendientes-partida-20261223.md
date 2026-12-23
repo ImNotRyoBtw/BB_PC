@@ -45,7 +45,10 @@ Nada de esto está dado por bueno: lo verifica el usuario en el Player. Direccio
 
 ## 3. Golpes del rival
 
-- **39 caducados: no es un fallo.** Contados sobre la grabación: con los 60 ms de retraso del simulador caducan exactamente 39 acciones, todas checkpoints de notas largas, y 958 + 39 = 997. El checkpoint lleva el `ts` de la cabeza y el original salta lo que pase de 300 ms (`DealRemoteHitActions`, 0x2D36600). No se cambia nada.
+- **39 caducados: no es un fallo.** Contados sobre la grabación: con los 60 ms de retraso del simulador caducan exactamente 39 acciones, todas checkpoints de notas largas, y 958 + 39 = 997. El checkpoint lleva el `ts` de la cabeza y el original salta lo que pase de 300 ms (`DealRemoteHitActions`, 0x2D36600). No se cambia nada. Con el reloj nuevo la partida completa dio 956 + 41 = 997.
+- **Nota larga de los dos en la misma tecla: no es un fallo.** La carta de prueba tiene 32 casos (desde 189,7 s). En la partida local cada lado cerró la suya y los totales cuadran con los enviados; en pantalla se ven el bucle de color propio y las notas grises del rival. Son de 136 ms: con notas largas de verdad no hay muestra.
+- **Toque vacío del rival**: visto en los toques aislados de 200,8 a 201,2 s; aro gris sin borde rojo, como en 0x2D38ADC. Sin cambios de código.
+- Captura: `20261223_holds_montaje.jpg` (arriba la misma tecla, abajo los toques vacíos).
 
 ## 4. Sala privada: agregar amigo
 

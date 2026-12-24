@@ -714,8 +714,8 @@ namespace BBPC.UnityRuntime
         }
         private IEnumerator ReportMatch(RecoveredStageResult r)
         {
-            var inv = CultureInfo.InvariantCulture; double one = (double)fullScore / Math.Max(1, r.nodeCount);
-            double score = one * (r.perfect + 0.75 * r.great + 0.5 * r.good - r.miss); int own = (int)Math.Round(score), rivalScore = udp != null ? udp.RivalScore : 0, res = own > rivalScore ? 2 : own < rivalScore ? 0 : 1;
+            var inv = CultureInfo.InvariantCulture;
+            double score = vsScore; /* el acumulado del marcador (suelo 0 y tope en cada golpe, VSAddPlayerScore 0x2CF8D3C), no la suma de las cuentas: TryCachePlayResult guarda PlayerScore */ int own = (int)Math.Round(score), rivalScore = udp != null ? udp.RivalScore : 0, res = own > rivalScore ? 2 : own < rivalScore ? 0 : 1;
             var prof = fe.Services.Account.Profile; string bf = string.IsNullOrEmpty(prof.bf) ? "__DEFAULT_BF__" : prof.bf; int humanNotes = 0; foreach (var n in fe.PlayRoom.Session.Notes) if (n.Human) humanNotes++;
             var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null;
             var bfs = new string[3]; if (su != null && su.battle_bfs != null) for (int i = 0; i < 3 && i < su.battle_bfs.Length; i++) bfs[i] = su.battle_bfs[i] != null && !string.IsNullOrEmpty(su.battle_bfs[i].rid) ? su.battle_bfs[i].rid : null;
@@ -755,8 +755,7 @@ namespace BBPC.UnityRuntime
             if (fe.PlayRoom.UsedBotplay && !(Debug.isDebugBuild && RecoveredVsMatch.SimWs) /* simws: el WS es 127.0.0.1 */ && !(matchMode && RecoveredNetPolicy.SendUnverified("BBPC_VS_REAL"))) { Debug.Log("[BBPC.RoomBattle] botplay: no se envia 1130 (sin reporte real)"); yield break; }
             var inv = CultureInfo.InvariantCulture; var sb = new StringBuilder();
             // score/interrupt_score = suma float de VSScoreHelper (TryCachePlayResult 0x29E8834: score=RoundToInt(f), interrupt_score=f, full_score=dificultad*1000); combos = nodeCount (= total_combo_count)
-            double one = (double)fullScore / Math.Max(1, r.nodeCount);
-            double score = one * (r.perfect + 0.75 * r.great + 0.5 * r.good - r.miss); int own = (int)Math.Round(score);
+            double score = vsScore; int own = (int)Math.Round(score); // PlayerScore acumulado, igual que ReportMatch
             int rivalScore = udp != null ? udp.RivalScore : 0;
             int res = own > rivalScore ? 2 : own < rivalScore ? 0 : 1; // VSBattleResult Fail 0 / Draw 1 / Win 2 (dump.cs:112263); el servidor decide el definitivo en 1131
             var prof = fe.Services.Account.Profile; string bf = string.IsNullOrEmpty(prof.bf) ? "__DEFAULT_BF__" : prof.bf;

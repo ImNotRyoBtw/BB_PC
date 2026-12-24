@@ -80,7 +80,7 @@ namespace BBPC.UnityRuntime
         private void AttachSession()
         {
             var pr = fe.PlayRoom; var s = pr.Session; comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = stage.CurrentDifficulty * 1000; ownScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000
-            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore += HitVs(q); if (pk != null && q != HitQuality.Miss) pk.SelfHit(n.Action.ts, (int)q); } };
+            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore = Math.Min(fullScore, Math.Max(0.0, ownScore + HitVs(q))); /* tope por golpe, como VSAddPlayerScore 0x2CF8D3C */ if (pk != null && q != HitQuality.Miss) pk.SelfHit(n.Action.ts, (int)q); } };
             LoadRecords(); if (shownRival != null) shownRival.Attach(s); pr.StateChanged += OnPlayState; pr.SetVsMode(true); if (pr.Roles != null) pr.Roles.IgnoreAmbients(); if (pr.State == RecoveredPlayState.Prepared) pr.Overlays.Hide(); /* sin icono de inicio: arranca el servidor */
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             s.NoDeath = true; // TeamVSPlayRoomPresenter no referencia vida/Revive (Ghidra): sin input no hay muerte ni overlay Revive, la partida corre hasta el final
@@ -199,7 +199,7 @@ namespace BBPC.UnityRuntime
         {
             if (hud == null || fe.PlayRoom == null || fe.PlayRoom.Session == null || ending) return;
             var s = fe.PlayRoom.Session;
-            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] += l[cursor[i]++].Value; }
+            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + l[cursor[i]++].Value)); }
             if (selfIdx >= 0) scores[selfIdx] = ownScore;
             double boss = 0, bf = 0; for (int i = 0; i < room.players.Length; i++) { var p = room.players[i]; if (p == null || p.team_vs == null) continue; if (p.team_vs.faction == 0) boss += scores[i]; else bf += scores[i]; }
             if (roles != null) // GetPlayerUIScores: por marcador redondeado (minimo 0, AddPlayerScore) de mayor a menor; a igualdad, el orden de los jugadores de la sala (el desempate por nombre mira BossFightManager, vacio en 3v3)
@@ -219,7 +219,7 @@ namespace BBPC.UnityRuntime
         // OUT 1130 (result{...battle{result,room{room_id,battle_id,duty,faction},...}}) + OUT 1132 x2 + OUT 1000 game_location 4 + POST battle/process/report; luego IN 1131 grabado.
         private IEnumerator Report(RecoveredStageResult r)
         {
-            double one = (double)fullScore / Math.Max(1, r.nodeCount); int own = (int)Math.Round(one * (r.perfect + 0.75 * r.great + 0.5 * r.good - r.miss));
+            int own = (int)Math.Round(ownScore);
             Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1130 GameResultReport (no enviado) score=" + own + "/" + fullScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " battle.room{battle_id:1,duty:2,faction:" + faction + "}");
             yield return new WaitForSecondsRealtime(0.4f); Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1132 {battle_id:1} (no enviado)");
             yield return new WaitForSecondsRealtime(2.6f); Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1132 {battle_id:1} (no enviado)");

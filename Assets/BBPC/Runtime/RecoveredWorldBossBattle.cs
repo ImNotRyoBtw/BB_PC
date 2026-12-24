@@ -138,7 +138,7 @@ namespace BBPC.UnityRuntime
             var pr = fe.PlayRoom; var s = pr.Session;
             comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = me.stage.CurrentDifficulty * 1000; ownScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000
             foreach (var n in s.Notes) if (!n.Human) bossNodes += n.Hold ? 1 + n.Checkpoints.Length : 1;
-            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) ownScore += HitVs(q); };
+            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) ownScore = Math.Min(fullScore, Math.Max(0.0, ownScore + HitVs(q))); }; // ViewModelNeedRecord b__128_0 0x2A8A068: suelo 0 y tope en cada golpe
             LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true); pr.Session.NoDeath = true; // modos online: sin muerte/Revive (solo GameStageController, freeplay)
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             var ev = start.payload.event_detail;
@@ -173,7 +173,7 @@ namespace BBPC.UnityRuntime
             var s = fe.PlayRoom.Session; int done = 0; // BossScore = RivalScore: GameStageViewModel.VSAddRivalScore (0x2CF90BC) suma VSScoreHelper.GetRiverOneComboHitScore(Perfect) por cada registro CPU del boss (= full/riverComboCount)
             foreach (var n in s.Notes) if (!n.Human && n.Complete) done += n.Hold ? 1 + n.Checkpoints.Length : 1;
             float bossScore = bossNodes > 0 ? (float)fullScore * Math.Min(done, bossNodes) / bossNodes : 0f;
-            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] += l[cursor[i]++].Value; }
+            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + l[cursor[i]++].Value)); }
             if (selfIdx >= 0) scores[selfIdx] = ownScore;
             var ints = new int[scores.Length]; for (int i = 0; i < ints.Length; i++) ints[i] = (int)Math.Round(scores[i]);
             hud.SetTime(s.TimeMs); hud.Refresh(bossScore, ints);
@@ -192,7 +192,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator Report(RecoveredStageResult r)
         {
             var inv = System.Globalization.CultureInfo.InvariantCulture; int battleId = start.payload.room.battle_id;
-            double one = (double)fullScore / Math.Max(1, r.nodeCount); double score = one * (r.perfect + 0.75 * r.great + 0.5 * r.good - r.miss); int own = (int)Math.Round(score);
+            double score = ownScore; int own = (int)Math.Round(score);
             if (sim || sock == null)
             {
                 Debug.Log("[BBPC.WBBattle] SIM OUT 1130 (no enviado) score=" + own + "/" + fullScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " battle_id=" + battleId);

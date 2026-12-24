@@ -325,7 +325,7 @@ namespace BBPC.UnityRuntime
             udp.RivalNote = a => { RemoteHit h; long id = NoteId(a.Ts, a.Key); if (!remote.TryGetValue(id, out h)) remote[id] = h = new RemoteHit { offset = a.TsHitOffset }; if (a.HitResult == 2) { h.miss = true; h.offset = a.TsHitOffset; } };
             udp.RivalLast = OnRivalLast; udp.Global = OnGlobal; s.CpuJudge = JudgeRivalNote;
             pr.RemoteRivalAnim = () => !rivalGone;
-            pr.HideRivalNotes = () => lagBad || (!matchMode && udp != null && (rivalGone || udp.SelfNetState != 0 || udp.RivalNetState != 0)); // UpdateRivalNotesNeedHide 0x2D37658
+            pr.HideRivalNotes = () => lagBad || (!matchMode && udp != null && (udp.SelfNetState == 1 || (!rivalGone && udp.RivalNetState == 1))); // UpdateRivalNotesNeedHide 0x2D37658 -> get_IsPrivateRoomAndHasHighLatency 0x2D3530C: solo latencia alta (1); con el rival fuera (-1) sus notas se siguen viendo
         }
         // VSCellStateController 0x2A213C4: la nota del rival se resuelve con lo recibido; sin datos es Miss al pasar ts + 150.
         // En matchmaking y con el rival desconectado, VSDealRecord cuenta ese Miss en local (ViewModelNeedRecord 0x2D3AEB4): resta un combo de la puntuacion del rival. En sala privada el marcador se queda como estaba.

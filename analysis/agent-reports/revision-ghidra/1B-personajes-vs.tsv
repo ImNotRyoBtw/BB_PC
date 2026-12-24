@@ -6,31 +6,31 @@ GameRoleAnimationPresenter.__c	_ResetVideoBg_b__45_0	0x2D14124	NO APLICA		idem R
 GameRoleAnimationPresenter.__c	_UpdateAnimation_b__48_0	0x2D1418C	NO APLICA		predicado de otros != null
 GameRoleAnimationPresenter	get_ChallengeAsset	0x2D0EB14	NO APLICA		RoleChallenge: modo ausente del port
 GameRoleAnimationPresenter	get_IsRoleChallengeMode	0x2D0EB88	NO APLICA		RoleChallenge: modo ausente del port
-GameRoleAnimationPresenter	get_MatchTs	0x2D0EB90	DISTINTA	RecoveredRoleDecors.cs PrepareOwnBf	Es user_ts%2==1 (reparto A/B por fecha de registro). Impar: el BF/GF por defecto no sustituye al de la cancion. Par o sin perfil: si sustituye. El port trata a todos como impar
+GameRoleAnimationPresenter	get_MatchTs	0x2D0EB90	CORREGIDA	RecoveredRoleDecors.cs MatchTs	user_ts%2==1. Impar: el BF/GF por defecto no sustituye al de la cancion; par o sin perfil: si. Antes el port trataba a todos como impar
 GameRoleAnimationPresenter	CleanPrefabs	0x2D0EC04	IGUAL	RecoveredRolePresentation.cs	limpieza de prefabs
 GameRoleAnimationPresenter	OnDestroy	0x2D0EC20	IGUAL	RecoveredRolePresentation.cs	limpieza
-GameRoleAnimationPresenter	InstantiateBfByIndex	0x2D0EC3C	DISTINTA	RecoveredRolePresentation.cs:179	BF equipado igual (asset_flag&1); falta el caso MatchTs par y las decoraciones quedan quietas
-GameRoleAnimationPresenter	InstantiateGfByIndex	0x2D0F56C	FALTA		GF equipada (OwnRolesManager.gfObject) si asset_flag&2 y no VS; el port usa siempre la de la cancion
+GameRoleAnimationPresenter	InstantiateBfByIndex	0x2D0EC3C	CORREGIDA	RecoveredRolePresentation.cs InstallOwnBf	BF equipado (asset_flag&1) ya igual; faltaba el BF por defecto con MatchTs par
+GameRoleAnimationPresenter	InstantiateGfByIndex	0x2D0F56C	CORREGIDA	RecoveredRolePresentation.cs InstallOwnGf	GF equipada si asset_flag&2; antes siempre la de la cancion
 GameRoleAnimationPresenter	InstantiateBossByIndex	0x2D0FA60	IGUAL	RecoveredRolePresentation.cs InstallActor	En normal instancia simple. Ramas RoleChallenge y espejo VS no aplican a la cancion normal
 GameRoleAnimationPresenter	SetStage	0x2D103D4	IGUAL	RecoveredRolePresentation.cs Open	videos: el original los precarga a escala 0; el port los crea al cambiar de fondo
-GameRoleAnimationPresenter	InstantiateBgByIndex	0x2D107C8	DISTINTA	RecoveredRolePresentation.cs ChangeBackground	Sin fondo ni video el original activa bg_normal; el port deja el color de camara
+GameRoleAnimationPresenter	InstantiateBgByIndex	0x2D107C8	CORREGIDA	RecoveredBgNormal.cs	Sin fondo ni video se enciende bg_normal; antes quedaba el color de la camara
 GameRoleAnimationPresenter	ResetVideoBg	0x2D10B08	IGUAL	RecoveredBgVideo.cs	reinicia el video al volver al fondo
-GameRoleAnimationPresenter	SetBpm	0x2D10F9C	DISTINTA	RecoveredRolePresentation.cs:140	bpm por defecto 120 igual; la rejilla de idle es fija en el original y deriva en el port
+GameRoleAnimationPresenter	SetBpm	0x2D10F9C	CORREGIDA	RecoveredRolePresentation.cs Actor.Sample	Rejilla de idle fija (nextIdle+=intervalo); antes derivaba
 GameRoleAnimationPresenter	GetDeltaTime	0x2D11008	IGUAL	RecoveredRolePresentation.cs:140	60/bpm, x2 si bpm>umbral (minPercentage 0.99 serializado)
-GameRoleAnimationPresenter	UpdateAnimation	0x2D11054	DISTINTA	RecoveredRolePresentation.cs Sample	GF usa siempre 60/bpm, espera al fin del clip si useMove o hay parametro Idle, si no alterna IdleLeft/IdleRight; el port la hace bailar siempre y corta su canto
-GameRoleAnimationPresenter	RefreshSelf	0x2D1160C	FALTA	RecoveredRolePresentation.cs Judged	Durante un hold del rival repite su animacion cada 0,15 s; el port solo la lanza al empezar
-GameRoleAnimationPresenter	RefreshWith	0x2D116A4	DISTINTA	RecoveredRolePresentation.cs:323	Holds humanos igual; el hold del rival no deja cModel para repetir
-GameRoleAnimationPresenter	Refresh	0x2D11810	DISTINTA	RecoveredRolePresentation.cs Judged	Tabla de roles 0-7 igual; falta useMove de la GF y el filtro hit_type cuando GameType es 1 o 2
+GameRoleAnimationPresenter	UpdateAnimation	0x2D11054	CORREGIDA	RecoveredRolePresentation.cs Actor.Sample	GF siempre a 60/bpm, espera al fin del clip si useMove o hay Idle; antes cortaba su canto
+GameRoleAnimationPresenter	RefreshSelf	0x2D1160C	CORREGIDA	RecoveredRolePresentation.cs RefreshSelf	Hold del rival: animacion relanzada cada 0,15 s; antes solo al empezar
+GameRoleAnimationPresenter	RefreshWith	0x2D116A4	CORREGIDA	RecoveredRolePresentation.cs Judged	Hold del rival queda apuntado (cModel) y un tap suyo lo borra
+GameRoleAnimationPresenter	Refresh	0x2D11810	CORREGIDA	RecoveredRolePresentation.cs Refresh	useMove de la GF y filtro hit_type con GameType 1/2
 GameRoleAnimationPresenter	RefreshOthers	0x2D11AD0	IGUAL	RecoveredRolePresentation.cs:94	
-GameRoleAnimationPresenter	ChangePlaying	0x2D11C0C	DISTINTA	RecoveredRolePresentation.cs	activa los Animator de las decoraciones del BF propio al empezar; en el port quedan quietas
+GameRoleAnimationPresenter	ChangePlaying	0x2D11C0C	IGUAL	RecoveredRolePresentation.cs SetOwnBf	Solo se llama con false (soltar recursos, siguiente, salir): las decoraciones del BF propio quedan quietas durante la cancion, como en el port
 GameRoleAnimationPresenter	Awake	0x2D11C34	IGUAL	RecoveredDynamicRoles.cs	carga de listas y valores por defecto; tutorial en RecoveredTutorialContent
-GameRoleAnimationPresenter	InstantiateGameEnv	0x2D12CF8	FALTA	RecoveredRolePresentation.cs Open	no instancia al inicio el primer prefab de cada grupo de others (12 canciones con others, 9 con groups)
-GameRoleAnimationPresenter	StartButtonPrompt	0x2D131FC	FALTA	RecoveredStageOverlays.cs ShowStart	cartel Prompt (Hit it!/Don't Hit!) antes de empezar en canciones de play_type 1 y 2 (2084 del catalogo)
-GameRoleAnimationPresenter	TryInstantiateBf	0x2D132A4	DISTINTA	RecoveredRolePresentation.cs ChangeActor	el original no hace nada si el indice es el actual o >=Count; el port reinstancia
-GameRoleAnimationPresenter	TryInstantiateGf	0x2D1331C	DISTINTA	RecoveredRolePresentation.cs ChangeActor	idem
-GameRoleAnimationPresenter	TryInstantiateBoss	0x2D13394	DISTINTA	RecoveredRolePresentation.cs ChangeActor	idem
-GameRoleAnimationPresenter	TryInstantiateBg	0x2D1340C	DISTINTA	RecoveredRolePresentation.cs ChangeBackground	idem
-GameRoleAnimationPresenter	TryInstantiateOthers	0x2D13484	DISTINTA	RecoveredRolePresentation.cs:53	igual salvo que other_index vacio no debe tocar los others
+GameRoleAnimationPresenter	InstantiateGameEnv	0x2D12CF8	CORREGIDA	RecoveredRolePresentation.cs Open	Instancia al abrir el primer prefab de cada grupo de others
+GameRoleAnimationPresenter	StartButtonPrompt	0x2D131FC	CORREGIDA	RecoveredStageOverlays.cs ShowStart	Cartel Hit it!/Don't Hit! en canciones de play_type 1 y 2
+GameRoleAnimationPresenter	TryInstantiateBf	0x2D132A4	CORREGIDA	RecoveredRolePresentation.cs ChangeActor	Mismo indice = nada; antes reinstanciaba
+GameRoleAnimationPresenter	TryInstantiateGf	0x2D1331C	CORREGIDA	RecoveredRolePresentation.cs ChangeActor	Mismo indice = nada
+GameRoleAnimationPresenter	TryInstantiateBoss	0x2D13394	CORREGIDA	RecoveredRolePresentation.cs ChangeActor	Mismo indice = nada
+GameRoleAnimationPresenter	TryInstantiateBg	0x2D1340C	CORREGIDA	RecoveredRolePresentation.cs ChangeBackground	Mismo indice = nada
+GameRoleAnimationPresenter	TryInstantiateOthers	0x2D13484	CORREGIDA	RecoveredRolePresentation.cs Apply	other_index vacio ya no toca los others
 GameRoleAnimationPresenter	GetBfGameObject	0x2D13BC4	IGUAL	RecoveredRolePresentation.cs	acceso al objeto
 GameRoleAnimationPresenter	GetBossGameObject	0x2D13C4C	IGUAL	RecoveredRolePresentation.cs	acceso al objeto
 GameRoleAnimationPresenter	VSRefreshWith	0x2D13CD4	NO APLICA		sin llamadas en 6.0.6
@@ -38,11 +38,11 @@ GameRoleAnimationPresenter	VSRefresh	0x2D13E40	NO APLICA		sin llamadas en 6.0.6
 GameRoleAnimationPresenter	GetJumpScareConfigs	0x2D13EFC	NO APLICA		RoleChallenge: modo ausente del port
 GameRoleAnimationPresenter	.ctor	0x2D13F18	IGUAL		valores iniciales; minPercentage 0.6 lo pisa el 0.99 serializado de la escena
 GameCameraPresenter	Start	0x2D0DCD8	IGUAL	RecoveredRolePresentation.cs Open	Start llama InitCameraByConfig
-GameCameraPresenter	InitConfig	0x2D0DCDC	DISTINTA	RecoveredRolePresentation.cs	La config de camara del bundle solo se usa si NO IsInVSOrOnlineVSPlayRoom; en VS siempre oldVersion (x 0/-1/+1, 0,5 s, tamano 5). El port aplica stage.cameraPositions tambien en VS
-GameCameraPresenter	InitCameraByConfig	0x2D0E1B4	DISTINTA	RecoveredRolePresentation.cs	Misma causa que InitConfig: en VS la camara inicial es (0,0,-10) tamano 5
-GameCameraPresenter	ChangeCamera	0x2D0E2EC	FALTA		ChangeCamera(int,bool): solo la usa KillEffectPresenter (golpe final de VS); pendiente de cotejar al leer VS
-GameCameraPresenter	ChangeCamera	0x2D0E400	DISTINTA	RecoveredRolePresentation.cs Apply	En normal igual (DOMove + DOOrthoSize OutQuad, duracion ms/1000); en VS el port usa la config del bundle
-GameCameraPresenter	ChangeCamera	0x2D0E60C	FALTA		ChangeCamera(float posY): solo desde KillEffectPresenter; pendiente de cotejar con el efecto final
+GameCameraPresenter	InitConfig	0x2D0DCDC	CORREGIDA	RecoveredRolePresentation.cs VsCamera	La camara del bundle solo se lee fuera del 1v1 (IsInVSOrOnlineVSPlayRoom); el port la usaba tambien en VS
+GameCameraPresenter	InitCameraByConfig	0x2D0E1B4	CORREGIDA	RecoveredRolePresentation.cs VsCamera	En 1v1 la camara inicial es (0,0,-10) tamano 5
+GameCameraPresenter	ChangeCamera	0x2D0E2EC	NO APLICA		ChangeCamera(int,bool): unico uso KillEffectPresenter (muerte Impostor/S10, temporadas antiguas)
+GameCameraPresenter	ChangeCamera	0x2D0E400	CORREGIDA	RecoveredRolePresentation.cs Apply	En 1v1 x 0/-1/+1 en 0,5 s; antes usaba posiciones y tamanos del bundle
+GameCameraPresenter	ChangeCamera	0x2D0E60C	NO APLICA		ChangeCamera(float): unico uso KillEffectPresenter (temporadas antiguas)
 GameCameraPresenter	.ctor	0x2D0E64C	IGUAL	RecoveredRolePresentation.cs	valores por defecto x 0/-1/+1, 0,5 s, tamano 5
 CountdownSpritePresenter	get_CountdownIntervalByMillionSecond	0x2D0D468	IGUAL	RecoveredCountdown.cs	getter
 CountdownSpritePresenter	set_CountdownIntervalByMillionSecond	0x2D0D470	IGUAL	RecoveredCountdown.cs	setter
@@ -65,135 +65,135 @@ CountdownSpritePresenter	_ContinueCountdown_b__24_1	0x2D0DCA8	IGUAL	RecoveredCou
 PrefabsList.__c	.cctor	0x2D22FAC	NO APLICA		clase generada por el compilador
 PrefabsList.__c	.ctor	0x2D23014	NO APLICA		clase generada por el compilador
 PrefabsList.__c	_CleanAllGameObject_b__25_0	0x2D2301C	NO APLICA	RecoveredRolePresentation.cs:341	predicado de limpieza
-PrefabsList	AddPrefabs	0x2D205E0	PENDIENTE		variantes gigante/corrupta/defensa: se coteja con los presentadores VS
+PrefabsList	AddPrefabs	0x2D205E0	NO APLICA		Variantes gigante/corrupta/defensa/apocalipsis de los roles: solo las piden presentadores de temporadas S11, S12, S15 y S19
 PrefabsList	CleanAllGameObject	0x2D20A28	IGUAL	RecoveredRolePresentation.cs	limpieza
-PrefabsList	Init	0x2D211D0	DISTINTA	RecoveredRolePresentation.cs:52	others agrupados por groups[]: grupo i toma groups[i] nombres; el port lee groups pero no instancia el primero al abrir
-PrefabsList	SavePrefab	0x2D21A1C	PENDIENTE		cadena de sustitutos de prefab
+PrefabsList	Init	0x2D211D0	CORREGIDA	RecoveredRolePresentation.cs TryInstantiateOthers	others agrupados por groups[]; ahora se instancia el primero de cada grupo al abrir
+PrefabsList	SavePrefab	0x2D21A1C	IGUAL	RecoveredDynamicRoles.cs ConvertWithFallbacks	Bundle, RolePrefabs/tipo/nombre y al final BF/GF/BOSS_selfmade. Un fondo ausente es null en el original y bg_selfmade en el port
 PrefabsList	GetPrefabByName	0x2D22224	IGUAL	StagePackWorker.cs:222	carga por nombre del bundle de la cancion
 PrefabsList	GetDecorAsset	0x2D222D8	IGUAL	RecoveredRoleDecors.cs	decoraciones por indice
-PrefabsList	HasSpecialRole	0x2D2237C	PENDIENTE		se coteja con VS
-PrefabsList	GetGameObjectByType	0x2D224F8	PENDIENTE		se coteja con VS
+PrefabsList	HasSpecialRole	0x2D2237C	NO APLICA		idem AddPrefabs
+PrefabsList	GetGameObjectByType	0x2D224F8	IGUAL	RecoveredRolePresentation.cs SetVsRole	Sin variante especial devuelve el prefab normal del indice; las variantes son de temporadas antiguas
 PrefabsList	GetBgConfig	0x2D229B0	IGUAL		getter
 PrefabsList	GetEndConfig	0x2D229B8	IGUAL		getter
-PrefabsList	GetApoConfig	0x2D229C0	PENDIENTE		se coteja con VS
-PrefabsList	GetEffectConfig	0x2D22ABC	PENDIENTE		se coteja con VS
+PrefabsList	GetApoConfig	0x2D229C0	NO APLICA		ApocalypseRoleConfig (S15)
+PrefabsList	GetEffectConfig	0x2D22ABC	NO APLICA		S12MidEffectConfig (S12)
 PrefabsList	.ctor	0x2D22BB8	NO APLICA		constructor de listas vacias
-VSRoleAnimationPresenter.PostponeSwitchRoleDisposable	.ctor	0x2D6C5E4	PENDIENTE	RecoveredRoomBattle.cs:607	
-VSRoleAnimationPresenter.PostponeSwitchRoleDisposable	ToggleSwitch	0x2D6C7CC	PENDIENTE	RecoveredRolePresentation.cs:200	
-VSRoleAnimationPresenter.PostponeSwitchRoleDisposable	get_HasSwitched	0x2D6E06C	PENDIENTE		
-VSRoleAnimationPresenter.PostponeSwitchRoleDisposable	Dispose	0x2D6E07C	PENDIENTE		
-VSRoleAnimationPresenter._ApocalypseChangeIfNeed_d__126	MoveNext	0x2D6EA84	PENDIENTE		
-VSRoleAnimationPresenter._ApocalypseChangeIfNeed_d__126	SetStateMachine	0x2D6FB28	PENDIENTE		
-VSRoleAnimationPresenter._ChangeSmooth_d__128	MoveNext	0x2D6FB34	PENDIENTE		
-VSRoleAnimationPresenter._ChangeSmooth_d__128	SetStateMachine	0x2D70620	PENDIENTE		
-VSRoleAnimationPresenter._SwitchGiantPrefab_d__62	MoveNext	0x2D7062C	PENDIENTE		
-VSRoleAnimationPresenter._SwitchGiantPrefab_d__62	SetStateMachine	0x2D70A98	PENDIENTE		
-VSRoleAnimationPresenter.__c	.cctor	0x2D6E148	PENDIENTE		
-VSRoleAnimationPresenter.__c	.ctor	0x2D6E1B0	PENDIENTE		
-VSRoleAnimationPresenter.__c	_ResetVideoBg_b__78_0	0x2D6E1B8	PENDIENTE		
-VSRoleAnimationPresenter.__c	_TrySwitchRivalRoleToCurrent_b__107_0	0x2D6E220	PENDIENTE		
-VSRoleAnimationPresenter.__c	_TrySwitchRivalRoleToCurrent_b__107_1	0x2D6E278	PENDIENTE		
-VSRoleAnimationPresenter.__c__DisplayClass126_0	.ctor	0x2D6E2B4	PENDIENTE		
-VSRoleAnimationPresenter.__c__DisplayClass126_0	_ApocalypseChangeIfNeed_b__0	0x2D6E2BC	PENDIENTE		
-VSRoleAnimationPresenter.__c__DisplayClass128_0.__ChangeSmooth_b__0_d	MoveNext	0x2D6E410	PENDIENTE		
-VSRoleAnimationPresenter.__c__DisplayClass128_0.__ChangeSmooth_b__0_d	SetStateMachine	0x2D6EA78	PENDIENTE		
-VSRoleAnimationPresenter.__c__DisplayClass128_0	.ctor	0x2D6E358	PENDIENTE		
-VSRoleAnimationPresenter.__c__DisplayClass128_0	_ChangeSmooth_b__0	0x2D6E360	PENDIENTE		
-VSRoleAnimationPresenter	get_DuelMode	0x2D6811C	PENDIENTE		
-VSRoleAnimationPresenter	get_PrivateRoom	0x2D681DC	PENDIENTE		
-VSRoleAnimationPresenter	get_BfEmojiPos	0x2D682DC	PENDIENTE		
-VSRoleAnimationPresenter	get_BossEmojiPos	0x2D6830C	PENDIENTE		
-VSRoleAnimationPresenter	Awake	0x2D6833C	PENDIENTE		
-VSRoleAnimationPresenter	InitPrefabList	0x2D68364	PENDIENTE	RecoveredRolePresentation.cs:156	
-VSRoleAnimationPresenter	InstantiateGameEnv	0x2D68FFC	PENDIENTE		
-VSRoleAnimationPresenter	InitBpm	0x2D69030	PENDIENTE		
-VSRoleAnimationPresenter	AddAction	0x2D69124	PENDIENTE		
-VSRoleAnimationPresenter	Start	0x2D691FC	PENDIENTE	RecoveredRolePresentation.cs:201	
-VSRoleAnimationPresenter	SetRoleDecorsEnable	0x2D69218	PENDIENTE		
-VSRoleAnimationPresenter	SetFlyingIfNeed	0x2D69254	PENDIENTE		
-VSRoleAnimationPresenter	OnDestroy	0x2D6934C	PENDIENTE		
-VSRoleAnimationPresenter	CleanPrefabs	0x2D69350	PENDIENTE		
-VSRoleAnimationPresenter	OffSwitchByType	0x2D693FC	PENDIENTE		
-VSRoleAnimationPresenter	SetEffectsSwitch	0x2D69454	PENDIENTE		
-VSRoleAnimationPresenter	SwitchGiantPrefab	0x2D694DC	PENDIENTE		
-VSRoleAnimationPresenter	SwitchPrefabAlpha	0x2D695B4	PENDIENTE		
-VSRoleAnimationPresenter	SetRenderColorAlpha	0x2D696B4	PENDIENTE		
-VSRoleAnimationPresenter	SwitchPrefabAlpha	0x2D697EC	PENDIENTE		
-VSRoleAnimationPresenter	SetUsingSpriteRendererWhite	0x2D697F0	PENDIENTE		
-VSRoleAnimationPresenter	HasSpecialRole	0x2D6992C	PENDIENTE		
-VSRoleAnimationPresenter	TryInstantiateNextBf	0x2D69964	PENDIENTE		
-VSRoleAnimationPresenter	TryInstantiateBf	0x2D69A14	PENDIENTE		
-VSRoleAnimationPresenter	InstantiateBfByIndex	0x2D69B50	PENDIENTE		
-VSRoleAnimationPresenter	UpdateDecorAsset	0x2D69F2C	PENDIENTE	RecoveredRolePresentation.cs:200	
-VSRoleAnimationPresenter	RefreshNodeSprite	0x2D6A288	PENDIENTE		
-VSRoleAnimationPresenter	TryInstantiateGf	0x2D6A4A8	PENDIENTE		
-VSRoleAnimationPresenter	TryInstantiateNextBoss	0x2D6A570	PENDIENTE		
-VSRoleAnimationPresenter	TryInstantiateBoss	0x2D6A684	PENDIENTE		
-VSRoleAnimationPresenter	InstantiateBossByIndex	0x2D6A75C	PENDIENTE	RecoveredRolePresentation.cs:158; RecoveredRolePresentation.cs:201	
-VSRoleAnimationPresenter	TryInstantiateBg	0x2D6ABD4	PENDIENTE		
-VSRoleAnimationPresenter	InstantiateBgByIndex	0x2D6ACA8	PENDIENTE		
-VSRoleAnimationPresenter	DisableBackground	0x2D6B274	PENDIENTE		
-VSRoleAnimationPresenter	ResetVideoBg	0x2D6B304	PENDIENTE		
-VSRoleAnimationPresenter	SetBpm	0x2D6B798	PENDIENTE		
-VSRoleAnimationPresenter	GetDeltaTime	0x2D6B800	PENDIENTE		
-VSRoleAnimationPresenter	UpdateAnimation	0x2D6B84C	PENDIENTE		
-VSRoleAnimationPresenter	RefreshSelf	0x2D6BD6C	PENDIENTE		
-VSRoleAnimationPresenter	Refresh	0x2D6BE04	PENDIENTE		
-VSRoleAnimationPresenter	VSRefreshWith	0x2D6BF04	PENDIENTE		
-VSRoleAnimationPresenter	VSRefresh	0x2D6C070	PENDIENTE	RecoveredRolePresentation.cs:334	
-VSRoleAnimationPresenter	PlayBfAnim	0x2D6C1CC	PENDIENTE		
-VSRoleAnimationPresenter	PlayBossAnim	0x2D6C26C	PENDIENTE	RecoveredVsPlatform.cs:6	
-VSRoleAnimationPresenter	ChangeRoleToFirst	0x2D6C3D8	PENDIENTE		
-VSRoleAnimationPresenter	ChangeRoleToIndex	0x2D6C3F0	PENDIENTE		
-VSRoleAnimationPresenter	GetBfGameObject	0x2D6C40C	PENDIENTE		
-VSRoleAnimationPresenter	GetBossGameObject	0x2D6C494	PENDIENTE		
-VSRoleAnimationPresenter	GetBFRoleDecorContainer	0x2D6C51C	PENDIENTE		
-VSRoleAnimationPresenter	GetBossRoleDecorContainer	0x2D6C524	PENDIENTE		
-VSRoleAnimationPresenter	ChangePlaying	0x2D6C52C	PENDIENTE		
-VSRoleAnimationPresenter	GetSelfRoleIndex	0x2D6C538	PENDIENTE		
-VSRoleAnimationPresenter	PostponeBFSwitchRole	0x2D6C564	PENDIENTE		
-VSRoleAnimationPresenter	PostponeBossSwitchRole	0x2D6C620	PENDIENTE		
-VSRoleAnimationPresenter	TrySwitchRole	0x2D6C6A0	PENDIENTE	RecoveredRoomBattle.cs:607	
-VSRoleAnimationPresenter	TrySwitchRivalRoleToCurrent	0x2D6C7DC	PENDIENTE	RecoveredRolePresentation.cs:200	
-VSRoleAnimationPresenter	GetBgEffectConfig	0x2D6D2AC	PENDIENTE		
-VSRoleAnimationPresenter	GetEndEffectConfig	0x2D6D2C8	PENDIENTE		
-VSRoleAnimationPresenter	RefreshNameText	0x2D6D2E4	PENDIENTE		
-VSRoleAnimationPresenter	GetBfEffect	0x2D6D324	PENDIENTE		
-VSRoleAnimationPresenter	GetBossEffect	0x2D6D344	PENDIENTE		
-VSRoleAnimationPresenter	InApocalypse	0x2D6D364	PENDIENTE		
-VSRoleAnimationPresenter	ApocalypseChangeIfNeed	0x2D6D4B8	PENDIENTE		
-VSRoleAnimationPresenter	OutApocalypse	0x2D6D5EC	PENDIENTE		
-VSRoleAnimationPresenter	OutApocalypseAtOnce	0x2D6D73C	PENDIENTE		
-VSRoleAnimationPresenter	ApocalypseToNormalAtOnce	0x2D6D7AC	PENDIENTE		
-VSRoleAnimationPresenter	RefreshHeadIcon	0x2D6D7EC	PENDIENTE		
-VSRoleAnimationPresenter	ChangeSmooth	0x2D6D8C0	PENDIENTE		
-VSRoleAnimationPresenter	GetCurrentRoleIndex	0x2D6D9EC	PENDIENTE		
-VSRoleAnimationPresenter	GetCurrentRole	0x2D6DA04	PENDIENTE		
-VSRoleAnimationPresenter	ChangePrefab	0x2D6DA68	PENDIENTE		
-VSRoleAnimationPresenter	SetUsingSpriteRendererWhite	0x2D6DBCC	PENDIENTE		
-VSRoleAnimationPresenter	.ctor	0x2D6DD54	PENDIENTE		
-VSRoleAnimationPresenter	_AddAction_b__116_0	0x2D6DEAC	PENDIENTE		
-VSRoleAnimationPresenter	_AddAction_b__116_1	0x2D6DF8C	PENDIENTE		
-FightPrefabsList	.ctor	0x2CFB588	PENDIENTE		
-FightPrefabsList	SetBfIndex	0x2CFB744	PENDIENTE		
-FightPrefabsList	TryNext	0x2CFB7E8	PENDIENTE		
-FightPrefabsList	GetIndex	0x2CFB934	PENDIENTE		
-FightPrefabsList	CleanAllGameObject	0x2CFB9C8	PENDIENTE		
-FightPrefabsList	Init	0x2CFBABC	PENDIENTE		
-FightPrefabsList	SavePrefab	0x2CFBF9C	PENDIENTE		
-FightPrefabsList	GetBossObject	0x2CFC448	PENDIENTE		
-FightPrefabsList	GetBfObjectByType	0x2CFC4D4	PENDIENTE		
-PlayRoomResultNodes	Awake	0x2CFCCA8	PENDIENTE		
-PlayRoomResultNodes	Reload	0x2CFCDDC	PENDIENTE		
-PlayRoomResultNodes	ReSetUIConfig	0x2CFCE50	PENDIENTE		
-PlayRoomResultNodes	UpdateResult	0x2CFCF58	PENDIENTE		
-PlayRoomResultNodes	SpriteFor	0x2CFD530	PENDIENTE		
-PlayRoomResultNodes	JudgeNumberLayoutPosition	0x2CFD5EC	PENDIENTE		
-PlayRoomResultNodes	DealResultImageAction	0x2CFD640	PENDIENTE		
-PlayRoomResultNodes	DealComboActions	0x2CFD7A0	PENDIENTE		
-PlayRoomResultNodes	AddMissHitResult	0x2CFDD18	PENDIENTE		
-PlayRoomResultNodes	VSUpdatePlayerResult	0x2CFDDA8	PENDIENTE		
-PlayRoomResultNodes	.ctor	0x2CFE568	PENDIENTE		
+VSRoleAnimationPresenter.PostponeSwitchRoleDisposable	.ctor	0x2D6C5E4	NO APLICA	RecoveredRoomBattle.cs:607	Aplazar cambio de rol: animaciones S14/S17
+VSRoleAnimationPresenter.PostponeSwitchRoleDisposable	ToggleSwitch	0x2D6C7CC	NO APLICA	RecoveredRolePresentation.cs:200	idem
+VSRoleAnimationPresenter.PostponeSwitchRoleDisposable	get_HasSwitched	0x2D6E06C	NO APLICA		idem
+VSRoleAnimationPresenter.PostponeSwitchRoleDisposable	Dispose	0x2D6E07C	NO APLICA		idem
+VSRoleAnimationPresenter._ApocalypseChangeIfNeed_d__126	MoveNext	0x2D6EA84	NO APLICA		Cambio a apocalipsis (S15)
+VSRoleAnimationPresenter._ApocalypseChangeIfNeed_d__126	SetStateMachine	0x2D6FB28	NO APLICA		codigo generado
+VSRoleAnimationPresenter._ChangeSmooth_d__128	MoveNext	0x2D6FB34	NO APLICA		ChangeSmooth (S15): silueta blanca, 0,6 s arriba y 0,8 s abajo
+VSRoleAnimationPresenter._ChangeSmooth_d__128	SetStateMachine	0x2D70620	NO APLICA		codigo generado
+VSRoleAnimationPresenter._SwitchGiantPrefab_d__62	MoveNext	0x2D7062C	NO APLICA		SwitchGiantPrefab (gigante/corrupto, S11/S12)
+VSRoleAnimationPresenter._SwitchGiantPrefab_d__62	SetStateMachine	0x2D70A98	NO APLICA		codigo generado
+VSRoleAnimationPresenter.__c	.cctor	0x2D6E148	NO APLICA		codigo generado
+VSRoleAnimationPresenter.__c	.ctor	0x2D6E1B0	NO APLICA		codigo generado
+VSRoleAnimationPresenter.__c	_ResetVideoBg_b__78_0	0x2D6E1B8	IGUAL	RecoveredBgVideo.cs	Filtro de videos distintos del actual
+VSRoleAnimationPresenter.__c	_TrySwitchRivalRoleToCurrent_b__107_0	0x2D6E220	IGUAL	RecoveredRoomBattle.cs SetRole	Notas switch de la CPU con resultado recibido distinto de Miss
+VSRoleAnimationPresenter.__c	_TrySwitchRivalRoleToCurrent_b__107_1	0x2D6E278	IGUAL	RecoveredRoomBattle.cs SetRole	Nota con resultado
+VSRoleAnimationPresenter.__c__DisplayClass126_0	.ctor	0x2D6E2B4	NO APLICA		codigo generado
+VSRoleAnimationPresenter.__c__DisplayClass126_0	_ApocalypseChangeIfNeed_b__0	0x2D6E2BC	NO APLICA		S15
+VSRoleAnimationPresenter.__c__DisplayClass128_0.__ChangeSmooth_b__0_d	MoveNext	0x2D6E410	NO APLICA		S15
+VSRoleAnimationPresenter.__c__DisplayClass128_0.__ChangeSmooth_b__0_d	SetStateMachine	0x2D6EA78	NO APLICA		codigo generado
+VSRoleAnimationPresenter.__c__DisplayClass128_0	.ctor	0x2D6E358	NO APLICA		codigo generado
+VSRoleAnimationPresenter.__c__DisplayClass128_0	_ChangeSmooth_b__0	0x2D6E360	NO APLICA		S15
+VSRoleAnimationPresenter	get_DuelMode	0x2D6811C	NO APLICA		Solo decide la altura del emoji en modo divino (S18)
+VSRoleAnimationPresenter	get_PrivateRoom	0x2D681DC	IGUAL	RecoveredRoomBattle.cs	Sala privada o de clan
+VSRoleAnimationPresenter	get_BfEmojiPos	0x2D682DC	NO APLICA		(140, 350 o 200): solo con modo divino S18; sin el, la posicion del prefab (140,40) que usa RecoveredVsEmoji
+VSRoleAnimationPresenter	get_BossEmojiPos	0x2D6830C	NO APLICA		idem, x -140
+VSRoleAnimationPresenter	Awake	0x2D6833C	IGUAL	RecoveredRolePresentation.cs BeginVsRoles	Prepara listas y roles
+VSRoleAnimationPresenter	InitPrefabList	0x2D68364	IGUAL	RecoveredRoomBattle.cs ApplyVsRoles	play_type 1: BF propio y Boss rival; 2: al reves
+VSRoleAnimationPresenter	InstantiateGameEnv	0x2D68FFC	CORREGIDA	RecoveredRolePresentation.cs BeginVsRoles	Solo BF 0, Boss 0 y fondo 0: en 1v1 no hay GF; el port dejaba la GF de la cancion
+VSRoleAnimationPresenter	InitBpm	0x2D69030	IGUAL	RecoveredRolePresentation.cs Open	bpm de la carta
+VSRoleAnimationPresenter	AddAction	0x2D69124	IGUAL	RecoveredVsHud.cs PlaceInfos	Al acabar el temporizador del texto recoloca la etiqueta; el resto es de gigantes (S11)
+VSRoleAnimationPresenter	Start	0x2D691FC	IGUAL	RecoveredRoleDecors.cs ShowOnStart	Decoraciones apagadas hasta encender el canvas
+VSRoleAnimationPresenter	SetRoleDecorsEnable	0x2D69218	IGUAL	RecoveredRolePresentation.cs ShowVsDecors	
+VSRoleAnimationPresenter	SetFlyingIfNeed	0x2D69254	NO APLICA		Vuelo S22 con GodSlay
+VSRoleAnimationPresenter	OnDestroy	0x2D6934C	NO APLICA		ciclo de vida de Unity
+VSRoleAnimationPresenter	CleanPrefabs	0x2D69350	IGUAL	RecoveredRolePresentation.cs Clear	
+VSRoleAnimationPresenter	OffSwitchByType	0x2D693FC	NO APLICA		interruptores de variantes de temporadas antiguas
+VSRoleAnimationPresenter	SetEffectsSwitch	0x2D69454	NO APLICA		idem
+VSRoleAnimationPresenter	SwitchGiantPrefab	0x2D694DC	NO APLICA		idem
+VSRoleAnimationPresenter	SwitchPrefabAlpha	0x2D695B4	NO APLICA		VSKillProgressPresenter (S11)
+VSRoleAnimationPresenter	SetRenderColorAlpha	0x2D696B4	NO APLICA		idem
+VSRoleAnimationPresenter	SwitchPrefabAlpha	0x2D697EC	NO APLICA		idem
+VSRoleAnimationPresenter	SetUsingSpriteRendererWhite	0x2D697F0	NO APLICA		S15
+VSRoleAnimationPresenter	HasSpecialRole	0x2D6992C	NO APLICA		variantes
+VSRoleAnimationPresenter	TryInstantiateNextBf	0x2D69964	IGUAL	RecoveredRoomBattle.cs SwitchRole	Siguiente BF con vuelta al primero
+VSRoleAnimationPresenter	TryInstantiateBf	0x2D69A14	IGUAL	RecoveredRoomBattle.cs SetRole	Indice valido y distinto; cambia tambien el icono de la barra de vida
+VSRoleAnimationPresenter	InstantiateBfByIndex	0x2D69B50	IGUAL	RecoveredRolePresentation.cs SetVsRole	Prefab del rol o BF_Default, decoraciones y etiqueta
+VSRoleAnimationPresenter	UpdateDecorAsset	0x2D69F2C	IGUAL	RecoveredRolePresentation.cs SetVsDecors	Decoraciones del rol nuevo
+VSRoleAnimationPresenter	RefreshNodeSprite	0x2D6A288	NO APLICA		Dibujo del nodo DPS/escudo/hamburguesa (S12)
+VSRoleAnimationPresenter	TryInstantiateGf	0x2D6A4A8	CORREGIDA	RecoveredRolePresentation.cs Apply	Solo guarda el indice, no crea GF; el port la cambiaba en pantalla
+VSRoleAnimationPresenter	TryInstantiateNextBoss	0x2D6A570	IGUAL	RecoveredRoomBattle.cs SwitchRole	
+VSRoleAnimationPresenter	TryInstantiateBoss	0x2D6A684	IGUAL	RecoveredRoomBattle.cs SetRole	
+VSRoleAnimationPresenter	InstantiateBossByIndex	0x2D6A75C	IGUAL	RecoveredRolePresentation.cs SetVsRole	Como el BF, en espejo
+VSRoleAnimationPresenter	TryInstantiateBg	0x2D6ABD4	IGUAL	RecoveredRolePresentation.cs ChangeBackground	Indice valido y distinto
+VSRoleAnimationPresenter	InstantiateBgByIndex	0x2D6ACA8	PENDIENTE	RecoveredRolePresentation.cs ChangeBackground	Fondo, video o bg_normal igual; falta cotejar las decoraciones de sala privada/clan (profundidades 1, 0 y 3; con la 3 no hay fondo de cancion)
+VSRoleAnimationPresenter	DisableBackground	0x2D6B274	NO APLICA		KillEffect/TomJerry (temporadas antiguas)
+VSRoleAnimationPresenter	ResetVideoBg	0x2D6B304	IGUAL	RecoveredBgVideo.cs	Video anterior apagado al cambiar
+VSRoleAnimationPresenter	SetBpm	0x2D6B798	IGUAL	RecoveredRolePresentation.cs Open	Mismo calculo que en normal (bpm > 120 y 0,5 s)
+VSRoleAnimationPresenter	GetDeltaTime	0x2D6B800	IGUAL	RecoveredRolePresentation.cs Sample	Delta de tiempo de juego
+VSRoleAnimationPresenter	UpdateAnimation	0x2D6B84C	IGUAL	RecoveredRolePresentation.cs Sample	Rejilla de idle de BF, Boss y decoraciones; los NPC son de S16, S17 y S20 (RecoveredVsTour)
+VSRoleAnimationPresenter	RefreshSelf	0x2D6BD6C	CORREGIDA	RecoveredRolePresentation.cs RefreshSelf	Hold del rival cada 0,15 s tambien en VS; antes cantaba en la cabeza y en cada checkpoint
+VSRoleAnimationPresenter	Refresh	0x2D6BE04	CORREGIDA	RecoveredRolePresentation.cs Refresh	Lado por hit_type; fallo si la cabeza fallo
+VSRoleAnimationPresenter	VSRefreshWith	0x2D6BF04	CORREGIDA	RecoveredRolePresentation.cs Judged	cModel con el hold del rival y a null con su tap
+VSRoleAnimationPresenter	VSRefresh	0x2D6C070	IGUAL	RecoveredRolePresentation.cs Refresh	Lado del dueno de la nota
+VSRoleAnimationPresenter	PlayBfAnim	0x2D6C1CC	IGUAL	RecoveredRolePresentation.cs PlayVs	
+VSRoleAnimationPresenter	PlayBossAnim	0x2D6C26C	IGUAL	RecoveredRolePresentation.cs PlayVs	
+VSRoleAnimationPresenter	ChangeRoleToFirst	0x2D6C3D8	NO APLICA		efectos de temporadas antiguas
+VSRoleAnimationPresenter	ChangeRoleToIndex	0x2D6C3F0	IGUAL	RecoveredRoomBattle.cs SetRole	
+VSRoleAnimationPresenter	GetBfGameObject	0x2D6C40C	IGUAL	RecoveredRolePresentation.cs BfRoot	
+VSRoleAnimationPresenter	GetBossGameObject	0x2D6C494	IGUAL	RecoveredRolePresentation.cs BossRoot	
+VSRoleAnimationPresenter	GetBFRoleDecorContainer	0x2D6C51C	IGUAL	RecoveredRolePresentation.cs Slot	
+VSRoleAnimationPresenter	GetBossRoleDecorContainer	0x2D6C524	IGUAL	RecoveredRolePresentation.cs Slot	
+VSRoleAnimationPresenter	ChangePlaying	0x2D6C52C	IGUAL	RecoveredRolePresentation.cs Sample	
+VSRoleAnimationPresenter	GetSelfRoleIndex	0x2D6C538	IGUAL	RecoveredRoomBattle.cs vsSelf.index	
+VSRoleAnimationPresenter	PostponeBFSwitchRole	0x2D6C564	NO APLICA		idem
+VSRoleAnimationPresenter	PostponeBossSwitchRole	0x2D6C620	NO APLICA		idem
+VSRoleAnimationPresenter	TrySwitchRole	0x2D6C6A0	IGUAL	RecoveredRoomBattle.cs OnJudged	switch acertada; en hold solo la cabeza
+VSRoleAnimationPresenter	TrySwitchRivalRoleToCurrent	0x2D6C7DC	IGUAL	RecoveredRoomBattle.cs SetRole	El port fija el indice del rival con role_index/registro
+VSRoleAnimationPresenter	GetBgEffectConfig	0x2D6D2AC	NO APLICA		BackgroundEffectConfig (S10)
+VSRoleAnimationPresenter	GetEndEffectConfig	0x2D6D2C8	NO APLICA		EndEffectConfig (Tom y Jerry)
+VSRoleAnimationPresenter	RefreshNameText	0x2D6D2E4	IGUAL	RecoveredVsHud.cs PlaceInfos	Posicion del rol o de su decoracion superior + 0,4 escalado con el tamano de la camara
+VSRoleAnimationPresenter	GetBfEffect	0x2D6D324	NO APLICA		S12
+VSRoleAnimationPresenter	GetBossEffect	0x2D6D344	NO APLICA		S12
+VSRoleAnimationPresenter	InApocalypse	0x2D6D364	NO APLICA		S15
+VSRoleAnimationPresenter	ApocalypseChangeIfNeed	0x2D6D4B8	NO APLICA		S15
+VSRoleAnimationPresenter	OutApocalypse	0x2D6D5EC	NO APLICA		S15
+VSRoleAnimationPresenter	OutApocalypseAtOnce	0x2D6D73C	NO APLICA		S15
+VSRoleAnimationPresenter	ApocalypseToNormalAtOnce	0x2D6D7AC	NO APLICA		S15
+VSRoleAnimationPresenter	RefreshHeadIcon	0x2D6D7EC	IGUAL	RecoveredVsHud.cs SetHeadIcons	Icono de la barra de vida y de PkSliders
+VSRoleAnimationPresenter	ChangeSmooth	0x2D6D8C0	NO APLICA		S15
+VSRoleAnimationPresenter	GetCurrentRoleIndex	0x2D6D9EC	IGUAL	RecoveredRoomBattle.cs	
+VSRoleAnimationPresenter	GetCurrentRole	0x2D6DA04	IGUAL	RecoveredRolePresentation.cs SetVsRole	sin variantes
+VSRoleAnimationPresenter	ChangePrefab	0x2D6DA68	NO APLICA		S15
+VSRoleAnimationPresenter	SetUsingSpriteRendererWhite	0x2D6DBCC	NO APLICA		S15
+VSRoleAnimationPresenter	.ctor	0x2D6DD54	NO APLICA		constructor
+VSRoleAnimationPresenter	_AddAction_b__116_0	0x2D6DEAC	IGUAL	RecoveredVsHud.cs PlaceInfos	idem BF
+VSRoleAnimationPresenter	_AddAction_b__116_1	0x2D6DF8C	IGUAL	RecoveredVsHud.cs PlaceInfos	idem Boss
+FightPrefabsList	.ctor	0x2CFB588	NO APLICA		constructor
+FightPrefabsList	SetBfIndex	0x2CFB744	IGUAL	RecoveredWorldBossRoles.cs	Indice de rol por jugador; lo usan BossFight y WorldBoss
+FightPrefabsList	TryNext	0x2CFB7E8	PENDIENTE	RecoveredWorldBossRoles.cs	cotejar el cambio de rol en BossFight/WorldBoss
+FightPrefabsList	GetIndex	0x2CFB934	IGUAL	RecoveredWorldBossRoles.cs	
+FightPrefabsList	CleanAllGameObject	0x2CFB9C8	IGUAL	RecoveredRolePresentation.cs Clear	
+FightPrefabsList	Init	0x2CFBABC	IGUAL	RecoveredWorldBossRoles.cs Begin	Roles de cada jugador mas bosses, bgs y gfs de la cancion
+FightPrefabsList	SavePrefab	0x2CFBF9C	IGUAL	RecoveredDynamicRoles.cs ConvertWithFallbacks	Mismo camino que PrefabsList.SavePrefab
+FightPrefabsList	GetBossObject	0x2CFC448	IGUAL	RecoveredRolePresentation.cs ChangeActor	
+FightPrefabsList	GetBfObjectByType	0x2CFC4D4	IGUAL	RecoveredWorldBossRoles.cs	
+PlayRoomResultNodes	Awake	0x2CFCCA8	IGUAL	RecoveredUiConfig.cs	Imagenes de combo, numeros y juicio de la variante ui_config
+PlayRoomResultNodes	Reload	0x2CFCDDC	IGUAL	RecoveredJudgementFeedback.cs Reset	
+PlayRoomResultNodes	ReSetUIConfig	0x2CFCE50	IGUAL	RecoveredUiConfig.cs	
+PlayRoomResultNodes	UpdateResult	0x2CFCF58	IGUAL	RecoveredJudgementFeedback.cs Show	Falta solo la vibracion de 20 ms (movil)
+PlayRoomResultNodes	SpriteFor	0x2CFD530	IGUAL	RecoveredJudgementFeedback.cs Show	
+PlayRoomResultNodes	JudgeNumberLayoutPosition	0x2CFD5EC	IGUAL	RecoveredJudgementFeedback.cs NumberLayoutX	
+PlayRoomResultNodes	DealResultImageAction	0x2CFD640	IGUAL	RecoveredJudgementFeedback.cs Show	escala 0,5 a 1 en 0,2 s; 0,5 s; se apaga en 0,4 s
+PlayRoomResultNodes	DealComboActions	0x2CFD7A0	IGUAL	RecoveredJudgementFeedback.cs Show	Rama rapida (menos de 0,1 s) y normal
+PlayRoomResultNodes	AddMissHitResult	0x2CFDD18	CORREGIDA	RecoveredRoomBattle.cs OnJudged	miss_events lleva el ts de la nota, no el del reloj (resta de puntos del fantasma)
+PlayRoomResultNodes	VSUpdatePlayerResult	0x2CFDDA8	CORREGIDA	RecoveredRoomBattle.cs OnJudged	Pantalla igual. En el registro que se envia faltaba el combo de los fallos (nota + 151) y el port ponia el instante real en vez del teorico en checkpoints; comprobado con process/resource/v2 reales
+PlayRoomResultNodes	.ctor	0x2CFE568	NO APLICA		constructor
 VSPlayRoomPresenter._Start_d__81	MoveNext	0x2D67288	PENDIENTE		
 VSPlayRoomPresenter._Start_d__81	SetStateMachine	0x2D68110	PENDIENTE	RecoveredRolePresentation.cs:156	
 VSPlayRoomPresenter.__TryProcessToNext_g__OnReportResultFinish_133_0_d	MoveNext	0x2D6638C	PENDIENTE		

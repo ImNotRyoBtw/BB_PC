@@ -16,7 +16,7 @@ namespace BBPC.UnityRuntime
         private readonly AudioClip[] sounds;
         private readonly Button revive,abort;
         private readonly Image deathNumber;
-        private float deathStarted;
+        private float deathStarted;public Func<bool> IsVip;
         private bool showingDeath;
         public int DeathRemaining {get;private set;}
         public bool RevivePending {get;private set;}
@@ -95,7 +95,7 @@ namespace BBPC.UnityRuntime
         public void AdvanceDeath()
         {
             if(!showingDeath||RevivePending)return;
-            DeathRemaining=RecoveredResult606.DeathRemaining(Time.unscaledTime-deathStarted);
+            DeathRemaining=IsVip!=null&&IsVip()?0:RecoveredResult606.DeathRemaining(Time.unscaledTime-deathStarted); // TryShowResurrectOptionNode 0x2D1B2A8: con VIP no hay cuenta atras (countDown apagado, close visible desde el principio)
             deathNumber.gameObject.SetActive(DeathRemaining>=1&&DeathRemaining<=3);
             if(DeathRemaining>=1&&DeathRemaining<=3)deathNumber.sprite=deathSprites[DeathRemaining-1];
             abort.gameObject.SetActive(DeathRemaining==0);

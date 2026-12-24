@@ -82,7 +82,7 @@ namespace BBPC.UnityRuntime
             var effectSource=gameObject.AddComponent<AudioSource>();effectSource.playOnAwake=false;
             Overlays=new RecoveredStageOverlays(View,ResultView,camera,effectSource);Overlays.Pause=Pause;Overlays.Resume=()=>{if(State==RecoveredPlayState.Prepared)StartPreparedPlayback();else Resume();};Overlays.Retry=()=>{if(Content!=null){RecoveredWebSocket.SetLocation(1,2,"");/* GameStageController.ProcessRestartHandler (0x2D1E1E8): ChangeLocation(MainFree, Loading) */Replay?.Invoke(Content.Definition.variant);}};Overlays.Exit=()=>ReturnToMenu?.Invoke();Overlays.Abort=()=>{if(State==RecoveredPlayState.Dead)ShowResult(Session.Summary());};
             // Revive del original (GameStageController): VIP (<=3/partida, ReviveTimesCount), usos gratis locales (STARTER_PACK_REVIVE_TIMES) o anuncio (no existe en PC: boton sin accion).
-            Overlays.VipAvailable=()=>IsVip!=null&&IsVip()&&vipRevives<3;
+            Overlays.IsVip=()=>IsVip!=null&&IsVip();Overlays.VipAvailable=()=>IsVip!=null&&IsVip()&&vipRevives<3;
             Overlays.FreeTimes=()=>PlayerPrefs.GetInt("STARTER_PACK_REVIVE_TIMES",0);
             Overlays.Revived=mode=>{
                 if(State!=RecoveredPlayState.Dead)return;

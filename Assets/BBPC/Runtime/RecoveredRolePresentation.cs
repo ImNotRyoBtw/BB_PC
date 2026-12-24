@@ -162,20 +162,28 @@ namespace BBPC.UnityRuntime
         // level11: Roles/{BF,Boss} (moveTransform de la carrera) > RoleDecorContainer (SortingGroup 3) > Role, todo en (0,0) escala 1. RoleDecorBasePart.ReplaceContentFromPrefab 0x2632958 = Instantiate(prefab, Role, false): el rol conserva
         // SU posicion/escala (x ~ +1,3..1,5, lado derecho; los *_ugoku la llevan en el hijo) y el del Boss pasa a la izquierda porque SetRoleMirror(true) 0x2D6A9D4 pone Role.localScale.x = -|x|.
         public sealed class VsSlot{public bool boss,mirror;public Transform root,container,content,role,effects,decors;internal readonly List<Actor> parts=new List<Actor>();}
-        private VsSlot[] vsSlots;private int vsGf;
+        private VsSlot[] vsSlots;
         public Transform SceneRoot=>world.transform;
         public VsSlot Slot(bool boss)=>vsSlots==null?null:vsSlots[boss?1:0];
         // Trial (level36, TrialAnimationPresenter.bfContainer/bossContainer) usa los mismos RoleDecorContainer: InstantiateBossByIndex 0x2ACD618 = UpdateRoleFromPrefab + SetRoleMirror(true).
         public void BeginVsRoles()
         {
-            if(stage==null||vsSlots!=null)return;vsSlots=new VsSlot[2];vsGf=0;
+            if(stage==null||vsSlots!=null)return;vsSlots=new VsSlot[2];VsCamera();
             ClearOwnBf();
             for(int i=0;i<2;i++)
             {
                 var s=vsSlots[i]=NewSlot(i==1);s.decors.gameObject.SetActive(false);if(i==1)s.role.localScale=s.decors.localScale=new Vector3(-1,1,1);
                 var old=actors[i];if(old==null)continue;old.root.SetActive(false);DestroyOwned(old.root);actors[i]=null;
             }
+            // VSRoleAnimationPresenter y TrialAnimationPresenter no tienen GirlAnimator: InstantiateGameEnv solo crea BF, Boss y fondo, y TryInstantiateGf 0x2D6A4A8 solo guarda el indice. En 1v1 y Trial no hay GF.
+            if(actors[2]!=null){actors[2].root.SetActive(false);DestroyOwned(actors[2].root);actors[2]=null;}
         }
+        // GameCameraPresenter.InitConfig 0x2D0DCDC con VSHelper.IsInVSOrOnlineVSPlayRoom (1v1): no se lee la camara del bundle (oldVersion): x 0/-1/+1 en 0,5 s y tamano 5. Trial y 3v3 no tienen presentador de camara.
+        private bool vsCamera;
+        private void VsCamera(){vsCamera=true;camera.transform.localPosition=cameraFrom=cameraTo=new Vector3(0,0,-10);camera.orthographicSize=cameraSizeFrom=cameraSizeTo=5;cameraDuration=0;}
+        // Trial (0x2AA3224 / 0x2A9C300) y 3v3 (0x2B21970): ChangeCameraOrRoles solo descarta los ambients; ni camara, ni GF, ni fondo cambian con la cancion.
+        private bool ignoreAmbients;
+        public void IgnoreAmbients(){if(stage==null)return;ignoreAmbients=true;VsCamera();}
         private VsSlot NewSlot(bool boss)
         {
             var s=new VsSlot{boss=boss};s.root=Child(world.transform,boss?"Boss":"BF");s.container=Child(s.root,"RoleDecorContainer");s.container.gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder=3;
@@ -316,11 +324,10 @@ namespace BBPC.UnityRuntime
         }
         public void Apply(RecoveredAmbient ambient)
         {
-            if(stage==null)return;time=Mathf.Max(time,ambient.ts/1000f);
+            if(stage==null||ignoreAmbients)return;time=Mathf.Max(time,ambient.ts/1000f);
             // ChangeCameraOrRoles 0x2D17640 L2845: roles are instantiated only when bf, gf AND boss indices are all >=0.
-            // VS (VSPlayRoomPresenter.ChangeCameraOrRoles): solo camara, TryInstantiateGf y TryInstantiateBg; los indices bf/boss del ambient no tocan los roles de los jugadores.
-            if(vsSlots!=null){if(ambient.gf_index>=0&&ambient.gf_index!=vsGf){vsGf=ambient.gf_index;ChangeActor(2,stage.gfs,ambient.gf_index);}}
-            else if(ambient.bf_index>=0&&ambient.gf_index>=0&&ambient.boss_index>=0)
+            // VS (VSPlayRoomPresenter.ChangeCameraOrRoles): solo camara y fondo (la GF no existe); los indices bf/boss del ambient no tocan los roles de los jugadores.
+            if(vsSlots==null&&ambient.bf_index>=0&&ambient.gf_index>=0&&ambient.boss_index>=0)
             {
                 ChangeActor(0,stage.bfs,ambient.bf_index);
                 ChangeActor(1,stage.bosses,ambient.boss_index);
@@ -329,10 +336,11 @@ namespace BBPC.UnityRuntime
             if(ambient.background_index>=0)ChangeBackground(ambient.background_index);
             if(ambient.other_index!=null&&ambient.other_index.Length>0)TryInstantiateOthers(ambient.other_index);
             int index=ambient.camera_turn_type;
-            if(index>=0&&(stage.cameraPositions!=null?index<stage.cameraPositions.Length:index<=2))
+            bool config=stage.cameraPositions!=null&&!vsCamera;
+            if(index>=0&&(config?index<stage.cameraPositions.Length:index<=2))
             {
                 cameraFrom=camera.transform.localPosition;cameraSizeFrom=camera.orthographicSize;cameraStart=ambient.ts/1000f;
-                if(stage.cameraPositions!=null){cameraTo=new Vector3(stage.cameraPositions[index][0],stage.cameraPositions[index][1],-10);cameraSizeTo=stage.cameraSizes[index];cameraDuration=ambient.camera_move_time/1000f;}
+                if(config){cameraTo=new Vector3(stage.cameraPositions[index][0],stage.cameraPositions[index][1],-10);cameraSizeTo=stage.cameraSizes[index];cameraDuration=ambient.camera_move_time/1000f;}
                 else{cameraTo=new Vector3(index==1?-1:index==2?1:0,0,-10);cameraSizeTo=camera.orthographicSize;cameraDuration=.5f;}
                 if(cameraDuration<=0){camera.transform.localPosition=cameraTo;camera.orthographicSize=cameraSizeTo;}
                 CameraChanges++;
@@ -352,9 +360,8 @@ namespace BBPC.UnityRuntime
                 if((holdCount&1)!=0){holdCount++;HoldRefreshSkipped++;return;}
                 holdCount=1;
             }
-            if(vsSlots!=null){time=timestamp/1000f;if(!(BossManual&&note.Action.hit_type!=2))PlayVs(note.Action.hit_type!=2,note.Action.key,quality==HitQuality.Miss,time);return;} // VSRefresh 0x2D6C070: el lado de la nota, no el role_animation_type del ambient
             time=timestamp/1000f;
-            // RefreshWith 0x2D116A4: un hold del rival solo queda apuntado (RefreshSelf lo canta); un tap del rival lo borra.
+            // RefreshWith 0x2D116A4 y VSRefreshWith 0x2D6BF04: un hold del rival solo queda apuntado (RefreshSelf lo canta); un tap del rival lo borra.
             if(!note.Human){if(note.Hold){holdModel=note;holdQuality=quality;holdEffectCount=true;return;}holdModel=null;}
             Refresh(note,quality);
         }
@@ -371,6 +378,7 @@ namespace BBPC.UnityRuntime
         // Refresh 0x2D11810.
         private void Refresh(RecoveredStageNote note,HitQuality quality)
         {
+            if(vsSlots!=null){if(!(BossManual&&note.Action.hit_type!=2))PlayVs(note.Action.hit_type!=2,note.Action.key,quality==HitQuality.Miss,time);return;} // VSRefresh 0x2D6C070 / Refresh 0x2D6BE04: el lado de la nota, no el role_animation_type del ambient
             int role=note.RoleAnimation;string direction=new[]{"left","down","up","right"}[note.Action.key];string state=direction+(quality==HitQuality.Miss?"_fail":"_success");
             // BoyAnimator.SetAnimatorInfo 0x28546D4 / BossAnimator.SetAnimatorInfo 0x28534DC: con GameType 1 o 2 el BF solo canta las notas de hit_type 2 y el Boss las de hit_type 1.
             bool sided=PlayType==1||PlayType==2;int hit=note.Action.hit_type;
@@ -410,7 +418,7 @@ namespace BBPC.UnityRuntime
             foreach(var old in others)if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);}others.Clear();
             if(vsSlots!=null){foreach(var s in vsSlots){s.parts.Clear();if(s.root!=null)DestroyOwned(s.root.gameObject);}vsSlots=null;}
             ClearOwnBf();
-            if(background!=null){background.SetActive(false);DestroyOwned(background);}if(defaultBg!=null)DestroyOwned(defaultBg);defaultBg=null;decorations.Clear();background=null;stage=null;image.enabled=false;BfIndex=BossIndex=GfIndex=BackgroundIndex=-1;holdModel=null;holdEffectCount=false;holdRepeatTime=holdEffectTime=lastSample=0;PlayType=0;CameraChanges=RoleChanges=0;
+            if(background!=null){background.SetActive(false);DestroyOwned(background);}if(defaultBg!=null)DestroyOwned(defaultBg);defaultBg=null;decorations.Clear();background=null;stage=null;image.enabled=false;BfIndex=BossIndex=GfIndex=BackgroundIndex=-1;holdModel=null;holdEffectCount=false;holdRepeatTime=holdEffectTime=lastSample=0;PlayType=0;vsCamera=ignoreAmbients=false;CameraChanges=RoleChanges=0;
             touching=false;noResult=true;currentHoldValue=-1;holdCount=0;HoldRefreshSkipped=0;
         }
         public void Dispose(){Clear();DestroyOwned(world);DestroyOwned(image.gameObject);texture.Release();DestroyOwned(texture);}

@@ -93,7 +93,7 @@ namespace BBPC.UnityRuntime
             ghost.Sort((x, y) => x.Key.CompareTo(y.Key));
             pr.SetVsMode(true);
             fmDone = new bool[proc != null && proc.free_moves != null ? proc.free_moves.Length : 0]; geDone = new bool[proc != null && proc.god_effects != null ? proc.god_effects.Length : 0]; emDone = new bool[proc != null && proc.emoticon_send_actions != null ? proc.emoticon_send_actions.Length : 0];
-            if (pr.Roles != null) { pr.Roles.BossManual = true; pr.Roles.BeginVsRoles(); ApplyBf(0); ApplyBoss(0); StartCoroutine(RecoveredRoleDecors.ShowOnStart(pr)); pr.NoteSpawned += OnSwitchNote; } // InstantiateGameEnv: InstantiateBfByIndex(0) + InstantiateBossByIndex(0)
+            if (pr.Roles != null) { pr.Roles.BossManual = true; pr.Roles.BeginVsRoles(); pr.Roles.IgnoreAmbients(); ApplyBf(0); ApplyBoss(0); StartCoroutine(RecoveredRoleDecors.ShowOnStart(pr)); pr.NoteSpawned += OnSwitchNote; } // InstantiateGameEnv: InstantiateBfByIndex(0) + InstantiateBossByIndex(0)
             s.NoDeath = true; // TrialPlayRoomPresenter: currentBlood<1 solo incrementa un contador de PlayRoomCenter (+0x78); sin Revive/GameOver por vida (Ghidra TrialScene, grep Revive vacio)
             string rival = lv.player != null && lv.player.user != null ? System.Text.RegularExpressions.Regex.Replace(lv.player.user.screen_name ?? "", "<[^>]+>", "") : "";
             hud = RecoveredVsHud.Create(fe, pr, 1, rival, "", "", lv.stage.CurrentDifficulty, s.FinishDuration, RecoveredTrial.HudPack, lv.record_info != null ? lv.record_info.scores : null, lv.stars); // pack level36 MainCanvas (TrialChallengeRoom) con TrialCondition

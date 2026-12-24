@@ -433,7 +433,7 @@ GameStageController	OnCountDownChangedHandler	0x2D1AD18	DUDA	RecoveredStageOverl
 GameStageController	TryDismissCountDownNode	0x2D1B124	DUDA	RecoveredStageOverlays.cs	cuenta atrÃ¡s de 4 pasos de 60000/bpm ms: la compara el bloque 1B (CountdownSpritePresenter)
 GameStageController	ContinueButtonClickedWithSound	0x2D1B15C	IGUAL	RecoveredStageOverlays.cs (Resume)	sonido y continuar
 GameStageController	ContinueButtonClicked	0x2D1B200	IGUAL	RecoveredStageOverlays.cs (Resume)	sonido y continuar
-GameStageController	TryShowResurrectOptionNode	0x2D1B2A8	IGUAL	RecoveredStageOverlays.cs	cuenta 5..0 y sprites
+GameStageController	TryShowResurrectOptionNode	0x2D1B2A8	CORREGIDA	RecoveredStageOverlays.cs (AdvanceDeath)	con VIP el original no muestra cuenta atrÃ¡s y deja cerrar desde el principio; el port contaba siempre 5 s
 GameStageController	ChangeReviveCountDownObj	0x2D1BA20	IGUAL	RecoveredStageOverlays.cs	cuenta 5..0 y sprites
 GameStageController	ReviveCountdownContainerCloseButtonClicked	0x2D1BB28	IGUAL	RecoveredPlayRoom.cs (Abort)	cierra y va al resultado
 GameStageController	SendV2ReviveAbortAppLog	0x2D1BF2C	NO APLICA		analÃ­tica
@@ -478,314 +478,314 @@ GameStageController.__c__DisplayClass152_0	.ctor	0x2D1F1C4	IGUAL		constructor ge
 GameStageController.__c__DisplayClass152_0	_DealStoryFinishedWithoutVideo_b__0	0x2D1F1CC	DUDA		siguiente canciÃ³n de historia/aventura tras el anuncio: no comparado
 GameStageController.__c__DisplayClass153_0	.ctor	0x2D1F2C0	IGUAL		constructor generado
 GameStageController.__c__DisplayClass153_0	_DealAdvFinishedWithoutVideo_b__0	0x2D1F2C8	DUDA		siguiente canciÃ³n de historia/aventura tras el anuncio: no comparado
-GoldDataProvider	.ctor	0x2D261B0	PENDIENTE		
-GoldDataProvider	RefreshBossFight	0x2D2628C	PENDIENTE		
-GoldDataProvider	RefreshTeamVS	0x2D26904	PENDIENTE		
-GoldDataProvider	Refresh	0x2D26F34	PENDIENTE		
-GoldDataProvider	VSMarkPlayerNoneResultToMiss	0x2D27EAC	PENDIENTE		
-GoldDataProvider	VSMarkRivalNoneResultToTarget	0x2D285F8	PENDIENTE		
-GoldDataProvider	GetCellModels	0x2D32FC8	PENDIENTE		
-GoldDataProvider	DealCellType	0x2D337CC	PENDIENTE		
-GoldDataProvider	SetCellHitType	0x2D33978	PENDIENTE		
-GoldDataProvider	IsReady	0x2D33D38	PENDIENTE		
-GoldDataProvider	get_VSScoreHelper	0x2D33D40	PENDIENTE		
-GoldDataProvider	set_VSScoreHelper	0x2D33D48	PENDIENTE		
-GoldDataProvider	VSRefreshVSScoreHelper	0x2D33D50	PENDIENTE		
-GoldDataProvider	AddNoteRecordedID	0x2D33FA4	PENDIENTE		
-GoldDataProvider.__c	.cctor	0x2D3407C	PENDIENTE		
-GoldDataProvider.__c	.ctor	0x2D340E4	PENDIENTE		
-GoldDataProvider.__c	_RefreshBossFight_b__2_0	0x2D340EC	PENDIENTE		
-GoldDataProvider.__c	_Refresh_b__3_0	0x2D34120	PENDIENTE		
-GoldDataProvider.__c	_RefreshTeamVS_b__4_0	0x2D34154	PENDIENTE		
-GoldDataProvider.__c	_SetCellHitType_b__8_0	0x2D34188	PENDIENTE		
-GoldCellLiveController	.ctor	0x2D276A4	PENDIENTE		
-GoldCellLiveController	Update	0x2D28B98	PENDIENTE		
-GoldCellLiveController	get_CoinFrenzyPresenter	0x2D31718	PENDIENTE		
-GoldCellLiveController	set_CoinFrenzyPresenter	0x2D31720	PENDIENTE		
-GoldCellLiveController	GenerateCellIfNeed	0x2D31728	PENDIENTE		
-GoldCellLiveController	RecycleCellIfNeed	0x2D32068	PENDIENTE		
-GoldCellLiveController	Enqueue	0x2D321BC	PENDIENTE		
-GoldCellLiveController	SearchModelsIndexs	0x2D32678	PENDIENTE		
-GoldCellLiveController	CurrentStage	0x2D3283C	PENDIENTE		
-GoldCellLiveController	CellTag	0x2D32844	PENDIENTE		
-GoldCellLiveController	PreRecycleCells	0x2D328F0	PENDIENTE		
-CoinFrenzyViewModel	Refresh	0x2D275EC	PENDIENTE		
-CoinFrenzyViewModel	AddClickCount	0x2D2B8E0	PENDIENTE		
-CoinFrenzyViewModel	VSDealRecord	0x2D2CAF4	PENDIENTE		
-CoinFrenzyViewModel	.ctor	0x2D2EC40	PENDIENTE		
-CoinFrenzyViewModel	Append	0x2D2F08C	PENDIENTE		
-CoinFrenzyViewModel	get_Score	0x2D301D4	PENDIENTE		
-CoinFrenzyViewModel	set_Score	0x2D301DC	PENDIENTE		
-CoinFrenzyViewModel	get_Blood	0x2D301E4	PENDIENTE		
-CoinFrenzyViewModel	set_Blood	0x2D301EC	PENDIENTE		
-CoinFrenzyViewModel	get_CurrentMaxBlood	0x2D301F4	PENDIENTE		
-CoinFrenzyViewModel	set_CurrentMaxBlood	0x2D301FC	PENDIENTE		
-CoinFrenzyViewModel	get_CurrentCombo	0x2D30204	PENDIENTE		
-CoinFrenzyViewModel	set_CurrentCombo	0x2D3020C	PENDIENTE		
-CoinFrenzyViewModel	get_MAXCombo	0x2D30214	PENDIENTE		
-CoinFrenzyViewModel	set_MAXCombo	0x2D3021C	PENDIENTE		
-CoinFrenzyViewModel	get_ResurgenceCount	0x2D30224	PENDIENTE		
-CoinFrenzyViewModel	set_ResurgenceCount	0x2D3022C	PENDIENTE		
-CoinFrenzyViewModel	get_AdResurgenceLimit	0x2D30234	PENDIENTE		
-CoinFrenzyViewModel	set_AdResurgenceLimit	0x2D3023C	PENDIENTE		
-CoinFrenzyViewModel	get_Sid	0x2D30244	PENDIENTE		
-CoinFrenzyViewModel	set_Sid	0x2D3024C	PENDIENTE		
-CoinFrenzyViewModel	get_Aid	0x2D30254	PENDIENTE		
-CoinFrenzyViewModel	set_Aid	0x2D3025C	PENDIENTE		
-CoinFrenzyViewModel	get_Progress	0x2D30264	PENDIENTE		
-CoinFrenzyViewModel	set_Progress	0x2D3026C	PENDIENTE		
-CoinFrenzyViewModel	get_RivalCombo	0x2D30274	PENDIENTE		
-CoinFrenzyViewModel	set_RivalCombo	0x2D3027C	PENDIENTE		
-CoinFrenzyViewModel	add_BloodChangedClosure	0x2D30284	PENDIENTE		
-CoinFrenzyViewModel	remove_BloodChangedClosure	0x2D30334	PENDIENTE		
-CoinFrenzyViewModel	add_ScoreChangedClosure	0x2D303E4	PENDIENTE		
-CoinFrenzyViewModel	remove_ScoreChangedClosure	0x2D30494	PENDIENTE		
-CoinFrenzyViewModel	add_ResultChangedClosure	0x2D30544	PENDIENTE		
-CoinFrenzyViewModel	remove_ResultChangedClosure	0x2D305F4	PENDIENTE		
-CoinFrenzyViewModel	AddResurge	0x2D306A4	PENDIENTE		
-CoinFrenzyViewModel	Increase	0x2D306B4	PENDIENTE		
-CoinFrenzyViewModel	NotifyBloodChanged	0x2D306E8	PENDIENTE		
-CoinFrenzyViewModel	GamePaused	0x2D30710	PENDIENTE		
-CoinFrenzyViewModel	GamePlaying	0x2D30714	PENDIENTE		
-CoinFrenzyViewModel	GameOver	0x2D30718	PENDIENTE		
-CoinFrenzyViewModel	GameQuite	0x2D3071C	PENDIENTE		
-CoinFrenzyViewModel	RefreshCombo	0x2D30728	PENDIENTE		
-CoinFrenzyViewModel	RefreshScore	0x2D3073C	PENDIENTE		
-CoinFrenzyViewModel	RefreshProgress	0x2D30744	PENDIENTE		
-CoinFrenzyViewModel	DealRecord	0x2D3074C	PENDIENTE		
-CoinFrenzyViewModel	NotifyScoreChanged	0x2D30D44	PENDIENTE		
-CoinFrenzyViewModel	GetResultSummary	0x2D30D78	PENDIENTE		
-CoinFrenzyViewModel	SetBloodChangedClosure	0x2D3104C	PENDIENTE		
-CoinFrenzyViewModel	SetScoreChangedClosure	0x2D31054	PENDIENTE		
-CoinFrenzyViewModel	SetResultChangedClosure	0x2D3105C	PENDIENTE		
-CoinFrenzyViewModel	VSNotifyScoreChanged	0x2D31064	PENDIENTE		
-CoinFrenzyViewModel	VSResultChangedClosureIfNotCPUCell	0x2D31170	PENDIENTE		
-CoinFrenzyViewModel	VSAddPlayerScore	0x2D311A8	PENDIENTE		
-CoinFrenzyViewModel	VSAddRivalScore	0x2D311AC	PENDIENTE		
-CoinFrenzyViewModel	VSAddRecordedID	0x2D311B0	PENDIENTE		
-CoinFrenzyViewModel	VSHasRecordedID	0x2D31224	PENDIENTE		
-CoinFrenzyViewModel	DealRivalCombo	0x2D3127C	PENDIENTE		
-CoinFrenzyViewModel	UpdateCellModelRecordToTargetTime	0x2D31284	PENDIENTE		
-CoinFrenzyViewModel.__c	.cctor	0x2D31660	PENDIENTE		
-CoinFrenzyViewModel.__c	.ctor	0x2D316C8	PENDIENTE		
-CoinFrenzyViewModel.__c	_.ctor_b__87_0	0x2D316D0	PENDIENTE		
-CoinFrenzyViewModel.__c	_.ctor_b__87_1	0x2D316D4	PENDIENTE		
-CoinFrenzyViewModel.__c	_.ctor_b__87_2	0x2D316D8	PENDIENTE		
-CoinFrenzyViewModel.__c__DisplayClass65_0	.ctor	0x2D30720	PENDIENTE		
-CoinFrenzyViewModel.__c__DisplayClass65_0	_Append_b__0	0x2D316DC	PENDIENTE		
-CoinFrenzyPresenter	get_CellLiveController	0x2D25B58	PENDIENTE		
-CoinFrenzyPresenter	set_CellLiveController	0x2D25B60	PENDIENTE		
-CoinFrenzyPresenter	get_FirstKeyStatusMachine	0x2D25B68	PENDIENTE		
-CoinFrenzyPresenter	set_FirstKeyStatusMachine	0x2D25B70	PENDIENTE		
-CoinFrenzyPresenter	get_SecondKeyStatusMachine	0x2D25B78	PENDIENTE		
-CoinFrenzyPresenter	set_SecondKeyStatusMachine	0x2D25B80	PENDIENTE		
-CoinFrenzyPresenter	get_ThirdKeyStatusMachine	0x2D25B88	PENDIENTE		
-CoinFrenzyPresenter	set_ThirdKeyStatusMachine	0x2D25B90	PENDIENTE		
-CoinFrenzyPresenter	get_ForthKeyStatusMachine	0x2D25B98	PENDIENTE		
-CoinFrenzyPresenter	set_ForthKeyStatusMachine	0x2D25BA0	PENDIENTE		
-CoinFrenzyPresenter	get_CurrentDataProvider	0x2D25BA8	PENDIENTE		
-CoinFrenzyPresenter	set_CurrentDataProvider	0x2D25BB0	PENDIENTE		
-CoinFrenzyPresenter	get_IsPaused	0x2D25BB8	PENDIENTE		
-CoinFrenzyPresenter	set_IsPaused	0x2D25BC0	PENDIENTE		
-CoinFrenzyPresenter	Awake	0x2D25BCC	PENDIENTE		
-CoinFrenzyPresenter	CreateTouchInfos	0x2D25E18	PENDIENTE		
-CoinFrenzyPresenter	GenKeyStatusMachines	0x2D26138	PENDIENTE		
-CoinFrenzyPresenter	InitializeViewModelBossFight	0x2D26818	PENDIENTE		
-CoinFrenzyPresenter	InitializeViewModelTeamVS	0x2D26E48	PENDIENTE		
-CoinFrenzyPresenter	InitializeViewModel	0x2D27414	PENDIENTE		
-CoinFrenzyPresenter	InitializeViewModelOnline	0x2D27500	PENDIENTE		
-CoinFrenzyPresenter	OnEnable	0x2D27854	PENDIENTE		
-CoinFrenzyPresenter	OnDisable	0x2D27858	PENDIENTE		
-CoinFrenzyPresenter	Start	0x2D2785C	PENDIENTE		
-CoinFrenzyPresenter	IsPlayFinish	0x2D27924	PENDIENTE		
-CoinFrenzyPresenter	PlayFinishDuration	0x2D2799C	PENDIENTE		
-CoinFrenzyPresenter	Update	0x2D27A74	PENDIENTE		
-CoinFrenzyPresenter	ComponentsUpdate	0x2D27B50	PENDIENTE		
-CoinFrenzyPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2D27C28	PENDIENTE		
-CoinFrenzyPresenter	TryProcessToNext	0x2D27C94	PENDIENTE		
-CoinFrenzyPresenter	OnApplicationPause	0x2D27D48	PENDIENTE		
-CoinFrenzyPresenter	OnPause	0x2D27D50	PENDIENTE		
-CoinFrenzyPresenter	OnDestroy	0x2D28B00	PENDIENTE		
-CoinFrenzyPresenter	UpdateStage	0x2D28EC0	PENDIENTE		
-CoinFrenzyPresenter	Update	0x2D29014	PENDIENTE		
-CoinFrenzyPresenter	UpdateBossFightIfNeed	0x2D292BC	PENDIENTE		
-CoinFrenzyPresenter	UpdateTeamVSIfNeed	0x2D29534	PENDIENTE		
-CoinFrenzyPresenter	UpdateCell	0x2D296EC	PENDIENTE		
-CoinFrenzyPresenter	CreatMusicalNode	0x2D297EC	PENDIENTE		
-CoinFrenzyPresenter	KeyRect	0x2D298EC	PENDIENTE		
-CoinFrenzyPresenter	VSPlayRivalKeyClickEffect	0x2D29908	PENDIENTE		
-CoinFrenzyPresenter	GenSingleKeyStatusMachine	0x2D29930	PENDIENTE		
-CoinFrenzyPresenter	KeyNodeFor	0x2D29BEC	PENDIENTE		
-CoinFrenzyPresenter	TrackNodeFor	0x2D29C08	PENDIENTE		
-CoinFrenzyPresenter	FingerEffectNodeFor	0x2D29C10	PENDIENTE		
-CoinFrenzyPresenter	FlashEffectNodeFor	0x2D29C2C	PENDIENTE		
-CoinFrenzyPresenter	ReceivedTouchesStatusChangedHandler	0x2D29C34	PENDIENTE		
-CoinFrenzyPresenter	GetCurrentTouchInfoFor	0x2D2A05C	PENDIENTE		
-CoinFrenzyPresenter	RefreshKeyHighlightInfos	0x2D2A098	PENDIENTE		
-CoinFrenzyPresenter	RefreshKeyStatusMachines	0x2D2A13C	PENDIENTE		
-CoinFrenzyPresenter	ClearKeyHighlightInfosIfNeeded	0x2D2B834	PENDIENTE		
-CoinFrenzyPresenter	ReceivedTouchesStatusChangedHandlerOnline	0x2D2B8F0	PENDIENTE		
-CoinFrenzyPresenter	GetCurrentStateMachineFor	0x2D2BD34	PENDIENTE		
-CoinFrenzyPresenter	ClearKeyHighlightInfos	0x2D2BD70	PENDIENTE		
-CoinFrenzyPresenter	ViewModelNeedRecord	0x2D2BDC4	PENDIENTE		
-CoinFrenzyPresenter	ReleaseResource	0x2D2C40C	PENDIENTE		
-CoinFrenzyPresenter	CurrentPlayerCellNotesContainer	0x2D2C4D8	PENDIENTE		
-CoinFrenzyPresenter	CurrentRivalCellNotesContainer	0x2D2C500	PENDIENTE		
-CoinFrenzyPresenter	AddBeatmapObj	0x2D2C508	PENDIENTE		
-CoinFrenzyPresenter	IsRivalDisconnectNet	0x2D2C6A0	PENDIENTE		
-CoinFrenzyPresenter	DealRecord	0x2D2C720	PENDIENTE		
-CoinFrenzyPresenter	TryDismissPauseNode	0x2D2D1F0	PENDIENTE		
-CoinFrenzyPresenter	ShowCountDownStartNode	0x2D2D1F4	PENDIENTE		
-CoinFrenzyPresenter	DealWhenCountDownFinished	0x2D2D20C	PENDIENTE		
-CoinFrenzyPresenter	SetStage	0x2D2D284	PENDIENTE		
-CoinFrenzyPresenter	WillToNext	0x2D2D340	PENDIENTE		
-CoinFrenzyPresenter	WillQuite	0x2D2D344	PENDIENTE		
-CoinFrenzyPresenter	ProcessQuit	0x2D2D348	PENDIENTE		
-CoinFrenzyPresenter	ProcessRestartHandler	0x2D2D398	PENDIENTE		
-CoinFrenzyPresenter	GetVisibleBeatmapObjs	0x2D2D39C	PENDIENTE		
-CoinFrenzyPresenter	AddVisibleBeatmapObjs	0x2D2D3A4	PENDIENTE		
-CoinFrenzyPresenter	RemoveVisibleBeatmapObjs	0x2D2D534	PENDIENTE		
-CoinFrenzyPresenter	RefreshMissStateIfNeed	0x2D2D698	PENDIENTE		
-CoinFrenzyPresenter	DealSingleCellModelHit	0x2D2D788	PENDIENTE		
-CoinFrenzyPresenter	DealHoldCellModelHit	0x2D2DA88	PENDIENTE		
-CoinFrenzyPresenter	ChangeCellState	0x2D2DF78	PENDIENTE		
-CoinFrenzyPresenter	DealHitNoteAction	0x2D2DFA0	PENDIENTE		
-CoinFrenzyPresenter	GetNoteInVisibleNotes	0x2D2E29C	PENDIENTE		
-CoinFrenzyPresenter	DealHitActionToSingleNote	0x2D2E36C	PENDIENTE		
-CoinFrenzyPresenter	DealHitActionToHoldNote	0x2D2E3E8	PENDIENTE		
-CoinFrenzyPresenter	DealHitNoteAction	0x2D2E524	PENDIENTE		
-CoinFrenzyPresenter	PlayPlayerHitAnim	0x2D2E638	PENDIENTE		
-CoinFrenzyPresenter	DealHitNoteActionIfNeed	0x2D2E680	PENDIENTE		
-CoinFrenzyPresenter	PlayRoleAnim	0x2D2E80C	PENDIENTE		
-CoinFrenzyPresenter	DealTeamHitNoteAction	0x2D2E8F0	PENDIENTE		
-CoinFrenzyPresenter	PlayTeamPlayerHitAnim	0x2D2E9C0	PENDIENTE		
-CoinFrenzyPresenter	PlayTeamRoleAnim	0x2D2EA1C	PENDIENTE		
-CoinFrenzyPresenter	.ctor	0x2D2EA3C	PENDIENTE		
-CoinFrenzyPresenter	_InitializeViewModel_b__67_0	0x2D2EF80	PENDIENTE		
-CoinFrenzyPresenter	_InitializeViewModel_b__67_1	0x2D2F074	PENDIENTE		
-CoinFrenzyPresenter	_InitializeViewModelOnline_b__68_0	0x2D2F1A4	PENDIENTE		
-CoinFrenzyPresenter	_InitializeViewModelOnline_b__68_1	0x2D2F408	PENDIENTE		
-CoinFrenzyPresenter	_InitializeViewModelBossFight_b__69_0	0x2D2F420	PENDIENTE		
-CoinFrenzyPresenter	_InitializeViewModelBossFight_b__69_1	0x2D2F754	PENDIENTE		
-CoinFrenzyPresenter	_InitializeViewModelTeamVS_b__70_0	0x2D2F76C	PENDIENTE		
-CoinFrenzyPresenter	_InitializeViewModelTeamVS_b__70_1	0x2D2FAD4	PENDIENTE		
-CoinFrenzyPresenter._TryProcessToNext_d__106	MoveNext	0x2D2FB60	PENDIENTE		
-CoinFrenzyPresenter._TryProcessToNext_d__106	SetStateMachine	0x2D301C8	PENDIENTE		
-CoinFrenzyPresenter.__c	.cctor	0x2D2FAEC	PENDIENTE		
-CoinFrenzyPresenter.__c	.ctor	0x2D2FB54	PENDIENTE		
-CoinFrenzyPresenter.__c	_ViewModelNeedRecord_b__98_0	0x2D2FB5C	PENDIENTE		
-DPSFrenzyDataProvider	Refresh	0x2D4147C	PENDIENTE		
-DPSFrenzyDataProvider	GetCellModels	0x2D41748	PENDIENTE		
-DPSFrenzyDataProvider	DealCellType	0x2D41F4C	PENDIENTE		
-DPSFrenzyDataProvider	IsReady	0x2D4234C	PENDIENTE		
-DPSFrenzyDataProvider	get_VSScoreHelper	0x2D42354	PENDIENTE		
-DPSFrenzyDataProvider	set_VSScoreHelper	0x2D4235C	PENDIENTE		
-DPSFrenzyDataProvider	VSRefreshVSScoreHelper	0x2D42364	PENDIENTE		
-DPSFrenzyDataProvider	VSMarkPlayerNoneResultToMiss	0x2D425B8	PENDIENTE		
-DPSFrenzyDataProvider	AddNoteRecordedID	0x2D42C10	PENDIENTE		
-DPSFrenzyDataProvider	VSMarkRivalNoneResultToTarget	0x2D42CF0	PENDIENTE		
-DPSFrenzyDataProvider	.ctor	0x2D4310C	PENDIENTE		
-DPSFrenzyCellLiveController	get_CoinFrenzyPresenter	0x2D3F314	PENDIENTE		
-DPSFrenzyCellLiveController	set_CoinFrenzyPresenter	0x2D3F31C	PENDIENTE		
-DPSFrenzyCellLiveController	.ctor	0x2D3F324	PENDIENTE		
-DPSFrenzyCellLiveController	Update	0x2D3F474	PENDIENTE		
-DPSFrenzyCellLiveController	GenerateCellIfNeed	0x2D3F79C	PENDIENTE		
-DPSFrenzyCellLiveController	RecycleCellIfNeed	0x2D40070	PENDIENTE		
-DPSFrenzyCellLiveController	Enqueue	0x2D401C4	PENDIENTE		
-DPSFrenzyCellLiveController	SearchModelsIndexs	0x2D40680	PENDIENTE		
-DPSFrenzyCellLiveController	CurrentStage	0x2D40844	PENDIENTE		
-DPSFrenzyCellLiveController	CellTag	0x2D40B9C	PENDIENTE		
-DPSFrenzyCellLiveController	PreRecycleCells	0x2D40DAC	PENDIENTE		
-DPSFrenzyPresenter	CurrentPlayerCellNotesContainer	0x2D4084C	PENDIENTE		
-DPSFrenzyPresenter	AddVisibleBeatmapObjs	0x2D40874	PENDIENTE		
-DPSFrenzyPresenter	AddBeatMapObj	0x2D40A04	PENDIENTE		
-DPSFrenzyPresenter	RemoveVisibleBeatmapObjs	0x2D40C48	PENDIENTE		
-DPSFrenzyPresenter	get_CellLiveController	0x2D431E8	PENDIENTE		
-DPSFrenzyPresenter	set_CellLiveController	0x2D431F0	PENDIENTE		
-DPSFrenzyPresenter	get_FirstKeyStatusMachine	0x2D431F8	PENDIENTE		
-DPSFrenzyPresenter	set_FirstKeyStatusMachine	0x2D43200	PENDIENTE		
-DPSFrenzyPresenter	get_SecondKeyStatusMachine	0x2D43208	PENDIENTE		
-DPSFrenzyPresenter	set_SecondKeyStatusMachine	0x2D43210	PENDIENTE		
-DPSFrenzyPresenter	get_ThirdKeyStatusMachine	0x2D43218	PENDIENTE		
-DPSFrenzyPresenter	set_ThirdKeyStatusMachine	0x2D43220	PENDIENTE		
-DPSFrenzyPresenter	get_ForthKeyStatusMachine	0x2D43228	PENDIENTE		
-DPSFrenzyPresenter	set_ForthKeyStatusMachine	0x2D43230	PENDIENTE		
-DPSFrenzyPresenter	get_CurrentDataProvider	0x2D43238	PENDIENTE		
-DPSFrenzyPresenter	set_CurrentDataProvider	0x2D43240	PENDIENTE		
-DPSFrenzyPresenter	Awake	0x2D43248	PENDIENTE		
-DPSFrenzyPresenter	GenKeyStatusMachines	0x2D43274	PENDIENTE		
-DPSFrenzyPresenter	CreateTouchInfos	0x2D432EC	PENDIENTE		
-DPSFrenzyPresenter	Start	0x2D4360C	PENDIENTE		
-DPSFrenzyPresenter	RefreshData	0x2D4362C	PENDIENTE		
-DPSFrenzyPresenter	CleanVisibleObjs	0x2D437C0	PENDIENTE		
-DPSFrenzyPresenter	InitializeViewModelWorldBoss	0x2D43AD8	PENDIENTE		
-DPSFrenzyPresenter	IsPlayFinish	0x2D43BC4	PENDIENTE		
-DPSFrenzyPresenter	PlayFinishDuration	0x2D43C5C	PENDIENTE		
-DPSFrenzyPresenter	Update	0x2D43C8C	PENDIENTE		
-DPSFrenzyPresenter	ComponentsUpdate	0x2D43D6C	PENDIENTE		
-DPSFrenzyPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2D43E00	PENDIENTE		
-DPSFrenzyPresenter	ProcessToNext	0x2D43E6C	PENDIENTE		
-DPSFrenzyPresenter	OnApplicationPause	0x2D43F0C	PENDIENTE		
-DPSFrenzyPresenter	OnPause	0x2D43F14	PENDIENTE		
-DPSFrenzyPresenter	OnDestroy	0x2D44070	PENDIENTE		
-DPSFrenzyPresenter	InitializeViewModel	0x2D44108	PENDIENTE		
-DPSFrenzyPresenter	InitializeViewModelOnline	0x2D441F4	PENDIENTE		
-DPSFrenzyPresenter	UpdateStage	0x2D442E0	PENDIENTE		
-DPSFrenzyPresenter	Update	0x2D44434	PENDIENTE		
-DPSFrenzyPresenter	UpdateWorldBossIfNeed	0x2D446DC	PENDIENTE		
-DPSFrenzyPresenter	UpdateCell	0x2D44894	PENDIENTE		
-DPSFrenzyPresenter	CreatMusicalNode	0x2D44998	PENDIENTE		
-DPSFrenzyPresenter	KeyRect	0x2D44A98	PENDIENTE		
-DPSFrenzyPresenter	VSPlayRivalKeyClickEffect	0x2D44AB4	PENDIENTE		
-DPSFrenzyPresenter	GenSingleKeyStatusMachine	0x2D44ADC	PENDIENTE		
-DPSFrenzyPresenter	KeyNodeFor	0x2D44D14	PENDIENTE		
-DPSFrenzyPresenter	TrackNodeFor	0x2D44D30	PENDIENTE		
-DPSFrenzyPresenter	FingerEffectNodeFor	0x2D44D38	PENDIENTE		
-DPSFrenzyPresenter	FlashEffectNodeFor	0x2D44D54	PENDIENTE		
-DPSFrenzyPresenter	ReceivedTouchesStatusChangedHandler	0x2D44D5C	PENDIENTE		
-DPSFrenzyPresenter	GetCurrentTouchInfoFor	0x2D45184	PENDIENTE		
-DPSFrenzyPresenter	RefreshKeyHighlightInfos	0x2D451C0	PENDIENTE		
-DPSFrenzyPresenter	RefreshKeyStatusMachines	0x2D45264	PENDIENTE		
-DPSFrenzyPresenter	ClearKeyHighlightInfosIfNeeded	0x2D46930	PENDIENTE		
-DPSFrenzyPresenter	ReceivedTouchesStatusChangedHandlerOnline	0x2D469DC	PENDIENTE		
-DPSFrenzyPresenter	GetCurrentStateMachineFor	0x2D46E20	PENDIENTE		
-DPSFrenzyPresenter	ClearKeyHighlightInfos	0x2D46E5C	PENDIENTE		
-DPSFrenzyPresenter	ViewModelNeedRecord	0x2D46EB0	PENDIENTE		
-DPSFrenzyPresenter	ReleaseResource	0x2D46FC8	PENDIENTE		
-DPSFrenzyPresenter	CurrentRivalCellNotesContainer	0x2D47050	PENDIENTE		
-DPSFrenzyPresenter	IsRivalDisconnectNet	0x2D47058	PENDIENTE		
-DPSFrenzyPresenter	DealRecord	0x2D470D8	PENDIENTE		
-DPSFrenzyPresenter	PlayPlayersAnim	0x2D474B8	PENDIENTE		
-DPSFrenzyPresenter	DealHitNoteAction	0x2D47610	PENDIENTE		
-DPSFrenzyPresenter	TryDismissPauseNode	0x2D47794	PENDIENTE		
-DPSFrenzyPresenter	ShowCountDownStartNode	0x2D47798	PENDIENTE		
-DPSFrenzyPresenter	DealWhenCountDownFinished	0x2D477B0	PENDIENTE		
-DPSFrenzyPresenter	SetStage	0x2D47828	PENDIENTE		
-DPSFrenzyPresenter	WillToNext	0x2D478E4	PENDIENTE		
-DPSFrenzyPresenter	WillQuite	0x2D478E8	PENDIENTE		
-DPSFrenzyPresenter	ProcessQuit	0x2D478EC	PENDIENTE		
-DPSFrenzyPresenter	ProcessRestartHandler	0x2D4793C	PENDIENTE		
-DPSFrenzyPresenter	GetVisibleBeatmapObjs	0x2D47940	PENDIENTE		
-DPSFrenzyPresenter	RefreshMissStateIfNeed	0x2D47948	PENDIENTE		
-DPSFrenzyPresenter	DealSingleCellModelHit	0x2D47A38	PENDIENTE		
-DPSFrenzyPresenter	DealHoldCellModelHit	0x2D47D38	PENDIENTE		
-DPSFrenzyPresenter	ChangeCellState	0x2D48228	PENDIENTE		
-DPSFrenzyPresenter	GetNoteInVisibleNotes	0x2D48250	PENDIENTE		
-DPSFrenzyPresenter	DealHitActionToSingleNote	0x2D48320	PENDIENTE		
-DPSFrenzyPresenter	DealHitActionToHoldNote	0x2D4839C	PENDIENTE		
-DPSFrenzyPresenter	DealHitNoteAction	0x2D484D8	PENDIENTE		
-DPSFrenzyPresenter	PlayPlayerHitAnim	0x2D48558	PENDIENTE		
-DPSFrenzyPresenter	PlayRoleAnim	0x2D485A0	PENDIENTE		
-DPSFrenzyPresenter	PlayBiggerEffect	0x2D485FC	PENDIENTE		
-DPSFrenzyPresenter	.ctor	0x2D48618	PENDIENTE		
-DPSFrenzyPresenter	_InitializeViewModel_b__62_0	0x2D48820	PENDIENTE		
-DPSFrenzyPresenter	_InitializeViewModel_b__62_1	0x2D48914	PENDIENTE		
-DPSFrenzyPresenter	_InitializeViewModelOnline_b__63_0	0x2D48930	PENDIENTE		
-DPSFrenzyPresenter	_InitializeViewModelOnline_b__63_1	0x2D48B54	PENDIENTE		
-DPSFrenzyPresenter	_InitializeViewModelWorldBoss_b__64_0	0x2D48B70	PENDIENTE		
-DPSFrenzyPresenter	_InitializeViewModelWorldBoss_b__64_1	0x2D48DCC	PENDIENTE		
-DPSFrenzyPresenter._ProcessToNext_d__99	MoveNext	0x2D48DE8	PENDIENTE		
-DPSFrenzyPresenter._ProcessToNext_d__99	SetStateMachine	0x2D49AA8	PENDIENTE		
+GoldDataProvider	.ctor	0x2D261B0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider	RefreshBossFight	0x2D2628C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider	RefreshTeamVS	0x2D26904	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider	Refresh	0x2D26F34	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider	VSMarkPlayerNoneResultToMiss	0x2D27EAC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider	VSMarkRivalNoneResultToTarget	0x2D285F8	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider	GetCellModels	0x2D32FC8	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider	DealCellType	0x2D337CC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider	SetCellHitType	0x2D33978	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider	IsReady	0x2D33D38	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider	get_VSScoreHelper	0x2D33D40	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider	set_VSScoreHelper	0x2D33D48	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider	VSRefreshVSScoreHelper	0x2D33D50	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider	AddNoteRecordedID	0x2D33FA4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider.__c	.cctor	0x2D3407C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider.__c	.ctor	0x2D340E4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider.__c	_RefreshBossFight_b__2_0	0x2D340EC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider.__c	_Refresh_b__3_0	0x2D34120	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider.__c	_RefreshTeamVS_b__4_0	0x2D34154	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldDataProvider.__c	_SetCellHitType_b__8_0	0x2D34188	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldCellLiveController	.ctor	0x2D276A4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldCellLiveController	Update	0x2D28B98	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldCellLiveController	get_CoinFrenzyPresenter	0x2D31718	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldCellLiveController	set_CoinFrenzyPresenter	0x2D31720	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldCellLiveController	GenerateCellIfNeed	0x2D31728	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldCellLiveController	RecycleCellIfNeed	0x2D32068	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldCellLiveController	Enqueue	0x2D321BC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldCellLiveController	SearchModelsIndexs	0x2D32678	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldCellLiveController	CurrentStage	0x2D3283C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldCellLiveController	CellTag	0x2D32844	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+GoldCellLiveController	PreRecycleCells	0x2D328F0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	Refresh	0x2D275EC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	AddClickCount	0x2D2B8E0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	VSDealRecord	0x2D2CAF4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	.ctor	0x2D2EC40	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	Append	0x2D2F08C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	get_Score	0x2D301D4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	set_Score	0x2D301DC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	get_Blood	0x2D301E4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	set_Blood	0x2D301EC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	get_CurrentMaxBlood	0x2D301F4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	set_CurrentMaxBlood	0x2D301FC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	get_CurrentCombo	0x2D30204	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	set_CurrentCombo	0x2D3020C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	get_MAXCombo	0x2D30214	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	set_MAXCombo	0x2D3021C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	get_ResurgenceCount	0x2D30224	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	set_ResurgenceCount	0x2D3022C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	get_AdResurgenceLimit	0x2D30234	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	set_AdResurgenceLimit	0x2D3023C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	get_Sid	0x2D30244	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	set_Sid	0x2D3024C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	get_Aid	0x2D30254	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	set_Aid	0x2D3025C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	get_Progress	0x2D30264	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	set_Progress	0x2D3026C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	get_RivalCombo	0x2D30274	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	set_RivalCombo	0x2D3027C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	add_BloodChangedClosure	0x2D30284	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	remove_BloodChangedClosure	0x2D30334	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	add_ScoreChangedClosure	0x2D303E4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	remove_ScoreChangedClosure	0x2D30494	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	add_ResultChangedClosure	0x2D30544	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	remove_ResultChangedClosure	0x2D305F4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	AddResurge	0x2D306A4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	Increase	0x2D306B4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	NotifyBloodChanged	0x2D306E8	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	GamePaused	0x2D30710	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	GamePlaying	0x2D30714	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	GameOver	0x2D30718	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	GameQuite	0x2D3071C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	RefreshCombo	0x2D30728	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	RefreshScore	0x2D3073C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	RefreshProgress	0x2D30744	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	DealRecord	0x2D3074C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	NotifyScoreChanged	0x2D30D44	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	GetResultSummary	0x2D30D78	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	SetBloodChangedClosure	0x2D3104C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	SetScoreChangedClosure	0x2D31054	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	SetResultChangedClosure	0x2D3105C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	VSNotifyScoreChanged	0x2D31064	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	VSResultChangedClosureIfNotCPUCell	0x2D31170	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	VSAddPlayerScore	0x2D311A8	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	VSAddRivalScore	0x2D311AC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	VSAddRecordedID	0x2D311B0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	VSHasRecordedID	0x2D31224	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	DealRivalCombo	0x2D3127C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel	UpdateCellModelRecordToTargetTime	0x2D31284	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel.__c	.cctor	0x2D31660	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel.__c	.ctor	0x2D316C8	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel.__c	_.ctor_b__87_0	0x2D316D0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel.__c	_.ctor_b__87_1	0x2D316D4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel.__c	_.ctor_b__87_2	0x2D316D8	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel.__c__DisplayClass65_0	.ctor	0x2D30720	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyViewModel.__c__DisplayClass65_0	_Append_b__0	0x2D316DC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	get_CellLiveController	0x2D25B58	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	set_CellLiveController	0x2D25B60	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	get_FirstKeyStatusMachine	0x2D25B68	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	set_FirstKeyStatusMachine	0x2D25B70	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	get_SecondKeyStatusMachine	0x2D25B78	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	set_SecondKeyStatusMachine	0x2D25B80	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	get_ThirdKeyStatusMachine	0x2D25B88	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	set_ThirdKeyStatusMachine	0x2D25B90	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	get_ForthKeyStatusMachine	0x2D25B98	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	set_ForthKeyStatusMachine	0x2D25BA0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	get_CurrentDataProvider	0x2D25BA8	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	set_CurrentDataProvider	0x2D25BB0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	get_IsPaused	0x2D25BB8	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	set_IsPaused	0x2D25BC0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	Awake	0x2D25BCC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	CreateTouchInfos	0x2D25E18	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	GenKeyStatusMachines	0x2D26138	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	InitializeViewModelBossFight	0x2D26818	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	InitializeViewModelTeamVS	0x2D26E48	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	InitializeViewModel	0x2D27414	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	InitializeViewModelOnline	0x2D27500	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	OnEnable	0x2D27854	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	OnDisable	0x2D27858	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	Start	0x2D2785C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	IsPlayFinish	0x2D27924	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	PlayFinishDuration	0x2D2799C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	Update	0x2D27A74	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	ComponentsUpdate	0x2D27B50	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2D27C28	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	TryProcessToNext	0x2D27C94	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	OnApplicationPause	0x2D27D48	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	OnPause	0x2D27D50	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	OnDestroy	0x2D28B00	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	UpdateStage	0x2D28EC0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	Update	0x2D29014	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	UpdateBossFightIfNeed	0x2D292BC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	UpdateTeamVSIfNeed	0x2D29534	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	UpdateCell	0x2D296EC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	CreatMusicalNode	0x2D297EC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	KeyRect	0x2D298EC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	VSPlayRivalKeyClickEffect	0x2D29908	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	GenSingleKeyStatusMachine	0x2D29930	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	KeyNodeFor	0x2D29BEC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	TrackNodeFor	0x2D29C08	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	FingerEffectNodeFor	0x2D29C10	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	FlashEffectNodeFor	0x2D29C2C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	ReceivedTouchesStatusChangedHandler	0x2D29C34	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	GetCurrentTouchInfoFor	0x2D2A05C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	RefreshKeyHighlightInfos	0x2D2A098	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	RefreshKeyStatusMachines	0x2D2A13C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	ClearKeyHighlightInfosIfNeeded	0x2D2B834	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	ReceivedTouchesStatusChangedHandlerOnline	0x2D2B8F0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	GetCurrentStateMachineFor	0x2D2BD34	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	ClearKeyHighlightInfos	0x2D2BD70	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	ViewModelNeedRecord	0x2D2BDC4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	ReleaseResource	0x2D2C40C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	CurrentPlayerCellNotesContainer	0x2D2C4D8	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	CurrentRivalCellNotesContainer	0x2D2C500	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	AddBeatmapObj	0x2D2C508	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	IsRivalDisconnectNet	0x2D2C6A0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	DealRecord	0x2D2C720	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	TryDismissPauseNode	0x2D2D1F0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	ShowCountDownStartNode	0x2D2D1F4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	DealWhenCountDownFinished	0x2D2D20C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	SetStage	0x2D2D284	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	WillToNext	0x2D2D340	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	WillQuite	0x2D2D344	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	ProcessQuit	0x2D2D348	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	ProcessRestartHandler	0x2D2D398	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	GetVisibleBeatmapObjs	0x2D2D39C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	AddVisibleBeatmapObjs	0x2D2D3A4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	RemoveVisibleBeatmapObjs	0x2D2D534	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	RefreshMissStateIfNeed	0x2D2D698	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	DealSingleCellModelHit	0x2D2D788	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	DealHoldCellModelHit	0x2D2DA88	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	ChangeCellState	0x2D2DF78	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	DealHitNoteAction	0x2D2DFA0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	GetNoteInVisibleNotes	0x2D2E29C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	DealHitActionToSingleNote	0x2D2E36C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	DealHitActionToHoldNote	0x2D2E3E8	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	DealHitNoteAction	0x2D2E524	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	PlayPlayerHitAnim	0x2D2E638	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	DealHitNoteActionIfNeed	0x2D2E680	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	PlayRoleAnim	0x2D2E80C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	DealTeamHitNoteAction	0x2D2E8F0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	PlayTeamPlayerHitAnim	0x2D2E9C0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	PlayTeamRoleAnim	0x2D2EA1C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	.ctor	0x2D2EA3C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	_InitializeViewModel_b__67_0	0x2D2EF80	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	_InitializeViewModel_b__67_1	0x2D2F074	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	_InitializeViewModelOnline_b__68_0	0x2D2F1A4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	_InitializeViewModelOnline_b__68_1	0x2D2F408	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	_InitializeViewModelBossFight_b__69_0	0x2D2F420	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	_InitializeViewModelBossFight_b__69_1	0x2D2F754	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	_InitializeViewModelTeamVS_b__70_0	0x2D2F76C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter	_InitializeViewModelTeamVS_b__70_1	0x2D2FAD4	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter._TryProcessToNext_d__106	MoveNext	0x2D2FB60	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter._TryProcessToNext_d__106	SetStateMachine	0x2D301C8	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter.__c	.cctor	0x2D2FAEC	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter.__c	.ctor	0x2D2FB54	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+CoinFrenzyPresenter.__c	_ViewModelNeedRecord_b__98_0	0x2D2FB5C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyDataProvider	Refresh	0x2D4147C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyDataProvider	GetCellModels	0x2D41748	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyDataProvider	DealCellType	0x2D41F4C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyDataProvider	IsReady	0x2D4234C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyDataProvider	get_VSScoreHelper	0x2D42354	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyDataProvider	set_VSScoreHelper	0x2D4235C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyDataProvider	VSRefreshVSScoreHelper	0x2D42364	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyDataProvider	VSMarkPlayerNoneResultToMiss	0x2D425B8	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyDataProvider	AddNoteRecordedID	0x2D42C10	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyDataProvider	VSMarkRivalNoneResultToTarget	0x2D42CF0	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyDataProvider	.ctor	0x2D4310C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyCellLiveController	get_CoinFrenzyPresenter	0x2D3F314	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyCellLiveController	set_CoinFrenzyPresenter	0x2D3F31C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyCellLiveController	.ctor	0x2D3F324	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyCellLiveController	Update	0x2D3F474	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyCellLiveController	GenerateCellIfNeed	0x2D3F79C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyCellLiveController	RecycleCellIfNeed	0x2D40070	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyCellLiveController	Enqueue	0x2D401C4	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyCellLiveController	SearchModelsIndexs	0x2D40680	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyCellLiveController	CurrentStage	0x2D40844	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyCellLiveController	CellTag	0x2D40B9C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyCellLiveController	PreRecycleCells	0x2D40DAC	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	CurrentPlayerCellNotesContainer	0x2D4084C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	AddVisibleBeatmapObjs	0x2D40874	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	AddBeatMapObj	0x2D40A04	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	RemoveVisibleBeatmapObjs	0x2D40C48	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	get_CellLiveController	0x2D431E8	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	set_CellLiveController	0x2D431F0	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	get_FirstKeyStatusMachine	0x2D431F8	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	set_FirstKeyStatusMachine	0x2D43200	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	get_SecondKeyStatusMachine	0x2D43208	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	set_SecondKeyStatusMachine	0x2D43210	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	get_ThirdKeyStatusMachine	0x2D43218	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	set_ThirdKeyStatusMachine	0x2D43220	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	get_ForthKeyStatusMachine	0x2D43228	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	set_ForthKeyStatusMachine	0x2D43230	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	get_CurrentDataProvider	0x2D43238	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	set_CurrentDataProvider	0x2D43240	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	Awake	0x2D43248	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	GenKeyStatusMachines	0x2D43274	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	CreateTouchInfos	0x2D432EC	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	Start	0x2D4360C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	RefreshData	0x2D4362C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	CleanVisibleObjs	0x2D437C0	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	InitializeViewModelWorldBoss	0x2D43AD8	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	IsPlayFinish	0x2D43BC4	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	PlayFinishDuration	0x2D43C5C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	Update	0x2D43C8C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	ComponentsUpdate	0x2D43D6C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2D43E00	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	ProcessToNext	0x2D43E6C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	OnApplicationPause	0x2D43F0C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	OnPause	0x2D43F14	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	OnDestroy	0x2D44070	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	InitializeViewModel	0x2D44108	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	InitializeViewModelOnline	0x2D441F4	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	UpdateStage	0x2D442E0	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	Update	0x2D44434	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	UpdateWorldBossIfNeed	0x2D446DC	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	UpdateCell	0x2D44894	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	CreatMusicalNode	0x2D44998	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	KeyRect	0x2D44A98	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	VSPlayRivalKeyClickEffect	0x2D44AB4	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	GenSingleKeyStatusMachine	0x2D44ADC	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	KeyNodeFor	0x2D44D14	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	TrackNodeFor	0x2D44D30	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	FingerEffectNodeFor	0x2D44D38	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	FlashEffectNodeFor	0x2D44D54	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	ReceivedTouchesStatusChangedHandler	0x2D44D5C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	GetCurrentTouchInfoFor	0x2D45184	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	RefreshKeyHighlightInfos	0x2D451C0	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	RefreshKeyStatusMachines	0x2D45264	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	ClearKeyHighlightInfosIfNeeded	0x2D46930	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	ReceivedTouchesStatusChangedHandlerOnline	0x2D469DC	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	GetCurrentStateMachineFor	0x2D46E20	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	ClearKeyHighlightInfos	0x2D46E5C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	ViewModelNeedRecord	0x2D46EB0	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	ReleaseResource	0x2D46FC8	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	CurrentRivalCellNotesContainer	0x2D47050	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	IsRivalDisconnectNet	0x2D47058	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	DealRecord	0x2D470D8	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	PlayPlayersAnim	0x2D474B8	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	DealHitNoteAction	0x2D47610	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	TryDismissPauseNode	0x2D47794	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	ShowCountDownStartNode	0x2D47798	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	DealWhenCountDownFinished	0x2D477B0	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	SetStage	0x2D47828	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	WillToNext	0x2D478E4	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	WillQuite	0x2D478E8	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	ProcessQuit	0x2D478EC	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	ProcessRestartHandler	0x2D4793C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	GetVisibleBeatmapObjs	0x2D47940	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	RefreshMissStateIfNeed	0x2D47948	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	DealSingleCellModelHit	0x2D47A38	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	DealHoldCellModelHit	0x2D47D38	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	ChangeCellState	0x2D48228	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	GetNoteInVisibleNotes	0x2D48250	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	DealHitActionToSingleNote	0x2D48320	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	DealHitActionToHoldNote	0x2D4839C	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	DealHitNoteAction	0x2D484D8	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	PlayPlayerHitAnim	0x2D48558	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	PlayRoleAnim	0x2D485A0	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	PlayBiggerEffect	0x2D485FC	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	.ctor	0x2D48618	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	_InitializeViewModel_b__62_0	0x2D48820	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	_InitializeViewModel_b__62_1	0x2D48914	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	_InitializeViewModelOnline_b__63_0	0x2D48930	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	_InitializeViewModelOnline_b__63_1	0x2D48B54	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	_InitializeViewModelWorldBoss_b__64_0	0x2D48B70	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter	_InitializeViewModelWorldBoss_b__64_1	0x2D48DCC	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter._ProcessToNext_d__99	MoveNext	0x2D48DE8	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
+DPSFrenzyPresenter._ProcessToNext_d__99	SetStateMachine	0x2D49AA8	FALTA		ronda DPS Frenzy de World Boss entera sin portar (WorldBossCoinManager.DealRaceCoin 0x2A74824, segÃºn fever_infos del servidor). Cuerpo NO revisado lÃ­nea a lÃ­nea
 CellPositionController	UpdateStage	0x2D0552C	IGUAL	RecoveredStageSession.cs:115	
 CellPositionController	UpdateCell	0x2D056EC	IGUAL	RecoveredStageSession.cs:115	
 CellPositionController	.ctor	0x2D05978	IGUAL		constructor vacio o generado por el compilador, leido

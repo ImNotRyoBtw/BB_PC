@@ -1141,5 +1141,65 @@
   ],
   "queue": -1,
   "tags": []
+ },
+ "Default-Particle": {
+  "shader": "Legacy Shaders/Particles/Alpha Blended Premultiply",
+  "keywords": null,
+  "floats": [],
+  "colors": [
+   [
+    "_Color",
+    {
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "a": 1
+    }
+   ]
+  ],
+  "tex": [
+   {
+    "prop": "_MainTex",
+    "name": "Default-Particle",
+    "scale": {
+     "x": 1,
+     "y": 1
+    },
+    "offset": {
+     "x": 0,
+     "y": 0
+    }
+   }
+  ]
+ },
+ "UIDefault": {
+  "shader": "UI/Default",
+  "keywords": null,
+  "floats": [],
+  "colors": [
+   [
+    "_Color",
+    {
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "a": 1
+    }
+   ]
+  ],
+  "tex": [
+   {
+    "prop": "_MainTex",
+    "name": null,
+    "scale": {
+     "x": 1,
+     "y": 1
+    },
+    "offset": {
+     "x": 0,
+     "y": 0
+    }
+   }
+  ]
  }
 }

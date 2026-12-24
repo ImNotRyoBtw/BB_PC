@@ -396,21 +396,26 @@ namespace BBPC.UnityRuntime
         internal RecoveredFrontend Frontend { get { return fe; } }
         internal RecoveredCoverCache Covers { get { return covers; } }
         // AdventureRoomController (fin de capitulo): se muestra tras el reporte de la partida de Adventure.
-        // Tras el reporte (TryReportAdv/ReportResultWithAdventure): en la ultima seccion del capitulo se muestra AdventureRoomController; en las demas se vuelve al panel con el progreso refrescado (suposicion: Ghidra GameStageController._GameEndingWith_d__86 compara SectionIndex con el numero de secciones).
+        // Tras el reporte (TryReportAdv/ReportResultWithAdventure): en la ultima seccion del capitulo se muestra AdventureRoomController; en las demas empieza sola la cancion siguiente del capitulo (GameStageController.TryProcessToNext 0x2D1D574 -> DealAdvFinishedWithoutVideo 0x2D1DD24 -> NextStageModelForSid). Con progreso < 100 (muerte) no avanza: panel de resultado normal (0x2D1D718 -> DealTryGoToResultRoom).
         public void OnReported(RecoveredReportResultData answer)
         {
             LastReport = answer; var ch = Chapter(PendingChapter);
             if (room != null) { Destroy(room.gameObject); room = null; }
+            var played = fe.PlayRoom != null ? fe.PlayRoom.Result : null; if (played != null && played.progress < 100) return;
             if (ch != null && PendingSection >= ch.sections.Length) room = RecoveredAdventureRoom.Show(this, ch, Chapter(PendingChapter + 1), answer);
+            else if (ch != null && ch.sections[PendingSection].stage != null) StartSection(ch, PendingSection + 1);
             else { fe.ShowMainRoom(); fe.Navigation.Select(MainPage.Adventure); }
         }
         // Siguiente capitulo (NextButton de la sala): ScreenWipe -> TryShowPlayRoomWithLoading con la primera seccion del capitulo.
         internal void StartChapter(RecoveredAdvChapter ch)
         {
             if (ch == null || ch.sections == null || ch.sections.Length == 0 || ch.sections[0].stage == null) return;
-            Pending = true; PendingChapter = ch.chapter_id; PendingSection = 1; PendingFinal = ch.sections.Length;
-            Debug.Log("[BBPC.Adventure] click_next_chapter -> cap=" + ch.chapter_id);
-            fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = ch.sections[0].stage, restriction = new SongRestriction { unlock_status = true } }, true, null, true));
+            Debug.Log("[BBPC.Adventure] click_next_chapter -> cap=" + ch.chapter_id); StartSection(ch, 1);
+        }
+        private void StartSection(RecoveredAdvChapter ch, int section)
+        {
+            Pending = true; PendingChapter = ch.chapter_id; PendingSection = section; PendingFinal = ch.sections.Length; Debug.Log("[BBPC.Adventure] empieza cap=" + ch.chapter_id + " sec=" + section);
+            fe.StartCoroutine(fe.PrepareRemoteStageFlow(new SongItem { stage = ch.sections[section - 1].stage, restriction = new SongRestriction { unlock_status = true } }, true, null, true));
         }
         private RecoveredAdventureRoom room;
         // Para el driver de pruebas.

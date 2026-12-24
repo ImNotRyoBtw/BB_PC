@@ -959,7 +959,7 @@ namespace BBPC.UnityRuntime
             EnsureIdentity();
             if (RecoveredAdventure.Pending)
             {
-                string advBody = RecoveredAdventure.AdventureBody(BuildOwnReportBody(result), true);
+                string advBody = RecoveredAdventure.AdventureBody(BuildOwnReportBody(result), result.blood > 0); // _GameEndingWith_d__86: blood<1 -> ReportResultWithAdventure(false)
                 string advRjm = RecoveredResult606.ReportQueryValue(result.score, Identity.Udid, Identity.Auid, LastReportClientId, result.sid);
                 if (!RecoveredNetPolicy.SendVerified("BBPC_ADV_REAL")) { RecoveredAdventure.SaveReport(advBody, advRjm); Status = "Adventure: reporte en dry-run (no enviado)"; receive(null); RecoveredAdventure.Instance?.OnReported(null); yield break; }
                 // UNA prueba real autorizada por la directiva (5-dic): se guarda request+response en server_replies/adventure_report_real.json.

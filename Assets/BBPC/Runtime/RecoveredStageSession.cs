@@ -50,7 +50,8 @@ namespace BBPC.UnityRuntime
         public void ReviveLocally()
         {
             if(!Dead||Finished)throw new InvalidOperationException("Revive requires a dead active session");
-            Health.Initialize(Score);Dead=false;
+            // GameStageViewModel.Increase 0x2CF7508(CurrentMaxBlood): solo llena la vida. latelyDeadTimestamp se conserva: durante 3000 ms de cancion tras la muerte cada fallo vuelve a llenarla (DealMissNode 0x2CF7CD4).
+            Score.Blood=Score.CurrentMaxBlood;Dead=false;
         }
         public Action<RecoveredStageResult> Died; public bool NoDeath; // partidas VS online: VSDealRecord (0x2CF855C) no toca la vida
         public float TimeMs,Progress;

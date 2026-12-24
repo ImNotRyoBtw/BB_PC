@@ -328,9 +328,9 @@ GameStageViewModel	VSDealRecord	0x2CF855C	DUDA	RecoveredRoomBattle.cs	misma fÃ�
 GameStageViewModel	VSResultChangedClosureIfNotCPUCell	0x2CF8D04	IGUAL	Core/GameplayTypes.cs, RecoveredStageSession.cs	acceso a campos, avisos y constructor (vida 100/100 luego sustituida por la del stage)
 GameStageViewModel	VSAddPlayerScore	0x2CF8D3C	DUDA	RecoveredRoomBattle.cs	misma fÃ³rmula, pero el original acumula en float y el port en double: hasta 1 punto de diferencia por redondeo
 GameStageViewModel	VSAddRivalScore	0x2CF90BC	DUDA	RecoveredRoomBattle.cs	misma fÃ³rmula, pero el original acumula en float y el port en double: hasta 1 punto de diferencia por redondeo
-GameStageViewModel	TeamVSAddFakePlayerScore	0x2CF9448	DUDA	RecoveredTeamVsBattle.cs, RecoveredWorldBossBattle.cs	suma por jugador con tope 0..full; falta contrastar el origen de la escala
-GameStageViewModel	BossFightAddFakePlayerScore	0x2CF9598	DUDA	RecoveredBossFightBattle.cs	en modos 1/3 usa la escala del rival (GetUserOneComboHitScore); falta contrastar en el port
-GameStageViewModel	WorldBossAddFakePlayerScore	0x2CF96E0	DUDA	RecoveredTeamVsBattle.cs, RecoveredWorldBossBattle.cs	suma por jugador con tope 0..full; falta contrastar el origen de la escala
+GameStageViewModel	TeamVSAddFakePlayerScore	0x2CF9448	IGUAL	RecoveredTeamVsBattle.cs:152,202	escala por jugador = total/combos de su lado, suelo 0 y tope total
+GameStageViewModel	BossFightAddFakePlayerScore	0x2CF9598	DUDA	RecoveredBossFightBattle.cs:309,324	igual en partida normal; en invasiÃ³n (assaultMode 1/3) el original usa la escala del rival y el port no distingue ese modo en la partida
+GameStageViewModel	WorldBossAddFakePlayerScore	0x2CF96E0	IGUAL	RecoveredWorldBossBattle.cs:161,176	escala propia (Provider.VSScoreHelper), suelo 0 y tope total
 GameStageViewModel	VSAddRecordedID	0x2CF97CC	IGUAL	Core/GameplayTypes.cs, RecoveredStageSession.cs	acceso a campos, avisos y constructor (vida 100/100 luego sustituida por la del stage)
 GameStageViewModel	VSHasRecordedID	0x2CF9840	IGUAL	Core/GameplayTypes.cs, RecoveredStageSession.cs	acceso a campos, avisos y constructor (vida 100/100 luego sustituida por la del stage)
 GameStageViewModel	DealRivalCombo	0x2CF9898	DUDA	RecoveredRoomBattle.cs	misma fÃ³rmula, pero el original acumula en float y el port en double: hasta 1 punto de diferencia por redondeo
@@ -391,7 +391,7 @@ GameStageController	WillQuite	0x2D183E0	IGUAL	RecoveredPlayRoom.cs (Close)	para 
 GameStageController	WillQuiteByPush	0x2D183E4	IGUAL	RecoveredPlayRoom.cs (Close)	para audio y roles y libera
 GameStageController	SetStage	0x2D183E8	IGUAL	RecoveredPlayRoom.cs (Pause/Resume)	roles + audio + IsPaused
 GameStageController	ReportResultWithStory	0x2D18520	IGUAL	RecoveredReadContracts.cs (ReportBody)	mismos campos que las capturas; bloque "story" solo en modo historia
-GameStageController	ReportResultStoryAndRetry	0x2D19374	DUDA		reintentos del reporte de historia: no comparado
+GameStageController	ReportResultStoryAndRetry	0x2D19374	FALTA		reintento del reporte de Historia; el modo no es jugable en el port
 GameStageController	CurrentPlayerCellNotesContainer	0x2D1945C	IGUAL	RecoveredPlayRoom.cs (Spawn)	contenedor por tipo de celda
 GameStageController	CurrentRivalCellNotesContainer	0x2D19484	IGUAL	RecoveredPlayRoom.cs (Spawn)	contenedor por tipo de celda
 GameStageController	AddBeatmapObj	0x2D1948C	CORREGIDA	RecoveredPlayRoom.cs (Spawn)	SetAsFirstSibling y contenedor por tipo: la nota mÃ¡s prÃ³xima se dibuja encima; el port dejaba el orden del pool
@@ -443,10 +443,10 @@ GameStageController	VipContainerContinueButtonClicked	0x2D1C78C	IGUAL	RecoveredP
 GameStageController	SendV2ReviveAppLog	0x2D1CBDC	NO APLICA		analÃ­tica
 GameStageController	FreeReviveTimesContinueButtonClicked	0x2D1CFB0	IGUAL	RecoveredPlayRoom.cs (Revived)	llena la vida, queda en pausa y muestra continuar
 GameStageController	MoreHpPurchaseSuccess	0x2D1D454	NO APLICA		compra de vida extra dentro de la partida (tienda de pago del mÃ³vil)
-GameStageController	TryProcessToNext	0x2D1D574	IGUAL	RecoveredPlayRoom.cs (ShowResult)	va a resultados; el anuncio intermedio no existe en PC
+GameStageController	TryProcessToNext	0x2D1D574	CORREGIDA	RecoveredAdventure.cs (OnReported/StartSection)	aventura: con progreso >=100 el original empieza sola la siguiente canciÃ³n del capÃ­tulo y con menos va al resultado normal; el port volvÃ­a al panel. Falta el vÃ­deo final (endVideoPath) de historia/aventura
 GameStageController	DealTryGoToResultRoom	0x2D1D868	IGUAL	RecoveredPlayRoom.cs (ShowResult)	va a resultados; el anuncio intermedio no existe en PC
-GameStageController	DealStoryFinishedWithoutVideo	0x2D1D9BC	DUDA		siguiente canciÃ³n en historia/aventura: no comparado con el flujo del port
-GameStageController	DealAdvFinishedWithoutVideo	0x2D1DD24	DUDA		siguiente canciÃ³n en historia/aventura: no comparado con el flujo del port
+GameStageController	DealStoryFinishedWithoutVideo	0x2D1D9BC	FALTA	RecoveredStoryView.cs	modo Historia no jugable en el port (solo la lista); encadena canciones como aventura
+GameStageController	DealAdvFinishedWithoutVideo	0x2D1DD24	CORREGIDA	RecoveredAdventure.cs (OnReported/StartSection)	NextStageModelForSid -> siguiente canciÃ³n, y solo sin siguiente ShowAdvResultRoom; el port volvÃ­a al panel. El anuncio intermedio no existe en PC
 GameStageController	ProcessToNext	0x2D1DF64	IGUAL	RecoveredPlayRoom.cs (ShowResult)	va a resultados; el anuncio intermedio no existe en PC
 GameStageController	ProcessQuit	0x2D1E148	IGUAL	RecoveredPlayRoom.cs (Exit/Retry)	menÃº principal / recarga con Loading
 GameStageController	ProcessFailed	0x2D1E198	IGUAL	RecoveredPlayRoom.cs (Exit/Retry)	menÃº principal / recarga con Loading
@@ -465,19 +465,19 @@ GameStageController	_ReviveCountdownContainerContinueButtonClicked_b__145_0	0x2D
 GameStageController	_DealTryGoToResultRoom_b__151_0	0x2D1EC04	IGUAL	RecoveredPlayRoom.cs (ShowResult)	va a resultados; el anuncio intermedio no existe en PC
 GameStageController._GameEndingWith_d__86	MoveNext	0x2D1F3BC	IGUAL	RecoveredPlayRoom.cs (ShowResult)	progreso, resumen, guardado y reporte (con historia solo en modo historia); decompilado recortado, comprobado por desensamblado
 GameStageController._GameEndingWith_d__86	SetStateMachine	0x2D1FC7C	IGUAL		generado por el compilador
-GameStageController._ReportResultStoryAndRetry_d__89	MoveNext	0x2D1FC88	DUDA		reintentos del reporte de historia: no comparado
+GameStageController._ReportResultStoryAndRetry_d__89	MoveNext	0x2D1FC88	FALTA		reintento del reporte de Historia; el modo no es jugable en el port
 GameStageController._ReportResultStoryAndRetry_d__89	SetStateMachine	0x2D20198	IGUAL		generado por el compilador
-GameStageController.__c.__TryProcessToNext_b__150_0_d	MoveNext	0x2D1EDD4	DUDA		vÃ­deo final de la canciÃ³n (ShowVideoRoomAsync): no comparado con el port
+GameStageController.__c.__TryProcessToNext_b__150_0_d	MoveNext	0x2D1EDD4	FALTA		vÃ­deo final (PlayRoomCenter.endVideoPath, escena VideoRoom) de historia/aventura sin portar; no aparece ningÃºn vÃ­deo asÃ­ en los 4 registros revisados
 GameStageController.__c.__TryProcessToNext_b__150_0_d	SetStateMachine	0x2D1F1B8	IGUAL		generado por el compilador
 GameStageController.__c	.cctor	0x2D1EC08	IGUAL		constructor generado
 GameStageController.__c	.ctor	0x2D1EC70	IGUAL		constructor generado
-GameStageController.__c	_TryProcessToNext_b__150_0	0x2D1EC78	DUDA		vÃ­deo final de la canciÃ³n (ShowVideoRoomAsync): no comparado con el port
-GameStageController.__c	_TryProcessToNext_b__150_1	0x2D1ED10	DUDA		vÃ­deo final de la canciÃ³n (ShowVideoRoomAsync): no comparado con el port
-GameStageController.__c	_ProcessToNext_b__154_0	0x2D1ED84	DUDA		cierre de la transiciÃ³n a resultados: no comparado
+GameStageController.__c	_TryProcessToNext_b__150_0	0x2D1EC78	FALTA		vÃ­deo final de historia/aventura sin portar
+GameStageController.__c	_TryProcessToNext_b__150_1	0x2D1ED10	FALTA		vÃ­deo final de historia/aventura sin portar
+GameStageController.__c	_ProcessToNext_b__154_0	0x2D1ED84	DUDA		llama a ShowMainList; no determinado cuÃ¡ndo se usa
 GameStageController.__c__DisplayClass152_0	.ctor	0x2D1F1C4	IGUAL		constructor generado
-GameStageController.__c__DisplayClass152_0	_DealStoryFinishedWithoutVideo_b__0	0x2D1F1CC	DUDA		siguiente canciÃ³n de historia/aventura tras el anuncio: no comparado
+GameStageController.__c__DisplayClass152_0	_DealStoryFinishedWithoutVideo_b__0	0x2D1F1CC	FALTA	RecoveredStoryView.cs	modo Historia no jugable en el port
 GameStageController.__c__DisplayClass153_0	.ctor	0x2D1F2C0	IGUAL		constructor generado
-GameStageController.__c__DisplayClass153_0	_DealAdvFinishedWithoutVideo_b__0	0x2D1F2C8	DUDA		siguiente canciÃ³n de historia/aventura tras el anuncio: no comparado
+GameStageController.__c__DisplayClass153_0	_DealAdvFinishedWithoutVideo_b__0	0x2D1F2C8	CORREGIDA	RecoveredAdventure.cs (OnReported/StartSection)	tras el anuncio carga la siguiente canciÃ³n o la sala final
 GoldDataProvider	.ctor	0x2D261B0	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
 GoldDataProvider	RefreshBossFight	0x2D2628C	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea
 GoldDataProvider	RefreshTeamVS	0x2D26904	FALTA		ronda Coin Frenzy entera sin portar (RecoveredRaceCoin.cs FeverGate solo la registra); el original la abre solo con season_id 16. Cuerpo NO revisado lÃ­nea a lÃ­nea

@@ -87,14 +87,14 @@ HoldBeatmapCellModel	ValidScoreResultTotalCount	0x2CFA8C0	IGUAL	Core/GameplayTyp
 HoldBeatmapCellModel	ValidScoreResultCount	0x2CFAA3C	IGUAL	Core/GameplayTypes.cs ResultCounts.Hold; RecoveredStageSession.cs:235	conteos de cabeza y checkpoints iguales; el orden se mantiene por indice
 HoldBeatmapCellModel	CheckPointCount	0x2CFABEC	IGUAL	Core/GameplayTypes.cs ResultCounts.Hold; RecoveredStageSession.cs:235	conteos de cabeza y checkpoints iguales; el orden se mantiene por indice
 HoldBeatmapCellModel	AllCheckPointHasHitResult	0x2CFAC38	IGUAL	Core/GameplayTypes.cs ResultCounts.Hold; RecoveredStageSession.cs:235	conteos de cabeza y checkpoints iguales; el orden se mantiene por indice
-HoldBeatmapCellModel	InnerInvokeRefresh	0x2CFAD98	DISTINTA	RecoveredStageSession.cs:140	estado 5 (reciclar): el original pone cabeza y nota en Miss si la cabeza no tenia resultado; el port no lo hace (ver RecycleCellIfNeed)
+HoldBeatmapCellModel	InnerInvokeRefresh	0x2CFAD98	CORREGIDA	RecoveredStageSession.cs (reciclaje)	estado 5: hold reciclado sin cabeza pasa a Miss y se registra
 HoldBeatmapCellModel	SortHoldCheckPointHitResults	0x2CFB350	IGUAL	Core/GameplayTypes.cs ResultCounts.Hold; RecoveredStageSession.cs:235	conteos de cabeza y checkpoints iguales; el orden se mantiene por indice
 HoldBeatmapCellModel	DepartureKeyType	0x2CFB454	IGUAL	RecoveredStageSession.cs:139	RecycleTime=ts+duration+delta
 HoldBeatmapCellModel	RecycleTime	0x2CFB470	IGUAL	RecoveredStageSession.cs:139	RecycleTime=ts+duration+delta
 HoldBeatmapCellModel.__c	.cctor	0x2CFB4E8	IGUAL		constructor vacio o generado por el compilador, leido
 HoldBeatmapCellModel.__c	.ctor	0x2CFB550	IGUAL		constructor vacio o generado por el compilador, leido
 HoldBeatmapCellModel.__c	_SortHoldCheckPointHitResults_b__22_0	0x2CFB558	IGUAL	Core/GameplayTypes.cs ResultCounts.Hold; RecoveredStageSession.cs:235	conteos de cabeza y checkpoints iguales; el orden se mantiene por indice
-SingleHitBeatmapCell	Refresh	0x2D0B070	DISTINTA	RecoveredPlayRoom.cs:204	headNoteSize se aplica siempre a la flecha; el port solo si la skin trae sprite para esa tecla
+SingleHitBeatmapCell	Refresh	0x2D0B070	CORREGIDA	RecoveredPlayRoom.cs (Spawn)	headNoteSize de la skin aplicado siempre a la nota simple
 SingleHitBeatmapCell	Refresh	0x2D0B430	IGUAL	RecoveredPlayRoom.cs:259	suscribe el cambio de resultado
 SingleHitBeatmapCell	CheckHideNode	0x2D0B4E8	IGUAL	RecoveredTeamVsBattle.cs:146 (shownRival)	en 3v3 solo se ven las notas del rival elegido; el port solo crea las de ese rival
 SingleHitBeatmapCell	RefreshHideNode	0x2D0B5F8	IGUAL	RecoveredTeamVsBattle.cs:146 (shownRival)	en 3v3 solo se ven las notas del rival elegido; el port solo crea las de ese rival
@@ -107,7 +107,7 @@ SingleHoldBeatmapCell	get_CurrentStatus	0x2D0BB14	IGUAL		accesor
 SingleHoldBeatmapCell	set_CurrentStatus	0x2D0BB1C	IGUAL	RecoveredPlayRoom.cs:244-249	estado 1 sujeta: cabeza oculta y bucle visible (CPU sin bucle); estado 0: cabeza; estado 2: celda oculta. Cuerpos recortados por Ghidra
 SingleHoldBeatmapCell	RefreshCurrentNode	0x2D0BB24	IGUAL	RecoveredPlayRoom.cs:244-249	estado 1 sujeta: cabeza oculta y bucle visible (CPU sin bucle); estado 0: cabeza; estado 2: celda oculta. Cuerpos recortados por Ghidra
 SingleHoldBeatmapCell	Update	0x2D0BDFC	IGUAL	RecoveredPlayRoom.cs:240-255	linea, cola (+25) y bucle en las mismas posiciones; ver b__33_0 para el final
-SingleHoldBeatmapCell	DealDrawing	0x2D0BE00	IGUAL	RecoveredPlayRoom.cs:240-255	linea, cola (+25) y bucle en las mismas posiciones; ver b__33_0 para el final
+SingleHoldBeatmapCell	DealDrawing	0x2D0BE00	CORREGIDA	RecoveredPlayRoom.cs (Position)	hold completado: se sigue dibujando hasta que la cola llega a la tecla (el port lo ocultaba al completar)
 SingleHoldBeatmapCell	Refresh	0x2D0C55C	IGUAL	RecoveredPlayRoom.cs:201-216	headNoteSize siempre en holds, sprites de cabeza/linea/cola y tipo de imagen
 SingleHoldBeatmapCell	DealHeadImageWithKey	0x2D0CA78	IGUAL	RecoveredGamePad.Notes; RecoveredPlayRoom.cs:201	normal para jugador, transparency para CPU
 SingleHoldBeatmapCell	DealMaskHeadImageWithKey	0x2D0CB28	IGUAL	RecoveredPlayRoom.cs:222 MaskRivalLine	flecha de mascara por tecla
@@ -119,17 +119,17 @@ SingleHoldBeatmapCell	TransformToLocalPosition	0x2D0CDC4	IGUAL	RecoveredPlayRoom
 SingleHoldBeatmapCell	RefreshHeadSpriteIfInVersusPlayRoom	0x2D0CE00	IGUAL	RecoveredRoomBattle.cs OnSwitchNote; RecoveredTrialBattle.cs:96	sprite de cambio 156x156 si ese lado tiene mas de un rol; BossFight no lo dibuja al ser jefe
 SingleHoldBeatmapCell	RefreshHeadSpriteToCoin	0x2D0D11C	IGUAL	RecoveredRaceCoin.cs:158	moneda de la carrera; la variante DPS (tipo 2) es del modo DPSFrenzy, que el port no tiene
 SingleHoldBeatmapCell	.ctor	0x2D0D270	IGUAL	RecoveredPlayRoom.cs:190 Spawn	isPlayerCell=1 y estado inicial 1
-SingleHoldBeatmapCell	_Refresh_b__33_0	0x2D0D2CC	DISTINTA	RecoveredPlayRoom.cs:241,260	con el ultimo checkpoint acertado (AllCheckPointHasHitResult) el original sigue dibujando la nota sujeta hasta que la cola llega a la tecla; el port la oculta al completarse, entre 60 ms y una semicorchea+60 ms antes
+SingleHoldBeatmapCell	_Refresh_b__33_0	0x2D0D2CC	CORREGIDA	RecoveredPlayRoom.cs (Position)	hold completado: se sigue dibujando hasta que la cola llega a la tecla (el port lo ocultaba al completar)
 SingleHoldBeatmapCell	_Refresh_b__33_1	0x2D0D350	IGUAL	RecoveredPlayRoom.cs:241	cabeza no valida no cambia el dibujo
 CellStateController	ChangeCellPosition	0x2D0592C	IGUAL	RecoveredPlayRoom.cs:235 Position	
 CellStateController	Update	0x2D05EA0	IGUAL	RecoveredStageSession.cs:116-137	Miss si ts+150 < tiempo con un registro; CPU tap 5 y hold cabeza 5
-CellStateController	RefreshMissStateIfNeed	0x2D060D8	IGUAL	RecoveredStageSession.cs:116-137	Miss si ts+150 < tiempo con un registro; CPU tap 5 y hold cabeza 5
-CellStateController	RecycleCellIfNeed	0x2D0667C	DISTINTA	RecoveredStageSession.cs:140	al reciclar, si la cabeza queda en Miss vuelve a registrar: es lo que cobra el Miss de un hold pulsado tarde desde otro carril. El port nunca lo cobraba
+CellStateController	RefreshMissStateIfNeed	0x2D060D8	CORREGIDA	RecoveredStageSession.cs (Expire)	vencimiento >ts+150 aplicado tambiÃ©n antes de juzgar cada toque: hold vencido con un dedo en otro carril no cobraba vida, combo ni fallo
+CellStateController	RecycleCellIfNeed	0x2D0667C	CORREGIDA	RecoveredStageSession.cs (reciclaje)	el port solo reciclaba notas con resultado y no cobraba el hold vencido sin cabeza; ahora recicla toda nota humana y registra el Miss. Difiere aÃºn: el original recicla antes de mover y juzgar, el port despuÃ©s (mismo fotograma)
 CellStateController	ChangeCellState	0x2D06930	IGUAL	RecoveredStageSession.cs:116-137	Miss si ts+150 < tiempo con un registro; CPU tap 5 y hold cabeza 5
 CellStateController	.ctor	0x2D06970	IGUAL		constructor vacio o generado por el compilador, leido
 CellCollisionDetection	CollisionDetection	0x2CFEFCC	IGUAL	RecoveredStageSession.cs:157-196	mismo orden de notas y mismas ventanas
 CellCollisionDetection	HitDetection	0x2CFF504	IGUAL	RecoveredStageSession.cs:157-196	mismo orden de notas y mismas ventanas
-CellCollisionDetection	HoldDetection	0x2CFFAF0	DISTINTA	RecoveredStageSession.cs:183-189	al soltar o cerrar con checkpoint[n-3] sin acertar, el original registra UNA vez con Miss; el port sumaba antes +3 y combo y despues el Miss
+CellCollisionDetection	HoldDetection	0x2CFFAF0	CORREGIDA	RecoveredStageSession.cs (Input)	al cerrar o soltar un hold con el punto count-3 sin acertar el port sumaba +3 y combo y luego Miss; el original registra un Ãºnico Miss
 CellCollisionDetection	TimestampInSection	0x2D00938	IGUAL	RecoveredStageSession.cs:157-196	mismo orden de notas y mismas ventanas
 CellCollisionDetection	.ctor	0x2D0095C	IGUAL		constructor vacio o generado por el compilador, leido
 CellCollisionDetection.DetectionResult	.ctor	0x2D008EC	IGUAL		constructor vacio o generado por el compilador, leido
@@ -162,20 +162,20 @@ KeyState	DidEnter	0x2D349AC	IGUAL		base
 KeyState	FingerEffectNode	0x2D349B0	IGUAL		base
 IdleKeyState	.ctor	0x2D3491C	IGUAL		sin efecto al entrar
 IdleKeyState	IsValidNextState	0x2D3499C	IGUAL		sin efecto al entrar
-TouchingInvalidKeyState	.ctor	0x2D34E0C	DISTINTA	RecoveredPlayRoom.cs:114	pulsar sobre una nota ya tardia no reproduce el efecto de tecla; el port lo reproduce siempre
-TouchingInvalidKeyState	IsValidNextState	0x2D34E10	DISTINTA	RecoveredPlayRoom.cs:114	pulsar sobre una nota ya tardia no reproduce el efecto de tecla; el port lo reproduce siempre
-TouchingLineHitKeyState	.ctor	0x2D34EA4	DISTINTA	RecoveredPlayRoom.cs:114	pulsar la cabeza de un hold no reproduce el efecto de tecla (solo el bucle del hold); el port reproduce los dos
-TouchingLineHitKeyState	IsValidNextState	0x2D34EA8	DISTINTA	RecoveredPlayRoom.cs:114	pulsar la cabeza de un hold no reproduce el efecto de tecla (solo el bucle del hold); el port reproduce los dos
-TouchingSingleHitKeyState	.ctor	0x2D34F8C	DISTINTA	RecoveredPlayRoom.cs:114	un dedo mantenido que acierta una nota posterior repite el efecto de tecla; el port no
-TouchingSingleHitKeyState	IsValidNextState	0x2D34F90	DISTINTA	RecoveredPlayRoom.cs:114	un dedo mantenido que acierta una nota posterior repite el efecto de tecla; el port no
-TouchingSingleHitKeyState	DidEnter	0x2D35024	DISTINTA	RecoveredPlayRoom.cs:114	un dedo mantenido que acierta una nota posterior repite el efecto de tecla; el port no
+TouchingInvalidKeyState	.ctor	0x2D34E0C	NO APLICA		estado prÃ¡cticamente inalcanzable: la nota vencida deja de ser candidata en ComponentsUpdate antes de juzgar toques
+TouchingInvalidKeyState	IsValidNextState	0x2D34E10	NO APLICA		estado prÃ¡cticamente inalcanzable: la nota vencida deja de ser candidata en ComponentsUpdate antes de juzgar toques
+TouchingLineHitKeyState	.ctor	0x2D34EA4	IGUAL		constructor
+TouchingLineHitKeyState	IsValidNextState	0x2D34EA8	CORREGIDA	RecoveredPlayRoom.cs (SampleInput)	la cabeza de hold no reproduce el efecto de tecla (solo el bucle)
+TouchingSingleHitKeyState	.ctor	0x2D34F8C	IGUAL		constructor / regla de transiciÃ³n
+TouchingSingleHitKeyState	IsValidNextState	0x2D34F90	IGUAL		constructor / regla de transiciÃ³n
+TouchingSingleHitKeyState	DidEnter	0x2D35024	CORREGIDA	RecoveredPlayRoom.cs (SampleInput)	efecto de tecla en cada nota acertada, tambiÃ©n con el dedo ya apoyado
 TouchingValidKeyState	.ctor	0x2D35104	IGUAL	RecoveredPlayRoom.cs:114	pulsacion libre: SetTrigger Play + efecto de la skin
 TouchingValidKeyState	IsValidNextState	0x2D35108	IGUAL	RecoveredPlayRoom.cs:114	pulsacion libre: SetTrigger Play + efecto de la skin
 TouchingValidKeyState	DidEnter	0x2D3519C	IGUAL	RecoveredPlayRoom.cs:114	pulsacion libre: SetTrigger Play + efecto de la skin
 CellLiveController	.ctor	0x2D00D80	IGUAL	RecoveredStageSession.cs:70	acceso/montaje
 CellLiveController	AddAction	0x2D00F34	NO APLICA		RoleChallenge/DPS
 CellLiveController	SetAttackerCheck	0x2D00F3C	NO APLICA		RoleChallenge/DPS
-CellLiveController	Update	0x2D00F44	IGUAL	RecoveredStageSession.cs:109-141	genera y luego recicla; "hasSentPlayed15sAF" es analÃ­tica
+CellLiveController	Update	0x2D00F44	IGUAL	RecoveredStageSession.cs:109-141	genera y luego recicla; el port recicla al final del mismo fotograma en vez de antes de mover/juzgar (solo se notarÃ­a con un tirÃ³n mayor que la ventana de reciclaje); hasSentPlayed15sAF es analÃ­tica
 CellLiveController	CurrentStage	0x2D01358	IGUAL	RecoveredStageSession.cs:70	acceso/montaje
 CellLiveController	GenerateCellIfNeed	0x2D01404	IGUAL	RecoveredStageSession.cs:115; RecoveredPlayRoom.cs:190-215	cola por ts+NodeStartDeltaTime, celda de CPU con VSHideContent sin red; GetNodeCount/ComboCountManager son de RoleChallenge
 CellLiveController	GenerateNode	0x2D024E4	NO APLICA		marca EffectNodeType de energÃ­a RoleChallenge
@@ -220,10 +220,10 @@ PlayRoomTouches	.ctor	0x2D25A50	NO APLICA		ruta de botones antigua: el original 
 PlayRoomLeanTouches	Awake	0x2D2306C	IGUAL	WindowsLaneInput.cs	suscripciÃ³n a LeanTouch / inicio de la tabla de toques
 PlayRoomLeanTouches	OnEnable	0x2D23464	IGUAL	WindowsLaneInput.cs	suscripciÃ³n a LeanTouch / inicio de la tabla de toques
 PlayRoomLeanTouches	OnDisable	0x2D23544	IGUAL	WindowsLaneInput.cs	suscripciÃ³n a LeanTouch / inicio de la tabla de toques
-PlayRoomLeanTouches	ReceivedFingerDownHandler	0x2D23624	DISTINTA	WindowsLaneInput.cs	al pasar el dedo a otro carril el original suelta el viejo y empieza uno nuevo; el ratÃ³n del port mantiene el carril inicial. AdemÃ¡s una pulsaciÃ³n mÃ¡s corta que un fotograma se pierde en el port
-PlayRoomLeanTouches	JudgeTouchInfos	0x2D2368C	DISTINTA	WindowsLaneInput.cs	al pasar el dedo a otro carril el original suelta el viejo y empieza uno nuevo; el ratÃ³n del port mantiene el carril inicial. AdemÃ¡s una pulsaciÃ³n mÃ¡s corta que un fotograma se pierde en el port
-PlayRoomLeanTouches	ReceivedFingerUpHandler	0x2D23C8C	DISTINTA	WindowsLaneInput.cs	al pasar el dedo a otro carril el original suelta el viejo y empieza uno nuevo; el ratÃ³n del port mantiene el carril inicial. AdemÃ¡s una pulsaciÃ³n mÃ¡s corta que un fotograma se pierde en el port
-PlayRoomLeanTouches	Update	0x2D23CF0	DISTINTA	WindowsLaneInput.cs	al pasar el dedo a otro carril el original suelta el viejo y empieza uno nuevo; el ratÃ³n del port mantiene el carril inicial. AdemÃ¡s una pulsaciÃ³n mÃ¡s corta que un fotograma se pierde en el port
+PlayRoomLeanTouches	ReceivedFingerDownHandler	0x2D23624	CORREGIDA	WindowsLaneInput.cs (SampleSlot)	el ratÃ³n que cambia de carril suelta y vuelve a pulsar; las pulsaciones mÃ¡s cortas que un fotograma ya no se pierden
+PlayRoomLeanTouches	JudgeTouchInfos	0x2D2368C	CORREGIDA	WindowsLaneInput.cs (SampleSlot)	el ratÃ³n que cambia de carril suelta y vuelve a pulsar; las pulsaciones mÃ¡s cortas que un fotograma ya no se pierden
+PlayRoomLeanTouches	ReceivedFingerUpHandler	0x2D23C8C	CORREGIDA	WindowsLaneInput.cs (SampleSlot)	el ratÃ³n que cambia de carril suelta y vuelve a pulsar; las pulsaciones mÃ¡s cortas que un fotograma ya no se pierden
+PlayRoomLeanTouches	Update	0x2D23CF0	CORREGIDA	WindowsLaneInput.cs (SampleSlot)	el ratÃ³n que cambia de carril suelta y vuelve a pulsar; las pulsaciones mÃ¡s cortas que un fotograma ya no se pierden
 PlayRoomLeanTouches	LateUpdate	0x2D23CF4	NO APLICA		get_IsNewTouchStyle=0
 PlayRoomLeanTouches	ClearFingerIfNeed	0x2D23E54	NO APLICA		get_IsNewTouchStyle=0
 PlayRoomLeanTouches	JudgeStatusToString	0x2D24110	NO APLICA		texto de depuraciÃ³n
@@ -308,13 +308,13 @@ GameStageViewModel	remove_ResultChangedClosure	0x2CF7368	IGUAL	Core/GameplayType
 GameStageViewModel	Refresh	0x2CF7418	IGUAL	RecoveredStageSession.cs:79; RecoveredHealth.cs:19	vida=max(1,hp del stage), tope de anuncios 3
 GameStageViewModel	IncreaseMaxBlood	0x2CF74E8	IGUAL	Core/GameplayTypes.cs, RecoveredStageSession.cs	acceso a campos, avisos y constructor (vida 100/100 luego sustituida por la del stage)
 GameStageViewModel	AddResurge	0x2CF74F8	IGUAL	Core/GameplayTypes.cs, RecoveredStageSession.cs	acceso a campos, avisos y constructor (vida 100/100 luego sustituida por la del stage)
-GameStageViewModel	Increase	0x2CF7508	IGUAL	Core/NormalScoreLedger.cs	+1/+2/+3, combo, vida -1, <3000 ms tras morir llena la vida
+GameStageViewModel	Increase	0x2CF7508	CORREGIDA	RecoveredStageSession.cs (ReviveLocally)	revivir borraba latelyDeadTimestamp: los fallos en los 3000 ms siguientes a la muerte ya vuelven a llenar la vida
 GameStageViewModel	NotifyBloodChanged	0x2CF753C	IGUAL	Core/GameplayTypes.cs, RecoveredStageSession.cs	acceso a campos, avisos y constructor (vida 100/100 luego sustituida por la del stage)
 GameStageViewModel	Append	0x2CF7564	IGUAL	Core/GameplayTypes.cs, RecoveredStageSession.cs	acceso a campos, avisos y constructor (vida 100/100 luego sustituida por la del stage)
 GameStageViewModel	RefreshCombo	0x2CF7684	IGUAL	Core/NormalScoreLedger.cs	+1/+2/+3, combo, vida -1, <3000 ms tras morir llena la vida
 GameStageViewModel	AddClickCount	0x2CF7698	IGUAL	Core/GameplayTypes.cs, RecoveredStageSession.cs	acceso a campos, avisos y constructor (vida 100/100 luego sustituida por la del stage)
 GameStageViewModel	RefreshScore	0x2CF76A8	IGUAL	Core/GameplayTypes.cs, RecoveredStageSession.cs	acceso a campos, avisos y constructor (vida 100/100 luego sustituida por la del stage)
-GameStageViewModel	RefreshProgress	0x2CF76B0	DISTINTA	RecoveredStageSession.cs:113	original limita a 0..1.1, port a 1: progreso informado 100 en vez de 101/102
+GameStageViewModel	RefreshProgress	0x2CF76B0	CORREGIDA	RecoveredStageSession.cs:113	tope 1.1 como el original (progreso final 101/102, igual que las capturas reales)
 GameStageViewModel	DealRecord	0x2CF76D0	IGUAL	Core/NormalScoreLedger.cs	+1/+2/+3, combo, vida -1, <3000 ms tras morir llena la vida
 GameStageViewModel	NotifyScoreChanged	0x2CF7C9C	IGUAL	Core/NormalScoreLedger.cs	+1/+2/+3, combo, vida -1, <3000 ms tras morir llena la vida
 GameStageViewModel	DealMissNode	0x2CF7CD4	IGUAL	Core/NormalScoreLedger.cs	+1/+2/+3, combo, vida -1, <3000 ms tras morir llena la vida
@@ -344,140 +344,140 @@ GameStageViewModel.__c	_.ctor_b__102_1	0x2CFA078	IGUAL		lambdas vacÃ­as por de
 GameStageViewModel.__c	_.ctor_b__102_2	0x2CFA07C	IGUAL		lambdas vacÃ­as por defecto
 GameStageViewModel.__c__DisplayClass75_0	.ctor	0x2CF767C	IGUAL		quita el registro anterior del mismo modelo
 GameStageViewModel.__c__DisplayClass75_0	_Append_b__0	0x2CFA080	IGUAL		quita el registro anterior del mismo modelo
-GameStageController	get_CellLiveController	0x2D141E8	PENDIENTE		
-GameStageController	get_IsPaused	0x2D141F0	PENDIENTE		
-GameStageController	set_IsPaused	0x2D141F8	PENDIENTE		
-GameStageController	get_CurrentGameStateMachine	0x2D14204	PENDIENTE		
-GameStageController	set_CurrentGameStateMachine	0x2D1420C	PENDIENTE		
-GameStageController	get_FirstKeyStatusMachine	0x2D14214	PENDIENTE		
-GameStageController	set_FirstKeyStatusMachine	0x2D1421C	PENDIENTE		
-GameStageController	get_SecondKeyStatusMachine	0x2D14224	PENDIENTE		
-GameStageController	set_SecondKeyStatusMachine	0x2D1422C	PENDIENTE		
-GameStageController	get_ThirdKeyStatusMachine	0x2D1423C	PENDIENTE		
-GameStageController	set_ThirdKeyStatusMachine	0x2D14244	PENDIENTE		
-GameStageController	get_ForthKeyStatusMachine	0x2D14254	PENDIENTE		
-GameStageController	set_ForthKeyStatusMachine	0x2D1425C	PENDIENTE		
-GameStageController	get_CurrentDataProvider	0x2D1426C	PENDIENTE		
-GameStageController	set_CurrentDataProvider	0x2D14274	PENDIENTE		
-GameStageController	get_CurrentRoundMachine	0x2D14284	PENDIENTE		
-GameStageController	set_CurrentRoundMachine	0x2D1428C	PENDIENTE		
-GameStageController	Awake	0x2D1429C	PENDIENTE		
-GameStageController	CreateTouchInfos	0x2D14B5C	PENDIENTE		
-GameStageController	RegistNotifications	0x2D14E7C	PENDIENTE		
-GameStageController	GenKeyStatusMachines	0x2D150EC	PENDIENTE		
-GameStageController	GenRoundMachine	0x2D15164	PENDIENTE		
-GameStageController	RefreshDataProvider	0x2D15270	PENDIENTE		
-GameStageController	InitializeViewModel	0x2D153C4	PENDIENTE		
-GameStageController	SendV2EnterAppLog	0x2D1550C	PENDIENTE		
-GameStageController	Start	0x2D158C0	PENDIENTE		
-GameStageController	Update	0x2D15D28	PENDIENTE		
-GameStageController	ComponentsUpdate	0x2D15DBC	PENDIENTE		
-GameStageController	RefreshKeyStatusMachines	0x2D15EF0	PENDIENTE		
-GameStageController	ChangeCameraOrRoles	0x2D17640	PENDIENTE		
-GameStageController	LateUpdate	0x2D17814	PENDIENTE		
-GameStageController	OnDestroy	0x2D1789C	PENDIENTE		
-GameStageController	ReleaseResource	0x2D1794C	PENDIENTE		
-GameStageController	RemoveNotifications	0x2D17B0C	PENDIENTE		
-GameStageController	PlayOrPause	0x2D17BC4	PENDIENTE		
-GameStageController	PauseIfNeeded	0x2D17D48	PENDIENTE		
-GameStageController	Play	0x2D17E74	PENDIENTE		
-GameStageController	Restart	0x2D18030	PENDIENTE		
-GameStageController	GameEndingWith	0x2D180CC	PENDIENTE		
-GameStageController	Quite	0x2D1817C	PENDIENTE		
-GameStageController	GameOver	0x2D18218	PENDIENTE		
-GameStageController	PlayFinishDuration	0x2D18368	PENDIENTE		
-GameStageController	WillToNext	0x2D183DC	PENDIENTE		
-GameStageController	WillQuite	0x2D183E0	PENDIENTE		
-GameStageController	WillQuiteByPush	0x2D183E4	PENDIENTE		
-GameStageController	SetStage	0x2D183E8	PENDIENTE		
-GameStageController	ReportResultWithStory	0x2D18520	PENDIENTE		
-GameStageController	ReportResultStoryAndRetry	0x2D19374	PENDIENTE		
-GameStageController	CurrentPlayerCellNotesContainer	0x2D1945C	PENDIENTE		
-GameStageController	CurrentRivalCellNotesContainer	0x2D19484	PENDIENTE		
-GameStageController	AddBeatmapObj	0x2D1948C	PENDIENTE		
-GameStageController	LifeCycleUpdate	0x2D19624	PENDIENTE		
-GameStageController	CreatMusicalNode	0x2D19648	PENDIENTE		
-GameStageController	KeyRect	0x2D1974C	PENDIENTE		
-GameStageController	StateChangeHandler	0x2D19768	PENDIENTE		
-GameStageController	PlayerPlayedFinished	0x2D198CC	PENDIENTE		
-GameStageController	ReceivedGameStateChanged	0x2D198D0	PENDIENTE		
-GameStageController	ReceivedSceneShouldPauseNotification	0x2D199A0	PENDIENTE		
-GameStageController	OnApplicationQuit	0x2D199A4	PENDIENTE		
-GameStageController	OnApplicationPause	0x2D199D8	PENDIENTE		
-GameStageController	OnPause	0x2D199E0	PENDIENTE		
-GameStageController	ClearKeyHighlightInfos	0x2D19ACC	PENDIENTE		
-GameStageController	ReceivedShowMenuNodeNotification	0x2D19B20	PENDIENTE		
-GameStageController	TryShowPauseNode	0x2D19B24	PENDIENTE		
-GameStageController	ReceivedFadeLightingNotification	0x2D19B28	PENDIENTE		
-GameStageController	ReceivedHitEffectNotification	0x2D19BE0	PENDIENTE		
-GameStageController	ReceivedDualPressureEffectNotification	0x2D19C98	PENDIENTE		
-GameStageController	GenSingleKeyStatusMachine	0x2D19D50	PENDIENTE		
-GameStageController	KeyNodeFor	0x2D1A00C	PENDIENTE		
-GameStageController	TrackNodeFor	0x2D1A028	PENDIENTE		
-GameStageController	FingerEffectNodeFor	0x2D1A030	PENDIENTE		
-GameStageController	FlashEffectNodeFor	0x2D1A04C	PENDIENTE		
-GameStageController	GetCamera	0x2D1A054	PENDIENTE		
-GameStageController	ReceivedTouchesStatusChangedHandler	0x2D1A05C	PENDIENTE		
-GameStageController	GetCurrentTouchInfoFor	0x2D1A4A8	PENDIENTE		
-GameStageController	RefreshKeyHighlightInfos	0x2D1A4E4	PENDIENTE		
-GameStageController	ClearKeyHighlightInfosIfNeeded	0x2D1A588	PENDIENTE		
-GameStageController	GetCurrentStateMachineFor	0x2D1A634	PENDIENTE		
-GameStageController	ViewModelNeedRecord	0x2D1A670	PENDIENTE		
-GameStageController	IsPlayFinish	0x2D1A800	PENDIENTE		
-GameStageController	ShowPauseNode	0x2D1A89C	PENDIENTE		
-GameStageController	TryDismissPauseNode	0x2D1A948	PENDIENTE		
-GameStageController	TryDismissPauseNode	0x2D1A950	PENDIENTE		
-GameStageController	ShowCountDownStartNode	0x2D1A9E8	PENDIENTE		
-GameStageController	DealWhenCountDownFinished	0x2D1ABD0	PENDIENTE		
-GameStageController	OnCountDownChangedHandler	0x2D1AD18	PENDIENTE		
-GameStageController	TryDismissCountDownNode	0x2D1B124	PENDIENTE		
-GameStageController	ContinueButtonClickedWithSound	0x2D1B15C	PENDIENTE		
-GameStageController	ContinueButtonClicked	0x2D1B200	PENDIENTE		
-GameStageController	TryShowResurrectOptionNode	0x2D1B2A8	PENDIENTE		
-GameStageController	ChangeReviveCountDownObj	0x2D1BA20	PENDIENTE		
-GameStageController	ReviveCountdownContainerCloseButtonClicked	0x2D1BB28	PENDIENTE		
-GameStageController	SendV2ReviveAbortAppLog	0x2D1BF2C	PENDIENTE		
-GameStageController	ReviveCountdownContainerContinueButtonClicked	0x2D1C29C	PENDIENTE		
-GameStageController	VipContainerContinueButtonClicked	0x2D1C764	PENDIENTE		
-GameStageController	VipContainerContinueButtonClicked	0x2D1C78C	PENDIENTE		
-GameStageController	SendV2ReviveAppLog	0x2D1CBDC	PENDIENTE		
-GameStageController	FreeReviveTimesContinueButtonClicked	0x2D1CFB0	PENDIENTE		
-GameStageController	MoreHpPurchaseSuccess	0x2D1D454	PENDIENTE		
-GameStageController	TryProcessToNext	0x2D1D574	PENDIENTE		
-GameStageController	DealTryGoToResultRoom	0x2D1D868	PENDIENTE		
-GameStageController	DealStoryFinishedWithoutVideo	0x2D1D9BC	PENDIENTE		
-GameStageController	DealAdvFinishedWithoutVideo	0x2D1DD24	PENDIENTE		
-GameStageController	ProcessToNext	0x2D1DF64	PENDIENTE		
-GameStageController	ProcessQuit	0x2D1E148	PENDIENTE		
-GameStageController	ProcessFailed	0x2D1E198	PENDIENTE		
-GameStageController	ProcessRestartHandler	0x2D1E1E8	PENDIENTE		
-GameStageController	GetVisibleBeatmapObjs	0x2D1E360	PENDIENTE		
-GameStageController	AddVisibleBeatmapObjs	0x2D1E368	PENDIENTE		
-GameStageController	RemoveVisibleBeatmapObjs	0x2D1E414	PENDIENTE		
-GameStageController	GetGameStageViewModel	0x2D1E46C	PENDIENTE		
-GameStageController	GetCellLiveController	0x2D1E474	PENDIENTE		
-GameStageController	.ctor	0x2D1E47C	PENDIENTE		
-GameStageController	_InitializeViewModel_b__94_0	0x2D1E640	PENDIENTE		
-GameStageController	_InitializeViewModel_b__94_1	0x2D1E85C	PENDIENTE		
-GameStageController	_InitializeViewModel_b__94_2	0x2D1E9FC	PENDIENTE		
-GameStageController	_TryShowResurrectOptionNode_b__142_0	0x2D1EA10	PENDIENTE		
-GameStageController	_ReviveCountdownContainerContinueButtonClicked_b__145_0	0x2D1EA84	PENDIENTE		
-GameStageController	_DealTryGoToResultRoom_b__151_0	0x2D1EC04	PENDIENTE		
-GameStageController._GameEndingWith_d__86	MoveNext	0x2D1F3BC	PENDIENTE		
-GameStageController._GameEndingWith_d__86	SetStateMachine	0x2D1FC7C	PENDIENTE		
-GameStageController._ReportResultStoryAndRetry_d__89	MoveNext	0x2D1FC88	PENDIENTE		
-GameStageController._ReportResultStoryAndRetry_d__89	SetStateMachine	0x2D20198	PENDIENTE		
-GameStageController.__c.__TryProcessToNext_b__150_0_d	MoveNext	0x2D1EDD4	PENDIENTE		
-GameStageController.__c.__TryProcessToNext_b__150_0_d	SetStateMachine	0x2D1F1B8	PENDIENTE		
-GameStageController.__c	.cctor	0x2D1EC08	PENDIENTE		
-GameStageController.__c	.ctor	0x2D1EC70	PENDIENTE		
-GameStageController.__c	_TryProcessToNext_b__150_0	0x2D1EC78	PENDIENTE		
-GameStageController.__c	_TryProcessToNext_b__150_1	0x2D1ED10	PENDIENTE		
-GameStageController.__c	_ProcessToNext_b__154_0	0x2D1ED84	PENDIENTE		
-GameStageController.__c__DisplayClass152_0	.ctor	0x2D1F1C4	PENDIENTE		
-GameStageController.__c__DisplayClass152_0	_DealStoryFinishedWithoutVideo_b__0	0x2D1F1CC	PENDIENTE		
-GameStageController.__c__DisplayClass153_0	.ctor	0x2D1F2C0	PENDIENTE		
-GameStageController.__c__DisplayClass153_0	_DealAdvFinishedWithoutVideo_b__0	0x2D1F2C8	PENDIENTE		
+GameStageController	get_CellLiveController	0x2D141E8	IGUAL		acceso a campo
+GameStageController	get_IsPaused	0x2D141F0	IGUAL		acceso a campo
+GameStageController	set_IsPaused	0x2D141F8	IGUAL		acceso a campo
+GameStageController	get_CurrentGameStateMachine	0x2D14204	IGUAL		acceso a campo
+GameStageController	set_CurrentGameStateMachine	0x2D1420C	IGUAL		acceso a campo
+GameStageController	get_FirstKeyStatusMachine	0x2D14214	IGUAL		acceso a campo
+GameStageController	set_FirstKeyStatusMachine	0x2D1421C	IGUAL		acceso a campo
+GameStageController	get_SecondKeyStatusMachine	0x2D14224	IGUAL		acceso a campo
+GameStageController	set_SecondKeyStatusMachine	0x2D1422C	IGUAL		acceso a campo
+GameStageController	get_ThirdKeyStatusMachine	0x2D1423C	IGUAL		acceso a campo
+GameStageController	set_ThirdKeyStatusMachine	0x2D14244	IGUAL		acceso a campo
+GameStageController	get_ForthKeyStatusMachine	0x2D14254	IGUAL		acceso a campo
+GameStageController	set_ForthKeyStatusMachine	0x2D1425C	IGUAL		acceso a campo
+GameStageController	get_CurrentDataProvider	0x2D1426C	IGUAL		acceso a campo
+GameStageController	set_CurrentDataProvider	0x2D14274	IGUAL		acceso a campo
+GameStageController	get_CurrentRoundMachine	0x2D14284	IGUAL		acceso a campo
+GameStageController	set_CurrentRoundMachine	0x2D1428C	IGUAL		acceso a campo
+GameStageController	Awake	0x2D1429C	IGUAL	RecoveredPlayRoom.cs (Open)	monta toques, mÃ¡quinas, proveedor, notas y vista; el resto son eventos de analÃ­tica
+GameStageController	CreateTouchInfos	0x2D14B5C	IGUAL		montaje de avisos, 4 toques y 4 mÃ¡quinas de tecla
+GameStageController	RegistNotifications	0x2D14E7C	IGUAL		montaje de avisos, 4 toques y 4 mÃ¡quinas de tecla
+GameStageController	GenKeyStatusMachines	0x2D150EC	IGUAL		montaje de avisos, 4 toques y 4 mÃ¡quinas de tecla
+GameStageController	GenRoundMachine	0x2D15164	DUDA		GameRoundMachine enfoca la cÃ¡mara segÃºn el turno: cÃ¡mara es del bloque 1B
+GameStageController	RefreshDataProvider	0x2D15270	IGUAL	RecoveredStageSession.cs:70; RecoveredPlayRoom.cs:137	proveedor nuevo, vida del stage y texto "vida/mÃ¡x"
+GameStageController	InitializeViewModel	0x2D153C4	IGUAL	RecoveredPlayRoom.cs:133	asigna los tres avisos; decompilado recortado, leÃ­dos los cuerpos de los avisos
+GameStageController	SendV2EnterAppLog	0x2D1550C	NO APLICA		analÃ­tica
+GameStageController	Start	0x2D158C0	IGUAL	RecoveredPlayRoom.cs	velocidad del stage si >0, pool, precarga del siguiente y transiciÃ³n; CheckVipEffectedSwitch es cuenta VIP
+GameStageController	Update	0x2D15D28	IGUAL	RecoveredPlayRoom.cs:337	ComponentsUpdate y despuÃ©s RefreshKeyStatusMachines (los vencimientos van antes que los toques)
+GameStageController	ComponentsUpdate	0x2D15DBC	IGUAL	RecoveredStageSession.cs:109; RecoveredPlayRoom.cs:337	progreso, celdas, posiciÃ³n, estado y fin, en ese orden
+GameStageController	RefreshKeyStatusMachines	0x2D15EF0	IGUAL	RecoveredStageSession.cs:157	candidatas: celdas visibles sin Miss en cabeza ni en resultado; un juicio por tecla y fotograma
+GameStageController	ChangeCameraOrRoles	0x2D17640	IGUAL	RecoveredStageSession.cs (LateUpdate)	un ambient por llamada, tiempo > ts, BGM End no toca cÃ¡mara ni roles
+GameStageController	LateUpdate	0x2D17814	IGUAL	RecoveredPlayRoom.cs (LateUpdate)	ambient y luego Idle de roles (la parte de roles es del bloque 1B)
+GameStageController	OnDestroy	0x2D1789C	IGUAL	RecoveredPlayRoom.cs (Close)	para audio y roles y libera
+GameStageController	ReleaseResource	0x2D1794C	IGUAL	RecoveredPlayRoom.cs (Close)	para audio y roles y libera
+GameStageController	RemoveNotifications	0x2D17B0C	IGUAL		montaje de avisos, 4 toques y 4 mÃ¡quinas de tecla
+GameStageController	PlayOrPause	0x2D17BC4	IGUAL	RecoveredPlayRoom.cs (Pause/Resume)	cambia de estado y detiene/reanuda los accesorios del rol
+GameStageController	PauseIfNeeded	0x2D17D48	IGUAL	RecoveredPlayRoom.cs (Pause/Resume)	cambia de estado y detiene/reanuda los accesorios del rol
+GameStageController	Play	0x2D17E74	IGUAL	RecoveredPlayRoom.cs (Resume)	Playing arranca el audio, Pause lo para; decompilado recortado
+GameStageController	Restart	0x2D18030	IGUAL	RecoveredPlayRoom.cs (Retry/Close)	cierra la ronda y entra en Restart/Quit
+GameStageController	GameEndingWith	0x2D180CC	IGUAL	RecoveredPlayRoom.cs (ShowResult)	arranca la tarea asÃ­ncrona
+GameStageController	Quite	0x2D1817C	IGUAL	RecoveredPlayRoom.cs (Retry/Close)	cierra la ronda y entra en Restart/Quit
+GameStageController	GameOver	0x2D18218	IGUAL	RecoveredPlayRoom.cs (ShowDeath/ShowResult)	progreso = tiempo/duraciÃ³n y estado GameOver
+GameStageController	PlayFinishDuration	0x2D18368	IGUAL	RecoveredStageSession.cs:76	duraciÃ³n del stage, si no la de la carta, si no el audio, si no 60
+GameStageController	WillToNext	0x2D183DC	IGUAL	RecoveredPlayRoom.cs (Close)	para audio y roles y libera
+GameStageController	WillQuite	0x2D183E0	IGUAL	RecoveredPlayRoom.cs (Close)	para audio y roles y libera
+GameStageController	WillQuiteByPush	0x2D183E4	IGUAL	RecoveredPlayRoom.cs (Close)	para audio y roles y libera
+GameStageController	SetStage	0x2D183E8	IGUAL	RecoveredPlayRoom.cs (Pause/Resume)	roles + audio + IsPaused
+GameStageController	ReportResultWithStory	0x2D18520	IGUAL	RecoveredReadContracts.cs (ReportBody)	mismos campos que las capturas; bloque "story" solo en modo historia
+GameStageController	ReportResultStoryAndRetry	0x2D19374	DUDA		reintentos del reporte de historia: no comparado
+GameStageController	CurrentPlayerCellNotesContainer	0x2D1945C	IGUAL	RecoveredPlayRoom.cs (Spawn)	contenedor por tipo de celda
+GameStageController	CurrentRivalCellNotesContainer	0x2D19484	IGUAL	RecoveredPlayRoom.cs (Spawn)	contenedor por tipo de celda
+GameStageController	AddBeatmapObj	0x2D1948C	CORREGIDA	RecoveredPlayRoom.cs (Spawn)	SetAsFirstSibling y contenedor por tipo: la nota mÃ¡s prÃ³xima se dibuja encima; el port dejaba el orden del pool
+GameStageController	LifeCycleUpdate	0x2D19624	IGUAL	RecoveredStageSession.cs (fin)	si terminÃ³: progreso y GameOver
+GameStageController	CreatMusicalNode	0x2D19648	IGUAL	RecoveredNoteEffects.cs (ComboIncreased)	posiciÃ³n de la tecla +100 en y
+GameStageController	KeyRect	0x2D1974C	IGUAL		acceso a nodos por carril
+GameStageController	StateChangeHandler	0x2D19768	IGUAL	RecoveredPlayRoom.cs (Resume)	Playing arranca el audio, Pause lo para; decompilado recortado
+GameStageController	PlayerPlayedFinished	0x2D198CC	IGUAL		vacÃ­o en el original
+GameStageController	ReceivedGameStateChanged	0x2D198D0	IGUAL	RecoveredPlayRoom.cs (Resume)	Playing arranca el audio, Pause lo para; decompilado recortado
+GameStageController	ReceivedSceneShouldPauseNotification	0x2D199A0	IGUAL	RecoveredPlayRoom.cs (OnApplicationPause/Focus)	pausa al perder el foco y suelta teclas; decompilado recortado
+GameStageController	OnApplicationQuit	0x2D199A4	NO APLICA		cancela la cuenta atrÃ¡s al cerrar la app
+GameStageController	OnApplicationPause	0x2D199D8	IGUAL	RecoveredPlayRoom.cs (OnApplicationPause/Focus)	pausa al perder el foco y suelta teclas; decompilado recortado
+GameStageController	OnPause	0x2D199E0	IGUAL	RecoveredPlayRoom.cs (OnApplicationPause/Focus)	pausa al perder el foco y suelta teclas; decompilado recortado
+GameStageController	ClearKeyHighlightInfos	0x2D19ACC	IGUAL	Core/PersistentLaneInput.cs	tabla de toques activos por carril
+GameStageController	ReceivedShowMenuNodeNotification	0x2D19B20	IGUAL	RecoveredStageOverlays.cs	muestra u oculta botÃ³n de continuar y mÃ¡scara
+GameStageController	TryShowPauseNode	0x2D19B24	IGUAL	RecoveredStageOverlays.cs	muestra u oculta botÃ³n de continuar y mÃ¡scara
+GameStageController	ReceivedFadeLightingNotification	0x2D19B28	IGUAL		solo comprueban el tipo del argumento: no hacen nada en el original
+GameStageController	ReceivedHitEffectNotification	0x2D19BE0	IGUAL		solo comprueban el tipo del argumento: no hacen nada en el original
+GameStageController	ReceivedDualPressureEffectNotification	0x2D19C98	IGUAL		solo comprueban el tipo del argumento: no hacen nada en el original
+GameStageController	GenSingleKeyStatusMachine	0x2D19D50	IGUAL		montaje de avisos, 4 toques y 4 mÃ¡quinas de tecla
+GameStageController	KeyNodeFor	0x2D1A00C	IGUAL		acceso a nodos por carril
+GameStageController	TrackNodeFor	0x2D1A028	IGUAL		acceso a nodos por carril
+GameStageController	FingerEffectNodeFor	0x2D1A030	IGUAL		acceso a nodos por carril
+GameStageController	FlashEffectNodeFor	0x2D1A04C	IGUAL		acceso a nodos por carril
+GameStageController	GetCamera	0x2D1A054	IGUAL		acceso a nodos por carril
+GameStageController	ReceivedTouchesStatusChangedHandler	0x2D1A05C	IGUAL	RecoveredStageSession.cs:160	solo en Playing; suma 1 clic por carril reciÃ©n pulsado y juzga en el acto (con tiempo exactamente 0 no cuenta)
+GameStageController	GetCurrentTouchInfoFor	0x2D1A4A8	IGUAL		selector por carril
+GameStageController	RefreshKeyHighlightInfos	0x2D1A4E4	IGUAL	Core/PersistentLaneInput.cs	tabla de toques activos por carril
+GameStageController	ClearKeyHighlightInfosIfNeeded	0x2D1A588	IGUAL	Core/PersistentLaneInput.cs	tabla de toques activos por carril
+GameStageController	GetCurrentStateMachineFor	0x2D1A634	IGUAL		montaje de avisos, 4 toques y 4 mÃ¡quinas de tecla
+GameStageController	ViewModelNeedRecord	0x2D1A670	IGUAL	RecoveredStageSession.cs (Record)	ignora en pausa; registra y, si se acepta, anima roles; AddEnergy/IsInvalidNode son RoleChallenge/RPG
+GameStageController	IsPlayFinish	0x2D1A800	IGUAL	RecoveredStageSession.cs (fin)	tiempo > duraciÃ³n + 1500
+GameStageController	ShowPauseNode	0x2D1A89C	IGUAL	RecoveredStageOverlays.cs	muestra u oculta botÃ³n de continuar y mÃ¡scara
+GameStageController	TryDismissPauseNode	0x2D1A948	IGUAL	RecoveredStageOverlays.cs	muestra u oculta botÃ³n de continuar y mÃ¡scara
+GameStageController	TryDismissPauseNode	0x2D1A950	IGUAL	RecoveredStageOverlays.cs	muestra u oculta botÃ³n de continuar y mÃ¡scara
+GameStageController	ShowCountDownStartNode	0x2D1A9E8	DUDA	RecoveredStageOverlays.cs	cuenta atrÃ¡s de 4 pasos de 60000/bpm ms: la compara el bloque 1B (CountdownSpritePresenter)
+GameStageController	DealWhenCountDownFinished	0x2D1ABD0	DUDA	RecoveredStageOverlays.cs	cuenta atrÃ¡s de 4 pasos de 60000/bpm ms: la compara el bloque 1B (CountdownSpritePresenter)
+GameStageController	OnCountDownChangedHandler	0x2D1AD18	DUDA	RecoveredStageOverlays.cs	cuenta atrÃ¡s de 4 pasos de 60000/bpm ms: la compara el bloque 1B (CountdownSpritePresenter)
+GameStageController	TryDismissCountDownNode	0x2D1B124	DUDA	RecoveredStageOverlays.cs	cuenta atrÃ¡s de 4 pasos de 60000/bpm ms: la compara el bloque 1B (CountdownSpritePresenter)
+GameStageController	ContinueButtonClickedWithSound	0x2D1B15C	IGUAL	RecoveredStageOverlays.cs (Resume)	sonido y continuar
+GameStageController	ContinueButtonClicked	0x2D1B200	IGUAL	RecoveredStageOverlays.cs (Resume)	sonido y continuar
+GameStageController	TryShowResurrectOptionNode	0x2D1B2A8	IGUAL	RecoveredStageOverlays.cs	cuenta 5..0 y sprites
+GameStageController	ChangeReviveCountDownObj	0x2D1BA20	IGUAL	RecoveredStageOverlays.cs	cuenta 5..0 y sprites
+GameStageController	ReviveCountdownContainerCloseButtonClicked	0x2D1BB28	IGUAL	RecoveredPlayRoom.cs (Abort)	cierra y va al resultado
+GameStageController	SendV2ReviveAbortAppLog	0x2D1BF2C	NO APLICA		analÃ­tica
+GameStageController	ReviveCountdownContainerContinueButtonClicked	0x2D1C29C	NO APLICA		revivir con anuncio: no hay anuncios en PC
+GameStageController	VipContainerContinueButtonClicked	0x2D1C764	IGUAL	RecoveredPlayRoom.cs (Revived)	llena la vida, queda en pausa y muestra continuar
+GameStageController	VipContainerContinueButtonClicked	0x2D1C78C	IGUAL	RecoveredPlayRoom.cs (Revived)	llena la vida, queda en pausa y muestra continuar
+GameStageController	SendV2ReviveAppLog	0x2D1CBDC	NO APLICA		analÃ­tica
+GameStageController	FreeReviveTimesContinueButtonClicked	0x2D1CFB0	IGUAL	RecoveredPlayRoom.cs (Revived)	llena la vida, queda en pausa y muestra continuar
+GameStageController	MoreHpPurchaseSuccess	0x2D1D454	NO APLICA		compra de vida extra dentro de la partida (tienda de pago del mÃ³vil)
+GameStageController	TryProcessToNext	0x2D1D574	IGUAL	RecoveredPlayRoom.cs (ShowResult)	va a resultados; el anuncio intermedio no existe en PC
+GameStageController	DealTryGoToResultRoom	0x2D1D868	IGUAL	RecoveredPlayRoom.cs (ShowResult)	va a resultados; el anuncio intermedio no existe en PC
+GameStageController	DealStoryFinishedWithoutVideo	0x2D1D9BC	DUDA		siguiente canciÃ³n en historia/aventura: no comparado con el flujo del port
+GameStageController	DealAdvFinishedWithoutVideo	0x2D1DD24	DUDA		siguiente canciÃ³n en historia/aventura: no comparado con el flujo del port
+GameStageController	ProcessToNext	0x2D1DF64	IGUAL	RecoveredPlayRoom.cs (ShowResult)	va a resultados; el anuncio intermedio no existe en PC
+GameStageController	ProcessQuit	0x2D1E148	IGUAL	RecoveredPlayRoom.cs (Exit/Retry)	menÃº principal / recarga con Loading
+GameStageController	ProcessFailed	0x2D1E198	IGUAL	RecoveredPlayRoom.cs (Exit/Retry)	menÃº principal / recarga con Loading
+GameStageController	ProcessRestartHandler	0x2D1E1E8	IGUAL	RecoveredPlayRoom.cs (Exit/Retry)	menÃº principal / recarga con Loading
+GameStageController	GetVisibleBeatmapObjs	0x2D1E360	IGUAL		acceso a campo
+GameStageController	AddVisibleBeatmapObjs	0x2D1E368	IGUAL	RecoveredPlayRoom.cs (live)	lista de celdas visibles
+GameStageController	RemoveVisibleBeatmapObjs	0x2D1E414	IGUAL	RecoveredPlayRoom.cs (live)	lista de celdas visibles
+GameStageController	GetGameStageViewModel	0x2D1E46C	IGUAL		acceso a campo
+GameStageController	GetCellLiveController	0x2D1E474	IGUAL		acceso a campo
+GameStageController	.ctor	0x2D1E47C	IGUAL		listas vacÃ­as
+GameStageController	_InitializeViewModel_b__94_0	0x2D1E640	IGUAL	RecoveredPlayRoom.cs (ShowDeath), RecoveredStageOverlays.cs	vida en pantalla; a 0: pausa, sonido de muerte y cuenta de 5 s con pasos de 1000 ms (VIP sin cuenta). Con SHMS y sin anuncio el original salta directo al resultado: en PC se deja la oferta
+GameStageController	_InitializeViewModel_b__94_1	0x2D1E85C	IGUAL	RecoveredPlayRoom.cs (Judged)	nodo musical si el acierto vale, puntaje, juicio y combo (combo 0 se muestra como Miss)
+GameStageController	_InitializeViewModel_b__94_2	0x2D1E9FC	IGUAL	RecoveredStageSession.cs (recordedNotes)	Append al registro de modelos
+GameStageController	_TryShowResurrectOptionNode_b__142_0	0x2D1EA10	IGUAL	RecoveredStageOverlays.cs	cuenta 5..0 y sprites
+GameStageController	_ReviveCountdownContainerContinueButtonClicked_b__145_0	0x2D1EA84	NO APLICA		revivir con anuncio: no hay anuncios en PC
+GameStageController	_DealTryGoToResultRoom_b__151_0	0x2D1EC04	IGUAL	RecoveredPlayRoom.cs (ShowResult)	va a resultados; el anuncio intermedio no existe en PC
+GameStageController._GameEndingWith_d__86	MoveNext	0x2D1F3BC	IGUAL	RecoveredPlayRoom.cs (ShowResult)	progreso, resumen, guardado y reporte (con historia solo en modo historia); decompilado recortado, comprobado por desensamblado
+GameStageController._GameEndingWith_d__86	SetStateMachine	0x2D1FC7C	IGUAL		generado por el compilador
+GameStageController._ReportResultStoryAndRetry_d__89	MoveNext	0x2D1FC88	DUDA		reintentos del reporte de historia: no comparado
+GameStageController._ReportResultStoryAndRetry_d__89	SetStateMachine	0x2D20198	IGUAL		generado por el compilador
+GameStageController.__c.__TryProcessToNext_b__150_0_d	MoveNext	0x2D1EDD4	DUDA		vÃ­deo final de la canciÃ³n (ShowVideoRoomAsync): no comparado con el port
+GameStageController.__c.__TryProcessToNext_b__150_0_d	SetStateMachine	0x2D1F1B8	IGUAL		generado por el compilador
+GameStageController.__c	.cctor	0x2D1EC08	IGUAL		constructor generado
+GameStageController.__c	.ctor	0x2D1EC70	IGUAL		constructor generado
+GameStageController.__c	_TryProcessToNext_b__150_0	0x2D1EC78	DUDA		vÃ­deo final de la canciÃ³n (ShowVideoRoomAsync): no comparado con el port
+GameStageController.__c	_TryProcessToNext_b__150_1	0x2D1ED10	DUDA		vÃ­deo final de la canciÃ³n (ShowVideoRoomAsync): no comparado con el port
+GameStageController.__c	_ProcessToNext_b__154_0	0x2D1ED84	DUDA		cierre de la transiciÃ³n a resultados: no comparado
+GameStageController.__c__DisplayClass152_0	.ctor	0x2D1F1C4	IGUAL		constructor generado
+GameStageController.__c__DisplayClass152_0	_DealStoryFinishedWithoutVideo_b__0	0x2D1F1CC	DUDA		siguiente canciÃ³n de historia/aventura tras el anuncio: no comparado
+GameStageController.__c__DisplayClass153_0	.ctor	0x2D1F2C0	IGUAL		constructor generado
+GameStageController.__c__DisplayClass153_0	_DealAdvFinishedWithoutVideo_b__0	0x2D1F2C8	DUDA		siguiente canciÃ³n de historia/aventura tras el anuncio: no comparado
 GoldDataProvider	.ctor	0x2D261B0	PENDIENTE		
 GoldDataProvider	RefreshBossFight	0x2D2628C	PENDIENTE		
 GoldDataProvider	RefreshTeamVS	0x2D26904	PENDIENTE		

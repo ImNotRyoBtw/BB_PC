@@ -68,6 +68,7 @@ namespace BBPC.UnityRuntime
                     var op = req.SendWebRequest(); while (!op.isDone) yield return null;
                     if (req.result == UnityWebRequest.Result.Success) clip = DownloadHandlerAudioClip.GetContent(req); else Debug.LogWarning("[BBPC.Attract] audio: " + req.error);
                 }
+            if (anchor == null) { if (clip != null) UnityEngine.Object.Destroy(clip); yield break; } // se salio a jugar mientras descargaba: la cola ya lo cerro
             RecoveredUiTree tree = null;
             try { tree = Build(f, season, packDir, hot != null && hot.Attract != null ? hot.Attract.md5 : null, sceneName, videoPath, clip); }
             catch (Exception e) { Debug.LogWarning("[BBPC.Attract] dialogo: " + e); }
@@ -87,7 +88,7 @@ namespace BBPC.UnityRuntime
             SetButton(close, false); SetButton(battle, false);
             // Show/ShowAnimations.
             if (bg != null) bg.SetActive(true);
-            yield return new WaitForSecondsRealtime(1f);
+            float ready = Time.realtimeSinceStartup + 1f; while (Time.realtimeSinceStartup < ready && anchor != null) yield return null;
             SetButton(close, true); SetButton(battle, true);
             while (!done && tree.Root != null && anchor != null) yield return null;
             RecoveredRenameDialog.Close(tree);

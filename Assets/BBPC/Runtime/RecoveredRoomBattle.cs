@@ -217,7 +217,7 @@ namespace BBPC.UnityRuntime
             if (sim && sim1210 == null && Sim1042) StartCoroutine(RunMatch(ServerNow() + 3000));
             // VSLoadingPresenter.StartIfNonRealTime: CreateArenaTransitionDialog -> SceneHelper.ShowVSPlayRoom (directo desde la escena VSLoading; el inicio lo fija el delay del 1210, sin 1042)
             if (sim1210 != null && simRecord != null) { var vm = vsLoad as RecoveredVsMatching; while (vm != null && !vm.RivalReady) yield return null; }
-            if (sim1210 != null && simRecord != null) RecoveredArenaTransition.Play(fe, fe.transform, () => { if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } if (State == Stage.Ready) StartCoroutine(RunMatch(ServerNow() + 1000)); }); // la pagina rota se abre ya sobre el escenario, no sobre el VS (video 6.1, 0:20)
+            if (sim1210 != null && simRecord != null) RecoveredArenaTransition.Play(fe, fe.transform, () => { if (vsLoad != null) { vsLoad.Dispose(); vsLoad = null; } if (State == Stage.Ready) StartCoroutine(RunMatch(ServerNow() + (eeShift > 0 ? 50 : 800) /* VSPlayRoomPresenter._Start_d__81 0x2D67288: sin efectos de entrada espera 800 ms; con ellos, nada */)); }); // la pagina rota se abre ya sobre el escenario, no sobre el VS (video 6.1, 0:20)
         }
 
         // IN 1041 (UpdateRivalLoadProgress): loading_progress del jugador rival -> slider del rival.
@@ -535,7 +535,7 @@ namespace BBPC.UnityRuntime
             int roleIndex = vsSelf.index; // GetSelfRoleIndex se lee al emitir el golpe y ViewModelNeedRecord 0x2D3AEB4 emite antes de TrySwitchRole: la nota SwitchBF lleva todavia el rol anterior
             if (n.Action.action_flag == 1 && q != HitQuality.Miss && switched.Add(n)) SwitchRole(vsSelf, n.Action.key);
             var s = fe.PlayRoom.Session; vsScore = Math.Min(fullScore, Math.Max(0.0, vsScore + HitVs(q))); // GameStageViewModel.VSAddPlayerScore 0x2CF8D3C: score<=0 -> 0 y tope TotalScore (VSScoreHelper+0x28)
-            ownScore = Live5000(0); ownCombo = s.Score.CurrentCombo;
+            ownScore = Live5000(0); ownCombo = s.Score.CurrentCombo; if (q != HitQuality.Miss && hud != null) hud.HitHead(true);
             if (sim1210 != null) // registro de golpes propio (VSPlayerHitRecordModel, formato de process/resource/v2): accion al juzgar; los Miss van a miss_events; combo_events por cada combo
             {
                 int th = (int)s.TimeMs;

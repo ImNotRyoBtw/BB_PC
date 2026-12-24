@@ -86,7 +86,7 @@ namespace BBPC.UnityRuntime
         {
             attached = true; if (loading != null) { loading.Dispose(); loading = null; } var pr = fe.PlayRoom; var s = pr.Session;
             comboTotal = Math.Max(1, s.Summary().nodeCount); full = lv.stage.CurrentDifficulty * 1000; ownScore = 0;
-            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore = Math.Min(full, Math.Max(0.0, ownScore + Hit(q))); /* suelo 0 y tope por golpe: TrialPlayRoomPresenter -> VSDealRecord -> VSAddPlayerScore 0x2CF8D3C */ LiveScore = ownScore; LiveFull = full; if (n.Action.action_flag == 1 && switched.Add(n) && q != HitQuality.Miss) SwitchBf(n.Action.key); } };
+            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore = Math.Min(full, Math.Max(0.0, ownScore + Hit(q))); /* suelo 0 y tope por golpe: TrialPlayRoomPresenter -> VSDealRecord -> VSAddPlayerScore 0x2CF8D3C */ LiveScore = ownScore; LiveFull = full; if (q != HitQuality.Miss && hud != null) hud.HitHead(true); if (n.Action.action_flag == 1 && switched.Add(n) && q != HitQuality.Miss) SwitchBf(n.Action.key); } };
             ghost = new List<KeyValuePair<int, float>>(); double one = (double)full / comboTotal;
             if (proc != null && proc.actions != null) foreach (var a in proc.actions) ghost.Add(new KeyValuePair<int, float>(a.ts_hit_offset, (float)Hit((HitQuality)a.hit_result)));
             if (proc != null && proc.miss_events != null) foreach (var m in proc.miss_events) ghost.Add(new KeyValuePair<int, float>(m.ts, (float)-one));

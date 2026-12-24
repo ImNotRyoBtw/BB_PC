@@ -169,7 +169,20 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.VsHud] rival desconectado: Disconnect + " + lbl);
         }
 
-        public void RivalKey(int key, bool emptyTouch) { if (rivalKeys != null) rivalKeys(key, emptyTouch); } // el estado del Animator tras el trigger "Play"
+        // VSLifeBar.UpdateLife 0x2753E14: cada golpe valido hace latir el icono de la barra de vida (AC_VS_HeadIcon, 1 -> 1,5 -> 1 en 0,17 s): propio = BFAnimator "Play_Reverse", rival = BossAnimator "Play".
+        private RecoveredUiClipPlayer ownHead, rivalHead;
+        public void HitHead(bool own)
+        {
+            string name = own ? "BFHeadIcon" : "BossHeadIcon"; var p = own ? ownHead : rivalHead;
+            if (p == null)
+            {
+                var t = P("UI/Stage/LifeBar/Slider/Handle Slide Area/Handle/" + name); if (t == null || animData == null || animData.animators == null) return;
+                foreach (var a in animData.animators) { GameObject go; if (tree.Objects.TryGetValue(a.owner, out go) && go == t.gameObject) { p = RecoveredUiClipPlayer.Attach(go, animData, a, packData); break; } }
+                if (p == null) return; if (own) ownHead = p; else rivalHead = p;
+            }
+            p.PlayState(own ? "Play_Reverse" : "Play");
+        }
+        public void RivalKey(int key, bool emptyTouch) { if (rivalKeys != null) rivalKeys(key, emptyTouch); if (!emptyTouch) HitHead(false); } // el estado del Animator tras el trigger "Play"
 
         // OnlineVSPlayRoomPresenter.SetCanvasEnable(bool): mainCanvas.enabled (HUD VS); devuelve los canvas que apago para restaurarlos.
         public System.Collections.Generic.List<Canvas> SetCanvasEnable(bool on, System.Collections.Generic.List<Canvas> restore)

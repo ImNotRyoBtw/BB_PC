@@ -69,11 +69,29 @@ namespace BBPC.UnityRuntime
             if (song == null || song.stage == null || (song.stage.asset_flag & 1) == 0) yield break;
             var user = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null; var r = user != null ? user.bf : null;
             if (SimOn) r = SimOwnBf();
-            if (r == null || r.rid == "__DEFAULT_BF__" || r.animation == null || string.IsNullOrEmpty(r.animation.md5)) yield break;
+            if (r == null || r.rid == "__DEFAULT_BF__" || r.animation == null || string.IsNullOrEmpty(r.animation.md5))
+            {
+                // MatchTs 0x2D0EB90: con user_ts impar el BF por defecto no sustituye al de la cancion; con user_ts par (o sin perfil) si: roleObject = RolePrefabs/BF/BF_Default.
+                if (MatchTs(fe)) yield break;
+                var def = new OwnBf { rid = "__DEFAULT_BF__" }; yield return Prepare(fe, r, def.decors, cancelled); if (cancelled()) yield break;
+                Debug.Log("[BBPC.OwnBf] BF por defecto (user_ts par) con " + def.decors.Count + " decoraciones"); done(def); yield break;
+            }
             string err = null; yield return RecoveredDynamicRoles.PrepareRole(r.rid, r.animation.url, r.animation.md5, null, e => err = e, cancelled, "BF"); if (cancelled()) yield break;
             if (err != null) { Debug.LogWarning("[BBPC.OwnBf] " + r.rid + " no cargado, se queda el BF de la cancion: " + err); yield break; }
             var own = new OwnBf { rid = r.rid, md5 = r.animation.md5 }; yield return Prepare(fe, r, own.decors, cancelled); if (cancelled()) yield break;
             Debug.Log("[BBPC.OwnBf] " + r.rid + " con " + own.decors.Count + " decoraciones"); done(own);
+        }
+        private static bool MatchTs(RecoveredFrontend fe) { var p = fe.Account != null ? fe.Account.ServerProfile : null; return p != null && p.user_ts % 2 == 1; }
+        // GameRoleAnimationPresenter.InstantiateGfByIndex 0x2D0F56C: con asset_flag & 2 (SupportCustomGF) la GF es OwnRolesManager.gfObject (user.gf, prefab "gf_play" de su bundle; por defecto RolePrefabs/GF/GF_Default),
+        // salvo la de por defecto con user_ts impar. Se instancia suelta, sin contenedor ni decoraciones.
+        public static IEnumerator PrepareOwnGf(RecoveredFrontend fe, SongItem song, Action<OwnBf> done, Func<bool> cancelled)
+        {
+            if (song == null || song.stage == null || (song.stage.asset_flag & 2) == 0) yield break;
+            var user = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null; var g = user != null ? user.gf : null;
+            if (g == null || g.rid == "__DEFAULT_GF__" || g.animation == null || string.IsNullOrEmpty(g.animation.md5)) { if (!MatchTs(fe)) { Debug.Log("[BBPC.OwnGf] GF por defecto (user_ts par)"); done(new OwnBf { rid = "__DEFAULT_GF__" }); } yield break; }
+            string err = null; yield return RecoveredDynamicRoles.PrepareRole(g.rid, g.animation.url, g.animation.md5, null, e => err = e, cancelled, "GF"); if (cancelled()) yield break;
+            if (err != null) { Debug.LogWarning("[BBPC.OwnGf] " + g.rid + " no cargada, se queda la GF de la cancion: " + err); yield break; }
+            Debug.Log("[BBPC.OwnGf] " + g.rid); done(new OwnBf { rid = g.rid, md5 = g.animation.md5 });
         }
         // RoulettePresenter.ShowRewardByModel 0x268A054, premio de tipo 5: se ensena sobre OwnRolesManager.DisplayBfModel ("__DESPLAY_BF__" = RolePrefabs/BF/BF_Default; anclas del ctor 0x2780F38).
         // El lugar sale de DecorModel.GetDecorLocationInfo: contiene "R" -> 9, si no "L" -> 7, si no 2.

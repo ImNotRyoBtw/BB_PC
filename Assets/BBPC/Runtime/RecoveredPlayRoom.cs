@@ -105,7 +105,7 @@ namespace BBPC.UnityRuntime
         }
         // Partida VS de sala: el HUD de freeplay (Health/Score/Time) se sustituye por el de OnlineVSPlayRoom (RecoveredVsHud) y no se muestra la pantalla de resultados de freeplay.
         public bool VsMode {get;private set;}
-        public void SetVsMode(bool on){VsMode=on;if(Audio!=null)Audio.PauseOnFocusLoss=!on; /* partidas online (sala privada, 3v3, BossFight, WorldBoss, Trial): no se pausan al minimizar; freeplay si */if(Overlays!=null)Overlays.NoPause=on;if(InputSource!=null)InputSource.KeepReadingOnFocus=on;if(on&&State==RecoveredPlayState.Prepared&&Overlays!=null)Overlays.Hide();/* el icono de inicio es del startButton de freeplay (level2:70): en todos los modos online arranca el servidor */if(!on){HideRivalNotes=RemoteRivalAnim=null;hiddenCpu.Clear();}foreach(var n in new[]{"Health","Score","Time"}){var g=View.Find(n);if(g!=null)g.SetActive(!on);}}
+        public void SetVsMode(bool on){VsMode=on;if(on&&Roles!=null)Roles.PlayType=0;if(Audio!=null)Audio.PauseOnFocusLoss=!on; /* partidas online (sala privada, 3v3, BossFight, WorldBoss, Trial): no se pausan al minimizar; freeplay si */if(Overlays!=null)Overlays.NoPause=on;if(InputSource!=null)InputSource.KeepReadingOnFocus=on;if(on&&State==RecoveredPlayState.Prepared&&Overlays!=null)Overlays.Hide();/* el icono de inicio es del startButton de freeplay (level2:70): en todos los modos online arranca el servidor */if(!on){HideRivalNotes=RemoteRivalAnim=null;hiddenCpu.Clear();}foreach(var n in new[]{"Health","Score","Time"}){var g=View.Find(n);if(g!=null)g.SetActive(!on);}}
         private static void Hide(RecoveredUiTree tree,string name){var go=tree.Find(name);if(go!=null)go.SetActive(false);}
         public void SampleInput(LaneContact contact,float time)
         {
@@ -117,6 +117,7 @@ namespace BBPC.UnityRuntime
         private static void Wire(RecoveredUiTree tree,string name,Action action){var b=tree.Find(name)?.GetComponent<Button>();if(b!=null){b.interactable=true;b.onClick.AddListener(()=>action());}}
         private static void Text(RecoveredUiTree tree,string name,string value){var text=tree.Find(name)?.GetComponent<Text>();if(text!=null)text.text=value;}
         public RecoveredRoleDecors.OwnBf OwnBf; // BF equipado de la cancion en curso; PrepareRemoteStageCore lo pone antes de Open
+        public RecoveredRoleDecors.OwnBf OwnGf; // GF equipada, igual
         public void Open(PreparedTutorial content)
         {
             if(content==null||View==null)throw new InvalidOperationException("PlayRoom not prepared");
@@ -130,7 +131,7 @@ namespace BBPC.UnityRuntime
             UsedBotplay=BotplayEnabled;
             botplay=BotplayEnabled?new RecoveredStageReplay(Session,new PersistentLaneInput(),SampleInput):null;
             Session.Spawn=Spawn;Session.Position=Position;Session.Recycle=Recycle;Session.Judged=Judged;Session.Ended=ShowResult;Session.Died=ShowDeath;Session.ComboIncreased=Effects.ComboIncreased;Effects.Clear();skin=RecoveredGamePad.Current;Effects.ApplySkin(skin);Feedback.Reset();
-            kS=RecoveredHitchDiag.Mark();Roles.Open(content.Definition.sid,content.Definition.aid,content.Chart.bpm);Roles.SetOwnBf(OwnBf);Session.Ambient=Roles.Apply;RecoveredHitchDiag.Cost("PlayRoom.Open.Roles.Open",kS);kS=RecoveredHitchDiag.Mark();
+            kS=RecoveredHitchDiag.Mark();Roles.Open(content.Definition.sid,content.Definition.aid,content.Chart.bpm);Roles.SetOwnBf(OwnBf);Roles.SetOwnGf(OwnGf);Roles.PlayType=VsMode?0:content.Definition.playType;Overlays.Prompt=content.Definition.playType==1||content.Definition.playType==2;Session.Ambient=Roles.Apply;RecoveredHitchDiag.Cost("PlayRoom.Open.Roles.Open",kS);kS=RecoveredHitchDiag.Mark();
             PrewarmNoteViews();RecoveredHitchDiag.Cost("PlayRoom.Open.PrewarmNoteViews",kS);kS=RecoveredHitchDiag.Mark();Session.ComponentsUpdate(0);Session.LateUpdate(0);Roles.Sample(0);RecoveredHitchDiag.Cost("PlayRoom.Open.firstUpdate+Roles.Sample",kS);kS=RecoveredHitchDiag.Mark();
             Text(View,"ScoreNumLabel","0");var scoreLabel=View.Find("ScoreNumLabel").GetComponent<Text>();if(scoreLabel.preferredHeight>scoreLabel.rectTransform.rect.height)scoreLabel.verticalOverflow=VerticalWrapMode.Overflow; // Windows reimported font metrics; keep original font, size and anchors.
             Text(View,"HPCountLabel",Session.Score.Blood+"/"+Session.Score.CurrentMaxBlood);View.Find("HPCountLabel")?.SetActive(true);
@@ -342,7 +343,7 @@ namespace BBPC.UnityRuntime
         // AppManager.ChangeLocation: Freeplay = MainFree(1) con GameLocation PlayRoom(3) al jugar y PlayRoomResult(4) en resultados (GameStageController/SceneHelper); al cerrar vuelve a la pestana (game 1).
         private RecoveredPlayState lastLoc;
         private void TrackLocation(){if(State==lastLoc)return;lastLoc=State;if(State==RecoveredPlayState.Closed)RecoveredWebSocket.SetLocation(RecoveredWebSocket.TabAppLocation,1,"");else RecoveredWebSocket.SetLocation(1,State==RecoveredPlayState.Results?4:3,"");}
-        private void LateUpdate(){TrackLocation();if(Session!=null&&State==RecoveredPlayState.Playing&&Audio.Playing){float now=Audio.Clock.PlayingTime();Session.LateUpdate(now);Roles.Sample(now);}else if(VsMode&&Session!=null&&(State==RecoveredPlayState.Prepared||State==RecoveredPlayState.Countdown))Roles.Sample(0);/* online: la espera del inicio se dibuja en vivo; sin esto quedaba la imagen de Open() con el BF/Boss del stage y no se veian los roles ni los EntryEffect */}
+        private void LateUpdate(){TrackLocation();if(Session!=null&&State==RecoveredPlayState.Playing&&Audio.Playing){float now=Audio.Clock.PlayingTime();Session.LateUpdate(now);Roles.Sample(now);}else if(Session!=null&&(State==RecoveredPlayState.Prepared||State==RecoveredPlayState.Countdown&&!resuming))Roles.SampleWaiting(Time.deltaTime);/* los Animator de los roles ya corren antes de empezar (timeScale 1; solo GamePauseState 0x2CF52C0 lo pone a 0). online: la espera del inicio se dibuja en vivo; sin esto quedaba la imagen de Open() con el BF/Boss del stage y no se veian los roles ni los EntryEffect */}
         private void OnDestroy(){Roles?.Dispose();}
     }
 }

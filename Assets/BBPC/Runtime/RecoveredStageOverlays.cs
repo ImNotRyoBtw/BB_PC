@@ -125,7 +125,9 @@ namespace BBPC.UnityRuntime
             pauseRoot.SetActive(!paused&&!NoPause);pauseLabel.text="Ⅱ";
             PauseButton.onClick.RemoveAllListeners();PauseButton.onClick.AddListener(()=>{if(paused)Resume?.Invoke();else Pause?.Invoke();});
         }
-        public void ShowStart(){Hide();ShowPaused(true);}
+        // GameRoleAnimationPresenter.StartButtonPrompt 0x2D131FC: cartel "Hit it! / Don't Hit!" (hermano del boton de inicio) en canciones de GameType 1 o 2.
+        public bool Prompt;
+        public void ShowStart(){Hide();play.Objects["level2:111"].SetActive(Prompt);ShowPaused(true);}
         public void HideCountdown(){CountdownView.Root.SetActive(false);play.Find("Mask").SetActive(false);StartRoot.SetActive(false);}
         public void Hide(){showingDeath=false;RevivePending=false;CountdownView.Root.SetActive(false);DeathView.Root.SetActive(false);play.Find("Mask").SetActive(false);StartRoot.SetActive(false);sound.Stop();pauseRoot.SetActive(false);}
         public void Playing(){HideCountdown();pauseRoot.SetActive(!NoPause);ShowPaused(false);}

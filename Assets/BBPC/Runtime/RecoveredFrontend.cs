@@ -592,7 +592,7 @@ namespace BBPC.UnityRuntime
             PreparedTutorial content=null;
             yield return RecoveredTutorialContent.Prepare(variant,x=>content=x,error=>TutorialPreparationError=error,SetLoadingProgress);
             if(content==null){preparingTutorial=false;ShowMainRoom();ShowUnavailable(TutorialPreparationError??"Tutorial preparation failed");yield break;}
-            PlayRoom.OwnBf=null;PlayRoom.Open(content);Canvas.ForceUpdateCanvases();
+            PlayRoom.OwnBf=PlayRoom.OwnGf=null;PlayRoom.Open(content);Canvas.ForceUpdateCanvases();
             yield return null; // Finish stage layout/render before taking the native Time.time/DSP preheat samples.
             preparingTutorial=false;Loading.Root.SetActive(false);Phase=FrontendPhase.PlayRoom;IsInspection=false;
             inspectionMode=false;diagnostics.SetActive(false);
@@ -670,8 +670,9 @@ namespace BBPC.UnityRuntime
         private System.Collections.IEnumerator PrepareRemoteStageCore(SongItem details,bool allowNetwork,RecoveredPreparationTrace trace,string selectedKey,bool ownBf)
         {
             yield return null;
-            PreparedTutorial content=null;PlayRoom.OwnBf=null;remoteOwnBf=ownBf;
+            PreparedTutorial content=null;PlayRoom.OwnBf=PlayRoom.OwnGf=null;remoteOwnBf=ownBf;
             if(ownBf)yield return RecoveredRoleDecors.PrepareOwnBf(this,details,x=>PlayRoom.OwnBf=x,()=>Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation);
+            if(ownBf)yield return RecoveredRoleDecors.PrepareOwnGf(this,details,x=>PlayRoom.OwnGf=x,()=>Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation);
             yield return RecoveredStageContent.Prepare(details,x=>content=x,e=>TutorialPreparationError=e,SetLoadingProgress,()=>Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation,allowNetwork,trace.Mark);
             if(Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation){preparingTutorial=false;if(content!=null)UnityEngine.Object.Destroy(content.Audio);yield break;}
             if(content==null)throw new InvalidDataException(TutorialPreparationError??"Preparación sin callback Ready");

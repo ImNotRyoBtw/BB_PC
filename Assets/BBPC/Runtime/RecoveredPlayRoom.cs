@@ -195,6 +195,8 @@ namespace BBPC.UnityRuntime
             var pool=n.Hold?holds:taps;RecoveredUiTree tree;
             if(pool.Count>0){tree=pool.Dequeue();tree.Root.SetActive(true);}
             else{tree=RecoveredUiBuilder.Build(gameplay,Array.Find(gameplay.scenes,x=>x.name==(n.Hold?"HoldCell":"HitCell")),View.Find(n.Human?"PlayerCellNodesContainer":"RivalCellNodesContainer").transform);CreatedViews++;}
+            // GameStageController.AddBeatmapObj 0x2D1948C: contenedor segun el tipo de celda (tambien las reutilizadas), escala 1 y SetAsFirstSibling: la nota mas proxima a la tecla se dibuja encima de las siguientes.
+            {var holder=View.Find(n.Human?"PlayerCellNodesContainer":"RivalCellNodesContainer").transform;var t=tree.Root.transform;if(t.parent!=holder)t.SetParent(holder,false);t.localScale=Vector3.one;t.SetAsFirstSibling();}
             live.Add(n,tree);if(!n.Human&&HideRivalNotes!=null&&HideRivalNotes())hiddenCpu.Add(n);
             // BaseBeatmapCell.RefreshUISprite -> KeyNoteUIManager.GetUISprite(key,type,light=isPlayerCell 0x28427F8): CPU cells (CellType 2/3) read KeyNoteInfo.transparency
             // (boss_*_arrow head, boss_trail line, boss_trail_end tail; resources.assets 5873) instead of KeyNoteInfo.normal. The CPU lane never judges those notes.

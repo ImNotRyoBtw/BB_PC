@@ -11,9 +11,9 @@ Detalle método a método: `1B-personajes-vs.tsv` (425 métodos, los mismos que 
 | VSRoleAnimationPresenter | 41 | 5 | 0 | 1 | 0 | 49 |
 | FightPrefabsList | 5 | 1 | 2 | 0 | 0 | 1 |
 | PlayRoomResultNodes | 8 | 2 | 0 | 0 | 0 | 1 |
-| VSPlayRoomPresenter | 78 | 3 | 0 | 0 | 0 | 21 |
-| OnlineVSPlayRoomPresenter | 97 | 6 | 0 | 0 | 1 | 24 |
-| **Total 425** | 268 | 37 | 2 | 1 | 1 | 116 |
+| VSPlayRoomPresenter | 77 | 3 | 1 | 0 | 0 | 21 |
+| OnlineVSPlayRoomPresenter | 95 | 6 | 2 | 1 | 1 | 23 |
+| **Total 425** | 265 | 37 | 5 | 2 | 1 | 115 |
 
 ## Corregido (de más a menos visible)
 1. Canción normal: GF y BF por defecto o equipados (MatchTs), la GF ya no corta su canto, el rival repite la animación durante un hold, `bg_normal` cuando la canción no trae fondo, extras (`others`) desde el principio y cartel "Hit it! / Don't Hit!". `7b05895`
@@ -28,6 +28,8 @@ Detalle método a método: `1B-personajes-vs.tsv` (425 métodos, los mismos que 
 
 ## Sin corregir
 - FALTA: decoraciones de la sala privada o de clan dentro de la partida (`InstantiateBgByIndex` 0x2D6ACA8). El port solo las pone en la sala.
+- FALTA: sincronización de monedas por red en 1v1 (`GetCoinCount` 0x2D3CCF0, `VSScoreChangePresenter`).
+- DISTINTA: tres métodos de VS sin su parte de Coin Frenzy o gigantes S19 (0x2D36600, 0x2D3D820, 0x2D4EE80).
 - DISTINTA: en BossFight y WorldBoss los compañeros se quedan en su primer personaje (0x2C0D2A8, 0x2A895AC).
 - DUDA: umbrales para ocultar las notas del rival por latencia (0x2D3589C). El original los lee de la configuración del servidor; no hay captura con esas claves y el port usa los valores por defecto (150 ms, 5 malas, 1 buena).
 - Marcados NO APLICA porque son de otra temporada o modo que el port no tiene: GodSlay/gigantes (S19), contador de combos (S13) y Coin Frenzy.
@@ -43,6 +45,10 @@ Todo con botplay y partidas simuladas; ninguna partida real ni envío al servido
 | `teamvs sim29` | `211517_1..4` | Igual que `20261222_213939` |
 | BossFight simulado | `213815_1..4`, `215045_1..4` | Ya no está el BF de la canción que se ve en `20261222_220134_3` |
 
-Sin ver en el juego: cambio de personaje en BossFight/WorldBoss (el rol simulado solo tiene uno), WorldBoss y Trial tras los cambios, sala privada con el rival fuera, puntuación enviada cuando hay fallos, GF equipada propia, arranque del VS con efectos de entrada y repetición de la animación del rival en holds.
+Sin ver en el juego: giro de la cámara del 1v1 (x ±1 en 0,5 s), cambio de personaje en BossFight/WorldBoss (el rol simulado solo tiene uno), WorldBoss y Trial tras los cambios, sala privada con el rival fuera, puntuación enviada cuando hay fallos, GF equipada propia, arranque del VS con efectos de entrada y repetición de la animación del rival en holds.
 
 En el VS sin efectos de entrada, READY aparece con la página rota aún abriéndose (`214545_1`). La espera de 800 ms sale de Ghidra; no hay vídeo del original en ese caso (los que hay llevan efectos).
+
+El fondo y los personajes ahora se mueven también durante la cuenta atrás (`SampleWaiting`): en el original su Animator sigue en marcha y solo el tic de Idle espera a que empiece la canción (0x2D11054). Por eso en BossFight el edificio morado, parado en las capturas del día 22, ya ha pasado de largo al empezar.
+
+En la prueba de 3v3 salieron dos errores `[BBPC.Legacy] win_animation ... legacy_resolution_config count=0`. No se investigó la causa ni si ya salían antes.

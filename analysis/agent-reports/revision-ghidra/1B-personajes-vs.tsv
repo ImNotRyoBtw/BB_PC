@@ -176,7 +176,7 @@ VSRoleAnimationPresenter	_AddAction_b__116_0	0x2D6DEAC	IGUAL	RecoveredVsHud.cs P
 VSRoleAnimationPresenter	_AddAction_b__116_1	0x2D6DF8C	IGUAL	RecoveredVsHud.cs PlaceInfos	idem Boss
 FightPrefabsList	.ctor	0x2CFB588	NO APLICA		constructor
 FightPrefabsList	SetBfIndex	0x2CFB744	DISTINTA	RecoveredWorldBossRoles.cs (Switch)	El propio cambia de rol; el de los companeros (UpdateTeammateRoleIfNeed 0x2C0D2A8, 0x2A895AC) se queda en el primero
-FightPrefabsList	TryNext	0x2CFB7E8	CORREGIDA	RecoveredWorldBossRoles.cs (Listen/Switch)	BossFight y WorldBoss cargaban solo el primer rol y no cambiaban con las notas SwitchBF; ahora el propio cambia (sin ver en juego). Los companeros no: el port no recibe su RoleIndex
+FightPrefabsList	TryNext	0x2CFB7E8	CORREGIDA	RecoveredWorldBossRoles.cs (Listen/Switch)	BossFight y WorldBoss cargaban solo el primer rol y no cambiaban con las notas SwitchBF; ahora el propio cambia (sin ver en juego). Los companeros no: el original lee su RoleIndex por UDP, que el port no usa en estos modos; las grabaciones de Sim no lo traen
 FightPrefabsList	GetIndex	0x2CFB934	IGUAL	RecoveredWorldBossRoles.cs (roleIndex)	Indice de rol del jugador
 FightPrefabsList	CleanAllGameObject	0x2CFB9C8	IGUAL	RecoveredRolePresentation.cs Clear	
 FightPrefabsList	Init	0x2CFBABC	DISTINTA	RecoveredWorldBossRoles.cs (Begin)	El original carga todos los roles de todos los jugadores; el port todos los propios y solo el primero de cada companero
@@ -294,11 +294,11 @@ VSPlayRoomPresenter	GetGameStageViewModel	0x2D4EC70	IGUAL		Accesor de campo; el 
 VSPlayRoomPresenter	GetCellLiveController	0x2D4EC78	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
 VSPlayRoomPresenter	.ctor	0x2D4EC80	IGUAL		Valores iniciales de campos
 VSPlayRoomPresenter	_Start_b__81_0	0x2D4EE44	IGUAL	RecoveredRoomBattle.cs:509	Tras los efectos de entrada: HUD y TipsMask encendidos si no ha empezado
-VSPlayRoomPresenter	_RefreshDataProvider_b__88_0	0x2D4EE80	IGUAL	RecoveredStageSession.cs	Combo a 0; GiantManager es del evento S19, no portado
+VSPlayRoomPresenter	_RefreshDataProvider_b__88_0	0x2D4EE80	DISTINTA	RecoveredStageSession.cs	Combo a 0 igual. Falta avisar a GiantManager (S19), no portado
 VSPlayRoomPresenter	133_0	0x2D4EF5C	IGUAL	RecoveredRoomBattle.cs:750	Lanza el estado asincrono
 OnlineVSPlayRoomPresenter._Start_d__100	MoveNext	0x2D3E74C	IGUAL	RecoveredRoomBattle.cs:267	Nombres, iconos, dificultad, gremio, UDP y boton. NPCSingPresenter en RecoveredNpcSing.cs
 OnlineVSPlayRoomPresenter._Start_d__100	SetStateMachine	0x2D3F308	NO APLICA		Generado por el compilador
-OnlineVSPlayRoomPresenter.__ProcessToNext_b__157_0_d	MoveNext	0x2D3D820	IGUAL	RecoveredRoomBattle.cs (Report)	Puntos del servidor, monedas de carrera, ArenaTransition. GodSlay (S19) no portado
+OnlineVSPlayRoomPresenter.__ProcessToNext_b__157_0_d	MoveNext	0x2D3D820	DISTINTA	RecoveredRoomBattle.cs (Report)	Puntos del servidor, monedas de carrera y ArenaTransition iguales. Falta el final GodSlay/gigantes (S19), no portado
 OnlineVSPlayRoomPresenter.__ProcessToNext_b__157_0_d	SetStateMachine	0x2D3E044	NO APLICA	RecoveredRoomBattle.cs:555	Generado por el compilador
 OnlineVSPlayRoomPresenter.__c__DisplayClass111_0	.ctor	0x2D38570	NO APLICA	RecoveredLegacyRules.cs:138; RecoveredHitTips.cs:13; RecoveredRivalKeys.cs:9	Constructor del compilador
 OnlineVSPlayRoomPresenter.__c__DisplayClass111_0	_InitializeViewModel_b__0	0x2D3E050	CORREGIDA	RecoveredRoomBattle.cs:532; RecoveredVsHud.cs (HitHead)	El icono de la barra de vida no latia con los golpes (UpdateLife 0x2753E14, 1 a 1,5 en 0,17 s); ahora si (visto en 1v1 simulado). Accion UDP con puntos, combo, rol, fase PK y punto del hold
@@ -338,7 +338,7 @@ OnlineVSPlayRoomPresenter	SendEnterLogs	0x2D36150	NO APLICA		Solo telemetria
 OnlineVSPlayRoomPresenter	PreparePkAction	0x2D36470	IGUAL	RecoveredRoomBattle.cs:292	Marca las celdas de cada fase PK (cell+0x5F); el port compara el ts de la nota con la fase
 OnlineVSPlayRoomPresenter	Start	0x2D3648C	IGUAL	RecoveredRoomBattle.cs:267	Lanza _Start_d
 OnlineVSPlayRoomPresenter	Update	0x2D3653C	IGUAL	RecoveredRoomBattle.cs:309; RecoveredRoomUdp.cs:149	Red, golpes del rival, componentes, teclas y arranque sincronizado
-OnlineVSPlayRoomPresenter	DealRemoteHitActions	0x2D36600	IGUAL	RecoveredRoomUdp.cs:165	Descarta las caducadas, trata cada una y aplica el estado solo con la ultima. EnableMania (Coin Frenzy) no esta portado
+OnlineVSPlayRoomPresenter	DealRemoteHitActions	0x2D36600	DISTINTA	RecoveredRoomUdp.cs:165	Descarta las caducadas, trata cada una y aplica el estado solo con la ultima. Falta EnableMania (Coin Frenzy), no portado
 OnlineVSPlayRoomPresenter	ComponentsUpdate	0x2D36B88	IGUAL	RecoveredRoomBattle.cs:309	Igual que VS
 OnlineVSPlayRoomPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2D36E54	IGUAL	RecoveredStageSession.cs:157	Solo en GamePlayingState; en el port la sesion solo lee entrada en Playing
 OnlineVSPlayRoomPresenter	CheckGameSyncStart	0x2D36EE0	IGUAL	RecoveredRoomBattle.cs:488; RecoveredPlayRoom.cs:146	Efectos de entrada, cuenta atras con el reloj del servidor y audio en el instante comun
@@ -415,7 +415,7 @@ OnlineVSPlayRoomPresenter	StartSubscribeWSBus	0x2D3C8F0	IGUAL	RecoveredRoomBattl
 OnlineVSPlayRoomPresenter	StartSubscribeRoomState	0x2D3CA4C	IGUAL	RecoveredRoomBattle.cs:368	Vigila el WS
 OnlineVSPlayRoomPresenter	AddQuitActionToVSNetGroup	0x2D3CC38	IGUAL	RecoveredRoomBattle.cs:279	Boton de salir
 OnlineVSPlayRoomPresenter	IsSelfDisconnectNet	0x2D3CCC8	IGUAL	RecoveredRoomBattle.cs:368	estado -1: WS cerrado
-OnlineVSPlayRoomPresenter	GetCoinCount	0x2D3CCF0	NO APLICA		Recuento para Coin Frenzy, no portado
+OnlineVSPlayRoomPresenter	GetCoinCount	0x2D3CCF0	FALTA	RecoveredRaceCoin.cs:19	Cuenta las monedas propias entre dos instantes; la usa VSScoreChangePresenter._DealReceiveCoinAction (sincroniza monedas por red en 1v1), que no esta portado
 OnlineVSPlayRoomPresenter	.ctor	0x2D3CD14	IGUAL		Valores iniciales de campos
 OnlineVSPlayRoomPresenter	.cctor	0x2D3CF84	NO APLICA		Objeto de bloqueo / instancia del compilador
 OnlineVSPlayRoomPresenter	_RefreshDataProvider_b__110_0	0x2D3D000	IGUAL	RecoveredStageSession.cs	Combo a 0; resto eventos

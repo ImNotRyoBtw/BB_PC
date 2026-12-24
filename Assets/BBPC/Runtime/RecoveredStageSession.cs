@@ -111,7 +111,7 @@ namespace BBPC.UnityRuntime
         {
             if(Finished||Dead)return;
             if(float.IsNaN(time)||float.IsInfinity(time))throw new ArgumentOutOfRangeException(nameof(time),"Non-finite playing time");
-            TimeMs=JudgeMs=time;Progress=Math.Max(Progress,Math.Max(0,Math.Min(1,time/FinishDuration)));
+            TimeMs=JudgeMs=time;Progress=Math.Max(Progress,Math.Max(0,Math.Min(1.1f,time/FinishDuration))); // RefreshProgress 0x2CF76B0: tope 1.1 (el cliente real informa 101/102 al terminar)
             // ComponentsUpdate 0x2D15DBC: Live -> Position -> State -> Finish.
             while(SpawnIndex<Notes.Count&&Notes[SpawnIndex].Action.ts<=time+1423f/Speed)
             { var n=Notes[SpawnIndex++];n.Spawned=true;SpawnedCount++;Spawn?.Invoke(n); }

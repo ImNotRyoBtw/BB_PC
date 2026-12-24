@@ -204,7 +204,7 @@ namespace BBPC.UnityRuntime
             if (payment.ptype == 6 && wealth.vip <= 0)
             {
                 Debug.Log("[BBPC.Lottery] ptype 6 sin VIP -> CreateVIPDialog premium_legacy_draw");
-                var vip = RecoveredBattlePassVipDialog.Open(fe, parent);
+                var vip = RecoveredBattlePassVipDialog.Open(fe, fe.transform);
                 while (vip != null && vip.activeSelf) yield return null;
                 done(fe.Account?.Wealth != null && fe.Account.Wealth.vip > 0); yield break;
             }
@@ -223,7 +223,7 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.Lottery] diamantes insuficientes " + have + " < " + price + " paquete=" + (sku != null ? sku.quantity : 0));
             var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = InquiryMd5 }); var scene = pack == null ? null : Array.Find(pack.scenes, x => x.name == "DecorateInquiryDialog");
             if (scene == null || sku == null) { RecoveredTipsDialog.Show(fe, parent, RecoveredLocalization.Text("gem_not_enough", "Not enough gems. Go to purchase?"), null); return; }
-            var tree = RecoveredUiBuilder.Build(pack, scene, parent, fe.PortraitCamera); var root = tree.Root; root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one;
+            var tree = RecoveredUiBuilder.Build(pack, scene, fe.transform, fe.PortraitCamera); var root = tree.Root; root.transform.SetAsLastSibling(); root.transform.localScale = Vector3.one; // canvas raiz, como DialogManager.GetDialog: dentro del canvas de la pagina quedaba sin tamano y sin fondo
             var cv = root.GetComponentInChildren<Canvas>(true); RecoveredShopDialogs.Layer(root, RecoveredLegacyDialog.TopOrder(cv, 70)); cv.transform.localScale = Vector3.one;
             Action<string, bool> show = (n, on) => { var t = RecoveredShopDialogs.Find(tree, n); if (t != null) t.gameObject.SetActive(on); };
             Action<string, string> text = (n, v) => { var t = RecoveredShopDialogs.Find(tree, n)?.GetComponent<Text>(); if (t != null) t.text = v; };

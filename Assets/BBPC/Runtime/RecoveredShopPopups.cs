@@ -55,6 +55,8 @@ namespace BBPC.UnityRuntime
             catch (Exception e) { Debug.LogException(e); }
             // UIAbove (canvas anidado, sortingOrder 5 en el original) debe quedar sobre el cover/estante, que se construyen despues con sus propios ordenes.
             int top = 900; foreach (var cv in root.GetComponentsInChildren<Canvas>(true)) if (cv.overrideSorting && cv.sortingOrder > top) top = cv.sortingOrder;
+            foreach (var sg in root.GetComponentsInChildren<UnityEngine.Rendering.SortingGroup>(true)) top = Mathf.Max(top, sg.sortingOrder);
+            foreach (var rd in root.GetComponentsInChildren<Renderer>(true)) if (rd.GetComponentInParent<UnityEngine.Rendering.SortingGroup>(true) == null) top = Mathf.Max(top, rd.sortingOrder);
             var above = Deep(rt, "UIAbove"); if (above != null && above.TryGetComponent<Canvas>(out var acv)) acv.sortingOrder = top + 1;
             // MaskImage (estirado, color 0,0,0,0.6): si la raiz no tiene tamano aun, cubrir la pantalla.
             Canvas.ForceUpdateCanvases();
@@ -88,6 +90,9 @@ namespace BBPC.UnityRuntime
             var sub = RecoveredUiBuilder.Build(pack, pack.scenes[0], slot, f.PortraitCamera);
             RecoveredUiBuilder.UseAuthoredLayoutRoot(sub, pack.scenes[0].name, slot);
             foreach (var pair in sub.Objects) if (pair.Value.TryGetComponent<Graphic>(out var g)) g.raycastTarget = false;
+            // Los personajes del cover son SpriteRenderer (SortingGroup 1-2 en el prefab, bajo UIAbove = 5): suben con el dialogo; con su orden de prefab quedaban detras del fondo.
+            foreach (var sg in sub.Root.GetComponentsInChildren<UnityEngine.Rendering.SortingGroup>(true)) if (sg.transform.parent.GetComponentInParent<UnityEngine.Rendering.SortingGroup>(true) == null) sg.sortingOrder += 900;
+            foreach (var rd in sub.Root.GetComponentsInChildren<Renderer>(true)) if (rd.GetComponentInParent<UnityEngine.Rendering.SortingGroup>(true) == null) rd.sortingOrder += 900;
             var anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(zone.cover_res_pack.md5));
             if (anim != null && anim.animators != null)
                 foreach (var a in anim.animators)

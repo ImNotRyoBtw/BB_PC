@@ -62,6 +62,7 @@ namespace BBPC.UnityRuntime
         public Func<RecoveredStageNote,float,HitQuality> CpuJudge;
         // Un aviso por resultado de la celda CPU (cabeza o nota simple: checkpoint=false; cada checkpoint: true), como los DealRecord de VSCellStateController 0x2A213C4. CpuChecks = cuantos checkpoints pasa (null = todos).
         public Action<RecoveredStageNote,HitQuality,bool> CpuPoint;public Func<RecoveredStageNote,int> CpuChecks;
+        public int InputHit; // resultado del ultimo Input: 0 nada, 1 nota simple acertada, 2 cabeza de hold acertada
         public float JudgeMs; // PlayingTime del juicio en curso (toque o fotograma)
         // OnlineVSPlayRoomPresenter.ProcessToNext 0x2D3B528 antes de tiempo (QuitAction b__182_0 0x2D3D398 en matchmaking): termina con lo jugado hasta ahora.
         public void EndNow(){if(Finished)return;Finished=true;Ended?.Invoke(Summary());}
@@ -162,7 +163,7 @@ namespace BBPC.UnityRuntime
         }
         public void Input(LaneContact contact,float time)
         {
-            if(contact==null)throw new ArgumentNullException(nameof(contact));if(Finished||Dead)return;JudgeMs=time;InputSamples++;
+            InputHit=0;if(contact==null)throw new ArgumentNullException(nameof(contact));if(Finished||Dead)return;JudgeMs=time;InputSamples++;
             if(contact.Phase==LaneInputPhase.Began)ClickCount++;
             // GameStageController.Update 0x2D15D28: ComponentsUpdate (vencimientos) y despues RefreshKeyStatusMachines (toques). Sin esto, un hold vencido con un dedo en otro carril se cerraba como Miss sin cobrarse.
             TimeMs=Math.Max(TimeMs,time);foreach(var n in Notes)if(n.Spawned&&Expire(n,time)&&Dead)return;
@@ -174,13 +175,13 @@ namespace BBPC.UnityRuntime
                 {
                     if(contact.Ended)continue;
                     var d=NoteJudgement.Tap(n.Action.ts,time,contact.Key,n.Action.key);
-                    if(d.State==DetectionState.Effected){contacts[contact]=n;n.Hit=d.Result.Value.Quality;Record(n);break;}
+                    if(d.State==DetectionState.Effected){contacts[contact]=n;n.Hit=d.Result.Value.Quality;InputHit=1;Record(n);break;}
                     if(d.State==DetectionState.Miss)break;continue;
                 }
                 if(n.Head==HitQuality.None&&contact.Key==n.Action.key&&!contact.Ended)
                 {
                     var d=NoteJudgement.HoldHead(n.Action.ts,time,contact.Key,n.Action.key);
-                    if(d.State==DetectionState.Effecting){contacts[contact]=n;n.Contact=contact;n.Head=d.Result.Value.Quality;n.HeadTimeMs=time;Record(n);break;}
+                    if(d.State==DetectionState.Effecting){contacts[contact]=n;n.Contact=contact;n.Head=d.Result.Value.Quality;n.HeadTimeMs=time;InputHit=2;Record(n);break;}
                     if(d.State==DetectionState.Miss)break;
                 }
                 bool same=ReferenceEquals(n.Contact,contact);int checkpoint=-1;

@@ -111,8 +111,10 @@ namespace BBPC.UnityRuntime
         {
             LastInputKey=contact.Key;LastInputPhase=contact.Phase;
             if(State!=RecoveredPlayState.Playing||!Audio.Playing||Session==null)return;
-            if(contact.Phase==LaneInputPhase.Began)Effects.Press(contact.Key);
-            InputObserved?.Invoke(contact,time);Session.Input(contact,time);Roles.InputSampled(contact);
+            bool began=contact.Phase==LaneInputPhase.Began;int key=contact.Key;InputObserved?.Invoke(contact,time);Session.Input(contact,time);
+            // Efecto de tecla: TouchingSingleHitKeyState.DidEnter 0x2D35024 en cada nota simple acertada (tambien con el dedo ya apoyado) y TouchingValid 0x2D3519C al pulsar en vacio; TouchingLineHit (cabeza de hold, 0x2D34EA4) no lo reproduce, solo el bucle del hold.
+            if(Session!=null&&(Session.InputHit==1||(began&&Session.InputHit!=2)))Effects.Press(key);
+            Roles.InputSampled(contact);
         }
         private static void Wire(RecoveredUiTree tree,string name,Action action){var b=tree.Find(name)?.GetComponent<Button>();if(b!=null){b.interactable=true;b.onClick.AddListener(()=>action());}}
         private static void Text(RecoveredUiTree tree,string name,string value){var text=tree.Find(name)?.GetComponent<Text>();if(text!=null)text.text=value;}

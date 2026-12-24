@@ -784,3 +784,8 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 - Orden de dialogos: usar RecoveredLegacyDialog.TopOrder. Un dialogo con Canvas propio va colgado de frontend.transform, no de la pagina (si no, sale sin tamano).
 - Driver: lotterysim vip|diamond|error (nunca POST), allscroll, popuptasks, closedialog. BBPC_DIAG=1 devuelve los logs de diagnostico.
 - Falta: giro real, LoginTips, fallo de descarga forzado en la tematica.
+
+## 23-dic Revision 1B (personajes, camara, VS) contra Ghidra
+- RecoveredRolePresentation: SetOwnBf/SetOwnGf, BgNormal, hold del rival, VsCamera/IgnoreAmbients (1v1, Trial, 3v3), BeginRaid (BossFight/WorldBoss: sin BF de la cancion, boss/fondo/gf por separado) y SampleWaiting (animators en marcha en la cuenta atras).
+- RecoveredVsHud.HitHead (latido del icono de vida), RecoveredWorldBossRoles.Listen/Switch (notas SwitchBF propias), puntuacion enviada = marcador en VS/3v3/WorldBoss.
+- Falta: decoraciones de sala dentro de la partida (0x2D6ACA8), monedas por red en 1v1 (0x2D3CCF0), cambio de rol de companeros. Detalle: analysis/agent-reports/revision-ghidra/1B-personajes-vs.md.

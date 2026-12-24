@@ -175,14 +175,14 @@ VSRoleAnimationPresenter	.ctor	0x2D6DD54	NO APLICA		constructor
 VSRoleAnimationPresenter	_AddAction_b__116_0	0x2D6DEAC	IGUAL	RecoveredVsHud.cs PlaceInfos	idem BF
 VSRoleAnimationPresenter	_AddAction_b__116_1	0x2D6DF8C	IGUAL	RecoveredVsHud.cs PlaceInfos	idem Boss
 FightPrefabsList	.ctor	0x2CFB588	NO APLICA		constructor
-FightPrefabsList	SetBfIndex	0x2CFB744	IGUAL	RecoveredWorldBossRoles.cs	Indice de rol por jugador; lo usan BossFight y WorldBoss
-FightPrefabsList	TryNext	0x2CFB7E8	PENDIENTE	RecoveredWorldBossRoles.cs	cotejar el cambio de rol en BossFight/WorldBoss
-FightPrefabsList	GetIndex	0x2CFB934	IGUAL	RecoveredWorldBossRoles.cs	
+FightPrefabsList	SetBfIndex	0x2CFB744	DISTINTA	RecoveredWorldBossRoles.cs (Switch)	El propio cambia de rol; el de los companeros (UpdateTeammateRoleIfNeed 0x2C0D2A8, 0x2A895AC) se queda en el primero
+FightPrefabsList	TryNext	0x2CFB7E8	CORREGIDA	RecoveredWorldBossRoles.cs (Listen/Switch)	BossFight y WorldBoss cargaban solo el primer rol y no cambiaban con las notas SwitchBF; ahora el propio cambia (sin ver en juego). Los companeros no: el port no recibe su RoleIndex
+FightPrefabsList	GetIndex	0x2CFB934	IGUAL	RecoveredWorldBossRoles.cs (roleIndex)	Indice de rol del jugador
 FightPrefabsList	CleanAllGameObject	0x2CFB9C8	IGUAL	RecoveredRolePresentation.cs Clear	
-FightPrefabsList	Init	0x2CFBABC	IGUAL	RecoveredWorldBossRoles.cs Begin	Roles de cada jugador mas bosses, bgs y gfs de la cancion
+FightPrefabsList	Init	0x2CFBABC	DISTINTA	RecoveredWorldBossRoles.cs (Begin)	El original carga todos los roles de todos los jugadores; el port todos los propios y solo el primero de cada companero
 FightPrefabsList	SavePrefab	0x2CFBF9C	IGUAL	RecoveredDynamicRoles.cs ConvertWithFallbacks	Mismo camino que PrefabsList.SavePrefab
 FightPrefabsList	GetBossObject	0x2CFC448	IGUAL	RecoveredRolePresentation.cs ChangeActor	
-FightPrefabsList	GetBfObjectByType	0x2CFC4D4	IGUAL	RecoveredWorldBossRoles.cs	
+FightPrefabsList	GetBfObjectByType	0x2CFC4D4	IGUAL	RecoveredWorldBossRoles.cs (Place)	Prefab del rol actual
 PlayRoomResultNodes	Awake	0x2CFCCA8	IGUAL	RecoveredUiConfig.cs	Imagenes de combo, numeros y juicio de la variante ui_config
 PlayRoomResultNodes	Reload	0x2CFCDDC	IGUAL	RecoveredJudgementFeedback.cs Reset	
 PlayRoomResultNodes	ReSetUIConfig	0x2CFCE50	IGUAL	RecoveredUiConfig.cs	

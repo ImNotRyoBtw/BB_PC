@@ -540,15 +540,17 @@ namespace BBPC.UnityRuntime
             {
                 int th = (int)s.TimeMs;
                 if (q != HitQuality.Miss) pkHits.Add(new[] { n.Action.ts, (int)q }); if (q != HitQuality.Miss && pk != null) pk.SelfHit(n.Action.ts, (int)q); /* ts de la NOTA, no del golpe: PreparePkAction marca cell+0x5F en las que empiezan dentro de la fase y el juicio solo mira esa marca (VSPlayRoomPresenter.<InitializeViewModel>b__1 0x2D66BD4) */ // PlayRoomPkPresenter.CalculatePkScore: cada juicio suma PlayRoomPkManager.GetScore (InnerHitResult 3/4/5 -> 1/2/3) a la fase actual
-                if (q == HitQuality.Miss) procMiss.Add("{\"ts\":" + th + ",\"key\":" + n.Action.key + "}");
+                if (q == HitQuality.Miss) procMiss.Add("{\"ts\":" + (int)n.Action.ts + ",\"key\":" + n.Action.key + "}");
                 else
                 {
                     // VSPlayerHitRecordManager.AddAction 0x29F6... (por id de accion): la 1a llamada crea {ts,key,ts_hit_offset,ts_hit_end=0,hit_result,hit_check_count=-1}; las siguientes (checkpoints del hold) solo actualizan ts_hit_end y hit_check_count=max.
                     int idx; bool hold = n.CheckpointTimes != null && n.CheckpointTimes.Length > 0;
                     if (!procIdx.TryGetValue(n, out idx)) { procIdx[n] = procAct.Count; procAct.Add(new[] { (int)n.Action.ts, n.Action.key, th, 0, (int)q, -1 }); }
                     else { var a2 = procAct[idx]; a2[3] = th; { int c; procChk.TryGetValue(idx, out c); procChk[idx] = ++c; a2[5] = Math.Max(a2[5], c); } }
-                    procCombo.Add("{\"ts\":" + th + ",\"combo\":" + s.Score.CurrentCombo + "}");
                 }
+                // PlayRoomResultNodes.VSUpdatePlayerResult 0x2CFDDA8 y AddMissHitResult 0x2CFDD18: el fallo lleva el ts de la nota; el combo se apunta tambien en el fallo (nota + 151) y en los checkpoints con su instante teorico. Igual en los registros reales de process/resource/v2.
+                int point = -1; if (n.Hold) for (int i = 0; i < n.Checkpoints.Length; i++) if (n.Checkpoints[i].HasValue) point = i;
+                procCombo.Add("{\"ts\":" + (point >= 0 ? n.CheckpointTimes[point] : q == HitQuality.Miss ? (int)n.Action.ts + 151 : th) + ",\"combo\":" + s.Score.CurrentCombo + "}");
             }
             // PlayRoomPkPresenter.CalculatePkScore (via OnlineVSPlayRoomPresenter.<InitializeViewModel>b__0): solo notas isPkNode (ts dentro de una fase PK); suma GetScore (3/4/5 -> 1/2/3) a la fase y envia su total como phase_score; el resto -1.
             int phaseScore = -1, pph = PkPhaseOf((int)n.Action.ts); if (pph >= 0) { if (q == HitQuality.Good || q == HitQuality.Great || q == HitQuality.Perfect) pkSelf[pph] += (int)q - 2; phaseScore = pkSelf[pph]; if (pk != null && q != HitQuality.Miss) pk.SelfHit(n.Action.ts, (int)q); }

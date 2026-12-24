@@ -242,9 +242,12 @@ namespace BBPC.UnityRuntime
             if(!live.TryGetValue(n,out var tree))return;
             var root=tree.Find(n.Hold?"SingleHoldCell":"SingleHitCell").GetComponent<RectTransform>();root.anchoredPosition=new Vector2(lanes[n.Action.key],n.Y);
             var head=tree.Find("HeadNode").GetComponent<RectTransform>();head.anchoredPosition=Vector2.zero;
+            bool finishing=false;
             if(n.Hold)
             {
-                bool holding=n.Head==HitQuality.Perfect&&!n.Complete;
+                // b__33_0 0x2D0D2CC: con resultado valido y todos los puntos con resultado la celda sigue en estado 1 y DealDrawing 0x2D0BE00 dibuja el tramo que queda hasta que la cola llega a la tecla.
+                finishing=n.Human&&n.Head==HitQuality.Perfect&&n.Hit==HitQuality.Perfect&&!n.Recycled&&n.Y+Session.Speed*n.Action.duration>-373&&Array.TrueForAll(n.Checkpoints,c=>c.HasValue);
+                bool holding=n.Head==HitQuality.Perfect&&(!n.Complete||finishing);
                 float length=Session.Speed*n.Action.duration,held=holding?-373-n.Y:0;
                 // RefreshCurrentNode 0x2D0BB24 replaces HeadNode with the original looping node.
                 // The scored head must not remain as a frozen arrow at the receptor.
@@ -260,7 +263,7 @@ namespace BBPC.UnityRuntime
             }
             // Nota fallada (tambien las del rival): SingleHitBeatmapCell b__8_0 0x2D0BAE4 sale con Miss y SingleHoldBeatmapCell b__33_1 0x2D0D350 con cabeza no valida, asi que la nota sigue bajando entera hasta reciclarse. Hold soltado antes: celda oculta (b__33_0 0x2D0D2CC, estado 2).
             bool missed=n.Hit==HitQuality.Miss&&(n.Human||n.Head==HitQuality.Miss);
-            root.gameObject.SetActive((!n.Complete||missed)&&!(hiddenCpu.Count>0&&hiddenCpu.Contains(n)));
+            root.gameObject.SetActive((!n.Complete||missed||finishing)&&!(hiddenCpu.Count>0&&hiddenCpu.Contains(n)));
         }
         private void Recycle(RecoveredStageNote n)
         {if(holdFx.Remove(n))Effects.HoldEnd(n.Action.key,n.Human);if(live.TryGetValue(n,out var tree)){tree.Root.SetActive(false);(n.Hold?holds:taps).Enqueue(tree);live.Remove(n);}}

@@ -183,6 +183,9 @@ namespace BBPC.UnityRuntime
         private void VsCamera(){vsCamera=true;camera.transform.localPosition=cameraFrom=cameraTo=new Vector3(0,0,-10);camera.orthographicSize=cameraSizeFrom=cameraSizeTo=5;cameraDuration=0;}
         // Trial (0x2AA3224 / 0x2A9C300) y 3v3 (0x2B21970): ChangeCameraOrRoles solo descarta los ambients; ni camara, ni GF, ni fondo cambian con la cancion.
         private bool ignoreAmbients;
+        // BossFight y WorldBoss: FightPrefabsList.Init 0x2CFBABC no recibe los BF de la cancion (los BF son los jugadores, WorldBossRoles) y ChangeCameraOrRoles (BossFight 0x2C07060) aplica boss, fondo y gf cada uno por su cuenta, sin bf ni others.
+        private bool raid;
+        public void BeginRaid(){if(stage==null||raid)return;raid=true;ClearOwnBf();var old=actors[0];if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);actors[0]=null;}foreach(var x in others)if(x!=null){x.root.SetActive(false);DestroyOwned(x.root);}others.Clear();}
         public void IgnoreAmbients(){if(stage==null)return;ignoreAmbients=true;VsCamera();}
         private VsSlot NewSlot(bool boss)
         {
@@ -327,14 +330,15 @@ namespace BBPC.UnityRuntime
             if(stage==null||ignoreAmbients)return;time=Mathf.Max(time,ambient.ts/1000f);
             // ChangeCameraOrRoles 0x2D17640 L2845: roles are instantiated only when bf, gf AND boss indices are all >=0.
             // VS (VSPlayRoomPresenter.ChangeCameraOrRoles): solo camara y fondo (la GF no existe); los indices bf/boss del ambient no tocan los roles de los jugadores.
-            if(vsSlots==null&&ambient.bf_index>=0&&ambient.gf_index>=0&&ambient.boss_index>=0)
+            if(raid){ChangeActor(1,stage.bosses,ambient.boss_index);ChangeActor(2,stage.gfs,ambient.gf_index);}
+            else if(vsSlots==null&&ambient.bf_index>=0&&ambient.gf_index>=0&&ambient.boss_index>=0)
             {
                 ChangeActor(0,stage.bfs,ambient.bf_index);
                 ChangeActor(1,stage.bosses,ambient.boss_index);
                 ChangeActor(2,stage.gfs,ambient.gf_index);
             }
             if(ambient.background_index>=0)ChangeBackground(ambient.background_index);
-            if(ambient.other_index!=null&&ambient.other_index.Length>0)TryInstantiateOthers(ambient.other_index);
+            if(!raid&&ambient.other_index!=null&&ambient.other_index.Length>0)TryInstantiateOthers(ambient.other_index);
             int index=ambient.camera_turn_type;
             bool config=stage.cameraPositions!=null&&!vsCamera;
             if(index>=0&&(config?index<stage.cameraPositions.Length:index<=2))
@@ -418,7 +422,7 @@ namespace BBPC.UnityRuntime
             foreach(var old in others)if(old!=null){old.root.SetActive(false);DestroyOwned(old.root);}others.Clear();
             if(vsSlots!=null){foreach(var s in vsSlots){s.parts.Clear();if(s.root!=null)DestroyOwned(s.root.gameObject);}vsSlots=null;}
             ClearOwnBf();
-            if(background!=null){background.SetActive(false);DestroyOwned(background);}if(defaultBg!=null)DestroyOwned(defaultBg);defaultBg=null;decorations.Clear();background=null;stage=null;image.enabled=false;BfIndex=BossIndex=GfIndex=BackgroundIndex=-1;holdModel=null;holdEffectCount=false;holdRepeatTime=holdEffectTime=lastSample=0;PlayType=0;vsCamera=ignoreAmbients=false;CameraChanges=RoleChanges=0;
+            if(background!=null){background.SetActive(false);DestroyOwned(background);}if(defaultBg!=null)DestroyOwned(defaultBg);defaultBg=null;decorations.Clear();background=null;stage=null;image.enabled=false;BfIndex=BossIndex=GfIndex=BackgroundIndex=-1;holdModel=null;holdEffectCount=false;holdRepeatTime=holdEffectTime=lastSample=0;PlayType=0;vsCamera=ignoreAmbients=raid=false;CameraChanges=RoleChanges=0;
             touching=false;noResult=true;currentHoldValue=-1;holdCount=0;HoldRefreshSkipped=0;
         }
         public void Dispose(){Clear();DestroyOwned(world);DestroyOwned(image.gameObject);texture.Release();DestroyOwned(texture);}

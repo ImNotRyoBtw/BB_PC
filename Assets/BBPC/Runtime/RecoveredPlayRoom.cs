@@ -202,9 +202,9 @@ namespace BBPC.UnityRuntime
             // Skin GamePad (KeyNoteUIManager.GetUISprite): jugador = normal, CPU = transparency; sin skin o sin sprite -> aspecto original del port.
             Sprite skinHead=null,skinLine=null,skinTail=null;int skinType=-1;bool useSkin=skin!=null&&skin.Notes(n.Action.key,rival,out skinHead,out skinLine,out skinTail,out skinType);
             tree.Find("HeadNode").GetComponent<Image>().sprite=useSkin&&skinHead!=null?skinHead:rival?RivalSprite(RivalHeads[n.Action.key]):RecoveredUiBuilder.Asset<Sprite>(gameplay,bindings.heads[n.Action.key]);
-            // KeyBoardNoteConfig.headNoteSize (+0x20): SingleHitBeatmapCell.Refresh lo aplica a headNodeImage.sizeDelta solo si GetUISprite dio sprite; SingleHoldBeatmapCell.Refresh 0x2D0C55C siempre.
+            // KeyBoardNoteConfig.headNoteSize (+0x20): SingleHitBeatmapCell.Refresh 0x2D0B070 y SingleHoldBeatmapCell.Refresh 0x2D0C55C lo aplican siempre a headNodeImage.sizeDelta, aunque la skin no traiga sprite.
             var hns=skin!=null&&skin.note!=null?skin.note.headNoteSize:null;
-            if(hns!=null&&hns.Length==2&&hns[0]>0&&hns[1]>0&&(n.Hold||(useSkin&&skinHead!=null)))((RectTransform)tree.Find("HeadNode").transform).sizeDelta=new Vector2(hns[0],hns[1]);
+            if(hns!=null&&hns.Length==2&&hns[0]>0&&hns[1]>0)((RectTransform)tree.Find("HeadNode").transform).sizeDelta=new Vector2(hns[0],hns[1]);
             tree.Find("HeadNode").SetActive(true);
             if(n.Hold)
             {

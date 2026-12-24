@@ -21,17 +21,22 @@ namespace BBPC.UnityRuntime
             float now=ReadPlayingTime();
             for(int key=0;key<4;key++)
             {
-                if(Input.GetKey(keys[key])) Emit(State.HasSlot(key)?State.Continue(key,key):State.Begin(key,key,now));
-                else if(State.HasSlot(key)) Emit(State.End(key));
+                SampleSlot(key,key,Input.GetKey(keys[key]),Input.GetKeyDown(keys[key]),false,now);
             }
             Rect rect=ViewportCamera.pixelRect;Vector2 point=Input.mousePosition;
             bool inside=rect.Contains(point);
-            if(Input.GetMouseButton(0) && inside)
-            {
-                int lane=Mathf.Clamp((int)((point.x-rect.x)/rect.width*4),0,3);
-                Emit(State.HasSlot(4)?State.Continue(4,lane):State.Begin(4,lane,now));
-            }
-            else if(State.HasSlot(4)) Emit(State.End(4,!inside));
+            int lane=Mathf.Clamp((int)((point.x-rect.x)/rect.width*4),0,3);
+            // PlayRoomLeanTouches.JudgeTouchInfos 0x2D2368C: al pasar el dedo a otro carril se suelta el anterior y empieza un toque nuevo en el siguiente (y suma un clic, 0x2D1A05C).
+            SampleSlot(4,lane,Input.GetMouseButton(0)&&inside,(Input.GetMouseButtonDown(0)&&inside)||(State.HasSlot(4)&&lane!=mouseLane),!inside,now);
+            mouseLane=lane;
+        }
+        private int mouseLane;
+        // OnFingerDown/OnFingerUp del original no pierden pulsaciones mas cortas que un fotograma ni soltar y volver a pulsar dentro del mismo: GetKeyDown abre siempre un toque nuevo.
+        private void SampleSlot(int slot,int lane,bool held,bool down,bool canceled,float now)
+        {
+            if(State.HasSlot(slot)&&(down||!held))Emit(State.End(slot,canceled));
+            if(held||down)Emit(State.HasSlot(slot)?State.Continue(slot,lane):State.Begin(slot,lane,now));
+            if(!held&&State.HasSlot(slot))Emit(State.End(slot,canceled));
         }
         public void CancelContacts()
         { for(int slot=0;slot<5;slot++)if(State.HasSlot(slot))Emit(State.End(slot,true)); }

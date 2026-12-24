@@ -778,3 +778,9 @@ Causa: Texture2DDecoderNative.DecodeETC2A8 en PartTexture con ETC2_RGBA8 de imag
 - EntryEffectWorker exporta RoleEntryAnimExtra.targetSpriteMaskInteraction (curva entera); cache entry-effects v5. EntryEffectWorker no esta en files.json: las canciones no se reconvierten.
 - Una RenderTexture con SpriteMask necesita profundidad 24 (stencil).
 - Falta: decoraciones de skin en partida, malla propia de godentry (g1/g2), las otras dos fases de muerte de S28.
+
+## 23-dic tienda y avisos (informe analysis/agent-reports/tienda-avisos-20261223.md)
+- RecoveredPopupQueue.Loop: una pasada por entrada a Home (tienda, luego cancion gratis y misiones); salir a jugar cierra el aviso y corta la pasada.
+- Orden de dialogos: usar RecoveredLegacyDialog.TopOrder. Un dialogo con Canvas propio va colgado de frontend.transform, no de la pagina (si no, sale sin tamano).
+- Driver: lotterysim vip|diamond|error (nunca POST), allscroll, popuptasks, closedialog. BBPC_DIAG=1 devuelve los logs de diagnostico.
+- Falta: giro real, LoginTips, fallo de descarga forzado en la tematica.

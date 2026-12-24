@@ -194,7 +194,7 @@ PlayRoomResultNodes	DealComboActions	0x2CFD7A0	IGUAL	RecoveredJudgementFeedback.
 PlayRoomResultNodes	AddMissHitResult	0x2CFDD18	CORREGIDA	RecoveredRoomBattle.cs OnJudged	miss_events lleva el ts de la nota, no el del reloj (resta de puntos del fantasma)
 PlayRoomResultNodes	VSUpdatePlayerResult	0x2CFDDA8	CORREGIDA	RecoveredRoomBattle.cs OnJudged	Pantalla igual. En el registro que se envia faltaba el combo de los fallos (nota + 151) y el port ponia el instante real en vez del teorico en checkpoints; comprobado con process/resource/v2 reales
 PlayRoomResultNodes	.ctor	0x2CFE568	NO APLICA		constructor
-VSPlayRoomPresenter._Start_d__81	MoveNext	0x2D67288	CORREGIDA	RecoveredRoomBattle.cs:220	Nombres, iconos, dificultad y gremio iguales; el port esperaba siempre 1000 ms antes de empezar; el original 800 sin efectos de entrada y 0 con ellos (sin ver en juego)
+VSPlayRoomPresenter._Start_d__81	MoveNext	0x2D67288	CORREGIDA	RecoveredRoomBattle.cs:220	Nombres, iconos, dificultad y gremio iguales; el port esperaba siempre 1000 ms antes de empezar; el original 800 sin efectos de entrada y 0 con ellos. Visto el caso sin efectos: READY sale con la pagina rota aun abriendose; no hay video del original en ese caso para comparar
 VSPlayRoomPresenter._Start_d__81	SetStateMachine	0x2D68110	NO APLICA	RecoveredRolePresentation.cs:156	Generado por el compilador
 VSPlayRoomPresenter.__TryProcessToNext_g__OnReportResultFinish_133_0_d	MoveNext	0x2D6638C	IGUAL	RecoveredRoomBattle.cs (Report)	Puntos finales, monedas de carrera y ArenaTransition al resultado
 VSPlayRoomPresenter.__TryProcessToNext_g__OnReportResultFinish_133_0_d	SetStateMachine	0x2D66A08	NO APLICA	RecoveredRoomBattle.cs:542	Generado por el compilador
@@ -206,7 +206,7 @@ VSPlayRoomPresenter.__c__DisplayClass133_0	_TryProcessToNext_b__1	0x2D66A90	IGUA
 VSPlayRoomPresenter.__c__DisplayClass133_0	_TryProcessToNext_b__2	0x2D66A9C	IGUAL	RecoveredRaceCoin.cs	Espera esa marca
 VSPlayRoomPresenter.__c__DisplayClass89_0	.ctor	0x2D66AA4	NO APLICA		Constructor del compilador
 VSPlayRoomPresenter.__c__DisplayClass89_0	_InitializeViewModel_b__0	0x2D66AAC	NO APLICA		Vida a 0: solo suma un fallo a PlayRoomCenter+0x78; en VS no se muere
-VSPlayRoomPresenter.__c__DisplayClass89_0	_InitializeViewModel_b__1	0x2D66BD4	CORREGIDA	RecoveredRoomBattle.cs:532; RecoveredVsHud.cs (HitHead)	El icono de la barra de vida no latia con los golpes (UpdateLife 0x2753E14, 1 a 1,5 en 0,17 s); ahora si (sin ver en juego). Puntos, combo, PK, borde de toque y registro iguales
+VSPlayRoomPresenter.__c__DisplayClass89_0	_InitializeViewModel_b__1	0x2D66BD4	CORREGIDA	RecoveredRoomBattle.cs:532; RecoveredVsHud.cs (HitHead)	El icono de la barra de vida no latia con los golpes (UpdateLife 0x2753E14, 1 a 1,5 en 0,17 s); ahora si (visto en 1v1 simulado). Puntos, combo, PK, borde de toque y registro iguales
 VSPlayRoomPresenter.__c__DisplayClass89_0	_InitializeViewModel_b__2	0x2D66FF8	IGUAL	RecoveredStageSession.cs (Record)	GameStageViewModel.Append: guarda la nota juzgada sin repetir
 VSPlayRoomPresenter.__c__DisplayClass92_0	.ctor	0x2D6701C	NO APLICA		Constructor del compilador
 VSPlayRoomPresenter.__c__DisplayClass92_0	_CheckEmoticonSimSend_b__0	0x2D67024	IGUAL	RecoveredVsEmoji.cs	No enviado y ts < tiempo
@@ -243,7 +243,7 @@ VSPlayRoomPresenter	CheckEmoticonSimSend	0x2D4AB34	IGUAL	RecoveredVsEmoji.cs	Lan
 VSPlayRoomPresenter	ComponentsUpdate	0x2D4AE34	IGUAL	RecoveredRoomBattle.cs:309; RecoveredStageSession.cs:69	Barra de tiempo, celdas, progreso maximo y fin a FinishDuration+1500
 VSPlayRoomPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2D4B108	IGUAL	RecoveredStageSession.cs:157	Solo en GamePlayingState; en el port la sesion solo lee entrada en Playing
 VSPlayRoomPresenter	LateUpdate	0x2D4B194	IGUAL	RecoveredPlayRoom.cs (LateUpdate)	Camara/ambients y animacion; el contador de cortes de red (+0x44) es solo telemetria del reporte
-VSPlayRoomPresenter	ChangeCameraOrRoles	0x2D4B29C	CORREGIDA	RecoveredRolePresentation.cs (Apply, VsCamera)	El port aplicaba la camara de la cancion y sus roles; ahora solo posicion (0/-1/+1 en 0,5 s) y fondo, sin GF (sin ver en juego)
+VSPlayRoomPresenter	ChangeCameraOrRoles	0x2D4B29C	CORREGIDA	RecoveredRolePresentation.cs (Apply, VsCamera)	El port aplicaba la camara de la cancion y sus roles; ahora solo posicion (0/-1/+1 en 0,5 s) y fondo, sin GF (visto en 1v1 simulado: sin GF y camara centrada; no se vio un giro de camara)
 VSPlayRoomPresenter	OnApplicationPause	0x2D4B47C	NO APLICA	RecoveredPlayRoom.cs:108	Llama a OnPause; en PC la partida online no se para al perder el foco
 VSPlayRoomPresenter	OnPause	0x2D4B484	NO APLICA	RecoveredPlayRoom.cs:155	Pausa al ir a segundo plano; al volver salta el tiempo perdido y marca Miss. En PC la partida sigue sola con el mismo resultado
 VSPlayRoomPresenter	SetCanvasEnable	0x2D4B86C	IGUAL	RecoveredHitTips.cs:65; RecoveredVsHud.cs:175	HUD apagado en los efectos de entrada y fundido 0 a 1 en 0,5 s al volver; decoraciones encendidas
@@ -301,7 +301,7 @@ OnlineVSPlayRoomPresenter._Start_d__100	SetStateMachine	0x2D3F308	NO APLICA		Gen
 OnlineVSPlayRoomPresenter.__ProcessToNext_b__157_0_d	MoveNext	0x2D3D820	IGUAL	RecoveredRoomBattle.cs (Report)	Puntos del servidor, monedas de carrera, ArenaTransition. GodSlay (S19) no portado
 OnlineVSPlayRoomPresenter.__ProcessToNext_b__157_0_d	SetStateMachine	0x2D3E044	NO APLICA	RecoveredRoomBattle.cs:555	Generado por el compilador
 OnlineVSPlayRoomPresenter.__c__DisplayClass111_0	.ctor	0x2D38570	NO APLICA	RecoveredLegacyRules.cs:138; RecoveredHitTips.cs:13; RecoveredRivalKeys.cs:9	Constructor del compilador
-OnlineVSPlayRoomPresenter.__c__DisplayClass111_0	_InitializeViewModel_b__0	0x2D3E050	CORREGIDA	RecoveredRoomBattle.cs:532; RecoveredVsHud.cs (HitHead)	El icono de la barra de vida no latia con los golpes (UpdateLife 0x2753E14, 1 a 1,5 en 0,17 s); ahora si (sin ver en juego). Accion UDP con puntos, combo, rol, fase PK y punto del hold
+OnlineVSPlayRoomPresenter.__c__DisplayClass111_0	_InitializeViewModel_b__0	0x2D3E050	CORREGIDA	RecoveredRoomBattle.cs:532; RecoveredVsHud.cs (HitHead)	El icono de la barra de vida no latia con los golpes (UpdateLife 0x2753E14, 1 a 1,5 en 0,17 s); ahora si (visto en 1v1 simulado). Accion UDP con puntos, combo, rol, fase PK y punto del hold
 OnlineVSPlayRoomPresenter.__c__DisplayClass111_0	_InitializeViewModel_b__1	0x2D3E58C	IGUAL	RecoveredStageSession.cs (Record)	GameStageViewModel.Append: guarda la nota juzgada sin repetir
 OnlineVSPlayRoomPresenter.__c__DisplayClass157_0	.ctor	0x2D3E03C	NO APLICA	RecoveredRoomBattle.cs:555	Constructor del compilador
 OnlineVSPlayRoomPresenter.__c__DisplayClass157_0	_ProcessToNext_b__1	0x2D3E5B0	IGUAL	RecoveredRaceCoin.cs	Marca monedas
@@ -361,7 +361,7 @@ OnlineVSPlayRoomPresenter	ChangeCountDownImage	0x2D38968	IGUAL	RecoveredHitTips.
 OnlineVSPlayRoomPresenter	PlayCountdownSE	0x2D389A0	IGUAL	RecoveredStageOverlays.cs:76	sonido countDownContainer.audio[index]: 4 pasos
 OnlineVSPlayRoomPresenter	CreatMusicalNode	0x2D389BC	IGUAL	RecoveredNoteEffects.cs	Nota musical del ObjectPool sobre la tecla. Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
 OnlineVSPlayRoomPresenter	KeyRect	0x2D38AC0	IGUAL	RecoveredPlayRoom.cs:242	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
-OnlineVSPlayRoomPresenter	VSPlayRivalKeyClickEffect	0x2D38ADC	CORREGIDA	RecoveredRoomBattle.cs:283; RecoveredVsHud.cs (RivalKey)	Faltaba el latido del icono del rival (sin ver en juego). Nada si las notas del rival estan ocultas; con golpe, destello y barra de vida
+OnlineVSPlayRoomPresenter	VSPlayRivalKeyClickEffect	0x2D38ADC	CORREGIDA	RecoveredRoomBattle.cs:283; RecoveredVsHud.cs (RivalKey)	Faltaba el latido del icono del rival (visto en 1v1 simulado). Nada si las notas del rival estan ocultas; con golpe, destello y barra de vida
 OnlineVSPlayRoomPresenter	GenSingleKeyStatusMachine	0x2D38C20	IGUAL	RecoveredNoteEffects.cs	Los 6 estados de tecla con su tablero y efecto. Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
 OnlineVSPlayRoomPresenter	KeyNodeFor	0x2D38E58	IGUAL	RecoveredNoteEffects.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
 OnlineVSPlayRoomPresenter	TrackNodeFor	0x2D38E74	NO APLICA		Devuelve null
@@ -390,7 +390,7 @@ OnlineVSPlayRoomPresenter	ShowPauseNode	0x2D3B4E0	NO APLICA		Enciende TipsMask; 
 OnlineVSPlayRoomPresenter	SetStage	0x2D3B500	NO APLICA		Cuerpo vacio
 OnlineVSPlayRoomPresenter	WillToNext	0x2D3B504	IGUAL	RecoveredRoomBattle.cs:377	Para el audio y las animaciones (igual que ReleaseResource)
 OnlineVSPlayRoomPresenter	TryProcessToNext	0x2D3B508	IGUAL	RecoveredRoomBattle.cs:669	Una sola vez, llama a ProcessToNext
-OnlineVSPlayRoomPresenter	ProcessToNext	0x2D3B528	CORREGIDA	RecoveredRoomBattle.cs:669, :750	SYNC de fin, espera y reporte. La puntuacion enviada salia de la suma de aciertos y no del marcador (suelo 0 y tope en cada golpe): quien empezaba fallando mandaba menos de lo que veia (sin ver en juego)
+OnlineVSPlayRoomPresenter	ProcessToNext	0x2D3B528	CORREGIDA	RecoveredRoomBattle.cs:669, :750	SYNC de fin, espera y reporte. La puntuacion enviada salia de la suma de aciertos y no del marcador (suelo 0 y tope en cada golpe): quien empezaba fallando mandaba menos de lo que veia (1v1 simulado sin fallos propios: 2000-1557; el caso con fallos sin ver)
 OnlineVSPlayRoomPresenter	WillQuite	0x2D3B7A8	IGUAL	RecoveredRoomBattle.cs:377	Para el audio y las animaciones (igual que ReleaseResource)
 OnlineVSPlayRoomPresenter	ProcessQuit	0x2D3B7AC	IGUAL	RecoveredRoomBattle.cs:875	Cierra la partida y vuelve a MainRoom
 OnlineVSPlayRoomPresenter	ProcessRestartHandler	0x2D3B7FC	NO APLICA		Cuerpo vacio

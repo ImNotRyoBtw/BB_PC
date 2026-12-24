@@ -131,7 +131,7 @@ VSRoleAnimationPresenter	TryInstantiateNextBoss	0x2D6A570	IGUAL	RecoveredRoomBat
 VSRoleAnimationPresenter	TryInstantiateBoss	0x2D6A684	IGUAL	RecoveredRoomBattle.cs SetRole	
 VSRoleAnimationPresenter	InstantiateBossByIndex	0x2D6A75C	IGUAL	RecoveredRolePresentation.cs SetVsRole	Como el BF, en espejo
 VSRoleAnimationPresenter	TryInstantiateBg	0x2D6ABD4	IGUAL	RecoveredRolePresentation.cs ChangeBackground	Indice valido y distinto
-VSRoleAnimationPresenter	InstantiateBgByIndex	0x2D6ACA8	PENDIENTE	RecoveredRolePresentation.cs ChangeBackground	Fondo, video o bg_normal igual; falta cotejar las decoraciones de sala privada/clan (profundidades 1, 0 y 3; con la 3 no hay fondo de cancion)
+VSRoleAnimationPresenter	InstantiateBgByIndex	0x2D6ACA8	FALTA	RecoveredPrivateRoomDecor.cs	En sala privada o de clan con DecorEnable el original instancia las decoraciones de la sala dentro de la partida (profundidad 1, 0 y 3; con la 3 apaga defaultBg). El port solo las pone en la sala
 VSRoleAnimationPresenter	DisableBackground	0x2D6B274	NO APLICA		KillEffect/TomJerry (temporadas antiguas)
 VSRoleAnimationPresenter	ResetVideoBg	0x2D6B304	IGUAL	RecoveredBgVideo.cs	Video anterior apagado al cambiar
 VSRoleAnimationPresenter	SetBpm	0x2D6B798	IGUAL	RecoveredRolePresentation.cs Open	Mismo calculo que en normal (bpm > 120 y 0,5 s)
@@ -194,233 +194,233 @@ PlayRoomResultNodes	DealComboActions	0x2CFD7A0	IGUAL	RecoveredJudgementFeedback.
 PlayRoomResultNodes	AddMissHitResult	0x2CFDD18	CORREGIDA	RecoveredRoomBattle.cs OnJudged	miss_events lleva el ts de la nota, no el del reloj (resta de puntos del fantasma)
 PlayRoomResultNodes	VSUpdatePlayerResult	0x2CFDDA8	CORREGIDA	RecoveredRoomBattle.cs OnJudged	Pantalla igual. En el registro que se envia faltaba el combo de los fallos (nota + 151) y el port ponia el instante real en vez del teorico en checkpoints; comprobado con process/resource/v2 reales
 PlayRoomResultNodes	.ctor	0x2CFE568	NO APLICA		constructor
-VSPlayRoomPresenter._Start_d__81	MoveNext	0x2D67288	PENDIENTE		
-VSPlayRoomPresenter._Start_d__81	SetStateMachine	0x2D68110	PENDIENTE	RecoveredRolePresentation.cs:156	
-VSPlayRoomPresenter.__TryProcessToNext_g__OnReportResultFinish_133_0_d	MoveNext	0x2D6638C	PENDIENTE		
-VSPlayRoomPresenter.__TryProcessToNext_g__OnReportResultFinish_133_0_d	SetStateMachine	0x2D66A08	PENDIENTE	RecoveredRoomBattle.cs:542	
-VSPlayRoomPresenter.__c	.cctor	0x2D66A14	PENDIENTE		
-VSPlayRoomPresenter.__c	.ctor	0x2D66A7C	PENDIENTE		
-VSPlayRoomPresenter.__c	_StartGame_b__94_1	0x2D66A84	PENDIENTE	RecoveredRoomBattle.cs:542	
-VSPlayRoomPresenter.__c__DisplayClass133_0	.ctor	0x2D66A00	PENDIENTE		
-VSPlayRoomPresenter.__c__DisplayClass133_0	_TryProcessToNext_b__1	0x2D66A90	PENDIENTE		
-VSPlayRoomPresenter.__c__DisplayClass133_0	_TryProcessToNext_b__2	0x2D66A9C	PENDIENTE	RecoveredRoomBattle.cs:542	
-VSPlayRoomPresenter.__c__DisplayClass89_0	.ctor	0x2D66AA4	PENDIENTE		
-VSPlayRoomPresenter.__c__DisplayClass89_0	_InitializeViewModel_b__0	0x2D66AAC	PENDIENTE		
-VSPlayRoomPresenter.__c__DisplayClass89_0	_InitializeViewModel_b__1	0x2D66BD4	PENDIENTE	RecoveredRoomBattle.cs:542	
-VSPlayRoomPresenter.__c__DisplayClass89_0	_InitializeViewModel_b__2	0x2D66FF8	PENDIENTE		
-VSPlayRoomPresenter.__c__DisplayClass92_0	.ctor	0x2D6701C	PENDIENTE		
-VSPlayRoomPresenter.__c__DisplayClass92_0	_CheckEmoticonSimSend_b__0	0x2D67024	PENDIENTE		
-VSPlayRoomPresenter.__c__DisplayClass94_0	.ctor	0x2D6705C	PENDIENTE		
-VSPlayRoomPresenter.__c__DisplayClass94_0	_StartGame_b__0	0x2D67064	PENDIENTE		
-VSPlayRoomPresenter.__c__DisplayClass94_0	_StartGame_b__2	0x2D670BC	PENDIENTE		
-VSPlayRoomPresenter	get_CellLiveController	0x2D49BE0	PENDIENTE		
-VSPlayRoomPresenter	get_IsPaused	0x2D49BE8	PENDIENTE		
-VSPlayRoomPresenter	set_IsPaused	0x2D49BF0	PENDIENTE		
-VSPlayRoomPresenter	get_CurrentGameStateMachine	0x2D49BFC	PENDIENTE		
-VSPlayRoomPresenter	set_CurrentGameStateMachine	0x2D49C04	PENDIENTE		
-VSPlayRoomPresenter	get_FirstKeyStatusMachine	0x2D49C14	PENDIENTE		
-VSPlayRoomPresenter	set_FirstKeyStatusMachine	0x2D49C1C	PENDIENTE		
-VSPlayRoomPresenter	get_SecondKeyStatusMachine	0x2D49C2C	PENDIENTE		
-VSPlayRoomPresenter	set_SecondKeyStatusMachine	0x2D49C34	PENDIENTE		
-VSPlayRoomPresenter	get_ThirdKeyStatusMachine	0x2D49C44	PENDIENTE		
-VSPlayRoomPresenter	set_ThirdKeyStatusMachine	0x2D49C4C	PENDIENTE		
-VSPlayRoomPresenter	get_ForthKeyStatusMachine	0x2D49C5C	PENDIENTE		
-VSPlayRoomPresenter	set_ForthKeyStatusMachine	0x2D49C64	PENDIENTE		
-VSPlayRoomPresenter	get_CurrentDataProvider	0x2D49C74	PENDIENTE		
-VSPlayRoomPresenter	set_CurrentDataProvider	0x2D49C7C	PENDIENTE		
-VSPlayRoomPresenter	get_CurrentRoundMachine	0x2D49C8C	PENDIENTE		
-VSPlayRoomPresenter	set_CurrentRoundMachine	0x2D49C94	PENDIENTE		
-VSPlayRoomPresenter	Awake	0x2D49CA4	PENDIENTE		
-VSPlayRoomPresenter	CreateTouchInfos	0x2D4A090	PENDIENTE		
-VSPlayRoomPresenter	GenKeyStatusMachines	0x2D4A3B0	PENDIENTE		
-VSPlayRoomPresenter	RefreshDataProvider	0x2D4A428	PENDIENTE		
-VSPlayRoomPresenter	InitializeViewModel	0x2D4A598	PENDIENTE		
-VSPlayRoomPresenter	SendEnterLogs	0x2D4A728	PENDIENTE		
-VSPlayRoomPresenter	PreparePkAction	0x2D4AA48	PENDIENTE	RecoveredPkSliders.cs:126	
-VSPlayRoomPresenter	Start	0x2D4AA64	PENDIENTE		
-VSPlayRoomPresenter	Update	0x2D4AB14	PENDIENTE		
-VSPlayRoomPresenter	CheckEmoticonSimSend	0x2D4AB34	PENDIENTE	RecoveredVsEmoji.cs:15	
-VSPlayRoomPresenter	ComponentsUpdate	0x2D4AE34	PENDIENTE		
-VSPlayRoomPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2D4B108	PENDIENTE		
-VSPlayRoomPresenter	LateUpdate	0x2D4B194	PENDIENTE		
-VSPlayRoomPresenter	ChangeCameraOrRoles	0x2D4B29C	PENDIENTE		
-VSPlayRoomPresenter	OnApplicationPause	0x2D4B47C	PENDIENTE		
-VSPlayRoomPresenter	OnPause	0x2D4B484	PENDIENTE		
-VSPlayRoomPresenter	SetCanvasEnable	0x2D4B86C	PENDIENTE		
-VSPlayRoomPresenter	StartGame	0x2D4B980	PENDIENTE		
-VSPlayRoomPresenter	OnDestroy	0x2D4BDDC	PENDIENTE		
-VSPlayRoomPresenter	ReleaseResource	0x2D4BE94	PENDIENTE		
-VSPlayRoomPresenter	DealEffectNode	0x2D4BF60	PENDIENTE		
-VSPlayRoomPresenter	IsPlayFinish	0x2D4BF64	PENDIENTE		
-VSPlayRoomPresenter	GameEndingWith	0x2D4BF7C	PENDIENTE		
-VSPlayRoomPresenter	TryDismissCountDownNode	0x2D4C16C	PENDIENTE		
-VSPlayRoomPresenter	PlayCountdownSE	0x2D4C18C	PENDIENTE		
-VSPlayRoomPresenter	ChangeCountDownImage	0x2D4C1A8	PENDIENTE		
-VSPlayRoomPresenter	CreatMusicalNode	0x2D4C1E0	PENDIENTE		
-VSPlayRoomPresenter	KeyRect	0x2D4C2E4	PENDIENTE		
-VSPlayRoomPresenter	VSPlayRivalKeyClickEffect	0x2D4C300	PENDIENTE	RecoveredRivalKeys.cs:9	
-VSPlayRoomPresenter	GenSingleKeyStatusMachine	0x2D4C328	PENDIENTE		
-VSPlayRoomPresenter	KeyNodeFor	0x2D4C560	PENDIENTE		
-VSPlayRoomPresenter	TrackNodeFor	0x2D4C57C	PENDIENTE		
-VSPlayRoomPresenter	FingerEffectNodeFor	0x2D4C584	PENDIENTE		
-VSPlayRoomPresenter	FlashEffectNodeFor	0x2D4C5A0	PENDIENTE		
-VSPlayRoomPresenter	ReceivedTouchesStatusChangedHandler	0x2D4C5A8	PENDIENTE		
-VSPlayRoomPresenter	GetCurrentTouchInfoFor	0x2D4CAA0	PENDIENTE		
-VSPlayRoomPresenter	RefreshKeyHighlightInfos	0x2D4CADC	PENDIENTE		
-VSPlayRoomPresenter	RefreshKeyStatusMachines	0x2D4CB80	PENDIENTE		
-VSPlayRoomPresenter	ClearKeyHighlightInfosIfNeeded	0x2D4E2AC	PENDIENTE		
-VSPlayRoomPresenter	GetCurrentStateMachineFor	0x2D4E358	PENDIENTE		
-VSPlayRoomPresenter	ClearKeyHighlightInfos	0x2D4E394	PENDIENTE		
-VSPlayRoomPresenter	ViewModelNeedRecord	0x2D4E3E8	PENDIENTE		
-VSPlayRoomPresenter	IsVip	0x2D4E4D8	PENDIENTE		
-VSPlayRoomPresenter	NoPopupAD	0x2D4E560	PENDIENTE		
-VSPlayRoomPresenter	CurrentPlayerCellNotesContainer	0x2D4E5E4	PENDIENTE		
-VSPlayRoomPresenter	CurrentRivalCellNotesContainer	0x2D4E60C	PENDIENTE		
-VSPlayRoomPresenter	AddBeatmapObj	0x2D4E614	PENDIENTE		
-VSPlayRoomPresenter	TryDismissPauseNode	0x2D4E7AC	PENDIENTE		
-VSPlayRoomPresenter	ShowCountDownStartNode	0x2D4E7B0	PENDIENTE		
-VSPlayRoomPresenter	DealWhenCountDownFinished	0x2D4E7C8	PENDIENTE		
-VSPlayRoomPresenter	ShowPauseNode	0x2D4E840	PENDIENTE		
-VSPlayRoomPresenter	SetStage	0x2D4E860	PENDIENTE		
-VSPlayRoomPresenter	WillToNext	0x2D4E91C	PENDIENTE		
-VSPlayRoomPresenter	TryProcessToNext	0x2D4E920	PENDIENTE		
-VSPlayRoomPresenter	WillQuite	0x2D4EB0C	PENDIENTE		
-VSPlayRoomPresenter	ProcessQuit	0x2D4EB10	PENDIENTE		
-VSPlayRoomPresenter	ProcessRestartHandler	0x2D4EB60	PENDIENTE		
-VSPlayRoomPresenter	GetVisibleBeatmapObjs	0x2D4EB64	PENDIENTE		
-VSPlayRoomPresenter	AddVisibleBeatmapObjs	0x2D4EB6C	PENDIENTE		
-VSPlayRoomPresenter	RemoveVisibleBeatmapObjs	0x2D4EC18	PENDIENTE		
-VSPlayRoomPresenter	GetGameStageViewModel	0x2D4EC70	PENDIENTE		
-VSPlayRoomPresenter	GetCellLiveController	0x2D4EC78	PENDIENTE		
-VSPlayRoomPresenter	.ctor	0x2D4EC80	PENDIENTE		
-VSPlayRoomPresenter	_Start_b__81_0	0x2D4EE44	PENDIENTE		
-VSPlayRoomPresenter	_RefreshDataProvider_b__88_0	0x2D4EE80	PENDIENTE		
-VSPlayRoomPresenter	133_0	0x2D4EF5C	PENDIENTE		
-OnlineVSPlayRoomPresenter._Start_d__100	MoveNext	0x2D3E74C	PENDIENTE		
-OnlineVSPlayRoomPresenter._Start_d__100	SetStateMachine	0x2D3F308	PENDIENTE		
-OnlineVSPlayRoomPresenter.__ProcessToNext_b__157_0_d	MoveNext	0x2D3D820	PENDIENTE	RecoveredRoomBattle.cs:839	
-OnlineVSPlayRoomPresenter.__ProcessToNext_b__157_0_d	SetStateMachine	0x2D3E044	PENDIENTE	RecoveredRoomBattle.cs:555	
-OnlineVSPlayRoomPresenter.__c__DisplayClass111_0	.ctor	0x2D38570	PENDIENTE	RecoveredLegacyRules.cs:138; RecoveredHitTips.cs:13; RecoveredRivalKeys.cs:9	
-OnlineVSPlayRoomPresenter.__c__DisplayClass111_0	_InitializeViewModel_b__0	0x2D3E050	PENDIENTE	RecoveredRoomBattle.cs:555	
-OnlineVSPlayRoomPresenter.__c__DisplayClass111_0	_InitializeViewModel_b__1	0x2D3E58C	PENDIENTE		
-OnlineVSPlayRoomPresenter.__c__DisplayClass157_0	.ctor	0x2D3E03C	PENDIENTE	RecoveredRoomBattle.cs:555	
-OnlineVSPlayRoomPresenter.__c__DisplayClass157_0	_ProcessToNext_b__1	0x2D3E5B0	PENDIENTE		
-OnlineVSPlayRoomPresenter.__c__DisplayClass157_0	_ProcessToNext_b__2	0x2D3E5BC	PENDIENTE		
-OnlineVSPlayRoomPresenter.__c__DisplayClass157_0	_ProcessToNext_b__3	0x2D3E5C8	PENDIENTE		
-OnlineVSPlayRoomPresenter.__c__DisplayClass157_0	_ProcessToNext_b__4	0x2D3E5D8	PENDIENTE		
-OnlineVSPlayRoomPresenter.__c__DisplayClass182_0	.ctor	0x2D3D818	PENDIENTE	RecoveredRoomBattle.cs:839; RecoveredRoomBattle.cs:555	
-OnlineVSPlayRoomPresenter.__c__DisplayClass182_0	_AddQuitActionToVSNetGroup_b__1	0x2D3E634	PENDIENTE		
-OnlineVSPlayRoomPresenter.__c__DisplayClass182_0	_AddQuitActionToVSNetGroup_b__2	0x2D3E6C0	PENDIENTE		
-OnlineVSPlayRoomPresenter	get_CurrentGameStateMachine	0x2D3527C	PENDIENTE		
-OnlineVSPlayRoomPresenter	set_CurrentGameStateMachine	0x2D35284	PENDIENTE		
-OnlineVSPlayRoomPresenter	get_FirstKeyStatusMachine	0x2D35294	PENDIENTE		
-OnlineVSPlayRoomPresenter	set_FirstKeyStatusMachine	0x2D3529C	PENDIENTE		
-OnlineVSPlayRoomPresenter	get_SecondKeyStatusMachine	0x2D352AC	PENDIENTE		
-OnlineVSPlayRoomPresenter	set_SecondKeyStatusMachine	0x2D352B4	PENDIENTE		
-OnlineVSPlayRoomPresenter	get_ThirdKeyStatusMachine	0x2D352C4	PENDIENTE		
-OnlineVSPlayRoomPresenter	set_ThirdKeyStatusMachine	0x2D352CC	PENDIENTE		
-OnlineVSPlayRoomPresenter	get_ForthKeyStatusMachine	0x2D352DC	PENDIENTE		
-OnlineVSPlayRoomPresenter	set_ForthKeyStatusMachine	0x2D352E4	PENDIENTE		
-OnlineVSPlayRoomPresenter	get_CurrentDataProvider	0x2D352F4	PENDIENTE		
-OnlineVSPlayRoomPresenter	set_CurrentDataProvider	0x2D352FC	PENDIENTE		
-OnlineVSPlayRoomPresenter	get_IsPrivateRoomAndHasHighLatency	0x2D3530C	PENDIENTE		
-OnlineVSPlayRoomPresenter	IsSelfWeakNet	0x2D3534C	PENDIENTE		
-OnlineVSPlayRoomPresenter	IsRivalWeakNet	0x2D35374	PENDIENTE		
-OnlineVSPlayRoomPresenter	get_TransferBySimulation	0x2D353A4	PENDIENTE		
-OnlineVSPlayRoomPresenter	get_SummonGod	0x2D35418	PENDIENTE		
-OnlineVSPlayRoomPresenter	Awake	0x2D3549C	PENDIENTE		
-OnlineVSPlayRoomPresenter	UpdateLagAppConfig	0x2D3589C	PENDIENTE		
-OnlineVSPlayRoomPresenter	CreateTouchInfos	0x2D35AD0	PENDIENTE		
-OnlineVSPlayRoomPresenter	GenKeyStatusMachines	0x2D35DE4	PENDIENTE		
-OnlineVSPlayRoomPresenter	RefreshDataProvider	0x2D35E5C	PENDIENTE		
-OnlineVSPlayRoomPresenter	InitializeViewModel	0x2D35FCC	PENDIENTE		
-OnlineVSPlayRoomPresenter	SendEnterLogs	0x2D36150	PENDIENTE		
-OnlineVSPlayRoomPresenter	PreparePkAction	0x2D36470	PENDIENTE		
-OnlineVSPlayRoomPresenter	Start	0x2D3648C	PENDIENTE		
-OnlineVSPlayRoomPresenter	Update	0x2D3653C	PENDIENTE	RecoveredHitTips.cs:10	
-OnlineVSPlayRoomPresenter	DealRemoteHitActions	0x2D36600	PENDIENTE	RecoveredRoomBattle.cs:344; RecoveredRoomUdp.cs:46; RecoveredRoomUdp.cs:164	
-OnlineVSPlayRoomPresenter	ComponentsUpdate	0x2D36B88	PENDIENTE		
-OnlineVSPlayRoomPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2D36E54	PENDIENTE		
-OnlineVSPlayRoomPresenter	CheckGameSyncStart	0x2D36EE0	PENDIENTE	RecoveredRoleDecors.cs:90	
-OnlineVSPlayRoomPresenter	LateUpdate	0x2D37350	PENDIENTE		
-OnlineVSPlayRoomPresenter	UpdateWeakNetTip	0x2D37450	PENDIENTE	RecoveredRoomBattle.cs:889	
-OnlineVSPlayRoomPresenter	UpdateRivalNotesNeedHide	0x2D37658	PENDIENTE	RecoveredPlayRoom.cs:217; RecoveredRoomBattle.cs:328	
-OnlineVSPlayRoomPresenter	ChangeCameraOrRoles	0x2D376D0	PENDIENTE		
-OnlineVSPlayRoomPresenter	OnApplicationPause	0x2D378B0	PENDIENTE		
-OnlineVSPlayRoomPresenter	OnPause	0x2D378B8	PENDIENTE	RecoveredAudioPlayback.cs:61	
-OnlineVSPlayRoomPresenter	UpdateInfoTo	0x2D37C74	PENDIENTE		
-OnlineVSPlayRoomPresenter	SetCanvasEnable	0x2D37F5C	PENDIENTE	RecoveredHitTips.cs:34; RecoveredRoomBattle.cs:517	
-OnlineVSPlayRoomPresenter	DismissCountDownPanel	0x2D38070	PENDIENTE	RecoveredHitTips.cs:12	
-OnlineVSPlayRoomPresenter	OnDestroy	0x2D38090	PENDIENTE		
-OnlineVSPlayRoomPresenter	ReleaseResource	0x2D384A4	PENDIENTE		
-OnlineVSPlayRoomPresenter	DealEffectNode	0x2D38578	PENDIENTE		
-OnlineVSPlayRoomPresenter	IsPlayFinish	0x2D3857C	PENDIENTE		
-OnlineVSPlayRoomPresenter	GameEndingWith	0x2D38628	PENDIENTE	RecoveredLegacyRules.cs:138	
-OnlineVSPlayRoomPresenter	UpdateCurrentReadyCountdown	0x2D38818	PENDIENTE		
-OnlineVSPlayRoomPresenter	ChangeCountDownImage	0x2D38968	PENDIENTE	RecoveredHitTips.cs:13	
-OnlineVSPlayRoomPresenter	PlayCountdownSE	0x2D389A0	PENDIENTE		
-OnlineVSPlayRoomPresenter	CreatMusicalNode	0x2D389BC	PENDIENTE		
-OnlineVSPlayRoomPresenter	KeyRect	0x2D38AC0	PENDIENTE		
-OnlineVSPlayRoomPresenter	VSPlayRivalKeyClickEffect	0x2D38ADC	PENDIENTE	RecoveredRivalKeys.cs:9; RecoveredRivalKeys.cs:31; RecoveredRoomBattle.cs:283	
-OnlineVSPlayRoomPresenter	GenSingleKeyStatusMachine	0x2D38C20	PENDIENTE		
-OnlineVSPlayRoomPresenter	KeyNodeFor	0x2D38E58	PENDIENTE		
-OnlineVSPlayRoomPresenter	TrackNodeFor	0x2D38E74	PENDIENTE		
-OnlineVSPlayRoomPresenter	FingerEffectNodeFor	0x2D38E7C	PENDIENTE		
-OnlineVSPlayRoomPresenter	FlashEffectNodeFor	0x2D38E98	PENDIENTE		
-OnlineVSPlayRoomPresenter	ReceivedTouchesStatusChangedHandler	0x2D38EA0	PENDIENTE		
-OnlineVSPlayRoomPresenter	GetCurrentTouchInfoFor	0x2D394EC	PENDIENTE		
-OnlineVSPlayRoomPresenter	PlayRoleHitAnim	0x2D39528	PENDIENTE		
-OnlineVSPlayRoomPresenter	RefreshKeyHighlightInfos	0x2D39588	PENDIENTE		
-OnlineVSPlayRoomPresenter	RefreshKeyStatusMachines	0x2D3962C	PENDIENTE		
-OnlineVSPlayRoomPresenter	ClearKeyHighlightInfosIfNeeded	0x2D3AD78	PENDIENTE		
-OnlineVSPlayRoomPresenter	GetCurrentStateMachineFor	0x2D3AE24	PENDIENTE		
-OnlineVSPlayRoomPresenter	ClearKeyHighlightInfos	0x2D3AE60	PENDIENTE		
-OnlineVSPlayRoomPresenter	ViewModelNeedRecord	0x2D3AEB4	PENDIENTE	RecoveredRoomBattle.cs:331; RecoveredRoomBattle.cs:535	
-OnlineVSPlayRoomPresenter	IsVip	0x2D3B144	PENDIENTE		
-OnlineVSPlayRoomPresenter	NoPopupAD	0x2D3B1CC	PENDIENTE		
-OnlineVSPlayRoomPresenter	CurrentPlayerCellNotesContainer	0x2D3B250	PENDIENTE		
-OnlineVSPlayRoomPresenter	CurrentRivalCellNotesContainer	0x2D3B278	PENDIENTE		
-OnlineVSPlayRoomPresenter	AddBeatmapObj	0x2D3B280	PENDIENTE		
-OnlineVSPlayRoomPresenter	IsRivalDisconnectNet	0x2D3B418	PENDIENTE		
-OnlineVSPlayRoomPresenter	TryDismissPauseNode	0x2D3B448	PENDIENTE		
-OnlineVSPlayRoomPresenter	TryDismissCountDownNode	0x2D3B44C	PENDIENTE		
-OnlineVSPlayRoomPresenter	ShowCountDownStartNode	0x2D3B450	PENDIENTE		
-OnlineVSPlayRoomPresenter	DealWhenCountDownFinished	0x2D3B468	PENDIENTE		
-OnlineVSPlayRoomPresenter	ShowPauseNode	0x2D3B4E0	PENDIENTE		
-OnlineVSPlayRoomPresenter	SetStage	0x2D3B500	PENDIENTE		
-OnlineVSPlayRoomPresenter	WillToNext	0x2D3B504	PENDIENTE		
-OnlineVSPlayRoomPresenter	TryProcessToNext	0x2D3B508	PENDIENTE		
-OnlineVSPlayRoomPresenter	ProcessToNext	0x2D3B528	PENDIENTE	RecoveredRoomBattle.cs:876; RecoveredStageSession.cs:66	
-OnlineVSPlayRoomPresenter	WillQuite	0x2D3B7A8	PENDIENTE		
-OnlineVSPlayRoomPresenter	ProcessQuit	0x2D3B7AC	PENDIENTE		
-OnlineVSPlayRoomPresenter	ProcessRestartHandler	0x2D3B7FC	PENDIENTE		
-OnlineVSPlayRoomPresenter	GetVisibleBeatmapObjs	0x2D3B800	PENDIENTE		
-OnlineVSPlayRoomPresenter	AddVisibleBeatmapObjs	0x2D3B808	PENDIENTE		
-OnlineVSPlayRoomPresenter	RemoveVisibleBeatmapObjs	0x2D3B998	PENDIENTE		
-OnlineVSPlayRoomPresenter	GetNoteInVisibleNotes	0x2D3BAFC	PENDIENTE		
-OnlineVSPlayRoomPresenter	GetGameStageViewModel	0x2D3BBCC	PENDIENTE		
-OnlineVSPlayRoomPresenter	GetCellLiveController	0x2D3BBD4	PENDIENTE		
-OnlineVSPlayRoomPresenter	OnOnReceiveBattleMessageAction	0x2D3BBDC	PENDIENTE		
-OnlineVSPlayRoomPresenter	CheckHitActionExpired	0x2D3BDB8	PENDIENTE		
-OnlineVSPlayRoomPresenter	DealHitNoteAction	0x2D3BDCC	PENDIENTE	RecoveredRoomUdp.cs:52	
-OnlineVSPlayRoomPresenter	UpdateLag	0x2D3C138	PENDIENTE		
-OnlineVSPlayRoomPresenter	PlayRoleHitAnim	0x2D3C244	PENDIENTE	RecoveredRoomBattle.cs:344	
-OnlineVSPlayRoomPresenter	UpdateMatchResult	0x2D3C31C	PENDIENTE		
-OnlineVSPlayRoomPresenter	UpdateRivalRoleIfNeed	0x2D3C408	PENDIENTE	RecoveredRoomBattle.cs:344; RecoveredRoomBattle.cs:613	
-OnlineVSPlayRoomPresenter	DealLagForHideNote	0x2D3C45C	PENDIENTE	RecoveredRoomBattle.cs:344	
-OnlineVSPlayRoomPresenter	DealRivalCombo	0x2D3C634	PENDIENTE		
-OnlineVSPlayRoomPresenter	DealHitActionToSingleNote	0x2D3C738	PENDIENTE		
-OnlineVSPlayRoomPresenter	DealHitActionToHoldNote	0x2D3C7B4	PENDIENTE		
-OnlineVSPlayRoomPresenter	StartSubscribeWSBus	0x2D3C8F0	PENDIENTE		
-OnlineVSPlayRoomPresenter	StartSubscribeRoomState	0x2D3CA4C	PENDIENTE		
-OnlineVSPlayRoomPresenter	AddQuitActionToVSNetGroup	0x2D3CC38	PENDIENTE		
-OnlineVSPlayRoomPresenter	IsSelfDisconnectNet	0x2D3CCC8	PENDIENTE		
-OnlineVSPlayRoomPresenter	GetCoinCount	0x2D3CCF0	PENDIENTE		
-OnlineVSPlayRoomPresenter	.ctor	0x2D3CD14	PENDIENTE		
-OnlineVSPlayRoomPresenter	.cctor	0x2D3CF84	PENDIENTE		
-OnlineVSPlayRoomPresenter	_RefreshDataProvider_b__110_0	0x2D3D000	PENDIENTE		
-OnlineVSPlayRoomPresenter	_CheckGameSyncStart_b__115_0	0x2D3D0DC	PENDIENTE	RecoveredHitTips.cs:10	
-OnlineVSPlayRoomPresenter	_ProcessToNext_b__157_0	0x2D3D118	PENDIENTE		
-OnlineVSPlayRoomPresenter	_StartSubscribeWSBus_b__180_0	0x2D3D204	PENDIENTE		
-OnlineVSPlayRoomPresenter	_StartSubscribeRoomState_b__181_0	0x2D3D228	PENDIENTE	RecoveredRoomBattle.cs:367	
-OnlineVSPlayRoomPresenter	_AddQuitActionToVSNetGroup_b__182_0	0x2D3D398	PENDIENTE	RecoveredStageSession.cs:66; RecoveredRoomBattle.cs:839	
+VSPlayRoomPresenter._Start_d__81	MoveNext	0x2D67288	CORREGIDA	RecoveredRoomBattle.cs:220	Nombres, iconos, dificultad y gremio iguales; el port esperaba siempre 1000 ms antes de empezar; el original 800 sin efectos de entrada y 0 con ellos (sin ver en juego)
+VSPlayRoomPresenter._Start_d__81	SetStateMachine	0x2D68110	NO APLICA	RecoveredRolePresentation.cs:156	Generado por el compilador
+VSPlayRoomPresenter.__TryProcessToNext_g__OnReportResultFinish_133_0_d	MoveNext	0x2D6638C	IGUAL	RecoveredRoomBattle.cs (Report)	Puntos finales, monedas de carrera y ArenaTransition al resultado
+VSPlayRoomPresenter.__TryProcessToNext_g__OnReportResultFinish_133_0_d	SetStateMachine	0x2D66A08	NO APLICA	RecoveredRoomBattle.cs:542	Generado por el compilador
+VSPlayRoomPresenter.__c	.cctor	0x2D66A14	NO APLICA		Objeto de bloqueo / instancia del compilador
+VSPlayRoomPresenter.__c	.ctor	0x2D66A7C	NO APLICA		Constructor del compilador
+VSPlayRoomPresenter.__c	_StartGame_b__94_1	0x2D66A84	NO APLICA	RecoveredRoomBattle.cs:542	Registro de errores
+VSPlayRoomPresenter.__c__DisplayClass133_0	.ctor	0x2D66A00	NO APLICA		Constructor del compilador
+VSPlayRoomPresenter.__c__DisplayClass133_0	_TryProcessToNext_b__1	0x2D66A90	IGUAL	RecoveredRaceCoin.cs	Marca el fin de las monedas
+VSPlayRoomPresenter.__c__DisplayClass133_0	_TryProcessToNext_b__2	0x2D66A9C	IGUAL	RecoveredRaceCoin.cs	Espera esa marca
+VSPlayRoomPresenter.__c__DisplayClass89_0	.ctor	0x2D66AA4	NO APLICA		Constructor del compilador
+VSPlayRoomPresenter.__c__DisplayClass89_0	_InitializeViewModel_b__0	0x2D66AAC	NO APLICA		Vida a 0: solo suma un fallo a PlayRoomCenter+0x78; en VS no se muere
+VSPlayRoomPresenter.__c__DisplayClass89_0	_InitializeViewModel_b__1	0x2D66BD4	CORREGIDA	RecoveredRoomBattle.cs:532; RecoveredVsHud.cs (HitHead)	El icono de la barra de vida no latia con los golpes (UpdateLife 0x2753E14, 1 a 1,5 en 0,17 s); ahora si (sin ver en juego). Puntos, combo, PK, borde de toque y registro iguales
+VSPlayRoomPresenter.__c__DisplayClass89_0	_InitializeViewModel_b__2	0x2D66FF8	IGUAL	RecoveredStageSession.cs (Record)	GameStageViewModel.Append: guarda la nota juzgada sin repetir
+VSPlayRoomPresenter.__c__DisplayClass92_0	.ctor	0x2D6701C	NO APLICA		Constructor del compilador
+VSPlayRoomPresenter.__c__DisplayClass92_0	_CheckEmoticonSimSend_b__0	0x2D67024	IGUAL	RecoveredVsEmoji.cs	No enviado y ts < tiempo
+VSPlayRoomPresenter.__c__DisplayClass94_0	.ctor	0x2D6705C	NO APLICA		Constructor del compilador
+VSPlayRoomPresenter.__c__DisplayClass94_0	_StartGame_b__0	0x2D67064	IGUAL	RecoveredCountdown.cs	Sonido e imagen por paso; ignora el ultimo
+VSPlayRoomPresenter.__c__DisplayClass94_0	_StartGame_b__2	0x2D670BC	IGUAL	RecoveredPlayRoom.cs:148	Quita la cuenta atras y entra en GamePlayingState
+VSPlayRoomPresenter	get_CellLiveController	0x2D49BE0	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	get_IsPaused	0x2D49BE8	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	set_IsPaused	0x2D49BF0	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	get_CurrentGameStateMachine	0x2D49BFC	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	set_CurrentGameStateMachine	0x2D49C04	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	get_FirstKeyStatusMachine	0x2D49C14	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	set_FirstKeyStatusMachine	0x2D49C1C	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	get_SecondKeyStatusMachine	0x2D49C2C	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	set_SecondKeyStatusMachine	0x2D49C34	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	get_ThirdKeyStatusMachine	0x2D49C44	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	set_ThirdKeyStatusMachine	0x2D49C4C	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	get_ForthKeyStatusMachine	0x2D49C5C	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	set_ForthKeyStatusMachine	0x2D49C64	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	get_CurrentDataProvider	0x2D49C74	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	set_CurrentDataProvider	0x2D49C7C	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	get_CurrentRoundMachine	0x2D49C8C	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	set_CurrentRoundMachine	0x2D49C94	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	Awake	0x2D49CA4	IGUAL	RecoveredRoomBattle.cs:267	LatencyWatcher, KeysContainer.InitKeysContainer con el gamepad del jugador (RecoveredGamePad.cs), multitoque, entradas, proveedor, PreRecycleCells y modelo. Leido en ensamblador
+VSPlayRoomPresenter	CreateTouchInfos	0x2D4A090	IGUAL	WindowsLaneInput.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	GenKeyStatusMachines	0x2D4A3B0	IGUAL	WindowsLaneInput.cs; RecoveredNoteEffects.cs	4 llamadas a GenSingleKeyStatusMachine (desensamblado; Ghidra lo corta)
+VSPlayRoomPresenter	RefreshDataProvider	0x2D4A428	IGUAL	RecoveredStageSession.cs:70; RecoveredRoomBattle.cs:271	VSRefreshVSScoreHelper con la dificultad (total = dificultad*1000). Leido en ensamblador
+VSPlayRoomPresenter	InitializeViewModel	0x2D4A598	IGUAL	RecoveredRoomBattle.cs:532	Conecta las tres lambdas de DisplayClass89_0
+VSPlayRoomPresenter	SendEnterLogs	0x2D4A728	NO APLICA		Solo telemetria
+VSPlayRoomPresenter	PreparePkAction	0x2D4AA48	IGUAL	RecoveredRoomBattle.cs:292	Marca las celdas de cada fase PK (cell+0x5F); el port compara el ts de la nota con la fase
+VSPlayRoomPresenter	Start	0x2D4AA64	IGUAL	RecoveredRoomBattle.cs:267	Lanza _Start_d
+VSPlayRoomPresenter	Update	0x2D4AB14	IGUAL	RecoveredRoomBattle.cs:309	Emoticonos grabados, componentes y teclas
+VSPlayRoomPresenter	CheckEmoticonSimSend	0x2D4AB34	IGUAL	RecoveredVsEmoji.cs	Lanza los emoticonos del registro cuyo ts ya paso, una vez cada uno
+VSPlayRoomPresenter	ComponentsUpdate	0x2D4AE34	IGUAL	RecoveredRoomBattle.cs:309; RecoveredStageSession.cs:69	Barra de tiempo, celdas, progreso maximo y fin a FinishDuration+1500
+VSPlayRoomPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2D4B108	IGUAL	RecoveredStageSession.cs:157	Solo en GamePlayingState; en el port la sesion solo lee entrada en Playing
+VSPlayRoomPresenter	LateUpdate	0x2D4B194	IGUAL	RecoveredPlayRoom.cs (LateUpdate)	Camara/ambients y animacion; el contador de cortes de red (+0x44) es solo telemetria del reporte
+VSPlayRoomPresenter	ChangeCameraOrRoles	0x2D4B29C	CORREGIDA	RecoveredRolePresentation.cs (Apply, VsCamera)	El port aplicaba la camara de la cancion y sus roles; ahora solo posicion (0/-1/+1 en 0,5 s) y fondo, sin GF (sin ver en juego)
+VSPlayRoomPresenter	OnApplicationPause	0x2D4B47C	NO APLICA	RecoveredPlayRoom.cs:108	Llama a OnPause; en PC la partida online no se para al perder el foco
+VSPlayRoomPresenter	OnPause	0x2D4B484	NO APLICA	RecoveredPlayRoom.cs:155	Pausa al ir a segundo plano; al volver salta el tiempo perdido y marca Miss. En PC la partida sigue sola con el mismo resultado
+VSPlayRoomPresenter	SetCanvasEnable	0x2D4B86C	IGUAL	RecoveredHitTips.cs:65; RecoveredVsHud.cs:175	HUD apagado en los efectos de entrada y fundido 0 a 1 en 0,5 s al volver; decoraciones encendidas
+VSPlayRoomPresenter	StartGame	0x2D4B980	IGUAL	RecoveredRoomBattle.cs:488; RecoveredCountdown.cs	4 pasos de int(60/bpm*1000) ms y al acabar GamePlayingState
+VSPlayRoomPresenter	OnDestroy	0x2D4BDDC	IGUAL	RecoveredRoomBattle.cs:377	Suelta recursos
+VSPlayRoomPresenter	ReleaseResource	0x2D4BE94	IGUAL	RecoveredRoomBattle.cs:377	Para el audio y las animaciones
+VSPlayRoomPresenter	DealEffectNode	0x2D4BF60	NO APLICA		Cuerpo vacio en estas clases
+VSPlayRoomPresenter	IsPlayFinish	0x2D4BF64	IGUAL	RecoveredStageSession.cs:69	tiempo > duracion+1500
+VSPlayRoomPresenter	GameEndingWith	0x2D4BF7C	IGUAL	RecoveredRoomBattle.cs:669	Resumen del modelo; RecordOnFinish es la peticion de resena, no aplica
+VSPlayRoomPresenter	TryDismissCountDownNode	0x2D4C16C	IGUAL	RecoveredHitTips.cs	Apaga TipsMask
+VSPlayRoomPresenter	PlayCountdownSE	0x2D4C18C	IGUAL	RecoveredStageOverlays.cs:76	sonido countDownContainer.audio[index]: 4 pasos
+VSPlayRoomPresenter	ChangeCountDownImage	0x2D4C1A8	IGUAL	RecoveredHitTips.cs; RecoveredStageOverlays.cs:76	Sprite countDownContainer.GetSprite(index) en VSReadyCountDownImage
+VSPlayRoomPresenter	CreatMusicalNode	0x2D4C1E0	IGUAL	RecoveredNoteEffects.cs	Nota musical del ObjectPool sobre la tecla. Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	KeyRect	0x2D4C2E4	IGUAL	RecoveredPlayRoom.cs:242	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	VSPlayRivalKeyClickEffect	0x2D4C300	IGUAL	RecoveredRivalKeys.cs:12	Animacion de la tecla del rival (trigger Play)
+VSPlayRoomPresenter	GenSingleKeyStatusMachine	0x2D4C328	IGUAL	RecoveredNoteEffects.cs	Los 6 estados de tecla con su tablero y efecto. Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	KeyNodeFor	0x2D4C560	IGUAL	RecoveredNoteEffects.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	TrackNodeFor	0x2D4C57C	NO APLICA		Devuelve null
+VSPlayRoomPresenter	FingerEffectNodeFor	0x2D4C584	IGUAL	RecoveredNoteEffects.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	FlashEffectNodeFor	0x2D4C5A0	NO APLICA		Devuelve null
+VSPlayRoomPresenter	ReceivedTouchesStatusChangedHandler	0x2D4C5A8	IGUAL	RecoveredStageSession.cs:160	Igual que el normal mas AddClickCount en el resultado; el reporte del 1v1 grabado manda c_count 0
+VSPlayRoomPresenter	GetCurrentTouchInfoFor	0x2D4CAA0	IGUAL	Core/PersistentLaneInput.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	RefreshKeyHighlightInfos	0x2D4CADC	IGUAL	Core/PersistentLaneInput.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	RefreshKeyStatusMachines	0x2D4CB80	IGUAL	RecoveredStageSession.cs:157	Solo cambian los offsets. Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	ClearKeyHighlightInfosIfNeeded	0x2D4E2AC	IGUAL	Core/PersistentLaneInput.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	GetCurrentStateMachineFor	0x2D4E358	IGUAL	RecoveredNoteEffects.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	ClearKeyHighlightInfos	0x2D4E394	IGUAL	Core/PersistentLaneInput.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	ViewModelNeedRecord	0x2D4E3E8	IGUAL	RecoveredRoomBattle.cs:332	Cuenta los golpes del jugador y de la CPU
+VSPlayRoomPresenter	IsVip	0x2D4E4D8	IGUAL		Prueba o suscripcion; solo la usan la reanimacion y los anuncios
+VSPlayRoomPresenter	NoPopupAD	0x2D4E560	NO APLICA		Sin anuncios en PC
+VSPlayRoomPresenter	CurrentPlayerCellNotesContainer	0x2D4E5E4	IGUAL	RecoveredPlayRoom.cs:193	Contenedor por tipo de celda (0/1 propio, 2/3 rival)
+VSPlayRoomPresenter	CurrentRivalCellNotesContainer	0x2D4E60C	IGUAL	RecoveredPlayRoom.cs:193	Contenedor de celdas
+VSPlayRoomPresenter	AddBeatmapObj	0x2D4E614	IGUAL	RecoveredPlayRoom.cs:193	Contenedor propio o del rival, escala 1. Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	TryDismissPauseNode	0x2D4E7AC	NO APLICA		Cuerpo vacio
+VSPlayRoomPresenter	ShowCountDownStartNode	0x2D4E7B0	IGUAL	RecoveredPlayRoom.cs:148	Invoca la accion en el acto
+VSPlayRoomPresenter	DealWhenCountDownFinished	0x2D4E7C8	NO APLICA		Solo telemetria (GamingPerformanceHelper)
+VSPlayRoomPresenter	ShowPauseNode	0x2D4E840	NO APLICA		Enciende TipsMask; en VS no hay menu de pausa
+VSPlayRoomPresenter	SetStage	0x2D4E860	IGUAL	RecoveredPlayRoom.cs:148	PreheatPlay al empezar
+VSPlayRoomPresenter	WillToNext	0x2D4E91C	IGUAL	RecoveredRoomBattle.cs:377	Para el audio y las animaciones (igual que ReleaseResource)
+VSPlayRoomPresenter	TryProcessToNext	0x2D4E920	IGUAL	RecoveredRoomBattle.cs:750	Dialogo de espera y reporte; el retardo del rival ficticio es dummy.result_delay
+VSPlayRoomPresenter	WillQuite	0x2D4EB0C	IGUAL	RecoveredRoomBattle.cs:377	Para el audio y las animaciones (igual que ReleaseResource)
+VSPlayRoomPresenter	ProcessQuit	0x2D4EB10	IGUAL	RecoveredRoomBattle.cs:875	Cierra la partida y vuelve a MainRoom
+VSPlayRoomPresenter	ProcessRestartHandler	0x2D4EB60	NO APLICA		Cuerpo vacio
+VSPlayRoomPresenter	GetVisibleBeatmapObjs	0x2D4EB64	IGUAL	RecoveredPlayRoom.cs (live)	Accesor
+VSPlayRoomPresenter	AddVisibleBeatmapObjs	0x2D4EB6C	IGUAL	RecoveredPlayRoom.cs (live)	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	RemoveVisibleBeatmapObjs	0x2D4EC18	IGUAL	RecoveredPlayRoom.cs (live)	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+VSPlayRoomPresenter	GetGameStageViewModel	0x2D4EC70	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	GetCellLiveController	0x2D4EC78	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+VSPlayRoomPresenter	.ctor	0x2D4EC80	IGUAL		Valores iniciales de campos
+VSPlayRoomPresenter	_Start_b__81_0	0x2D4EE44	IGUAL	RecoveredRoomBattle.cs:509	Tras los efectos de entrada: HUD y TipsMask encendidos si no ha empezado
+VSPlayRoomPresenter	_RefreshDataProvider_b__88_0	0x2D4EE80	IGUAL	RecoveredStageSession.cs	Combo a 0; GiantManager es del evento S19, no portado
+VSPlayRoomPresenter	133_0	0x2D4EF5C	IGUAL	RecoveredRoomBattle.cs:750	Lanza el estado asincrono
+OnlineVSPlayRoomPresenter._Start_d__100	MoveNext	0x2D3E74C	IGUAL	RecoveredRoomBattle.cs:267	Nombres, iconos, dificultad, gremio, UDP y boton. NPCSingPresenter en RecoveredNpcSing.cs
+OnlineVSPlayRoomPresenter._Start_d__100	SetStateMachine	0x2D3F308	NO APLICA		Generado por el compilador
+OnlineVSPlayRoomPresenter.__ProcessToNext_b__157_0_d	MoveNext	0x2D3D820	IGUAL	RecoveredRoomBattle.cs (Report)	Puntos del servidor, monedas de carrera, ArenaTransition. GodSlay (S19) no portado
+OnlineVSPlayRoomPresenter.__ProcessToNext_b__157_0_d	SetStateMachine	0x2D3E044	NO APLICA	RecoveredRoomBattle.cs:555	Generado por el compilador
+OnlineVSPlayRoomPresenter.__c__DisplayClass111_0	.ctor	0x2D38570	NO APLICA	RecoveredLegacyRules.cs:138; RecoveredHitTips.cs:13; RecoveredRivalKeys.cs:9	Constructor del compilador
+OnlineVSPlayRoomPresenter.__c__DisplayClass111_0	_InitializeViewModel_b__0	0x2D3E050	CORREGIDA	RecoveredRoomBattle.cs:532; RecoveredVsHud.cs (HitHead)	El icono de la barra de vida no latia con los golpes (UpdateLife 0x2753E14, 1 a 1,5 en 0,17 s); ahora si (sin ver en juego). Accion UDP con puntos, combo, rol, fase PK y punto del hold
+OnlineVSPlayRoomPresenter.__c__DisplayClass111_0	_InitializeViewModel_b__1	0x2D3E58C	IGUAL	RecoveredStageSession.cs (Record)	GameStageViewModel.Append: guarda la nota juzgada sin repetir
+OnlineVSPlayRoomPresenter.__c__DisplayClass157_0	.ctor	0x2D3E03C	NO APLICA	RecoveredRoomBattle.cs:555	Constructor del compilador
+OnlineVSPlayRoomPresenter.__c__DisplayClass157_0	_ProcessToNext_b__1	0x2D3E5B0	IGUAL	RecoveredRaceCoin.cs	Marca monedas
+OnlineVSPlayRoomPresenter.__c__DisplayClass157_0	_ProcessToNext_b__2	0x2D3E5BC	NO APLICA		GodSlay S19
+OnlineVSPlayRoomPresenter.__c__DisplayClass157_0	_ProcessToNext_b__3	0x2D3E5C8	IGUAL	RecoveredRaceCoin.cs	Espera las marcas
+OnlineVSPlayRoomPresenter.__c__DisplayClass157_0	_ProcessToNext_b__4	0x2D3E5D8	IGUAL	RecoveredRoomBattle.cs (Report)	Carga la escena de resultado
+OnlineVSPlayRoomPresenter.__c__DisplayClass182_0	.ctor	0x2D3D818	NO APLICA	RecoveredRoomBattle.cs:839; RecoveredRoomBattle.cs:555	Constructor del compilador
+OnlineVSPlayRoomPresenter.__c__DisplayClass182_0	_AddQuitActionToVSNetGroup_b__1	0x2D3E634	IGUAL	RecoveredRoomBattle.cs:884	Vuelta a la sala al llegar la respuesta
+OnlineVSPlayRoomPresenter.__c__DisplayClass182_0	_AddQuitActionToVSNetGroup_b__2	0x2D3E6C0	IGUAL	RecoveredRoomBattle.cs:884	Sin respuesta: sale
+OnlineVSPlayRoomPresenter	get_CurrentGameStateMachine	0x2D3527C	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	set_CurrentGameStateMachine	0x2D35284	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	get_FirstKeyStatusMachine	0x2D35294	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	set_FirstKeyStatusMachine	0x2D3529C	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	get_SecondKeyStatusMachine	0x2D352AC	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	set_SecondKeyStatusMachine	0x2D352B4	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	get_ThirdKeyStatusMachine	0x2D352C4	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	set_ThirdKeyStatusMachine	0x2D352CC	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	get_ForthKeyStatusMachine	0x2D352DC	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	set_ForthKeyStatusMachine	0x2D352E4	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	get_CurrentDataProvider	0x2D352F4	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	set_CurrentDataProvider	0x2D352FC	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	get_IsPrivateRoomAndHasHighLatency	0x2D3530C	CORREGIDA	RecoveredRoomBattle.cs:328	El port ocultaba las notas tambien con el rival fuera de la sala; ahora solo con latencia alta (1) propia o del rival (sin ver en juego). isDuelMod: el duelo no esta en el port
+OnlineVSPlayRoomPresenter	IsSelfWeakNet	0x2D3534C	IGUAL	RecoveredRoomUdp.cs:42	estado 1
+OnlineVSPlayRoomPresenter	IsRivalWeakNet	0x2D35374	IGUAL	RecoveredRoomUdp.cs:43	estado 1
+OnlineVSPlayRoomPresenter	get_TransferBySimulation	0x2D353A4	IGUAL	RecoveredRoomBattle.cs (matchMode)	Partida de matchmaking
+OnlineVSPlayRoomPresenter	get_SummonGod	0x2D35418	NO APLICA		Evento S19
+OnlineVSPlayRoomPresenter	Awake	0x2D3549C	IGUAL	RecoveredRoomBattle.cs:267	Igual que VS mas CreateRealTimePlayer (reloj del servidor) y parametros UDP. Leido en ensamblador
+OnlineVSPlayRoomPresenter	UpdateLagAppConfig	0x2D3589C	DUDA	RecoveredRoomBattle.cs:351	Lee vs_lag_duration, vs_lag_bad_limit, vs_lag_recover_limit y vs_lag_self_ping de app config; el port usa los valores por defecto (150, 5, 1). No hay captura con esas claves
+OnlineVSPlayRoomPresenter	CreateTouchInfos	0x2D35AD0	IGUAL	WindowsLaneInput.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+OnlineVSPlayRoomPresenter	GenKeyStatusMachines	0x2D35DE4	IGUAL	WindowsLaneInput.cs; RecoveredNoteEffects.cs	4 llamadas a GenSingleKeyStatusMachine (desensamblado; Ghidra lo corta)
+OnlineVSPlayRoomPresenter	RefreshDataProvider	0x2D35E5C	IGUAL	RecoveredStageSession.cs:70; RecoveredRoomBattle.cs:271	VSRefreshVSScoreHelper. Leido en ensamblador
+OnlineVSPlayRoomPresenter	InitializeViewModel	0x2D35FCC	IGUAL	RecoveredRoomBattle.cs:532	Conecta las lambdas de DisplayClass111_0
+OnlineVSPlayRoomPresenter	SendEnterLogs	0x2D36150	NO APLICA		Solo telemetria
+OnlineVSPlayRoomPresenter	PreparePkAction	0x2D36470	IGUAL	RecoveredRoomBattle.cs:292	Marca las celdas de cada fase PK (cell+0x5F); el port compara el ts de la nota con la fase
+OnlineVSPlayRoomPresenter	Start	0x2D3648C	IGUAL	RecoveredRoomBattle.cs:267	Lanza _Start_d
+OnlineVSPlayRoomPresenter	Update	0x2D3653C	IGUAL	RecoveredRoomBattle.cs:309; RecoveredRoomUdp.cs:149	Red, golpes del rival, componentes, teclas y arranque sincronizado
+OnlineVSPlayRoomPresenter	DealRemoteHitActions	0x2D36600	IGUAL	RecoveredRoomUdp.cs:165	Descarta las caducadas, trata cada una y aplica el estado solo con la ultima. EnableMania (Coin Frenzy) no esta portado
+OnlineVSPlayRoomPresenter	ComponentsUpdate	0x2D36B88	IGUAL	RecoveredRoomBattle.cs:309	Igual que VS
+OnlineVSPlayRoomPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2D36E54	IGUAL	RecoveredStageSession.cs:157	Solo en GamePlayingState; en el port la sesion solo lee entrada en Playing
+OnlineVSPlayRoomPresenter	CheckGameSyncStart	0x2D36EE0	IGUAL	RecoveredRoomBattle.cs:488; RecoveredPlayRoom.cs:146	Efectos de entrada, cuenta atras con el reloj del servidor y audio en el instante comun
+OnlineVSPlayRoomPresenter	LateUpdate	0x2D37350	IGUAL	RecoveredPlayRoom.cs (LateUpdate)	Camara, animacion y avisos de red
+OnlineVSPlayRoomPresenter	UpdateWeakNetTip	0x2D37450	IGUAL	RecoveredVsHud.cs:154; RecoveredRoomBattle.cs:887	Iconos de red, "Has left the game" y boton de salir
+OnlineVSPlayRoomPresenter	UpdateRivalNotesNeedHide	0x2D37658	CORREGIDA	RecoveredRoomBattle.cs:328	Ver get_IsPrivateRoomAndHasHighLatency
+OnlineVSPlayRoomPresenter	ChangeCameraOrRoles	0x2D376D0	CORREGIDA	RecoveredRolePresentation.cs (Apply, VsCamera)	Como en VSPlayRoomPresenter (sin ver en juego)
+OnlineVSPlayRoomPresenter	OnApplicationPause	0x2D378B0	NO APLICA	RecoveredPlayRoom.cs:108	Llama a OnPause; en PC la partida online no se para al perder el foco
+OnlineVSPlayRoomPresenter	OnPause	0x2D378B8	NO APLICA	RecoveredPlayRoom.cs:155	Segundo plano del movil; en PC la partida sigue
+OnlineVSPlayRoomPresenter	UpdateInfoTo	0x2D37C74	NO APLICA		Solo desde OnPause: marca Miss lo perdido en segundo plano
+OnlineVSPlayRoomPresenter	SetCanvasEnable	0x2D37F5C	IGUAL	RecoveredHitTips.cs:65; RecoveredVsHud.cs:175	Mismo cuerpo que VS
+OnlineVSPlayRoomPresenter	DismissCountDownPanel	0x2D38070	IGUAL	RecoveredHitTips.cs	Apaga TipsMask
+OnlineVSPlayRoomPresenter	OnDestroy	0x2D38090	IGUAL	RecoveredRoomBattle.cs:377	Cierra UDP y suelta recursos; OnlineVSUDPLagLogger es telemetria
+OnlineVSPlayRoomPresenter	ReleaseResource	0x2D384A4	IGUAL	RecoveredRoomBattle.cs:377	Para el audio y las animaciones
+OnlineVSPlayRoomPresenter	DealEffectNode	0x2D38578	NO APLICA		Cuerpo vacio en estas clases
+OnlineVSPlayRoomPresenter	IsPlayFinish	0x2D3857C	IGUAL	RecoveredStageSession.cs:69	tiempo > duracion+1500
+OnlineVSPlayRoomPresenter	GameEndingWith	0x2D38628	IGUAL	RecoveredRoomBattle.cs:669	Igual que VS
+OnlineVSPlayRoomPresenter	UpdateCurrentReadyCountdown	0x2D38818	IGUAL	RecoveredCountdown.cs	indice = (servidor - inicio)/intervalo, 4 pasos
+OnlineVSPlayRoomPresenter	ChangeCountDownImage	0x2D38968	IGUAL	RecoveredHitTips.cs; RecoveredStageOverlays.cs:76	Sprite countDownContainer.GetSprite(index) en VSReadyCountDownImage
+OnlineVSPlayRoomPresenter	PlayCountdownSE	0x2D389A0	IGUAL	RecoveredStageOverlays.cs:76	sonido countDownContainer.audio[index]: 4 pasos
+OnlineVSPlayRoomPresenter	CreatMusicalNode	0x2D389BC	IGUAL	RecoveredNoteEffects.cs	Nota musical del ObjectPool sobre la tecla. Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+OnlineVSPlayRoomPresenter	KeyRect	0x2D38AC0	IGUAL	RecoveredPlayRoom.cs:242	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+OnlineVSPlayRoomPresenter	VSPlayRivalKeyClickEffect	0x2D38ADC	CORREGIDA	RecoveredRoomBattle.cs:283; RecoveredVsHud.cs (RivalKey)	Faltaba el latido del icono del rival (sin ver en juego). Nada si las notas del rival estan ocultas; con golpe, destello y barra de vida
+OnlineVSPlayRoomPresenter	GenSingleKeyStatusMachine	0x2D38C20	IGUAL	RecoveredNoteEffects.cs	Los 6 estados de tecla con su tablero y efecto. Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+OnlineVSPlayRoomPresenter	KeyNodeFor	0x2D38E58	IGUAL	RecoveredNoteEffects.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+OnlineVSPlayRoomPresenter	TrackNodeFor	0x2D38E74	NO APLICA		Devuelve null
+OnlineVSPlayRoomPresenter	FingerEffectNodeFor	0x2D38E7C	IGUAL	RecoveredNoteEffects.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+OnlineVSPlayRoomPresenter	FlashEffectNodeFor	0x2D38E98	NO APLICA		Devuelve null
+OnlineVSPlayRoomPresenter	ReceivedTouchesStatusChangedHandler	0x2D38EA0	IGUAL	RecoveredRoomBattle.cs:524; RecoveredStageSession.cs:160	Ademas manda el toque por UDP (tipo 0)
+OnlineVSPlayRoomPresenter	GetCurrentTouchInfoFor	0x2D394EC	IGUAL	Core/PersistentLaneInput.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+OnlineVSPlayRoomPresenter	PlayRoleHitAnim	0x2D39528	IGUAL	RecoveredRoomBattle.cs:345	El rol canta con el golpe; toque vacio solo en sala privada
+OnlineVSPlayRoomPresenter	RefreshKeyHighlightInfos	0x2D39588	IGUAL	Core/PersistentLaneInput.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+OnlineVSPlayRoomPresenter	RefreshKeyStatusMachines	0x2D3962C	IGUAL	RecoveredStageSession.cs:157	Solo cambian los offsets. Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+OnlineVSPlayRoomPresenter	ClearKeyHighlightInfosIfNeeded	0x2D3AD78	IGUAL	Core/PersistentLaneInput.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+OnlineVSPlayRoomPresenter	GetCurrentStateMachineFor	0x2D3AE24	IGUAL	RecoveredNoteEffects.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+OnlineVSPlayRoomPresenter	ClearKeyHighlightInfos	0x2D3AE60	IGUAL	Core/PersistentLaneInput.cs	Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+OnlineVSPlayRoomPresenter	ViewModelNeedRecord	0x2D3AEB4	IGUAL	RecoveredRoomBattle.cs:332	Con rival conectado la CPU no cuenta; desconectado en matchmaking si
+OnlineVSPlayRoomPresenter	IsVip	0x2D3B144	IGUAL		Prueba o suscripcion; solo la usan la reanimacion y los anuncios
+OnlineVSPlayRoomPresenter	NoPopupAD	0x2D3B1CC	NO APLICA		Sin anuncios en PC
+OnlineVSPlayRoomPresenter	CurrentPlayerCellNotesContainer	0x2D3B250	IGUAL	RecoveredPlayRoom.cs:193	Contenedor por tipo de celda (0/1 propio, 2/3 rival)
+OnlineVSPlayRoomPresenter	CurrentRivalCellNotesContainer	0x2D3B278	IGUAL	RecoveredPlayRoom.cs:193	Contenedor de celdas
+OnlineVSPlayRoomPresenter	AddBeatmapObj	0x2D3B280	IGUAL	RecoveredPlayRoom.cs:193	Contenedor propio o del rival, escala 1. Mismo cuerpo que el gemelo de GameStageController (comparado con twin.py; revisado en 1A)
+OnlineVSPlayRoomPresenter	IsRivalDisconnectNet	0x2D3B418	IGUAL	RecoveredVsHud.cs:162	estado -1
+OnlineVSPlayRoomPresenter	TryDismissPauseNode	0x2D3B448	NO APLICA		Cuerpo vacio
+OnlineVSPlayRoomPresenter	TryDismissCountDownNode	0x2D3B44C	NO APLICA		Cuerpo vacio
+OnlineVSPlayRoomPresenter	ShowCountDownStartNode	0x2D3B450	IGUAL	RecoveredPlayRoom.cs:148	Invoca la accion en el acto
+OnlineVSPlayRoomPresenter	DealWhenCountDownFinished	0x2D3B468	NO APLICA		Solo telemetria (GamingPerformanceHelper)
+OnlineVSPlayRoomPresenter	ShowPauseNode	0x2D3B4E0	NO APLICA		Enciende TipsMask; en VS no hay menu de pausa
+OnlineVSPlayRoomPresenter	SetStage	0x2D3B500	NO APLICA		Cuerpo vacio
+OnlineVSPlayRoomPresenter	WillToNext	0x2D3B504	IGUAL	RecoveredRoomBattle.cs:377	Para el audio y las animaciones (igual que ReleaseResource)
+OnlineVSPlayRoomPresenter	TryProcessToNext	0x2D3B508	IGUAL	RecoveredRoomBattle.cs:669	Una sola vez, llama a ProcessToNext
+OnlineVSPlayRoomPresenter	ProcessToNext	0x2D3B528	CORREGIDA	RecoveredRoomBattle.cs:669, :750	SYNC de fin, espera y reporte. La puntuacion enviada salia de la suma de aciertos y no del marcador (suelo 0 y tope en cada golpe): quien empezaba fallando mandaba menos de lo que veia (sin ver en juego)
+OnlineVSPlayRoomPresenter	WillQuite	0x2D3B7A8	IGUAL	RecoveredRoomBattle.cs:377	Para el audio y las animaciones (igual que ReleaseResource)
+OnlineVSPlayRoomPresenter	ProcessQuit	0x2D3B7AC	IGUAL	RecoveredRoomBattle.cs:875	Cierra la partida y vuelve a MainRoom
+OnlineVSPlayRoomPresenter	ProcessRestartHandler	0x2D3B7FC	NO APLICA		Cuerpo vacio
+OnlineVSPlayRoomPresenter	GetVisibleBeatmapObjs	0x2D3B800	IGUAL	RecoveredPlayRoom.cs (live)	Accesor
+OnlineVSPlayRoomPresenter	AddVisibleBeatmapObjs	0x2D3B808	IGUAL	RecoveredPlayRoom.cs (live); RecoveredRoomBattle.cs:327	Ademas indexa las celdas del rival por (ts, key)
+OnlineVSPlayRoomPresenter	RemoveVisibleBeatmapObjs	0x2D3B998	IGUAL	RecoveredPlayRoom.cs (live)	Ademas las quita del indice
+OnlineVSPlayRoomPresenter	GetNoteInVisibleNotes	0x2D3BAFC	IGUAL	RecoveredRoomBattle.cs:327	Busqueda por (ts, key)
+OnlineVSPlayRoomPresenter	GetGameStageViewModel	0x2D3BBCC	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	GetCellLiveController	0x2D3BBD4	IGUAL		Accesor de campo; el port guarda ese estado en RecoveredPlayRoom/RecoveredStageSession
+OnlineVSPlayRoomPresenter	OnOnReceiveBattleMessageAction	0x2D3BBDC	IGUAL	RecoveredRoomUdp.cs:165	Cola con bloqueo; guarda la ultima accion
+OnlineVSPlayRoomPresenter	CheckHitActionExpired	0x2D3BDB8	IGUAL	RecoveredRoomUdp.cs:171	retraso > hitActionExpiredDuration
+OnlineVSPlayRoomPresenter	DealHitNoteAction	0x2D3BDCC	IGUAL	RecoveredRoomUdp.cs:172; RecoveredRoomBattle.cs:327	Resultado del rival, tecla, PK y nota
+OnlineVSPlayRoomPresenter	UpdateLag	0x2D3C138	IGUAL	RecoveredRoomUdp.cs:180	Retraso medio; el texto LAG es de depuracion
+OnlineVSPlayRoomPresenter	PlayRoleHitAnim	0x2D3C244	IGUAL	RecoveredRoomBattle.cs:345	El rol canta con el golpe; toque vacio solo en sala privada
+OnlineVSPlayRoomPresenter	UpdateMatchResult	0x2D3C31C	IGUAL	RecoveredRoomUdp.cs:179	Puntos y combo del rival de la ultima accion
+OnlineVSPlayRoomPresenter	UpdateRivalRoleIfNeed	0x2D3C408	IGUAL	RecoveredRoomBattle.cs:616	Indice absoluto del rol
+OnlineVSPlayRoomPresenter	DealLagForHideNote	0x2D3C45C	IGUAL	RecoveredRoomBattle.cs:351	Mas de 150 ms 5 veces oculta; 1 buena muestra
+OnlineVSPlayRoomPresenter	DealRivalCombo	0x2D3C634	NO APLICA		Combo del rival para GiantManager/ComboCountManager (eventos S13/S19, no portados)
+OnlineVSPlayRoomPresenter	DealHitActionToSingleNote	0x2D3C738	IGUAL	RecoveredRoomBattle.cs:332	La nota del rival se resuelve con lo recibido
+OnlineVSPlayRoomPresenter	DealHitActionToHoldNote	0x2D3C7B4	IGUAL	RecoveredRoomBattle.cs:332	Cabeza y cola del hold del rival
+OnlineVSPlayRoomPresenter	StartSubscribeWSBus	0x2D3C8F0	IGUAL	RecoveredRoomBattle.cs (OnMessage)	Mensajes de la sala
+OnlineVSPlayRoomPresenter	StartSubscribeRoomState	0x2D3CA4C	IGUAL	RecoveredRoomBattle.cs:368	Vigila el WS
+OnlineVSPlayRoomPresenter	AddQuitActionToVSNetGroup	0x2D3CC38	IGUAL	RecoveredRoomBattle.cs:279	Boton de salir
+OnlineVSPlayRoomPresenter	IsSelfDisconnectNet	0x2D3CCC8	IGUAL	RecoveredRoomBattle.cs:368	estado -1: WS cerrado
+OnlineVSPlayRoomPresenter	GetCoinCount	0x2D3CCF0	NO APLICA		Recuento para Coin Frenzy, no portado
+OnlineVSPlayRoomPresenter	.ctor	0x2D3CD14	IGUAL		Valores iniciales de campos
+OnlineVSPlayRoomPresenter	.cctor	0x2D3CF84	NO APLICA		Objeto de bloqueo / instancia del compilador
+OnlineVSPlayRoomPresenter	_RefreshDataProvider_b__110_0	0x2D3D000	IGUAL	RecoveredStageSession.cs	Combo a 0; resto eventos
+OnlineVSPlayRoomPresenter	_CheckGameSyncStart_b__115_0	0x2D3D0DC	IGUAL	RecoveredRoomBattle.cs:509	HUD y TipsMask tras los efectos de entrada
+OnlineVSPlayRoomPresenter	_ProcessToNext_b__157_0	0x2D3D118	IGUAL	RecoveredRoomBattle.cs:750	Lanza el estado asincrono
+OnlineVSPlayRoomPresenter	_StartSubscribeWSBus_b__180_0	0x2D3D204	IGUAL	RecoveredRoomBattle.cs:887	Actualiza los avisos de red
+OnlineVSPlayRoomPresenter	_StartSubscribeRoomState_b__181_0	0x2D3D228	IGUAL	RecoveredRoomBattle.cs:368	Partida interrumpida: para el audio y avisa
+OnlineVSPlayRoomPresenter	_AddQuitActionToVSNetGroup_b__182_0	0x2D3D398	IGUAL	RecoveredRoomBattle.cs:875	En matchmaking termina y reporta; anfitrion espera la sala, invitado sale

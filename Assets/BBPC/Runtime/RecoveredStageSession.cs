@@ -188,13 +188,14 @@ namespace BBPC.UnityRuntime
                     for(int i=0;i<n.Checkpoints.Length;i++)if(!n.Checkpoints[i].HasValue&&NoteJudgement.CheckpointContains(n.CheckpointTimes[i],time)){checkpoint=i;break;}
                 if(checkpoint>=0)
                 {
-                    n.Checkpoints[checkpoint]=new HitResult(HitQuality.Perfect,time);Record(n);
+                    n.Checkpoints[checkpoint]=new HitResult(HitQuality.Perfect,time);
                     bool all=true;foreach(var result in n.Checkpoints)if(!result.HasValue)all=false;
                     if(contact.Ended||all)
                     {
                         int count=n.Checkpoints.Length;bool valid=count<3||(n.Checkpoints[count-3].HasValue&&ResultCounts.IsValid(n.Checkpoints[count-3].Value.Quality));
-                        n.Hit=NoteJudgement.QualityAfterCheckpoint(count,valid);Record(n);
+                        n.Hit=NoteJudgement.QualityAfterCheckpoint(count,valid);
                     }
+                    Record(n); // HoldDetection 0x2CFFAF0: un solo registro por deteccion, con el resultado final ya puesto (si cierra en Miss no suma antes el checkpoint)
                     break;
                 }
                 if(NoteJudgement.ShouldEndHold(n.Action.ts,n.Action.duration,time,n.Head,same,contact.Ended,contact.Key,contact.Key,n.Action.key))

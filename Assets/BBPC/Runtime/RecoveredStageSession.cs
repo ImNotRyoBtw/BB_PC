@@ -131,15 +131,21 @@ namespace BBPC.UnityRuntime
                     if(n.Hold){CpuHold(n,time);if(time>=n.Action.ts+n.Action.duration)n.Hit=HitQuality.Perfect;continue;}
                     n.Head=HitQuality.Perfect;n.Hit=HitQuality.Perfect;CpuRecord(n,HitQuality.Perfect);continue;
                 }
-                if(n.Head==HitQuality.None&&NoteJudgement.MissDeadlinePassed(n.Action.ts,time))
-                { n.Head=HitQuality.Miss;n.Hit=HitQuality.Miss;Record(n);if(Dead)break; }
+                if(Expire(n,time)&&Dead)break;
             }
             // CellStateController 0x2E06800: recycle once PlayingTime > BaseBeatmapCell.RecycleTime. Hit 0x2CFA360 = ts + NodeEndDeltaTime + 16 (duration is NOT read: a tap with duration>0 recycles like any tap);
             // Hold 0x2CFB470 = ts + duration + NodeEndDeltaTime. NodeEndDeltaTime 0x2D0E904 = (int)((-373+1100)/StageSpeed). This does not add ledger results.
             int endDelta=(int)((-373f+1100f)/Speed);
-            foreach(var n in Notes)if(n.Spawned&&!n.Recycled&&n.Complete&&time>(float)(n.Action.ts+endDelta+(n.Hold?n.Action.duration:16)))
-            { n.Recycled=true;RecycledCount++;Recycle?.Invoke(n); }
+            // RecycleCellIfNeed 0x2D0667C no exige resultado: la nota humana se recicla igual (las CPU en vivo esperan los datos del rival). Estado 5 (InnerInvokeRefresh 0x2CFAD98): hold sin cabeza -> Miss, y con cabeza Miss vuelve a registrarse.
+            foreach(var n in Notes)if(n.Spawned&&!n.Recycled&&(n.Complete||n.Human)&&time>(float)(n.Action.ts+endDelta+(n.Hold?n.Action.duration:16)))
+            { if(n.Human&&n.Hold&&n.Head==HitQuality.None&&!Dead){n.Head=n.Hit=HitQuality.Miss;Record(n);}n.Recycled=true;RecycledCount++;Recycle?.Invoke(n); }
             if(!Dead&&time>FinishDuration+1500f) { Finished=true;UnityEngine.Debug.Log("[BBPC.Stage] fin spawned="+SpawnedCount+"/"+Notes.Count+" recycled="+RecycledCount+" ambient="+AmbientCursor+"/"+temporal.Length+" cam="+CameraEvents+" bgmStart="+BgmStartEvents+" bgmEnd="+BgmEndEvents);Ended?.Invoke(Summary()); }
+        }
+        // CellStateController.RefreshMissStateIfNeed 0x2D060D8: cabeza y resultado vacios y tiempo > ts+150 -> Miss.
+        private bool Expire(RecoveredStageNote n,float time)
+        {
+            if(!n.Human||n.Complete||n.Head!=HitQuality.None||!NoteJudgement.MissDeadlinePassed(n.Action.ts,time))return false;
+            n.Head=n.Hit=HitQuality.Miss;Record(n);return true;
         }
         public void LateUpdate(float time)
         {
@@ -158,10 +164,12 @@ namespace BBPC.UnityRuntime
         {
             if(contact==null)throw new ArgumentNullException(nameof(contact));if(Finished||Dead)return;JudgeMs=time;InputSamples++;
             if(contact.Phase==LaneInputPhase.Began)ClickCount++;
+            // GameStageController.Update 0x2D15D28: ComponentsUpdate (vencimientos) y despues RefreshKeyStatusMachines (toques). Sin esto, un hold vencido con un dedo en otro carril se cerraba como Miss sin cobrarse.
+            TimeMs=Math.Max(TimeMs,time);foreach(var n in Notes)if(n.Spawned&&Expire(n,time)&&Dead)return;
             contacts.TryGetValue(contact,out var bound);
             foreach(var n in Notes)
             {
-                if(!n.Spawned||!n.Human||n.Complete||(bound!=null&&!ReferenceEquals(bound,n)))continue;
+                if(!n.Spawned||n.Recycled||!n.Human||n.Complete||(bound!=null&&!ReferenceEquals(bound,n)))continue;
                 if(!n.Hold)
                 {
                     if(contact.Ended)continue;

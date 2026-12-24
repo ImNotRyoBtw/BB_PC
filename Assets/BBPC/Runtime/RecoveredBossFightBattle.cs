@@ -288,7 +288,7 @@ namespace BBPC.UnityRuntime
             comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = me.stage.CurrentDifficulty * 1000; ownScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000
             foreach (var n in s.Notes) if (!n.Human) bossNodes += n.Hold ? 1 + n.Checkpoints.Length : 1;
             var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) ownScore = Math.Min(fullScore, Math.Max(0, ownScore + HitVs(q))); }; // BossFightMatchResult.AddPlayerScore (Ghidra 0x2C01E78): acumulado con suelo 0 y techo maxScore
-            LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true); pr.Session.NoDeath = true; // modos online: sin muerte/Revive (Revive solo en GameStageController, freeplay; Ghidra NMNH/Game/PlayRoom/GameStageController.c)
+            if (roles != null) roles.Listen(pr); LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true); pr.Session.NoDeath = true; // modos online: sin muerte/Revive (Revive solo en GameStageController, freeplay; Ghidra NMNH/Game/PlayRoom/GameStageController.c)
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             var ev = start.payload.event_detail;
             hud = BossFightHud.Create(fe, pr, covers, me.stage, s.FinishDuration, ev.bossfight, start.payload.room.players, selfIdx, roles); roles = null; // el HUD es dueno de los roles

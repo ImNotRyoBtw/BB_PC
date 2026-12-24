@@ -625,7 +625,10 @@ namespace BBPC.UnityRuntime
         private static Sprite[] switchSprites;
         private void OnSwitchNote(RecoveredStageNote n, RecoveredUiTree tree)
         {
-            if (n.Action.action_flag != 1 || (n.Human ? vsSelf : vsRival).roles.Count < 2) return;
+            if (n.Action.action_flag != 1 || (n.Human ? vsSelf : vsRival).roles.Count < 2) return; PaintSwitch(n, tree);
+        }
+        public static void PaintSwitch(RecoveredStageNote n, RecoveredUiTree tree)
+        {
             if (switchSprites == null || switchSprites[0] == null)
             {
                 switchSprites = new Sprite[2]; for (int i = 0; i < 2; i++) { var t = new Texture2D(2, 2, TextureFormat.RGBA32, false); t.LoadImage(System.IO.File.ReadAllBytes(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/VsSwitch/" + (i == 0 ? "note_switch" : "note_switch_reival") + ".png"))); switchSprites[i] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f)); }

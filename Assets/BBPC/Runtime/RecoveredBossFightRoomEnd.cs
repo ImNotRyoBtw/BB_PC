@@ -125,12 +125,19 @@ namespace BBPC.UnityRuntime
             if (queue != null) { var bp = new RecoveredBattlePlayer { user = u, rank_info = rk }; helper.StartCoroutine(helper.LoadRoles(queue, RecoveredVsLoading.RolesOf(bp), yi != null && isSelf ? yi.parent : null)); }
         }
 
-        // DealRewards/RefreshRewards: MergeModels (tipo+args) -> fila con titulo (boss_fight_reward) + RewardDisplay de diamantes. type 12 (ShowSummonReward) no se muestra aqui.
+        // DealRewards/RefreshRewards: MergeModels (tipo+args) -> fila con titulo (boss_fight_reward) + RewardDisplay de diamantes.
         private void RefreshRewards()
         {
             var content = P("Content/Reward/Scroll View/Viewport/Content"); var tpl = content != null ? content.Find("MissionDiamondCell") : null; if (end.rewards == null || tpl == null) return;
             var merged = new List<WbReward>();
-            foreach (var r in end.rewards) { bool rel = r != null && r.reward != null && r.reward.type == 15; if (r == null || (r.diamond <= 0 && !rel)) continue; WbReward m = null; foreach (var x in merged) if (x.type == r.type && string.Join(",", x.args ?? new string[0]) == string.Join(",", r.args ?? new string[0])) m = x; if (m == null) { m = new WbReward { type = r.type, args = r.args }; merged.Add(m); } m.diamond += Math.Max(0, r.diamond); if (rel) { if (m.reward == null) m.reward = new TvRewInner { type = 15 }; m.reward.quantity += Math.Max(1, r.reward.quantity); } }
+            // Start 0x26CCD2C (_Start_b__11_0..2): los tipos 8 y 12 (BossFightRewardModel.IsSimplify 0x296F0FC) no van en la lista; su premio sale como RewardDisplay en el RewardParent de la celda propia (PlayerResultComponent.RefreshUI 0x2B00C84)
+            var own = podiumSelf != null ? podiumSelf.Find("RewardParent") : null; if (own != null && own.TryGetComponent<Canvas>(out var oc)) { oc.overrideSorting = true; oc.sortingOrder = CanvasOrder + 1; }
+            foreach (var r in end.rewards)
+            {
+                if (r == null || !Simplify(r) || r.reward == null || own == null || wbPack == null) continue; var od = BuildPrefab(wbPack, "MissionDiamondCellRewards", own);
+                foreach (var n in new[] { "DiamondParent", "KeepsakeParent", "RelicParent" }) On(F(od.transform, n), false); var op = F(od.transform, r.reward.type == 15 ? "RelicParent" : "DiamondParent"); if (op != null) { op.gameObject.SetActive(true); Txt(F(op, "NumText"), r.reward.quantity.ToString()); }
+            }
+            foreach (var r in end.rewards) { if (r != null && Simplify(r)) continue; bool rel = r != null && r.reward != null && r.reward.type == 15; if (r == null || (r.diamond <= 0 && !rel)) continue; WbReward m = null; foreach (var x in merged) if (x.type == r.type && string.Join(",", x.args ?? new string[0]) == string.Join(",", r.args ?? new string[0])) m = x; if (m == null) { m = new WbReward { type = r.type, args = r.args }; merged.Add(m); } m.diamond += Math.Max(0, r.diamond); if (rel) { if (m.reward == null) m.reward = new TvRewInner { type = 15 }; m.reward.quantity += Math.Max(1, r.reward.quantity); } }
             foreach (var r in merged)
             {
                 var cell = Instantiate(tpl.gameObject, content, false); cell.SetActive(true); Txt(F(cell.transform, "MissionTitle"), RewardText(r));
@@ -144,6 +151,7 @@ namespace BBPC.UnityRuntime
             LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)content);
         }
 
+        private static bool Simplify(WbReward r) { return (r.type & ~4) == 8; }
         private string RewardText(WbReward r)
         {
             try

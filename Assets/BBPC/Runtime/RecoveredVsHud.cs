@@ -154,6 +154,7 @@ namespace BBPC.UnityRuntime
         public void SetNet(int self, int rival)
         {
             if (rivalLeft) rival = -1; // GetOtherNetState -1: el rival ya no esta en la sala
+            if ((netState[0] == -1) != (self == -1)) { var sl = P(selfPlayType == 2 ? "UI/Stage/VSNetGroup/BossLeaveGameLabel" : "UI/Stage/VSNetGroup/BFLeaveGameLabel"); if (sl != null) sl.gameObject.SetActive(self == -1); } // UpdateWeakNetTip 0x2D37450: SetSelfLeaveTextVisible con la red propia caida
             int[] s = { self, rival };
             for (int i = 0; i < 2; i++) { if (netState[i] == s[i]) continue; netState[i] = s[i]; if (disc[i] != null) disc[i].SetActive(s[i] == -1); if (hi[i] != null) hi[i].SetActive(s[i] == 1); }
         }

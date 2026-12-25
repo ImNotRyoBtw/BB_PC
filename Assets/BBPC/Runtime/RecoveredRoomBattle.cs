@@ -314,7 +314,7 @@ namespace BBPC.UnityRuntime
         {
             WatchSocket();
             if (hud == null || udp == null || fe.PlayRoom == null || fe.PlayRoom.Session == null || State != Stage.Playing) return;
-            hud.SetScores(Live5000(0), udp.RivalScore); if (race != null) race.SetScore(Live5000(0), udp.RivalScore); hud.SetTime(fe.PlayRoom.Session.TimeMs); if (pk != null) pk.Tick(fe.PlayRoom.Session.TimeMs); hud.SetNet(udp.SelfNetState, udp.RivalNetState);
+            hud.SetScores(Live5000(0), udp.RivalScore); if (race != null) race.SetScore(Live5000(0), udp.RivalScore); hud.SetTime(fe.PlayRoom.Session.TimeMs); if (pk != null) pk.Tick(fe.PlayRoom.Session.TimeMs); hud.SetNet(Application.internetReachability == NetworkReachability.NotReachable ? -1 : udp.SelfNetState, udp.RivalNetState); /* LatencyWatcher.GetSelfNetState 0x2C7A900: sin red = -1 */
         }
 
         // ---- VS 1v1 contra una persona (OnlineVSPlayRoomPresenter) ----

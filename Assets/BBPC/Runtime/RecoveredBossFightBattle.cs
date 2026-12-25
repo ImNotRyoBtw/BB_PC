@@ -136,7 +136,7 @@ namespace BBPC.UnityRuntime
               + " boss=" + (start.payload.event_detail.bossfight != null && start.payload.event_detail.bossfight.boss != null ? start.payload.event_detail.bossfight.boss.title : "?") + " auid=" + self);
             if (real) { battleRoom = start.payload.room.id; sock.SetRoomToken(battleRoom); SendLoc(2); sock.SyncTime(start.payload.room.battle_id); /* BossFightLoadingPresenter._StartMatch_d__33 */ StartCoroutine(FetchRecords()); } else Debug.Log("[BBPC.BossBattle] SIM OUT 1000 game_location 2 (no enviado)");
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
-            helper = RecoveredVsLoading.Helper(fe, transform, me.stage, 300);
+            helper = RecoveredVsLoading.Helper(fe, transform, me.stage, 300); RecoveredSoundManager.StopBGM(); // BossFightLoadingPresenter.Start 0x2BF9850
             roles = WorldBossRoles.Begin(fe, pl, me, true); // BossFightManager._LoadPlayerRoleAssets: rol de cada jugador mientras carga la cancion
             State = Stage.Loading; loadStarted = Time.realtimeSinceStartup;
             bool midDone = false; // BossFightWSMessageHandler.StartMatch (0x2C139D8): ArenaTransitionDialog (FIGHT); en el punto medio se pasa de Matching a Loading

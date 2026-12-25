@@ -21,7 +21,7 @@ namespace BBPC.UnityRuntime
     // PlayerResultCell por jugador en el Content del scroller), RefreshRewards (MergeModels + WorldBossMissionDiamondCell por recompensa), RefreshWinConditions (WinConditionResult por condicion), RefreshSongInfo
     // (VSSongCell), DealDummyLikes, ShowSceneTrans (ArenaTransition.Close) -> ShowResultEffect: missionTransform on, WinConditionAnimation (activa ResultSummary + marcas, 0,3 s), WinParticles si hasWon,
     // PlayerResultScrollerAnimation (de la ultima celda a la primera; las 3 primeras lentas). OK -> GoToNextGame (ArenaTransition).
-    // NO portado: WinParticleEffect (ParticleSystems), likes de otros jugadores (LikeNotificationManager -> ToastMessageManager.ShowLiked, LikedToastMessage), OnPraising (emoticono por WS), FixSizedScrollerSlider, TryShowPassiveAD, PlayBGM.
+    // NO portado: WinParticleEffect (ParticleSystems), likes de otros jugadores (LikeNotificationManager -> ToastMessageManager.ShowLiked, LikedToastMessage), OnPraising (emoticono por WS), FixSizedScrollerSlider, TryShowPassiveAD.
     public sealed class RecoveredWorldBossRoomEnd : MonoBehaviour
     {
         public const string Pack = "b055f18a1d2e3a4b5c6d7e8f9a0b1c2d";
@@ -87,7 +87,7 @@ namespace BBPC.UnityRuntime
                 if (okb.TryGetComponent<Button>(out var b)) { b.interactable = true; b.onClick.AddListener(OnOk); }
             }
             foreach (var n in new[] { "Content/Particals" }) { var t = P(n); if (t != null) foreach (Transform w in t) w.gameObject.SetActive(false); }
-            DealDummyLikes();
+            DealDummyLikes(); RecoveredSoundManager.PlayBGM(); // Start 0x2A5F9F4
             Debug.Log("[BBPC.WBEnd] escena montada hasWon=" + hasWon + " celdas=" + cells.Count + " rewards=" + (end.rewards != null ? end.rewards.Length : 0));
         }
 

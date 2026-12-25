@@ -68,6 +68,7 @@ namespace BBPC.UnityRuntime
             foreach (var it in sc.objects) { GameObject g; if (it.canvas && it.canvasSettings != null && tree.Objects.TryGetValue(it.id, out g) && g != null && g.TryGetComponent<Canvas>(out var cv)) cv.sortingOrder = Base + it.canvasSettings.sortingOrder; }
             foreach (var sg in root.GetComponentsInChildren<SortingGroup>(true)) if (sg.transform.parent == null || sg.transform.parent.GetComponentInParent<SortingGroup>(true) == null) sg.sortingOrder += Base;
             helper = RecoveredVsLoading.Helper(fe, transform, stage, Base);
+            RecoveredSoundManager.PlayBGM(); // TeamVSRoomEndPresenter.Start 0x2B60670
             Debug.Log("[BBPC.TeamVsEnd] Tracker battle_mode/team_vs_end/enter");
             On(P("Canvas/Content/BlackMask"), true);
             RefreshResult(); RefreshSongInfo(); RefreshScore(); RefreshRewards(); RecoveredRelicUsage.UpdateRelics(frontend, end.relics);

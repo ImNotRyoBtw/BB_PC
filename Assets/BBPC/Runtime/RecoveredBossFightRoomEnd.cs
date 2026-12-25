@@ -65,7 +65,7 @@ namespace BBPC.UnityRuntime
                 if (okb.TryGetComponent<Button>(out var b)) { b.interactable = true; b.onClick.AddListener(OnOk); }
             }
             var pt = P("Content/Particals"); if (pt != null) foreach (Transform w in pt) w.gameObject.SetActive(false);
-            DealDummyLikes();
+            DealDummyLikes(); RecoveredSoundManager.PlayBGM(); // BossFightRoomEndPresenter.Start 0x26CCD2C
             Debug.Log("[BBPC.BossEnd] escena montada hasWon=" + hasWon + " scores=" + (end.scores != null ? end.scores.Length : 0) + " rewards=" + (end.rewards != null ? end.rewards.Length : 0));
         }
 

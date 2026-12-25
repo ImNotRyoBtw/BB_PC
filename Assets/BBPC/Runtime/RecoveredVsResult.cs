@@ -135,6 +135,7 @@ namespace BBPC.UnityRuntime
 
         private void Build(RecoveredFrontend fe, RecoveredPlayRoom pr, int playType, string title, string artist, int difficulty, VsSideResult own, VsSideResult rival, Action ok)
         {
+            RecoveredSoundManager.PlayBGM(); // VSPlayRoomEndPresenter.Start 0x2762E70: vuelve la musica de menu (la ultima cancion)
             fe0 = fe; var pack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = Pack }); if (pack == null) { Debug.LogWarning("[BBPC.VsResult] " + RecoveredUiPacks.LastError); return; }
             tree = RecoveredUiBuilder.Build(pack, pack.scenes[0], pr.transform, fe.PortraitCamera); tree.Root.transform.SetAsLastSibling();
             var cgo = tree.Find("Canvas"); root = cgo.transform; cgo.transform.SetParent(tree.Root.transform, false);

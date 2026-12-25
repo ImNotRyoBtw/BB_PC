@@ -25,7 +25,7 @@ BossFightManager._RefreshCollection_d__162	MoveNext	0x297ECD8	PENDIENTE
 BossFightManager._RefreshCollection_d__162	SetStateMachine	0x297F52C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightManager._RequestBossCollection_d__171	MoveNext	0x297F584	PENDIENTE		
 BossFightManager._RequestBossCollection_d__171	SetStateMachine	0x297F9F4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightManager._SendLoadFinishMessageToServer_d__240	MoveNext	0x297FA70	PENDIENTE		
+BossFightManager._SendLoadFinishMessageToServer_d__240	MoveNext	0x297FA70	CORREGIDA	RecoveredBossFightBattle.cs:ClientOffset	client_offset original
 BossFightManager._SendLoadFinishMessageToServer_d__240	SetStateMachine	0x2980064	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightManager._TryGetBossFightRoomInfo_d__172	MoveNext	0x2980070	PENDIENTE		
 BossFightManager._TryGetBossFightRoomInfo_d__172	SetStateMachine	0x2980668	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -226,8 +226,8 @@ Manager.BossFightManager	WSOnSend	0x2975FC4	PENDIENTE
 Manager.BossFightManager	WSOnMessagePrepare	0x2976008	PENDIENTE		
 Manager.BossFightManager	WSOnMessage	0x297628C	PENDIENTE		
 Manager.BossFightManager	WSOnReconnecting	0x2976374	PENDIENTE		
-Manager.BossFightManager	WSOnReconnectingTimeout	0x29765D0	DISTINTA	RecoveredRoomSocket.cs	El port cierra la sala con un aviso si el WS no vuelve; el original intenta reconectar antes
-Manager.BossFightManager	WSOnClose	0x297660C	DISTINTA	RecoveredRoomSocket.cs	El port cierra la sala con un aviso si el WS no vuelve; el original intenta reconectar antes
+Manager.BossFightManager	WSOnReconnectingTimeout	0x29765D0	CORREGIDA	RecoveredBossFightBattle.cs:WatchSocket	c0e350c/02264ba: reintentos y dialogo de partida interrumpida (0x2C0E860)
+Manager.BossFightManager	WSOnClose	0x297660C	CORREGIDA	RecoveredBossFightBattle.cs:WatchSocket	c0e350c/02264ba: reintentos y dialogo de partida interrumpida (0x2C0E860)
 Manager.BossFightManager	WSOnError	0x2976648	PENDIENTE		
 Manager.BossFightManager	GetUDPClient	0x297664C	FALTA		Partida en vivo entre companeros por UDP: solo conecta si el 1040 trae event_detail.udp_server; no viene en las capturas (los companeros son registros). Sin captura para probarlo
 Manager.BossFightManager	UDPPingServers	0x2976654	PENDIENTE		
@@ -270,7 +270,7 @@ Manager.BossFightManager	GetWSMessageSubject	0x2979440	PENDIENTE
 Manager.BossFightManager	ChangeAllPlayerPrepareState	0x2979464	PENDIENTE		
 Manager.BossFightManager	SubscribeTimeSyncEvents	0x29794DC	PENDIENTE		
 Manager.BossFightManager	SendTimeSyncMessage	0x2979550	PENDIENTE		
-Manager.BossFightManager	CalculateTs	0x2979560	CORREGIDA	RecoveredBossFightBattle.cs:277	El inicio se retrasa por los efectos de entrada
+Manager.BossFightManager	CalculateTs	0x2979560	CORREGIDA	RecoveredBossFightBattle.cs:RunMatch	el retraso de los efectos no se aplicaba (roles ya cedidos al HUD)
 Manager.BossFightManager	get_CurrentMatchRealStartTs	0x297961C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 Manager.BossFightManager	set_CurrentMatchRealStartTs	0x2979624	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 Manager.BossFightManager	IsForceJumping	0x297962C	PENDIENTE		
@@ -298,7 +298,7 @@ WorldBossManager._LoadPlayerRoleAssets_d__139	MoveNext	0x29AAD4C	PENDIENTE
 WorldBossManager._LoadPlayerRoleAssets_d__139	SetStateMachine	0x29AB188	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 WorldBossManager._ReturnToPrepareAsync_d__156	MoveNext	0x29AB194	PENDIENTE		
 WorldBossManager._ReturnToPrepareAsync_d__156	SetStateMachine	0x29AB814	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-WorldBossManager._SendLoadFinishMessageToServer_d__216	MoveNext	0x29AB820	PENDIENTE		
+WorldBossManager._SendLoadFinishMessageToServer_d__216	MoveNext	0x29AB820	CORREGIDA	RecoveredWorldBossBattle.cs:ClientOffset	client_offset original; captura LOG_NET_v4:331 = 8800
 WorldBossManager._SendLoadFinishMessageToServer_d__216	SetStateMachine	0x29ABEA4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 WorldBossManager._TryHostGameRoomAsync_d__131	MoveNext	0x29ABEB0	PENDIENTE		
 WorldBossManager._TryHostGameRoomAsync_d__131	SetStateMachine	0x29AC624	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -431,7 +431,7 @@ Manager.WorldBossManager	SendGameLocationToServer	0x29A30F8	PENDIENTE
 Manager.WorldBossManager	ChangeAllPlayerPrepareState	0x29A3120	PENDIENTE		
 Manager.WorldBossManager	TryHostGameRoomAsync	0x29A3198	PENDIENTE		
 Manager.WorldBossManager	TryJoinGameRoomAsync	0x29A3280	PENDIENTE		
-Manager.WorldBossManager	ExitGameRoom	0x29A3384	PENDIENTE		
+Manager.WorldBossManager	ExitGameRoom	0x29A3384	CORREGIDA	RecoveredWorldBoss.cs:ReturnTab	cierra el WS y POST worldboss/quit con sala (LOG_NET_v4:24551); no pide emoticon/sync
 Manager.WorldBossManager	WSClose	0x29A3524	PENDIENTE		
 Manager.WorldBossManager	TryPostExitGameRoomRequest	0x29A3630	PENDIENTE		
 Manager.WorldBossManager	CleanRoomInfo	0x29A3774	PENDIENTE		
@@ -452,8 +452,8 @@ Manager.WorldBossManager	WSForceSendMessageImpl	0x29A45CC	PENDIENTE
 Manager.WorldBossManager	WSSendMessage	0x29A46CC	PENDIENTE		
 Manager.WorldBossManager	WSSendClientMessageWithWaitResp	0x29A4898	PENDIENTE		
 Manager.WorldBossManager	SubscribeWSEventBus	0x29A49DC	PENDIENTE		
-Manager.WorldBossManager	DisconnectAndReturnTab	0x29A4A5C	PENDIENTE		
-Manager.WorldBossManager	ReturnToPrepare	0x29A4B58	PENDIENTE		
+Manager.WorldBossManager	DisconnectAndReturnTab	0x29A4A5C	CORREGIDA	RecoveredWorldBoss.cs:ReturnTab	cierra el WS y POST worldboss/quit con sala (LOG_NET_v4:24551); no pide emoticon/sync
+Manager.WorldBossManager	ReturnToPrepare	0x29A4B58	NO APLICA		solo partidas de clan; el no-clan vuelve por DisconnectAndReturnTab
 Manager.WorldBossManager	IsGuildGame	0x29A4D5C	PENDIENTE		
 Manager.WorldBossManager	ReturnToPrepareAsync	0x29A4E4C	PENDIENTE		
 Manager.WorldBossManager	GetDebugInfo	0x29A4EF8	PENDIENTE		
@@ -471,9 +471,9 @@ Manager.WorldBossManager	WSOnOpen	0x29A5734	PENDIENTE
 Manager.WorldBossManager	WSOnSend	0x29A580C	PENDIENTE		
 Manager.WorldBossManager	WSOnMessagePrepare	0x29A5850	PENDIENTE		
 Manager.WorldBossManager	WSOnMessage	0x29A5A5C	PENDIENTE		
-Manager.WorldBossManager	WSOnReconnecting	0x29A5B44	PENDIENTE		
-Manager.WorldBossManager	WSOnReconnectingTimeout	0x29A5D9C	PENDIENTE		
-Manager.WorldBossManager	WSOnClose	0x29A5DD8	PENDIENTE		
+Manager.WorldBossManager	WSOnReconnecting	0x29A5B44	CORREGIDA	RecoveredWorldBossSocket.cs:Run; RecoveredWorldBossBattle.cs:WatchSocket	c0e350c
+Manager.WorldBossManager	WSOnReconnectingTimeout	0x29A5D9C	CORREGIDA	RecoveredWorldBossSocket.cs:Run; RecoveredWorldBossBattle.cs:WatchSocket	c0e350c
+Manager.WorldBossManager	WSOnClose	0x29A5DD8	CORREGIDA	RecoveredWorldBossSocket.cs:Run; RecoveredWorldBossBattle.cs:WatchSocket	c0e350c
 Manager.WorldBossManager	WSOnError	0x29A5E14	PENDIENTE		
 Manager.WorldBossManager	SubscribeTimeSyncEvents	0x29A5E18	PENDIENTE		
 Manager.WorldBossManager	SendTimeSyncMessage	0x29A5E8C	PENDIENTE		
@@ -505,8 +505,8 @@ Manager.WorldBossManager	UpdateWinConditionIfNeed	0x29A742C	PENDIENTE
 Manager.WorldBossManager	CleanFakeUserIfNeed	0x29A74B0	PENDIENTE		
 Manager.WorldBossManager	TryLoadAssetsWithProgress	0x29A7D48	PENDIENTE		
 Manager.WorldBossManager	TryLoadFakeUserHitRecordWithProgressIfNeed	0x29A7E28	PENDIENTE		
-Manager.WorldBossManager	SendLoadAssetsProgress	0x29A7F30	PENDIENTE		
-Manager.WorldBossManager	SendLoadProgressMessage	0x29A8240	PENDIENTE		
+Manager.WorldBossManager	SendLoadAssetsProgress	0x29A7F30	CORREGIDA	RecoveredWorldBossBattle.cs:SendProgress	la partida real no estaba conectada; ahora manda 1041 {loading_progress,battle_id,version}
+Manager.WorldBossManager	SendLoadProgressMessage	0x29A8240	CORREGIDA	RecoveredWorldBossBattle.cs:SendProgress	la partida real no estaba conectada; ahora manda 1041 {loading_progress,battle_id,version}
 Manager.WorldBossManager	LogLastLoadingProgress	0x29A8584	PENDIENTE		
 Manager.WorldBossManager	RaiseReloadForNewUserEvent	0x29A8718	PENDIENTE		
 Manager.WorldBossManager	GetSelfRoomUserModel	0x29A873C	PENDIENTE		
@@ -8286,8 +8286,8 @@ VersusBattle.Online.Scripts.WebSocket.WebSocketEvents	set_OnMessagePrepare	0x2A9
 VersusBattle.Online.Scripts.WebSocket.WebSocketEvents	get_OnMessage	0x2A95614	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.WebSocket.WebSocketEvents	set_OnMessage	0x2A9561C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.WebSocket.WebSocketEvents	.ctor	0x2A95624	NO APLICA		(filtro automatico, no leido) constructor vacio
-PlayRoomTimeCoordinator.Forced	.ctor	0x2A55814	PENDIENTE		
-PlayRoomTimeCoordinator.Forced	CalculateOffsetTs	0x2A56A58	PENDIENTE		
+PlayRoomTimeCoordinator.Forced	.ctor	0x2A55814	IGUAL	RecoveredCountdown.cs:ClientOffsetMs; RecoveredWorldBossBattle.cs:RunMatch	etapas EE + cuenta atras + 16 ms; la etapa RPG (3000 ms) no aplica
+PlayRoomTimeCoordinator.Forced	CalculateOffsetTs	0x2A56A58	IGUAL	RecoveredCountdown.cs:ClientOffsetMs; RecoveredWorldBossBattle.cs:RunMatch	etapas EE + cuenta atras + 16 ms; la etapa RPG (3000 ms) no aplica
 VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	ForceDelay	0x2A557B8	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
 VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	get_ActualGamePlayStartOffset	0x2A5583C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	set_ActualGamePlayStartOffset	0x2A55844	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -8302,15 +8302,15 @@ VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	set_CurrentCountDo
 VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	.ctor	0x2A5589C	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
 VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	InitGameTs	0x2A559B4	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
 VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	AssignSynchronizedGameStartTs	0x2A55BD4	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
-VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	CalculatePredefined	0x2A55DC4	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
-VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	AssignEntryEffectStartTs	0x2A55E84	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
-VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetStageEndTsForStage	0x2A55EF4	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
-VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetTsImpl	0x2A55F9C	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
-VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetStageEndTotalOffsetTsForStage	0x2A561A0	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
-VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetStageOffsetTsForStage	0x2A56248	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
-VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	ToString	0x2A562F0	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
-VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	MatchedType	0x2A56478	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
-VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	.cctor	0x2A567F8	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
+VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	CalculatePredefined	0x2A55DC4	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	AssignEntryEffectStartTs	0x2A55E84	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetStageEndTsForStage	0x2A55EF4	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetTsImpl	0x2A55F9C	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetStageEndTotalOffsetTsForStage	0x2A561A0	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetStageOffsetTsForStage	0x2A56248	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	ToString	0x2A562F0	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	MatchedType	0x2A56478	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	.cctor	0x2A567F8	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayerInfoCell	GetShowStatue	0x2A53EA0	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayerInfoCell	Hide	0x2A53F10	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayerInfoCell	Show	0x2A53F84	PENDIENTE		
@@ -8334,7 +8334,7 @@ VersusBattle.Online.Scripts.WorldBoss.WorldBossHelper	CreateRoom	0x2A56BAC	PENDI
 VersusBattle.Online.Scripts.WorldBoss.WorldBossHelper	JoinRoom	0x2A56D0C	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossHelper	TryGetLeaderBoardInfo	0x2A56E90	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossHelper	TryGetGuildLeaderBoardInfo	0x2A56F34	PENDIENTE		
-WorldBossLoadingPresenter._CancelMatch_d__30	MoveNext	0x2A5A044	PENDIENTE		
+WorldBossLoadingPresenter._CancelMatch_d__30	MoveNext	0x2A5A044	CORREGIDA	RecoveredWorldBoss.cs:CancelMatch	1034 y vuelta a la pestana
 WorldBossLoadingPresenter._CancelMatch_d__30	SetStateMachine	0x2A5A570	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 WorldBossLoadingPresenter._LoadAll_d__32	MoveNext	0x2A5A57C	PENDIENTE		
 WorldBossLoadingPresenter._LoadAll_d__32	SetStateMachine	0x2A5B464	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -8344,9 +8344,9 @@ WorldBossLoadingPresenter._LoadRolesData_d__26	MoveNext	0x2A5B530	PENDIENTE
 WorldBossLoadingPresenter._LoadRolesData_d__26	SetStateMachine	0x2A5BADC	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 WorldBossLoadingPresenter._SendLoadFailMessageToServer_d__37	MoveNext	0x2A5BAE8	PENDIENTE		
 WorldBossLoadingPresenter._SendLoadFailMessageToServer_d__37	SetStateMachine	0x2A5BE9C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-WorldBossLoadingPresenter._StartMatchWithTimeout_d__27	MoveNext	0x2A5D2F8	PENDIENTE		
+WorldBossLoadingPresenter._StartMatchWithTimeout_d__27	MoveNext	0x2A5D2F8	DISTINTA	RecoveredWorldBossLoading.cs:TimeoutReturn	ReturnButton en vez de DisconnectAndReturnTab + dialogo
 WorldBossLoadingPresenter._StartMatchWithTimeout_d__27	SetStateMachine	0x2A5D87C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-WorldBossLoadingPresenter._StartMatch_d__31	MoveNext	0x2A5BEA8	PENDIENTE		
+WorldBossLoadingPresenter._StartMatch_d__31	MoveNext	0x2A5BEA8	CORREGIDA	RecoveredWorldBossBattle.cs:StartLoading	
 WorldBossLoadingPresenter._StartMatch_d__31	SetStateMachine	0x2A5D2EC	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 WorldBossLoadingPresenter._TryLoadAssets_d__33	MoveNext	0x2A5D888	PENDIENTE		
 WorldBossLoadingPresenter._TryLoadAssets_d__33	SetStateMachine	0x2A5F008	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -8359,22 +8359,22 @@ WorldBossLoadingPresenter.__c	_TryLoadAssets_b__33_0	0x2A59F64	PENDIENTE
 WorldBossLoadingPresenter.__c__DisplayClass32_0	.ctor	0x2A5A018	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 WorldBossLoadingPresenter.__c__DisplayClass32_0	_LoadAll_b__0	0x2A5A020	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	Awake	0x2A5846C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	AddListener	0x2A5873C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	InitUI	0x2A587CC	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	LoadDefaultRolesData	0x2A58958	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	Start	0x2A589E4	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	StartMatchWithTimeout	0x2A58C88	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	Update	0x2A58D28	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	UpdateNetPlayersLoadingProgress	0x2A58E50	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	AddListener	0x2A5873C	CORREGIDA	RecoveredWorldBossLoading.cs; RecoveredWorldBoss.cs:CancelMatch	la escena sale durante la busqueda, con cancelar; al vencer los 120 s el port ofrece ReturnButton en vez de cerrar solo
+VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	InitUI	0x2A587CC	CORREGIDA	RecoveredWorldBossLoading.cs; RecoveredWorldBoss.cs:CancelMatch	la escena sale durante la busqueda, con cancelar; al vencer los 120 s el port ofrece ReturnButton en vez de cerrar solo
+VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	LoadDefaultRolesData	0x2A58958	FALTA		casillas de la tragaperras (EnhancedScroller) durante la busqueda
+VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	Start	0x2A589E4	CORREGIDA	RecoveredWorldBossLoading.cs; RecoveredWorldBoss.cs:CancelMatch	la escena sale durante la busqueda, con cancelar; al vencer los 120 s el port ofrece ReturnButton en vez de cerrar solo
+VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	StartMatchWithTimeout	0x2A58C88	CORREGIDA	RecoveredWorldBossLoading.cs; RecoveredWorldBoss.cs:CancelMatch	la escena sale durante la busqueda, con cancelar; al vencer los 120 s el port ofrece ReturnButton en vez de cerrar solo
+VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	Update	0x2A58D28	CORREGIDA	RecoveredWorldBossLoading.cs; RecoveredWorldBoss.cs:CancelMatch	la escena sale durante la busqueda, con cancelar; al vencer los 120 s el port ofrece ReturnButton en vez de cerrar solo
+VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	UpdateNetPlayersLoadingProgress	0x2A58E50	CORREGIDA	RecoveredWorldBossLoading.cs; RecoveredWorldBoss.cs:CancelMatch	la escena sale durante la busqueda, con cancelar; al vencer los 120 s el port ofrece ReturnButton en vez de cerrar solo
 VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	LoadRolesData	0x2A58FFC	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	OnDestroy	0x2A590EC	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	UpdateLoadingProgress	0x2A59274	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	CancelMatch	0x2A59300	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	StartMatch	0x2A593A4	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	CancelMatch	0x2A59300	CORREGIDA	RecoveredWorldBossLoading.cs; RecoveredWorldBoss.cs:CancelMatch	la escena sale durante la busqueda, con cancelar; al vencer los 120 s el port ofrece ReturnButton en vez de cerrar solo
+VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	StartMatch	0x2A593A4	CORREGIDA	RecoveredWorldBossLoading.cs; RecoveredWorldBoss.cs:CancelMatch	la escena sale durante la busqueda, con cancelar; al vencer los 120 s el port ofrece ReturnButton en vez de cerrar solo
 VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	LoadAll	0x2A59474	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	TryLoadAssets	0x2A59548	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	RequestRetryLoadAll	0x2A5961C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	ShowFailDialog	0x2A59630	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	ShowFailDialog	0x2A59630	DISTINTA	RecoveredWorldBossLoading.cs:TimeoutReturn	sin dialogo de error al vencer la busqueda
 VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	SendLoadFailMessageToServer	0x2A596B4	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	OnWSRefresh	0x2A59734	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossLoadingPresenter	.ctor	0x2A599AC	PENDIENTE		
@@ -8434,7 +8434,7 @@ VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	get_ForceJumpEve
 VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	set_ForceJumpEventCache	0x2A626C0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	get_IsInTransition	0x2A626C8	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	get_CurrentLocation	0x2A62728	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	set_CurrentLocation	0x2A6279C	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	set_CurrentLocation	0x2A6279C	IGUAL	RecoveredWorldBossBattle.cs:ShowEnd	1131 -> transicion y resultado
 VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	HandleWSEvent	0x2A62868	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	ForceJumpGameLocationIfNeed	0x2A62F34	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	StopCurrentTransition	0x2A632EC	PENDIENTE		
@@ -8442,9 +8442,9 @@ VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	DismissGameRoom	
 VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	StartMatchFromGuildPrepare	0x2A63508	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	CancelMatch	0x2A636A0	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	UpdateMatchToLoadingFromPrepare	0x2A6374C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	UpdateMatchToLoading	0x2A6393C	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	UpdateMatchToLoading	0x2A6393C	CORREGIDA	RecoveredWorldBoss.cs:OnWs	1040 mientras se busca -> carga
 VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	StartGamePlay	0x2A639C0	CORREGIDA	RecoveredWorldBossBattle.cs:135	Igual que BossFight
-VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	StartGameEnd	0x2A63BD0	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	StartGameEnd	0x2A63BD0	IGUAL	RecoveredWorldBossBattle.cs:ShowEnd	1131 -> transicion y resultado
 VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	InvalidEnd	0x2A63C9C	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	CreateNewTransition	0x2A63D38	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossWSMessageHandler	DismissGameRoom	0x2A63DFC	PENDIENTE		
@@ -10193,11 +10193,11 @@ BaseUDPEventCenter	add_OnReceiveUDPPacket	0x2704350	NO APLICA		(filtro automatic
 BaseUDPEventCenter	remove_OnReceiveUDPPacket	0x2704400	NO APLICA		(filtro automatico, no leido) evento automatico
 BaseUDPEventCenter	SendPacket	0x27044B0	IGUAL	RecoveredRoomUdp.cs:120	
 BaseUDPEventCenter	.ctor	0x27044CC	NO APLICA		(filtro automatico, no leido) constructor vacio
-BaseWebSocket._Reconnect_d__52	MoveNext	0x2709AE0	PENDIENTE		
+BaseWebSocket._Reconnect_d__52	MoveNext	0x2709AE0	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
 BaseWebSocket._Reconnect_d__52	SetStateMachine	0x2709E64	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BaseWebSocket._StartReconnectTimeoutTimer_d__53	MoveNext	0x2709E70	PENDIENTE		
+BaseWebSocket._StartReconnectTimeoutTimer_d__53	MoveNext	0x2709E70	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
 BaseWebSocket._StartReconnectTimeoutTimer_d__53	SetStateMachine	0x270A280	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BaseWebSocket	.ctor	0x270846C	PENDIENTE		
+BaseWebSocket	.ctor	0x270846C	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
 BaseWebSocket	get_Events	0x2708D10	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 BaseWebSocket	set_Events	0x2708D18	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 BaseWebSocket	get_CurrentWSState	0x2708D20	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -10206,28 +10206,28 @@ BaseWebSocket	get_LastException	0x2708D30	NO APLICA		(filtro automatico, no leid
 BaseWebSocket	set_LastException	0x2708D38	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 BaseWebSocket	get_AddressParams	0x2708D40	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 BaseWebSocket	set_AddressParams	0x2708D48	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-BaseWebSocket	get_ReadyState	0x2708D50	PENDIENTE		
+BaseWebSocket	get_ReadyState	0x2708D50	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
 BaseWebSocket	get_Address	0x2708D68	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 BaseWebSocket	set_Address	0x2708D70	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 BaseWebSocket	get_ReconnectTimeoutDuration	0x2708D78	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 BaseWebSocket	set_ReconnectTimeoutDuration	0x2708D80	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 BaseWebSocket	get_KeepAliveIntervalMs	0x2708D88	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 BaseWebSocket	set_KeepAliveIntervalMs	0x2708D90	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-BaseWebSocket	RegisterEvents	0x2708D98	PENDIENTE		
-BaseWebSocket	ConnectAsync	0x2708DA0	PENDIENTE		
-BaseWebSocket	TrySend	0x27090AC	PENDIENTE		
-BaseWebSocket	Close	0x270914C	PENDIENTE		
-BaseWebSocket	Socket_OnOpen	0x270939C	PENDIENTE		
-BaseWebSocket	Socket_OnMessagePrepare	0x2709484	PENDIENTE		
-BaseWebSocket	Socket_OnMessage	0x270954C	PENDIENTE		
-BaseWebSocket	Socket_OnClose	0x2709574	PENDIENTE		
-BaseWebSocket	Socket_OnError	0x2709628	PENDIENTE		
-BaseWebSocket	Socket_OnSend	0x2709690	PENDIENTE		
-BaseWebSocket	Reconnect	0x27096E4	PENDIENTE		
-BaseWebSocket	StartReconnectTimeoutTimer	0x2709798	PENDIENTE		
-BaseWebSocket	ReleaseCurrentSocket	0x270986C	PENDIENTE		
-BaseWebSocket	ReleaseActions	0x2709A7C	PENDIENTE		
-BaseWebSocket	ChangeWSState	0x2709A88	PENDIENTE		
+BaseWebSocket	RegisterEvents	0x2708D98	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	ConnectAsync	0x2708DA0	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	TrySend	0x27090AC	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	Close	0x270914C	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	Socket_OnOpen	0x270939C	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	Socket_OnMessagePrepare	0x2709484	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	Socket_OnMessage	0x270954C	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	Socket_OnClose	0x2709574	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	Socket_OnError	0x2709628	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	Socket_OnSend	0x2709690	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	Reconnect	0x27096E4	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	StartReconnectTimeoutTimer	0x2709798	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	ReleaseCurrentSocket	0x270986C	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	ReleaseActions	0x2709A7C	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
+BaseWebSocket	ChangeWSState	0x2709A88	IGUAL	RecoveredRoomSocket.cs; RecoveredWorldBossSocket.cs	leidas ConnectAsync, Socket_OnClose y _Reconnect_d__52; 1006 en la primera conexion = perdida, 1000/1016 = reintentar (WebSocket.cs:214/969/1089)
 BossFightCoinPresenter.__c__DisplayClass8_0	.ctor	0x26A1AB0	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 BossFightCoinPresenter.__c__DisplayClass8_0	_CoinMove_b__0	0x26A1FBC	PENDIENTE		
 BossFightCoinPresenter.__c__DisplayClass9_0	.ctor	0x26A1F2C	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
@@ -10724,8 +10724,8 @@ OnlineVSGameManager	TryStartDuelAsync	0x26D3D9C	PENDIENTE
 OnlineVSGameManager	WaitForRoomInfo	0x26D3ECC	PENDIENTE		
 OnlineVSGameManager	PrepareRequestGameRoomInfo	0x26D3FA8	PENDIENTE		
 OnlineVSGameManager	CleanRoomInfo	0x26D4020	PENDIENTE		
-OnlineVSGameManager	WSCheckBeforeClosed	0x26D4060	PENDIENTE		
-OnlineVSGameManager	ExitGameRoom	0x26D416C	PENDIENTE		
+OnlineVSGameManager	WSCheckBeforeClosed	0x26D4060	IGUAL	RecoveredRoomSocket.cs; RecoveredVsMatch.cs	1210 = traspaso a simulacion y cierre
+OnlineVSGameManager	ExitGameRoom	0x26D416C	IGUAL	RecoveredRoomBattle.cs:WatchSocket/ExitToMenu	mismo efecto; el estado reactivo no existe en el port
 OnlineVSGameManager	GetNewClientID	0x26D4384	PENDIENTE		
 OnlineVSGameManager	WSClose	0x26D43E8	PENDIENTE		
 OnlineVSGameManager	TryPostExitGameRoomRequest	0x26D450C	PENDIENTE		
@@ -10736,25 +10736,25 @@ OnlineVSGameManager	WSSendMessage	0x26D4890	PENDIENTE
 OnlineVSGameManager	TryPostCreateGameRoomRequest	0x26D4A7C	PENDIENTE		
 OnlineVSGameManager	TryPostJoinGameRoomRequest	0x26D4BAC	PENDIENTE		
 OnlineVSGameManager	BeSummoned	0x26D4CDC	PENDIENTE		
-OnlineVSGameManager	UpdateCurrentRoomInfo	0x26D53D4	PENDIENTE		
+OnlineVSGameManager	UpdateCurrentRoomInfo	0x26D53D4	IGUAL	RecoveredRoomBattle.cs:OnWs; RecoveredRoomSocket.cs:HandleIn	1040/1042/1131/1221/1010 y respuesta 930 (N+1)
 OnlineVSGameManager	UpdatePingConfigToCurrentMatchInfo	0x26D5BA0	PENDIENTE		
 OnlineVSGameManager	CreateCurrentMatchInfo	0x26D5C58	PENDIENTE		
 OnlineVSGameManager	WriteModeExtraInfo	0x26D5E00	PENDIENTE		
 OnlineVSGameManager	157_0	0x26D5F1C	PENDIENTE		
 OnlineVSGameManager	WSConnect	0x26D5FEC	PENDIENTE		
 OnlineVSGameManager	WSConfirm	0x26D610C	PENDIENTE		
-OnlineVSGameManager	ChangeOnlineVSRoomState	0x26D61B8	PENDIENTE		
-OnlineVSGameManager	WSOnOpen	0x26D6298	PENDIENTE		
+OnlineVSGameManager	ChangeOnlineVSRoomState	0x26D61B8	IGUAL	RecoveredRoomBattle.cs:WatchSocket/ExitToMenu	mismo efecto; el estado reactivo no existe en el port
+OnlineVSGameManager	WSOnOpen	0x26D6298	IGUAL	RecoveredRoomBattle.cs:OnWs; RecoveredRoomSocket.cs:HandleIn	1040/1042/1131/1221/1010 y respuesta 930 (N+1)
 OnlineVSGameManager	WSOnSend	0x26D62B0	PENDIENTE		
-OnlineVSGameManager	WSOnMessagePrepare	0x26D62EC	PENDIENTE		
+OnlineVSGameManager	WSOnMessagePrepare	0x26D62EC	IGUAL	RecoveredRoomBattle.cs:OnWs; RecoveredRoomSocket.cs:HandleIn	1040/1042/1131/1221/1010 y respuesta 930 (N+1)
 OnlineVSGameManager	WSSendMessage	0x26D6768	PENDIENTE		
 OnlineVSGameManager	HandleCommonErrorFromMainThread	0x26D6788	PENDIENTE		
-OnlineVSGameManager	WSOnMessage	0x26D6834	PENDIENTE		
-OnlineVSGameManager	InvalidEnd	0x26D6BD4	PENDIENTE		
-OnlineVSGameManager	UpdateTransferBySimulationState	0x26D6D50	PENDIENTE		
-OnlineVSGameManager	WSOnReconnecting	0x26D6F38	PENDIENTE		
-OnlineVSGameManager	WSOnReconnectingTimeout	0x26D7110	PENDIENTE		
-OnlineVSGameManager	WSOnClose	0x26D7128	PENDIENTE		
+OnlineVSGameManager	WSOnMessage	0x26D6834	IGUAL	RecoveredRoomBattle.cs:OnWs; RecoveredRoomSocket.cs:HandleIn	1040/1042/1131/1221/1010 y respuesta 930 (N+1)
+OnlineVSGameManager	InvalidEnd	0x26D6BD4	IGUAL	RecoveredRoomBattle.cs:OnWs; RecoveredRoomSocket.cs:HandleIn	1040/1042/1131/1221/1010 y respuesta 930 (N+1)
+OnlineVSGameManager	UpdateTransferBySimulationState	0x26D6D50	IGUAL	RecoveredRoomSocket.cs; RecoveredVsMatch.cs	1210 = traspaso a simulacion y cierre
+OnlineVSGameManager	WSOnReconnecting	0x26D6F38	CORREGIDA	RecoveredRoomSocket.cs:RunRx	c0e350c: la sala privada tambien reintenta (60 veces, 1 s, 3 s por conexion); el 1v1 ya lo hacia
+OnlineVSGameManager	WSOnReconnectingTimeout	0x26D7110	CORREGIDA	RecoveredRoomSocket.cs:RunRx	c0e350c: la sala privada tambien reintenta (60 veces, 1 s, 3 s por conexion); el 1v1 ya lo hacia
+OnlineVSGameManager	WSOnClose	0x26D7128	CORREGIDA	RecoveredRoomSocket.cs:RunRx	c0e350c: la sala privada tambien reintenta (60 veces, 1 s, 3 s por conexion); el 1v1 ya lo hacia
 OnlineVSGameManager	WSOnError	0x26D7214	PENDIENTE		
 OnlineVSGameManager	WSSendMessageWithBattleID	0x26D7314	PENDIENTE		
 OnlineVSGameManager	WSSendMessageWithCurrentMatchBattleID	0x26D744C	PENDIENTE		
@@ -10780,15 +10780,15 @@ OnlineVSGameManager	InitSelfRoleAssets	0x26D7C54	PENDIENTE
 OnlineVSGameManager	InitRivalRoleAsset	0x26D7D24	PENDIENTE		
 OnlineVSGameManager	TryLoadAssetsWithProgress	0x26D7DF0	PENDIENTE		
 OnlineVSGameManager	SendLoadFinishEvent	0x26D7ED0	PENDIENTE		
-OnlineVSGameManager	SendLoadAssetsProgress	0x26D7EFC	PENDIENTE		
+OnlineVSGameManager	SendLoadAssetsProgress	0x26D7EFC	CORREGIDA	RecoveredRoomBattle.cs:SendProgress; RecoveredCountdown.cs:ClientOffsetMs	client_offset = 1000 + cuenta atras + 16 + efectos de entrada; el port mandaba los ms de carga
 OnlineVSGameManager	CleanMatchInfo	0x26D8120	PENDIENTE		
 OnlineVSGameManager	TryTransferBySimulation	0x26D81B8	PENDIENTE		
 OnlineVSGameManager	TryLoadMatchAssetAsyncIfTransferBySimulation	0x26D8320	PENDIENTE		
 OnlineVSGameManager	SendTransferPingResultToSever	0x26D8400	PENDIENTE		
-OnlineVSGameManager	DisconnectWSIfTransferBySimulation	0x26D84E0	PENDIENTE		
+OnlineVSGameManager	DisconnectWSIfTransferBySimulation	0x26D84E0	IGUAL	RecoveredRoomSocket.cs; RecoveredVsMatch.cs	1210 = traspaso a simulacion y cierre
 OnlineVSGameManager	WSSimpleSendMessage	0x26D8578	PENDIENTE		
 OnlineVSGameManager	SubscribeWSEventBus	0x26D8598	PENDIENTE		
-OnlineVSGameManager	DisconnectAndReturnTab	0x26D860C	PENDIENTE		
+OnlineVSGameManager	DisconnectAndReturnTab	0x26D860C	IGUAL	RecoveredRoomBattle.cs:WatchSocket/ExitToMenu	mismo efecto; el estado reactivo no existe en el port
 OnlineVSGameManager	ReturnToPrepare	0x26D86CC	PENDIENTE		
 OnlineVSGameManager	GetDebugInfo	0x26D86D0	PENDIENTE		
 OnlineVSGameManager	GetTimeSyncer	0x26D87C0	PENDIENTE		
@@ -10802,7 +10802,7 @@ OnlineVSGameManager	WaitUDPPingFinish	0x26D8F04	PENDIENTE
 OnlineVSGameManager	GetWebSocket	0x26D8FE0	PENDIENTE		
 OnlineVSGameManager	SubscribeTimeSyncEvents	0x26D8FE8	PENDIENTE		
 OnlineVSGameManager	SendTimeSyncMessage	0x26D9104	PENDIENTE		
-OnlineVSGameManager	CalculateTs	0x26D911C	PENDIENTE		
+OnlineVSGameManager	CalculateTs	0x26D911C	CORREGIDA	RecoveredRoomBattle.cs:SendProgress; RecoveredCountdown.cs:ClientOffsetMs	client_offset = 1000 + cuenta atras + 16 + efectos de entrada; el port mandaba los ms de carga
 OnlineVSGameManager	GetReactiveWebSockStateValue	0x26D91DC	PENDIENTE		
 OnlineVSGameManager	GetCurrentRoomPlayers	0x26D9224	PENDIENTE		
 OnlineVSGameManager	GetAllAddedInRoomPlayers	0x26D923C	PENDIENTE		
@@ -11040,9 +11040,9 @@ OnlineVSWebSocket	get_SocketOpenCount	0x270BAC0	NO APLICA		(filtro automatico, n
 OnlineVSWebSocket	set_SocketOpenCount	0x270BAC8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSWebSocket	get_KeepAliveIntervalMs	0x270BAD0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSWebSocket	set_KeepAliveIntervalMs	0x270BAD8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-OnlineVSWebSocket	.ctor	0x270BAE0	PENDIENTE		
-OnlineVSWebSocket	ForceSend	0x270BC78	PENDIENTE		
-OnlineVSWebSocket	Socket_OnOpen	0x270BC7C	PENDIENTE		
+OnlineVSWebSocket	.ctor	0x270BAE0	IGUAL	RecoveredRoomSocket.cs	envoltorio de BaseWebSocket con room_id/battle_id
+OnlineVSWebSocket	ForceSend	0x270BC78	IGUAL	RecoveredRoomSocket.cs	envoltorio de BaseWebSocket con room_id/battle_id
+OnlineVSWebSocket	Socket_OnOpen	0x270BC7C	IGUAL	RecoveredRoomSocket.cs	envoltorio de BaseWebSocket con room_id/battle_id
 OnlineVsDialogHelper.__c	.cctor	0x26C519C	NO APLICA		(filtro automatico, no leido) clase generada por el compilador
 OnlineVsDialogHelper.__c	.ctor	0x26C5204	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 OnlineVsDialogHelper.__c	_DismissAllShowingDialog_b__17_0	0x26C520C	PENDIENTE		

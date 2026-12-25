@@ -190,7 +190,7 @@ namespace BBPC.UnityRuntime
         // IN: 1 (ack de 1032), 930, y 1040 (sala con 9 jugadores + world_boss.boss + udp_server + ping_config) -> Loading (pendiente). Se vuelca todo a worldboss_ws.log.
         private void OnWs(string m)
         {
-            int i = m.IndexOf("\"type\":"); string t = i >= 0 ? m.Substring(i + 7, Math.Min(6, m.Length - i - 7)) : "?";
+            int i = m.IndexOf("\"type\":"); string t = i >= 0 ? m.Substring(i + 7, Math.Min(6, m.Length - i - 7)).TrimStart() : "?";
             if (!t.StartsWith("930") && !t.StartsWith("910")) Debug.Log("[BBPC.WB] WS IN type=" + t + " len=" + m.Length);
             int type = 0; foreach (char ch in t) { if (ch < '0' || ch > '9') break; type = type * 10 + (ch - '0'); }
             // UpdateMatchToLoading 0x2A6393C: el 1040 solo vale mientras se busca (game_location 5).

@@ -6325,9 +6325,9 @@ TeamVSNetworkCenter._WaitUDPPingFinish_d__74	MoveNext	0x2B56C14	PENDIENTE
 TeamVSNetworkCenter._WaitUDPPingFinish_d__74	SetStateMachine	0x2B5707C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	add_ReloadForNewUser	0x2B47764	NO APLICA		(filtro automatico, no leido) evento automatico
 VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	remove_ReloadForNewUser	0x2B48180	NO APLICA		(filtro automatico, no leido) evento automatico
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPConnect	0x2B4A1B8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendMessageWithWaitResp	0x2B4B2D4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WaitUDPConnected	0x2B4E704	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPConnect	0x2B4A1B8	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendMessageWithWaitResp	0x2B4B2D4	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WaitUDPConnected	0x2B4E704	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
 VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	get_TimeSyncer	0x2B4E7E4	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	set_TimeSyncer	0x2B4E7EC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	get_UdpEventCenter	0x2B4E7F4	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -6343,70 +6343,70 @@ VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	get_WSBus	0x2B4E83C	NO AP
 VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	set_WSBus	0x2B4E844	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	get_IsGameInvalidEnd	0x2B4E84C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	set_IsGameInvalidEnd	0x2B4E854	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	.ctor	0x2B4E860	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	StopUDPPing	0x2B4E96C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	TryPostExitGameRoomRequest	0x2B4E998	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSConnectForMatch	0x2B4EADC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSConnectForRoom	0x2B4EBE0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSCheckBeforeClosed	0x2B4ECE4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSClose	0x2B4EE2C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSConfirm	0x2B4EF38	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSimpleSendMessage	0x2B4EFE4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendMessage	0x2B4F128	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendMessageImpl	0x2B4F254	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendPlayerJoin	0x2B4F368	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSForceSendMessageImpl	0x2B4F588	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendMessage	0x2B4F69C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendClientMessageWithWaitResp	0x2B4F87C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	SubscribeWSEventBus	0x2B4F9C0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	EnsureWSAvailable	0x2B4FA38	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetDebugInfo	0x2B4FAE4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetTimeSyncer	0x2B4FC44	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	CreateNewTimeSyncer	0x2B4FC4C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	CreateTimeSyncerWithTracker	0x2B4FCB8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	EnsureTimeSyncerValid	0x2B4FD6C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendObjectMessageWithWaitResp	0x2B4FDE4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	TryWSSendMessageWithWaitResp	0x2B4FF24	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetReactiveWebSockState	0x2B5005C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetReactiveWebSockStateValue	0x2B5010C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnOpen	0x2B501D0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnSend	0x2B502B8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnMessagePrepare	0x2B502F4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnMessage	0x2B50510	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnReconnecting	0x2B505F8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnReconnectingTimeout	0x2B50860	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnClose	0x2B5089C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnError	0x2B508D8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	SubscribeTimeSyncEvents	0x2B508DC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	SendTimeSyncMessage	0x2B50950	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetUDPClient	0x2B50960	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPPingServers	0x2B50968	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WaitUDPPingFinish	0x2B50A40	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetUDPPingResult	0x2B50B10	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetUDPPingResultPayload	0x2B50B8C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WaitForUDPPingResultPayload	0x2B50C18	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPClose	0x2B50D2C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPSendMessage	0x2B50D58	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPOnMessage	0x2B50D74	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPOnOpen	0x2B50DAC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPOnClose	0x2B50DB0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPOnError	0x2B50DB4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UpdateCurrentRoomInfoIfNeed	0x2B50DB8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	RaiseReloadForNewUserEvent	0x2B51064	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetWSBus	0x2B51088	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetWSMessageSubject	0x2B51090	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	SendGameLocationToServer	0x2B510AC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	BeSummoned	0x2B510D4	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	.ctor	0x2B4E860	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	StopUDPPing	0x2B4E96C	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	TryPostExitGameRoomRequest	0x2B4E998	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSConnectForMatch	0x2B4EADC	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSConnectForRoom	0x2B4EBE0	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSCheckBeforeClosed	0x2B4ECE4	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSClose	0x2B4EE2C	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSConfirm	0x2B4EF38	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSimpleSendMessage	0x2B4EFE4	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendMessage	0x2B4F128	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendMessageImpl	0x2B4F254	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendPlayerJoin	0x2B4F368	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSForceSendMessageImpl	0x2B4F588	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendMessage	0x2B4F69C	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendClientMessageWithWaitResp	0x2B4F87C	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	SubscribeWSEventBus	0x2B4F9C0	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	EnsureWSAvailable	0x2B4FA38	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetDebugInfo	0x2B4FAE4	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetTimeSyncer	0x2B4FC44	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	CreateNewTimeSyncer	0x2B4FC4C	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	CreateTimeSyncerWithTracker	0x2B4FCB8	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	EnsureTimeSyncerValid	0x2B4FD6C	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSSendObjectMessageWithWaitResp	0x2B4FDE4	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	TryWSSendMessageWithWaitResp	0x2B4FF24	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetReactiveWebSockState	0x2B5005C	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetReactiveWebSockStateValue	0x2B5010C	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnOpen	0x2B501D0	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnSend	0x2B502B8	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnMessagePrepare	0x2B502F4	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnMessage	0x2B50510	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnReconnecting	0x2B505F8	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnReconnectingTimeout	0x2B50860	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnClose	0x2B5089C	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WSOnError	0x2B508D8	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	SubscribeTimeSyncEvents	0x2B508DC	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	SendTimeSyncMessage	0x2B50950	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetUDPClient	0x2B50960	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPPingServers	0x2B50968	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WaitUDPPingFinish	0x2B50A40	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetUDPPingResult	0x2B50B10	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetUDPPingResultPayload	0x2B50B8C	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	WaitForUDPPingResultPayload	0x2B50C18	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPClose	0x2B50D2C	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPSendMessage	0x2B50D58	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPOnMessage	0x2B50D74	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPOnOpen	0x2B50DAC	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPOnClose	0x2B50DB0	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UDPOnError	0x2B50DB4	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	UpdateCurrentRoomInfoIfNeed	0x2B50DB8	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	RaiseReloadForNewUserEvent	0x2B51064	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetWSBus	0x2B51088	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	GetWSMessageSubject	0x2B51090	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	SendGameLocationToServer	0x2B510AC	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	BeSummoned	0x2B510D4	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
 VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	get_CurrentMatchRealStartTs	0x2B51448	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	set_CurrentMatchRealStartTs	0x2B51450	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	IsForceJumpFinish	0x2B51458	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	Log	0x2B51504	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	_WSConnectForMatch_b__38_0	0x2B51508	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	_WSConnectForRoom_b__39_0	0x2B515CC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	_WSConfirm_b__41_0	0x2B51690	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	_WaitUDPPingFinish_b__74_0	0x2B517C4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	_WaitUDPConnected_b__79_0	0x2B517E4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	_IsForceJumpFinish_b__96_0	0x2B51808	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	IsForceJumpFinish	0x2B51458	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	Log	0x2B51504	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	_WSConnectForMatch_b__38_0	0x2B51508	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	_WSConnectForRoom_b__39_0	0x2B515CC	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	_WSConfirm_b__41_0	0x2B51690	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	_WaitUDPPingFinish_b__74_0	0x2B517C4	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	_WaitUDPConnected_b__79_0	0x2B517E4	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
+VersusBattle.Online.Scripts.TeamVS.TeamVSNetworkCenter	_IsForceJumpFinish_b__96_0	0x2B51808	FALTA		(clase no leida) red del 3v3 real: el port no la tiene (RecoveredTeamVsMatch.cs:18, en seco)
 TeamVSPreparePresenter._DoRewardAnimation_d__15	MoveNext	0x2B5864C	PENDIENTE		
 TeamVSPreparePresenter._DoRewardAnimation_d__15	SetStateMachine	0x2B58C98	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 TeamVSPreparePresenter._ScrollToEnd_d__17	MoveNext	0x2B58CA4	PENDIENTE		
@@ -6660,11 +6660,11 @@ TeamActingComponent.__c	.ctor	0x2B0BDF0	NO APLICA		(filtro automatico, no leido)
 TeamActingComponent.__c	_GetContainerDict_b__29_1	0x2B0BDF8	PENDIENTE		
 TeamActingComponent.__c	_GetContainerDict_b__29_2	0x2B0BE34	PENDIENTE		
 TeamActingComponent.__c__DisplayClass43_0	.ctor	0x2B0BE70	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
-TeamActingComponent.__c__DisplayClass43_0	_CheckPosition_b__0	0x2B0BE78	PENDIENTE		
-TeamActingComponent.__c__DisplayClass43_0	_CheckPosition_b__1	0x2B0BF40	PENDIENTE		
-TeamActingComponent.__c__DisplayClass43_0	_CheckPosition_b__2	0x2B0C008	PENDIENTE		
+TeamActingComponent.__c__DisplayClass43_0	_CheckPosition_b__0	0x2B0BE78	IGUAL	RecoveredTeamVsRoles.cs:186-206	puestos 4/5/3 para primero, segundo y tercero, y nueva comprobacion al llegar
+TeamActingComponent.__c__DisplayClass43_0	_CheckPosition_b__1	0x2B0BF40	IGUAL	RecoveredTeamVsRoles.cs:186-206	puestos 4/5/3 para primero, segundo y tercero, y nueva comprobacion al llegar
+TeamActingComponent.__c__DisplayClass43_0	_CheckPosition_b__2	0x2B0C008	IGUAL	RecoveredTeamVsRoles.cs:186-206	puestos 4/5/3 para primero, segundo y tercero, y nueva comprobacion al llegar
 TeamActingComponent.__c__DisplayClass44_0	.ctor	0x2B0C0D0	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
-TeamActingComponent.__c__DisplayClass44_0	_DoLocalMove_b__0	0x2B0C0D8	PENDIENTE		
+TeamActingComponent.__c__DisplayClass44_0	_DoLocalMove_b__0	0x2B0C0D8	IGUAL	RecoveredTeamVsRoles.cs:199-206	placa por encima salvo en Second, gremio dado la vuelta y orden de dibujo = puesto
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	GetContainer	0x2AEC030	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	GetContainerDict	0x2AEC0C4	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	GetNameInfoDict	0x2AEC2D8	PENDIENTE		
@@ -6682,8 +6682,8 @@ VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	SetPosition	0x2AE
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	ReSetPosition	0x2AED930	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	GetPos	0x2AED9D8	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	RefreshScore	0x2AEDA70	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	CheckPosition	0x2AEDE28	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	DoLocalMove	0x2AEE598	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	CheckPosition	0x2AEDE28	IGUAL	RecoveredTeamVsRoles.cs:186-206	cuerpo de los callbacks leido; el resto, por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	DoLocalMove	0x2AEE598	IGUAL	RecoveredTeamVsRoles.cs:186-206	cuerpo de los callbacks leido; el resto, por su lista de llamadas
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	GetEmojiPos	0x2AEE724	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	RefreshPos	0x2AEE7A8	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamActingComponent	SetContainerPos	0x2AEEA88	PENDIENTE		
@@ -9111,23 +9111,23 @@ VersusBattle.Scrpits.VSActivityManager	JudgeEnterLotteryDefaultMainProbabilities
 VersusBattle.Scrpits.VSActivityManager	.ctor	0x2A07A20	NO APLICA		(clase descartada sin leer) Actividades y cuenta atras de temporada: menu
 VSGameManager._ArenaMatchRivalAsync_d__95	MoveNext	0x2A109C0	PENDIENTE		
 VSGameManager._ArenaMatchRivalAsync_d__95	SetStateMachine	0x2A1174C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSGameManager._DealMatchInfo_d__96	MoveNext	0x2A117A4	PENDIENTE		
+VSGameManager._DealMatchInfo_d__96	MoveNext	0x2A117A4	IGUAL	RecoveredVsMatch.cs:98-156	tipo 1 pasa a WS; roles del rival battle_bfs, bf o BF por defecto (RolesOf); GameNPCInfo no aplica en S29
 VSGameManager._DealMatchInfo_d__96	SetStateMachine	0x2A12FC8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSGameManager._LoadRivalRecordDataAsyncV2_d__99	MoveNext	0x2A135E4	PENDIENTE		
+VSGameManager._LoadRivalRecordDataAsyncV2_d__99	MoveNext	0x2A135E4	IGUAL	RecoveredVsMatch.cs:150	season_id y process_ids
 VSGameManager._LoadRivalRecordDataAsyncV2_d__99	SetStateMachine	0x2A13B5C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VSGameManager._LoadRivalRecordDataAsync_d__98	MoveNext	0x2A13020	PENDIENTE		
 VSGameManager._LoadRivalRecordDataAsync_d__98	SetStateMachine	0x2A1358C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSGameManager._MatchRivalAsync_d__94	MoveNext	0x2A13BB4	PENDIENTE		
+VSGameManager._MatchRivalAsync_d__94	MoveNext	0x2A13BB4	DISTINTA	RecoveredVsMatch.cs:98	season_id y stoken iguales; "relics" (buscar rival gastando reliquias) no se envia: el boton existe pero va en seco (RecoveredRelicUsage.cs:105)
 VSGameManager._MatchRivalAsync_d__94	SetStateMachine	0x2A14CC0	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VSGameManager._RefreshMailboxAsync_d__91	MoveNext	0x2A14D18	PENDIENTE		
 VSGameManager._RefreshMailboxAsync_d__91	SetStateMachine	0x2A15464	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VSGameManager._RefreshSeasonInfoAsync_d__89	MoveNext	0x2A154BC	PENDIENTE		
 VSGameManager._RefreshSeasonInfoAsync_d__89	SetStateMachine	0x2A16100	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSGameManager._SendMatchActionRequest_d__105	MoveNext	0x2A16158	PENDIENTE		
+VSGameManager._SendMatchActionRequest_d__105	MoveNext	0x2A16158	IGUAL	RecoveredVsMatch.cs:11,134-145	client_id, type, action_type y match_id
 VSGameManager._SendMatchActionRequest_d__105	SetStateMachine	0x2A168DC	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSGameManager._SendMatchErrorRequest_d__106	MoveNext	0x2A168E8	PENDIENTE		
+VSGameManager._SendMatchErrorRequest_d__106	MoveNext	0x2A168E8	FALTA		POST battle/match/error {client_id,type,error,extra,match_id} si falla la carga tras emparejar; el port solo muestra el error. No se añade: envio real nuevo sin probar
 VSGameManager._SendMatchErrorRequest_d__106	SetStateMachine	0x2A17008	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSGameManager._TryLoadMatchAssetAsync_d__97	MoveNext	0x2A17014	PENDIENTE		
+VSGameManager._TryLoadMatchAssetAsync_d__97	MoveNext	0x2A17014	IGUAL	RecoveredRoomBattle.StartLoading	mismo contenido; los porcentajes intermedios del cargador no se compararon
 VSGameManager._TryLoadMatchAssetAsync_d__97	SetStateMachine	0x2A18D54	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VSGameManager._TryTransferToOnline_d__107	MoveNext	0x2A18D60	PENDIENTE		
 VSGameManager._TryTransferToOnline_d__107	SetStateMachine	0x2A191F8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -9204,7 +9204,7 @@ VersusBattle.Scrpits.VSGameManager	CleanMatchInfo	0x2A0FB74	PENDIENTE
 VersusBattle.Scrpits.VSGameManager	IsMatchLastID	0x2A0FC7C	PENDIENTE		
 VersusBattle.Scrpits.VSGameManager	RefreshTaskHintStatus	0x2A0FD14	PENDIENTE		
 VersusBattle.Scrpits.VSGameManager	RefreshLotteryHintStatus	0x2A0FD18	PENDIENTE		
-VersusBattle.Scrpits.VSGameManager	SendMatchActionRequest	0x2A0FD1C	PENDIENTE		
+VersusBattle.Scrpits.VSGameManager	SendMatchActionRequest	0x2A0FD1C	IGUAL	RecoveredVsMatch.cs:43-56	1 al cancelar, 2 al empezar, 3 si ya habia rival
 VersusBattle.Scrpits.VSGameManager	SendMatchErrorRequest	0x2A0FDE8	PENDIENTE		
 VersusBattle.Scrpits.VSGameManager	TryTransferToOnline	0x2A0FEBC	PENDIENTE		
 VersusBattle.Scrpits.VSGameManager	GetMatchTimeInMillSeconds	0x2A10008	PENDIENTE		

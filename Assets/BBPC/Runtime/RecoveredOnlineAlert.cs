@@ -38,6 +38,20 @@ namespace BBPC.UnityRuntime
             var yes = T("YesButton"); RecoveredRenameDialog.Wire(yes != null ? yes.gameObject : null, () => RecoveredRenameDialog.Close(tree));
             Debug.Log("[BBPC.OnlineAlert] mensaje " + key);
         }
+        // OnlineVsDialogHelper: ExitInquiry 0x26C2A00, DissolutionInquiry 0x26C2D24, ShowRoomDismissTipDialog 0x26C2750, ShowErrorDialog 0x26C3938. Todos usan OnlineVSAlertDialog: con titulo (ShowWithTitle 0x26C1F34, mensaje
+        // hasta 28) o sin el (ShowWithoutTitle 0x26C1FD4, hasta 45); solo las dos preguntas de salida dejan el boton Cancel.
+        public static RecoveredUiTree Ask(RecoveredFrontend fe, string titleKey, string key, string fallback, Action ok, bool cancel, int order = 230)
+        {
+            var tree = RecoveredRenameDialog.Build(fe, "d1e55fbac22230707a71cb97c6f71451", "OnlineVSAlertDialog", order);
+            if (tree == null) { if (ok != null) ok(); return null; }
+            var r = tree.Root.transform; Func<string, Transform> T = n => Find(r, n);
+            var ti = T("TitleText"); if (ti != null) { ti.gameObject.SetActive(titleKey != null); if (titleKey != null) RecoveredRenameDialog.SetText(ti, RecoveredLocalization.Text(titleKey, "")); }
+            var m = T("MessageText"); RecoveredRenameDialog.SetText(m, RecoveredLocalization.Text(key, fallback)); if (m != null && m.TryGetComponent<Text>(out var mt)) mt.resizeTextMaxSize = titleKey != null ? 28 : 45;
+            RecoveredRenameDialog.SetText(T("YesText"), RecoveredLocalization.Text("ok", "OK")); RecoveredRenameDialog.SetText(T("NoText"), RecoveredLocalization.Text("cancel", "Cancel"));
+            var no = T("NoButton"); if (no != null) { no.gameObject.SetActive(cancel); RecoveredRenameDialog.Wire(no.gameObject, () => RecoveredRenameDialog.Close(tree)); }
+            var yes = T("YesButton"); RecoveredRenameDialog.Wire(yes != null ? yes.gameObject : null, () => { RecoveredRenameDialog.Close(tree); if (ok != null) ok(); });
+            Debug.Log("[BBPC.OnlineAlert] " + key); return tree;
+        }
         private static Transform Find(Transform t, string n) { foreach (Transform c in t) { if (c.name == n) return c; var x = Find(c, n); if (x != null) return x; } return null; }
     }
 }

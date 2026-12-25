@@ -176,9 +176,9 @@ namespace BBPC.UnityRuntime
             SetText(hud, "CodeText", roomId);
             Wire(hud, "ReturnButton", AskLeave);
             WireRoomButtons(); // Copy / Edit Team / Entry Effect (RecoveredPrivateRoomUi.cs)
-            Wire(hud, "BattleButton", () => { EnsureBattle(); if (battle != null) battle.HostStart(); }); // OnlinePrepareManager: 1040 RoomHostStart (RecoveredRoomBattle.cs)
-            Wire(hud, "ReadyButton", () => { if (sock != null) { Debug.Log("[BBPC.Room] OUT 1036 status 2 (Ready) udp_info=" + sock.UdpInfoJson); sock.Send(1036, "{\"battle_id\":" + battleId + ",\"status\":2" + (string.IsNullOrEmpty(sock.UdpInfoJson) ? "" : ",\"udp_info\":" + sock.UdpInfoJson) + "}"); } }); // invitado: LOG_NET_v2:603
-            Wire(hud, "CancelButton", () => { Debug.Log("[BBPC.Room] guest_click_cancel_ready"); SendPlayerState(1); }); // BattleStatePresenter.<Awake>b__13_3: SendPlayerStateChange(1)
+            Wire(hud, "BattleButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); EnsureBattle(); if (battle != null && battle.State == RecoveredRoomBattle.Stage.Idle) { battle.HostStart(); BeginWait(1040); } }); // OnlinePrepareManager: 1040 RoomHostStart (RecoveredRoomBattle.cs)
+            Wire(hud, "ReadyButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); if (sock != null) { BeginWait(1020); Debug.Log("[BBPC.Room] OUT 1036 status 2 (Ready) udp_info=" + sock.UdpInfoJson); sock.Send(1036, "{\"battle_id\":" + battleId + ",\"status\":2" + (string.IsNullOrEmpty(sock.UdpInfoJson) ? "" : ",\"udp_info\":" + sock.UdpInfoJson) + "}"); } }); // invitado: LOG_NET_v2:603
+            Wire(hud, "CancelButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); Debug.Log("[BBPC.Room] guest_click_cancel_ready"); BeginWait(1030); SendPlayerState(1); }); // BattleStatePresenter.<Awake>b__13_3: SendPlayerStateChange(1)
             Wire(hud, "InviteButton", () => { var fdi = FindObjectOfType<RecoveredFriendsDialog>(); if (fdi != null) fdi.OpenGameInvitation(); else Debug.LogWarning("[BBPC.Room] Invite: sin RecoveredFriendsDialog"); }); // GameInvitationDialog (RecoveredFriendsInvite.cs)
             Wire(hud, "CustomButton", OpenDecor);
             Wire(hud, "ChangeSongButton", OpenSongPicker); // SongSelectionPresenter.<Awake>b__5_0: Tracker host_click_change_songs + CreateChooseSongsDialog
@@ -230,7 +230,7 @@ namespace BBPC.UnityRuntime
             BindFriendButtons(p1, p2);
             // BattleStatePresenter.OnHostChange (Ghidra 0x2A4C398): v = estado del invitado (0 sin invitado, 1 no listo, 2 listo, 3 editando).
             // anfitrion: InviteButton activo si v==0; BattleButton.enabled = v==2 y sprite stateSprite[v!=2] (anniukaishi / anniuhui gris); WaitText activo si v!=2 con GetWaitText(v).
-            int v = p2 == null ? 0 : p2.status;
+            int v = guestState = p2 == null ? 0 : p2.status;
             Show(hud, "InviteButton", isHost && v == 0);
             if (!isHost) ApplyGuestReady(v); // BattleStatePresenter.OnGuestStateChange (Ghidra): ReadyButton activo si v!=0; Image/Button apagados si v==2; CancelButton (hijo) activo si v==2; texto is_ready/ready
             var bb = hud.Find("BattleButton");
@@ -446,9 +446,10 @@ namespace BBPC.UnityRuntime
             if (w == null) return;
             if (w.type == 3020 && battle != null && battle.Active) { battle.OnWs(w.type, json); return; } // en partida/resultado la burbuja va sobre los roles de la partida
             if (w.type == 3020 && inRoom && hud != null) { ShowRoomEmoji(w, json); } // IN 3020: burbuja ShowEmoticonComponent sobre quien lo envia (RoleQueue.ShowEmoji, needAutoHide=false->true en sala)
-            if (w.type == 1040 || w.type == 1041 || w.type == 1110 || w.type == 1042 || w.type == 1130 || w.type == 1131 || w.type == 1170 || w.type == 1180 || w.type == 1220 || w.type == 1221) { if (w.type == 1040) EnsureBattle(); if (battle != null) battle.OnWs(w.type, json); return; }
+            if (w.type == 1040 || w.type == 1041 || w.type == 1110 || w.type == 1042 || w.type == 1130 || w.type == 1131 || w.type == 1170 || w.type == 1180 || w.type == 1220 || w.type == 1221) { if (w.type == 1040) { EndWait(1040); EnsureBattle(); } if (battle != null) battle.OnWs(w.type, json); return; }
             if ((w.type == 1050 || w.type == 1060) && battle != null && battle.Active) battle.OnWs(w.type, json); // PlayerExit durante la carga VS: OnlineLoadingPresenter (vs_return_by_player_exit)
             if (w.type == 1070 && battle != null && (battle.State == RecoveredRoomBattle.Stage.Loading || battle.State == RecoveredRoomBattle.Stage.Ready)) { battle.OnWs(1070, json); return; } // durante la carga: OnlineLoadingPresenter lo trata como 1220
+            if (w.type == 1036) { EndWait(1020); EndWait(1030); } else if (w.type == 1100) EndWait(1100);
             if (w.type == 1111) { OnCommonNotify(json); return; }
             if (w.type == 1070) { Debug.Log("[BBPC.Room] 1070 RoomDismiss"); ShowRoomDismissed(); return; }
             var room = w.payload != null ? w.payload.room : null;
@@ -525,17 +526,13 @@ namespace BBPC.UnityRuntime
             Kill(ref songs);
             if (picked == cur || !inRoom || sock == null) return;
             Debug.Log("[BBPC.Room] 1100 ChangeRank " + roomRank + " -> " + picked + " (OnlinePrepareSendManager.ChangeRank)");
-            sock.Send(1100, "{\"battle_id\":" + battleId + ",\"rank\":" + picked + ",\"status\":0}");
+            sock.Send(1100, "{\"battle_id\":" + battleId + ",\"rank\":" + picked + ",\"status\":0}"); BeginWait(1100);
         }
 
         // Dialogo de un solo boton sobre la pantalla de carga VS (OnlineVsDialogHelper.ShowErrorDialog / ShowLoadAssetsFailDialog): texto i18n + OK.
         public void ShowBattleNotice(string key, string fallback, Action ok)
         {
-            var d = BuildDialog(ErrorPack, "BaseDialog", "BaseDialog", 220);
-            if (d == null) { if (ok != null) ok(); return; }
-            var c = d.Find("CancelButton"); if (c != null) c.SetActive(false);
-            SetText(d, "TitleText", RecoveredLocalization.Text("tips", "Tips")); SetText(d, "MessageText", RecoveredLocalization.Text(key, fallback)); SetText(d, "DoneText", RecoveredLocalization.Text("ok", "OK"));
-            Wire(d, "DoneButton", () => { Kill(ref d); if (ok != null) ok(); });
+            RecoveredOnlineAlert.Ask(frontend, null, key, fallback, ok, false); // OnlineVsDialogHelper.ShowErrorDialog 0x26C3938
         }
 
         // Solo pruebas del driver (roomteam / roomrivalleft / roomfail).
@@ -548,14 +545,11 @@ namespace BBPC.UnityRuntime
         public void LeaveWithArena(bool post) { RecoveredArenaTransition.Play(frontend, Parent, () => StartCoroutine(Leave(post))); }
         private void AskLeave()
         {
-            if (confirm != null) return;
-            confirm = BuildDialog(ErrorPack, "BaseDialog", "BaseDialog", 70);
-            if (confirm == null) { LeaveWithArena(true); return; }
-            SetText(confirm, "TitleText", RecoveredLocalization.Text("tips", "Tips"));
-            SetText(confirm, "MessageText", RecoveredLocalization.Text("vs_ask_dismiss_room", "Dismiss the room?")); // anfitrion; invitado: vs_ask_exit_room
-            SetText(confirm, "DoneText", RecoveredLocalization.Text("ok", "OK")); SetText(confirm, "CancelText", RecoveredLocalization.Text("cancel", "Cancel"));
-            Wire(confirm, "CancelButton", () => Kill(ref confirm));
-            Wire(confirm, "DoneButton", () => { Kill(ref confirm); LeaveWithArena(true); });
+            // RoomNumberPresenter.<Awake>b__3_0 0x2A53554: el invitado que ya dio Ready no puede salir (aviso); anfitrion con invitado = DissolutionInquiry (con titulo); el resto = ExitInquiry
+            RecoveredSoundManager.PlayOneShot("SE_Tap"); if (confirm != null && confirm.Root != null && confirm.Root.activeSelf) return;
+            if (!isHost && guestState == 2) { RecoveredToast.ShowFavoriteTips(frontend, RecoveredLocalization.Text("vs_cannot_exit_room", "Can't leave when you are Ready")); return; }
+            bool dissolve = isHost && guestState != 0;
+            confirm = RecoveredOnlineAlert.Ask(frontend, dissolve ? "vs_exit_room" : null, dissolve ? "vs_ask_dismiss_room" : "vs_ask_exit_room", "Leave this room?", () => LeaveWithArena(true), true);
         }
 
 
@@ -569,7 +563,25 @@ namespace BBPC.UnityRuntime
             var cb = hud.Find("CancelButton"); if (cb != null) cb.SetActive(v == 2);
             SetText(hud, "ReadyText", RecoveredLocalization.Text(v == 2 ? "vs_online_is_ready" : "vs_online_ready", v == 2 ? "Ready" : "I'm Ready!"));
         }
-        private int myStatus = 1;
+        private int myStatus = 1, guestState;
+        // OnlinePrepareSendManager (_SendMessage_d__6 0x26F5974, _SendPlayerStateChange_d__10 0x26F603C, _ChangeRank_d__5 0x26F5260) + OnlinePreparePresenter.DealMessageAction 0x2A4E298: tras pulsar, el boton se bloquea y enseña su
+        // LoadingIndicator en vez del texto hasta que contesta el servidor; a los 5 s sin respuesta, dialogo de error (Ready 1020 / Cancel 1030: vs_internet_error; Battle 1040: vs_start_game_fail; cancion 1100: vs_change_rank_fail).
+        private readonly Dictionary<int, Coroutine> waits = new Dictionary<int, Coroutine>();
+        private void BeginWait(int type) { if (hud == null || sock == null || !inRoom) return; EndWait(type); SetWaiting(type, true); waits[type] = StartCoroutine(WaitReply(type)); }
+        private void EndWait(int type) { Coroutine c; if (!waits.TryGetValue(type, out c)) return; waits.Remove(type); if (c != null) StopCoroutine(c); SetWaiting(type, false); }
+        private IEnumerator WaitReply(int type)
+        {
+            yield return new WaitForSecondsRealtime(5f); waits.Remove(type); if (!inRoom || hud == null) yield break; SetWaiting(type, false);
+            if (battle != null && battle.Active) yield break;
+            string key = type == 1040 ? "vs_start_game_fail" : type == 1100 ? "vs_change_rank_fail" : "vs_internet_error"; Debug.LogWarning("[BBPC.Room] sin respuesta a " + type + " en 5 s"); ShowBattleNotice(key, "An Internet error occured", null);
+        }
+        private void SetWaiting(int type, bool on)
+        {
+            var go = hud != null ? hud.Find(type == 1020 ? "ReadyButton" : type == 1030 ? "CancelButton" : type == 1040 ? "BattleButton" : "ChangeSongButton") : null; if (go == null) return;
+            var ld = go.transform.Find("LoadingIndicator"); if (ld != null) ld.gameObject.SetActive(on);
+            string text = type == 1020 ? "ReadyText" : type == 1040 ? "BattleText" : type == 1100 ? "Text" : null; var tx = text != null ? go.transform.Find(text) : null; if (tx != null) tx.gameObject.SetActive(!on);
+            if (go.TryGetComponent<Button>(out var b)) b.enabled = !on && (type != 1020 || guestState != 2) && (type != 1040 || guestState == 2);
+        }
         // OnlinePrepareSendManager.SendPlayerStateChange: WS 1036 {battle_id,status[,udp_info]} (1 no listo, 2 listo, 3 editando; LOG_NET_v2).
         public void SendPlayerState(int status)
         {
@@ -603,16 +615,12 @@ namespace BBPC.UnityRuntime
             if (!inRoom) return; inRoom = false;
             if (sock != null) { sock.Received -= OnWs; sock.Close(); sock = null; }
             Kill(ref confirm);
-            var d = BuildDialog(ErrorPack, "BaseDialog", "BaseDialog", 70);
-            if (d == null) { inRoom = true; StartCoroutine(Leave(false)); return; }
-            confirm = d; var c = d.Find("CancelButton"); if (c != null) c.SetActive(false);
-            SetText(d, "TitleText", RecoveredLocalization.Text("tips", "Tips")); SetText(d, "MessageText", RecoveredLocalization.Text("vs_room_dismissed", "Room owner left, tap to exit")); SetText(d, "DoneText", RecoveredLocalization.Text("ok", "OK"));
-            Wire(d, "DoneButton", () => { Kill(ref confirm); inRoom = true; LeaveWithArena(false); });
+            confirm = RecoveredOnlineAlert.Ask(frontend, null, "vs_room_dismissed", "Room owner left, tap to exit", () => { inRoom = true; LeaveWithArena(false); }, false);
         }
 
         private IEnumerator Leave(bool post = true)
         {
-            if (!inRoom) yield break; inRoom = false;
+            if (!inRoom) yield break; inRoom = false; foreach (var c in waits.Values) if (c != null) StopCoroutine(c); waits.Clear();
             if (sock != null) { sock.Received -= OnWs; sock.Close(); sock = null; }
             if (post)
             {

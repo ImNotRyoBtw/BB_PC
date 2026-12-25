@@ -319,7 +319,7 @@ namespace BBPC.UnityRuntime
             var s = fe.PlayRoom.Session; int done = 0; // BossScore = RivalScore (suma del reparto de los nodos CPU del jefe)
             foreach (var n in s.Notes) if (!n.Human && n.Complete) done += n.Hold ? 1 + n.Checkpoints.Length : 1;
             int bossScore = bossNodes > 0 ? (int)((float)fullScore * Math.Min(done, bossNodes) / bossNodes) : 0;
-            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].t <= s.TimeMs) scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + HitVs(l[cursor[i]++].q))); }
+            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].t <= s.TimeMs) { var h = l[cursor[i]++]; scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + HitVs(h.q))); hud.PlayerHit(i, h); } }
             if (selfIdx >= 0) scores[selfIdx] = ownScore;
             var ints = new int[scores.Length]; for (int i = 0; i < ints.Length; i++) ints[i] = RecoveredVsRound.I(scores[i]);
             hud.SetTime(s.TimeMs); hud.Refresh(bossScore, ints);
@@ -496,12 +496,14 @@ namespace BBPC.UnityRuntime
                 bool has = i < room.Length && room[i] != null && room[i].player != null && room[i].player.user != null; h.gameObject.SetActive(has);
                 if (has) { var u = room[i].player.user; var role = u.battle_bfs != null && u.battle_bfs.Length > 0 && u.battle_bfs[0] != null ? u.battle_bfs[0] : u.bf; BindHead(h, covers, role != null ? role.head_icon : null); }
             }
+            if (roles != null) roles.RoleChanged = (i, role) => { if (i < 3 && heads[i] != null && role != null && role.head_icon != null) BindHead(heads[i], covers, role.head_icon); }; // SetRightHeadIcon 0x2B06074: sin icono se queda el anterior
             if (roles != null) roles.AttachHud(mc, new[] { RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:1_71"), RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:2_58"), RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:3_65") }); // PlayerNameRoleComponent.Init: contenedores + NameRankInfo1..3
             { var rr = roles; var pres = P("UI/BossFightEmoticonPresenters"); if (pres != null && rr != null) RecoveredBattleEmoji.Attach(fe, pres, x => rr.InfoOf(x), self >= 0 && self < room.Length && room[self] != null && room[self].player != null && room[self].player.user != null ? room[self].player.user.auid : fe.Services.Identity.Auid, 8, "BBPC.BossHud"); } // BossFightEmoticonPresenters; play_mode 8 como el WS-OUT real de BossFightWebSocket (LOG_NET_udp_V4:2669)
             Debug.Log("[BBPC.BossHud] HUD montado dificultad=" + stage.CurrentDifficulty + " total=" + totalScore + " tipo=" + winType + " coef=" + coefficient + " ref=" + refScore + " duracion=" + dur + " ms");
             RecoveredHitTips.Attach(pr, mc);
         }
 
+        public void PlayerHit(int player, RecoveredRaidHit h) { if (roles != null) roles.Hit(player, h); }
         private static void BindHead(Transform t, RecoveredCoverCache covers, SongImage img)
         {
             if (t == null) return; if (img == null || !t.TryGetComponent<RawImage>(out var raw)) { t.gameObject.SetActive(false); return; }

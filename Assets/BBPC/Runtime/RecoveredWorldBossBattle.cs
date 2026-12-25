@@ -182,7 +182,7 @@ namespace BBPC.UnityRuntime
             var s = fe.PlayRoom.Session; int done = 0; // BossScore = RivalScore: GameStageViewModel.VSAddRivalScore (0x2CF90BC) suma VSScoreHelper.GetRiverOneComboHitScore(Perfect) por cada registro CPU del boss (= full/riverComboCount)
             foreach (var n in s.Notes) if (!n.Human && n.Complete) done += n.Hold ? 1 + n.Checkpoints.Length : 1;
             float bossScore = bossNodes > 0 ? (float)fullScore * Math.Min(done, bossNodes) / bossNodes : 0f;
-            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].t <= s.TimeMs) scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + HitVs(l[cursor[i]++].q))); }
+            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].t <= s.TimeMs) { var h = l[cursor[i]++]; scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + HitVs(h.q))); hud.PlayerHit(i, h); } }
             if (selfIdx >= 0) scores[selfIdx] = ownScore;
             var ints = new int[scores.Length]; for (int i = 0; i < ints.Length; i++) ints[i] = RecoveredVsRound.I(scores[i]);
             hud.SetTime(s.TimeMs); hud.Refresh(bossScore, ints);
@@ -342,6 +342,7 @@ namespace BBPC.UnityRuntime
             life.maxValue = refScore; life.value = (river - player) + halfRef;
         }
 
+        public void PlayerHit(int player, RecoveredRaidHit h) { if (roles != null) roles.Hit(player, h); }
         public void SetTime(float ms)
         {
             if (ms < curTime || timeBar == null) return; curTime = ms; if (durationMs <= 0) return; timeBar.value = Mathf.Clamp01(ms / durationMs);

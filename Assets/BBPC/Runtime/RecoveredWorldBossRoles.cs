@@ -21,7 +21,7 @@ namespace BBPC.UnityRuntime
 
         private sealed class Slot
         {
-            public int idx; public WbPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried; public string md5; public RecoveredServerRole role; public Vector3 fix; public List<RecoveredServerRole> roles; public string[] md5s; public int roleIndex; public int rank = -1, pos = -1; public bool moving;
+            public int idx; public WbPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried; public string md5; public RecoveredServerRole role; public Vector3 fix; public List<RecoveredServerRole> roles; public string[] md5s; public int roleIndex; public int rank = -1, pos = -1; public bool moving; public readonly RecoveredRoleSing sing = new RecoveredRoleSing();
             public Image number; public Text num; public Transform selfPart, companionPart, guildHolder;
         }
 
@@ -42,7 +42,7 @@ namespace BBPC.UnityRuntime
                 var s = new Slot { idx = i, p = room[i] }; w.slots[i] = s;
                 if (s.p == null || s.p.player == null || s.p.player.user == null) continue;
                 var roles = RecoveredVsLoading.RolesOf(new RecoveredBattlePlayer { user = s.p.player.user, rank_info = s.p.player.rank_info }); s.role = roles.Count > 0 ? roles[0] : null; // LoadPlayerFirstAssetPrefab
-                if (ReferenceEquals(s.p, me)) s.roles = roles; // LoadAllPrefabs: los demas roles del jugador, para las notas SwitchBF
+                s.roles = roles; // LoadAllPrefabs: los demas roles del jugador, para las notas SwitchBF
                 w.StartCoroutine(w.Prepare(s));
             }
             return w;
@@ -61,7 +61,7 @@ namespace BBPC.UnityRuntime
             s.prepared = true;
             while (alive && !hudReady) yield return null;
             if (alive) Place(s);
-            if (!alive || s.roles == null || s.roles.Count < 2) yield break;
+            if (!alive || s.roles == null || s.roles.Count < 2 || !hasSwitch && !ReferenceEquals(s.p, self)) yield break; // sin notas SwitchBF en la carta los otros roles no salen nunca: no se preparan
             var md5s = new string[s.roles.Count]; md5s[0] = s.md5;
             for (int i = 1; i < md5s.Length; i++)
             {
@@ -73,20 +73,31 @@ namespace BBPC.UnityRuntime
         }
 
         // TrySwitchRole (BossFight 0x2C0B784, WorldBoss 0x2A7A080): nota propia SwitchBF (action_flag 1) acertada; en los holds, solo la cabeza -> FightPrefabsList.TryNext 0x2CFB7E8 (siguiente rol, con vuelta al primero).
-        // Icono de cambio en la nota (RefreshHeadSpriteIfInVersusPlayRoom): BossFight, nota propia y mas de un rol; WorldBoss no lo pone. Los companeros (UpdateTeammateRoleIfNeed 0x2C0D2A8 / 0x2A895AC) no cambian: el port no recibe su RoleIndex.
-        private RecoveredPlayRoom room; private readonly HashSet<RecoveredStageNote> switched = new HashSet<RecoveredStageNote>();
+        // Icono de cambio en la nota (RefreshHeadSpriteIfInVersusPlayRoom): BossFight, nota propia y mas de un rol; WorldBoss no lo pone. Los companeros grabados cambian con las notas SwitchBF que acertaron (ViewModelNeedRecord 0x2C0AF04 llama a TrySwitchRole con su playerID); los que juegan en vivo mandarian su RoleIndex por UDP (UpdateTeammateRoleIfNeed 0x2C0D2A8 / 0x2A895AC), que el port no recibe.
+        private RecoveredPlayRoom room; private bool hasSwitch; public Action<int, RecoveredServerRole> RoleChanged; private readonly HashSet<RecoveredStageNote> switched = new HashSet<RecoveredStageNote>();
         public void Listen(RecoveredPlayRoom pr)
         {
-            Slot own = null; foreach (var s in slots) if (s.roles != null) own = s; if (own == null || own.roles.Count < 2) return;
-            var prev = pr.Session.Judged; pr.Session.Judged = (n, q) => { if (prev != null) prev(n, q); if (alive && n.Human && n.Action.action_flag == 1 && switched.Add(n) && q != BBPC.Gameplay.HitQuality.Miss) Switch(own); };
-            if (bossFight) { room = pr; pr.NoteSpawned += SwitchNote; }
+            foreach (var n in pr.Session.Notes) if (n.Human && n.Action.action_flag == 1) { hasSwitch = true; break; }
+            Slot own = null; foreach (var s in slots) if (s.roles != null && ReferenceEquals(s.p, self)) own = s; if (own == null) return;
+            var prev = pr.Session.Judged; pr.Session.Judged = (n, q) =>
+            {
+                if (prev != null) prev(n, q); if (!alive || !n.Human) return; bool miss = q == BBPC.Gameplay.HitQuality.Miss;
+                if (n.Action.action_flag == 1 && switched.Add(n) && !miss) Switch(own); own.sing.Hit(own.actor, false, n.Action.ts, n.Action.key, miss, n.Hold); // TrySwitchRole y luego VSRefreshWith: canta el rol nuevo
+            };
+            if (bossFight && own.roles.Count > 1) { room = pr; pr.NoteSpawned += SwitchNote; }
+        }
+        // Golpe de un companero grabado: cambio de rol (solo la cabeza) y canto.
+        public void Hit(int player, RecoveredRaidHit h)
+        {
+            if (!alive || slots == null || player < 0 || player >= slots.Length) return; var s = slots[player]; bool miss = h.q == BBPC.Gameplay.HitQuality.Miss;
+            if (h.switchBf && !h.check && !miss) Switch(s); s.sing.Hit(s.actor, false, h.ts, h.key, miss, h.hold);
         }
         private void SwitchNote(RecoveredStageNote n, RecoveredUiTree tree) { if (n.Human && n.Action.action_flag == 1) RecoveredRoomBattle.PaintSwitch(n, tree); }
         private void Switch(Slot s)
         {
-            if (s.md5s == null || s.container == null) return; // los roles aun se estan preparando
+            if (s.md5s == null || s.container == null || s.roles.Count < 2) return; // los roles aun se estan preparando
             s.roleIndex = (s.roleIndex + 1) % s.roles.Count; s.role = s.roles[s.roleIndex]; s.md5 = s.md5s[s.roleIndex];
-            if (s.actor != null) { s.actor.SetActive(false); Destroy(s.actor); s.actor = null; } Place(s); s.nameplateFixed = false;
+            if (s.actor != null) { s.actor.SetActive(false); Destroy(s.actor); s.actor = null; } Place(s); s.nameplateFixed = false; if (RoleChanged != null) RoleChanged(s.idx, s.role);
         }
 
         // Al montar el HUD (WorldBossContainerPresenter.Init): contenedores en sus puestos y NameRankInfo de cada jugador.

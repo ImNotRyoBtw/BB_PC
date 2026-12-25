@@ -186,11 +186,11 @@ CellLiveController	SearchExtraModelsIndexes	0x2D037E8	NO APLICA		notas extra de 
 CellLiveController	ReleaseEnergyIfNeed	0x2D039AC	NO APLICA		energÃ­a RoleChallenge: solo EffectNodeType 5..7
 CellLiveController	CellTag	0x2D039F0	NO APLICA		texto de depuraciÃ³n
 CellLiveController	Enqueue	0x2D03A9C	IGUAL	RecoveredPlayRoom.cs:262	apaga el objeto, lo quita de los visibles y lo devuelve a la cola
-CellLiveController	PreparePkCombo	0x2D04004	DUDA		cuenta combo de PK (VS): la barra PK es de VSPlayRoomPresenter (bloque 1B); no comparado aquÃ­
-CellLiveController	GetPkNodeList	0x2D04018	DUDA		cuenta combo de PK (VS): la barra PK es de VSPlayRoomPresenter (bloque 1B); no comparado aquÃ­
-CellLiveController	PreparePkCombo	0x2D041F8	DUDA		cuenta combo de PK (VS): la barra PK es de VSPlayRoomPresenter (bloque 1B); no comparado aquÃ­
-CellLiveController	PrepareTeamPkCombo	0x2D04694	DUDA		cuenta combo de PK (VS): la barra PK es de VSPlayRoomPresenter (bloque 1B); no comparado aquÃ­
-CellLiveController	GetTeamPkNodeList	0x2D046A8	DUDA		cuenta combo de PK (VS): la barra PK es de VSPlayRoomPresenter (bloque 1B); no comparado aquÃ­
+CellLiveController	PreparePkCombo	0x2D04004	IGUAL	RecoveredPkSliders.cs:127	conteo de notas PK comparado en el bloque 2: ts en [inicio,fin], tap 1, hold checkpoints+1, propias y resto, maximo x3
+CellLiveController	GetPkNodeList	0x2D04018	IGUAL	RecoveredPkSliders.cs:127	conteo de notas PK comparado en el bloque 2: ts en [inicio,fin], tap 1, hold checkpoints+1, propias y resto, maximo x3
+CellLiveController	PreparePkCombo	0x2D041F8	IGUAL	RecoveredPkSliders.cs:127	conteo de notas PK comparado en el bloque 2: ts en [inicio,fin], tap 1, hold checkpoints+1, propias y resto, maximo x3
+CellLiveController	PrepareTeamPkCombo	0x2D04694	CORREGIDA	RecoveredPkSliders.cs:127	conteo de notas PK comparado en el bloque 2: ts en [inicio,fin], tap 1, hold checkpoints+1, propias y resto, maximo x3; en 3v3 el original cuenta 3 copias por nota (una por jugador del equipo) y el port solo una
+CellLiveController	GetTeamPkNodeList	0x2D046A8	CORREGIDA	RecoveredPkSliders.cs:127	conteo de notas PK comparado en el bloque 2: ts en [inicio,fin], tap 1, hold checkpoints+1, propias y resto, maximo x3; en 3v3 el original cuenta 3 copias por nota (una por jugador del equipo) y el port solo una
 CellLiveController	PreRecycleCells	0x2D04844	IGUAL	RecoveredPlayRoom.cs:190-215	precarga del pool; el port crea bajo demanda, sin efecto en el juego
 CellLiveController	_GenerateCellIfNeed_b__17_0	0x2D05098	IGUAL	RecoveredStageSession.cs:70	acceso/montaje
 CellLiveController.__c	.cctor	0x2D050F8	NO APLICA		lambdas de GenerateNode (energÃ­a RoleChallenge) o constructor vacÃ­o
@@ -203,7 +203,7 @@ CellLiveController.__c__DisplayClass16_1	.ctor	0x2D0525C	NO APLICA		clausuras de
 CellLiveController.__c__DisplayClass16_1	_GenerateNode_b__0	0x2D05264	NO APLICA		clausuras de GenerateNode (RoleChallenge)
 CellLiveController.__c__DisplayClass16_1	_GenerateNode_b__2	0x2D052EC	NO APLICA		clausuras de GenerateNode (RoleChallenge)
 CellLiveController.__c__DisplayClass28_0	.ctor	0x2D053B4	IGUAL		constructor vacÃ­o generado
-CellLiveController.__c__DisplayClass28_0	_GetTeamPkNodeList_b__0	0x2D053BC	DUDA		cuenta combo de PK (VS): la barra PK es de VSPlayRoomPresenter (bloque 1B); no comparado aquÃ­
+CellLiveController.__c__DisplayClass28_0	_GetTeamPkNodeList_b__0	0x2D053BC	CORREGIDA	RecoveredPkSliders.cs:127	conteo de notas PK comparado en el bloque 2: ts en [inicio,fin], tap 1, hold checkpoints+1, propias y resto, maximo x3; en 3v3 el original cuenta 3 copias por nota (una por jugador del equipo) y el port solo una
 PlayRoomTime	Awake	0x2CFE72C	DUDA		decompilado recortado; elige sprites por ui_config, sin comparar los sprites aquÃ­
 PlayRoomTime	ReSetUIConfig	0x2CFE81C	DUDA		decompilado recortado; elige sprites por ui_config, sin comparar los sprites aquÃ­
 PlayRoomTime	Start	0x2CFEA2C	IGUAL	RecoveredPlayRoom.cs:170	Start/constructor sin lÃ³gica de juego

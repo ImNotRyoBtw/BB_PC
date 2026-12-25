@@ -2331,11 +2331,11 @@ VersusBattle.NoteConfig	set_Key	0x29F3620	NO APLICA		(filtro automatico, no leid
 VersusBattle.NoteConfig	get_HitType	0x29F3628	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.NoteConfig	set_HitType	0x29F3630	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.NoteConfig	.ctor	0x29F3638	NO APLICA		(filtro automatico, no leido) constructor vacio
-OnlineVSPlayerResultManager._DelayShowWaitingDialog_d__61	MoveNext	0x29EA7AC	PENDIENTE		
+OnlineVSPlayerResultManager._DelayShowWaitingDialog_d__61	MoveNext	0x29EA7AC	FALTA		dialogo de espera a la siguiente sala
 OnlineVSPlayerResultManager._DelayShowWaitingDialog_d__61	SetStateMachine	0x29EABC4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSPlayerResultManager._GoToNextBattle_d__50	MoveNext	0x29EABD0	PENDIENTE		
+OnlineVSPlayerResultManager._GoToNextBattle_d__50	MoveNext	0x29EABD0	DISTINTA	RecoveredRoomBattle.cs:569,855	el original repite el 1180 cada 1 s y espera con dialogo sin limite; el port lo envia una vez y sale a los 10 s. Las capturas reales lo contestan al primero
 OnlineVSPlayerResultManager._GoToNextBattle_d__50	SetStateMachine	0x29EB1C4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSPlayerResultManager._SendBattleResultAsync_d__49	MoveNext	0x29EB1D0	PENDIENTE		
+OnlineVSPlayerResultManager._SendBattleResultAsync_d__49	MoveNext	0x29EB1D0	IGUAL	RecoveredRoomBattle.cs:791-792	1130 cada 1 s hasta el propio y luego 1132 cada 1 s hasta el 1131
 OnlineVSPlayerResultManager._SendBattleResultAsync_d__49	SetStateMachine	0x29EBE4C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VersusBattle.OnlineVSPlayerResultManager	get_CachePlayResult	0x29E87A0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.OnlineVSPlayerResultManager	set_CachePlayResult	0x29E87A8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -2355,10 +2355,10 @@ VersusBattle.OnlineVSPlayerResultManager	get_WSSendCTS	0x29E8810	NO APLICA		(fil
 VersusBattle.OnlineVSPlayerResultManager	set_WSSendCTS	0x29E8818	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.OnlineVSPlayerResultManager	get_IsReportGameResultFinish	0x29E8820	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.OnlineVSPlayerResultManager	set_IsReportGameResultFinish	0x29E8828	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-VersusBattle.OnlineVSPlayerResultManager	TryCachePlayResult	0x29E8834	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	GetNewClientID	0x29E9220	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	StartReportResult	0x29E9294	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	GoToNextBattle	0x29E93B4	PENDIENTE		
+VersusBattle.OnlineVSPlayerResultManager	TryCachePlayResult	0x29E8834	IGUAL	RecoveredRoomBattle.cs (cuerpo del 1130)	mismos campos; aceptado por el servidor
+VersusBattle.OnlineVSPlayerResultManager	GetNewClientID	0x29E9220	IGUAL	RecoveredRoomBattle.cs	
+VersusBattle.OnlineVSPlayerResultManager	StartReportResult	0x29E9294	IGUAL	RecoveredRoomBattle.cs	
+VersusBattle.OnlineVSPlayerResultManager	GoToNextBattle	0x29E93B4	IGUAL	RecoveredRoomBattle.cs	
 VersusBattle.OnlineVSPlayerResultManager	StartMessageObserver	0x29E9474	PENDIENTE		
 VersusBattle.OnlineVSPlayerResultManager	IsMyCurrentWaitResponseEvent	0x29E95DC	PENDIENTE		
 VersusBattle.OnlineVSPlayerResultManager	PrepareWSSendMessage	0x29E9640	PENDIENTE		
@@ -2377,7 +2377,7 @@ VersusBattle.OnlineVSPlayerResultManager	ShowWaitingGoToNextRoomDialog	0x29EA060
 VersusBattle.OnlineVSPlayerResultManager	DelayShowWaitingDialog	0x29EA19C	PENDIENTE		
 VersusBattle.OnlineVSPlayerResultManager	ShowDummyWaitingResultDialog	0x29EA280	PENDIENTE		
 VersusBattle.OnlineVSPlayerResultManager	CleanPlayResultCache	0x29EA37C	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	Reset	0x29EA3A4	PENDIENTE		
+VersusBattle.OnlineVSPlayerResultManager	Reset	0x29EA3A4	IGUAL	RecoveredRoomBattle.cs	
 VersusBattle.OnlineVSPlayerResultManager	.ctor	0x29EA44C	PENDIENTE		
 VersusBattle.OnlineVSPlayerResultManager	_StartMessageObserver_b__46_0	0x29EA50C	PENDIENTE		
 VersusBattle.OnlineVSPlayerResultManager	_ShowWaitingResultDialog_b__59_0	0x29EA608	PENDIENTE		
@@ -2611,7 +2611,7 @@ VersusBattle.VSMatchRequestResult	get_ErrorException	0x29EFDE0	NO APLICA		(filtr
 VersusBattle.VSMatchRequestResult	set_ErrorException	0x29EFDE8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.VSMatchRequestResult	.ctor	0x29EFDF0	NO APLICA		(filtro automatico, no leido) constructor vacio
 VSMatchResult.NodeCountData	.ctor	0x29F04CC	PENDIENTE		
-VersusBattle.VSMatchResult	GetBattleResult	0x29E91B8	PENDIENTE		
+VersusBattle.VSMatchResult	GetBattleResult	0x29E91B8	IGUAL	RecoveredVsResult.cs:153; RecoveredRoomUdp.cs:13 (RecoveredVsRound.I)	compara con redondeo lejos de cero
 VersusBattle.VSMatchResult	get_Progress	0x29F01E0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.VSMatchResult	set_Progress	0x29F01E8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.VSMatchResult	get_PlayerScore	0x29F01F0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -2640,12 +2640,12 @@ VersusBattle.VSMatchResult	get_BackRunCount	0x29F02A0	NO APLICA		(filtro automat
 VersusBattle.VSMatchResult	set_BackRunCount	0x29F02A8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.VSMatchResult	get_NetErrorCount	0x29F02B0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.VSMatchResult	set_NetErrorCount	0x29F02B8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-VersusBattle.VSMatchResult	AddClickCount	0x29F02C0	PENDIENTE		
-VersusBattle.VSMatchResult	AddPlayerResultCount	0x29F02D0	PENDIENTE		
-VersusBattle.VSMatchResult	AddRivalResultCount	0x29F0334	PENDIENTE		
-VersusBattle.VSMatchResult	GetPlayerResultType	0x29F0398	PENDIENTE		
+VersusBattle.VSMatchResult	AddClickCount	0x29F02C0	IGUAL	RecoveredRoomBattle.cs (contadores por resultado 2..5)	
+VersusBattle.VSMatchResult	AddPlayerResultCount	0x29F02D0	IGUAL	RecoveredRoomBattle.cs (contadores por resultado 2..5)	
+VersusBattle.VSMatchResult	AddRivalResultCount	0x29F0334	IGUAL	RecoveredRoomBattle.cs (contadores por resultado 2..5)	
+VersusBattle.VSMatchResult	GetPlayerResultType	0x29F0398	IGUAL	RecoveredVsResult.cs:153; RecoveredRoomUdp.cs:13 (RecoveredVsRound.I)	compara con redondeo lejos de cero
 VersusBattle.VSMatchResult	IsNarrowScore	0x29F0404	PENDIENTE		
-VersusBattle.VSMatchResult	IsRivalWin	0x29F0494	PENDIENTE		
+VersusBattle.VSMatchResult	IsRivalWin	0x29F0494	IGUAL	RecoveredVsResult.cs:153; RecoveredRoomUdp.cs:13 (RecoveredVsRound.I)	compara con redondeo lejos de cero
 VersusBattle.VSMatchResult	.ctor	0x29F04C4	NO APLICA		(filtro automatico, no leido) constructor vacio
 VersusBattle.VSNextActivityModel	get_ActivityID	0x29F04F8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.VSNextActivityModel	set_ActivityID	0x29F0500	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -11703,39 +11703,39 @@ VSPlayRoomEndPresenter.__c__DisplayClass37_0	.ctor	0x276749C	NO APLICA		(filtro 
 VSPlayRoomEndPresenter.__c__DisplayClass37_0	_TryShowPassiveAD_b__0	0x2767E58	PENDIENTE		
 VSPlayRoomEndPresenter.__c__DisplayClass38_0	.ctor	0x276763C	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 VSPlayRoomEndPresenter.__c__DisplayClass38_0	_ShowSceneTrans_b__0	0x2767E74	PENDIENTE		
-VSPlayRoomEndPresenter	Awake	0x27624F0	PENDIENTE		
-VSPlayRoomEndPresenter	SendEnterLogs	0x2762784	PENDIENTE		
-VSPlayRoomEndPresenter	SavePlayerLikeInfo	0x2762B70	PENDIENTE		
-VSPlayRoomEndPresenter	Start	0x2762E70	PENDIENTE		
-VSPlayRoomEndPresenter	InitUI	0x2763398	PENDIENTE		
-VSPlayRoomEndPresenter	InitPlayerResult	0x2763CD0	PENDIENTE		
-VSPlayRoomEndPresenter	UpdatePlayerResult	0x2764208	PENDIENTE		
-VSPlayRoomEndPresenter	InitRivalResult	0x2764564	PENDIENTE		
-VSPlayRoomEndPresenter	UpdateRivalResult	0x27647A0	PENDIENTE		
-VSPlayRoomEndPresenter	SetResultBackground	0x2764D3C	PENDIENTE		
-VSPlayRoomEndPresenter	InitDiamondBar	0x2764F68	PENDIENTE		
-VSPlayRoomEndPresenter	TryShowPassiveAD	0x276502C	PENDIENTE		
-VSPlayRoomEndPresenter	SetResultBackgroundDraw	0x27651E8	PENDIENTE		
-VSPlayRoomEndPresenter	UpdateResultIfInOnlineVSModel	0x2765204	PENDIENTE		
-VSPlayRoomEndPresenter	LateUpdate	0x2765404	PENDIENTE		
+VSPlayRoomEndPresenter	Awake	0x27624F0	NO APLICA		telemetria (Tracker)
+VSPlayRoomEndPresenter	SendEnterLogs	0x2762784	NO APLICA		telemetria (Tracker)
+VSPlayRoomEndPresenter	SavePlayerLikeInfo	0x2762B70	IGUAL	RecoveredVsSocial.cs	perfiles propio y rival para los avisos de me gusta
+VSPlayRoomEndPresenter	Start	0x2762E70	CORREGIDA	RecoveredVsResult.cs:136 (Build)	faltaba PlayBGM (f244c69); InitUI, resultado propio y del rival, premios y likes en el mismo orden
+VSPlayRoomEndPresenter	InitUI	0x2763398	IGUAL	RecoveredVsResult.cs:150-170; RecoveredVsSocial.cs:47	titulo, artista, dificultad, favorito y OK; arenaBonus solo en el modo Arena (sin datos en las capturas)
+VSPlayRoomEndPresenter	InitPlayerResult	0x2763CD0	IGUAL	RecoveredVsResult.cs:34-78	play_type 1 = nombre de BF; premios extra + punto de evento con MergeByQuantityIgnoreRefer
+VSPlayRoomEndPresenter	UpdatePlayerResult	0x2764208	IGUAL	RecoveredVsResult.cs:34; RecoveredVsSocial.cs:147 (ByNumber)	parte no obtenida = (combos totales - golpes) * puntos de un Perfect, 1 decimal
+VSPlayRoomEndPresenter	InitRivalResult	0x2764564	IGUAL	RecoveredVsResult.cs:34-78	play_type 1 = nombre de BF; premios extra + punto de evento con MergeByQuantityIgnoreRefer
+VSPlayRoomEndPresenter	UpdateRivalResult	0x27647A0	IGUAL	RecoveredVsResult.cs:34; RecoveredVsSocial.cs:147 (ByNumber)	parte no obtenida = (combos totales - golpes) * puntos de un Perfect, 1 decimal
+VSPlayRoomEndPresenter	SetResultBackground	0x2764D3C	IGUAL	RecoveredVsResult.cs:157-160	empate apaga el divisor; play_type 1 voltea; volteo extra segun ganador
+VSPlayRoomEndPresenter	InitDiamondBar	0x2764F68	IGUAL	RecoveredVsResult.cs:111	solo con base > 0 y multiplicadores; el cobro va con anuncio (no aplica en PC)
+VSPlayRoomEndPresenter	TryShowPassiveAD	0x276502C	NO APLICA		anuncios
+VSPlayRoomEndPresenter	SetResultBackgroundDraw	0x27651E8	IGUAL	RecoveredVsResult.cs:157-160	empate apaga el divisor; play_type 1 voltea; volteo extra segun ganador
+VSPlayRoomEndPresenter	UpdateResultIfInOnlineVSModel	0x2765204	IGUAL	RecoveredRoomBattle.cs:840-846	mismos datos del 1131 y barra de diamantes
+VSPlayRoomEndPresenter	LateUpdate	0x2765404	DISTINTA	RecoveredRoomBattle.cs:100	el original muestra en el resultado el motivo de la sala disuelta (texto del servidor, OK -> menu); el port sale por el aviso de sala
 VSPlayRoomEndPresenter	OnDestroy	0x2765668	PENDIENTE		
-VSPlayRoomEndPresenter	SetOKButtonWaiting	0x2765784	PENDIENTE		
+VSPlayRoomEndPresenter	SetOKButtonWaiting	0x2765784	FALTA		en sala privada el OK pasa a indicador de carga hasta el 1180; el port cierra el resultado al pulsar
 VSPlayRoomEndPresenter	AttemptReturnMainRoom	0x276608C	PENDIENTE		
 VSPlayRoomEndPresenter	ReturnMainRoom	0x27664D4	PENDIENTE		
-VSPlayRoomEndPresenter	ShowNextPrepareRoom	0x27666B8	PENDIENTE		
-VSPlayRoomEndPresenter	SendWaitResultCostDurationIfInOnlineVSMode	0x27673FC	PENDIENTE		
+VSPlayRoomEndPresenter	ShowNextPrepareRoom	0x27666B8	IGUAL	RecoveredRoomBattle.cs:855-870	con el 1180 propio vuelve a la sala
+VSPlayRoomEndPresenter	SendWaitResultCostDurationIfInOnlineVSMode	0x27673FC	NO APLICA		telemetria (Tracker)
 VSPlayRoomEndPresenter	ShowSceneTrans	0x27674A4	PENDIENTE		
 VSPlayRoomEndPresenter	UpdateCountdown	0x2767644	PENDIENTE		
-VSPlayRoomEndPresenter	ShowSummonReward	0x2767704	PENDIENTE		
+VSPlayRoomEndPresenter	ShowSummonReward	0x2767704	FALTA		dialogos de premio por invocacion (summon_rewards del 1131); ninguna captura los trae
 VSPlayRoomEndPresenter	OnApplicationPause	0x27677E8	PENDIENTE		
 VSPlayRoomEndPresenter	MarkPauseCountdown	0x2767888	PENDIENTE		
-VSPlayRoomEndPresenter	DealDummyLikes	0x27678DC	PENDIENTE		
-VSPlayRoomEndPresenter	DealDummyLike	0x27679B0	PENDIENTE		
+VSPlayRoomEndPresenter	DealDummyLikes	0x27678DC	IGUAL	RecoveredVsSocial.cs:136	espera delay ms y avisa
+VSPlayRoomEndPresenter	DealDummyLike	0x27679B0	IGUAL	RecoveredVsSocial.cs:136	espera delay ms y avisa
 VSPlayRoomEndPresenter	.ctor	0x2767A50	PENDIENTE		
-VSPlayRoomEndPresenter	_Start_b__18_1	0x2767A58	PENDIENTE		
-VSPlayRoomEndPresenter	_Start_b__18_0	0x2767BCC	PENDIENTE		
-VSPlayRoomEndPresenter	_LateUpdate_b__19_0	0x2767CF8	PENDIENTE		
-VSPlayRoomEndPresenter	_ShowSummonReward_b__42_0	0x2767D68	PENDIENTE		
+VSPlayRoomEndPresenter	_Start_b__18_1	0x2767A58	CORREGIDA	RecoveredVsResult.cs:136 (Build)	faltaba PlayBGM (f244c69); InitUI, resultado propio y del rival, premios y likes en el mismo orden
+VSPlayRoomEndPresenter	_Start_b__18_0	0x2767BCC	CORREGIDA	RecoveredVsResult.cs:136 (Build)	faltaba PlayBGM (f244c69); InitUI, resultado propio y del rival, premios y likes en el mismo orden
+VSPlayRoomEndPresenter	_LateUpdate_b__19_0	0x2767CF8	DISTINTA	RecoveredRoomBattle.cs:100	el original muestra en el resultado el motivo de la sala disuelta (texto del servidor, OK -> menu); el port sale por el aviso de sala
+VSPlayRoomEndPresenter	_ShowSummonReward_b__42_0	0x2767D68	FALTA		dialogos de premio por invocacion (summon_rewards del 1131); ninguna captura los trae
 VSPlayTimeBar	get_PlayDuration	0x2754180	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VSPlayTimeBar	set_PlayDuration	0x2754188	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VSPlayTimeBar	Start	0x2754190	PENDIENTE		

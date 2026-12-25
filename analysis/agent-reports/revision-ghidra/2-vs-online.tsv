@@ -1582,16 +1582,16 @@ PlayRoom.S14Effect.PKAnimationControllerBase	get_S14NPCController	0x2811028	NO A
 PlayRoom.S14Effect.PKAnimationControllerBase	set_S14NPCController	0x2811030	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 PlayRoom.S14Effect.PKAnimationControllerBase	get_S15NPCController	0x2811038	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 PlayRoom.S14Effect.PKAnimationControllerBase	set_S15NPCController	0x2811040	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-PlayRoom.S14Effect.PKAnimationControllerBase	get_NPCController	0x2811048	PENDIENTE		
-PlayRoom.S14Effect.PKAnimationControllerBase	PerformNPCEntry	0x28110D8	PENDIENTE		
-PlayRoom.S14Effect.PKAnimationControllerBase	FinishNPCEntry	0x28113B0	PENDIENTE		
-PlayRoom.S14Effect.PKAnimationControllerBase	PerformEvenEffectAndExit	0x281147C	PENDIENTE		
-PlayRoom.S14Effect.PKAnimationControllerBase	CancelAllAnimation	0x2811548	PENDIENTE		
-PlayRoom.S14Effect.PKAnimationControllerBase	TryKillNPCImmediatelyIfValid	0x2811700	PENDIENTE		
-PlayRoom.S14Effect.PKAnimationControllerBase	Init	0x2811740	PENDIENTE		
-PlayRoom.S14Effect.PKAnimationControllerBase	MergeAndAddCancellationToken	0x2811884	PENDIENTE		
-PlayRoom.S14Effect.PKAnimationControllerBase	PlayIdleIfNeed	0x2811A70	PENDIENTE		
-PlayRoom.S14Effect.PKAnimationControllerBase	.ctor	0x2811A94	PENDIENTE		
+PlayRoom.S14Effect.PKAnimationControllerBase	get_NPCController	0x2811048	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.PKAnimationControllerBase	PerformNPCEntry	0x28110D8	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.PKAnimationControllerBase	FinishNPCEntry	0x28113B0	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.PKAnimationControllerBase	PerformEvenEffectAndExit	0x281147C	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.PKAnimationControllerBase	CancelAllAnimation	0x2811548	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.PKAnimationControllerBase	TryKillNPCImmediatelyIfValid	0x2811700	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.PKAnimationControllerBase	Init	0x2811740	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.PKAnimationControllerBase	MergeAndAddCancellationToken	0x2811884	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.PKAnimationControllerBase	PlayIdleIfNeed	0x2811A70	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.PKAnimationControllerBase	.ctor	0x2811A94	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
 PKSliderResourceManager._LoadEffectConfigAsync_d__1	MoveNext	0x28142FC	PENDIENTE		
 PKSliderResourceManager._LoadEffectConfigAsync_d__1	SetStateMachine	0x28149E8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 PKSliderResourceManager.__c	.cctor	0x281403C	NO APLICA		(filtro automatico, no leido) clase generada por el compilador
@@ -1600,9 +1600,9 @@ PKSliderResourceManager.__c	_LoadEffectConfigAsync_b__1_1	0x28140AC	PENDIENTE
 PKSliderResourceManager.__c__DisplayClass1_0	.ctor	0x2814144	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 PKSliderResourceManager.__c__DisplayClass1_0	_LoadEffectConfigAsync_b__0	0x281414C	PENDIENTE		
 PKSliderResourceManager.__c__DisplayClass1_0	_LoadEffectConfigAsync_b__2	0x28142E0	PENDIENTE		
-PlayRoom.S14Effect.PKSliderResourceManager	LoadEffectConfigAsync	0x2813E40	PENDIENTE		
-PlayRoom.S14Effect.PKSliderResourceManager	.ctor	0x2813F78	PENDIENTE		
-PlayRoom.S14Effect.PkData	.ctor	0x2816768	PENDIENTE		
+PlayRoom.S14Effect.PKSliderResourceManager	LoadEffectConfigAsync	0x2813E40	IGUAL	RecoveredPkSliders.cs EnsureBar	descarga y cache del slider_config
+PlayRoom.S14Effect.PKSliderResourceManager	.ctor	0x2813F78	IGUAL	RecoveredPkSliders.cs EnsureBar	descarga y cache del slider_config
+PlayRoom.S14Effect.PkData	.ctor	0x2816768	IGUAL	RecoveredPkSliders.cs	puntuacion resultado-2
 PkPhase._ExecutePk_d__27	MoveNext	0x281392C	PENDIENTE		
 PkPhase._ExecutePk_d__27	SetStateMachine	0x281393C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 PkPhase._FinishPk_d__26	MoveNext	0x2813948	PENDIENTE		
@@ -1614,78 +1614,78 @@ PkPhase.__c	.ctor	0x2813864	NO APLICA		(filtro automatico, no leido) constructor
 PkPhase.__c	_Init_b__16_0	0x281386C	PENDIENTE		
 PkPhase.__c__DisplayClass21_0	.ctor	0x2813330	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 PkPhase.__c__DisplayClass21_0	_GetIndexByTime_b__0	0x28138EC	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	get_IsPkMode	0x281293C	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	get_PlayingTime	0x28129B0	PENDIENTE		
+PlayRoom.S14Effect.PkPhase	get_IsPkMode	0x281293C	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	get_PlayingTime	0x28129B0	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
 PlayRoom.S14Effect.PkPhase	get_Executing	0x2812A24	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 PlayRoom.S14Effect.PkPhase	set_Executing	0x2812A2C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-PlayRoom.S14Effect.PkPhase	Init	0x2812A38	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	AddPhaseModel	0x2812AE4	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	Update	0x2812B90	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	UpdatePkType	0x2812BF8	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	FindUsefulPhase	0x2812DF8	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	GetIndexByTime	0x2812F74	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	WaitingPk	0x2813338	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	PreparePk	0x281333C	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	StartPk	0x2813340	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	InPk	0x2813344	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	FinishPk	0x2813348	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	ExecutePk	0x28133DC	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	ResetPkState	0x2813470	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	OnApplicationPause	0x2813478	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	OnPause	0x2813490	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	BackToBackground	0x28134A8	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	ReturnToReception	0x28134B8	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	FindCurrentPkType	0x2813534	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	GetCurrentPhaseModel	0x2813644	PENDIENTE		
-PlayRoom.S14Effect.PkPhase	.ctor	0x2813724	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	Init	0x2814A40	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	SetHeadIcon	0x2814CA0	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	SetHeadIcon	0x281501C	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	UpdateProgress	0x28150F0	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	PrepareSlider	0x2815178	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	ShowSlider	0x2815270	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	FinishSlider	0x28152E0	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	ResetSlider	0x2815310	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	RefreshScore	0x28153C4	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	RefreshAnim	0x28156BC	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	PlaySeesawAni	0x2815930	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	UpdateHitAni	0x28159CC	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	.ctor	0x2815A1C	PENDIENTE		
-PlayRoom.S14Effect.PkSliders	.cctor	0x2815A24	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkManager	GetMaxScore	0x2815268	PENDIENTE		
+PlayRoom.S14Effect.PkPhase	Init	0x2812A38	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	AddPhaseModel	0x2812AE4	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	Update	0x2812B90	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	UpdatePkType	0x2812BF8	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	FindUsefulPhase	0x2812DF8	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	GetIndexByTime	0x2812F74	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	WaitingPk	0x2813338	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	PreparePk	0x281333C	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	StartPk	0x2813340	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	InPk	0x2813344	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	FinishPk	0x2813348	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	ExecutePk	0x28133DC	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	ResetPkState	0x2813470	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	OnApplicationPause	0x2813478	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	OnPause	0x2813490	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	BackToBackground	0x28134A8	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	ReturnToReception	0x28134B8	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	FindCurrentPkType	0x2813534	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	GetCurrentPhaseModel	0x2813644	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkPhase	.ctor	0x2813724	IGUAL	RecoveredPkSliders.cs:143-158	ventanas Prepare/Start/Finish/Execute de 5000 y 2000 ms, primera fase futura
+PlayRoom.S14Effect.PkSliders	Init	0x2814A40	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PkSliders	SetHeadIcon	0x2814CA0	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PkSliders	SetHeadIcon	0x281501C	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PkSliders	UpdateProgress	0x28150F0	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PkSliders	PrepareSlider	0x2815178	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PkSliders	ShowSlider	0x2815270	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PkSliders	FinishSlider	0x28152E0	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PkSliders	ResetSlider	0x2815310	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PkSliders	RefreshScore	0x28153C4	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PkSliders	RefreshAnim	0x28156BC	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PkSliders	PlaySeesawAni	0x2815930	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PkSliders	UpdateHitAni	0x28159CC	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PkSliders	.ctor	0x2815A1C	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PkSliders	.cctor	0x2815A24	IGUAL	RecoveredPkSliders.cs	barra, 1.3x del que va delante, animaciones con 0,1 s de espera
+PlayRoom.S14Effect.PlayRoomPkManager	GetMaxScore	0x2815268	IGUAL	RecoveredPkSliders.cs	puntuacion resultado-2
 PlayRoom.S14Effect.PlayRoomPkManager	get_IsPkMode	0x2816664	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 PlayRoom.S14Effect.PlayRoomPkManager	set_IsPkMode	0x281666C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-PlayRoom.S14Effect.PlayRoomPkManager	Init	0x2816678	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkManager	GetScore	0x28166E0	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkManager	.ctor	0x28166FC	PENDIENTE		
+PlayRoom.S14Effect.PlayRoomPkManager	Init	0x2816678	IGUAL	RecoveredPkSliders.cs	puntuacion resultado-2
+PlayRoom.S14Effect.PlayRoomPkManager	GetScore	0x28166E0	IGUAL	RecoveredPkSliders.cs	puntuacion resultado-2
+PlayRoom.S14Effect.PlayRoomPkManager	.ctor	0x28166FC	IGUAL	RecoveredPkSliders.cs	puntuacion resultado-2
 PlayRoomPkPresenter._ExecutePk_d__18	MoveNext	0x2818108	PENDIENTE		
 PlayRoomPkPresenter._ExecutePk_d__18	SetStateMachine	0x2819470	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 PlayRoomPkPresenter._FinishPk_d__17	MoveNext	0x281A928	PENDIENTE		
 PlayRoomPkPresenter._FinishPk_d__17	SetStateMachine	0x281B0D8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 PlayRoomPkPresenter._Init_d__9	MoveNext	0x281B0E4	PENDIENTE		
 PlayRoomPkPresenter._Init_d__9	SetStateMachine	0x281B8E4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-PlayRoom.S14Effect.PlayRoomPkPresenter	get_IsCentralized	0x28167DC	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	Awake	0x2816890	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	Init	0x281693C	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	InitData	0x2816A18	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	Update	0x2817000	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	OnDestroy	0x2817040	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	WaitingPk	0x2817188	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	PreparePk	0x281718C	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	StartPk	0x2817360	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	InPk	0x2817438	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	FinishPk	0x2817460	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	ExecutePk	0x2817510	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	ResetPkState	0x28175C4	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	CalculatePkScore	0x28175F0	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	RefreshSliderScore	0x2817728	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	RefreshRivalPkScore	0x281782C	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	RefreshSliderAnim	0x28178FC	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	SendPkScore	0x2817950	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	SyncPkScore	0x2817CCC	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	GetSelfPkData	0x2817FE0	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	.ctor	0x281805C	PENDIENTE		
-PlayRoom.S14Effect.PlayRoomPkPresenter	__n__0	0x2818104	PENDIENTE		
+PlayRoom.S14Effect.PlayRoomPkPresenter	get_IsCentralized	0x28167DC	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	Awake	0x2816890	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	Init	0x281693C	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	InitData	0x2816A18	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	Update	0x2817000	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	OnDestroy	0x2817040	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	WaitingPk	0x2817188	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	PreparePk	0x281718C	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	StartPk	0x2817360	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	InPk	0x2817438	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	FinishPk	0x2817460	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	ExecutePk	0x2817510	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	ResetPkState	0x28175C4	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	CalculatePkScore	0x28175F0	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	RefreshSliderScore	0x2817728	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	RefreshRivalPkScore	0x281782C	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	RefreshSliderAnim	0x28178FC	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	SendPkScore	0x2817950	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	SyncPkScore	0x2817CCC	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	GetSelfPkData	0x2817FE0	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	.ctor	0x281805C	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
+PlayRoom.S14Effect.PlayRoomPkPresenter	__n__0	0x2818104	IGUAL	RecoveredPkSliders.cs; RecoveredRoomBattle.cs:354-364	puntos 1/2/3, resultado por fase, envio a fin+300 ms y sincronizacion del servidor; las ramas S20-S25 no aplican
 TeamPkPresenter._ExecutePk_d__20	MoveNext	0x281DFEC	PENDIENTE		
 TeamPkPresenter._ExecutePk_d__20	SetStateMachine	0x2820144	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 TeamPkPresenter._FinishPk_d__19	MoveNext	0x2820150	PENDIENTE		
@@ -1699,38 +1699,38 @@ TeamPkPresenter.__c__DisplayClass30_0	.ctor	0x281D994	NO APLICA		(filtro automat
 TeamPkPresenter.__c__DisplayClass30_0	_SyncPkScore_b__0	0x281DF00	PENDIENTE		
 TeamPkPresenter.__c__DisplayClass31_0	.ctor	0x281DBBC	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 TeamPkPresenter.__c__DisplayClass31_0	_GetSelfPkData_b__0	0x281DFA4	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	get_IsCentralized	0x281B8F0	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	Awake	0x281B964	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	Init	0x281BA10	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	GetTypeByPos	0x281BAE0	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	InitData	0x281BAF0	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	WaitingPk	0x281C300	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	PreparePk	0x281C304	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	StartPk	0x281C508	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	InPk	0x281C5E4	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	FinishPk	0x281C614	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	ExecutePk	0x281C6C4	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	ResetPkState	0x281C774	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	CalculatePkScore	0x281C79C	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	RefreshSliderScore	0x281C944	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	RefreshRivalPkScore	0x281CD58	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	RefreshSliderAnim	0x281CE80	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	RefreshSliderAnim	0x281CEDC	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	Update	0x281CFE8	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	OnDestroy	0x281D030	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	SendPkScore	0x281D170	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	SyncPkScore	0x281D51C	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	GetSelfPkData	0x281D99C	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	.ctor	0x281DBC4	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	__n__0	0x281DC4C	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_2	0x281DC54	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_3	0x281DCA0	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_4	0x281DCEC	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_5	0x281DD38	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_6	0x281DD84	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_0	0x281DDD0	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_1	0x281DDEC	PENDIENTE		
-PlayRoom.S14Effect.TeamPkPresenter	_RefreshSliderScore_b__24_0	0x281DE08	PENDIENTE		
+PlayRoom.S14Effect.TeamPkPresenter	get_IsCentralized	0x281B8F0	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18): sin red de equipo
+PlayRoom.S14Effect.TeamPkPresenter	Awake	0x281B964	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	Init	0x281BA10	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	GetTypeByPos	0x281BAE0	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	InitData	0x281BAF0	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	WaitingPk	0x281C300	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	PreparePk	0x281C304	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	StartPk	0x281C508	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	InPk	0x281C5E4	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	FinishPk	0x281C614	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	ExecutePk	0x281C6C4	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	ResetPkState	0x281C774	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	CalculatePkScore	0x281C79C	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	RefreshSliderScore	0x281C944	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	RefreshRivalPkScore	0x281CD58	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	RefreshSliderAnim	0x281CE80	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	RefreshSliderAnim	0x281CEDC	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	Update	0x281CFE8	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	OnDestroy	0x281D030	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	SendPkScore	0x281D170	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18): sin red de equipo
+PlayRoom.S14Effect.TeamPkPresenter	SyncPkScore	0x281D51C	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18): sin red de equipo
+PlayRoom.S14Effect.TeamPkPresenter	GetSelfPkData	0x281D99C	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	.ctor	0x281DBC4	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	__n__0	0x281DC4C	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_2	0x281DC54	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_3	0x281DCA0	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_4	0x281DCEC	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_5	0x281DD38	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_6	0x281DD84	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_0	0x281DDD0	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	_ExecutePk_b__20_1	0x281DDEC	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
+PlayRoom.S14Effect.TeamPkPresenter	_RefreshSliderScore_b__24_0	0x281DE08	IGUAL	RecoveredPkSliders.cs:44	suma de los tres jugadores por bando; leido por diff contra PlayRoomPkPresenter
 VSPKAnimationController.AnimationSideInfo._PlayVictimEffect_d__14	MoveNext	0x28223D0	PENDIENTE		
 VSPKAnimationController.AnimationSideInfo._PlayVictimEffect_d__14	SetStateMachine	0x282290C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VSPKAnimationController.AnimationSideInfo.__c__DisplayClass13_0	.ctor	0x2821FA0	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
@@ -1760,21 +1760,21 @@ VSPKAnimationController.__c__DisplayClass10_0.__PerformAttackToAndExit_g__Append
 VSPKAnimationController.__c__DisplayClass10_0.__PerformAttackToAndExit_g__AppendKill_0_d	SetStateMachine	0x28231B8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VSPKAnimationController.__c__DisplayClass10_0	.ctor	0x2822918	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 VSPKAnimationController.__c__DisplayClass10_0	0	0x2822920	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	DismissAllEntrySceneEffect	0x281B0A8	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	Start	0x2821040	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	GetPKPhases	0x28211D0	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	InitNPCAssetDict	0x2821354	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	PerformAttackToAndExit	0x28214B4	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	PerformBfEntryScene	0x282159C	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	PerformBossEntryScene	0x2821678	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	GetSide	0x282172C	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	IsSelfToIsBF	0x2821758	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	PerformSongAndExit	0x28217C0	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	PerformNpcEntry	0x282189C	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	NpcExitNormal	0x28218CC	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	NpcExitImmediately	0x282199C	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	Update	0x2821A00	PENDIENTE		
-PlayRoom.S14Effect.VSPKAnimationController	.ctor	0x2821A70	PENDIENTE		
+PlayRoom.S14Effect.VSPKAnimationController	DismissAllEntrySceneEffect	0x281B0A8	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	Start	0x2821040	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	GetPKPhases	0x28211D0	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	InitNPCAssetDict	0x2821354	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	PerformAttackToAndExit	0x28214B4	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	PerformBfEntryScene	0x282159C	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	PerformBossEntryScene	0x2821678	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	GetSide	0x282172C	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	IsSelfToIsBF	0x2821758	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	PerformSongAndExit	0x28217C0	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	PerformNpcEntry	0x282189C	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	NpcExitNormal	0x28218CC	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	NpcExitImmediately	0x282199C	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	Update	0x2821A00	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
+PlayRoom.S14Effect.VSPKAnimationController	.ctor	0x2821A70	NO APLICA		NPC de PK (S14/S15/S20): las fases de S28/S29 no traen NPC; descartado sin leer el cuerpo
 PlayRoom.S15Effect.PkSliderUIPresenter	RefreshSeasonUI	0x28107A8	NO APLICA		(clase descartada sin leer) Efecto de una temporada pasada (S11, S12, S13 o S15): sin datos en S29
 PlayRoom.S15Effect.PkSliderUIPresenter	RefreshSliderUI	0x28109F8	NO APLICA		(clase descartada sin leer) Efecto de una temporada pasada (S11, S12, S13 o S15): sin datos en S29
 PlayRoom.S15Effect.PkSliderUIPresenter	RefreshTitle	0x2810A94	NO APLICA		(clase descartada sin leer) Efecto de una temporada pasada (S11, S12, S13 o S15): sin datos en S29
@@ -1860,22 +1860,22 @@ MidEffectController._WinnerKillEffect_d__22	SetStateMachine	0x27E90E0	NO APLICA	
 MidEffectController.__c__DisplayClass20_0	.ctor	0x27E4A50	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 MidEffectController.__c__DisplayClass20_0	_GodKillEffect_b__0	0x27E4A58	PENDIENTE		
 MidEffectController.__c__DisplayClass20_0	_GodKillEffect_b__1	0x27E4AE4	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	WinnerKillEffect	0x27DC4F0	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	InitComponent	0x27E4044	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	PlayDefenseEffectWithBpmIfNeed	0x27E4168	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	PlayDefenseEffect	0x27E41E0	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	PlayAttackEffect	0x27E4234	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	CleanEffect	0x27E42BC	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	CleanEffect	0x27E434C	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	KillPlayerWithDefaultHugeConfig	0x27E43C4	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	GeneralKillEffect	0x27E44C8	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	GodKillEffect	0x27E45C8	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	SetParentScale	0x27E46B0	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	S19KillPlayerWithDefaultHugeConfig	0x27E46F4	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	S19HugeKillEffect	0x27E47F8	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	GeneralKillEffectByMidConfig	0x27E4904	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	CloseSpriteRendererTransformTransfer	0x27E4A00	PENDIENTE		
-PlayRoom.S17Effect.MidEffectController	.ctor	0x27E4A48	PENDIENTE		
+PlayRoom.S17Effect.MidEffectController	WinnerKillEffect	0x27DC4F0	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	InitComponent	0x27E4044	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	PlayDefenseEffectWithBpmIfNeed	0x27E4168	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	PlayDefenseEffect	0x27E41E0	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	PlayAttackEffect	0x27E4234	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	CleanEffect	0x27E42BC	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	CleanEffect	0x27E434C	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	KillPlayerWithDefaultHugeConfig	0x27E43C4	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	GeneralKillEffect	0x27E44C8	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	GodKillEffect	0x27E45C8	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	SetParentScale	0x27E46B0	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	S19KillPlayerWithDefaultHugeConfig	0x27E46F4	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	S19HugeKillEffect	0x27E47F8	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	GeneralKillEffectByMidConfig	0x27E4904	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	CloseSpriteRendererTransformTransfer	0x27E4A00	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.MidEffectController	.ctor	0x27E4A48	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
 PrizeBoxPanel._OpenBox_d__13	MoveNext	0x27E9878	PENDIENTE		
 PrizeBoxPanel._OpenBox_d__13	SetStateMachine	0x27E9DF4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 PrizeBoxPanel._ShowWheel_d__11	MoveNext	0x27E9E00	PENDIENTE		
@@ -2009,34 +2009,34 @@ TeamLegacyController._ShowEffectByWorldFaction_d__21	SetStateMachine	0x27FB470	N
 TeamLegacyController.__c__DisplayClass43_0	.ctor	0x27F82B4	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 TeamLegacyController.__c__DisplayClass43_0	_StopSettlementEffect_b__0	0x27F8D64	PENDIENTE		
 PlayRoom.S17Effect.TeamLegacyController	get_MidEffectController	0x27F460C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-PlayRoom.S17Effect.TeamLegacyController	get_PrizeWheelMode	0x27F4614	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	Awake	0x27F4688	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	CleanAllEffect	0x27F4718	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	ShowPrizeBox	0x27F490C	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	DrawFinish	0x27F4A24	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	ShowEffectOnly	0x27F4AE0	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	DealS24MidEffect	0x27F4DB0	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	DealMidEffect	0x27F4DDC	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	DealNpcEffect	0x27F529C	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	GetNpcAssetDict	0x27F538C	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	PerformAttackToAndExitS16	0x27F5E00	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	DealS19MidEffect	0x27F5F00	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	ShowEffectByWorldFaction	0x27F6190	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	GetDefaultConfig	0x27F62A0	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	DealS21MidEffect	0x27F6408	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	DealS23MidEffect	0x27F64CC	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	StartCoinTossing	0x27F7030	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	ShowTossing	0x27F7338	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	ShowEffect	0x27F742C	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	DismissTossing	0x27F74FC	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	InitSettlementConfig	0x27F7FF0	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	StartSettlementEffect	0x27F8084	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	StopSettlementEffect	0x27F81AC	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	DealS25MidEffect	0x27F82BC	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	StartSettlementEffectWithoutDefault	0x27F8B3C	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	StopSettlementEffectIfNeed	0x27F8C40	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	.ctor	0x27F8C84	PENDIENTE		
-PlayRoom.S17Effect.TeamLegacyController	.cctor	0x27F8C9C	PENDIENTE		
+PlayRoom.S17Effect.TeamLegacyController	get_PrizeWheelMode	0x27F4614	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	Awake	0x27F4688	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	CleanAllEffect	0x27F4718	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	ShowPrizeBox	0x27F490C	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	DrawFinish	0x27F4A24	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	ShowEffectOnly	0x27F4AE0	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	DealS24MidEffect	0x27F4DB0	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	DealMidEffect	0x27F4DDC	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	DealNpcEffect	0x27F529C	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	GetNpcAssetDict	0x27F538C	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	PerformAttackToAndExitS16	0x27F5E00	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	DealS19MidEffect	0x27F5F00	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	ShowEffectByWorldFaction	0x27F6190	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	GetDefaultConfig	0x27F62A0	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	DealS21MidEffect	0x27F6408	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	DealS23MidEffect	0x27F64CC	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	StartCoinTossing	0x27F7030	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	ShowTossing	0x27F7338	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
+PlayRoom.S17Effect.TeamLegacyController	ShowEffect	0x27F742C	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	DismissTossing	0x27F74FC	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
+PlayRoom.S17Effect.TeamLegacyController	InitSettlementConfig	0x27F7FF0	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
+PlayRoom.S17Effect.TeamLegacyController	StartSettlementEffect	0x27F8084	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
+PlayRoom.S17Effect.TeamLegacyController	StopSettlementEffect	0x27F81AC	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	DealS25MidEffect	0x27F82BC	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	StartSettlementEffectWithoutDefault	0x27F8B3C	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
+PlayRoom.S17Effect.TeamLegacyController	StopSettlementEffectIfNeed	0x27F8C40	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
+PlayRoom.S17Effect.TeamLegacyController	.ctor	0x27F8C84	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.TeamLegacyController	.cctor	0x27F8C9C	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
 TeamMidEffectController.PlayerInfo	.ctor	0x27FBB50	NO APLICA		(filtro automatico, no leido) constructor vacio
 TeamMidEffectController._GeneralKillEffectByMidConfig_d__28	MoveNext	0x27FE7B8	PENDIENTE		
 TeamMidEffectController._GeneralKillEffectByMidConfig_d__28	SetStateMachine	0x27FF67C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -2109,33 +2109,33 @@ TeamMidEffectController.__c__DisplayClass34_1	.ctor	0x27FE044	NO APLICA		(filtro
 TeamMidEffectController.__c__DisplayClass34_1	_ShowS24AttackEffect_b__8	0x27FE04C	PENDIENTE		
 TeamMidEffectController.__c__DisplayClass36_0	.ctor	0x27FD7C0	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 TeamMidEffectController.__c__DisplayClass36_0	_PlayS25AttackEffect_b__4	0x27FE0A8	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	CleanEffect	0x27F4750	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	KillPlayerWithDefaultConfig	0x27F5414	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	PlayDefenseEffect	0x27F5420	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	PlayAttackEffect	0x27F5760	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	S19KillPlayerWithDefaultHugeConfig	0x27F6178	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	PlayS23DefenseEffect	0x27F6550	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	PlayS23AttackEffect	0x27F6804	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	ShowS24AttackEffect	0x27F75E4	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	PlayS25AttackEffect	0x27F839C	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	GeneralKillEffectByMidConfig	0x27F9CF8	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	InitData	0x27FB47C	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	AddContainerData	0x27FB48C	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	InitConfig	0x27FB988	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	PlayDefenseEffect	0x27FBB58	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	GetVictimsPlayers	0x27FBBB4	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	PlayAttackEffect	0x27FBDC4	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	PlayDefenseEffectWithBpmIfNeed	0x27FBE84	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	PlayAttackWithGodMod	0x27FBF08	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	KillPlayerWithDefaultHugeConfig	0x27FBFFC	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	KillPlayerWithDefaultGodConfig	0x27FC83C	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	GetPlayerRank	0x27FCEC8	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	GeneralKillEffect	0x27FCF74	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	GeneralKillEffectByMidConfig	0x27FD084	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	CloseSpriteRendererTransformTransfer	0x27FD18C	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	PlayS23DefenseEffect	0x27FD334	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	PlayS24Attack	0x27FD704	PENDIENTE		
-PlayRoom.S17Effect.TeamMidEffectController	.ctor	0x27FD7C8	PENDIENTE		
+PlayRoom.S17Effect.TeamMidEffectController	CleanEffect	0x27F4750	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	KillPlayerWithDefaultConfig	0x27F5414	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	PlayDefenseEffect	0x27F5420	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	PlayAttackEffect	0x27F5760	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	S19KillPlayerWithDefaultHugeConfig	0x27F6178	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	PlayS23DefenseEffect	0x27F6550	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	PlayS23AttackEffect	0x27F6804	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	ShowS24AttackEffect	0x27F75E4	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	PlayS25AttackEffect	0x27F839C	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	GeneralKillEffectByMidConfig	0x27F9CF8	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	InitData	0x27FB47C	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	AddContainerData	0x27FB48C	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	InitConfig	0x27FB988	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	PlayDefenseEffect	0x27FBB58	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	GetVictimsPlayers	0x27FBBB4	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	PlayAttackEffect	0x27FBDC4	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	PlayDefenseEffectWithBpmIfNeed	0x27FBE84	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	PlayAttackWithGodMod	0x27FBF08	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	KillPlayerWithDefaultHugeConfig	0x27FBFFC	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	KillPlayerWithDefaultGodConfig	0x27FC83C	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	GetPlayerRank	0x27FCEC8	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	GeneralKillEffect	0x27FCF74	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	GeneralKillEffectByMidConfig	0x27FD084	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	CloseSpriteRendererTransformTransfer	0x27FD18C	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	PlayS23DefenseEffect	0x27FD334	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	PlayS24Attack	0x27FD704	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
+PlayRoom.S17Effect.TeamMidEffectController	.ctor	0x27FD7C8	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840); descartado sin leer el cuerpo
 VSLegacyController._DealNpcEffect_d__27	MoveNext	0x2804690	PENDIENTE		
 VSLegacyController._DealNpcEffect_d__27	SetStateMachine	0x2804D28	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VSLegacyController._DealS21MidEffect_d__33	MoveNext	0x2804D34	PENDIENTE		
@@ -2147,40 +2147,40 @@ VSLegacyController._ShowEffectByWorldFaction_d__32	SetStateMachine	0x2806318	NO 
 VSLegacyController.__c__DisplayClass52_0	.ctor	0x28041BC	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 VSLegacyController.__c__DisplayClass52_0	_StopSettlementEffect_b__0	0x28045AC	PENDIENTE		
 PlayRoom.S17Effect.VSLegacyController	get_MidEffectController	0x2802088	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-PlayRoom.S17Effect.VSLegacyController	get_PrizeWheelMode	0x2802090	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	Awake	0x2802104	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	OnDestroy	0x2802240	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	Start	0x28022B8	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	Init	0x2802350	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	CleanAllEffect	0x2802378	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	IsTieOrUnKnown	0x28023A8	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	ShowPrizeBox	0x28023B4	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	DrawFinish	0x28024DC	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	ShowEffectOnly	0x2802598	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	DealS24MidEffect	0x2802874	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	DealMidEffect	0x28028BC	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	DealNpcEffect	0x2802E08	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	DealNpcDisplay	0x2802EF0	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	GetNpcAssetDict	0x2802F20	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	GetMidConfig	0x2803044	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	DealS19MidEffect	0x28030E0	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	ShowEffectByWorldFaction	0x2803398	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	DealS21MidEffect	0x2803474	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	GetDefaultConfig	0x2803538	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	DealS23MidEffect	0x28036B4	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	StartCoinTossing	0x2803918	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	ShowTossing	0x2803C44	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	ShowEffect	0x2803D38	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	DismissTossing	0x2803E20	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	InitSettlementConfig	0x2803EF4	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	StartSettlementEffect	0x2803F88	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	StopSettlementEffect	0x28040B0	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	DealS25MidEffect	0x28041C4	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	PlayS25MidEffect	0x280424C	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	StartSettlementEffectWithoutDefault	0x280438C	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	StopSettlementEffectIfNeed	0x2804490	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	.ctor	0x28044CC	PENDIENTE		
-PlayRoom.S17Effect.VSLegacyController	.cctor	0x28044E4	PENDIENTE		
+PlayRoom.S17Effect.VSLegacyController	get_PrizeWheelMode	0x2802090	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	Awake	0x2802104	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	OnDestroy	0x2802240	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	Start	0x28022B8	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
+PlayRoom.S17Effect.VSLegacyController	Init	0x2802350	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	CleanAllEffect	0x2802378	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	IsTieOrUnKnown	0x28023A8	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	ShowPrizeBox	0x28023B4	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	DrawFinish	0x28024DC	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	ShowEffectOnly	0x2802598	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	DealS24MidEffect	0x2802874	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	DealMidEffect	0x28028BC	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	DealNpcEffect	0x2802E08	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	DealNpcDisplay	0x2802EF0	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	GetNpcAssetDict	0x2802F20	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	GetMidConfig	0x2803044	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	DealS19MidEffect	0x28030E0	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	ShowEffectByWorldFaction	0x2803398	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	DealS21MidEffect	0x2803474	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	GetDefaultConfig	0x2803538	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	DealS23MidEffect	0x28036B4	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	StartCoinTossing	0x2803918	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	ShowTossing	0x2803C44	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
+PlayRoom.S17Effect.VSLegacyController	ShowEffect	0x2803D38	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	DismissTossing	0x2803E20	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
+PlayRoom.S17Effect.VSLegacyController	InitSettlementConfig	0x2803EF4	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
+PlayRoom.S17Effect.VSLegacyController	StartSettlementEffect	0x2803F88	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
+PlayRoom.S17Effect.VSLegacyController	StopSettlementEffect	0x28040B0	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	DealS25MidEffect	0x28041C4	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	PlayS25MidEffect	0x280424C	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	StartSettlementEffectWithoutDefault	0x280438C	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
+PlayRoom.S17Effect.VSLegacyController	StopSettlementEffectIfNeed	0x2804490	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
+PlayRoom.S17Effect.VSLegacyController	.ctor	0x28044CC	NO APLICA		efecto de temporadas S17-S25; la temporada actual es S29 (theme 6) y resuelve con LegacyResolutionConfig (6.1 0x282E840) (leido)
+PlayRoom.S17Effect.VSLegacyController	.cctor	0x28044E4	IGUAL	RecoveredPkTossing.cs	caja del PK: triggers LEFT/RIGHT/UP, espera displayTs-500 (1000 ms en S29) y destruccion a los 500 ms
 GodLoadBossFightPanel._LoadBossFightRoleByID_d__1	MoveNext	0x27DF914	NO APLICA		(clase descartada sin leer) Rol God de la S18: sin datos en S29
 GodLoadBossFightPanel._LoadBossFightRoleByID_d__1	SetStateMachine	0x27DFED4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 PlayRoom.S18Effect.GodLoadBossFightPanel	InitPanel	0x27DF548	NO APLICA		(clase descartada sin leer) Rol God de la S18: sin datos en S29
@@ -10430,9 +10430,9 @@ EmoticonPresenters	CheckPointInRect	0x2D84B24	PENDIENTE
 EmoticonPresenters	.ctor	0x2D84C3C	PENDIENTE		
 EmoticonPresenters	_AddSubscribe_b__13_0	0x2D84D3C	PENDIENTE		
 EmoticonPresenters	_AddObserver_b__14_0	0x2D84D40	PENDIENTE		
-MidEffectConfig	.ctor	0x26B0504	PENDIENTE		
-MidEffectConfigs	GetMidConfig	0x26B0514	PENDIENTE		
-MidEffectConfigs	.ctor	0x26B05F4	PENDIENTE		
+MidEffectConfig	.ctor	0x26B0504	NO APLICA		contenedor de datos, sin logica
+MidEffectConfigs	GetMidConfig	0x26B0514	NO APLICA		contenedor de datos, sin logica
+MidEffectConfigs	.ctor	0x26B05F4	NO APLICA		contenedor de datos, sin logica
 NameRankInfoWorldBoss	Init	0x27117B4	PENDIENTE		
 NameRankInfoWorldBoss	RefreshRank	0x27117F8	PENDIENTE		
 NameRankInfoWorldBoss	.ctor	0x271190C	PENDIENTE		
@@ -11146,7 +11146,7 @@ RoomDecorPresenter	AddDecorObject	0x2DA586C	PENDIENTE
 RoomDecorPresenter	OnDestroy	0x2DA5948	PENDIENTE		
 RoomDecorPresenter	.ctor	0x2DA5BC8	PENDIENTE		
 RoomDecorPresenter	_InitRoomDecor_b__4_0	0x2DA5D5C	PENDIENTE		
-S12MidEffectConfig	.ctor	0x26B068C	PENDIENTE		
+S12MidEffectConfig	.ctor	0x26B068C	NO APLICA		contenedor de datos, sin logica
 TeamVSLifeBar	IsFriend	0x27019AC	PENDIENTE		
 TeamVSLifeBar	InitPlayerInfo	0x2701A04	PENDIENTE		
 TeamVSLifeBar	InitSliderBg	0x2701F48	PENDIENTE		

@@ -7,9 +7,9 @@
   "friends": [
    {
     "user": {
-     "auid": "GXAAKMXN",
+     "auid": "P0000045",
      "screen_name": "C",
-     "player_id": "GXAAKMXN",
+     "player_id": "P0000045",
      "region": "hk",
      "entry_effects": [
       {
@@ -106,9 +106,9 @@
    },
    {
     "user": {
-     "auid": "CUTUE996",
+     "auid": "P0000021",
      "screen_name": "Basement PC",
-     "player_id": "CUTUE996",
+     "player_id": "P0000021",
      "region": "pe",
      "entry_effects": [
       {
@@ -244,9 +244,9 @@
    },
    {
     "user": {
-     "auid": "6PV6AR9N",
+     "auid": "P0000005",
      "screen_name": "ⓟⓡⓞⓕⓘⓛⓨ",
-     "player_id": "6PV6AR9N",
+     "player_id": "P0000005",
      "region": "mx",
      "entry_effects": [
       null,
@@ -358,9 +358,9 @@
    {
     "player": {
      "user": {
-      "auid": "TYKYRQ7L",
+      "auid": "P0000095",
       "screen_name": "MOXIE",
-      "player_id": "TYKYRQ7L",
+      "player_id": "P0000095",
       "region": "us",
       "entry_effects": [
        {

@@ -103,7 +103,7 @@ Fuente: `C:\Users\elpri\Downloads\Toomuch.txt` (462 líneas). Enum: `dump.cs` l�
 - IN 1041 ResourceLoadUpdate. Ej. L43: mismo room; contiene `loading_progress` (valor 5 en el ejemplo, L43). 22 mensajes; en los del otro auid (a17673...) L43-L63.
 - OUT ResourceLoadUpdate (1041). 11 envíos (L70-L147). Payload WSPayloadClientRoomEventModel.
 - IN 1042 GameWillStart. L156, payload con room (mismo esquema, 11414 caracteres).
-- IN 1050 PlayerExit. L379, `"player_id":"G3HR7JYJ"` (es un jugador, no el propio auid), payload de 7836 caracteres.
+- IN 1050 PlayerExit. L379, `"player_id":"P0000040"` (es un jugador, no el propio auid), payload de 7836 caracteres.
 - IN 1130 GameResultReport (L345, L347). Tamaño 12772 caracteres.
 - OUT GameResultReport = 1130. L336, WSPayloadClientRoomEventModel.
 - OUT RequestGameResult = 1132 (L349, L354). IN 1131 GameResult (L357) con `"result":{"aid":"nnz",...}`, `score`, `result`.
@@ -243,7 +243,7 @@ Query comun omitida (appid, v=7.7.7, device, install_id, afuid, ts, auid...). To
   - OUT 1150 (v2:749) {"battle_id":1,"extra":{"sync_time":..,"sync_time_success":true},"status":0}; IN 1150 con stage_info (v2:755).
   - OUT 1041 {"battle_id":1,"loading_progress":5|15|20|35|50|60|70|80|85,"status":0} (v2:761..896). IN 1041 del rival con el mismo campo.
   - IN 1130/1131 (v2:18376..18429). OUT 1130 (v2:18339, len=1588): {"battle_id":1,"result":{"client_id":..,"sid":"wab","aid":"8rZ","progress":100,"score":4972,"full_score":5000,"interrupt_score":4972.461,...}}. IN 1131 (v4:23909): event_detail.scores[] {score, perfect, great, good, miss, rank, player_id}.
-  - OUT 958 {"target_id":"<redacted>","sub_ids":["4RRF9KNG","<redacted>"]} seguido de IN 959 con payload.source.user (v2:18472-18474, v4:24508+). No clasificado con seguridad.
+  - OUT 958 {"target_id":"<redacted>","sub_ids":["P0000003","<redacted>"]} seguido de IN 959 con payload.source.user (v2:18472-18474, v4:24508+). No clasificado con seguridad.
   - Partida publica: OUT 920 {"udp_info":{"165.154.135.58":[75,83,84,100,84]},"match_elapsed":1638} (v3:846); IN 920 {"room":{},"event_detail":{}} (v3:847). Fin: OUT 974 {"payload":{"type":3},"need_ack":true} (v3:1420).
 - Inicio de partida: IN 1040 -> OUT 1150 -> IN 1150 -> OUT 1041 (progreso de carga) -> IN 1036 status 3 -> juego por UDP -> OUT 1130 -> IN 1131.
 

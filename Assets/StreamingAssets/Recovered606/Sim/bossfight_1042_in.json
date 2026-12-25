@@ -1,1 +1,1 @@
-{"token":"SIMROOM","type":1042,"auid":"SIM_SELF_AUID","player_id":"SELF0001","ts":1797075492013,"payload":{"event_detail":{"start_ts":1797075495008,"is_centralized":false},"room":{"id":"SIMROOM","battle_id":1,"utoken":"SIMROOM_1","version":12}}}
+{"token":"SIMROOM","type":1042,"auid":"SIM_SELF_AUID","player_id":"P0000093","ts":1797075492013,"payload":{"event_detail":{"start_ts":1797075495008,"is_centralized":false},"room":{"id":"SIMROOM","battle_id":1,"utoken":"SIMROOM_1","version":12}}}

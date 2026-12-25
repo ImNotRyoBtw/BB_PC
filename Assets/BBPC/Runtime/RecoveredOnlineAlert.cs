@@ -52,6 +52,13 @@ namespace BBPC.UnityRuntime
             var yes = T("YesButton"); RecoveredRenameDialog.Wire(yes != null ? yes.gameObject : null, () => { RecoveredRenameDialog.Close(tree); if (ok != null) ok(); });
             Debug.Log("[BBPC.OnlineAlert] " + key); return tree;
         }
+        // Boton de salir de una sala: RoomNumberPresenter 0x2A53554 y BossFightPreparePresenter.<Awake>b__15_3 0x26C98C0. Invitado Ready = aviso y no sale; anfitrion acompañado = DissolutionInquiry; el resto = ExitInquiry.
+        public static RecoveredUiTree AskLeaveRoom(RecoveredFrontend fe, bool host, bool others, bool selfReady, Action leave)
+        {
+            RecoveredSoundManager.PlayOneShot("SE_Tap");
+            if (!host && selfReady) { RecoveredToast.ShowFavoriteTips(fe, RecoveredLocalization.Text("vs_cannot_exit_room", "Can't leave when you are Ready")); return null; }
+            return Ask(fe, host && others ? "vs_exit_room" : null, host && others ? "vs_ask_dismiss_room" : "vs_ask_exit_room", "Leave this room?", leave, true);
+        }
         private static Transform Find(Transform t, string n) { foreach (Transform c in t) { if (c.name == n) return c; var x = Find(c, n); if (x != null) return x; } return null; }
     }
 }

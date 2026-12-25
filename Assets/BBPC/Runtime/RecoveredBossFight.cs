@@ -226,9 +226,9 @@ namespace BBPC.UnityRuntime
             var cam = new GameObject("BBPC.CameraClear", typeof(RectTransform), typeof(Image)); var cr = (RectTransform)cam.transform; cr.SetParent(scene.Find("Main Canvas").transform, false); cr.SetAsFirstSibling();
             cr.anchorMin = Vector2.zero; cr.anchorMax = Vector2.one; cr.offsetMin = cr.offsetMax = Vector2.zero; cam.layer = cr.parent.gameObject.layer; cam.GetComponent<Image>().color = Color.black;
             Wire(hud, "ReturnButton", AskLeave); // BossFightPreparePresenter.__c -> OnlineVsDialogHelper.ExitInquiry: dialogo vs_ask_exit_room (ok/cancel); ok = ExitGameRoomIfPossible
-            Wire(hud, "ReadyButton", () => { Debug.Log("[BBPC.Boss] guest_click_get_ready"); SendStatus(2); });
-            Wire(hud, "CancelButton", () => { Debug.Log("[BBPC.Boss] guest_click_cancel_ready"); SendStatus(1); });
-            Wire(hud, "BattleButton", StartMatch);
+            Wire(hud, "ReadyButton", () => { Debug.Log("[BBPC.Boss] guest_click_get_ready"); PressStatus(2); });
+            Wire(hud, "CancelButton", () => { Debug.Log("[BBPC.Boss] guest_click_cancel_ready"); PressStatus(1); });
+            Wire(hud, "BattleButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); StartMatch(); });
             Wire(hud, "ExplainButton", () => { RecoveredSoundManager.PlayOneShot("SE_Tap"); ShowWeeklyBosses(); }); // BosssfightModeInfoPresenter.<Awake>b__7_0: SE_Tap + WeeklyBossesDialog.RefreshData(bosses)
             WireRoomButtons();
             if (!weeklyShown) ShowWeeklyBosses(); // Start: si !HintTagHelper.IsWeeklyBossesShowed -> ShowWeeklyBossesDialog (flag estatico en memoria, HintTagHelper+0x61)
@@ -518,7 +518,23 @@ namespace BBPC.UnityRuntime
         }
 
         // BossFightManager.MinPlayers (static int en .cctor, Ghidra 0x2979A04) = 3.
-        private const int MinPlayers = 3; private Sprite battleOnSprite;
+        private const int MinPlayers = 3; private Sprite battleOnSprite; private bool selfHost, selfReadyNow; private int userCount; private Coroutine statusWait;
+        // SetLoading 0x26C8464 (SendPrepare 0x26C9FB4 / SendPrepareCancel 0x26CA4FC): el boton pulsado se bloquea y cambia el texto por su LoadingIndicator hasta que contesta la sala.
+        private void PressStatus(int status)
+        {
+            RecoveredSoundManager.PlayOneShot("SE_Tap"); SendStatus(status); if (sock == null) return; if (statusWait != null) StopCoroutine(statusWait); StatusLoading(false);
+            var b = Find(hud, status == 2 ? "ReadyButton" : "CancelButton"); if (b == null) return; if (b.TryGetComponent<Button>(out var bt)) bt.enabled = false; var li = b.transform.Find("LoadingIndicator"); if (li != null) li.gameObject.SetActive(true);
+            var tx = b.transform.Find("ReadyText"); if (tx != null && tx.TryGetComponent<Text>(out var t)) t.enabled = false; statusWait = StartCoroutine(StatusTimeout());
+        }
+        private IEnumerator StatusTimeout() { yield return new WaitForSecondsRealtime(5f); statusWait = null; StatusLoading(false); if (lastPlayers != null) RefreshButtons(lastPlayers); }
+        private void StatusLoading(bool on)
+        {
+            foreach (var n in new[] { "ReadyButton", "CancelButton" })
+            {
+                var b = Find(hud, n); if (b == null) continue; if (b.TryGetComponent<Button>(out var bt)) bt.enabled = !on; var li = b.transform.Find("LoadingIndicator"); if (li != null) li.gameObject.SetActive(on);
+                var tx = b.transform.Find("ReadyText"); if (tx != null && tx.TryGetComponent<Text>(out var t)) t.enabled = !on;
+            }
+        }
 
         // BossFightPreparePresenter.RefreshButton() + RefreshButton(host, ready) (Ghidra 0x26C866C / 0x26C8CAC): host = duty 1 del jugador propio.
         // battleButton activo si host; readyButton si !host; waitText si host && !ready; host: battleButton.enabled=ready; invitado: ready.enabled=!selfReady, cancel activo si selfReady, texto vs_online_ready/vs_online_is_ready.
@@ -533,6 +549,7 @@ namespace BBPC.UnityRuntime
                 if (s.player.user.auid == self) { host = s.boss_fight != null && s.boss_fight.duty == 1; selfReady = st == 2; }
                 if (st != 2) waiting.Add(s.player.user.screen_name ?? "");
             }
+            selfHost = host; selfReadyNow = selfReady; userCount = count; if (statusWait != null) { StopCoroutine(statusWait); statusWait = null; } StatusLoading(false);
             bool needMin = godSlaying; // RefreshButton (Ghidra 0x26C866C): el minimo (BossFightManager.MinPlayers) solo se aplica con GameStartInfo.BossFight.GuildGodSlayingRoom; en sala normal se puede ir solo (ready = nadie sin status 2)
             bool ready = waiting.Count < 1 && (!needMin || count >= MinPlayers);
             var rb = Find(hud, "ReadyBattleButton");
@@ -806,20 +823,11 @@ namespace BBPC.UnityRuntime
             yield return null; while (teamDlg != null && teamDlg.IsOpen && !leaving) yield return null;
             if (!leaving) { bool host = false; string self = fe.Services.Identity.Auid; if (lastPlayers != null) foreach (var sl in lastPlayers) if (sl != null && sl.player != null && sl.player.user != null && sl.player.user.auid == self) host = sl.boss_fight != null && sl.boss_fight.duty == 1; SendStatus(host ? 2 : 1); }
         }
-        // OnlineVsDialogHelper.ExitInquiry: BaseDialog con vs_ask_exit_room, ok = salir (flujo actual Leave), cancel = quedarse.
+        // BossFightPreparePresenter.<Awake>b__15_3 0x26C98C0 (el anfitrion solo ve la pregunta simple; con mas jugadores, la de disolver la sala)
         private void AskLeave()
         {
-            if (exitTree != null || leaving) return;
-            RecoveredSoundManager.PlayOneShot("SE_Tap");
-            var t = RecoveredRenameDialog.Build(fe, RecoveredErrorDialog.PackMd5, "BaseDialog", 200);
-            if (t == null) { StartCoroutine(Leave()); return; }
-            exitTree = t; var cl = t.Find("CloseButton"); if (cl != null) cl.SetActive(false); var ca = t.Find("CancelButton"); if (ca != null) ca.SetActive(true);
-            RecoveredRenameDialog.SetText(t.Find("TitleText") != null ? t.Find("TitleText").transform : null, RecoveredLocalization.Text("tips", "Tips"));
-            RecoveredRenameDialog.SetText(t.Find("MessageText") != null ? t.Find("MessageText").transform : null, RecoveredLocalization.Text("vs_ask_exit_room", "Leave this room?"));
-            RecoveredRenameDialog.SetText(t.Find("DoneText") != null ? t.Find("DoneText").transform : null, RecoveredLocalization.Text("ok", "OK"));
-            RecoveredRenameDialog.SetText(t.Find("CancelText") != null ? t.Find("CancelText").transform : null, RecoveredLocalization.Text("cancel", "Cancel"));
-            RecoveredRenameDialog.Wire(t.Find("CancelButton"), () => { RecoveredRenameDialog.Close(exitTree); exitTree = null; });
-            RecoveredRenameDialog.Wire(t.Find("DoneButton"), () => { RecoveredRenameDialog.Close(exitTree); exitTree = null; StartCoroutine(Leave()); });
+            if (leaving || (exitTree != null && exitTree.Root != null && exitTree.Root.activeSelf)) return;
+            exitTree = RecoveredOnlineAlert.AskLeaveRoom(fe, selfHost, userCount > 1, selfReadyNow, () => StartCoroutine(Leave()));
         }
 
         public IEnumerator Leave()

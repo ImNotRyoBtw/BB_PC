@@ -546,10 +546,8 @@ namespace BBPC.UnityRuntime
         private void AskLeave()
         {
             // RoomNumberPresenter.<Awake>b__3_0 0x2A53554: el invitado que ya dio Ready no puede salir (aviso); anfitrion con invitado = DissolutionInquiry (con titulo); el resto = ExitInquiry
-            RecoveredSoundManager.PlayOneShot("SE_Tap"); if (confirm != null && confirm.Root != null && confirm.Root.activeSelf) return;
-            if (!isHost && guestState == 2) { RecoveredToast.ShowFavoriteTips(frontend, RecoveredLocalization.Text("vs_cannot_exit_room", "Can't leave when you are Ready")); return; }
-            bool dissolve = isHost && guestState != 0;
-            confirm = RecoveredOnlineAlert.Ask(frontend, dissolve ? "vs_exit_room" : null, dissolve ? "vs_ask_dismiss_room" : "vs_ask_exit_room", "Leave this room?", () => LeaveWithArena(true), true);
+            if (confirm != null && confirm.Root != null && confirm.Root.activeSelf) return;
+            confirm = RecoveredOnlineAlert.AskLeaveRoom(frontend, isHost, guestState != 0, guestState == 2, () => LeaveWithArena(true));
         }
 
 

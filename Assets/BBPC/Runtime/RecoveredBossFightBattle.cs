@@ -238,7 +238,8 @@ namespace BBPC.UnityRuntime
             SetProgress(1, 100); SetOthers(100); if (fe.Loading != null) fe.Loading.Root.SetActive(false);
             if (real)
             {
-                int off = (int)((Time.realtimeSinceStartup - loadStarted) * 1000); // client_offset (V4_2 #1303: 8516 ms con 100 % y need_ack true)
+                float te = Time.realtimeSinceStartup; while (stageRoles != null && !stageRoles.EntryReady && Time.realtimeSinceStartup - te < 10f) yield return null;
+                long off = ClientOffset();
                 sock.Send(1041, "{\"loading_progress\":100,\"client_offset\":" + off + ",\"battle_id\":" + start.payload.room.battle_id + "}", true);
                 Debug.Log("[BBPC.BossBattle] REAL OUT 1041 100 client_offset=" + off + "; esperando IN 1042");
                 float t1 = Time.realtimeSinceStartup; while (!got1042 && Time.realtimeSinceStartup - t1 < 90f && !sock.ClosedByRemote) yield return null;
@@ -246,12 +247,14 @@ namespace BBPC.UnityRuntime
                 yield return new WaitForSecondsRealtime(0.1f); SendLoc(3); Debug.Log("[BBPC.BossBattle] REAL IN 1042 start_ts=" + startTsReal + " (+" + (startTsReal - ServerNow()) + " ms)");
                 yield return RunMatch(startTsReal); yield break;
             }
-            Debug.Log("[BBPC.BossBattle] SIM OUT 1041 loading_progress 100 (no enviado); cargado en " + (int)((Time.realtimeSinceStartup - loadStarted) * 1000) + " ms");
+            Debug.Log("[BBPC.BossBattle] SIM OUT 1041 loading_progress 100 client_offset=" + ClientOffset() + " (no enviado); cargado en " + (int)((Time.realtimeSinceStartup - loadStarted) * 1000) + " ms");
             yield return new WaitForSecondsRealtime(0.8f);
             var m = Parse(SimText(fe, "bossfight_1042_in.json")); long startTs = ServerNow() + 3000; // el log trae start_ts del servidor original (+3 s sobre el ts del mensaje): en sim se reancla a la hora actual
             Debug.Log("[BBPC.BossBattle] SIM IN 1042 GameWillStart (log: start_ts=" + (m != null && m.payload != null && m.payload.event_detail != null ? m.payload.event_detail.start_ts.ToString() : "?") + "; sim +3000 ms) + SIM OUT 1000 game_location 3 (no enviado)");
             yield return RunMatch(startTs);
         }
+
+        private long ClientOffset() { return RecoveredCountdown.ClientOffsetMs(fe.PlayRoom.Content.Chart.bpm, stageRoles != null ? stageRoles.EntryShift() : 0); }
 
         private void SendProgress(int pct)
         {
@@ -271,14 +274,14 @@ namespace BBPC.UnityRuntime
         // En BossFight el progreso de los otros 2 llega por IN 1041 de la sala; el log V4_2 solo trae el eco propio (los registros de los otros 2 se bajan por HTTP): en sim siguen el progreso propio.
         private void SetOthers(int own) { for (int i = 0; i < start.payload.room.players.Length; i++) if (i != selfIdx) SetProgress(CellOf(i), own); }
 
-        private IEnumerator BreakEntry(Canvas canvas) { while (fe.PlayRoom.State == RecoveredPlayState.Countdown) yield return null; if (roles != null) roles.BreakEntry(canvas); }
+        private IEnumerator BreakEntry(Canvas canvas) { while (fe.PlayRoom.State == RecoveredPlayState.Countdown) yield return null; if (stageRoles != null) stageRoles.BreakEntry(canvas); }
 
         private IEnumerator RunMatch(long startTs)
         {
             // BossFightWSMessageHandler.StartGamePlay 0x2C13C60: nada mas llegar el 1042, transicion FIGHT que descarga la pantalla de carga; con efectos de entrada, cuenta atras y cancion se retrasan (CalculateTs).
-            State = Stage.Playing; long shift = roles != null ? roles.EntryShift() : 0; Debug.Log("[BBPC.BossBattle] EntryEffectTs=" + shift + " ms"); var canvas = hud != null ? hud.Mc.GetComponent<Canvas>() : null;
+            State = Stage.Playing; long shift = stageRoles != null ? stageRoles.EntryShift() : 0; Debug.Log("[BBPC.BossBattle] EntryEffectTs=" + shift + " ms"); var canvas = hud != null ? hud.Mc.GetComponent<Canvas>() : null;
             RecoveredArenaTransition.Play(fe, fe.transform, () => { if (bf != null) bf.CloseLoading(); });
-            if (shift > 0) StartCoroutine(roles.PlayEntry(canvas)); startTs += shift;
+            if (shift > 0) StartCoroutine(stageRoles.PlayEntry(canvas)); startTs += shift;
             while (ServerNow() < startTs) yield return null;
             if (bf != null) bf.CloseLoading();
             fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs); if (shift > 0) StartCoroutine(BreakEntry(canvas));
@@ -297,7 +300,7 @@ namespace BBPC.UnityRuntime
             if (pr.Roles != null) pr.Roles.BeginRaid(); if (roles != null) roles.Listen(pr); LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true); pr.Session.NoDeath = true; // modos online: sin muerte/Revive (Revive solo en GameStageController, freeplay; Ghidra NMNH/Game/PlayRoom/GameStageController.c)
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             var ev = start.payload.event_detail;
-            hud = BossFightHud.Create(fe, pr, covers, me.stage, s.FinishDuration, ev.bossfight, start.payload.room.players, selfIdx, roles); roles = null; // el HUD es dueno de los roles
+            hud = BossFightHud.Create(fe, pr, covers, me.stage, s.FinishDuration, ev.bossfight, start.payload.room.players, selfIdx, roles); stageRoles = roles; roles = null; // el HUD es dueno de los roles
             // BossFightPlayRoomPresenter b__91_0 0x2C0E3B0: con assaultMode 0, efecto de tecla en cada registro de la CPU (cabeza y checkpoints).
             if (hud != null && hud.Mc != null) { var keys = RecoveredRivalKeys.Attach(pr, hud.Mc, false); s.CpuPoint = (n, q, check) => { keys(n.Action.key, false); if (hud != null) hud.HeadBeat(-1); }; }
         }
@@ -319,8 +322,19 @@ namespace BBPC.UnityRuntime
 
         private double HitVs(HitQuality q) { double one = (double)fullScore / comboTotal; switch (q) { case HitQuality.Perfect: return one; case HitQuality.Great: return one * 0.75; case HitQuality.Good: return one * 0.5; case HitQuality.Miss: return -one; default: return 0; } }
 
+        private WorldBossRoles stageRoles;
+        // StartSubscribeRoomState b__162_0 0x2C0E860: sala perdida en plena partida -> audio parado y dialogo de partida interrumpida.
+        private bool interrupted;
+        private void WatchSocket()
+        {
+            if (!real || interrupted || State != Stage.Playing || got1131 || ending || sock == null || !sock.ClosedByRemote) return;
+            interrupted = true; Debug.LogWarning("[BBPC.BossBattle] WS de la partida perdido"); StopAllCoroutines(); DismissWaiting(); if (fe.PlayRoom != null && fe.PlayRoom.Audio != null) fe.PlayRoom.Audio.StopPlayback();
+            var owner = bf; RecoveredOnlineAlert.ShowGameInterrupted(fe, () => { if (owner != null) owner.SocketLost(); else Abort("WS perdido"); });
+        }
+
         private void Update()
         {
+            WatchSocket();
             if (hud == null || State != Stage.Playing || fe.PlayRoom == null || fe.PlayRoom.Session == null) return;
             var s = fe.PlayRoom.Session; int done = 0; // BossScore = RivalScore (suma del reparto de los nodos CPU del jefe)
             foreach (var n in s.Notes) if (!n.Human && n.Complete) done += n.Hold ? 1 + n.Checkpoints.Length : 1;

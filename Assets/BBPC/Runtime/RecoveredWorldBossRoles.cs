@@ -63,6 +63,7 @@ namespace BBPC.UnityRuntime
             entryReady = true;
         }
         // Lo que se retrasan la cuenta atras y la cancion (BossFightManager.CalculateTs 0x2979560; World Boss: PlayRoomTimeCoordinator, etapa de los efectos).
+        public bool EntryReady { get { return entryReady; } }
         public long EntryShift() { if (!entryReady) { Debug.LogWarning("[BBPC.WBRoles] entrada: efectos sin preparar"); return 0; } var all = new List<List<RecoveredEntryEffectPlayer.Pack>>(); foreach (var s in slots) all.Add(s.entry); return RecoveredRaidEntry.OffsetMs(all); }
         // BeginPlayEntryEffect: rol y placa ocultos desde Init; el rol sale con su efecto y la placa al acabar.
         public IEnumerator PlayEntry(Canvas hud)

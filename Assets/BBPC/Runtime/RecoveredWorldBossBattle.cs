@@ -56,6 +56,33 @@ namespace BBPC.UnityRuntime
             b.State = Stage.Playing; b.reporting = true; b.StartCoroutine(b.ShowEnd(json1131)); return b;
         }
 
+        // Partida real: IN 1040 del WS de World Boss, con la pantalla de busqueda ya montada.
+        private RecoveredWorldBoss owner; private int version, lastPct; private string roomId; private bool got1131, interrupted;
+        public static RecoveredWorldBossBattle RealStart(RecoveredFrontend frontend, RecoveredWorldBoss owner, RecoveredWorldBossSocket socket, RecoveredWorldBossLoading loading, string json1040)
+        {
+            var b = frontend.gameObject.AddComponent<RecoveredWorldBossBattle>(); b.fe = frontend; b.owner = owner; b.sock = socket; b.load = loading; Current = b; b.StartLoading(json1040);
+            if (b.State == Stage.Idle) b.Leave("1040 no valido"); return b;
+        }
+        internal void RoomGone() { if (State == Stage.Done) return; owner = null; if (fe != null && fe.PlayRoom != null) { fe.PlayRoom.StateChanged -= OnPlayState; if (fe.PlayRoom.State != RecoveredPlayState.Closed && fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); } End(); }
+        private void Leave(string why)
+        {
+            if (State == Stage.Done) return; Debug.LogWarning("[BBPC.WBBattle] fin: " + why); var o = owner; RoomGone(); if (o != null) o.ReturnTab(roomId);
+        }
+        // SendLoadAssetsProgress 0x29A7F30 y, al 100 %, _SendLoadFinishMessageToServer 0x29AB820 (LOG_NET_v4:146..331).
+        private void SendProgress(int pct) { lastPct = pct; sock.Send(1041, "{\"loading_progress\":" + pct + ",\"battle_id\":" + sock.BattleId + ",\"version\":" + version + "}"); }
+        private long ClientOffset() { return RecoveredCountdown.ClientOffsetMs(fe.PlayRoom.Content.Chart.bpm, roles != null ? roles.EntryShift() : 0); }
+
+        // WorldBossPlayRoomPresenter: sala perdida en plena partida -> audio parado y dialogo de partida interrumpida.
+        private void WatchSocket()
+        {
+            if (sim || interrupted || State != Stage.Playing || got1131 || ending || sock == null || !sock.ClosedByRemote) return;
+            interrupted = true; Debug.LogWarning("[BBPC.WBBattle] WS de la partida perdido"); StopAllCoroutines(); DismissWaiting(); if (fe.PlayRoom != null && fe.PlayRoom.Audio != null) fe.PlayRoom.Audio.StopPlayback();
+            RecoveredOnlineAlert.ShowGameInterrupted(fe, () => Leave("WS perdido"));
+        }
+        private GameObject waitDlg;
+        private void ShowWaiting() { DismissWaiting(); waitDlg = RecoveredWaitForResultDialog.Show(fe, fe.transform, RecoveredLocalization.Text("vs_online_waiting_battle_result", "Waiting for the battle result..."), () => { waitDlg = null; Leave("play_end_wait_cancel"); }); }
+        private void DismissWaiting() { if (waitDlg != null) { Destroy(waitDlg); waitDlg = null; } }
+
         private static WbMsg Parse(string json) { try { return SongCatalog.Read<WbMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.WBBattle] json ilegible: " + e.Message); return null; } }
         private long ServerNow() { var s = fe.Services != null ? fe.Services.CurrentServerTimestamp : null; long http = s.HasValue ? s.Value : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); return sock != null ? sock.TimeSync.Now(http) : http; } // OnlineVSTimeSyncer.GetSyncTime 0x26EB634 (el reloj HTTP solo si no hubo ecos 910)
 
@@ -72,8 +99,10 @@ namespace BBPC.UnityRuntime
             for (int i = 0; i < room0.Length; i++) if (ReferenceEquals(room0[i], me)) selfIdx = i;
             fakeProg = new int[room0.Length]; fakeNext = new float[room0.Length];
             var ev0 = start.payload.event_detail;
-            load = RecoveredWorldBossLoading.Show(fe, room0, me, ev0.world_boss != null ? ev0.world_boss.boss : null, me.stage, ev0.world_boss != null ? ev0.world_boss.win_conditions : null);
-            if (load != null) load.OnReturn = End; StartCoroutine(BeginLoadingSoon());
+            var boss0 = ev0.world_boss != null ? ev0.world_boss.boss : null; var conds0 = ev0.world_boss != null ? ev0.world_boss.win_conditions : null;
+            if (load != null) load.Fill(room0, me, boss0, me.stage, conds0); else load = RecoveredWorldBossLoading.Show(fe, room0, me, boss0, me.stage, conds0);
+            if (!sim) { roomId = start.payload.room.id; sock.Token = roomId; sock.BattleId = start.payload.room.battle_id; RecoveredWebSocket.SetLocation(8, 2, roomId); sock.SendLocation(2); }
+            if (load != null) load.OnReturn = () => { if (sim) End(); else Leave("ReturnButton"); }; StartCoroutine(BeginLoadingSoon());
             Debug.Log("[BBPC.WBBattle] 1040 IN stage=" + me.stage.sid + "/" + me.stage.aid + " players=" + start.payload.room.players.Length + " boss=" + (start.payload.event_detail.world_boss != null && start.payload.event_detail.world_boss.boss != null ? start.payload.event_detail.world_boss.boss.rid : "?"));
             if (!sim) StartCoroutine(FetchRecords()); StartCoroutine(LoadFlow());
         }
@@ -84,7 +113,7 @@ namespace BBPC.UnityRuntime
             var ids = new List<string>(); foreach (var p in start.payload.room.players) if (p != null && !ReferenceEquals(p, me) && !string.IsNullOrEmpty(p.process_id)) ids.Add(p.process_id);
             if (ids.Count == 0) { procJson = ""; yield break; }
             var q = new Dictionary<string, string> { { "season_id", (fe.Services.Season != null ? fe.Services.Season.season_id : 0).ToString() }, { "process_ids", string.Join(",", ids.ToArray()) } };
-            string body = null; yield return fe.Services.FetchObserved(RecoveredReadContracts.VsProcessResourceV2, v => body = v, q);
+            string body = null; if (sock.Local) body = System.IO.File.ReadAllText(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/process_resource_v2_worldboss.json")); else yield return fe.Services.FetchObserved(RecoveredReadContracts.VsProcessResourceV2, v => body = v, q);
             procJson = body ?? ""; recordsLoaded = procJson.Length > 0; Debug.Log("[BBPC.WBBattle] GET process/resource/v2 ids=" + ids.Count + " bytes=" + procJson.Length);
         }
 
@@ -117,8 +146,9 @@ namespace BBPC.UnityRuntime
             while (true)
             {
                 if (fe.Phase == FrontendPhase.PlayRoom && fe.PlayRoom.State == RecoveredPlayState.Prepared) break;
-                if (Time.realtimeSinceStartup - t0 > 3f && (fe.Phase == FrontendPhase.MainRoom || fe.Phase == FrontendPhase.Splash)) { Debug.LogWarning("[BBPC.WBBattle] la carga fallo: " + fe.TutorialPreparationError); End(); yield break; }
-                if (Time.realtimeSinceStartup - t0 > 240f) { Debug.LogWarning("[BBPC.WBBattle] carga > 240 s: aborto"); End(); yield break; }
+                if (Time.realtimeSinceStartup - t0 > 3f && (fe.Phase == FrontendPhase.MainRoom || fe.Phase == FrontendPhase.Splash)) { Debug.LogWarning("[BBPC.WBBattle] la carga fallo: " + fe.TutorialPreparationError); if (sim) End(); else Leave("fallo de carga"); yield break; }
+                if (Time.realtimeSinceStartup - t0 > 240f) { Debug.LogWarning("[BBPC.WBBattle] carga > 240 s: aborto"); if (sim) End(); else Leave("carga > 240 s"); yield break; }
+                int own = Mathf.Min(95, (int)(fe.LoadingProgress * 100f)); if (!sim && own >= lastPct + 5) SendProgress(own / 5 * 5);
                 if (load != null) { load.SetProgress(selfIdx, Mathf.Min(95, (int)(fe.LoadingProgress * 100f))); TickFakeProgress(); if (fe.Loading != null && fe.Loading.Root.activeSelf) fe.Loading.Root.SetActive(false); } // la carga generica del port la tapa la pantalla WorldBossLoading
                 yield return null;
             }
@@ -126,13 +156,22 @@ namespace BBPC.UnityRuntime
             AttachSession(); State = Stage.Ready;
             if (load != null) { load.SetProgress(selfIdx, 100); TickFakeProgress(); if (fe.Loading != null) fe.Loading.Root.SetActive(false); }
             Debug.Log("[BBPC.WBBattle] cargado en " + (int)((Time.realtimeSinceStartup - loadStarted) * 1000) + " ms");
-            if (sim) StartCoroutine(RunMatch(ServerNow() + 4000));
+            for (float te = Time.realtimeSinceStartup; roles != null && !roles.EntryReady && Time.realtimeSinceStartup - te < 10f;) yield return null;
+            long off = ClientOffset(); Debug.Log("[BBPC.WBBattle] 1041 100 client_offset=" + off + (sim ? " (no enviado)" : ""));
+            if (sim) { StartCoroutine(RunMatch(ServerNow() + 4000)); yield break; }
+            sock.Send(1041, "{\"loading_progress\":100,\"version\":" + version + ",\"client_offset\":" + off + ".0,\"battle_id\":" + sock.BattleId + "}", true);
+            float t1 = Time.realtimeSinceStartup; while (State == Stage.Ready && Time.realtimeSinceStartup - t1 < 90f && !sock.ClosedByRemote) yield return null;
+            if (State == Stage.Ready) { Leave("sin 1042"); yield break; }
+            yield return new WaitForSecondsRealtime(0.1f); RecoveredWebSocket.SetLocation(8, 3, roomId); sock.SendLocation(3);
         }
 
         // IN 1042 GameWillStart {start_ts} (WS real).
         public void OnWs(int type, string json)
         {
-            if (type == 1131 && reporting) { StartCoroutine(ShowEnd(json)); return; }
+            if (State == Stage.Done) return;
+            var vm = System.Text.RegularExpressions.Regex.Match(json, "\"version\"\\s*:\\s*(\\d+)"); int v; if (type != 1131 && vm.Success && int.TryParse(vm.Groups[1].Value, out v)) version = Math.Max(version, v);
+            if (type == 1131 && !got1131) { got1131 = true; DismissWaiting(); StartCoroutine(ShowEnd(json)); return; }
+            if (type == 1221) { Leave("1221 GameInvalidEnd"); return; }
             if (type == 1042 && State == Stage.Ready) { var m = Parse(json); if (m != null && m.payload != null && m.payload.event_detail != null) StartCoroutine(RunMatch(m.payload.event_detail.start_ts)); }
         }
 
@@ -149,6 +188,8 @@ namespace BBPC.UnityRuntime
             if (load != null) { load.Dispose(); load = null; }
             fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs); if (shift > 0) StartCoroutine(BreakEntry(canvas));
             Debug.Log("[BBPC.WBBattle] partida iniciada");
+            float skip; if (sock != null && sock.Local && float.TryParse(Environment.GetEnvironmentVariable("BBPC_WB_SKIP"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out skip) && skip > 0) // Dev: acorta la cancion
+            { yield return new WaitForSecondsRealtime(skip); OnEnded(new RecoveredStageResult { perfect = 10, nodeCount = comboTotal, progress = 100 }); }
         }
 
         private void AttachSession()
@@ -184,6 +225,7 @@ namespace BBPC.UnityRuntime
 
         private void Update()
         {
+            WatchSocket();
             if (hud == null || State != Stage.Playing || fe.PlayRoom == null || fe.PlayRoom.Session == null) return;
             var s = fe.PlayRoom.Session; int done = 0; // BossScore = RivalScore: GameStageViewModel.VSAddRivalScore (0x2CF90BC) suma VSScoreHelper.GetRiverOneComboHitScore(Perfect) por cada registro CPU del boss (= full/riverComboCount)
             foreach (var n in s.Notes) if (!n.Human && n.Complete) done += n.Hold ? 1 + n.Checkpoints.Length : 1;
@@ -216,7 +258,8 @@ namespace BBPC.UnityRuntime
                 string path = System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/ws_1131_in_worldboss.json");
                 yield return ShowEnd(System.IO.File.ReadAllText(path)); yield break;
             }
-            if (fe.PlayRoom.UsedBotplay) { Debug.Log("[BBPC.WBBattle] botplay: no se envia 1130 (sin reporte real)"); yield break; }
+            if (fe.PlayRoom.UsedBotplay && !sock.Local) { Debug.Log("[BBPC.WBBattle] botplay: no se envia 1130 (sin reporte real)"); Leave("botplay"); yield break; }
+            ShowWaiting();
             // payload de LOG_NET_v4:23821 (result{client_id,sid,aid,progress,score,full_score,interrupt_score,P/G/g/M,pass/total_note_count,total_combo_count,play_type,battle{...},back_run,net_unstable,c_count}, battle_id)
             var prof = fe.Services.Account.Profile; string bf = string.IsNullOrEmpty(prof.bf) ? "__DEFAULT_BF__" : prof.bf;
             var sb = new System.Text.StringBuilder();
@@ -227,14 +270,15 @@ namespace BBPC.UnityRuntime
               .Append("},\"back_run\":0,\"net_unstable\":0,\"c_count\":").Append(r.clickCount).Append("},\"battle_id\":").Append(battleId).Append("}");
             Debug.Log("[BBPC.WBBattle] POST-WS 1130 GameResultReport score=" + own + " body=" + sb.Length + " B"); sock.Send(1130, sb.ToString(), true);
             yield return new WaitForSecondsRealtime(0.36f); Debug.Log("[BBPC.WBBattle] POST-WS 1132 battle_id=" + battleId); sock.Send(1132, "{\"battle_id\":" + battleId + "}", false);
-            yield return new WaitForSecondsRealtime(3.0f); if (reporting && roomEnd == null) { Debug.Log("[BBPC.WBBattle] POST-WS 1132 (reenvio)"); sock.Send(1132, "{\"battle_id\":" + battleId + "}", false); }
+            while (!got1131 && State == Stage.Playing) { yield return new WaitForSecondsRealtime(3.0f); if (got1131 || State != Stage.Playing) break; Debug.Log("[BBPC.WBBattle] POST-WS 1132 (reenvio)"); sock.Send(1132, "{\"battle_id\":" + battleId + "}", false); } // cada 3 s hasta el 1131, como en BossFight
         }
 
         private IEnumerator ShowEnd(string json)
         {
             if (roomEnd != null || ending) yield break; ending = true; reporting = false; if (hud != null) { hud.Dispose(); hud = null; } // el HUD (y sus 9 roles) se descarga al pasar a RoomEnd (tambien si 1131 llega antes que OnEnded)
             WbEndMsg m = null; try { m = SongCatalog.Read<WbEndMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.WBBattle] 1131 ilegible: " + e.Message); }
-            if (m == null || m.payload == null || m.payload.event_detail == null) { Debug.LogWarning("[BBPC.WBBattle] 1131 sin event_detail"); End(); yield break; }
+            if (m == null || m.payload == null || m.payload.event_detail == null) { Debug.LogWarning("[BBPC.WBBattle] 1131 sin event_detail"); if (sim) End(); else Leave("1131 sin event_detail"); yield break; }
+            if (!sim) { RecoveredWebSocket.SetLocation(8, 4, roomId); sock.SendLocation(4); }
             var end = m.payload.event_detail; Debug.Log("[BBPC.WBBattle] IN 1131 scores=" + (end.scores != null ? end.scores.Length : 0) + " rewards=" + (end.rewards != null ? end.rewards.Length : 0) + " condition_meet=" + (end.condition_meet != null ? string.Join(",", Array.ConvertAll(end.condition_meet, x => x.ToString())) : "-"));
             var ev = start.payload.event_detail; var conds = ev != null && ev.world_boss != null ? ev.world_boss.win_conditions : null;
             RecoveredArenaTransition.Play(fe, fe.transform, () => { roomEnd = RecoveredWorldBossRoomEnd.Show(fe, start.payload.room.players, me, me.stage, conds, end, FinishEnd, !sim); }, () => { if (roomEnd != null) roomEnd.PlayEffect(); });
@@ -243,6 +287,7 @@ namespace BBPC.UnityRuntime
         // GoToNextGame (no en guild): ArenaTransition -> vuelta al lobby (DisconnectAndReturnTab / ChangeLocation: sin verificar en Ghidra)
         private void FinishEnd()
         {
+            if (!sim) { Leave("resultado cerrado"); return; }
             if (roomEnd != null) { roomEnd.Dispose(); roomEnd = null; }
             if (fe.PlayRoom != null && fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu();
             End();
@@ -250,11 +295,11 @@ namespace BBPC.UnityRuntime
 
         public void ReplayWin() { if (roomEnd != null) roomEnd.ReplayWin(); }
 
-        private void OnPlayState(RecoveredPlayState st) { if (st == RecoveredPlayState.Closed && State != Stage.Done) End(); }
+        private void OnPlayState(RecoveredPlayState st) { if (st == RecoveredPlayState.Closed && State != Stage.Done && !ending) { if (sim) End(); else Leave("partida cerrada"); } }
 
         public void End()
         {
-            if (State == Stage.Done) return; State = Stage.Done; RecoveredStageContent.RoomBattleStage = false;
+            if (State == Stage.Done) return; State = Stage.Done; DismissWaiting(); RecoveredStageContent.RoomBattleStage = false;
             if (hud != null) { hud.Dispose(); hud = null; }
             if (load != null) { load.Dispose(); load = null; }
             if (roles != null) { roles.Dispose(); roles = null; }

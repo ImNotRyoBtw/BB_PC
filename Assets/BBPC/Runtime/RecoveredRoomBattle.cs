@@ -261,7 +261,7 @@ namespace BBPC.UnityRuntime
         private void SendProgress(int pct)
         {
             lastProgressSent = pct;
-            string off = pct >= 100 ? ",\"client_offset\":" + (int)((Time.realtimeSinceStartup - loadStarted) * 1000) : ""; // client_offset: definicion no verificada (Ghidra TeamVSGameManager._SendLoadFinishMessageToServer suma PlayRoomConstants*1000); aqui ms de carga
+            string off = pct >= 100 ? ",\"client_offset\":" + RecoveredCountdown.ClientOffsetMs(fe.PlayRoom.Content.Chart.bpm, eeShift) : "";
             if (sock != null) sock.Send(1041, "{\"battle_id\":" + battleId + ",\"loading_progress\":" + pct + off + ",\"status\":0}");
         }
 

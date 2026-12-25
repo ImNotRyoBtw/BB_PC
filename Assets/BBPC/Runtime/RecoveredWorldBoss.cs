@@ -144,18 +144,27 @@ namespace BBPC.UnityRuntime
             yield return StartMatch(m);
         }
 
+        // Dev: misma partida real contra tools/legacy/worldboss_ws_sim.py, sin HTTP ni servidor.
+        private bool local;
+        public static void OpenLocal(RecoveredFrontend frontend, string url)
+        {
+            if (Current != null) return; var go = new GameObject("BBPC.WorldBoss"); go.transform.SetParent(frontend.transform, false);
+            var c = go.AddComponent<RecoveredWorldBoss>(); c.fe = frontend; c.local = true; c.match = new MatchData { ws_url = url }; Current = c; c.StartCoroutine(c.StartMatch(new Entry { id = "local", period_id = "local" }));
+        }
+
         // WorldBossManager.TryHostMatchAsync (LOG_NET_v4:45-97).
         public IEnumerator StartMatch(Entry m)
         {
             var s = fe.Services; busy = true; played = m;
             string pid = fe.Account.ServerProfile != null && fe.Account.ServerProfile.user != null ? fe.Account.ServerProfile.user.player_id : null;
             string body = "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + s.Season.season_id + ",\"id\":\"" + m.id + "\",\"period_id\":\"" + m.period_id + "\",\"play_mode\":" + m.play_mode + "}";
-            string resp = null; yield return s.PostBossAction(RouteMatch, body, v => resp = v);
-            MatchEnv env = null; try { if (resp != null) env = SongCatalog.Read<MatchEnv>(resp); } catch (Exception e) { Debug.LogWarning("[BBPC.WB] match ilegible: " + e.Message); }
+            string resp = null; if (!local) yield return s.PostBossAction(RouteMatch, body, v => resp = v);
+            MatchEnv env = local ? new MatchEnv { status = 1, data = match } : null; try { if (resp != null) env = SongCatalog.Read<MatchEnv>(resp); } catch (Exception e) { Debug.LogWarning("[BBPC.WB] match ilegible: " + e.Message); }
             if (resp != null) { try { File.WriteAllText(Path.Combine(Application.persistentDataPath, "worldboss_match.json"), resp); } catch { } }
             if (env == null || env.status != 1 || env.err_code != 0 || env.data == null || string.IsNullOrEmpty(env.data.ws_url))
             { Debug.LogWarning("[BBPC.WB] match fallo err_code=" + (env == null ? -1 : env.err_code)); RecoveredTipsDialog.ShowServerError(fe, Parent, env != null ? env.message : null); busy = false; Destroy(gameObject); yield break; }
-            match = env.data; var u = match.udp_servers != null && match.udp_servers.Length > 0 ? match.udp_servers[0] : null;
+            match = env.data; load = RecoveredWorldBossLoading.Show(fe, new WbPlayer[0], null, null, null, null); load.OnCancel = () => StartCoroutine(CancelMatch()); load.OnReturn = () => ReturnTab(); // escena WorldBossLoading en estado Matching hasta el 1040
+            var u = match.udp_servers != null && match.udp_servers.Length > 0 ? match.udp_servers[0] : null;
             if (u != null)
             {
                 long off = s.CurrentServerTimestamp.HasValue ? s.CurrentServerTimestamp.Value - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() : 0;
@@ -163,7 +172,7 @@ namespace BBPC.UnityRuntime
                 while (t.IsAlive) yield return null;
             }
             RecoveredWebSocket.SetLocation(8, 1, "");
-            sock = RecoveredWorldBossSocket.Open(s, match.ws_url, "worldboss_ws.log"); if (sock == null) { busy = false; Destroy(gameObject); yield break; }
+            sock = RecoveredWorldBossSocket.Open(s, match.ws_url, "worldboss_ws.log"); if (sock == null) { ReturnTab(); yield break; }
             if (match.sync_timeout > 0) sock.TimeSync.TimeoutMs = match.sync_timeout;
             sock.Received += OnWs;
             while (!sock.Connected && !sock.ClosedByRemote) yield return null;
@@ -173,7 +182,8 @@ namespace BBPC.UnityRuntime
             sock.Send(1032, "{\"background\":false,\"server_id\":-1,\"app_location\":8,\"game_location\":1,\"is_ad_showing\":false" + up + ",\"world_boss\":{\"id\":\"" + m.id + "\",\"period_id\":\"" + m.period_id + "\"},\"battle_id\":null}", true);
             sock.GameLocation = 1;
             yield return new WaitForSecondsRealtime(0.4f);
-            RecoveredWebSocket.SetLocation(8, 5, "");
+            if (battle != null || leaving) yield break; RecoveredWebSocket.SetLocation(8, 5, "");
+            if (battle != null || leaving) yield break;
             sock.GameLocation = 5; sock.Send(1000, "{\"background\":false,\"server_id\":-1,\"app_location\":8,\"game_location\":5,\"is_ad_showing\":false}", false);
         }
 
@@ -182,14 +192,35 @@ namespace BBPC.UnityRuntime
         {
             int i = m.IndexOf("\"type\":"); string t = i >= 0 ? m.Substring(i + 7, Math.Min(6, m.Length - i - 7)) : "?";
             if (!t.StartsWith("930") && !t.StartsWith("910")) Debug.Log("[BBPC.WB] WS IN type=" + t + " len=" + m.Length);
+            int type = 0; foreach (char ch in t) { if (ch < '0' || ch > '9') break; type = type * 10 + (ch - '0'); }
+            // UpdateMatchToLoading 0x2A6393C: el 1040 solo vale mientras se busca (game_location 5).
+            if (type == 1040 && battle == null && !leaving && sock != null) { battle = RecoveredWorldBossBattle.RealStart(fe, this, sock, load, m); load = null; return; }
+            if (type == 1034 && cancelling) { ReturnTab(); return; }
+            if (battle != null) battle.OnWs(type, m);
             if (t.StartsWith("1070") || t.StartsWith("1011")) DismissRoom(t.StartsWith("1070") ? "vs_room_has_left" : "vs_game_Interrupted_title", t.StartsWith("1070") ? "Room owner has left" : "Game Disconnected");
         }
 
         // WorldBossWSMessageHandler.HandleWSEvent (0x42e / 0x3f3): StopCurrentTransition + DismissGameRoom(I18N): alerta, ExitGameRoom (cierra el WS) y ArenaTransition -> pestana principal.
-        private bool dismissed;
+        private bool dismissed, leaving, cancelling; private RecoveredWorldBossLoading load; private RecoveredWorldBossBattle battle;
+        // CancelMatch 0x2A5A044 -> GameModeWSMessageSender.SendCancelMatch (1034, need_ack; aun sin sala, battle_id nulo como en el 1032) -> DisconnectAndReturnTab.
+        private IEnumerator CancelMatch()
+        {
+            if (cancelling || battle != null || sock == null) yield break; cancelling = true; sock.Send(1034, "{\"battle_id\":null}", true);
+            float t0 = Time.realtimeSinceStartup; while (!leaving && battle == null && Time.realtimeSinceStartup - t0 < 5f) yield return null;
+            cancelling = false; if (battle == null) ReturnTab();
+        }
+        // WorldBossManager.DisconnectAndReturnTab 0x29A4A5C: ExitGameRoom 0x29A3384 (cierra el WS y, con sala, POST worldboss/quit; LOG_NET_v4:24551) y transicion a la pestana principal.
+        internal void ReturnTab(string room = null)
+        {
+            if (leaving) return; leaving = true; if (sock != null) { sock.Close(); sock = null; } RecoveredWebSocket.SetLocation(RecoveredWebSocket.TabAppLocation, 1, "");
+            if (!string.IsNullOrEmpty(room) && !local) fe.StartCoroutine(fe.Services.PostBossAction(RouteQuit, "{\"client_id\":\"" + RecoveredReadContracts.NewClientId() + "\",\"season_id\":" + fe.Services.Season.season_id + ",\"room_id\":\"" + room + "\"}", v => Debug.Log("[BBPC.WB] quit " + (v != null))));
+            var ld = load; load = null; var self0 = this; RecoveredArenaTransition.Play(fe, fe.transform, () => { if (ld != null) ld.Dispose(); busy = false; if (self0 != null) Destroy(self0.gameObject); });
+        }
+        // BaseWebSocket: conexion perdida del todo (agotados los reintentos) mientras se busca; en la partida avisa RecoveredWorldBossBattle.
+        private void Update() { if (sock != null && sock.ClosedByRemote && battle == null && !leaving) ReturnTab(); }
         private void DismissRoom(string key, string fallback)
         {
-            if (dismissed) return; dismissed = true; var f = fe; var self0 = this; Debug.LogWarning("[BBPC.WB] DismissGameRoom: " + key);
+            if (dismissed || leaving) return; dismissed = leaving = true; var f = fe; if (battle != null) battle.RoomGone(); if (load != null) { load.Dispose(); load = null; } var self0 = this; Debug.LogWarning("[BBPC.WB] DismissGameRoom: " + key);
             if (sock != null) { sock.Close(); sock = null; }
             RecoveredWebSocket.SetLocation(RecoveredWebSocket.TabAppLocation, 1, "");
             RecoveredTipsDialog.Show(f, f.transform, RecoveredLocalization.Text(key, fallback), null, null, false, 2200);

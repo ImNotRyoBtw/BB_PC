@@ -77,7 +77,12 @@ namespace BBPC.UnityRuntime
                 if (c2.loading != null) c2.loading.gameObject.SetActive(false); // Awake: SetSliderValue(null)
             }
             var ct = canvases["Canvas30"].Find("CancelObject/TimeText"); matchTime = ct != null ? ct.GetComponent<Text>() : null;
-            var cb = canvases["Canvas30"].Find("CancelObject/CancelButton"); if (cb != null && cb.TryGetComponent<Button>(out var cbb)) cbb.onClick.AddListener(() => Debug.Log("[BBPC.WBLoading] CancelMatch pulsado (POST worldboss/quit no enviado en pruebas)"));
+            var cb = canvases["Canvas30"].Find("CancelObject/CancelButton"); if (cb != null && cb.TryGetComponent<Button>(out var cbb)) cbb.onClick.AddListener(() =>
+            {
+                // CancelMatch 0x2A5A044: SE_Tap, boton y su texto apagados, LoadingIndicator, WS 1034.
+                Debug.Log("[BBPC.WBLoading] CancelMatch"); if (OnCancel == null) return; RecoveredSoundManager.PlayOneShot("SE_Tap"); cbb.enabled = false; var tx = cbb.GetComponentInChildren<Text>(true); if (tx != null) tx.gameObject.SetActive(false);
+                var li = canvases["Canvas30"].Find("CancelObject/CancelButton/LoadingIndicator"); if (li != null) li.gameObject.SetActive(true); OnCancel();
+            });
             // InitUI: BossInfoComponent vacio, ReturnButton apagado
             var bi = canvases["Canvas10"].Find("BossInfoCell"); if (bi != null) { var bic = bi.Find("BossIcon"); if (bic != null) bic.gameObject.SetActive(false); foreach (var n in new[] { "BossNameText", "SongNameText", "SingerNameText", "DifficultyText" }) { var x = bi.Find(n); if (x != null && x.TryGetComponent<Text>(out var tx)) tx.text = ""; } }
             var rb = canvases["Canvas30"].Find("ReturnButton"); if (rb != null) rb.gameObject.SetActive(false);
@@ -91,6 +96,14 @@ namespace BBPC.UnityRuntime
             }
             StartCoroutine(TimeoutReturn());
             Debug.Log("[BBPC.WBLoading] escena montada (Matching)");
+        }
+
+        public Action OnCancel; // cancelar la busqueda (solo partida real)
+        // IN 1040: la sala que estaba buscando ya tiene jugadores, jefe y cancion.
+        public void Fill(WbPlayer[] pl, WbPlayer me, WbBoss b, SongMetadata st, WbWinCondition[] cd)
+        {
+            players = pl; self = me; boss = b; stage = st; conds = cd; if (helper != null) Destroy(helper.gameObject); helper = RecoveredVsLoading.Helper(fe, transform, st, Order10);
+            for (int i = 0; i < 9; i++) if (cells[i] != null) Refresh(cells[i], i < players.Length ? players[i] : null);
         }
 
         private IEnumerator TimeoutReturn()

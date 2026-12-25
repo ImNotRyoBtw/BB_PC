@@ -159,7 +159,7 @@ namespace BBPC.UnityRuntime
             string pid = me.user.player_id;
             if (sim) Debug.Log("[BBPC.RoomBattle] vs1040 sim: sin UDP");
             else if (!string.IsNullOrEmpty(host) && !string.IsNullOrEmpty(pid))
-                udp = RecoveredRoomUdp.Open(ServerNow, host, us.port, start.payload.room.utoken, pid, ev.ping_config != null ? ev.ping_config.interval : 1000, ev.ping_config != null ? ev.ping_config.high_latency_threshold : 100);
+                udp = RecoveredRoomUdp.Open(() => fe.Services.CurrentServerTimestamp ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() /* UDPSendMessage: packet.Ts = TimeCorrectionManager.CurrentServerTimestamp (HTTP), no el reloj de OnlineVSTimeSyncer */, host, us.port, start.payload.room.utoken, pid, ev.ping_config != null ? ev.ping_config.interval : 1000, ev.ping_config != null ? ev.ping_config.high_latency_threshold : 100);
             else Debug.LogWarning("[BBPC.RoomBattle] sin udp_server o player_id: no hay UDP");
             if (udp != null && ev.ping_config != null && ev.ping_config.other_high_latency_threshold > 0) udp.RivalSilentMs = ev.ping_config.other_high_latency_threshold;
             roomPk = sim1210 == null && ev.pk_phases_v2 != null && ev.pk_phases_v2.Length > 0 ? ev.pk_phases_v2 : null; pkSelf = new int[roomPk != null ? roomPk.Length : 0]; pkRival = new int[pkSelf.Length]; // IN 1040 event_detail.pk_phases_v2 (LOG_NET_v2:745)

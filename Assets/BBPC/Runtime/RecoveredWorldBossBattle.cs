@@ -39,7 +39,7 @@ namespace BBPC.UnityRuntime
         public Stage State { get; private set; }
 
         private RecoveredFrontend fe; private WbMsg start; private WbPlayer me; private bool sim; private float loadStarted;
-        private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private int selfIdx = -1; private double ownScore; private int comboTotal = 1, fullScore = 5000; private WorldBossHud hud; private bool ending; private int bossNodes, bossDone; private RecoveredWorldBossLoading load; private WorldBossRoles roles; private RecoveredWorldBossRoomEnd roomEnd; private RecoveredWorldBossSocket sock; private bool reporting; private int[] fakeProg; private float[] fakeNext; private bool recordsLoaded;
+        private List<RecoveredRaidHit>[] rec; private int[] cursor; private double[] scores; private int selfIdx = -1; private double ownScore; private int comboTotal = 1, fullScore = 5000; private WorldBossHud hud; private bool ending; private int bossNodes, bossDone; private RecoveredWorldBossLoading load; private WorldBossRoles roles; private RecoveredWorldBossRoomEnd roomEnd; private RecoveredWorldBossSocket sock; private bool reporting; private int[] fakeProg; private float[] fakeNext; private bool recordsLoaded;
 
         // Sim (Development Build): reproduce el IN 1040 grabado sin red; el jugador con `stage` hace de "yo" y 1042 se simula a +4 s.
         public static RecoveredWorldBossBattle SimFrom1040(RecoveredFrontend frontend, string json)
@@ -149,18 +149,16 @@ namespace BBPC.UnityRuntime
         // Jugadores 2..9: registros de golpes (hit_type 1, process_id) de GET battle/process/resource/v2 (WorldBossFakeUserCenter): se reproducen a su ts_hit_offset con el mismo reparto de puntos; miss_events restan.
         private void LoadRecords()
         {
-            var room = start.payload.room.players; scores = new double[room.Length]; rec = new List<KeyValuePair<int, float>>[room.Length]; cursor = new int[room.Length];
+            var room = start.payload.room.players; scores = new double[room.Length]; rec = new List<RecoveredRaidHit>[room.Length]; cursor = new int[room.Length];
             for (int i = 0; i < room.Length; i++) if (ReferenceEquals(room[i], me)) selfIdx = i;
             if (!sim) { recordsLoaded = true; Debug.Log("[BBPC.WBBattle] registros de los otros jugadores: descarga HTTP pendiente (solo sim)"); return; }
             WbProcRes res; try { res = SongCatalog.Read<WbProcRes>(System.IO.File.ReadAllText(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/process_resource_v2_worldboss.json"))); } catch (Exception e) { Debug.LogWarning("[BBPC.WBBattle] registros ilegibles: " + e.Message); return; }
-            double one = (double)fullScore / comboTotal; int n = 0;
+            int n = 0;
             for (int i = 0; i < room.Length; i++)
             {
                 WbProcWrap w; if (i == selfIdx || room[i] == null || string.IsNullOrEmpty(room[i].process_id) || res == null || res.processes == null || !res.processes.TryGetValue(room[i].process_id, out w) || w.process == null) continue;
-                var l = new List<KeyValuePair<int, float>>();
-                if (w.process.actions != null) foreach (var a in w.process.actions) l.Add(new KeyValuePair<int, float>(a.ts_hit_offset, (float)HitVs((HitQuality)a.hit_result)));
-                if (w.process.miss_events != null) foreach (var m in w.process.miss_events) l.Add(new KeyValuePair<int, float>(m.ts, (float)-one));
-                l.Sort((x, y) => x.Key.CompareTo(y.Key)); rec[i] = l; n++;
+                var l = rec[i] = RecoveredRaidRecords.Build(fe.PlayRoom.Session, w.process); n++;
+                if (Debug.isDebugBuild) { double sc = 0; foreach (var h in l) sc = Math.Min(fullScore, Math.Max(0.0, sc + HitVs(h.q))); Debug.Log("[BBPC.WBBattle] registro " + i + " golpes=" + l.Count + " score final=" + RecoveredVsRound.I(sc)); }
             }
             recordsLoaded = true; Debug.Log("[BBPC.WBBattle] registros cargados: " + n);
         }
@@ -173,7 +171,7 @@ namespace BBPC.UnityRuntime
             var s = fe.PlayRoom.Session; int done = 0; // BossScore = RivalScore: GameStageViewModel.VSAddRivalScore (0x2CF90BC) suma VSScoreHelper.GetRiverOneComboHitScore(Perfect) por cada registro CPU del boss (= full/riverComboCount)
             foreach (var n in s.Notes) if (!n.Human && n.Complete) done += n.Hold ? 1 + n.Checkpoints.Length : 1;
             float bossScore = bossNodes > 0 ? (float)fullScore * Math.Min(done, bossNodes) / bossNodes : 0f;
-            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + l[cursor[i]++].Value)); }
+            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].t <= s.TimeMs) scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + HitVs(l[cursor[i]++].q))); }
             if (selfIdx >= 0) scores[selfIdx] = ownScore;
             var ints = new int[scores.Length]; for (int i = 0; i < ints.Length; i++) ints[i] = RecoveredVsRound.I(scores[i]);
             hud.SetTime(s.TimeMs); hud.Refresh(bossScore, ints);

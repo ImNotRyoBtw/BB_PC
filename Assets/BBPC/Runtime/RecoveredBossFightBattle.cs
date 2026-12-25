@@ -32,7 +32,7 @@ namespace BBPC.UnityRuntime
 
         private RecoveredFrontend fe; private RecoveredBossFight bf; private BfMsg start; private WbPlayer me; private int selfIdx = -1;
         private BossFightHud hud; private WorldBossRoles roles; private BossFightRoomEnd roomEnd; private RecoveredVsLoading helper; private RecoveredCoverCache covers;
-        private List<KeyValuePair<int, float>>[] rec; private int[] cursor; private double[] scores; private double ownScore; private int comboTotal = 1, fullScore = 5000, bossNodes; private bool reporting, ending;
+        private List<RecoveredRaidHit>[] rec; private int[] cursor; private double[] scores; private double ownScore; private int comboTotal = 1, fullScore = 5000, bossNodes; private bool reporting, ending;
         private float loadStarted; private int[] prog = new int[3]; private int battleId;
         // Modo REAL (BBPC_BOSS_MATCH_REAL=1, solo Dev): IN 1040 real del WS de sala; todo el trafico es WS (+ GET process/resource/v2). No hay UDP de golpes en BossFight (V4_2: solo ICMP a ping_config.ip) ni phase_score/pk_results.
         private bool real, got1042, got1130Ack, got1131, aborted; private RecoveredRoomSocket sock; private string battleRoom, procJson, json1131; private long startTsReal; private int lastProgressSent;
@@ -299,16 +299,14 @@ namespace BBPC.UnityRuntime
         // Jugadores hit_type 1: registros de GET battle/process/resource/v2 (V4_2 #224 -> Sim\process_resource_v2_bossfight.json), reproducidos a su ts_hit_offset.
         private void LoadRecords()
         {
-            var room = start.payload.room.players; scores = new double[room.Length]; rec = new List<KeyValuePair<int, float>>[room.Length]; cursor = new int[room.Length];
+            var room = start.payload.room.players; scores = new double[room.Length]; rec = new List<RecoveredRaidHit>[room.Length]; cursor = new int[room.Length];
             WbProcRes res = null; try { res = SongCatalog.Read<WbProcRes>(real ? procJson : System.IO.File.ReadAllText(SimPath("process_resource_v2_bossfight.json"))); } catch (Exception e) { Debug.LogWarning("[BBPC.BossBattle] registros: " + e.Message); }
-            double one = (double)fullScore / comboTotal; int n = 0;
+            int n = 0;
             for (int i = 0; i < room.Length; i++)
             {
                 WbProcWrap w; if (i == selfIdx || room[i] == null || string.IsNullOrEmpty(room[i].process_id) || res == null || res.processes == null || !res.processes.TryGetValue(room[i].process_id, out w) || w.process == null) continue;
-                var l = new List<KeyValuePair<int, float>>();
-                if (w.process.actions != null) foreach (var a in w.process.actions) l.Add(new KeyValuePair<int, float>(a.ts_hit_offset, (float)HitVs((HitQuality)a.hit_result)));
-                if (w.process.miss_events != null) foreach (var m in w.process.miss_events) l.Add(new KeyValuePair<int, float>(m.ts, (float)-one));
-                l.Sort((x, y) => x.Key.CompareTo(y.Key)); rec[i] = l; n++;
+                var l = rec[i] = RecoveredRaidRecords.Build(fe.PlayRoom.Session, w.process); n++;
+                if (Debug.isDebugBuild) { double sc = 0; foreach (var h in l) sc = Math.Min(fullScore, Math.Max(0.0, sc + HitVs(h.q))); Debug.Log("[BBPC.BossBattle] registro " + i + " golpes=" + l.Count + " score final=" + RecoveredVsRound.I(sc)); }
             }
             Debug.Log("[BBPC.BossBattle] registros cargados: " + n);
         }
@@ -321,7 +319,7 @@ namespace BBPC.UnityRuntime
             var s = fe.PlayRoom.Session; int done = 0; // BossScore = RivalScore (suma del reparto de los nodos CPU del jefe)
             foreach (var n in s.Notes) if (!n.Human && n.Complete) done += n.Hold ? 1 + n.Checkpoints.Length : 1;
             int bossScore = bossNodes > 0 ? (int)((float)fullScore * Math.Min(done, bossNodes) / bossNodes) : 0;
-            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] = Math.Min(fullScore, Math.Max(0, scores[i] + l[cursor[i]++].Value)); }
+            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].t <= s.TimeMs) scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + HitVs(l[cursor[i]++].q))); }
             if (selfIdx >= 0) scores[selfIdx] = ownScore;
             var ints = new int[scores.Length]; for (int i = 0; i < ints.Length; i++) ints[i] = RecoveredVsRound.I(scores[i]);
             hud.SetTime(s.TimeMs); hud.Refresh(bossScore, ints);

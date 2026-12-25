@@ -170,10 +170,17 @@ namespace BBPC.UnityRuntime
             var dark=Roles.ProgressTexture(false)??RecoveredUiBuilder.Asset<Texture2D>(Overlays.Data,"resources.assets:248");
             foreach(var name in new[]{"FirstImg","SecondImg","ThirdImg"}){var image=View.Find(name)?.GetComponent<RawImage>();if(image!=null)image.texture=dark;}
             var slider=View.Find("ProgressBar")?.GetComponent<Slider>();if(slider!=null)slider.value=0;
+            // PlayRoomTime.Start 0x2CFEA2C: icono de inicio = SceneConfig.darkBfIcon con su tamano nativo; RefreshProgress 0x2CFEEEC lo enciende (lightBfIcon) en cuanto avanza la cancion.
+            StartIcon(false);
+        }
+        private void StartIcon(bool light)
+        {
+            var image=View.Find("ProgressIdentifing")?.transform.Find("Start")?.GetComponent<Image>();var sprite=RecoveredUiConfig.Png(light?"bf_light":"bf_dark");if(image==null||sprite==null||image.sprite==sprite)return;
+            image.sprite=sprite;if(!light)image.SetNativeSize();
         }
         private void RefreshProgress()
         {
-            var slider=View.Find("ProgressBar")?.GetComponent<Slider>();if(slider!=null&&slider.value<Session.Progress)slider.value=Session.Progress;
+            var slider=View.Find("ProgressBar")?.GetComponent<Slider>();if(slider!=null&&slider.value<Session.Progress)slider.value=Session.Progress;if(Session.Progress>0)StartIcon(true);
             int icon=RecoveredProgress.Icon((double)Session.Progress);if(icon>0){var image=View.Find(icon==1?"FirstImg":icon==2?"SecondImg":"ThirdImg")?.GetComponent<RawImage>();if(image!=null)image.texture=Roles.ProgressTexture(true)??RecoveredUiBuilder.Asset<Texture2D>(Overlays.Data,"sharedassets2.assets:63");}
         }
         private void PrewarmNoteViews()

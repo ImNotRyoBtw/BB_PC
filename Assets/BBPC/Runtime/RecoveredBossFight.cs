@@ -161,13 +161,14 @@ namespace BBPC.UnityRuntime
         // La alerta cuelga de fe.transform (no de la sala): sigue visible sobre la pestana tras destruir la sala.
         private bool dismissed;
         internal void DismissRoom(string key, string fallback) { DismissRoomText(RecoveredLocalization.Text(key, fallback)); }
+        internal void SocketLost() { DismissRoomText(null); } // dialogo de partida interrumpida ya mostrado (OnlineVsDialogHelper): sale de la sala
         internal void DismissRoomText(string msg)
         {
             if (dismissed) return; dismissed = true; var f = fe; var self0 = this;
             Debug.LogWarning("[BBPC.Boss] DismissGameRoom: " + msg); if (RecoveredBossFightBattle.Current != null) RecoveredBossFightBattle.Current.RoomGone();
             if (sock != null) { sock.Close(); sock = null; }
             RecoveredWebSocket.SetLocation(RecoveredWebSocket.TabAppLocation, 1, "");
-            RecoveredTipsDialog.Show(f, f.transform, msg, null, null, false, 2200);
+            if (msg != null) RecoveredTipsDialog.Show(f, f.transform, msg, null, null, false, 2200);
             RecoveredArenaTransition.Play(f, f.transform, () => { if (self0 != null) Destroy(self0.gameObject); });
         }
 

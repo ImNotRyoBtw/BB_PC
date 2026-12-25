@@ -23,13 +23,14 @@ namespace BBPC.UnityRuntime
         public bool Connected { get; private set; }
         public bool ClosedByRemote { get; private set; }
         public event Action<string> Received; // JSON crudo, hilo principal
-        public string LogPath;
+        public string LogPath; public bool Local { get; private set; }
 
         public static RecoveredWorldBossSocket Open(RecoveredServiceClient services, string wsUrl, string logName)
         {
-            if (string.IsNullOrEmpty(wsUrl) || !wsUrl.StartsWith(AllowedPrefix, StringComparison.Ordinal)) { Debug.LogWarning("[BBPC.WB.WS] ws_url no permitida: " + wsUrl); return null; }
+            bool local = Debug.isDebugBuild && wsUrl != null && wsUrl.StartsWith("ws://127.0.0.1:", StringComparison.Ordinal); // tools/legacy/worldboss_ws_sim.py
+            if (string.IsNullOrEmpty(wsUrl) || !local && !wsUrl.StartsWith(AllowedPrefix, StringComparison.Ordinal)) { Debug.LogWarning("[BBPC.WB.WS] ws_url no permitida: " + wsUrl); return null; }
             var go = new GameObject("BBPC.WorldBossSocket"); DontDestroyOnLoad(go);
-            var s = go.AddComponent<RecoveredWorldBossSocket>(); s.services = services; s.auid = services.Identity.Auid; s.LogPath = Path.Combine(Application.persistentDataPath, logName);
+            var s = go.AddComponent<RecoveredWorldBossSocket>(); s.services = services; s.Local = local; s.auid = services.Identity.Auid; s.LogPath = Path.Combine(Application.persistentDataPath, logName);
             string q = services.WebSocketQuery(); s.url = wsUrl + (string.IsNullOrEmpty(q) ? "" : (wsUrl.Contains("?") ? "&" : "?") + q);
             s.keepAliveMs = ReadGamingInterval(services);
             s.rx = new Thread(s.Run) { IsBackground = true, Name = "BBPC.WBWS" }; s.rx.Start();
@@ -53,14 +54,27 @@ namespace BBPC.UnityRuntime
         private void OnDestroy() { stop = true; try { if (socket != null) socket.Abort(); } catch { } }
         private void OnApplicationQuit() { stop = true; try { if (socket != null) socket.Abort(); } catch { } }
 
+        // Igual que RecoveredRoomSocket.RunRx (BaseWebSocket._Reconnect_d__52 0x2709AE0). WorldBossManager.WSOnReconnecting 0x29A5B44: room_id y battle_id de la sala, sin battle_id en la preparacion (game_location 1).
+        public int BattleId;
+        public void SendLocation(int game) { GameLocation = game; Send(1000, "{\"background\":false,\"server_id\":-1,\"app_location\":" + AppLocation + ",\"game_location\":" + game + ",\"is_ad_showing\":false" + (string.IsNullOrEmpty(Token) ? "" : ",\"token\":\"" + Esc(Token) + "\"") + "}"); } // LOG_NET_v4:130/359/24483
         private void Run()
         {
-            string reason = ""; var sw = System.Diagnostics.Stopwatch.StartNew();
+            bool opened = RunOnce(url, 15000);
+            for (int i = 1; opened && i <= 60 && !stop; i++)
+            {
+                if (i > 1) for (int t = 0; t < 1000 && !stop; t += 50) Thread.Sleep(50); if (stop) break; Debug.Log("[BBPC.WB.WS] reconexion " + i);
+                string room = Token; if (RunOnce(url + (string.IsNullOrEmpty(room) ? "" : "&room_id=" + Uri.EscapeDataString(room) + (AppLocation == 8 && GameLocation == 1 ? "" : "&battle_id=" + BattleId)), 3000)) i = 0;
+            }
+            if (!stop) ClosedByRemote = true;
+        }
+        private bool RunOnce(string url, int connectMs)
+        {
+            bool opened = false; string reason = ""; var sw = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 socket = new ClientWebSocket(); if (keepAliveMs > 0) socket.Options.KeepAliveInterval = TimeSpan.FromMilliseconds(keepAliveMs);
-                using (var cts = new CancellationTokenSource(15000)) socket.ConnectAsync(new Uri(url), cts.Token).Wait();
-                Connected = true; Debug.Log("[BBPC.WB.WS] abierto");
+                using (var cts = new CancellationTokenSource(connectMs)) socket.ConnectAsync(new Uri(url), cts.Token).Wait();
+                Connected = opened = true; Debug.Log("[BBPC.WB.WS] abierto");
                 new Thread(Sync) { IsBackground = true }.Start();
                 var buf = new byte[65536];
                 while (!stop && socket.State == WebSocketState.Open)
@@ -77,8 +91,7 @@ namespace BBPC.UnityRuntime
             done: reason = "close status=" + socket.CloseStatus + " desc=" + socket.CloseStatusDescription;
             }
             catch (Exception e) { var inner = e is AggregateException && e.InnerException != null ? e.InnerException : e; reason = "error " + inner.GetType().Name + ": " + inner.Message; }
-            Connected = false; if (!stop) ClosedByRemote = true;
-            Debug.Log("[BBPC.WB.WS] cerrado tras " + sw.ElapsedMilliseconds + "ms: " + reason);
+            Connected = false; Debug.Log("[BBPC.WB.WS] cerrado tras " + sw.ElapsedMilliseconds + "ms: " + reason); return opened;
         }
 
         // 5 x 910 a 100 ms (LOG_NET_v4:69-82: payload ausente, need_ack false).

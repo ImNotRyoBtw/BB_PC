@@ -76,7 +76,7 @@ namespace BBPC.UnityRuntime
             var go = new GameObject("BBPC.RoomSocket"); DontDestroyOnLoad(go);
             var s = go.AddComponent<RecoveredRoomSocket>();
             s.keepAliveMs = ReadGamingInterval(services); s.udpHost = udpHost; s.udpPort = udpPort; s.services = services; s.room = roomId; s.battleId = battleId; s.auid = services.Identity.Auid; s.query = services.WebSocketQuery();
-            s.url = wsUrl + (string.IsNullOrEmpty(s.query) ? "" : (wsUrl.Contains("?") ? "&" : "?") + s.query) + "&room_id=" + Uri.EscapeDataString(roomId) + "&battle_id=" + battleId;
+            s.baseUrl = wsUrl + (string.IsNullOrEmpty(s.query) ? "" : (wsUrl.Contains("?") ? "&" : "?") + s.query); s.url = s.baseUrl + "&room_id=" + Uri.EscapeDataString(roomId) + "&battle_id=" + battleId;
             s.legacy = RecoveredLegacyRecorder.Begin(services); s.rx = new Thread(s.RunRx) { IsBackground = true, Name = "BBPC.RoomWS" }; s.rx.Start();
             return s;
         }
@@ -131,13 +131,24 @@ namespace BBPC.UnityRuntime
         private volatile bool transferred;
         private void RunRx()
         {
-            if (!matchMode) { RunOnce(url, 15000); if (!stop) ClosedByRemote = true; return; }
+            if (!matchMode)
+            {
+                // BaseWebSocket.Socket_OnClose 0x2709574 y _Reconnect_d__52 0x2709AE0: si la primera conexion falla, sala perdida; si se corta ya abierta, reintenta en el acto y luego cada 1000 ms (60 veces, 3000 ms por intento), con room_id/battle_id actuales (WSOnReconnecting).
+                bool opened = RunOnce(url, 15000);
+                for (int i = 1; opened && i <= 60 && !stop && !transferred && !refused; i++)
+                {
+                    if (i > 1) Sleep(1000); if (stop || transferred) break; Debug.Log("[BBPC.RoomWS] sala: reconexion " + i); rejoining = true;
+                    if (RunOnce(baseUrl + "&room_id=" + Uri.EscapeDataString(room) + "&battle_id=" + battleId, 3000)) i = 0;
+                }
+                if (!stop) ClosedByRemote = true; return;
+            }
             for (int i = 0; i <= 60 && !stop && !transferred; i++) { if (i > 0) { Sleep(1000); if (stop || transferred) break; Debug.Log("[BBPC.RoomWS] match: reconexion " + i); } RunOnce(url + "&match_elapsed=" + matchClock.ElapsedMilliseconds, i == 0 ? 15000 : 3000); }
             if (!stop) ClosedByRemote = true; // reintentos agotados (WSState 0)
         }
-        private void RunOnce(string url, int connectMs)
+        private volatile bool rejoining, refused; private string baseUrl;
+        private bool RunOnce(string url, int connectMs)
         {
-            string reason = ""; var sw = System.Diagnostics.Stopwatch.StartNew();
+            bool opened = false; string reason = ""; var sw = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 socket = new ClientWebSocket();
@@ -147,7 +158,7 @@ namespace BBPC.UnityRuntime
                 Debug.Log("[BBPC.RoomWS] KeepAliveInterval=" + kaMs + "ms (gaming_interval)");
                 Debug.Log("[BBPC.RoomWS] conectando " + url.Substring(0, url.IndexOf('?') > 0 ? url.IndexOf('?') : url.Length) + " (ws_id " + (url.Contains("ws_id=") ? "ok" : "?") + ")");
                 using (var cts = new CancellationTokenSource(connectMs)) socket.ConnectAsync(new Uri(url), cts.Token).Wait();
-                Connected = true; Debug.Log("[BBPC.RoomWS] abierto state=" + socket.State);
+                Connected = opened = true; Debug.Log("[BBPC.RoomWS] abierto state=" + socket.State);
                 var buf = new byte[32768];
                 while (!stop && socket.State == WebSocketState.Open)
                 {
@@ -169,7 +180,7 @@ namespace BBPC.UnityRuntime
                 reason = "error " + inner.GetType().Name + ": " + inner.Message + (inner is WebSocketException ? " (ws=" + ((WebSocketException)inner).WebSocketErrorCode + ")" : "");
             }
             Connected = false;
-            Debug.Log("[BBPC.RoomWS] cerrado tras " + sw.ElapsedMilliseconds + "ms: " + reason);
+            Debug.Log("[BBPC.RoomWS] cerrado tras " + sw.ElapsedMilliseconds + "ms: " + reason); return opened;
         }
 
         private int keepAliveMs = -1;

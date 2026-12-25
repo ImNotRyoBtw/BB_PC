@@ -39,7 +39,7 @@ namespace BBPC.UnityRuntime
         public Stage State { get; private set; }
 
         private RecoveredFrontend fe; private WbMsg start; private WbPlayer me; private bool sim; private float loadStarted;
-        private List<RecoveredRaidHit>[] rec; private int[] cursor; private double[] scores; private int selfIdx = -1; private double ownScore; private int comboTotal = 1, fullScore = 5000; private WorldBossHud hud; private bool ending; private int bossNodes, bossDone; private RecoveredWorldBossLoading load; private WorldBossRoles roles; private RecoveredWorldBossRoomEnd roomEnd; private RecoveredWorldBossSocket sock; private bool reporting; private int[] fakeProg; private float[] fakeNext; private bool recordsLoaded;
+        private List<RecoveredRaidHit>[] rec; private int[] cursor; private double[] scores; private int selfIdx = -1; private double ownScore; private int comboTotal = 1, fullScore = 5000; private WorldBossHud hud; private bool ending; private int bossNodes, bossDone; private RecoveredWorldBossLoading load; private WorldBossRoles roles; private RecoveredWorldBossRoomEnd roomEnd; private RecoveredWorldBossSocket sock; private bool reporting; private string procJson; private int[] fakeProg; private float[] fakeNext; private bool recordsLoaded;
 
         // Sim (Development Build): reproduce el IN 1040 grabado sin red; el jugador con `stage` hace de "yo" y 1042 se simula a +4 s.
         public static RecoveredWorldBossBattle SimFrom1040(RecoveredFrontend frontend, string json)
@@ -68,13 +68,24 @@ namespace BBPC.UnityRuntime
             if (me == null) { Debug.LogWarning("[BBPC.WBBattle] 1040 sin jugador propio con stage"); return; }
             { var gc = me.stage.game_config; if (gc != null && gc.vs_asset != null && !string.IsNullOrEmpty(gc.vs_asset.url)) gc.asset = gc.vs_asset; } // GameConfigure.get_CurrentAsset
             State = Stage.Loading; loadStarted = Time.realtimeSinceStartup;
-            var room0 = start.payload.room.players; roles = WorldBossRoles.Begin(fe, room0, me); // _LoadPlayerRoleAssets: roles de los 9 jugadores durante la carga for (int i = 0; i < room0.Length; i++) if (ReferenceEquals(room0[i], me)) selfIdx = i;
+            var room0 = start.payload.room.players; roles = WorldBossRoles.Begin(fe, room0, me); // _LoadPlayerRoleAssets: roles de los 9 jugadores durante la carga
+            for (int i = 0; i < room0.Length; i++) if (ReferenceEquals(room0[i], me)) selfIdx = i;
             fakeProg = new int[room0.Length]; fakeNext = new float[room0.Length];
             var ev0 = start.payload.event_detail;
             load = RecoveredWorldBossLoading.Show(fe, room0, me, ev0.world_boss != null ? ev0.world_boss.boss : null, me.stage, ev0.world_boss != null ? ev0.world_boss.win_conditions : null);
             if (load != null) load.OnReturn = End; StartCoroutine(BeginLoadingSoon());
             Debug.Log("[BBPC.WBBattle] 1040 IN stage=" + me.stage.sid + "/" + me.stage.aid + " players=" + start.payload.room.players.Length + " boss=" + (start.payload.event_detail.world_boss != null && start.payload.event_detail.world_boss.boss != null ? start.payload.event_detail.world_boss.boss.rid : "?"));
-            StartCoroutine(LoadFlow());
+            if (!sim) StartCoroutine(FetchRecords()); StartCoroutine(LoadFlow());
+        }
+
+        // WorldBossManager.TryLoadFakeUserHitRecordWithProgressIfNeed: GET battle/process/resource/v2 de los jugadores con process_id, durante la carga (misma peticion que BossFight, V4_2 #224).
+        private IEnumerator FetchRecords()
+        {
+            var ids = new List<string>(); foreach (var p in start.payload.room.players) if (p != null && !ReferenceEquals(p, me) && !string.IsNullOrEmpty(p.process_id)) ids.Add(p.process_id);
+            if (ids.Count == 0) { procJson = ""; yield break; }
+            var q = new Dictionary<string, string> { { "season_id", (fe.Services.Season != null ? fe.Services.Season.season_id : 0).ToString() }, { "process_ids", string.Join(",", ids.ToArray()) } };
+            string body = null; yield return fe.Services.FetchObserved(RecoveredReadContracts.VsProcessResourceV2, v => body = v, q);
+            procJson = body ?? ""; recordsLoaded = procJson.Length > 0; Debug.Log("[BBPC.WBBattle] GET process/resource/v2 ids=" + ids.Count + " bytes=" + procJson.Length);
         }
 
         // StartMatch (WorldBossLoadingPresenter): tras recibir el 1040 pasa de Matching a Loading (BossInfo, condiciones, loadingStart).
@@ -111,6 +122,7 @@ namespace BBPC.UnityRuntime
                 if (load != null) { load.SetProgress(selfIdx, Mathf.Min(95, (int)(fe.LoadingProgress * 100f))); TickFakeProgress(); if (fe.Loading != null && fe.Loading.Root.activeSelf) fe.Loading.Root.SetActive(false); } // la carga generica del port la tapa la pantalla WorldBossLoading
                 yield return null;
             }
+            if (!sim) { float tw = Time.realtimeSinceStartup; while (procJson == null && Time.realtimeSinceStartup - tw < 20f) { TickFakeProgress(); yield return null; } } // registros de los demas antes de armar la partida
             AttachSession(); State = Stage.Ready;
             if (load != null) { load.SetProgress(selfIdx, 100); TickFakeProgress(); if (fe.Loading != null) fe.Loading.Root.SetActive(false); }
             Debug.Log("[BBPC.WBBattle] cargado en " + (int)((Time.realtimeSinceStartup - loadStarted) * 1000) + " ms");
@@ -151,8 +163,7 @@ namespace BBPC.UnityRuntime
         {
             var room = start.payload.room.players; scores = new double[room.Length]; rec = new List<RecoveredRaidHit>[room.Length]; cursor = new int[room.Length];
             for (int i = 0; i < room.Length; i++) if (ReferenceEquals(room[i], me)) selfIdx = i;
-            if (!sim) { recordsLoaded = true; Debug.Log("[BBPC.WBBattle] registros de los otros jugadores: descarga HTTP pendiente (solo sim)"); return; }
-            WbProcRes res; try { res = SongCatalog.Read<WbProcRes>(System.IO.File.ReadAllText(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/process_resource_v2_worldboss.json"))); } catch (Exception e) { Debug.LogWarning("[BBPC.WBBattle] registros ilegibles: " + e.Message); return; }
+            WbProcRes res; try { res = SongCatalog.Read<WbProcRes>(!sim ? procJson : System.IO.File.ReadAllText(System.IO.Path.Combine(Application.streamingAssetsPath, "Recovered606/Sim/process_resource_v2_worldboss.json"))); } catch (Exception e) { recordsLoaded = true; Debug.LogWarning("[BBPC.WBBattle] registros ilegibles: " + e.Message); return; }
             int n = 0;
             for (int i = 0; i < room.Length; i++)
             {

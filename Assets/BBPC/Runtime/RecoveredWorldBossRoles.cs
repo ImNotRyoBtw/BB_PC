@@ -129,7 +129,7 @@ namespace BBPC.UnityRuntime
 
         // TrySwitchRole (BossFight 0x2C0B784, WorldBoss 0x2A7A080): nota propia SwitchBF (action_flag 1) acertada; en los holds, solo la cabeza -> FightPrefabsList.TryNext 0x2CFB7E8 (siguiente rol, con vuelta al primero).
         // Icono de cambio en la nota (RefreshHeadSpriteIfInVersusPlayRoom): BossFight, nota propia y mas de un rol; WorldBoss no lo pone. Los companeros grabados cambian con las notas SwitchBF que acertaron (ViewModelNeedRecord 0x2C0AF04 llama a TrySwitchRole con su playerID); los que juegan en vivo mandarian su RoleIndex por UDP (UpdateTeammateRoleIfNeed 0x2C0D2A8 / 0x2A895AC), que el port no recibe.
-        private RecoveredPlayRoom room; private bool hasSwitch; public Action<int, RecoveredServerRole> RoleChanged; private readonly HashSet<RecoveredStageNote> switched = new HashSet<RecoveredStageNote>();
+        private RecoveredPlayRoom room, tapRoom; private Action<BBPC.Gameplay.LaneContact, float> tapped; private bool hasSwitch; public Action<int, RecoveredServerRole> RoleChanged; private readonly HashSet<RecoveredStageNote> switched = new HashSet<RecoveredStageNote>();
         public void Listen(RecoveredPlayRoom pr)
         {
             foreach (var n in pr.Session.Notes) if (n.Human && n.Action.action_flag == 1) { hasSwitch = true; break; }
@@ -139,6 +139,7 @@ namespace BBPC.UnityRuntime
                 if (prev != null) prev(n, q); if (!alive || !n.Human) return; bool miss = q == BBPC.Gameplay.HitQuality.Miss;
                 if (n.Action.action_flag == 1 && switched.Add(n) && !miss) Switch(own); own.sing.Hit(own.actor, false, n.Action.ts, n.Action.key, miss, n.Hold); // TrySwitchRole y luego VSRefreshWith: canta el rol nuevo
             };
+            tapRoom = pr; tapped = (c, t) => { if (alive && c.Phase == BBPC.Gameplay.LaneInputPhase.Began) own.sing.Tap(own.actor, false, c.Key); }; pr.InputObserved += tapped;
             if (bossFight && own.roles.Count > 1) { room = pr; pr.NoteSpawned += SwitchNote; }
         }
         // Golpe de un companero grabado: cambio de rol (solo la cabeza) y canto.
@@ -294,6 +295,6 @@ namespace BBPC.UnityRuntime
         }
 
         public Transform InfoOf(string auid) { if (slots != null) foreach (var s in slots) if (s != null && s.p != null && s.p.player != null && s.p.player.user != null && s.p.player.user.auid == auid) return s.info != null ? s.info : s.container; return null; } // emoticonos: placa del jugador
-        public void Dispose() { alive = false; if (room != null) room.NoteSpawned -= SwitchNote; if (root != null) Destroy(root.gameObject); Destroy(gameObject); }
+        public void Dispose() { alive = false; if (tapRoom != null) tapRoom.InputObserved -= tapped; if (room != null) room.NoteSpawned -= SwitchNote; if (root != null) Destroy(root.gameObject); Destroy(gameObject); }
     }
 }

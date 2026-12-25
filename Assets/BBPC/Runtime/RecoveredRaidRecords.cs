@@ -36,6 +36,8 @@ namespace BBPC.UnityRuntime
     {
         private static readonly string[] Direction = { "left", "down", "up", "right" };
         private long note = -1; private int count;
+        // Toque propio, haya nota o no: ReceivedTouchesStatusChangedHandler (BossFight 0x2C08E48, WorldBoss 0x2A84A90, 3v3) llama a PlayRoleAnim(propio, carril, true) en cada pulsacion.
+        public void Tap(GameObject actor, bool mirror, int key) { long n = note; int c = count; Hit(actor, mirror, 0, key, false, false); note = n; count = c; }
         public void Hit(GameObject actor, bool mirror, int ts, int key, bool miss, bool hold)
         {
             if (hold) { long id = ((long)ts << 8) | (uint)(key & 255); if (id != note) { note = id; count = 0; } if ((count++ & 1) != 0) return; } else note = -1;

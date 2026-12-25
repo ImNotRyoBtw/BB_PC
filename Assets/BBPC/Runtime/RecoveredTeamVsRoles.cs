@@ -205,6 +205,7 @@ namespace BBPC.UnityRuntime
         }
         // ViewModelNeedRecord 0x2B250D8 -> TeamVSAnimationPresenter.VSRefreshWith 0x2B113A0: cada golpe, propio o grabado, lo canta el rol de su jugador; el que esta en espejo lleva izquierda/derecha cambiadas.
         public void Hit(int player, int ts, int key, bool miss, bool hold) { if (alive) foreach (var s in slots) if (s.idx == player) { s.sing.Hit(s.actor, s.left != raceSwapped, ts, key, miss, hold); return; } }
+        public void Tap(int player, int key) { if (alive) foreach (var s in slots) if (s.idx == player) { s.sing.Tap(s.actor, s.left != raceSwapped, key); return; } } // cada pulsacion propia: PlayRoleAnim en ReceivedTouchesStatusChangedHandler
         private void ShowPlate(Slot s) { if (s.info != null) s.info.gameObject.SetActive(s.nameplateFixed && !s.moving && !raceBusy && !s.entryHide); }
         private void Refix(Slot s) { s.nameplateFixed = FixPlate(s); ShowPlate(s); } // sin sprite en este frame: LateUpdate lo reintenta
         // NameRankInfoTeam.RefreshTeamRank 0x2B3BF40 -> NameRankInfo.SetOpposite 0x2B30B94: en Second, escala y -1 en SelfPart, su texto, GuildPart, Horizontal y SkillTimer (la flecha y el gremio pasan al otro lado y los textos quedan derechos).

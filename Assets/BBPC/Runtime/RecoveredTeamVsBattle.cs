@@ -81,6 +81,7 @@ namespace BBPC.UnityRuntime
         {
             var pr = fe.PlayRoom; var s = pr.Session; comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = stage.CurrentDifficulty * 1000; ownScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000
             var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore = Math.Min(fullScore, Math.Max(0.0, ownScore + HitVs(q))); /* tope por golpe, como VSAddPlayerScore 0x2CF8D3C */ if (pk != null && q != HitQuality.Miss) pk.SelfHit(n.Action.ts, (int)q); if (roles != null) roles.Hit(selfIdx, n.Action.ts, n.Action.key, q == HitQuality.Miss, n.Hold); } };
+            pr.InputObserved = (c, t) => { if (roles != null && c.Phase == LaneInputPhase.Began) roles.Tap(selfIdx, c.Key); };
             LoadRecords(); if (shownRival != null) shownRival.Attach(s); pr.StateChanged += OnPlayState; pr.SetVsMode(true); if (pr.Roles != null) pr.Roles.IgnoreAmbients(); if (pr.State == RecoveredPlayState.Prepared) pr.Overlays.Hide(); /* sin icono de inicio: arranca el servidor */
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             s.NoDeath = true; // TeamVSPlayRoomPresenter no referencia vida/Revive (Ghidra): sin input no hay muerte ni overlay Revive, la partida corre hasta el final

@@ -525,7 +525,9 @@ namespace BBPC.UnityRuntime
 
         private void OnInput(LaneContact c, float time)
         {
-            if (udp == null || c.Phase != LaneInputPhase.Began) return;
+            if (c.Phase != LaneInputPhase.Began) return;
+            if (sim1210 == null && fe.PlayRoom.Roles != null) fe.PlayRoom.Roles.PlayVsHit(vsSelf.boss, c.Key, false); // 0x2D38EA0: cada pulsacion hace cantar al rol propio, menos en la partida traspasada a simulacion
+            if (udp == null) return;
             var s = fe.PlayRoom.Session; ownScore = Live5000(s.Score.Score); ownCombo = s.Score.CurrentCombo;
             udp.AddAction(new RoomUdpHitAction { Key = c.Key, TsHitOffset = (int)time, Score = ownScore, Combo = ownCombo, RoleIndex = vsSelf.index }); // pulsacion cruda (type 0): vista en el log sin hit_result
         }

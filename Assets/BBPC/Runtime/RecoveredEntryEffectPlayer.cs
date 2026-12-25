@@ -437,6 +437,8 @@ namespace BBPC.UnityRuntime
             rolePrs = null; roleSrMask = rolePrMask = null;
         }
 
+        // StopPlayEntryEffect: corta el efecto y devuelve el rol a su estado.
+        public void Break() { if (!done) { done = true; RestoreRole(); if (onFinished != null) onFinished(); } Destroy(gameObject); }
         void RestoreRole()
         {
             if (victimHelper != null) { ReleaseVictim(); return; }

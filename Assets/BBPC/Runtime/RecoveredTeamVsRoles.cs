@@ -25,7 +25,7 @@ namespace BBPC.UnityRuntime
 
         private sealed class Slot
         {
-            public int idx, pos; public bool left, self, ally; public TvPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried, entryHide; public string md5; public RecoveredServerRole role; public Vector3 fix;
+            public int idx, pos; public bool left, self, ally; public TvPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried, entryHide; public string md5; public RecoveredServerRole role; public Vector3 fix; public List<RecoveredEntryEffectPlayer.Pack> entry;
             public int rank; public bool moving; public Vector2 basePos; public float shift; public GameObject bubble; public Vector2 emojiPos; public bool emojiMirror; public float emojiScale = 0.9f; public readonly RecoveredRoleSing sing = new RecoveredRoleSing(); /* BgImage en level22; SetEmojiPos la pone a 1 */ // currentRank {Ranking, en movimiento}; basePos = localPosition del contenedor dentro del TeamActingComponent; shift = desplazamiento de carrera (alli lo lleva el padre)
             public void Apply() { if (container != null) container.localPosition = new Vector3(basePos.x * (left ? -1f : 1f) + shift, basePos.y, 0f); }
         }
@@ -54,7 +54,7 @@ namespace BBPC.UnityRuntime
                 var n = room.npcs[i]; if (n == null || n.animation == null || string.IsNullOrEmpty(n.animation.md5)) continue;
                 var q = new Npc { faction = i, id = n.npc_id, ally = i == selfFaction, left = i == 0 }; w.npcs.Add(q); w.StartCoroutine(w.PrepareNpc(q, n.animation));
             }
-            w.models = room.switches; w.StartCoroutine(w.PrepareTour()); // IN 1040 switches[]: TeamTourPresenter, misma base que el 1v1
+            w.StartCoroutine(w.PrepareEntry()); w.models = room.switches; w.StartCoroutine(w.PrepareTour()); // IN 1040 switches[]: TeamTourPresenter, misma base que el 1v1
             return w;
         }
 
@@ -332,22 +332,27 @@ namespace BBPC.UnityRuntime
         // TeamEntryEffectPresenter.Init + BaseEntryEffectPresenter.ShowAllPlayerEntryEffect (0x2C316EC / _ShowAllPlayerEntryEffect_d__12): rol y nombre ocultos hasta el efecto; Delay 1000,
         // DOOrthoSize(effectSize = normal * max cameraScale, 0,3 s), efectos de los NO god en paralelo, luego los god, DOOrthoSize(normal, 0,3 s). El rol toma el material del efecto (silueta) via AttachRole.
         public bool EntryActive { get; private set; }
-        public IEnumerator PlayEntryEffects()
+        private IEnumerator PrepareEntry()
         {
-            var plan = new List<Slot>(); var packs = new Dictionary<Slot, List<RecoveredEntryEffectPlayer.Pack>>();
             foreach (var s in slots)
             {
-                if (s.container == null || s.p == null || s.p.player == null || s.p.player.user == null) continue;
+                if (s.p == null || s.p.player == null || s.p.player.user == null) continue;
                 var l = new List<RecoveredEntryEffectPlayer.Pack>(); int rank = s.p.player.rank_info != null ? s.p.player.rank_info.rank : 0;
                 yield return RecoveredEntryEffectVs.Resolve(s.p.player.user.entry_effects, "slot" + s.idx, l, rank);
-                if (l.Count > 0) { plan.Add(s); packs[s] = l; }
+                if (l.Count > 0) s.entry = l;
             }
+        }
+        // Lo que se retrasan la cuenta atras y la cancion con efectos de entrada (BaseMultiplayerRoleAssets.CalculateOffsetTs 0x2A492C0).
+        public long EntryShift() { var all = new List<List<RecoveredEntryEffectPlayer.Pack>>(); foreach (var s in slots) all.Add(s.entry); return RecoveredRaidEntry.OffsetMs(all); }
+        public IEnumerator PlayEntryEffects()
+        {
+            var plan = new List<Slot>(); var packs = new Dictionary<Slot, List<RecoveredEntryEffectPlayer.Pack>>(); foreach (var s in slots) if (s.entry != null && s.container != null) { plan.Add(s); packs[s] = s.entry; }
             if (plan.Count == 0) yield break; EntryActive = true;
             foreach (var s in plan) { s.entryHide = true; if (s.actor != null) s.actor.SetActive(false); if (s.info != null) s.info.gameObject.SetActive(false); }
             float normal = stageCam.orthographicSize, scale = 1f; { var all = new List<RecoveredEntryEffectPlayer.Pack>(); foreach (var s in plan) all.AddRange(packs[s]); scale = RecoveredEntryEffectVs.MaxCameraScale(all, new List<RecoveredEntryEffectPlayer.Pack>()); }
             Debug.Log("[BBPC.TeamVsRoles] entrada: " + plan.Count + " jugadores con efecto, normalSize=" + normal + " effectSize=" + normal * scale);
-            yield return new WaitForSecondsRealtime(1f);
-            yield return Ortho(normal * scale, 0.3f);
+            yield return new WaitForSecondsRealtime(2f); // EntryEffectStartTs = 1042 + 1000 ms, y Delay(1000)
+            StartCoroutine(Ortho(normal * scale, 0.3f));
             for (int pass = 0; pass < 2; pass++)
             {
                 int pend = 0;

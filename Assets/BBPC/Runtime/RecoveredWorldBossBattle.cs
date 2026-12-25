@@ -136,12 +136,18 @@ namespace BBPC.UnityRuntime
             if (type == 1042 && State == Stage.Ready) { var m = Parse(json); if (m != null && m.payload != null && m.payload.event_detail != null) StartCoroutine(RunMatch(m.payload.event_detail.start_ts)); }
         }
 
+        private IEnumerator BreakEntry(Canvas canvas) { while (fe.PlayRoom.State == RecoveredPlayState.Countdown) yield return null; if (roles != null) roles.BreakEntry(canvas); }
+
         private IEnumerator RunMatch(long startTs)
         {
             State = Stage.Playing; long wait = startTs - ServerNow(); Debug.Log("[BBPC.WBBattle] start_ts en " + wait + " ms");
+            // Con el 1042 entra la transicion y se descarga WorldBossLoading; los efectos de entrada retrasan la cuenta atras y la cancion (PlayRoomTimeCoordinator.AssignSynchronizedGameStartTs 0x2A55BD4).
+            long shift = roles != null ? roles.EntryShift() : 0; Debug.Log("[BBPC.WBBattle] EntryEffectTs=" + shift + " ms"); var canvas = hud != null ? hud.Mc.GetComponent<Canvas>() : null;
+            RecoveredArenaTransition.Play(fe, fe.transform, () => { if (load != null) { load.Dispose(); load = null; } });
+            if (shift > 0) StartCoroutine(roles.PlayEntry(canvas)); startTs += shift;
             while (ServerNow() < startTs) yield return null;
-            if (load != null) { load.Dispose(); load = null; } // al empezar la partida se descarga la escena WorldBossLoading
-            fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs);
+            if (load != null) { load.Dispose(); load = null; }
+            fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs); if (shift > 0) StartCoroutine(BreakEntry(canvas));
             Debug.Log("[BBPC.WBBattle] partida iniciada");
         }
 

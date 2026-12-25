@@ -188,8 +188,8 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator RunMatch(long startTs)
         {
-            while (ServerNow() < startTs) yield return null;
-            if (roles != null) { yield return roles.PlayEntryEffects(); startTs = ServerNow(); } // efectos de entrada antes de arrancar (el original desplaza start_ts por CalculateOffsetTs; sim: arranca al acabar)
+            long shift = roles != null ? roles.EntryShift() : 0; Debug.Log("[BBPC.TeamVsBattle] EntryEffectTs=" + shift + " ms"); if (shift > 0) StartCoroutine(roles.PlayEntryEffects()); startTs += shift; // cuenta atras y cancion esperan a los efectos de entrada
+            while (ServerNow() < startTs || roles != null && roles.EntryActive) yield return null;
             fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs); Debug.Log("[BBPC.TeamVsBattle] partida iniciada");
             float skip; if (Debug.isDebugBuild && float.TryParse(Environment.GetEnvironmentVariable("BBPC_TEAMVS_SIM_SKIP"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out skip) && skip > 0)
             { yield return new WaitForSecondsRealtime(skip); OnEnded(new RecoveredStageResult { perfect = 1022, great = 20, good = 4, miss = 3, nodeCount = comboTotal, progress = 100 }); } // resultado del OUT 1130 grabado (#3805)

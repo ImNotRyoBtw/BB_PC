@@ -271,11 +271,17 @@ namespace BBPC.UnityRuntime
         // En BossFight el progreso de los otros 2 llega por IN 1041 de la sala; el log V4_2 solo trae el eco propio (los registros de los otros 2 se bajan por HTTP): en sim siguen el progreso propio.
         private void SetOthers(int own) { for (int i = 0; i < start.payload.room.players.Length; i++) if (i != selfIdx) SetProgress(CellOf(i), own); }
 
+        private IEnumerator BreakEntry(Canvas canvas) { while (fe.PlayRoom.State == RecoveredPlayState.Countdown) yield return null; if (roles != null) roles.BreakEntry(canvas); }
+
         private IEnumerator RunMatch(long startTs)
         {
-            State = Stage.Playing; while (ServerNow() < startTs) yield return null;
+            // BossFightWSMessageHandler.StartGamePlay 0x2C13C60: nada mas llegar el 1042, transicion FIGHT que descarga la pantalla de carga; con efectos de entrada, cuenta atras y cancion se retrasan (CalculateTs).
+            State = Stage.Playing; long shift = roles != null ? roles.EntryShift() : 0; Debug.Log("[BBPC.BossBattle] EntryEffectTs=" + shift + " ms"); var canvas = hud != null ? hud.Mc.GetComponent<Canvas>() : null;
+            RecoveredArenaTransition.Play(fe, fe.transform, () => { if (bf != null) bf.CloseLoading(); });
+            if (shift > 0) StartCoroutine(roles.PlayEntry(canvas)); startTs += shift;
+            while (ServerNow() < startTs) yield return null;
             if (bf != null) bf.CloseLoading();
-            fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs);
+            fe.PlayRoom.StartPreparedPlaybackVs(ServerNow, startTs); if (shift > 0) StartCoroutine(BreakEntry(canvas));
             Debug.Log("[BBPC.BossBattle] partida iniciada");
             // Solo Dev (pruebas): BBPC_BOSS_SIM_SKIP=<s> corta la cancion tras <s> segundos con un resultado sintetico (las capturas no esperan 213 s).
             float skip; if (!real && Debug.isDebugBuild && float.TryParse(Environment.GetEnvironmentVariable("BBPC_BOSS_SIM_SKIP"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out skip) && skip > 0)

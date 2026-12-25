@@ -22,7 +22,7 @@ namespace BBPC.UnityRuntime
         private sealed class Slot
         {
             public int idx; public WbPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried; public string md5; public RecoveredServerRole role; public Vector3 fix; public List<RecoveredServerRole> roles; public string[] md5s; public int roleIndex; public int rank = -1, pos = -1; public bool moving; public readonly RecoveredRoleSing sing = new RecoveredRoleSing();
-            public Image number; public Text num; public Transform selfPart, companionPart, guildHolder;
+            public Image number; public Text num; public Transform selfPart, companionPart, guildHolder; public List<RecoveredEntryEffectPlayer.Pack> entry; public bool entryHide;
         }
 
         private bool bossFight; private RecoveredFrontend fe; private WbPlayer self; private Slot[] slots; private Transform root, hudMc; private Sprite[] rankSprites; private bool alive = true, hudReady; private int gen, stageLayer; private Camera stageCam;
@@ -45,7 +45,61 @@ namespace BBPC.UnityRuntime
                 s.roles = roles; // LoadAllPrefabs: los demas roles del jugador, para las notas SwitchBF
                 w.StartCoroutine(w.Prepare(s));
             }
+            w.StartCoroutine(w.PrepareEntry());
             return w;
+        }
+
+        // SetEntryEffectModelsForPlayer: BossFight, los efectos que lleva cada jugador; World Boss 0x2A5F07C, el mismo para todos (EntryEffectModel.WorldBossModel, prefab del APK).
+        private bool entryReady, entryBroken;
+        private IEnumerator PrepareEntry()
+        {
+            foreach (var s in slots)
+            {
+                if (s.p == null || s.p.player == null || s.p.player.user == null) continue; var l = new List<RecoveredEntryEffectPlayer.Pack>();
+                if (!bossFight) { var wb = RecoveredEntryEffectPlayer.Shipped("worldboss"); if (wb != null) l.Add(wb); }
+                else yield return RecoveredEntryEffectVs.Resolve(s.p.player.user.entry_effects, "slot" + s.idx, l, s.p.player.rank_info != null ? s.p.player.rank_info.rank : 0);
+                if (!alive) yield break; if (l.Count > 0) s.entry = l;
+            }
+            entryReady = true;
+        }
+        // Lo que se retrasan la cuenta atras y la cancion (BossFightManager.CalculateTs 0x2979560; World Boss: PlayRoomTimeCoordinator, etapa de los efectos).
+        public long EntryShift() { if (!entryReady) { Debug.LogWarning("[BBPC.WBRoles] entrada: efectos sin preparar"); return 0; } var all = new List<List<RecoveredEntryEffectPlayer.Pack>>(); foreach (var s in slots) all.Add(s.entry); return RecoveredRaidEntry.OffsetMs(all); }
+        // BeginPlayEntryEffect: rol y placa ocultos desde Init; el rol sale con su efecto y la placa al acabar.
+        public IEnumerator PlayEntry(Canvas hud)
+        {
+            var plan = new List<Slot>(); var packs = new List<RecoveredEntryEffectPlayer.Pack>(); foreach (var s in slots) if (s.entry != null && s.container != null) { plan.Add(s); packs.AddRange(s.entry); } if (plan.Count == 0) yield break;
+            foreach (var s in plan) { s.entryHide = true; if (s.actor != null) s.actor.SetActive(false); if (s.info != null) s.info.gameObject.SetActive(false); }
+            yield return new WaitForSecondsRealtime(1f); if (!alive || entryBroken) yield break; if (hud != null) hud.enabled = false; // EntryEffectStartTs = llegada del 1042 + 1000 ms
+            yield return new WaitForSecondsRealtime(1f); if (!alive || entryBroken) yield break;
+            float normal = stageCam.orthographicSize, effect = normal * RecoveredEntryEffectVs.MaxCameraScale(packs, new List<RecoveredEntryEffectPlayer.Pack>()); entryNormal = normal;
+            Debug.Log("[BBPC.WBRoles] entrada: " + plan.Count + " jugadores con efecto, normalSize=" + normal + " effectSize=" + effect); StartCoroutine(RecoveredRaidEntry.Ortho(stageCam, effect));
+            var wait = RecoveredRaidEntry.ShuffledDelays(plan.Count);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                int pend = 0; for (int i = 0; i < plan.Count; i++) { long ms; if (bossFight && RecoveredEntryEffectVs.Meta(plan[i].entry, out ms) != (pass == 1) || !bossFight && pass == 1) continue; pend++; StartCoroutine(PlayOne(plan[i], bossFight ? 0f : wait[i], () => pend--)); }
+                while (pend > 0 && alive && !entryBroken) yield return null;
+            }
+            if (!alive || entryBroken) yield break; StartCoroutine(RecoveredRaidEntry.Ortho(stageCam, normal)); entryNormal = 0f; yield return RecoveredRaidEntry.Fade(hud);
+        }
+        private float entryNormal; private readonly List<RecoveredEntryEffectPlayer> entryLive = new List<RecoveredEntryEffectPlayer>();
+        private IEnumerator PlayOne(Slot s, float delay, Action done)
+        {
+            if (delay > 0f) yield return new WaitForSecondsRealtime(delay);
+            if (alive && !entryBroken && s.actor != null) s.actor.SetActive(true);
+            foreach (var pack in s.entry)
+            {
+                if (!alive || entryBroken || s.container == null) break;
+                bool fin = false; var pl = RecoveredEntryEffectPlayer.Play(pack, s.container, false, () => fin = true, s.container.gameObject.layer); entryLive.Add(pl); pl.transform.localPosition = Vector3.zero; if (s.actor != null) pl.AttachRole(s.actor);
+                while (!fin && !entryBroken && alive) yield return null;
+            }
+            ShowEntry(s); done();
+        }
+        private void ShowEntry(Slot s) { if (!s.entryHide) return; s.entryHide = false; if (s.actor != null) s.actor.SetActive(true); if (s.info != null && !s.moving && s.nameplateFixed) s.info.gameObject.SetActive(true); }
+        // CheckGameSyncStart -> BreakEntryEffectAndSetNormalImmediately 0x26FC1A8: al arrancar la cancion se corta lo que quede.
+        public void BreakEntry(Canvas hud)
+        {
+            entryBroken = true; bool live = entryNormal > 0f; foreach (var s in slots) ShowEntry(s); if (hud != null && !hud.enabled) StartCoroutine(RecoveredRaidEntry.Fade(hud));
+            if (!live) return; foreach (var p in entryLive) if (p != null) p.Break(); StartCoroutine(RecoveredRaidEntry.Ortho(stageCam, entryNormal)); entryNormal = 0f;
         }
 
         private IEnumerator Prepare(Slot s)
@@ -188,7 +242,7 @@ namespace BBPC.UnityRuntime
                 var prefab = Resources.Load<GameObject>(RecoveredRoleAssets.PrefabResource(RecoveredSkinPreview.DefaultBfBundle, "BF_Default"));
                 if (prefab != null) { actor = Instantiate(prefab, s.container, false); SetLayer(actor, s.container.gameObject.layer); actor.AddComponent<RecoveredVsHome.IdleKeeper>(); }
             }
-            if (actor != null && s.idx == 0) StartCoroutine(Diag(actor));
+            if (actor != null && s.idx == 0) StartCoroutine(Diag(actor)); if (actor != null && s.entryHide) actor.SetActive(false);
             s.actor = actor; s.tried = true; Debug.Log("[BBPC.WBRoles] rol " + s.idx + " " + (s.role != null ? s.role.rid : "def") + " " + (actor != null ? "ok" : "sin actor"));
         }
 
@@ -224,7 +278,7 @@ namespace BBPC.UnityRuntime
             if (!hudReady || slots == null) return; var cam = fe.PortraitCamera; float up = stageCam.orthographicSize / 5f * 0.3f;
             foreach (var s in slots)
             {
-                if (s.info == null || s.container == null || s.p == null || s.moving) continue;
+                if (s.info == null || s.container == null || s.p == null || s.moving || s.entryHide) continue;
                 if (!s.nameplateFixed && s.actor != null)
                 {
                     var sr = s.actor.GetComponentInChildren<SpriteRenderer>(); if (sr != null && sr.sprite != null && sr.bounds.size.y > 0.01f)

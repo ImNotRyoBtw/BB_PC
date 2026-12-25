@@ -8403,12 +8403,12 @@ WorldBossRoomEndPresenter.__c__DisplayClass25_0	.ctor	0x2A60730	NO APLICA		(filt
 WorldBossRoomEndPresenter.__c__DisplayClass25_0	_TryShowPassiveAD_b__0	0x2A6112C	PENDIENTE		
 WorldBossRoomEndPresenter.__c__DisplayClass26_0	.ctor	0x2A60878	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 WorldBossRoomEndPresenter.__c__DisplayClass26_0	_ShowSceneTrans_b__0	0x2A61148	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	Awake	0x2A5F248	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	Init	0x2A5F3C4	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	SavePlayerLikeInfo	0x2A5F3EC	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	Start	0x2A5F9F4	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	Awake	0x2A5F248	IGUAL	RecoveredWorldBossRoomEnd.cs:54-126	mismo orden por rank, mascara y boton OK
+VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	Init	0x2A5F3C4	IGUAL	RecoveredWorldBossRoomEnd.cs:54-126	mismo orden por rank, mascara y boton OK
+VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	SavePlayerLikeInfo	0x2A5F3EC	FALTA		avisos de me gusta de otros jugadores (LikeNotificationManager)
+VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	Start	0x2A5F9F4	CORREGIDA	RecoveredWorldBossRoomEnd.cs:54-91	faltaba PlayBGM (f244c69); queda fuera FinishForceJump (salto forzado por invitacion)
 VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	GoToNextGame	0x2A5FE10	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	RefreshScore	0x2A5FEB0	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	RefreshScore	0x2A5FEB0	IGUAL	RecoveredWorldBossRoomEnd.cs:54-126	mismo orden por rank, mascara y boton OK
 VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	RefreshRewards	0x2A5FF48	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	RefreshWinConditions	0x2A601EC	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.WorldBossRoomEndPresenter	RefreshSongInfo	0x2A603D0	PENDIENTE		
@@ -8617,9 +8617,9 @@ VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossFakeUserCenter	UpdateFak
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossFakeUserCenter	UpdateFakeUserFeverActions	0x2A7624C	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossFakeUserCenter	.ctor	0x2A76650	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossFinalResult	.ctor	0x2A8ED5C	NO APLICA		(filtro automatico, no leido) constructor vacio
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossLifeBar	SetDifficulty	0x2A84018	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossLifeBar	UpdateLife	0x2A845DC	CORREGIDA	RecoveredWorldBossBattle.cs:350	Los nueve iconos faltaban
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossLifeBar	UpdateLifeBarByScore	0x2A88F24	CORREGIDA	RecoveredWorldBossBattle.cs:350	Los nueve iconos faltaban
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossLifeBar	SetDifficulty	0x2A84018	IGUAL	RecoveredWorldBossBattle.cs:382-404	formula de los dos rios y latido; sin tipos 3/4
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossLifeBar	UpdateLife	0x2A845DC	IGUAL	RecoveredWorldBossBattle.cs:382-404	formula de los dos rios y latido; sin tipos 3/4
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossLifeBar	UpdateLifeBarByScore	0x2A88F24	IGUAL	RecoveredWorldBossBattle.cs:382-404	formula de los dos rios y latido; sin tipos 3/4
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossLifeBar	Start	0x2A8B1A0	CORREGIDA	RecoveredWorldBossBattle.cs:350	Los nueve iconos faltaban
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossLifeBar	AddSubscribe	0x2A8B1A4	CORREGIDA	RecoveredWorldBossBattle.cs:350	Los nueve iconos faltaban
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossLifeBar	Init	0x2A8B2B0	CORREGIDA	RecoveredWorldBossBattle.cs:350	Los nueve iconos faltaban
@@ -8676,29 +8676,29 @@ VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	Change
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	SetCanvasEnable	0x2A81A10	CORREGIDA	RecoveredWorldBossBattle.cs:135	CheckGameSyncStart leido por diff contra BossFight
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	StartSubscribeRoomState	0x2A81B0C	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	Update	0x2A81D00	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealRemoteHitActionsForEveryone	0x2A81D50	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealRemoteHitActionsForEveryone	0x2A81D50	FALTA		solo con companeros en vivo por UDP (hit_type 2); en la captura real los 8 companeros son registros y el port no abre UDP en World Boss
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ComponentsUpdate	0x2A82048	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2A82328	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	CheckGameSyncStart	0x2A823B4	CORREGIDA	RecoveredWorldBossBattle.cs:135	CheckGameSyncStart leido por diff contra BossFight
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	LateUpdate	0x2A82844	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateWeakNetTip	0x2A828E8	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateWeakNetTip	0x2A828E8	FALTA		icono de red por companero: depende del UDP en vivo
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ChangeCameraOrRoles	0x2A82B08	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateScoreComponents	0x2A82D00	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateScoreComponents	0x2A82D00	IGUAL	RecoveredWorldBossBattle.cs:382 (Refresh)	condiciones 1/2; la rama 3/4 (vida, UpdateLifeTypeC) no esta en el port y el servidor solo ha mandado 1 y 2
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	OnApplicationPause	0x2A82E58	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	OnPause	0x2A82E60	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateInfoTo	0x2A831E8	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DismissCountDownPanel	0x2A835A0	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	OnDestroy	0x2A835C0	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ReleaseResource	0x2A83F4C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayFinishDuration	0x2A84038	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayFinishDuration	0x2A84038	IGUAL	RecoveredWorldBossBattle.cs (fin por duracion del catalogo / chart)	mismo orden: duracion del stage, fin del chart, audio
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsPlayFinish	0x2A840AC	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GameEndingWith	0x2A8415C	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateCurrentReadyCountdown	0x2A84320	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayCountdownSE	0x2A84474	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	CreatMusicalNode	0x2A84490	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	KeyRect	0x2A84594	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayTeammateKeyClickEffect	0x2A845B0	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayBossKeyClickEffect	0x2A84764	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayTeammateKeyClickEffect	0x2A845B0	CORREGIDA	RecoveredWorldBossBattle.cs:404 (HeadBeat)	e6c834c: late el icono de la barra
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayBossKeyClickEffect	0x2A84764	CORREGIDA	RecoveredWorldBossBattle.cs:404 (HeadBeat)	e6c834c: late el icono de la barra
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GenSingleKeyStatusMachine	0x2A8478C	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	KeyNodeFor	0x2A84A48	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	TrackNodeFor	0x2A84A64	PENDIENTE		
@@ -8706,7 +8706,7 @@ VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	Finger
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	FlashEffectNodeFor	0x2A84A88	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ReceivedTouchesStatusChangedHandler	0x2A84A90	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetCurrentTouchInfoFor	0x2A85158	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayRoleAnim	0x2A85194	CORREGIDA	RecoveredRaidRecords.cs:14	Leido por diff contra BossFight
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayRoleAnim	0x2A85194	CORREGIDA	RecoveredWorldBossRoles.cs:145, RecoveredRaidRecords.cs:39	d5b5a15: cada golpe de companero o jefe anima a su personaje
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	RefreshKeyHighlightInfos	0x2A851B4	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	RefreshKeyStatusMachines	0x2A85258	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ClearKeyHighlightInfosIfNeeded	0x2A869CC	PENDIENTE		
@@ -8739,23 +8739,23 @@ VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetCel
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	OnOnReceiveBattleMessageAction	0x2A877CC	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealRemoteHitActions	0x2A87A34	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealRemoteGlobalMessage	0x2A87F98	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	CheckHitActionExpired	0x2A881EC	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	CheckHitActionExpired	0x2A881EC	FALTA		solo con companeros en vivo por UDP (hit_type 2); en la captura real los 8 companeros son registros y el port no abre UDP en World Boss
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealHitNoteAction	0x2A88200	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateLag	0x2A883F0	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayPlayerHitAnim	0x2A88500	CORREGIDA	RecoveredRaidRecords.cs:14	Leido por diff contra BossFight
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateMatchResult	0x2A8855C	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateLag	0x2A883F0	FALTA		solo con companeros en vivo por UDP (hit_type 2); en la captura real los 8 companeros son registros y el port no abre UDP en World Boss
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayPlayerHitAnim	0x2A88500	CORREGIDA	RecoveredWorldBossRoles.cs:145, RecoveredRaidRecords.cs:39	d5b5a15: cada golpe de companero o jefe anima a su personaje
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateMatchResult	0x2A8855C	IGUAL	RecoveredWorldBossBattle.cs (puntos del registro)	el marcador toma el total que trae la accion, no lo recalcula
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealLagForHideNote	0x2A885F8	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealRivalCombo	0x2A88B00	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealRivalCombo	0x2A88B00	IGUAL		cuerpo vacio en el original
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealHitActionToSingleNote	0x2A88B04	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealHitActionToHoldNote	0x2A88B80	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	OnOnReceiveGlobalMessageAction	0x2A88CBC	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsSelfWeakNet	0x2A88E84	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsSelfDisconnectNet	0x2A88EAC	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsPlayerWeakNet	0x2A88ED4	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsPlayerDisconnectNet	0x2A88EFC	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayBossAnim	0x2A8958C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateTeammateRoleIfNeed	0x2A895AC	FALTA		Cambio de rol de companeros en vivo por el RoleIndex UDP (0x2A895AC); los grabados si cambian (ViewModelNeedRecord)
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	SendIdleCount	0x2A8960C	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsPlayerWeakNet	0x2A88ED4	FALTA		icono de red por companero: depende del UDP en vivo
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsPlayerDisconnectNet	0x2A88EFC	FALTA		icono de red por companero: depende del UDP en vivo
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayBossAnim	0x2A8958C	CORREGIDA	RecoveredWorldBossRoles.cs:145, RecoveredRaidRecords.cs:39	d5b5a15: cada golpe de companero o jefe anima a su personaje
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateTeammateRoleIfNeed	0x2A895AC	FALTA		solo con companeros en vivo por UDP (hit_type 2); en la captura real los 8 companeros son registros y el port no abre UDP en World Boss
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	SendIdleCount	0x2A8960C	NO APLICA		telemetria (idle_click_count)
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	.ctor	0x2A89758	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	.cctor	0x2A89AF8	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	_UpdateInfoTo_b__86_1	0x2A89B74	PENDIENTE		

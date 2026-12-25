@@ -98,7 +98,7 @@ namespace BBPC.UnityRuntime
             {
                 SampleInput(contact,Audio.Clock.PlayingTime());
             };
-            foreach(var name in new[]{"StartButton","bfTipImage","gfTipImage","bfTipText","gfTipText","FPS"})Hide(View,name);
+            foreach(var name in new[]{"StartButton","FPS"})Hide(View,name);
             Hide(View,"ResultImage");Hide(View,"ResultNodes");
             foreach(var pair in View.Objects)if(pair.Value.TryGetComponent<Button>(out var button))button.interactable=false;
             View.Root.SetActive(false);ResultView.Root.SetActive(false);
@@ -119,6 +119,7 @@ namespace BBPC.UnityRuntime
         private static void Wire(RecoveredUiTree tree,string name,Action action){var b=tree.Find(name)?.GetComponent<Button>();if(b!=null){b.interactable=true;b.onClick.AddListener(()=>action());}}
         private static void Text(RecoveredUiTree tree,string name,string value){var text=tree.Find(name)?.GetComponent<Text>();if(text!=null)text.text=value;}
         public RecoveredRoleDecors.OwnBf OwnBf; // BF equipado de la cancion en curso; PrepareRemoteStageCore lo pone antes de Open
+        public int? CustomTips; // asset_flag de la cancion para el aviso Custom BF/GF; null = sin aviso (tutorial). Lo consume Open.
         public RecoveredRoleDecors.OwnBf OwnGf; // GF equipada, igual
         public void Open(PreparedTutorial content)
         {
@@ -137,7 +138,7 @@ namespace BBPC.UnityRuntime
             PrewarmNoteViews();RecoveredHitchDiag.Cost("PlayRoom.Open.PrewarmNoteViews",kS);kS=RecoveredHitchDiag.Mark();Session.ComponentsUpdate(0);Session.LateUpdate(0);Roles.Sample(0);RecoveredHitchDiag.Cost("PlayRoom.Open.firstUpdate+Roles.Sample",kS);kS=RecoveredHitchDiag.Mark();
             Text(View,"ScoreNumLabel","0");var scoreLabel=View.Find("ScoreNumLabel").GetComponent<Text>();if(scoreLabel.preferredHeight>scoreLabel.rectTransform.rect.height)scoreLabel.verticalOverflow=VerticalWrapMode.Overflow; // Windows reimported font metrics; keep original font, size and anchors.
             Text(View,"HPCountLabel",Session.Score.Blood+"/"+Session.Score.CurrentMaxBlood);View.Find("HPCountLabel")?.SetActive(true);
-            Feedback.Reset();Hide(View,"DebugSpeedSlider");Hide(View,"TouchTracks");Hide(View,"FPS");Audio.Prepare(content.Audio);started=false;InputSource.Reading=false;Overlays.ShowStart();ResetProgress();SetState(RecoveredPlayState.Prepared);
+            Feedback.Reset();Hide(View,"DebugSpeedSlider");Hide(View,"TouchTracks");Hide(View,"FPS");Audio.Prepare(content.Audio);started=false;InputSource.Reading=false;Overlays.SetCustomTips(VsMode?null:CustomTips);CustomTips=null;Overlays.ShowStart();ResetProgress();SetState(RecoveredPlayState.Prepared);
             RecoveredHitchDiag.Cost("PlayRoom.Open.tail(labels,ShowStart)",kS);RecoveredHitchDiag.Cost("PlayRoom.Open TOTAL",kOpen);
         }
         // Partida online (OnlineVSPlayRoomPresenter.UpdateCurrentReadyCountdown/CheckGameSyncStart): cuenta atras = (reloj servidor - CurrentCountDownStartTs)/periodo (CountdownMax 4, TotalDuration = periodo<<2, PlayRoomCenter 0x2CDxxxx),

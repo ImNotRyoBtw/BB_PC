@@ -118,9 +118,21 @@ namespace BBPC.UnityRuntime
                 else{deathStarted+=Time.unscaledTime-suspended;revive.interactable=true;abort.interactable=true;AdvanceDeath();}
             });
         }
+        // PlayRoomTips.Start 0x28761A0: si la cancion admite el BF (asset_flag 1) o la GF (2) del jugador, icono 2/3 y texto customBF_on/customGF_on; si no, 0/1 y _off. Oculto en el tutorial.
+        // Los 4 iconos son SceneConfig.bfGfIcons de la variante (Awake 0x2875FF8). Va dentro de Mask: se ve con la pantalla oscurecida y se va con ella.
+        public void SetCustomTips(int? flag)
+        {
+            play.Find("tipObject").SetActive(flag.HasValue);if(!flag.HasValue)return;
+            for(int i=0;i<2;i++)
+            {
+                bool on=(flag.Value&(1<<i))!=0;string who=i==0?"bf":"gf",key="custom"+who.ToUpperInvariant()+(on?"_on":"_off");
+                var im=play.Find(who+"TipImage").GetComponent<Image>();im.rectTransform.sizeDelta=new Vector2(75,75);im.sprite=RecoveredUiConfig.Png("tip_"+(on?i+2:i))??im.sprite;
+                play.Find(who+"TipText").GetComponent<Text>().text=RecoveredLocalization.Text(key,"Custom "+who.ToUpperInvariant()+(on?" ON":" OFF"));
+            }
+        }
         public void ShowPaused(bool paused)
         {
-            var mask=play.Find("Mask");mask.SetActive(paused);play.Find("tipObject")?.SetActive(false);
+            var mask=play.Find("Mask");mask.SetActive(paused);
             StartRoot.SetActive(paused);StartButton.gameObject.SetActive(paused);StartButton.interactable=true;
             pauseRoot.SetActive(!paused&&!NoPause);pauseLabel.text="Ⅱ";
             PauseButton.onClick.RemoveAllListeners();PauseButton.onClick.AddListener(()=>{if(paused)Resume?.Invoke();else Pause?.Invoke();});

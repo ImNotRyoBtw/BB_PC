@@ -677,6 +677,7 @@ namespace BBPC.UnityRuntime
             yield return RecoveredStageContent.Prepare(details,x=>content=x,e=>TutorialPreparationError=e,SetLoadingProgress,()=>Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation,allowNetwork,trace.Mark);
             if(Selection.Song?.Key!=selectedKey||Phase!=FrontendPhase.SongPreparation){preparingTutorial=false;if(content!=null)UnityEngine.Object.Destroy(content.Audio);yield break;}
             if(content==null)throw new InvalidDataException(TutorialPreparationError??"Preparación sin callback Ready");
+            PlayRoom.CustomTips=details.stage!=null?details.stage.asset_flag:0;
             trace.Mark("ActorCreation");long kp=RecoveredHitchDiag.Mark();PlayRoom.Open(content);RecoveredHitchDiag.Cost("Frontend.PlayRoom.Open",kp);trace.Mark("CameraAndLayout");kp=RecoveredHitchDiag.Mark();Canvas.ForceUpdateCanvases();RecoveredHitchDiag.Cost("Frontend.ForceUpdateCanvases(PlayRoom)",kp);trace.Mark("PlayRoomReady");yield return null;
             if(Selection.Song?.Key!=selectedKey||Phase==FrontendPhase.MainRoom||Phase==FrontendPhase.Splash){preparingTutorial=false;yield break;}
             kp=RecoveredHitchDiag.Mark();preparingTutorial=false;Loading.Root.SetActive(false);Phase=FrontendPhase.PlayRoom;IsInspection=false;inspectionMode=false;diagnostics.SetActive(false);RecoveredHitchDiag.Cost("Frontend.LoadingDismiss",kp);

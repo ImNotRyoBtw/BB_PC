@@ -17,6 +17,7 @@ namespace BBPC.UnityRuntime
 
         private RecoveredFrontend fe; private RecoveredUiData pack, wbPack; private RecoveredCoverCache covers; private RecoveredVsLoading helper;
         private readonly List<RecoveredUiTree> trees = new List<RecoveredUiTree>(); private Transform root; private WbPlayer[] room; private WbPlayer self; private SongMetadata stage; private WbWinCondition[] conds; private WbEnd end;
+        private readonly Transform[] podium = new Transform[3]; private readonly int[] podiumRank = new int[3]; private Transform podiumSelf;
         private bool hasWon, going, alive = true; private Action onOk;
 
         public static BossFightRoomEnd Show(RecoveredFrontend fe, WbPlayer[] room, WbPlayer self, SongMetadata stage, BfBoss boss, WbWinCondition[] conds, WbEnd end, Action onOk)
@@ -54,11 +55,11 @@ namespace BBPC.UnityRuntime
             On(P("Content/BlackMask"), true);
             hasWon = false; if (end.condition_meet != null) foreach (var c in end.condition_meet) if (c == 1) hasWon = true; // WinConditionSummary: condition_meet.Any(x == 1)
             var frp = P("Content/FightResultPart");
-            On(frp != null ? frp.Find("Clear") : null, hasWon); On(frp != null ? frp.Find("Lighting") : null, hasWon); On(frp != null ? frp.Find("FailI") : null, !hasWon);
+            foreach (var n in new[] { "Clear", "Lighting", "FailI" }) On(frp != null ? frp.Find(n) : null, false); // FightResultPart.Awake 0x2AFEA1C: aparecen al final (ShowResultEffect)
             string ct = ""; if (conds != null) for (int i = 0; i < conds.Length; i++) if (conds[i] != null) ct += (i > 0 ? "\n" : "") + RecoveredLocalization.Text("win_condition_type_" + conds[i].type, "").Replace("_$$_", conds[i].value.ToString());
             Txt(frp != null ? frp.Find("ConditionText") : null, ct);
             RefreshSongInfo(frp != null ? frp.Find("VSSongCell") : null, boss);
-            RefreshScore(); RefreshRewards(); RecoveredRelicUsage.UpdateRelics(fe, end.relics);
+            RefreshScore(); InitPodium(); RefreshRewards(); RecoveredRelicUsage.UpdateRelics(fe, end.relics);
             var okb = P("Content/OKButton"); if (okb != null)
             {
                 Txt(okb.Find("OKText"), RecoveredLocalization.Text("ok", "OK")); On(okb.Find("LoadingIndicator"), false);
@@ -90,10 +91,20 @@ namespace BBPC.UnityRuntime
             string selfId = self != null && self.player != null && self.player.user != null ? self.player.user.player_id : null;
             foreach (var sc in end.scores)
             {
-                if (sc.rank < 1 || sc.rank > 3) continue; var cell = pr.Find(names[sc.rank - 1]); if (cell == null) continue; cell.gameObject.SetActive(true);
+                if (sc.rank < 1 || sc.rank > 3) continue;
+                int slot = sc.rank - 1; while (slot < 2 && podium[slot] != null) slot++; // RefreshScorePart 0x26CD658: con empate usa la celda siguiente libre
+                var cell = pr.Find(names[slot]); if (cell == null) continue; cell.gameObject.SetActive(true); podium[slot] = cell; podiumRank[slot] = sc.rank;
+                if (sc.rank - 1 != slot) CopyRank(pr.Find(names[sc.rank - 1]), cell);
                 WbPlayer pl = null; foreach (var p in room) if (p != null && p.player != null && p.player.user != null && p.player.user.player_id == sc.player_id) pl = p;
                 RefreshCell(cell, sc, pl, sc.player_id == selfId);
             }
+        }
+
+        // PlayerResultComponent.RefreshRank 0x2B01210: fondo, tira superior y numero segun el puesto (los sprites de cada puesto estan en su celda del prefab)
+        private static void CopyRank(Transform from, Transform to)
+        {
+            if (from == null) return;
+            foreach (var n in new[] { "", "TopImage", "RankingImage" }) { var a = n == "" ? from : F(from, n); var b = n == "" ? to : F(to, n); if (a == null || b == null) continue; if (a.TryGetComponent<Image>(out var ia) && b.TryGetComponent<Image>(out var ib)) ib.sprite = ia.sprite; b.localScale = a.localScale; }
         }
 
         private void RefreshCell(Transform c, WbScore sc, WbPlayer pl, bool isSelf)
@@ -101,7 +112,7 @@ namespace BBPC.UnityRuntime
             Txt(F(c, "ScoreText"), sc.score.ToString()); Txt(F(c, "PerfectScoreText"), sc.perfect.ToString()); Txt(F(c, "GreatScoreText"), sc.great.ToString()); Txt(F(c, "GoodScoreText"), sc.good.ToString()); Txt(F(c, "MissScoreText"), sc.miss.ToString());
             string[] hn = { "PerfectScoreText", "GreatScoreText", "GoodScoreText", "MissScoreText" }; // PlayerResultComponent.Refresh: hitResultImages[i].sprite = SceneConfig.result[i].cover (variante ui_config del usuario)
             for (int hi = 0; hi < 4; hi++) { var ht = F(c, hn[hi]); var cv = RecoveredUiConfig.ResultCover(hi); if (ht != null && ht.parent != null && cv != null && ht.parent.TryGetComponent<Image>(out var him)) him.sprite = cv; }
-            var like = F(c, "LikeButton"); On(like, !isSelf);
+            var like = F(c, "LikeButton"); On(like, false); if (isSelf) podiumSelf = c; // InitUI 0x2B00970 lo apaga; ShowResultAnimation lo enciende si no es propio
             if (like != null && like.TryGetComponent<Button>(out var lb)) { lb.interactable = true; var b = lb; lb.onClick.AddListener(() => { RecoveredSoundManager.PlayOneShot("SE_Like_Tap"); Debug.Log("[BBPC.BossEnd] Tracker click_like -> " + (pl != null && pl.player != null && pl.player.user != null ? pl.player.user.screen_name : "?") + " (emoticono WS no enviado)"); b.interactable = false; }); }
             On(F(c, "YouImage"), isSelf);
             if (pl == null || pl.player == null || pl.player.user == null) { Debug.LogWarning("[BBPC.BossEnd] jugador " + sc.player_id + " no esta en la sala"); return; }
@@ -158,8 +169,50 @@ namespace BBPC.UnityRuntime
             RecoveredToast.ShowLiked(fe, a.player.user, a.player.rank_info, b.player.user, b.player.rank_info);
         }
 
-        // ShowSceneTrans (ArenaTransition.Close) -> ShowResultEffect (sin animaciones: ver cabecera).
-        public void PlayEffect() { On(P("Content/BlackMask"), false); if (hasWon) StartCoroutine(WinParticles()); }
+        // Estado inicial del podio (PlayerResultComponent.InitUI 0x2B00970): celda 276x81 y detalle 560 por debajo. "missions" (Reward) sale al final.
+        private void InitPodium()
+        {
+            foreach (var c in podium)
+            {
+                if (c == null) continue; var rt = (RectTransform)c; rt.sizeDelta = new Vector2(276f, 81f);
+                var d = F(c, "GradeDetails") as RectTransform; if (d != null) d.anchoredPosition = new Vector2(0f, -560f); On(c.Find("RewardParent"), false);
+            }
+            On(P("Content/Reward"), false);
+        }
+
+        // ShowSceneTrans 0x26CDCAC (ArenaTransition.Close) -> ShowResultEffect
+        public void PlayEffect() { On(P("Content/BlackMask"), false); StartCoroutine(ShowResultEffect()); }
+
+        // _ShowResultEffect_d__22 (0x26D0B24): SE_BossFight_End, las tres celdas crecen a la vez; 0,15 s; detalle del 3.o, 2.o y 1.o; cartel, 0,3 s, luz y particulas; premios.
+        private IEnumerator ShowResultEffect()
+        {
+            RecoveredSoundManager.PlayOneShot("SE_BossFight_End");
+            // PlayerResultComponent.ShowResultAnimation 0x2B01828: DOSizeDelta lineal hasta (276, 641/588/559) en 1,6453/1,4926/1,4 s segun el puesto
+            float[] h = { 641f, 588f, 559f }, dur = { 1.6453f, 1.4926f, 1.4f };
+            foreach (var c in podium) if (c != null) On(F(c, "LikeButton"), c != podiumSelf);
+            float t = 0f, max = 0f; for (int i = 0; i < 3; i++) if (podium[i] != null) max = Mathf.Max(max, dur[podiumRank[i] - 1]);
+            while (t < max)
+            {
+                t += Time.unscaledDeltaTime;
+                for (int i = 0; i < 3; i++) if (podium[i] != null) { int k = podiumRank[i] - 1; ((RectTransform)podium[i]).sizeDelta = new Vector2(276f, Mathf.Lerp(81f, h[k], t / dur[k])); }
+                yield return null; if (!alive) yield break;
+            }
+            yield return new WaitForSecondsRealtime(0.15f);
+            for (int i = 2; i >= 0 && alive; i--) if (podium[i] != null) yield return ShowDetail(podium[i]);
+            if (!alive) yield break;
+            On(P("Content/Reward"), true); // _ShowResultEffect_b__6 0x26CF8DC: resultPart.ShowResultAnimation + missions
+            // FightResultPart._ShowResultAnimation_d__12 0x2AFEED0
+            On(P("Content/FightResultPart/" + (hasWon ? "Clear" : "FailI")), true); yield return new WaitForSecondsRealtime(0.3f);
+            if (!alive) yield break; On(P("Content/FightResultPart/Lighting"), hasWon); if (hasWon) StartCoroutine(WinParticles());
+        }
+
+        // PlayerResultComponent.ShowResultDetail 0x2B01A14: DOAnchorPosY(0, 0,3 s), enciende RewardParent y espera 0,3 s
+        private IEnumerator ShowDetail(Transform c)
+        {
+            var d = F(c, "GradeDetails") as RectTransform;
+            for (float t = 0f; d != null && t < 0.3f && alive; ) { t += Time.unscaledDeltaTime; float k = 1f - Mathf.Clamp01(t / 0.3f); d.anchoredPosition = new Vector2(0f, -560f * k * k); yield return null; }
+            if (!alive) yield break; On(c.Find("RewardParent"), true); yield return new WaitForSecondsRealtime(0.3f);
+        }
 
         // WinParticleEffect.ShowWinParticles (Ghidra, igual que WorldBoss): apaga las 4, 0,5 s, SE_Win_Arena, 0,05 s, activa 1 (0,34 s), 2 (0,34 s), 3 (0,385 s), 4. WinParticleN = UIParticle (scale 120/120/120/240) con LevelUpParticle; se recrean con RecoveredRankFx "win".
         private IEnumerator WinParticles()

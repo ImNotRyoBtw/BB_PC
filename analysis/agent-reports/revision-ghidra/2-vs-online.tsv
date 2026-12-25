@@ -3434,83 +3434,83 @@ VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	get_ForthKeySta
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	set_ForthKeyStatusMachine	0x2C04984	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	get_CurrentDataProvider	0x2C04994	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	set_CurrentDataProvider	0x2C0499C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	Awake	0x2C049AC	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	Awake	0x2C049AC	IGUAL	RecoveredRoomBattle.cs:267	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	InitScoreComponents	0x2C04D84	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	UpdateLagAppConfig	0x2C0500C	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	CreateTouchInfos	0x2C05240	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GenKeyStatusMachines	0x2C05554	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	UpdateLagAppConfig	0x2C0500C	DISTINTA		lee umbrales de latencia de la configuracion (boss_fight_lag_*); el port usa los valores por defecto, que son los mismos
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	CreateTouchInfos	0x2C05240	IGUAL	WindowsLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GenKeyStatusMachines	0x2C05554	IGUAL	WindowsLaneInput.cs; RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	RefreshDataProvider	0x2C055CC	PENDIENTE		
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	InitializeViewModel	0x2C05750	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	SendEnterLogs	0x2C05880	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	SendEnterLogs	0x2C05880	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Solo telemetria
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	Start	0x2C05BA0	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ChangeCountDownImage	0x2C05F64	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ChangeCountDownImage	0x2C05F64	IGUAL	RecoveredHitTips.cs; RecoveredStageOverlays.cs:76	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	SetCanvasEnable	0x2C05F9C	CORREGIDA	RecoveredBossFightBattle.cs:277	Efectos de entrada, HUD apagado y fundido de 0,5 s
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	StartSubscribeRoomState	0x2C06098	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	Update	0x2C0628C	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	StartSubscribeRoomState	0x2C06098	IGUAL	RecoveredRoomBattle.cs:368	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	Update	0x2C0628C	IGUAL	RecoveredRoomBattle.cs:309; RecoveredRoomUdp.cs:149	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DealRemoteHitActionsForEveryone	0x2C062DC	FALTA		Solo con companeros en vivo por UDP (ver BossFightManager.UDPConnect)
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ComponentsUpdate	0x2C065D4	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2C068B4	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ComponentsUpdate	0x2C065D4	IGUAL	RecoveredRoomBattle.cs:309	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2C068B4	IGUAL	RecoveredStageSession.cs:157	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	CheckGameSyncStart	0x2C06940	CORREGIDA	RecoveredBossFightBattle.cs:277	Efectos de entrada, HUD apagado y fundido de 0,5 s
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	LateUpdate	0x2C06DB8	PENDIENTE		
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	UpdateWeakNetTip	0x2C06E58	NO APLICA		Solo actua con golpes por UDP (ver UDPConnect)
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ChangeCameraOrRoles	0x2C07060	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ChangeCameraOrRoles	0x2C07060	IGUAL	RecoveredWorldBossRoles.cs	camara y cambio de roles por ambient; leido por diff
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	UpdateScoreComponents	0x2C072A0	IGUAL	RecoveredBossFightBattle.cs:510	
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	OnApplicationPause	0x2C076E0	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	OnPause	0x2C076E8	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	OnApplicationPause	0x2C076E0	NO APLICA		aviso de segundo plano del movil; en PC la partida sigue (leido por diff)
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	OnPause	0x2C076E8	NO APLICA		aviso de segundo plano del movil; en PC la partida sigue (leido por diff)
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	UpdateInfoTo	0x2C07A50	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DismissCountDownPanel	0x2C07E48	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DismissCountDownPanel	0x2C07E48	IGUAL	RecoveredHitTips.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	OnDestroy	0x2C07EF0	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ReleaseResource	0x2C083B4	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ReleaseResource	0x2C083B4	IGUAL	RecoveredRoomBattle.cs:377	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	PlayFinishDuration	0x2C08480	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	IsPlayFinish	0x2C084F4	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GameEndingWith	0x2C085A4	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	UpdateCurrentReadyCountdown	0x2C08768	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	PlayCountdownSE	0x2C088B8	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	CreatMusicalNode	0x2C088D4	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	KeyRect	0x2C089D8	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	IsPlayFinish	0x2C084F4	IGUAL	RecoveredStageSession.cs:69	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GameEndingWith	0x2C085A4	IGUAL	RecoveredRoomBattle.cs:669	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	UpdateCurrentReadyCountdown	0x2C08768	IGUAL	RecoveredCountdown.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	PlayCountdownSE	0x2C088B8	IGUAL	RecoveredStageOverlays.cs:76	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	CreatMusicalNode	0x2C088D4	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	KeyRect	0x2C089D8	IGUAL	RecoveredPlayRoom.cs:242	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	PlayUdpClickEffect	0x2C089F4	NO APLICA		Solo actua con golpes por UDP (ver UDPConnect)
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	PlayBossKeyClickEffect	0x2C08B1C	IGUAL	RecoveredBossFightBattle.cs:302	
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GenSingleKeyStatusMachine	0x2C08B44	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	KeyNodeFor	0x2C08E00	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	TrackNodeFor	0x2C08E1C	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	FingerEffectNodeFor	0x2C08E24	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	FlashEffectNodeFor	0x2C08E40	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ReceivedTouchesStatusChangedHandler	0x2C08E48	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GetCurrentTouchInfoFor	0x2C09498	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GenSingleKeyStatusMachine	0x2C08B44	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	KeyNodeFor	0x2C08E00	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	TrackNodeFor	0x2C08E1C	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Devuelve null
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	FingerEffectNodeFor	0x2C08E24	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	FlashEffectNodeFor	0x2C08E40	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Devuelve null
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ReceivedTouchesStatusChangedHandler	0x2C08E48	CORREGIDA	RecoveredWorldBossRoles.cs:142	el rol propio canta en cada pulsacion, tambien sin nota; leido por diff contra OnlineVSPlayRoomPresenter
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GetCurrentTouchInfoFor	0x2C09498	IGUAL	Core/PersistentLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	PlayRoleAnim	0x2C094D4	CORREGIDA	RecoveredRaidRecords.cs:14	Cada golpe grabado suma, canta y cambia de rol
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	RefreshKeyHighlightInfos	0x2C095B4	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	RefreshKeyStatusMachines	0x2C09658	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ClearKeyHighlightInfosIfNeeded	0x2C0ADC8	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GetCurrentStateMachineFor	0x2C0AE74	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ClearKeyHighlightInfos	0x2C0AEB0	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	RefreshKeyHighlightInfos	0x2C095B4	IGUAL	Core/PersistentLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	RefreshKeyStatusMachines	0x2C09658	IGUAL	RecoveredStageSession.cs:157	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ClearKeyHighlightInfosIfNeeded	0x2C0ADC8	IGUAL	Core/PersistentLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GetCurrentStateMachineFor	0x2C0AE74	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ClearKeyHighlightInfos	0x2C0AEB0	IGUAL	Core/PersistentLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ViewModelNeedRecord	0x2C0AF04	CORREGIDA	RecoveredRaidRecords.cs:14	Cada golpe grabado suma, canta y cambia de rol
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	IsVip	0x2C0B4B0	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	NoPopupAD	0x2C0B538	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	CurrentPlayerCellNotesContainer	0x2C0B5BC	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	CurrentRivalCellNotesContainer	0x2C0B5E4	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	AddBeatmapObj	0x2C0B5EC	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	TryDismissPauseNode	0x2C0BB60	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	TryDismissCountDownNode	0x2C0BB64	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ShowCountDownStartNode	0x2C0BB68	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DealWhenCountDownFinished	0x2C0BB80	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ShowPauseNode	0x2C0BBF8	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	SetStage	0x2C0BC18	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	WillToNext	0x2C0BC1C	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	IsVip	0x2C0B4B0	IGUAL		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	NoPopupAD	0x2C0B538	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Sin anuncios en PC
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	CurrentPlayerCellNotesContainer	0x2C0B5BC	IGUAL	RecoveredPlayRoom.cs:193	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	CurrentRivalCellNotesContainer	0x2C0B5E4	IGUAL	RecoveredPlayRoom.cs:193	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	AddBeatmapObj	0x2C0B5EC	IGUAL	RecoveredPlayRoom.cs:193	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	TryDismissPauseNode	0x2C0BB60	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Cuerpo vacio
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	TryDismissCountDownNode	0x2C0BB64	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Cuerpo vacio
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ShowCountDownStartNode	0x2C0BB68	IGUAL	RecoveredPlayRoom.cs:148	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DealWhenCountDownFinished	0x2C0BB80	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Solo telemetria (GamingPerformanceHelper)
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ShowPauseNode	0x2C0BBF8	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Enciende TipsMask; en VS no hay menu de pausa
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	SetStage	0x2C0BC18	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Cuerpo vacio
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	WillToNext	0x2C0BC1C	IGUAL	RecoveredRoomBattle.cs:377	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	TryProcessToNext	0x2C0BC20	PENDIENTE		
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ProcessToNext	0x2C0BC40	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	WillQuite	0x2C0BCE4	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ProcessQuit	0x2C0BCE8	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ProcessRestartHandler	0x2C0BD38	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GetVisibleBeatmapObjs	0x2C0BD3C	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	AddVisibleBeatmapObjs	0x2C0BD44	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	RemoveVisibleBeatmapObjs	0x2C0BED4	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GetNoteInVisibleNotes	0x2C0C038	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GetGameStageViewModel	0x2C0C108	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GetCellLiveController	0x2C0C110	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	WillQuite	0x2C0BCE4	IGUAL	RecoveredRoomBattle.cs:377	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ProcessQuit	0x2C0BCE8	IGUAL	RecoveredRoomBattle.cs:875	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	ProcessRestartHandler	0x2C0BD38	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Cuerpo vacio
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GetVisibleBeatmapObjs	0x2C0BD3C	IGUAL	RecoveredPlayRoom.cs (live)	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	AddVisibleBeatmapObjs	0x2C0BD44	IGUAL	RecoveredPlayRoom.cs (live); RecoveredRoomBattle.cs:327	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	RemoveVisibleBeatmapObjs	0x2C0BED4	IGUAL	RecoveredPlayRoom.cs (live)	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GetNoteInVisibleNotes	0x2C0C038	IGUAL	RecoveredRoomBattle.cs:327	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GetGameStageViewModel	0x2C0C108	IGUAL		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	GetCellLiveController	0x2C0C110	IGUAL		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	OnOnReceiveBattleMessageAction	0x2C0C118	PENDIENTE		
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DealRemoteHitActions	0x2C0C380	FALTA		Solo con companeros en vivo por UDP (ver BossFightManager.UDPConnect)
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DealRemoteGlobalMessage	0x2C0C90C	FALTA		Solo con companeros en vivo por UDP (ver BossFightManager.UDPConnect)
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	CheckHitActionExpired	0x2C0CC4C	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	CheckHitActionExpired	0x2C0CC4C	IGUAL	RecoveredRoomUdp.cs:171	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DealHitNoteAction	0x2C0CC60	FALTA		Solo con companeros en vivo por UDP (ver BossFightManager.UDPConnect)
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	UpdateLag	0x2C0D0B4	PENDIENTE		
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	PlayPlayerHitAnim	0x2C0D1C8	CORREGIDA	RecoveredRaidRecords.cs:14	Cada golpe grabado suma, canta y cambia de rol
@@ -3518,10 +3518,10 @@ VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	UpdateMatchResu
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	UpdateTeammateRoleIfNeed	0x2C0D2A8	FALTA		Solo con companeros en vivo por UDP (ver BossFightManager.UDPConnect)
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DealLagForHideNote	0x2C0D30C	NO APLICA		Solo actua con golpes por UDP (ver UDPConnect)
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DealRivalCombo	0x2C0D5D0	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DealHitActionToSingleNote	0x2C0D5D4	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DealHitActionToHoldNote	0x2C0D650	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	IsSelfWeakNet	0x2C0D850	PENDIENTE		
-VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	IsSelfDisconnectNet	0x2C0D878	PENDIENTE		
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DealHitActionToSingleNote	0x2C0D5D4	IGUAL	RecoveredRoomBattle.cs:332	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	DealHitActionToHoldNote	0x2C0D650	IGUAL	RecoveredRoomBattle.cs:332	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	IsSelfWeakNet	0x2C0D850	IGUAL	RecoveredRoomUdp.cs:42	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	IsSelfDisconnectNet	0x2C0D878	IGUAL	RecoveredRoomBattle.cs:368	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	IsPlayerWeakNet	0x2C0D8A0	PENDIENTE		
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	IsPlayerDisconnectNet	0x2C0D8C8	PENDIENTE		
 VersusBattle.Online.Scripts.BossFight.BossFightPlayRoomPresenter	PlayBossAnim	0x2C0D8F0	CORREGIDA	RecoveredBossFightBattle.cs:507	Latido de los iconos de la barra; el envio UDP del golpe no aplica sin companeros en vivo
@@ -6905,107 +6905,107 @@ VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	get_CurrentDa
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	set_CurrentDataProvider	0x2B1DAEC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	get_SelfID	0x2B1DAFC	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	Awake	0x2B1DB78	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	InitScoreComponents	0x2B1E18C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateLagAppConfig	0x2B1E608	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CreateTouchInfos	0x2B1E83C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GenKeyStatusMachines	0x2B1EB50	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	InitScoreComponents	0x2B1E18C	IGUAL	RecoveredTeamVsBattle.cs LoadRecords	un marcador a 0 por jugador
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateLagAppConfig	0x2B1E608	DISTINTA		lee umbrales de latencia de la configuracion (boss_fight_lag_*); el port usa los valores por defecto, que son los mismos
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CreateTouchInfos	0x2B1E83C	IGUAL	WindowsLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GenKeyStatusMachines	0x2B1EB50	IGUAL	WindowsLaneInput.cs; RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	RefreshDataProvider	0x2B1EBC8	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	InitializeViewModel	0x2B1F184	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	SendEnterLogs	0x2B1F270	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	PreparePkAction	0x2B1F590	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	Start	0x2B1F5AC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ChangeCountDownImage	0x2B1FC98	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	InitHitActionDictAfterLoadFinish	0x2B1FCD0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	SetCanvasEnable	0x2B1FDAC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	StartSubscribeRoomState	0x2B1FEA8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	InitShowRivalID	0x2B200C0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	Update	0x2B207C8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CheckEmoticonSimSend	0x2B2081C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealRemoteHitActionsForEveryone	0x2B20E04	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ComponentsUpdate	0x2B21044	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2B21338	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CheckGameSyncStart	0x2B213C4	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	SendEnterLogs	0x2B1F270	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Solo telemetria
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	PreparePkAction	0x2B1F590	CORREGIDA	RecoveredPkSliders.cs:127	el maximo de la barra PK cuenta 3 copias por nota (SplitNotes 0x2B71A64); el port contaba una
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	Start	0x2B1F5AC	DISTINTA	RecoveredTeamVsBattle.cs	misma preparacion de escena, efectos de entrada y rival visible; no abre el UDP de equipo: 3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18, DRY-RUN): sin UDP de equipo
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ChangeCountDownImage	0x2B1FC98	IGUAL	RecoveredHitTips.cs; RecoveredStageOverlays.cs:76	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	InitHitActionDictAfterLoadFinish	0x2B1FCD0	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18, DRY-RUN): sin UDP de equipo
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	SetCanvasEnable	0x2B1FDAC	IGUAL	RecoveredHitTips.cs:65; RecoveredVsHud.cs:175	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	StartSubscribeRoomState	0x2B1FEA8	IGUAL	RecoveredRoomBattle.cs:368	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	InitShowRivalID	0x2B200C0	IGUAL	RecoveredTeamVsBattle.cs LoadRecords (shownRival)	se ven las notas del primer rival que puede mostrarlas; el cambio por desconexion depende de la red de equipo, que falta
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	Update	0x2B207C8	IGUAL	RecoveredRoomBattle.cs:309; RecoveredRoomUdp.cs:149	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CheckEmoticonSimSend	0x2B2081C	CORREGIDA	RecoveredTeamVsBattle.cs ReplayEmoticons	emoticonos grabados de los otros jugadores
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealRemoteHitActionsForEveryone	0x2B20E04	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18, DRY-RUN): sin UDP de equipo
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ComponentsUpdate	0x2B21044	IGUAL	RecoveredRoomBattle.cs:309	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2B21338	IGUAL	RecoveredStageSession.cs:157	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CheckGameSyncStart	0x2B213C4	IGUAL	RecoveredRoomBattle.cs:488; RecoveredPlayRoom.cs:146	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	LateUpdate	0x2B2186C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateWeakNetTip	0x2B2190C	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateWeakNetTip	0x2B2190C	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18, DRY-RUN): sin UDP de equipo
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ChangeCameraOrRoles	0x2B21970	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateScoreComponents	0x2B21AB8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	OnApplicationPause	0x2B21B84	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	OnPause	0x2B21B8C	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateScoreComponents	0x2B21AB8	IGUAL	RecoveredTeamVsBattle.cs:212	marcadores por jugador, suma por bando y barra (dificultad*250)
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	OnApplicationPause	0x2B21B84	NO APLICA		aviso de segundo plano del movil; en PC la partida sigue (leido por diff)
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	OnPause	0x2B21B8C	NO APLICA		aviso de segundo plano del movil; en PC la partida sigue (leido por diff)
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateInfoTo	0x2B21F1C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DismissCountDownPanel	0x2B22198	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DismissCountDownPanel	0x2B22198	IGUAL	RecoveredHitTips.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	OnDestroy	0x2B221B8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ReleaseResource	0x2B22790	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	PlayFinishDuration	0x2B2285C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	IsPlayFinish	0x2B228D0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GameEndingWith	0x2B22980	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateCurrentReadyCountdown	0x2B22B44	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	PlayCountdownSE	0x2B22CA0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CreatMusicalNode	0x2B22CBC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	KeyRect	0x2B22DC0	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ReleaseResource	0x2B22790	IGUAL	RecoveredRoomBattle.cs:377	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	PlayFinishDuration	0x2B2285C	IGUAL	RecoveredStageSession.cs	fin segun duracion del stage/audio; ver 1A
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	IsPlayFinish	0x2B228D0	IGUAL	RecoveredStageSession.cs:69	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GameEndingWith	0x2B22980	IGUAL	RecoveredRoomBattle.cs:669	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateCurrentReadyCountdown	0x2B22B44	IGUAL	RecoveredCountdown.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	PlayCountdownSE	0x2B22CA0	IGUAL	RecoveredStageOverlays.cs:76	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CreatMusicalNode	0x2B22CBC	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	KeyRect	0x2B22DC0	IGUAL	RecoveredPlayRoom.cs:242	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	PlayTeammateKeyClickEffect	0x2B22DDC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GenSingleKeyStatusMachine	0x2B22DF8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	KeyNodeFor	0x2B230B4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	TrackNodeFor	0x2B230D0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	FingerEffectNodeFor	0x2B230D8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	FlashEffectNodeFor	0x2B230F4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ReceivedTouchesStatusChangedHandler	0x2B230FC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GetCurrentTouchInfoFor	0x2B23748	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	PlayRoleAnim	0x2B23784	CORREGIDA	RecoveredTeamVsRoles.cs:207	Los seis cantan. Visto solo con registros
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	RefreshKeyHighlightInfos	0x2B237A0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	RefreshKeyStatusMachines	0x2B23844	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ClearKeyHighlightInfosIfNeeded	0x2B24F9C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GetCurrentStateMachineFor	0x2B25048	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ClearKeyHighlightInfos	0x2B25084	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GenSingleKeyStatusMachine	0x2B22DF8	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	KeyNodeFor	0x2B230B4	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	TrackNodeFor	0x2B230D0	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Devuelve null
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	FingerEffectNodeFor	0x2B230D8	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	FlashEffectNodeFor	0x2B230F4	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Devuelve null
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ReceivedTouchesStatusChangedHandler	0x2B230FC	CORREGIDA	RecoveredTeamVsRoles.cs:208	el rol propio canta en cada pulsacion, tambien sin nota; leido por diff contra OnlineVSPlayRoomPresenter
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GetCurrentTouchInfoFor	0x2B23748	IGUAL	Core/PersistentLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	PlayRoleAnim	0x2B23784	CORREGIDA	RecoveredTeamVsRoles.cs	cantan los seis; la parte NPCSing (S20) no aplica
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	RefreshKeyHighlightInfos	0x2B237A0	IGUAL	Core/PersistentLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	RefreshKeyStatusMachines	0x2B23844	IGUAL	RecoveredStageSession.cs:157	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ClearKeyHighlightInfosIfNeeded	0x2B24F9C	IGUAL	Core/PersistentLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GetCurrentStateMachineFor	0x2B25048	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ClearKeyHighlightInfos	0x2B25084	IGUAL	Core/PersistentLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ViewModelNeedRecord	0x2B250D8	CORREGIDA	RecoveredTeamVsRoles.cs:207	Los seis cantan. Visto solo con registros
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	IsVip	0x2B25418	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	NoPopupAD	0x2B254A0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CurrentPlayerCellNotesContainer	0x2B25524	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CurrentRivalCellNotesContainer	0x2B2554C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	AddBeatmapObj	0x2B25554	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealEffectIfNeed	0x2B256EC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealEffectAndAction	0x2B256FC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealScoreAndEnergy	0x2B25864	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	TryDismissPauseNode	0x2B258AC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	TryDismissCountDownNode	0x2B258B0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ShowCountDownStartNode	0x2B258B4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealWhenCountDownFinished	0x2B258CC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ShowPauseNode	0x2B25944	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	SetStage	0x2B25964	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	WillToNext	0x2B25968	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	IsVip	0x2B25418	IGUAL		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	NoPopupAD	0x2B254A0	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Sin anuncios en PC
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CurrentPlayerCellNotesContainer	0x2B25524	IGUAL	RecoveredPlayRoom.cs:193	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CurrentRivalCellNotesContainer	0x2B2554C	IGUAL	RecoveredPlayRoom.cs:193	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	AddBeatmapObj	0x2B25554	IGUAL	RecoveredPlayRoom.cs:193	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealEffectIfNeed	0x2B256EC	NO APLICA		cuerpo vacio
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealEffectAndAction	0x2B256FC	IGUAL	RecoveredTeamVsBattle.cs Update	anima el rol y actualiza la barra; las monedas de equipo son de otra temporada
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealScoreAndEnergy	0x2B25864	NO APLICA		energia de GodSkill (S18), sin datos en S28/S29
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	TryDismissPauseNode	0x2B258AC	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Cuerpo vacio
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	TryDismissCountDownNode	0x2B258B0	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Cuerpo vacio
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ShowCountDownStartNode	0x2B258B4	IGUAL	RecoveredPlayRoom.cs:148	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealWhenCountDownFinished	0x2B258CC	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Solo telemetria (GamingPerformanceHelper)
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ShowPauseNode	0x2B25944	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Enciende TipsMask; en VS no hay menu de pausa
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	SetStage	0x2B25964	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Cuerpo vacio
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	WillToNext	0x2B25968	IGUAL	RecoveredRoomBattle.cs:377	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	TryProcessToNext	0x2B2596C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ProcessToNext	0x2B259A4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	WillQuite	0x2B25A44	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ProcessQuit	0x2B25A48	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ProcessRestartHandler	0x2B25A98	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GetVisibleBeatmapObjs	0x2B25A9C	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ProcessToNext	0x2B259A4	NO APLICA		cuerpo vacio
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	WillQuite	0x2B25A44	IGUAL	RecoveredRoomBattle.cs:377	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ProcessQuit	0x2B25A48	IGUAL	RecoveredRoomBattle.cs:875	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	ProcessRestartHandler	0x2B25A98	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Cuerpo vacio
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GetVisibleBeatmapObjs	0x2B25A9C	IGUAL	RecoveredPlayRoom.cs (live)	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	AddVisibleBeatmapObjs	0x2B25AA4	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	RemoveVisibleBeatmapObjs	0x2B25C44	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GetNoteInVisibleNotes	0x2B25DAC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GetGameStageViewModel	0x2B25E8C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GetCellLiveController	0x2B25E94	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	OnOnReceiveBattleMessageAction	0x2B25E9C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealRemoteHitActions	0x2B2628C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealRemoteGlobalMessage	0x2B26684	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CheckHitActionExpired	0x2B267A8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealHitNoteAction	0x2B267BC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateLag	0x2B2691C	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GetGameStageViewModel	0x2B25E8C	IGUAL		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	GetCellLiveController	0x2B25E94	IGUAL		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	OnOnReceiveBattleMessageAction	0x2B25E9C	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18, DRY-RUN): sin UDP de equipo
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealRemoteHitActions	0x2B2628C	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18, DRY-RUN): sin UDP de equipo
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealRemoteGlobalMessage	0x2B26684	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18, DRY-RUN): sin UDP de equipo
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	CheckHitActionExpired	0x2B267A8	IGUAL	RecoveredRoomUdp.cs:171	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealHitNoteAction	0x2B267BC	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18, DRY-RUN): sin UDP de equipo
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateLag	0x2B2691C	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18, DRY-RUN): sin UDP de equipo
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	PlayPlayerHitAnim	0x2B26A30	CORREGIDA	RecoveredTeamVsRoles.cs:207	Los seis cantan. Visto solo con registros
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateMatchResult	0x2B26A88	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateMatchResult	0x2B26A88	IGUAL	RecoveredTeamVsBattle.cs Update	marcador del jugador = score del registro
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealLagForHideNote	0x2B26B2C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealHitNoteAction	0x2B26DE8	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealHitNoteAction	0x2B26DE8	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18, DRY-RUN): sin UDP de equipo
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	VSPlayRivalKeyClickEffect	0x2B26FDC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealHitActionToSingleNote	0x2B27004	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealHitActionToHoldNote	0x2B27080	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealRivalCombo	0x2B271BC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateNetIcon	0x2B271C0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	RefreshRivalID	0x2B2739C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	IsSelfWeakNet	0x2B276C4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	IsSelfDisconnectNet	0x2B276EC	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealHitActionToSingleNote	0x2B27004	IGUAL	RecoveredRoomBattle.cs:332	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealHitActionToHoldNote	0x2B27080	IGUAL	RecoveredRoomBattle.cs:332	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	DealRivalCombo	0x2B271BC	NO APLICA		cuerpo vacio
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	UpdateNetIcon	0x2B271C0	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18, DRY-RUN): sin UDP de equipo
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	RefreshRivalID	0x2B2739C	IGUAL	RecoveredTeamVsBattle.cs LoadRecords (shownRival)	se ven las notas del primer rival que puede mostrarlas; el cambio por desconexion depende de la red de equipo, que falta
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	IsSelfWeakNet	0x2B276C4	IGUAL	RecoveredRoomUdp.cs:42	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	IsSelfDisconnectNet	0x2B276EC	IGUAL	RecoveredRoomBattle.cs:368	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	IsPlayerWeakNet	0x2B27714	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	IsPlayerDisconnectNet	0x2B2773C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	IsPlayerCanShowNode	0x2B27764	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	IsPlayerCanShowNode	0x2B27764	IGUAL	RecoveredTeamVsBattle.cs LoadRecords (shownRival)	se ven las notas del primer rival que puede mostrarlas; el cambio por desconexion depende de la red de equipo, que falta
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	OnOnReceiveGlobalMessageAction	0x2B27988	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	SendIdleCount	0x2B27B80	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	SendIdleCount	0x2B27B80	FALTA		3v3 real no existe en el port (RecoveredTeamVsMatch.cs:18, DRY-RUN): sin UDP de equipo
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	.ctor	0x2B27CCC	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	.cctor	0x2B27FD4	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVSPlayRoom.TeamVSPlayRoomPresenter	_RefreshDataProvider_b__92_0	0x2B28050	PENDIENTE		
@@ -8663,79 +8663,79 @@ VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	get_Fo
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	set_ForthKeyStatusMachine	0x2A8010C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	get_CurrentDataProvider	0x2A8011C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	set_CurrentDataProvider	0x2A80124	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	Awake	0x2A80134	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	Awake	0x2A80134	IGUAL	RecoveredRoomBattle.cs:267	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	InitScoreComponents	0x2A8054C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateLagAppConfig	0x2A809B8	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	CreateTouchInfos	0x2A80BEC	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GenKeyStatusMachines	0x2A80F00	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateLagAppConfig	0x2A809B8	DISTINTA		lee umbrales de latencia de la configuracion (boss_fight_lag_*); el port usa los valores por defecto, que son los mismos
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	CreateTouchInfos	0x2A80BEC	IGUAL	WindowsLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GenKeyStatusMachines	0x2A80F00	IGUAL	WindowsLaneInput.cs; RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	RefreshDataProvider	0x2A80F78	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	InitializeViewModel	0x2A811A4	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	SendEnterLogs	0x2A81290	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	SendEnterLogs	0x2A81290	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Solo telemetria
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	Start	0x2A815B0	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ChangeCountDownImage	0x2A819D8	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ChangeCountDownImage	0x2A819D8	IGUAL	RecoveredHitTips.cs; RecoveredStageOverlays.cs:76	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	SetCanvasEnable	0x2A81A10	CORREGIDA	RecoveredWorldBossBattle.cs:135	CheckGameSyncStart leido por diff contra BossFight
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	StartSubscribeRoomState	0x2A81B0C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	Update	0x2A81D00	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	StartSubscribeRoomState	0x2A81B0C	IGUAL	RecoveredRoomBattle.cs:368	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	Update	0x2A81D00	IGUAL	RecoveredRoomBattle.cs:309; RecoveredRoomUdp.cs:149	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealRemoteHitActionsForEveryone	0x2A81D50	FALTA		solo con companeros en vivo por UDP (hit_type 2); en la captura real los 8 companeros son registros y el port no abre UDP en World Boss
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ComponentsUpdate	0x2A82048	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2A82328	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ComponentsUpdate	0x2A82048	IGUAL	RecoveredRoomBattle.cs:309	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	RefreshKeyStatusMachinesIfGamePlaying	0x2A82328	IGUAL	RecoveredStageSession.cs:157	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	CheckGameSyncStart	0x2A823B4	CORREGIDA	RecoveredWorldBossBattle.cs:135	CheckGameSyncStart leido por diff contra BossFight
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	LateUpdate	0x2A82844	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateWeakNetTip	0x2A828E8	FALTA		icono de red por companero: depende del UDP en vivo
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ChangeCameraOrRoles	0x2A82B08	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ChangeCameraOrRoles	0x2A82B08	IGUAL	RecoveredWorldBossRoles.cs	camara y cambio de roles y de jefe por ambient; leido por diff
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateScoreComponents	0x2A82D00	IGUAL	RecoveredWorldBossBattle.cs:382 (Refresh)	condiciones 1/2; la rama 3/4 (vida, UpdateLifeTypeC) no esta en el port y el servidor solo ha mandado 1 y 2
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	OnApplicationPause	0x2A82E58	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	OnPause	0x2A82E60	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	OnApplicationPause	0x2A82E58	NO APLICA		aviso de segundo plano del movil; en PC la partida sigue (leido por diff)
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	OnPause	0x2A82E60	NO APLICA		aviso de segundo plano del movil; en PC la partida sigue (leido por diff)
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateInfoTo	0x2A831E8	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DismissCountDownPanel	0x2A835A0	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DismissCountDownPanel	0x2A835A0	IGUAL	RecoveredHitTips.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	OnDestroy	0x2A835C0	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ReleaseResource	0x2A83F4C	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ReleaseResource	0x2A83F4C	IGUAL	RecoveredRoomBattle.cs:377	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayFinishDuration	0x2A84038	IGUAL	RecoveredWorldBossBattle.cs (fin por duracion del catalogo / chart)	mismo orden: duracion del stage, fin del chart, audio
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsPlayFinish	0x2A840AC	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GameEndingWith	0x2A8415C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateCurrentReadyCountdown	0x2A84320	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayCountdownSE	0x2A84474	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	CreatMusicalNode	0x2A84490	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	KeyRect	0x2A84594	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsPlayFinish	0x2A840AC	IGUAL	RecoveredStageSession.cs:69	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GameEndingWith	0x2A8415C	IGUAL	RecoveredRoomBattle.cs:669	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateCurrentReadyCountdown	0x2A84320	IGUAL	RecoveredCountdown.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayCountdownSE	0x2A84474	IGUAL	RecoveredStageOverlays.cs:76	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	CreatMusicalNode	0x2A84490	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	KeyRect	0x2A84594	IGUAL	RecoveredPlayRoom.cs:242	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayTeammateKeyClickEffect	0x2A845B0	CORREGIDA	RecoveredWorldBossBattle.cs:404 (HeadBeat)	e6c834c: late el icono de la barra
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayBossKeyClickEffect	0x2A84764	CORREGIDA	RecoveredWorldBossBattle.cs:404 (HeadBeat)	e6c834c: late el icono de la barra
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GenSingleKeyStatusMachine	0x2A8478C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	KeyNodeFor	0x2A84A48	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	TrackNodeFor	0x2A84A64	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	FingerEffectNodeFor	0x2A84A6C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	FlashEffectNodeFor	0x2A84A88	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ReceivedTouchesStatusChangedHandler	0x2A84A90	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetCurrentTouchInfoFor	0x2A85158	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GenSingleKeyStatusMachine	0x2A8478C	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	KeyNodeFor	0x2A84A48	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	TrackNodeFor	0x2A84A64	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Devuelve null
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	FingerEffectNodeFor	0x2A84A6C	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	FlashEffectNodeFor	0x2A84A88	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Devuelve null
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ReceivedTouchesStatusChangedHandler	0x2A84A90	CORREGIDA	RecoveredWorldBossRoles.cs:142	el rol propio canta en cada pulsacion, tambien sin nota; leido por diff contra OnlineVSPlayRoomPresenter
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetCurrentTouchInfoFor	0x2A85158	IGUAL	Core/PersistentLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayRoleAnim	0x2A85194	CORREGIDA	RecoveredWorldBossRoles.cs:145, RecoveredRaidRecords.cs:39	d5b5a15: cada golpe de companero o jefe anima a su personaje
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	RefreshKeyHighlightInfos	0x2A851B4	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	RefreshKeyStatusMachines	0x2A85258	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ClearKeyHighlightInfosIfNeeded	0x2A869CC	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetCurrentStateMachineFor	0x2A86A78	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ClearKeyHighlightInfos	0x2A86AB4	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	RefreshKeyHighlightInfos	0x2A851B4	IGUAL	Core/PersistentLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	RefreshKeyStatusMachines	0x2A85258	IGUAL	RecoveredStageSession.cs:157	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ClearKeyHighlightInfosIfNeeded	0x2A869CC	IGUAL	Core/PersistentLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetCurrentStateMachineFor	0x2A86A78	IGUAL	RecoveredNoteEffects.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ClearKeyHighlightInfos	0x2A86AB4	IGUAL	Core/PersistentLaneInput.cs	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ViewModelNeedRecord	0x2A86B08	CORREGIDA	RecoveredRaidRecords.cs:14	Leido por diff contra BossFight
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsVip	0x2A86D8C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	NoPopupAD	0x2A86E14	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	CurrentPlayerCellNotesContainer	0x2A86E98	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	CurrentRivalCellNotesContainer	0x2A86EC0	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	AddBeatmapObj	0x2A86EC8	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	TryDismissPauseNode	0x2A87200	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	TryDismissCountDownNode	0x2A87204	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ShowCountDownStartNode	0x2A87208	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealWhenCountDownFinished	0x2A87220	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ShowPauseNode	0x2A87298	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	SetStage	0x2A872B8	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	WillToNext	0x2A872BC	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsVip	0x2A86D8C	IGUAL		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	NoPopupAD	0x2A86E14	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Sin anuncios en PC
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	CurrentPlayerCellNotesContainer	0x2A86E98	IGUAL	RecoveredPlayRoom.cs:193	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	CurrentRivalCellNotesContainer	0x2A86EC0	IGUAL	RecoveredPlayRoom.cs:193	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	AddBeatmapObj	0x2A86EC8	IGUAL	RecoveredPlayRoom.cs:193	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	TryDismissPauseNode	0x2A87200	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Cuerpo vacio
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	TryDismissCountDownNode	0x2A87204	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Cuerpo vacio
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ShowCountDownStartNode	0x2A87208	IGUAL	RecoveredPlayRoom.cs:148	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealWhenCountDownFinished	0x2A87220	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Solo telemetria (GamingPerformanceHelper)
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ShowPauseNode	0x2A87298	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Enciende TipsMask; en VS no hay menu de pausa
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	SetStage	0x2A872B8	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Cuerpo vacio
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	WillToNext	0x2A872BC	IGUAL	RecoveredRoomBattle.cs:377	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	TryProcessToNext	0x2A872C0	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ProcessToNext	0x2A872F8	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	WillQuite	0x2A87398	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ProcessQuit	0x2A8739C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ProcessRestartHandler	0x2A873EC	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetVisibleBeatmapObjs	0x2A873F0	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	AddVisibleBeatmapObjs	0x2A873F8	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	RemoveVisibleBeatmapObjs	0x2A87588	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetNoteInVisibleNotes	0x2A876EC	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetGameStageViewModel	0x2A877BC	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetCellLiveController	0x2A877C4	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	WillQuite	0x2A87398	IGUAL	RecoveredRoomBattle.cs:377	leido por diff contra OnlineVSPlayRoomPresenter (1B): solo cambian offsets y el manager
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ProcessQuit	0x2A8739C	IGUAL	RecoveredRoomBattle.cs:875	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	ProcessRestartHandler	0x2A873EC	NO APLICA		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico. Cuerpo vacio
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetVisibleBeatmapObjs	0x2A873F0	IGUAL	RecoveredPlayRoom.cs (live)	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	AddVisibleBeatmapObjs	0x2A873F8	IGUAL	RecoveredPlayRoom.cs (live); RecoveredRoomBattle.cs:327	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	RemoveVisibleBeatmapObjs	0x2A87588	IGUAL	RecoveredPlayRoom.cs (live)	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetNoteInVisibleNotes	0x2A876EC	IGUAL	RecoveredRoomBattle.cs:327	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetGameStageViewModel	0x2A877BC	IGUAL		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	GetCellLiveController	0x2A877C4	IGUAL		leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	OnOnReceiveBattleMessageAction	0x2A877CC	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealRemoteHitActions	0x2A87A34	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealRemoteGlobalMessage	0x2A87F98	PENDIENTE		
@@ -8746,11 +8746,11 @@ VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayPl
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	UpdateMatchResult	0x2A8855C	IGUAL	RecoveredWorldBossBattle.cs (puntos del registro)	el marcador toma el total que trae la accion, no lo recalcula
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealLagForHideNote	0x2A885F8	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealRivalCombo	0x2A88B00	IGUAL		cuerpo vacio en el original
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealHitActionToSingleNote	0x2A88B04	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealHitActionToHoldNote	0x2A88B80	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealHitActionToSingleNote	0x2A88B04	IGUAL	RecoveredRoomBattle.cs:332	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	DealHitActionToHoldNote	0x2A88B80	IGUAL	RecoveredRoomBattle.cs:332	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	OnOnReceiveGlobalMessageAction	0x2A88CBC	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsSelfWeakNet	0x2A88E84	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsSelfDisconnectNet	0x2A88EAC	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsSelfWeakNet	0x2A88E84	IGUAL	RecoveredRoomUdp.cs:42	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
+VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsSelfDisconnectNet	0x2A88EAC	IGUAL	RecoveredRoomBattle.cs:368	leido por diff contra OnlineVSPlayRoomPresenter (1B): cuerpo identico
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsPlayerWeakNet	0x2A88ED4	FALTA		icono de red por companero: depende del UDP en vivo
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	IsPlayerDisconnectNet	0x2A88EFC	FALTA		icono de red por companero: depende del UDP en vivo
 VersusBattle.Online.Scripts.WorldBoss.PlayRoom.WorldBossPlayRoomPresenter	PlayBossAnim	0x2A8958C	CORREGIDA	RecoveredWorldBossRoles.cs:145, RecoveredRaidRecords.cs:39	d5b5a15: cada golpe de companero o jefe anima a su personaje

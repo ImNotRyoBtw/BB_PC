@@ -364,7 +364,7 @@ namespace BBPC.UnityRuntime
         // OK (Awake b__15_0): Tracker click_OK + GoToNextGame (ArenaTransition; no repite)
         private void OnOk()
         {
-            if (going) return; going = true; Debug.Log("[BBPC.WBEnd] Tracker battle_mode/world_boss_end/click_OK -> GoToNextGame");
+            if (going) return; going = true; RecoveredSoundManager.PlayOneShot("SE_Tap"); /* _Awake_b__15_0 0x2A60F54 */ Debug.Log("[BBPC.WBEnd] Tracker battle_mode/world_boss_end/click_OK -> GoToNextGame");
             RecoveredArenaTransition.Play(fe, fe.transform, () => { var f = onOk; onOk = null; if (f != null) f(); });
         }
 

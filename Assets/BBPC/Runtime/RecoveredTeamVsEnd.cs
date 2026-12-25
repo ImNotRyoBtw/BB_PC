@@ -273,7 +273,7 @@ namespace BBPC.UnityRuntime
 
         private void OnOk()
         {
-            if (going) return; going = true; Debug.Log("[BBPC.TeamVsEnd] Tracker battle_mode/team_vs_end/click_OK -> GoToNextGame");
+            if (going) return; going = true; RecoveredSoundManager.PlayOneShot("SE_Tap"); /* _Awake_b__14_0 0x2B61B1C */ Debug.Log("[BBPC.TeamVsEnd] Tracker battle_mode/team_vs_end/click_OK -> GoToNextGame");
             RecoveredArenaTransition.Play(fe, fe.transform, () => { var f = onOk; onOk = null; if (f != null) f(); });
         }
 

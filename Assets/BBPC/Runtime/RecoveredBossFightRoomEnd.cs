@@ -182,7 +182,7 @@ namespace BBPC.UnityRuntime
 
         private void OnOk()
         {
-            if (going) return; going = true; Debug.Log("[BBPC.BossEnd] Tracker battle_mode/boss_fight_end/click_OK -> GoToNextGame");
+            if (going) return; going = true; RecoveredSoundManager.PlayOneShot("SE_Tap"); /* _Awake_b__10_0 0x26CE09C */ Debug.Log("[BBPC.BossEnd] Tracker battle_mode/boss_fight_end/click_OK -> GoToNextGame");
             RecoveredArenaTransition.Play(fe, fe.transform, () => { var f = onOk; onOk = null; if (f != null) f(); });
         }
 

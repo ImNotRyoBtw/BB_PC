@@ -30,7 +30,7 @@ namespace BBPC.UnityRuntime
         private void Txt(string path, string v) { var t = P(path); if (t != null) { var x = t.GetComponent<Text>(); if (x != null) x.text = v; } }
         private void Off(string path) { var t = P(path); if (t != null) t.gameObject.SetActive(false); }
 
-        private RecoveredFrontend fe0; private Sprite eventIcon;
+        private bool going; private RecoveredFrontend fe0; private Sprite eventIcon;
         private void Side(string side, VsSideResult s, int type, bool narrow)
         {
             string b = "Content/Reversible/Content/" + side;
@@ -162,7 +162,7 @@ namespace BBPC.UnityRuntime
             var okb = P("Content/OKButton"); if (okb != null)
             {
                 var t = okb.Find("OKText"); if (t != null) t.GetComponent<Text>().text = RecoveredLocalization.Text("ok", "OK"); var b = okb.GetComponent<Button>();
-                if (b != null) { b.interactable = true; b.onClick.AddListener(() => { if (ok != null) ok(); }); }
+                if (b != null) { b.interactable = true; b.onClick.AddListener(() => { if (going) return; going = true; RecoveredSoundManager.PlayOneShot("SE_Tap"); RecoveredArenaTransition.Play(fe, fe.transform, () => { if (ok != null) ok(); }); }); /* AttemptReturnMainRoom 0x276608C -> ReturnMainRoom 0x27664D4: SE_Tap y ArenaTransitionDialog */  }
             }
             Debug.Log("[BBPC.VsResult] resultado montado tipo=" + (type == 0 ? "Win" : type == 1 ? "Lose" : "Draw") + " narrow=" + narrow + " " + o + " vs " + v + " playType=" + playType);
         }

@@ -753,15 +753,15 @@ Model.PKMode.PKPhaseModelV2	get_Resolutions	0x296AEF0	NO APLICA		(filtro automat
 Model.PKMode.PKPhaseModelV2	set_Resolutions	0x296AEF8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 Model.PKMode.PKPhaseModelV2	Info	0x296AF00	PENDIENTE		
 Model.PKMode.PKPhaseModelV2	get_NPC	0x296B034	PENDIENTE		
-Model.PKMode.PKPhaseModelV2	ToString	0x296B058	PENDIENTE		
-Model.PKMode.PKPhaseModelV2	PrintMembers	0x296B140	PENDIENTE		
-Model.PKMode.PKPhaseModelV2	op_Inequality	0x296B32C	PENDIENTE		
-Model.PKMode.PKPhaseModelV2	op_Equality	0x296B368	PENDIENTE		
-Model.PKMode.PKPhaseModelV2	GetHashCode	0x296B388	PENDIENTE		
-Model.PKMode.PKPhaseModelV2	Equals	0x296B544	PENDIENTE		
-Model.PKMode.PKPhaseModelV2	Equals	0x296B5CC	PENDIENTE		
+Model.PKMode.PKPhaseModelV2	ToString	0x296B058	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+Model.PKMode.PKPhaseModelV2	PrintMembers	0x296B140	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+Model.PKMode.PKPhaseModelV2	op_Inequality	0x296B32C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+Model.PKMode.PKPhaseModelV2	op_Equality	0x296B368	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+Model.PKMode.PKPhaseModelV2	GetHashCode	0x296B388	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+Model.PKMode.PKPhaseModelV2	Equals	0x296B544	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+Model.PKMode.PKPhaseModelV2	Equals	0x296B5CC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 Model.PKMode.PKPhaseModelV2	.ctor	0x296B7FC	PENDIENTE		
-Model.PKMode.PKPhaseModelV2	Deconstruct	0x296B86C	PENDIENTE		
+Model.PKMode.PKPhaseModelV2	Deconstruct	0x296B86C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 Model.PKMode.PKPhaseResultResolutionModel	.ctor	0x296B954	PENDIENTE		
 Model.PKMode.PKPhaseResultResolutionModel	get_EqualityContract	0x296B9E0	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 Model.PKMode.PKPhaseResultResolutionModel	get_DisplayType	0x296BA4C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -781,15 +781,15 @@ Model.PKMode.PKPhaseResultResolutionModel	set_KeepsakeId	0x296BAB4	NO APLICA		(f
 Model.PKMode.PKPhaseResultResolutionModel	get_WorldFaction	0x296BABC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 Model.PKMode.PKPhaseResultResolutionModel	set_WorldFaction	0x296BAC4	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 Model.PKMode.PKPhaseResultResolutionModel	get_NPC	0x296BACC	PENDIENTE		
-Model.PKMode.PKPhaseResultResolutionModel	ToString	0x296BAF0	PENDIENTE		
-Model.PKMode.PKPhaseResultResolutionModel	PrintMembers	0x296BBD8	PENDIENTE		
-Model.PKMode.PKPhaseResultResolutionModel	op_Inequality	0x296BEEC	PENDIENTE		
-Model.PKMode.PKPhaseResultResolutionModel	op_Equality	0x296BF28	PENDIENTE		
-Model.PKMode.PKPhaseResultResolutionModel	GetHashCode	0x296BF48	PENDIENTE		
-Model.PKMode.PKPhaseResultResolutionModel	Equals	0x296C1AC	PENDIENTE		
-Model.PKMode.PKPhaseResultResolutionModel	Equals	0x296C234	PENDIENTE		
+Model.PKMode.PKPhaseResultResolutionModel	ToString	0x296BAF0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+Model.PKMode.PKPhaseResultResolutionModel	PrintMembers	0x296BBD8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+Model.PKMode.PKPhaseResultResolutionModel	op_Inequality	0x296BEEC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+Model.PKMode.PKPhaseResultResolutionModel	op_Equality	0x296BF28	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+Model.PKMode.PKPhaseResultResolutionModel	GetHashCode	0x296BF48	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+Model.PKMode.PKPhaseResultResolutionModel	Equals	0x296C1AC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+Model.PKMode.PKPhaseResultResolutionModel	Equals	0x296C234	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 Model.PKMode.PKPhaseResultResolutionModel	.ctor	0x296C4F8	PENDIENTE		
-Model.PKMode.PKPhaseResultResolutionModel	Deconstruct	0x296C57C	PENDIENTE		
+Model.PKMode.PKPhaseResultResolutionModel	Deconstruct	0x296C57C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 Model.TeamVS.BaseTeamVSProgressModel	get_Progresses	0x29695E8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 Model.TeamVS.BaseTeamVSProgressModel	get_Item	0x29695F0	PENDIENTE		
 Model.TeamVS.BaseTeamVSProgressModel	ResizeIfNeed	0x2969634	PENDIENTE		
@@ -2850,15 +2850,15 @@ VersusBattle.VSReportRewardInfo	get_ExtraRewards	0x29FA7F0	NO APLICA		(filtro au
 VersusBattle.VSReportRewardInfo	set_ExtraRewards	0x29FA7F8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.VSReportRewardInfo	get_SummonRewards	0x29FA800	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.VSReportRewardInfo	set_SummonRewards	0x29FA808	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-VersusBattle.VSReportRewardInfo	ToString	0x29FA810	PENDIENTE		
-VersusBattle.VSReportRewardInfo	PrintMembers	0x29FA8F8	PENDIENTE		
-VersusBattle.VSReportRewardInfo	op_Inequality	0x29FAA30	PENDIENTE		
-VersusBattle.VSReportRewardInfo	op_Equality	0x29FAA6C	PENDIENTE		
-VersusBattle.VSReportRewardInfo	GetHashCode	0x29FAA8C	PENDIENTE		
-VersusBattle.VSReportRewardInfo	Equals	0x29FAC04	PENDIENTE		
-VersusBattle.VSReportRewardInfo	Equals	0x29FAC8C	PENDIENTE		
+VersusBattle.VSReportRewardInfo	ToString	0x29FA810	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+VersusBattle.VSReportRewardInfo	PrintMembers	0x29FA8F8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+VersusBattle.VSReportRewardInfo	op_Inequality	0x29FAA30	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+VersusBattle.VSReportRewardInfo	op_Equality	0x29FAA6C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+VersusBattle.VSReportRewardInfo	GetHashCode	0x29FAA8C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+VersusBattle.VSReportRewardInfo	Equals	0x29FAC04	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+VersusBattle.VSReportRewardInfo	Equals	0x29FAC8C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 VersusBattle.VSReportRewardInfo	.ctor	0x29FAE84	PENDIENTE		
-VersusBattle.VSReportRewardInfo	Deconstruct	0x29FAEE4	PENDIENTE		
+VersusBattle.VSReportRewardInfo	Deconstruct	0x29FAEE4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 VersusBattle.VSResultBattleInfoModel	get_seasonID	0x29F312C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.VSResultBattleInfoModel	set_seasonID	0x29F3134	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.VSResultBattleInfoModel	get_matchID	0x29F313C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -3148,14 +3148,14 @@ BattleStatePresenter.__c	.ctor	0x2A4DA60	NO APLICA		(filtro automatico, no leido
 BattleStatePresenter.__c	_Awake_b__13_4	0x2A4DA68	PENDIENTE		
 BattleStatePresenter.__c	_Awake_b__13_5	0x2A4DADC	PENDIENTE		
 VersusBattle.Online.Scripts.BattleStatePresenter	Awake	0x2A4BF98	PENDIENTE		
-VersusBattle.Online.Scripts.BattleStatePresenter	SetWaitPrepareStatue	0x2A4C164	PENDIENTE		
-VersusBattle.Online.Scripts.BattleStatePresenter	SetWaitCancelStatue	0x2A4C288	PENDIENTE		
-VersusBattle.Online.Scripts.BattleStatePresenter	SetWaitStartStatue	0x2A4C338	PENDIENTE		
-VersusBattle.Online.Scripts.BattleStatePresenter	OnHostChange	0x2A4C398	PENDIENTE		
-VersusBattle.Online.Scripts.BattleStatePresenter	OnHostStateChange	0x2A4C6C4	PENDIENTE		
-VersusBattle.Online.Scripts.BattleStatePresenter	OnGuestStateChange	0x2A4C7DC	PENDIENTE		
-VersusBattle.Online.Scripts.BattleStatePresenter	OnApplicationPause	0x2A4CABC	PENDIENTE		
-VersusBattle.Online.Scripts.BattleStatePresenter	ChangePrepareStateIfNeed	0x2A4CAC4	PENDIENTE		
+VersusBattle.Online.Scripts.BattleStatePresenter	SetWaitPrepareStatue	0x2A4C164	CORREGIDA	RecoveredPrivateRoom.cs SetWaiting	LoadingIndicator y boton bloqueado; sin ver en pantalla
+VersusBattle.Online.Scripts.BattleStatePresenter	SetWaitCancelStatue	0x2A4C288	CORREGIDA	RecoveredPrivateRoom.cs SetWaiting	LoadingIndicator y boton bloqueado; sin ver en pantalla
+VersusBattle.Online.Scripts.BattleStatePresenter	SetWaitStartStatue	0x2A4C338	CORREGIDA	RecoveredPrivateRoom.cs SetWaiting	LoadingIndicator y boton bloqueado; sin ver en pantalla
+VersusBattle.Online.Scripts.BattleStatePresenter	OnHostChange	0x2A4C398	IGUAL	RecoveredPrivateRoom.cs ShowSlots/ApplyGuestReady	
+VersusBattle.Online.Scripts.BattleStatePresenter	OnHostStateChange	0x2A4C6C4	IGUAL	RecoveredPrivateRoom.cs ShowSlots/ApplyGuestReady	
+VersusBattle.Online.Scripts.BattleStatePresenter	OnGuestStateChange	0x2A4C7DC	IGUAL	RecoveredPrivateRoom.cs ShowSlots/ApplyGuestReady	
+VersusBattle.Online.Scripts.BattleStatePresenter	OnApplicationPause	0x2A4CABC	NO APLICA		quita Ready al mandar la app a segundo plano (movil); en PC runInBackground
+VersusBattle.Online.Scripts.BattleStatePresenter	ChangePrepareStateIfNeed	0x2A4CAC4	NO APLICA		quita Ready al mandar la app a segundo plano (movil); en PC runInBackground
 VersusBattle.Online.Scripts.BattleStatePresenter	.ctor	0x2A4CC48	PENDIENTE		
 VersusBattle.Online.Scripts.BattleStatePresenter	_Awake_b__13_0	0x2A4CCD0	PENDIENTE		
 VersusBattle.Online.Scripts.BattleStatePresenter	_Awake_b__13_1	0x2A4CD80	PENDIENTE		
@@ -3172,11 +3172,11 @@ OnlinePreparePresenter.__c	.ctor	0x2A4EC7C	NO APLICA		(filtro automatico, no lei
 OnlinePreparePresenter.__c	_Start_b__8_6	0x2A4EC84	PENDIENTE		
 OnlinePreparePresenter.__c	_OpenEditRoom_b__15_0	0x2A4ED80	PENDIENTE		
 VersusBattle.Online.Scripts.OnlinePreparePresenter	Start	0x2A4DBF4	PENDIENTE		
-VersusBattle.Online.Scripts.OnlinePreparePresenter	DealWSMessageResponse	0x2A4DCA4	PENDIENTE		
-VersusBattle.Online.Scripts.OnlinePreparePresenter	DealMessageAction	0x2A4E298	PENDIENTE		
-VersusBattle.Online.Scripts.OnlinePreparePresenter	DealStartMessage	0x2A4E2BC	PENDIENTE		
-VersusBattle.Online.Scripts.OnlinePreparePresenter	DealFinishMessage	0x2A4E344	PENDIENTE		
-VersusBattle.Online.Scripts.OnlinePreparePresenter	DealErrorMessage	0x2A4E3CC	PENDIENTE		
+VersusBattle.Online.Scripts.OnlinePreparePresenter	DealWSMessageResponse	0x2A4DCA4	CORREGIDA	RecoveredPrivateRoom.cs BeginWait/EndWait/WaitReply	espera y dialogo de error a los 5 s; sin ver en pantalla
+VersusBattle.Online.Scripts.OnlinePreparePresenter	DealMessageAction	0x2A4E298	CORREGIDA	RecoveredPrivateRoom.cs BeginWait/EndWait/WaitReply	espera y dialogo de error a los 5 s; sin ver en pantalla
+VersusBattle.Online.Scripts.OnlinePreparePresenter	DealStartMessage	0x2A4E2BC	CORREGIDA	RecoveredPrivateRoom.cs BeginWait/EndWait/WaitReply	espera y dialogo de error a los 5 s; sin ver en pantalla
+VersusBattle.Online.Scripts.OnlinePreparePresenter	DealFinishMessage	0x2A4E344	CORREGIDA	RecoveredPrivateRoom.cs BeginWait/EndWait/WaitReply	espera y dialogo de error a los 5 s; sin ver en pantalla
+VersusBattle.Online.Scripts.OnlinePreparePresenter	DealErrorMessage	0x2A4E3CC	CORREGIDA	RecoveredPrivateRoom.cs BeginWait/EndWait/WaitReply	espera y dialogo de error a los 5 s; sin ver en pantalla
 VersusBattle.Online.Scripts.OnlinePreparePresenter	OnDestroy	0x2A4E52C	PENDIENTE		
 VersusBattle.Online.Scripts.OnlinePreparePresenter	OpenEditRoom	0x2A4E604	PENDIENTE		
 VersusBattle.Online.Scripts.OnlinePreparePresenter	CloseEditRoom	0x2A4E6B8	PENDIENTE		
@@ -3221,17 +3221,17 @@ VersusBattle.Online.Scripts.RoleDisplayPresenter	.ctor	0x2A50FC4	PENDIENTE
 VersusBattle.Online.Scripts.RoleDisplayPresenter	_Start_b__6_0	0x2A50FCC	PENDIENTE		
 RoomNumberPresenter.__c	.cctor	0x2A534E4	NO APLICA		(filtro automatico, no leido) clase generada por el compilador
 RoomNumberPresenter.__c	.ctor	0x2A5354C	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
-RoomNumberPresenter.__c	_Awake_b__3_0	0x2A53554	PENDIENTE		
-VersusBattle.Online.Scripts.RoomNumberPresenter	OnRoomCodeChange	0x2A4E95C	PENDIENTE		
-VersusBattle.Online.Scripts.RoomNumberPresenter	Awake	0x2A53208	PENDIENTE		
+RoomNumberPresenter.__c	_Awake_b__3_0	0x2A53554	CORREGIDA	RecoveredOnlineAlert.cs AskLeaveRoom	el port preguntaba siempre lo mismo y dejaba salir al invitado Ready
+VersusBattle.Online.Scripts.RoomNumberPresenter	OnRoomCodeChange	0x2A4E95C	IGUAL	RecoveredPrivateRoom.cs	codigo, copiar y volver
+VersusBattle.Online.Scripts.RoomNumberPresenter	Awake	0x2A53208	IGUAL	RecoveredPrivateRoom.cs	codigo, copiar y volver
 VersusBattle.Online.Scripts.RoomNumberPresenter	.ctor	0x2A53358	PENDIENTE		
-VersusBattle.Online.Scripts.RoomNumberPresenter	_Awake_b__3_1	0x2A53360	PENDIENTE		
+VersusBattle.Online.Scripts.RoomNumberPresenter	_Awake_b__3_1	0x2A53360	IGUAL	RecoveredPrivateRoom.cs	codigo, copiar y volver
 SongSelectionPresenter.__c	.cctor	0x2A539B0	NO APLICA		(filtro automatico, no leido) clase generada por el compilador
 SongSelectionPresenter.__c	.ctor	0x2A53A18	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 SongSelectionPresenter.__c	_Awake_b__5_0	0x2A53A20	PENDIENTE		
-VersusBattle.Online.Scripts.SongSelectionPresenter	SetWaitingStatue	0x2A4E16C	PENDIENTE		
-VersusBattle.Online.Scripts.SongSelectionPresenter	OnRankChange	0x2A4E9F0	PENDIENTE		
-VersusBattle.Online.Scripts.SongSelectionPresenter	OnHostChange	0x2A4EB40	PENDIENTE		
+VersusBattle.Online.Scripts.SongSelectionPresenter	SetWaitingStatue	0x2A4E16C	CORREGIDA	RecoveredPrivateRoom.cs SetWaiting(1100)	sin ver en pantalla
+VersusBattle.Online.Scripts.SongSelectionPresenter	OnRankChange	0x2A4E9F0	IGUAL	RecoveredPrivateRoom.cs ApplySongRank	
+VersusBattle.Online.Scripts.SongSelectionPresenter	OnHostChange	0x2A4EB40	IGUAL	RecoveredPrivateRoom.cs ApplySongRank	
 VersusBattle.Online.Scripts.SongSelectionPresenter	Awake	0x2A538A4	PENDIENTE		
 VersusBattle.Online.Scripts.SongSelectionPresenter	.ctor	0x2A539A8	PENDIENTE		
 VersusBattle.Online.Scripts.BossFight.AssaultTips	Init	0x2C191CC	NO APLICA		(clase descartada sin leer) Boss Assault: la S29 no lo ofrece
@@ -3781,39 +3781,39 @@ VersusBattle.Online.Scripts.Game.CreateWithInvitationHandler	get_PlayerInfoModel
 VersusBattle.Online.Scripts.Game.CreateWithInvitationHandler	set_PlayerInfoModel	0x2BDD48C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.Game.CreateWithInvitationHandler	.ctor	0x2BDD494	PENDIENTE		
 GameCreateType.FromMatchResult	get_EqualityContract	0x2BDE7A4	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-GameCreateType.FromMatchResult	ToString	0x2BDE810	PENDIENTE		
-GameCreateType.FromMatchResult	PrintMembers	0x2BDE8F8	PENDIENTE		
-GameCreateType.FromMatchResult	op_Inequality	0x2BDE900	PENDIENTE		
-GameCreateType.FromMatchResult	op_Equality	0x2BDE93C	PENDIENTE		
-GameCreateType.FromMatchResult	GetHashCode	0x2BDE95C	PENDIENTE		
-GameCreateType.FromMatchResult	Equals	0x2BDE960	PENDIENTE		
-GameCreateType.FromMatchResult	Equals	0x2BDE9E8	PENDIENTE		
-GameCreateType.FromMatchResult	Equals	0x2BDE9F4	PENDIENTE		
+GameCreateType.FromMatchResult	ToString	0x2BDE810	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.FromMatchResult	PrintMembers	0x2BDE8F8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.FromMatchResult	op_Inequality	0x2BDE900	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.FromMatchResult	op_Equality	0x2BDE93C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.FromMatchResult	GetHashCode	0x2BDE95C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.FromMatchResult	Equals	0x2BDE960	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.FromMatchResult	Equals	0x2BDE9E8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.FromMatchResult	Equals	0x2BDE9F4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameCreateType.FromMatchResult	.ctor	0x2BDEA5C	NO APLICA		(filtro automatico, no leido) constructor vacio
 GameCreateType.FromMatchResult	.ctor	0x2BDEA64	NO APLICA		(filtro automatico, no leido) constructor vacio
 GameCreateType.Match	.ctor	0x2BDE034	PENDIENTE		
 GameCreateType.Match	get_EqualityContract	0x2BDE054	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameCreateType.Match	get_MatchStartInfo	0x2BDE0C0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameCreateType.Match	set_MatchStartInfo	0x2BDE0C8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameCreateType.Match	ToString	0x2BDE0D0	PENDIENTE		
-GameCreateType.Match	PrintMembers	0x2BDE1B8	PENDIENTE		
-GameCreateType.Match	op_Inequality	0x2BDE234	PENDIENTE		
-GameCreateType.Match	op_Equality	0x2BDE270	PENDIENTE		
-GameCreateType.Match	GetHashCode	0x2BDE290	PENDIENTE		
-GameCreateType.Match	Equals	0x2BDE30C	PENDIENTE		
-GameCreateType.Match	Equals	0x2BDE394	PENDIENTE		
-GameCreateType.Match	Equals	0x2BDE3A0	PENDIENTE		
+GameCreateType.Match	ToString	0x2BDE0D0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Match	PrintMembers	0x2BDE1B8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Match	op_Inequality	0x2BDE234	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Match	op_Equality	0x2BDE270	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Match	GetHashCode	0x2BDE290	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Match	Equals	0x2BDE30C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Match	Equals	0x2BDE394	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Match	Equals	0x2BDE3A0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameCreateType.Match	.ctor	0x2BDE490	PENDIENTE		
-GameCreateType.Match	Deconstruct	0x2BDE4C8	PENDIENTE		
+GameCreateType.Match	Deconstruct	0x2BDE4C8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameCreateType.Room	get_EqualityContract	0x2BDE4DC	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-GameCreateType.Room	ToString	0x2BDE548	PENDIENTE		
-GameCreateType.Room	PrintMembers	0x2BDE630	PENDIENTE		
-GameCreateType.Room	op_Inequality	0x2BDE638	PENDIENTE		
-GameCreateType.Room	op_Equality	0x2BDE674	PENDIENTE		
-GameCreateType.Room	GetHashCode	0x2BDE694	PENDIENTE		
-GameCreateType.Room	Equals	0x2BDE698	PENDIENTE		
-GameCreateType.Room	Equals	0x2BDE720	PENDIENTE		
-GameCreateType.Room	Equals	0x2BDE72C	PENDIENTE		
+GameCreateType.Room	ToString	0x2BDE548	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Room	PrintMembers	0x2BDE630	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Room	op_Inequality	0x2BDE638	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Room	op_Equality	0x2BDE674	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Room	GetHashCode	0x2BDE694	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Room	Equals	0x2BDE698	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Room	Equals	0x2BDE720	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameCreateType.Room	Equals	0x2BDE72C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameCreateType.Room	.ctor	0x2BDE794	NO APLICA		(filtro automatico, no leido) constructor vacio
 GameCreateType.Room	.ctor	0x2BDE79C	NO APLICA		(filtro automatico, no leido) constructor vacio
 VersusBattle.Online.Scripts.Game.GameCreateType	get_EqualityContract	0x2BDDCC0	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
@@ -3828,28 +3828,28 @@ VersusBattle.Online.Scripts.Game.GameCreateType	.ctor	0x2BDE024	NO APLICA		(filt
 VersusBattle.Online.Scripts.Game.GameCreateType	.ctor	0x2BDE02C	NO APLICA		(filtro automatico, no leido) constructor vacio
 GameStartInfo.BossFight.BeingSlain	.ctor	0x2BE45F4	PENDIENTE		
 GameStartInfo.BossFight.BeingSlain	get_EqualityContract	0x2BE4664	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-GameStartInfo.BossFight.BeingSlain	ToString	0x2BE46D0	PENDIENTE		
-GameStartInfo.BossFight.BeingSlain	PrintMembers	0x2BE47B8	PENDIENTE		
-GameStartInfo.BossFight.BeingSlain	op_Inequality	0x2BE47CC	PENDIENTE		
-GameStartInfo.BossFight.BeingSlain	op_Equality	0x2BE4808	PENDIENTE		
-GameStartInfo.BossFight.BeingSlain	GetHashCode	0x2BE4828	PENDIENTE		
-GameStartInfo.BossFight.BeingSlain	Equals	0x2BE482C	PENDIENTE		
-GameStartInfo.BossFight.BeingSlain	Equals	0x2BE48B4	PENDIENTE		
-GameStartInfo.BossFight.BeingSlain	Equals	0x2BE48C0	PENDIENTE		
+GameStartInfo.BossFight.BeingSlain	ToString	0x2BE46D0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSlain	PrintMembers	0x2BE47B8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSlain	op_Inequality	0x2BE47CC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSlain	op_Equality	0x2BE4808	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSlain	GetHashCode	0x2BE4828	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSlain	Equals	0x2BE482C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSlain	Equals	0x2BE48B4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSlain	Equals	0x2BE48C0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.BossFight.BeingSlain	.ctor	0x2BE492C	PENDIENTE		
-GameStartInfo.BossFight.BeingSlain	Deconstruct	0x2BE4930	PENDIENTE		
+GameStartInfo.BossFight.BeingSlain	Deconstruct	0x2BE4930	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.BossFight.BeingSummoned	.ctor	0x2BE3478	PENDIENTE		
 GameStartInfo.BossFight.BeingSummoned	get_EqualityContract	0x2BE34E8	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-GameStartInfo.BossFight.BeingSummoned	ToString	0x2BE3554	PENDIENTE		
-GameStartInfo.BossFight.BeingSummoned	PrintMembers	0x2BE363C	PENDIENTE		
-GameStartInfo.BossFight.BeingSummoned	op_Inequality	0x2BE3650	PENDIENTE		
-GameStartInfo.BossFight.BeingSummoned	op_Equality	0x2BE368C	PENDIENTE		
-GameStartInfo.BossFight.BeingSummoned	GetHashCode	0x2BE36AC	PENDIENTE		
-GameStartInfo.BossFight.BeingSummoned	Equals	0x2BE36B0	PENDIENTE		
-GameStartInfo.BossFight.BeingSummoned	Equals	0x2BE3738	PENDIENTE		
-GameStartInfo.BossFight.BeingSummoned	Equals	0x2BE3744	PENDIENTE		
+GameStartInfo.BossFight.BeingSummoned	ToString	0x2BE3554	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSummoned	PrintMembers	0x2BE363C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSummoned	op_Inequality	0x2BE3650	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSummoned	op_Equality	0x2BE368C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSummoned	GetHashCode	0x2BE36AC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSummoned	Equals	0x2BE36B0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSummoned	Equals	0x2BE3738	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.BeingSummoned	Equals	0x2BE3744	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.BossFight.BeingSummoned	.ctor	0x2BE37B0	PENDIENTE		
-GameStartInfo.BossFight.BeingSummoned	Deconstruct	0x2BE37B4	PENDIENTE		
+GameStartInfo.BossFight.BeingSummoned	Deconstruct	0x2BE37B4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.BossFight.GuildGodSlayingRoom	.ctor	0x2BE3E5C	PENDIENTE		
 GameStartInfo.BossFight.GuildGodSlayingRoom	get_EqualityContract	0x2BE3EFC	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameStartInfo.BossFight.GuildGodSlayingRoom	get_GuildID	0x2BE3F68	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -3858,102 +3858,102 @@ GameStartInfo.BossFight.GuildGodSlayingRoom	get_SummonEntry	0x2BE3F78	NO APLICA	
 GameStartInfo.BossFight.GuildGodSlayingRoom	set_SummonEntry	0x2BE3F80	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.BossFight.GuildGodSlayingRoom	get_AppLogRefer	0x2BE3F88	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.BossFight.GuildGodSlayingRoom	get_TrackerHomeEventName	0x2BE3FC8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameStartInfo.BossFight.GuildGodSlayingRoom	ToString	0x2BE4008	PENDIENTE		
-GameStartInfo.BossFight.GuildGodSlayingRoom	PrintMembers	0x2BE40F0	PENDIENTE		
-GameStartInfo.BossFight.GuildGodSlayingRoom	op_Inequality	0x2BE428C	PENDIENTE		
-GameStartInfo.BossFight.GuildGodSlayingRoom	op_Equality	0x2BE42CC	PENDIENTE		
-GameStartInfo.BossFight.GuildGodSlayingRoom	GetHashCode	0x2BE42F0	PENDIENTE		
-GameStartInfo.BossFight.GuildGodSlayingRoom	Equals	0x2BE43A8	PENDIENTE		
-GameStartInfo.BossFight.GuildGodSlayingRoom	Equals	0x2BE4434	PENDIENTE		
-GameStartInfo.BossFight.GuildGodSlayingRoom	Equals	0x2BE4440	PENDIENTE		
+GameStartInfo.BossFight.GuildGodSlayingRoom	ToString	0x2BE4008	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildGodSlayingRoom	PrintMembers	0x2BE40F0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildGodSlayingRoom	op_Inequality	0x2BE428C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildGodSlayingRoom	op_Equality	0x2BE42CC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildGodSlayingRoom	GetHashCode	0x2BE42F0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildGodSlayingRoom	Equals	0x2BE43A8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildGodSlayingRoom	Equals	0x2BE4434	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildGodSlayingRoom	Equals	0x2BE4440	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.BossFight.GuildGodSlayingRoom	.ctor	0x2BE4568	PENDIENTE		
-GameStartInfo.BossFight.GuildGodSlayingRoom	Deconstruct	0x2BE45AC	PENDIENTE		
+GameStartInfo.BossFight.GuildGodSlayingRoom	Deconstruct	0x2BE45AC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.BossFight.GuildRoom	.ctor	0x2BE37C0	PENDIENTE		
 GameStartInfo.BossFight.GuildRoom	get_EqualityContract	0x2BE3844	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameStartInfo.BossFight.GuildRoom	get_GuildID	0x2BE38B0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.BossFight.GuildRoom	set_GuildID	0x2BE38B8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.BossFight.GuildRoom	get_AppLogRefer	0x2BE38C0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.BossFight.GuildRoom	get_TrackerHomeEventName	0x2BE3900	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameStartInfo.BossFight.GuildRoom	ToString	0x2BE3940	PENDIENTE		
-GameStartInfo.BossFight.GuildRoom	PrintMembers	0x2BE3A28	PENDIENTE		
-GameStartInfo.BossFight.GuildRoom	op_Inequality	0x2BE3B88	PENDIENTE		
-GameStartInfo.BossFight.GuildRoom	op_Equality	0x2BE3BC8	PENDIENTE		
-GameStartInfo.BossFight.GuildRoom	GetHashCode	0x2BE3BEC	PENDIENTE		
-GameStartInfo.BossFight.GuildRoom	Equals	0x2BE3C68	PENDIENTE		
-GameStartInfo.BossFight.GuildRoom	Equals	0x2BE3CF4	PENDIENTE		
-GameStartInfo.BossFight.GuildRoom	Equals	0x2BE3D00	PENDIENTE		
+GameStartInfo.BossFight.GuildRoom	ToString	0x2BE3940	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildRoom	PrintMembers	0x2BE3A28	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildRoom	op_Inequality	0x2BE3B88	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildRoom	op_Equality	0x2BE3BC8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildRoom	GetHashCode	0x2BE3BEC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildRoom	Equals	0x2BE3C68	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildRoom	Equals	0x2BE3CF4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.GuildRoom	Equals	0x2BE3D00	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.BossFight.GuildRoom	.ctor	0x2BE3DF0	PENDIENTE		
-GameStartInfo.BossFight.GuildRoom	Deconstruct	0x2BE3E24	PENDIENTE		
+GameStartInfo.BossFight.GuildRoom	Deconstruct	0x2BE3E24	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.BossFight.Room	.ctor	0x2BE2F8C	PENDIENTE		
 GameStartInfo.BossFight.Room	get_EqualityContract	0x2BE2FFC	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameStartInfo.BossFight.Room	get_AppLogRefer	0x2BE3068	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.BossFight.Room	get_TrackerHomeEventName	0x2BE30A8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameStartInfo.BossFight.Room	ToString	0x2BE30E8	PENDIENTE		
-GameStartInfo.BossFight.Room	PrintMembers	0x2BE31D0	PENDIENTE		
-GameStartInfo.BossFight.Room	op_Inequality	0x2BE32FC	PENDIENTE		
-GameStartInfo.BossFight.Room	op_Equality	0x2BE333C	PENDIENTE		
-GameStartInfo.BossFight.Room	GetHashCode	0x2BE3360	PENDIENTE		
-GameStartInfo.BossFight.Room	Equals	0x2BE3364	PENDIENTE		
-GameStartInfo.BossFight.Room	Equals	0x2BE33F0	PENDIENTE		
-GameStartInfo.BossFight.Room	Equals	0x2BE33FC	PENDIENTE		
+GameStartInfo.BossFight.Room	ToString	0x2BE30E8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.Room	PrintMembers	0x2BE31D0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.Room	op_Inequality	0x2BE32FC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.Room	op_Equality	0x2BE333C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.Room	GetHashCode	0x2BE3360	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.Room	Equals	0x2BE3364	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.Room	Equals	0x2BE33F0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight.Room	Equals	0x2BE33FC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.BossFight.Room	.ctor	0x2BE3468	PENDIENTE		
-GameStartInfo.BossFight.Room	Deconstruct	0x2BE346C	PENDIENTE		
+GameStartInfo.BossFight.Room	Deconstruct	0x2BE346C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.BossFight	.ctor	0x2BE2AF4	PENDIENTE		
 GameStartInfo.BossFight	get_EqualityContract	0x2BE2B04	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameStartInfo.BossFight	get_SeasonID	0x2BE2B70	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.BossFight	set_SeasonID	0x2BE2B78	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameStartInfo.BossFight	ToString	0x2BE2B80	PENDIENTE		
-GameStartInfo.BossFight	PrintMembers	0x2BE2C68	PENDIENTE		
-GameStartInfo.BossFight	op_Inequality	0x2BE2D34	PENDIENTE		
-GameStartInfo.BossFight	op_Equality	0x2BE2D70	PENDIENTE		
-GameStartInfo.BossFight	GetHashCode	0x2BE2D90	PENDIENTE		
-GameStartInfo.BossFight	Equals	0x2BE2E10	PENDIENTE		
-GameStartInfo.BossFight	Equals	0x2BE2E98	PENDIENTE		
-GameStartInfo.BossFight	Equals	0x2BE2EA4	PENDIENTE		
+GameStartInfo.BossFight	ToString	0x2BE2B80	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight	PrintMembers	0x2BE2C68	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight	op_Inequality	0x2BE2D34	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight	op_Equality	0x2BE2D70	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight	GetHashCode	0x2BE2D90	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight	Equals	0x2BE2E10	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight	Equals	0x2BE2E98	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.BossFight	Equals	0x2BE2EA4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.BossFight	.ctor	0x2BE2F40	PENDIENTE		
-GameStartInfo.BossFight	Deconstruct	0x2BE2F74	PENDIENTE		
+GameStartInfo.BossFight	Deconstruct	0x2BE2F74	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.TeamVS.BeingSummoned	.ctor	0x2BE6A3C	PENDIENTE		
 GameStartInfo.TeamVS.BeingSummoned	get_EqualityContract	0x2BE6AD0	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-GameStartInfo.TeamVS.BeingSummoned	ToString	0x2BE6B3C	PENDIENTE		
-GameStartInfo.TeamVS.BeingSummoned	PrintMembers	0x2BE6C24	PENDIENTE		
-GameStartInfo.TeamVS.BeingSummoned	op_Inequality	0x2BE6C38	PENDIENTE		
-GameStartInfo.TeamVS.BeingSummoned	op_Equality	0x2BE6C74	PENDIENTE		
-GameStartInfo.TeamVS.BeingSummoned	GetHashCode	0x2BE6C94	PENDIENTE		
-GameStartInfo.TeamVS.BeingSummoned	Equals	0x2BE6C98	PENDIENTE		
-GameStartInfo.TeamVS.BeingSummoned	Equals	0x2BE6D20	PENDIENTE		
-GameStartInfo.TeamVS.BeingSummoned	Equals	0x2BE6D2C	PENDIENTE		
+GameStartInfo.TeamVS.BeingSummoned	ToString	0x2BE6B3C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.BeingSummoned	PrintMembers	0x2BE6C24	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.BeingSummoned	op_Inequality	0x2BE6C38	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.BeingSummoned	op_Equality	0x2BE6C74	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.BeingSummoned	GetHashCode	0x2BE6C94	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.BeingSummoned	Equals	0x2BE6C98	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.BeingSummoned	Equals	0x2BE6D20	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.BeingSummoned	Equals	0x2BE6D2C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.TeamVS.BeingSummoned	.ctor	0x2BE6D98	PENDIENTE		
-GameStartInfo.TeamVS.BeingSummoned	Deconstruct	0x2BE6D9C	PENDIENTE		
+GameStartInfo.TeamVS.BeingSummoned	Deconstruct	0x2BE6D9C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.TeamVS.GuildRoom	.ctor	0x2BE6DD8	PENDIENTE		
 GameStartInfo.TeamVS.GuildRoom	get_EqualityContract	0x2BE6E80	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameStartInfo.TeamVS.GuildRoom	get_GuildID	0x2BE6EEC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.TeamVS.GuildRoom	set_GuildID	0x2BE6EF4	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.TeamVS.GuildRoom	get_AppLogRefer	0x2BE6EFC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.TeamVS.GuildRoom	get_TrackerHomeEventName	0x2BE6F3C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameStartInfo.TeamVS.GuildRoom	ToString	0x2BE6F7C	PENDIENTE		
-GameStartInfo.TeamVS.GuildRoom	PrintMembers	0x2BE7064	PENDIENTE		
-GameStartInfo.TeamVS.GuildRoom	op_Inequality	0x2BE71C4	PENDIENTE		
-GameStartInfo.TeamVS.GuildRoom	op_Equality	0x2BE7204	PENDIENTE		
-GameStartInfo.TeamVS.GuildRoom	GetHashCode	0x2BE7228	PENDIENTE		
-GameStartInfo.TeamVS.GuildRoom	Equals	0x2BE72A4	PENDIENTE		
-GameStartInfo.TeamVS.GuildRoom	Equals	0x2BE7330	PENDIENTE		
-GameStartInfo.TeamVS.GuildRoom	Equals	0x2BE733C	PENDIENTE		
+GameStartInfo.TeamVS.GuildRoom	ToString	0x2BE6F7C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.GuildRoom	PrintMembers	0x2BE7064	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.GuildRoom	op_Inequality	0x2BE71C4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.GuildRoom	op_Equality	0x2BE7204	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.GuildRoom	GetHashCode	0x2BE7228	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.GuildRoom	Equals	0x2BE72A4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.GuildRoom	Equals	0x2BE7330	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.GuildRoom	Equals	0x2BE733C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.TeamVS.GuildRoom	.ctor	0x2BE742C	PENDIENTE		
-GameStartInfo.TeamVS.GuildRoom	Deconstruct	0x2BE7460	PENDIENTE		
+GameStartInfo.TeamVS.GuildRoom	Deconstruct	0x2BE7460	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.TeamVS.Match	.ctor	0x2BE649C	PENDIENTE		
 GameStartInfo.TeamVS.Match	get_EqualityContract	0x2BE6548	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameStartInfo.TeamVS.Match	get_MatchStartInfo	0x2BE65B4	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.TeamVS.Match	set_MatchStartInfo	0x2BE65BC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameStartInfo.TeamVS.Match	ToString	0x2BE65C4	PENDIENTE		
-GameStartInfo.TeamVS.Match	PrintMembers	0x2BE66AC	PENDIENTE		
-GameStartInfo.TeamVS.Match	op_Inequality	0x2BE674C	PENDIENTE		
-GameStartInfo.TeamVS.Match	op_Equality	0x2BE6788	PENDIENTE		
-GameStartInfo.TeamVS.Match	GetHashCode	0x2BE67A8	PENDIENTE		
-GameStartInfo.TeamVS.Match	Equals	0x2BE6824	PENDIENTE		
-GameStartInfo.TeamVS.Match	Equals	0x2BE68AC	PENDIENTE		
-GameStartInfo.TeamVS.Match	Equals	0x2BE68B8	PENDIENTE		
+GameStartInfo.TeamVS.Match	ToString	0x2BE65C4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.Match	PrintMembers	0x2BE66AC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.Match	op_Inequality	0x2BE674C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.Match	op_Equality	0x2BE6788	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.Match	GetHashCode	0x2BE67A8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.Match	Equals	0x2BE6824	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.Match	Equals	0x2BE68AC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS.Match	Equals	0x2BE68B8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.TeamVS.Match	.ctor	0x2BE69A8	PENDIENTE		
-GameStartInfo.TeamVS.Match	Deconstruct	0x2BE69DC	PENDIENTE		
+GameStartInfo.TeamVS.Match	Deconstruct	0x2BE69DC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.TeamVS	.ctor	0x2BE5DD4	PENDIENTE		
 GameStartInfo.TeamVS	get_EqualityContract	0x2BE5E14	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameStartInfo.TeamVS	get_SeasonID	0x2BE5E80	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -3962,40 +3962,40 @@ GameStartInfo.TeamVS	get_PeriodID	0x2BE5E90	NO APLICA		(filtro automatico, no le
 GameStartInfo.TeamVS	set_PeriodID	0x2BE5E98	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.TeamVS	get_Faction	0x2BE5EA0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.TeamVS	set_Faction	0x2BE5EA8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameStartInfo.TeamVS	ToString	0x2BE5EB0	PENDIENTE		
-GameStartInfo.TeamVS	PrintMembers	0x2BE5F98	PENDIENTE		
-GameStartInfo.TeamVS	op_Inequality	0x2BE6108	PENDIENTE		
-GameStartInfo.TeamVS	op_Equality	0x2BE6144	PENDIENTE		
-GameStartInfo.TeamVS	GetHashCode	0x2BE6164	PENDIENTE		
-GameStartInfo.TeamVS	Equals	0x2BE6264	PENDIENTE		
-GameStartInfo.TeamVS	Equals	0x2BE62EC	PENDIENTE		
-GameStartInfo.TeamVS	Equals	0x2BE62F8	PENDIENTE		
+GameStartInfo.TeamVS	ToString	0x2BE5EB0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS	PrintMembers	0x2BE5F98	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS	op_Inequality	0x2BE6108	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS	op_Equality	0x2BE6144	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS	GetHashCode	0x2BE6164	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS	Equals	0x2BE6264	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS	Equals	0x2BE62EC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.TeamVS	Equals	0x2BE62F8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.TeamVS	.ctor	0x2BE6404	PENDIENTE		
-GameStartInfo.TeamVS	Deconstruct	0x2BE6450	PENDIENTE		
+GameStartInfo.TeamVS	Deconstruct	0x2BE6450	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.Versus.BeingSummoned	.ctor	0x2BDFF00	PENDIENTE		
 GameStartInfo.Versus.BeingSummoned	get_EqualityContract	0x2BDFF80	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameStartInfo.Versus.BeingSummoned	get_IsGodSlaying	0x2BDFFEC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.Versus.BeingSummoned	set_IsGodSlaying	0x2BDFFF4	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameStartInfo.Versus.BeingSummoned	ToString	0x2BE0000	PENDIENTE		
-GameStartInfo.Versus.BeingSummoned	PrintMembers	0x2BE00E8	PENDIENTE		
-GameStartInfo.Versus.BeingSummoned	op_Inequality	0x2BE01C8	PENDIENTE		
-GameStartInfo.Versus.BeingSummoned	op_Equality	0x2BE0204	PENDIENTE		
-GameStartInfo.Versus.BeingSummoned	GetHashCode	0x2BE0224	PENDIENTE		
-GameStartInfo.Versus.BeingSummoned	Equals	0x2BE02A0	PENDIENTE		
-GameStartInfo.Versus.BeingSummoned	Equals	0x2BE0328	PENDIENTE		
-GameStartInfo.Versus.BeingSummoned	Equals	0x2BE0334	PENDIENTE		
+GameStartInfo.Versus.BeingSummoned	ToString	0x2BE0000	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.BeingSummoned	PrintMembers	0x2BE00E8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.BeingSummoned	op_Inequality	0x2BE01C8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.BeingSummoned	op_Equality	0x2BE0204	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.BeingSummoned	GetHashCode	0x2BE0224	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.BeingSummoned	Equals	0x2BE02A0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.BeingSummoned	Equals	0x2BE0328	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.BeingSummoned	Equals	0x2BE0334	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.Versus.BeingSummoned	.ctor	0x2BE042C	PENDIENTE		
-GameStartInfo.Versus.BeingSummoned	Deconstruct	0x2BE045C	PENDIENTE		
+GameStartInfo.Versus.BeingSummoned	Deconstruct	0x2BE045C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.Versus.Duel	.ctor	0x2BE27C4	PENDIENTE		
 GameStartInfo.Versus.Duel	get_EqualityContract	0x2BE2824	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-GameStartInfo.Versus.Duel	ToString	0x2BE2890	PENDIENTE		
-GameStartInfo.Versus.Duel	PrintMembers	0x2BE2978	PENDIENTE		
-GameStartInfo.Versus.Duel	op_Inequality	0x2BE2980	PENDIENTE		
-GameStartInfo.Versus.Duel	op_Equality	0x2BE29BC	PENDIENTE		
-GameStartInfo.Versus.Duel	GetHashCode	0x2BE29DC	PENDIENTE		
-GameStartInfo.Versus.Duel	Equals	0x2BE29E4	PENDIENTE		
-GameStartInfo.Versus.Duel	Equals	0x2BE2A6C	PENDIENTE		
-GameStartInfo.Versus.Duel	Equals	0x2BE2A78	PENDIENTE		
+GameStartInfo.Versus.Duel	ToString	0x2BE2890	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Duel	PrintMembers	0x2BE2978	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Duel	op_Inequality	0x2BE2980	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Duel	op_Equality	0x2BE29BC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Duel	GetHashCode	0x2BE29DC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Duel	Equals	0x2BE29E4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Duel	Equals	0x2BE2A6C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Duel	Equals	0x2BE2A78	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.Versus.Duel	.ctor	0x2BE2AEC	PENDIENTE		
 GameStartInfo.Versus.GuildRoom	.ctor	0x2BE0468	PENDIENTE		
 GameStartInfo.Versus.GuildRoom	get_EqualityContract	0x2BE04F0	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
@@ -4003,67 +4003,67 @@ GameStartInfo.Versus.GuildRoom	get_GuildID	0x2BE055C	NO APLICA		(filtro automati
 GameStartInfo.Versus.GuildRoom	set_GuildID	0x2BE0564	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.Versus.GuildRoom	get_AppLogRefer	0x2BE056C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.Versus.GuildRoom	get_TrackerHomeEventName	0x2BE05AC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameStartInfo.Versus.GuildRoom	ToString	0x2BE05EC	PENDIENTE		
-GameStartInfo.Versus.GuildRoom	PrintMembers	0x2BE06D4	PENDIENTE		
-GameStartInfo.Versus.GuildRoom	op_Inequality	0x2BE0834	PENDIENTE		
-GameStartInfo.Versus.GuildRoom	op_Equality	0x2BE0874	PENDIENTE		
-GameStartInfo.Versus.GuildRoom	GetHashCode	0x2BE0898	PENDIENTE		
-GameStartInfo.Versus.GuildRoom	Equals	0x2BE0914	PENDIENTE		
-GameStartInfo.Versus.GuildRoom	Equals	0x2BE09A0	PENDIENTE		
-GameStartInfo.Versus.GuildRoom	Equals	0x2BE09AC	PENDIENTE		
+GameStartInfo.Versus.GuildRoom	ToString	0x2BE05EC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.GuildRoom	PrintMembers	0x2BE06D4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.GuildRoom	op_Inequality	0x2BE0834	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.GuildRoom	op_Equality	0x2BE0874	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.GuildRoom	GetHashCode	0x2BE0898	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.GuildRoom	Equals	0x2BE0914	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.GuildRoom	Equals	0x2BE09A0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.GuildRoom	Equals	0x2BE09AC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.Versus.GuildRoom	.ctor	0x2BE0A9C	PENDIENTE		
-GameStartInfo.Versus.GuildRoom	Deconstruct	0x2BE0AD0	PENDIENTE		
+GameStartInfo.Versus.GuildRoom	Deconstruct	0x2BE0AD0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.Versus.Match.GodSlaying	.ctor	0x2BDF734	PENDIENTE		
 GameStartInfo.Versus.Match.GodSlaying	get_EqualityContract	0x2BDF738	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-GameStartInfo.Versus.Match.GodSlaying	ToString	0x2BDF7A4	PENDIENTE		
-GameStartInfo.Versus.Match.GodSlaying	PrintMembers	0x2BDF88C	PENDIENTE		
-GameStartInfo.Versus.Match.GodSlaying	op_Inequality	0x2BDF8A0	PENDIENTE		
-GameStartInfo.Versus.Match.GodSlaying	op_Equality	0x2BDF8E0	PENDIENTE		
-GameStartInfo.Versus.Match.GodSlaying	GetHashCode	0x2BDF904	PENDIENTE		
-GameStartInfo.Versus.Match.GodSlaying	Equals	0x2BDF908	PENDIENTE		
-GameStartInfo.Versus.Match.GodSlaying	Equals	0x2BDF994	PENDIENTE		
-GameStartInfo.Versus.Match.GodSlaying	Equals	0x2BDF9A0	PENDIENTE		
+GameStartInfo.Versus.Match.GodSlaying	ToString	0x2BDF7A4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match.GodSlaying	PrintMembers	0x2BDF88C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match.GodSlaying	op_Inequality	0x2BDF8A0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match.GodSlaying	op_Equality	0x2BDF8E0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match.GodSlaying	GetHashCode	0x2BDF904	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match.GodSlaying	Equals	0x2BDF908	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match.GodSlaying	Equals	0x2BDF994	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match.GodSlaying	Equals	0x2BDF9A0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.Versus.Match.GodSlaying	.ctor	0x2BDFA0C	PENDIENTE		
-GameStartInfo.Versus.Match.GodSlaying	Deconstruct	0x2BDFA10	PENDIENTE		
+GameStartInfo.Versus.Match.GodSlaying	Deconstruct	0x2BDFA10	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.Versus.Match	.ctor	0x2BDF1F4	PENDIENTE		
 GameStartInfo.Versus.Match	get_EqualityContract	0x2BDF28C	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameStartInfo.Versus.Match	get_MatchStartInfo	0x2BDF2F8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.Versus.Match	set_MatchStartInfo	0x2BDF300	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameStartInfo.Versus.Match	ToString	0x2BDF308	PENDIENTE		
-GameStartInfo.Versus.Match	PrintMembers	0x2BDF3F0	PENDIENTE		
-GameStartInfo.Versus.Match	op_Inequality	0x2BDF490	PENDIENTE		
-GameStartInfo.Versus.Match	op_Equality	0x2BDF4CC	PENDIENTE		
-GameStartInfo.Versus.Match	GetHashCode	0x2BDF4EC	PENDIENTE		
-GameStartInfo.Versus.Match	Equals	0x2BDF568	PENDIENTE		
-GameStartInfo.Versus.Match	Equals	0x2BDF5F0	PENDIENTE		
-GameStartInfo.Versus.Match	Equals	0x2BDF5FC	PENDIENTE		
+GameStartInfo.Versus.Match	ToString	0x2BDF308	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match	PrintMembers	0x2BDF3F0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match	op_Inequality	0x2BDF490	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match	op_Equality	0x2BDF4CC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match	GetHashCode	0x2BDF4EC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match	Equals	0x2BDF568	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match	Equals	0x2BDF5F0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Match	Equals	0x2BDF5FC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.Versus.Match	.ctor	0x2BDF6EC	PENDIENTE		
-GameStartInfo.Versus.Match	Deconstruct	0x2BDF720	PENDIENTE		
+GameStartInfo.Versus.Match	Deconstruct	0x2BDF720	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.Versus.Room	.ctor	0x2BDFA24	PENDIENTE		
 GameStartInfo.Versus.Room	get_EqualityContract	0x2BDFA90	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameStartInfo.Versus.Room	get_AppLogRefer	0x2BDFAFC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.Versus.Room	get_TrackerHomeEventName	0x2BDFB3C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameStartInfo.Versus.Room	ToString	0x2BDFB7C	PENDIENTE		
-GameStartInfo.Versus.Room	PrintMembers	0x2BDFC64	PENDIENTE		
-GameStartInfo.Versus.Room	op_Inequality	0x2BDFD90	PENDIENTE		
-GameStartInfo.Versus.Room	op_Equality	0x2BDFDD0	PENDIENTE		
-GameStartInfo.Versus.Room	GetHashCode	0x2BDFDF4	PENDIENTE		
-GameStartInfo.Versus.Room	Equals	0x2BDFDF8	PENDIENTE		
-GameStartInfo.Versus.Room	Equals	0x2BDFE84	PENDIENTE		
-GameStartInfo.Versus.Room	Equals	0x2BDFE90	PENDIENTE		
+GameStartInfo.Versus.Room	ToString	0x2BDFB7C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Room	PrintMembers	0x2BDFC64	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Room	op_Inequality	0x2BDFD90	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Room	op_Equality	0x2BDFDD0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Room	GetHashCode	0x2BDFDF4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Room	Equals	0x2BDFDF8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Room	Equals	0x2BDFE84	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus.Room	Equals	0x2BDFE90	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.Versus.Room	.ctor	0x2BDFEFC	PENDIENTE		
 GameStartInfo.Versus	.ctor	0x2BDEF4C	PENDIENTE		
 GameStartInfo.Versus	get_EqualityContract	0x2BDEF6C	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-GameStartInfo.Versus	ToString	0x2BDEFD8	PENDIENTE		
-GameStartInfo.Versus	PrintMembers	0x2BDF0C0	PENDIENTE		
-GameStartInfo.Versus	op_Inequality	0x2BDF0D4	PENDIENTE		
-GameStartInfo.Versus	op_Equality	0x2BDF110	PENDIENTE		
-GameStartInfo.Versus	GetHashCode	0x2BDF130	PENDIENTE		
-GameStartInfo.Versus	Equals	0x2BDF134	PENDIENTE		
-GameStartInfo.Versus	Equals	0x2BDF1BC	PENDIENTE		
-GameStartInfo.Versus	Equals	0x2BDF1C8	PENDIENTE		
+GameStartInfo.Versus	ToString	0x2BDEFD8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus	PrintMembers	0x2BDF0C0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus	op_Inequality	0x2BDF0D4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus	op_Equality	0x2BDF110	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus	GetHashCode	0x2BDF130	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus	Equals	0x2BDF134	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus	Equals	0x2BDF1BC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.Versus	Equals	0x2BDF1C8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.Versus	.ctor	0x2BDF1DC	PENDIENTE		
-GameStartInfo.Versus	Deconstruct	0x2BDF1E0	PENDIENTE		
+GameStartInfo.Versus	Deconstruct	0x2BDF1E0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.WorldBoss.GuildRoom	.ctor	0x2BE56B8	PENDIENTE		
 GameStartInfo.WorldBoss.GuildRoom	get_EqualityContract	0x2BE5760	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameStartInfo.WorldBoss.GuildRoom	get_GuildID	0x2BE57CC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -4071,31 +4071,31 @@ GameStartInfo.WorldBoss.GuildRoom	set_GuildID	0x2BE57D4	NO APLICA		(filtro autom
 GameStartInfo.WorldBoss.GuildRoom	.ctor	0x2BE57DC	PENDIENTE		
 GameStartInfo.WorldBoss.GuildRoom	get_AppLogRefer	0x2BE57FC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.WorldBoss.GuildRoom	get_TrackerHomeEventName	0x2BE583C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameStartInfo.WorldBoss.GuildRoom	ToString	0x2BE587C	PENDIENTE		
-GameStartInfo.WorldBoss.GuildRoom	PrintMembers	0x2BE5964	PENDIENTE		
-GameStartInfo.WorldBoss.GuildRoom	op_Inequality	0x2BE5AC4	PENDIENTE		
-GameStartInfo.WorldBoss.GuildRoom	op_Equality	0x2BE5B04	PENDIENTE		
-GameStartInfo.WorldBoss.GuildRoom	GetHashCode	0x2BE5B28	PENDIENTE		
-GameStartInfo.WorldBoss.GuildRoom	Equals	0x2BE5BA4	PENDIENTE		
-GameStartInfo.WorldBoss.GuildRoom	Equals	0x2BE5C30	PENDIENTE		
-GameStartInfo.WorldBoss.GuildRoom	Equals	0x2BE5C3C	PENDIENTE		
+GameStartInfo.WorldBoss.GuildRoom	ToString	0x2BE587C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.GuildRoom	PrintMembers	0x2BE5964	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.GuildRoom	op_Inequality	0x2BE5AC4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.GuildRoom	op_Equality	0x2BE5B04	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.GuildRoom	GetHashCode	0x2BE5B28	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.GuildRoom	Equals	0x2BE5BA4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.GuildRoom	Equals	0x2BE5C30	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.GuildRoom	Equals	0x2BE5C3C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.WorldBoss.GuildRoom	.ctor	0x2BE5D2C	PENDIENTE		
-GameStartInfo.WorldBoss.GuildRoom	Deconstruct	0x2BE5D60	PENDIENTE		
+GameStartInfo.WorldBoss.GuildRoom	Deconstruct	0x2BE5D60	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.WorldBoss.Match	.ctor	0x2BE50E4	PENDIENTE		
 GameStartInfo.WorldBoss.Match	get_EqualityContract	0x2BE5190	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameStartInfo.WorldBoss.Match	get_MatchStartInfo	0x2BE51FC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.WorldBoss.Match	set_MatchStartInfo	0x2BE5204	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.WorldBoss.Match	.ctor	0x2BE520C	PENDIENTE		
-GameStartInfo.WorldBoss.Match	ToString	0x2BE522C	PENDIENTE		
-GameStartInfo.WorldBoss.Match	PrintMembers	0x2BE5314	PENDIENTE		
-GameStartInfo.WorldBoss.Match	op_Inequality	0x2BE53B4	PENDIENTE		
-GameStartInfo.WorldBoss.Match	op_Equality	0x2BE53F0	PENDIENTE		
-GameStartInfo.WorldBoss.Match	GetHashCode	0x2BE5410	PENDIENTE		
-GameStartInfo.WorldBoss.Match	Equals	0x2BE548C	PENDIENTE		
-GameStartInfo.WorldBoss.Match	Equals	0x2BE5514	PENDIENTE		
-GameStartInfo.WorldBoss.Match	Equals	0x2BE5520	PENDIENTE		
+GameStartInfo.WorldBoss.Match	ToString	0x2BE522C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.Match	PrintMembers	0x2BE5314	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.Match	op_Inequality	0x2BE53B4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.Match	op_Equality	0x2BE53F0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.Match	GetHashCode	0x2BE5410	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.Match	Equals	0x2BE548C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.Match	Equals	0x2BE5514	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss.Match	Equals	0x2BE5520	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.WorldBoss.Match	.ctor	0x2BE5610	PENDIENTE		
-GameStartInfo.WorldBoss.Match	Deconstruct	0x2BE5644	PENDIENTE		
+GameStartInfo.WorldBoss.Match	Deconstruct	0x2BE5644	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.WorldBoss	.ctor	0x2BE493C	PENDIENTE		
 GameStartInfo.WorldBoss	get_EqualityContract	0x2BE4998	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 GameStartInfo.WorldBoss	get_SeasonID	0x2BE4A04	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -4106,16 +4106,16 @@ GameStartInfo.WorldBoss	get_PeriodID	0x2BE4A24	NO APLICA		(filtro automatico, no
 GameStartInfo.WorldBoss	set_PeriodID	0x2BE4A2C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.WorldBoss	get_PlayMode	0x2BE4A34	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 GameStartInfo.WorldBoss	set_PlayMode	0x2BE4A3C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-GameStartInfo.WorldBoss	ToString	0x2BE4A44	PENDIENTE		
-GameStartInfo.WorldBoss	PrintMembers	0x2BE4B2C	PENDIENTE		
-GameStartInfo.WorldBoss	op_Inequality	0x2BE4CD8	PENDIENTE		
-GameStartInfo.WorldBoss	op_Equality	0x2BE4D14	PENDIENTE		
-GameStartInfo.WorldBoss	GetHashCode	0x2BE4D34	PENDIENTE		
-GameStartInfo.WorldBoss	Equals	0x2BE4E5C	PENDIENTE		
-GameStartInfo.WorldBoss	Equals	0x2BE4EE4	PENDIENTE		
-GameStartInfo.WorldBoss	Equals	0x2BE4EF0	PENDIENTE		
+GameStartInfo.WorldBoss	ToString	0x2BE4A44	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss	PrintMembers	0x2BE4B2C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss	op_Inequality	0x2BE4CD8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss	op_Equality	0x2BE4D14	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss	GetHashCode	0x2BE4D34	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss	Equals	0x2BE4E5C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss	Equals	0x2BE4EE4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+GameStartInfo.WorldBoss	Equals	0x2BE4EF0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 GameStartInfo.WorldBoss	.ctor	0x2BE5020	PENDIENTE		
-GameStartInfo.WorldBoss	Deconstruct	0x2BE507C	PENDIENTE		
+GameStartInfo.WorldBoss	Deconstruct	0x2BE507C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 VersusBattle.Online.Scripts.Game.GameStartInfo	.ctor	0x2BDEA6C	PENDIENTE		
 VersusBattle.Online.Scripts.Game.GameStartInfo	get_EqualityContract	0x2BDEA8C	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 VersusBattle.Online.Scripts.Game.GameStartInfo	get_GameCreateType	0x2BDEAF8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -4133,133 +4133,133 @@ VersusBattle.Online.Scripts.Game.GameStartInfoExtension	IsGuild	0x2BE74C0	PENDIE
 VersusBattle.Online.Scripts.Game.GameStartInfoExtension	TryConvertToGuild	0x2BE7514	PENDIENTE		
 VersusBattle.Online.Scripts.Game.GameStartInfoExtension	GuildIDOrNull	0x2BE759C	PENDIENTE		
 MatchStartInfo.BossFight.RoomMatch.Assault	get_EqualityContract	0x2BE8B1C	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-MatchStartInfo.BossFight.RoomMatch.Assault	ToString	0x2BE8B88	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Assault	PrintMembers	0x2BE8C70	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Assault	op_Inequality	0x2BE8C78	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Assault	op_Equality	0x2BE8CB8	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Assault	GetHashCode	0x2BE8CDC	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Assault	Equals	0x2BE8CE0	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Assault	Equals	0x2BE8D6C	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Assault	Equals	0x2BE8D78	PENDIENTE		
+MatchStartInfo.BossFight.RoomMatch.Assault	ToString	0x2BE8B88	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Assault	PrintMembers	0x2BE8C70	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Assault	op_Inequality	0x2BE8C78	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Assault	op_Equality	0x2BE8CB8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Assault	GetHashCode	0x2BE8CDC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Assault	Equals	0x2BE8CE0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Assault	Equals	0x2BE8D6C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Assault	Equals	0x2BE8D78	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.BossFight.RoomMatch.Assault	.ctor	0x2BE8DE0	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.BossFight.RoomMatch.Assault	.ctor	0x2BE8DE8	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.BossFight.RoomMatch.Common	.ctor	0x2BE8648	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.BossFight.RoomMatch.Common	get_EqualityContract	0x2BE8654	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 MatchStartInfo.BossFight.RoomMatch.Common	get_UseRelicCount	0x2BE86C0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 MatchStartInfo.BossFight.RoomMatch.Common	set_UseRelicCount	0x2BE86C8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-MatchStartInfo.BossFight.RoomMatch.Common	ToString	0x2BE86D0	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Common	PrintMembers	0x2BE87B8	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Common	op_Inequality	0x2BE8864	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Common	op_Equality	0x2BE88A4	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Common	GetHashCode	0x2BE88C8	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Common	Equals	0x2BE8944	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Common	Equals	0x2BE89D0	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Common	Equals	0x2BE89DC	PENDIENTE		
+MatchStartInfo.BossFight.RoomMatch.Common	ToString	0x2BE86D0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Common	PrintMembers	0x2BE87B8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Common	op_Inequality	0x2BE8864	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Common	op_Equality	0x2BE88A4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Common	GetHashCode	0x2BE88C8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Common	Equals	0x2BE8944	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Common	Equals	0x2BE89D0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch.Common	Equals	0x2BE89DC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.BossFight.RoomMatch.Common	.ctor	0x2BE8ADC	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch.Common	Deconstruct	0x2BE8B10	PENDIENTE		
+MatchStartInfo.BossFight.RoomMatch.Common	Deconstruct	0x2BE8B10	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.BossFight.RoomMatch	get_EqualityContract	0x2BE83D4	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-MatchStartInfo.BossFight.RoomMatch	ToString	0x2BE8440	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch	PrintMembers	0x2BE8528	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch	op_Inequality	0x2BE8530	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch	op_Equality	0x2BE856C	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch	GetHashCode	0x2BE858C	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch	Equals	0x2BE8590	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch	Equals	0x2BE8618	PENDIENTE		
-MatchStartInfo.BossFight.RoomMatch	Equals	0x2BE8624	PENDIENTE		
+MatchStartInfo.BossFight.RoomMatch	ToString	0x2BE8440	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch	PrintMembers	0x2BE8528	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch	op_Inequality	0x2BE8530	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch	op_Equality	0x2BE856C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch	GetHashCode	0x2BE858C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch	Equals	0x2BE8590	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch	Equals	0x2BE8618	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight.RoomMatch	Equals	0x2BE8624	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.BossFight.RoomMatch	.ctor	0x2BE8638	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.BossFight.RoomMatch	.ctor	0x2BE8640	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.BossFight	get_EqualityContract	0x2BE8160	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-MatchStartInfo.BossFight	ToString	0x2BE81CC	PENDIENTE		
-MatchStartInfo.BossFight	PrintMembers	0x2BE82B4	PENDIENTE		
-MatchStartInfo.BossFight	op_Inequality	0x2BE82BC	PENDIENTE		
-MatchStartInfo.BossFight	op_Equality	0x2BE82F8	PENDIENTE		
-MatchStartInfo.BossFight	GetHashCode	0x2BE8318	PENDIENTE		
-MatchStartInfo.BossFight	Equals	0x2BE831C	PENDIENTE		
-MatchStartInfo.BossFight	Equals	0x2BE83A4	PENDIENTE		
-MatchStartInfo.BossFight	Equals	0x2BE83B0	PENDIENTE		
+MatchStartInfo.BossFight	ToString	0x2BE81CC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight	PrintMembers	0x2BE82B4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight	op_Inequality	0x2BE82BC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight	op_Equality	0x2BE82F8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight	GetHashCode	0x2BE8318	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight	Equals	0x2BE831C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight	Equals	0x2BE83A4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.BossFight	Equals	0x2BE83B0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.BossFight	.ctor	0x2BE83C4	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.BossFight	.ctor	0x2BE83CC	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.TeamVS.Match	.ctor	0x2BE95A0	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.TeamVS.Match	get_EqualityContract	0x2BE95AC	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 MatchStartInfo.TeamVS.Match	get_UseRelicCount	0x2BE9618	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 MatchStartInfo.TeamVS.Match	set_UseRelicCount	0x2BE9620	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-MatchStartInfo.TeamVS.Match	ToString	0x2BE9628	PENDIENTE		
-MatchStartInfo.TeamVS.Match	PrintMembers	0x2BE9710	PENDIENTE		
-MatchStartInfo.TeamVS.Match	op_Inequality	0x2BE97BC	PENDIENTE		
-MatchStartInfo.TeamVS.Match	op_Equality	0x2BE97FC	PENDIENTE		
-MatchStartInfo.TeamVS.Match	GetHashCode	0x2BE9820	PENDIENTE		
-MatchStartInfo.TeamVS.Match	Equals	0x2BE989C	PENDIENTE		
-MatchStartInfo.TeamVS.Match	Equals	0x2BE9928	PENDIENTE		
-MatchStartInfo.TeamVS.Match	Equals	0x2BE9934	PENDIENTE		
+MatchStartInfo.TeamVS.Match	ToString	0x2BE9628	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.Match	PrintMembers	0x2BE9710	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.Match	op_Inequality	0x2BE97BC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.Match	op_Equality	0x2BE97FC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.Match	GetHashCode	0x2BE9820	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.Match	Equals	0x2BE989C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.Match	Equals	0x2BE9928	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.Match	Equals	0x2BE9934	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.TeamVS.Match	.ctor	0x2BE9A34	PENDIENTE		
-MatchStartInfo.TeamVS.Match	Deconstruct	0x2BE9A68	PENDIENTE		
+MatchStartInfo.TeamVS.Match	Deconstruct	0x2BE9A68	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.TeamVS.RoomMatch	get_EqualityContract	0x2BE9A74	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-MatchStartInfo.TeamVS.RoomMatch	ToString	0x2BE9AE0	PENDIENTE		
-MatchStartInfo.TeamVS.RoomMatch	PrintMembers	0x2BE9BC8	PENDIENTE		
-MatchStartInfo.TeamVS.RoomMatch	op_Inequality	0x2BE9BD0	PENDIENTE		
-MatchStartInfo.TeamVS.RoomMatch	op_Equality	0x2BE9C0C	PENDIENTE		
-MatchStartInfo.TeamVS.RoomMatch	GetHashCode	0x2BE9C2C	PENDIENTE		
-MatchStartInfo.TeamVS.RoomMatch	Equals	0x2BE9C30	PENDIENTE		
-MatchStartInfo.TeamVS.RoomMatch	Equals	0x2BE9CB8	PENDIENTE		
-MatchStartInfo.TeamVS.RoomMatch	Equals	0x2BE9CC4	PENDIENTE		
+MatchStartInfo.TeamVS.RoomMatch	ToString	0x2BE9AE0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.RoomMatch	PrintMembers	0x2BE9BC8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.RoomMatch	op_Inequality	0x2BE9BD0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.RoomMatch	op_Equality	0x2BE9C0C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.RoomMatch	GetHashCode	0x2BE9C2C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.RoomMatch	Equals	0x2BE9C30	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.RoomMatch	Equals	0x2BE9CB8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS.RoomMatch	Equals	0x2BE9CC4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.TeamVS.RoomMatch	.ctor	0x2BE9D2C	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.TeamVS.RoomMatch	.ctor	0x2BE9D34	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.TeamVS	get_EqualityContract	0x2BE932C	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-MatchStartInfo.TeamVS	ToString	0x2BE9398	PENDIENTE		
-MatchStartInfo.TeamVS	PrintMembers	0x2BE9480	PENDIENTE		
-MatchStartInfo.TeamVS	op_Inequality	0x2BE9488	PENDIENTE		
-MatchStartInfo.TeamVS	op_Equality	0x2BE94C4	PENDIENTE		
-MatchStartInfo.TeamVS	GetHashCode	0x2BE94E4	PENDIENTE		
-MatchStartInfo.TeamVS	Equals	0x2BE94E8	PENDIENTE		
-MatchStartInfo.TeamVS	Equals	0x2BE9570	PENDIENTE		
-MatchStartInfo.TeamVS	Equals	0x2BE957C	PENDIENTE		
+MatchStartInfo.TeamVS	ToString	0x2BE9398	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS	PrintMembers	0x2BE9480	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS	op_Inequality	0x2BE9488	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS	op_Equality	0x2BE94C4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS	GetHashCode	0x2BE94E4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS	Equals	0x2BE94E8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS	Equals	0x2BE9570	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.TeamVS	Equals	0x2BE957C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.TeamVS	.ctor	0x2BE9590	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.TeamVS	.ctor	0x2BE9598	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.Versus.Match	.ctor	0x2BE7C8C	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.Versus.Match	get_EqualityContract	0x2BE7C98	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
 MatchStartInfo.Versus.Match	get_UseRelicCount	0x2BE7D04	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 MatchStartInfo.Versus.Match	set_UseRelicCount	0x2BE7D0C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-MatchStartInfo.Versus.Match	ToString	0x2BE7D14	PENDIENTE		
-MatchStartInfo.Versus.Match	PrintMembers	0x2BE7DFC	PENDIENTE		
-MatchStartInfo.Versus.Match	op_Inequality	0x2BE7EA8	PENDIENTE		
-MatchStartInfo.Versus.Match	op_Equality	0x2BE7EE8	PENDIENTE		
-MatchStartInfo.Versus.Match	GetHashCode	0x2BE7F0C	PENDIENTE		
-MatchStartInfo.Versus.Match	Equals	0x2BE7F88	PENDIENTE		
-MatchStartInfo.Versus.Match	Equals	0x2BE8014	PENDIENTE		
-MatchStartInfo.Versus.Match	Equals	0x2BE8020	PENDIENTE		
+MatchStartInfo.Versus.Match	ToString	0x2BE7D14	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus.Match	PrintMembers	0x2BE7DFC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus.Match	op_Inequality	0x2BE7EA8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus.Match	op_Equality	0x2BE7EE8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus.Match	GetHashCode	0x2BE7F0C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus.Match	Equals	0x2BE7F88	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus.Match	Equals	0x2BE8014	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus.Match	Equals	0x2BE8020	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.Versus.Match	.ctor	0x2BE8120	PENDIENTE		
-MatchStartInfo.Versus.Match	Deconstruct	0x2BE8154	PENDIENTE		
+MatchStartInfo.Versus.Match	Deconstruct	0x2BE8154	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.Versus	get_EqualityContract	0x2BE79C4	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-MatchStartInfo.Versus	ToString	0x2BE7A30	PENDIENTE		
-MatchStartInfo.Versus	PrintMembers	0x2BE7B18	PENDIENTE		
-MatchStartInfo.Versus	op_Inequality	0x2BE7B20	PENDIENTE		
-MatchStartInfo.Versus	op_Equality	0x2BE7B5C	PENDIENTE		
-MatchStartInfo.Versus	GetHashCode	0x2BE7B7C	PENDIENTE		
-MatchStartInfo.Versus	Equals	0x2BE7B80	PENDIENTE		
-MatchStartInfo.Versus	Equals	0x2BE7C08	PENDIENTE		
-MatchStartInfo.Versus	Equals	0x2BE7C14	PENDIENTE		
+MatchStartInfo.Versus	ToString	0x2BE7A30	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus	PrintMembers	0x2BE7B18	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus	op_Inequality	0x2BE7B20	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus	op_Equality	0x2BE7B5C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus	GetHashCode	0x2BE7B7C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus	Equals	0x2BE7B80	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus	Equals	0x2BE7C08	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.Versus	Equals	0x2BE7C14	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.Versus	.ctor	0x2BE7C7C	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.Versus	.ctor	0x2BE7C84	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.WorldBoss.Match	get_EqualityContract	0x2BE9064	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-MatchStartInfo.WorldBoss.Match	ToString	0x2BE90D0	PENDIENTE		
-MatchStartInfo.WorldBoss.Match	PrintMembers	0x2BE91B8	PENDIENTE		
-MatchStartInfo.WorldBoss.Match	op_Inequality	0x2BE91C0	PENDIENTE		
-MatchStartInfo.WorldBoss.Match	op_Equality	0x2BE91FC	PENDIENTE		
-MatchStartInfo.WorldBoss.Match	GetHashCode	0x2BE921C	PENDIENTE		
-MatchStartInfo.WorldBoss.Match	Equals	0x2BE9220	PENDIENTE		
-MatchStartInfo.WorldBoss.Match	Equals	0x2BE92A8	PENDIENTE		
-MatchStartInfo.WorldBoss.Match	Equals	0x2BE92B4	PENDIENTE		
+MatchStartInfo.WorldBoss.Match	ToString	0x2BE90D0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss.Match	PrintMembers	0x2BE91B8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss.Match	op_Inequality	0x2BE91C0	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss.Match	op_Equality	0x2BE91FC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss.Match	GetHashCode	0x2BE921C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss.Match	Equals	0x2BE9220	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss.Match	Equals	0x2BE92A8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss.Match	Equals	0x2BE92B4	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.WorldBoss.Match	.ctor	0x2BE931C	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.WorldBoss.Match	.ctor	0x2BE9324	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.WorldBoss	get_EqualityContract	0x2BE8DF0	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
-MatchStartInfo.WorldBoss	ToString	0x2BE8E5C	PENDIENTE		
-MatchStartInfo.WorldBoss	PrintMembers	0x2BE8F44	PENDIENTE		
-MatchStartInfo.WorldBoss	op_Inequality	0x2BE8F4C	PENDIENTE		
-MatchStartInfo.WorldBoss	op_Equality	0x2BE8F88	PENDIENTE		
-MatchStartInfo.WorldBoss	GetHashCode	0x2BE8FA8	PENDIENTE		
-MatchStartInfo.WorldBoss	Equals	0x2BE8FAC	PENDIENTE		
-MatchStartInfo.WorldBoss	Equals	0x2BE9034	PENDIENTE		
-MatchStartInfo.WorldBoss	Equals	0x2BE9040	PENDIENTE		
+MatchStartInfo.WorldBoss	ToString	0x2BE8E5C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss	PrintMembers	0x2BE8F44	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss	op_Inequality	0x2BE8F4C	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss	op_Equality	0x2BE8F88	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss	GetHashCode	0x2BE8FA8	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss	Equals	0x2BE8FAC	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss	Equals	0x2BE9034	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
+MatchStartInfo.WorldBoss	Equals	0x2BE9040	NO APLICA		(no leido) codigo generado por el compilador para un record de C#
 MatchStartInfo.WorldBoss	.ctor	0x2BE9054	NO APLICA		(filtro automatico, no leido) constructor vacio
 MatchStartInfo.WorldBoss	.ctor	0x2BE905C	NO APLICA		(filtro automatico, no leido) constructor vacio
 VersusBattle.Online.Scripts.Game.MatchStartInfo	get_EqualityContract	0x2BE7650	NO APLICA		(filtro automatico, no leido) miembro de record generado por el compilador
@@ -6482,9 +6482,9 @@ TeamVSRoomEndPresenter._DealDummyLike_d__19	MoveNext	0x2B61E10	PENDIENTE
 TeamVSRoomEndPresenter._DealDummyLike_d__19	SetStateMachine	0x2B6227C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 TeamVSRoomEndPresenter._GoToNextGame_d__27	MoveNext	0x2B62288	PENDIENTE		
 TeamVSRoomEndPresenter._GoToNextGame_d__27	SetStateMachine	0x2B6306C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-TeamVSRoomEndPresenter._ShowResultEffect_d__26	MoveNext	0x2B63078	PENDIENTE		
+TeamVSRoomEndPresenter._ShowResultEffect_d__26	MoveNext	0x2B63078	CORREGIDA	RecoveredResultList.cs	lista animada
 TeamVSRoomEndPresenter._ShowResultEffect_d__26	SetStateMachine	0x2B63E14	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-TeamVSRoomEndPresenter._ShowSummonReward_d__29	MoveNext	0x2B66C34	PENDIENTE		
+TeamVSRoomEndPresenter._ShowSummonReward_d__29	MoveNext	0x2B66C34	FALTA		summon_rewards del 1131
 TeamVSRoomEndPresenter._ShowSummonReward_d__29	SetStateMachine	0x2B6744C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 TeamVSRoomEndPresenter.__c	.cctor	0x2B61C60	NO APLICA		(filtro automatico, no leido) clase generada por el compilador
 TeamVSRoomEndPresenter.__c	.ctor	0x2B61CC8	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
@@ -6545,7 +6545,7 @@ TeamVSBeatmapNoteSplitter.BeatmapActionModelComparer	.cctor	0x2B71E58	PENDIENTE
 VersusBattle.Online.Scripts.TeamVS.BeatMap.TeamVSBeatmapNoteSplitter	get_HasFinished	0x2B71A14	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.TeamVS.BeatMap.TeamVSBeatmapNoteSplitter	set_HasFinished	0x2B71A1C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.TeamVS.BeatMap.TeamVSBeatmapNoteSplitter	.ctor	0x2B71A28	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.BeatMap.TeamVSBeatmapNoteSplitter	SplitNotes	0x2B71A64	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVS.BeatMap.TeamVSBeatmapNoteSplitter	SplitNotes	0x2B71A64	CORREGIDA	commit 9944477	barra PK x3
 VersusBattle.Online.Scripts.TeamVS.Loading.TeamVSPlayerInfoGroup	CleanCells	0x2B71788	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVS.Loading.TeamVSPlayerInfoGroup	GetCandidateCell	0x2B717D0	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVS.Loading.TeamVSPlayerInfoGroup	SetCallGodText	0x2B71880	PENDIENTE		
@@ -8302,10 +8302,10 @@ VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	set_CurrentCountDo
 VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	.ctor	0x2A5589C	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
 VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	InitGameTs	0x2A559B4	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
 VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	AssignSynchronizedGameStartTs	0x2A55BD4	CORREGIDA	RecoveredWorldBossBattle.cs:135	Etapas: efectos de entrada (5300 ms fijos) + RPG (3000 ms, solo modo RPG, que el port no tiene). Antes el port empezaba en start_ts
-VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	CalculatePredefined	0x2A55DC4	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	AssignEntryEffectStartTs	0x2A55E84	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetStageEndTsForStage	0x2A55EF4	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetTsImpl	0x2A55F9C	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	CalculatePredefined	0x2A55DC4	IGUAL	RecoveredWorldBossBattle.cs EntryEffectTs	suma de retrasos por etapa; el port hace la misma suma sin la tabla
+VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	AssignEntryEffectStartTs	0x2A55E84	IGUAL	RecoveredWorldBossBattle.cs EntryEffectTs	suma de retrasos por etapa; el port hace la misma suma sin la tabla
+VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetStageEndTsForStage	0x2A55EF4	IGUAL	RecoveredWorldBossBattle.cs EntryEffectTs	suma de retrasos por etapa; el port hace la misma suma sin la tabla
+VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetTsImpl	0x2A55F9C	IGUAL	RecoveredWorldBossBattle.cs EntryEffectTs	suma de retrasos por etapa; el port hace la misma suma sin la tabla
 VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetStageEndTotalOffsetTsForStage	0x2A561A0	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	GetStageOffsetTsForStage	0x2A56248	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.PlayRoomTimeCoordinator	ToString	0x2A562F0	PENDIENTE		
@@ -8393,7 +8393,7 @@ WorldBossRoomEndPresenter._DealDummyLike_d__20	MoveNext	0x2A61254	PENDIENTE
 WorldBossRoomEndPresenter._DealDummyLike_d__20	SetStateMachine	0x2A616C0	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 WorldBossRoomEndPresenter._GoToNextGame_d__28	MoveNext	0x2A616CC	PENDIENTE		
 WorldBossRoomEndPresenter._GoToNextGame_d__28	SetStateMachine	0x2A61DC8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-WorldBossRoomEndPresenter._ShowResultEffect_d__27	MoveNext	0x2A61DD4	PENDIENTE		
+WorldBossRoomEndPresenter._ShowResultEffect_d__27	MoveNext	0x2A61DD4	CORREGIDA	RecoveredResultList.cs	lista animada
 WorldBossRoomEndPresenter._ShowResultEffect_d__27	SetStateMachine	0x2A6269C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 WorldBossRoomEndPresenter.__c	.cctor	0x2A61098	NO APLICA		(filtro automatico, no leido) clase generada por el compilador
 WorldBossRoomEndPresenter.__c	.ctor	0x2A61100	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
@@ -8935,10 +8935,10 @@ PlayerResultCellAnimation.__c	.ctor	0x2A689A0	NO APLICA		(filtro automatico, no 
 PlayerResultCellAnimation.__c	_DoAnimation_b__9_0	0x2A689A8	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultCellAnimation	get_HasPlayed	0x2A686F8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultCellAnimation	set_HasPlayed	0x2A68700	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultCellAnimation	Awake	0x2A6870C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultCellAnimation	Start	0x2A68734	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultCellAnimation	DoAnimation	0x2A68760	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultCellAnimation	.ctor	0x2A68920	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultCellAnimation	Awake	0x2A6870C	CORREGIDA	RecoveredResultList.cs	lista animada
+VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultCellAnimation	Start	0x2A68734	CORREGIDA	RecoveredResultList.cs	lista animada
+VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultCellAnimation	DoAnimation	0x2A68760	CORREGIDA	RecoveredResultList.cs	lista animada
+VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultCellAnimation	.ctor	0x2A68920	CORREGIDA	RecoveredResultList.cs	lista animada
 PlayerResultScroller.PlayerResultExtraInfo	.ctor	0x2A691D8	PENDIENTE		
 PlayerResultScroller.PlayerResultExtraInfo	get_LikedClickedStatus	0x2A69388	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 PlayerResultScroller.PlayerResultExtraInfo	set_LikedClickedStatus	0x2A69390	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -8960,24 +8960,24 @@ VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScroller	GetCellViewSiz
 VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScroller	RaiseOnPraising	0x2A692C8	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScroller	RaiseOnFriendRequestSending	0x2A692E4	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScroller	.ctor	0x2A69300	PENDIENTE		
-PlayerResultScrollerAnimation._DoAnimation_d__13	MoveNext	0x2A697F0	PENDIENTE		
+PlayerResultScrollerAnimation._DoAnimation_d__13	MoveNext	0x2A697F0	CORREGIDA	RecoveredResultList.cs	lista animada
 PlayerResultScrollerAnimation._DoAnimation_d__13	SetStateMachine	0x2A6A5B0	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-PlayerResultScrollerAnimation._EnsureInRange_d__14	MoveNext	0x2A6A5BC	PENDIENTE		
+PlayerResultScrollerAnimation._EnsureInRange_d__14	MoveNext	0x2A6A5BC	CORREGIDA	RecoveredResultList.cs	lista animada
 PlayerResultScrollerAnimation._EnsureInRange_d__14	SetStateMachine	0x2A6ABA0	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	Awake	0x2A69430	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	DoAnimation	0x2A6945C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	EnsureInRange	0x2A69530	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	IsFullyVisible	0x2A69664	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	FullyVisibleNormalizedPos	0x2A696A8	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	ToNormalized	0x2A696C4	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	GetCell	0x2A696D8	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	.ctor	0x2A6975C	PENDIENTE		
-WinConditionAnimation._DoAnimation_d__3	MoveNext	0x2A6AF74	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	Awake	0x2A69430	CORREGIDA	RecoveredResultList.cs	lista animada
+VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	DoAnimation	0x2A6945C	CORREGIDA	RecoveredResultList.cs	lista animada
+VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	EnsureInRange	0x2A69530	CORREGIDA	RecoveredResultList.cs	lista animada
+VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	IsFullyVisible	0x2A69664	CORREGIDA	RecoveredResultList.cs	lista animada
+VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	FullyVisibleNormalizedPos	0x2A696A8	CORREGIDA	RecoveredResultList.cs	lista animada
+VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	ToNormalized	0x2A696C4	CORREGIDA	RecoveredResultList.cs	lista animada
+VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	GetCell	0x2A696D8	CORREGIDA	RecoveredResultList.cs	lista animada
+VersusBattle.Online.Scripts.WorldBoss.Result.PlayerResultScrollerAnimation	.ctor	0x2A6975C	CORREGIDA	RecoveredResultList.cs	lista animada
+WinConditionAnimation._DoAnimation_d__3	MoveNext	0x2A6AF74	CORREGIDA	RecoveredResultList.cs	
 WinConditionAnimation._DoAnimation_d__3	SetStateMachine	0x2A6B54C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionAnimation	Awake	0x2A6ABF8	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionAnimation	Add	0x2A6AD50	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionAnimation	DoAnimation	0x2A6AE1C	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionAnimation	.ctor	0x2A6AEEC	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionAnimation	Awake	0x2A6ABF8	CORREGIDA	RecoveredResultList.cs	
+VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionAnimation	Add	0x2A6AD50	CORREGIDA	RecoveredResultList.cs	
+VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionAnimation	DoAnimation	0x2A6AE1C	CORREGIDA	RecoveredResultList.cs	
+VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionAnimation	.ctor	0x2A6AEEC	CORREGIDA	RecoveredResultList.cs	
 VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionItem	get_MarkParent	0x2A6B558	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionItem	set_MarkParent	0x2A6B560	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionItem	Refresh	0x2A6B568	PENDIENTE		
@@ -8986,10 +8986,10 @@ VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionSummary	get_SummaryTran
 VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionSummary	set_SummaryTransform	0x2A6B5E4	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionSummary	Init	0x2A6B5EC	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.Result.WinConditionSummary	.ctor	0x2A6B6CC	PENDIENTE		
-WinParticleEffect._ShowWinParticles_d__1	MoveNext	0x2A6B7AC	PENDIENTE		
+WinParticleEffect._ShowWinParticles_d__1	MoveNext	0x2A6B7AC	IGUAL	RecoveredResultList.cs:51	0,5 / 0,05 / 0,34 / 0,34 / 0,385 s y SE_Win_Arena
 WinParticleEffect._ShowWinParticles_d__1	SetStateMachine	0x2A6C7D8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VersusBattle.Online.Scripts.WorldBoss.Result.WinParticleEffect	ShowWinParticles	0x2A6B6D4	PENDIENTE		
-VersusBattle.Online.Scripts.WorldBoss.Result.WinParticleEffect	.ctor	0x2A6B7A4	PENDIENTE		
+VersusBattle.Online.Scripts.WorldBoss.Result.WinParticleEffect	ShowWinParticles	0x2A6B6D4	IGUAL	RecoveredResultList.cs:51	
+VersusBattle.Online.Scripts.WorldBoss.Result.WinParticleEffect	.ctor	0x2A6B7A4	IGUAL	RecoveredResultList.cs:51	
 VersusBattle.Online.Scripts.WorldBoss.Result.WorldBossMissionDiamondCell	GetText	0x2A6C7E4	PENDIENTE		
 VersusBattle.Online.Scripts.WorldBoss.Result.WorldBossMissionDiamondCell	.ctor	0x2A6C7F0	PENDIENTE		
 VersusBattle.Scrpits.ApocalypseRoleConfig	get_InPrefab	0x2A0618C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -9808,16 +9808,16 @@ VersusBattle.Scrpits.PlayRoom.VSRivalClickKeyEffect	SetAnimator	0x2A21DB0	PENDIE
 VersusBattle.Scrpits.PlayRoom.VSRivalClickKeyEffect	.ctor	0x2A21DB8	PENDIENTE		
 VersusBattle.Scrpits.PlayRoom.VSRivalClickKeyEffect	.cctor	0x2A21DC0	PENDIENTE		
 VersusBattle.Scrpits.PlayRoom.VSScoreHelper	get_TotalScore	0x2A21E28	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-VersusBattle.Scrpits.PlayRoom.VSScoreHelper	.ctor	0x2A21E30	PENDIENTE		
-VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetTotalScore	0x2A21ED0	PENDIENTE		
-VersusBattle.Scrpits.PlayRoom.VSScoreHelper	.ctor	0x2A21EDC	PENDIENTE		
-VersusBattle.Scrpits.PlayRoom.VSScoreHelper	.ctor	0x2A21F34	PENDIENTE		
-VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetPlayerNoteCount	0x2A21FA0	PENDIENTE		
-VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetPlayerComboCount	0x2A21FA8	PENDIENTE		
-VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetUserOneComboHitScore	0x2A21FB0	PENDIENTE		
-VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetPlayerOneComboHitScore	0x2A22040	PENDIENTE		
-VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetRiverOneComboHitScore	0x2A22090	PENDIENTE		
-VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetRiverComboCount	0x2A220E0	PENDIENTE		
+VersusBattle.Scrpits.PlayRoom.VSScoreHelper	.ctor	0x2A21E30	IGUAL	RecoveredRoomBattle.cs:272, :522	total dificultad*1000, 100/75/50 por ciento por combo y el fallo resta
+VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetTotalScore	0x2A21ED0	IGUAL	RecoveredRoomBattle.cs:272, :522	total dificultad*1000, 100/75/50 por ciento por combo y el fallo resta
+VersusBattle.Scrpits.PlayRoom.VSScoreHelper	.ctor	0x2A21EDC	IGUAL	RecoveredRoomBattle.cs:272, :522	total dificultad*1000, 100/75/50 por ciento por combo y el fallo resta
+VersusBattle.Scrpits.PlayRoom.VSScoreHelper	.ctor	0x2A21F34	IGUAL	RecoveredRoomBattle.cs:272, :522	total dificultad*1000, 100/75/50 por ciento por combo y el fallo resta
+VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetPlayerNoteCount	0x2A21FA0	IGUAL	RecoveredRoomBattle.cs:272, :522	total dificultad*1000, 100/75/50 por ciento por combo y el fallo resta
+VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetPlayerComboCount	0x2A21FA8	IGUAL	RecoveredRoomBattle.cs:272, :522	total dificultad*1000, 100/75/50 por ciento por combo y el fallo resta
+VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetUserOneComboHitScore	0x2A21FB0	IGUAL	RecoveredRoomBattle.cs:272, :522	total dificultad*1000, 100/75/50 por ciento por combo y el fallo resta
+VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetPlayerOneComboHitScore	0x2A22040	IGUAL	RecoveredRoomBattle.cs:272, :522	total dificultad*1000, 100/75/50 por ciento por combo y el fallo resta
+VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetRiverOneComboHitScore	0x2A22090	IGUAL	RecoveredRoomBattle.cs:272, :522	total dificultad*1000, 100/75/50 por ciento por combo y el fallo resta
+VersusBattle.Scrpits.PlayRoom.VSScoreHelper	GetRiverComboCount	0x2A220E0	IGUAL	RecoveredRoomBattle.cs:272, :522	total dificultad*1000, 100/75/50 por ciento por combo y el fallo resta
 DiamondRewardBar._RequestMultipleReward_d__17	MoveNext	0x2A1EB08	PENDIENTE		
 DiamondRewardBar._RequestMultipleReward_d__17	SetStateMachine	0x2A1F8D8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 DiamondRewardBar.__c__DisplayClass16_0	.ctor	0x2A1EA94	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
@@ -10254,12 +10254,12 @@ BossFightEmojiEndRoomPresenters	_AddObserver_b__4_1	0x2AFE6D8	PENDIENTE
 BossFightEntryEffectPresenter	Init	0x2D51CB0	CORREGIDA	RecoveredWorldBossRoles.cs:68	Rol y placa ocultos hasta su efecto
 BossFightEntryEffectPresenter	.ctor	0x2D51D60	PENDIENTE		
 BossFightLifeBar	Start	0x2B05890	PENDIENTE		
-BossFightLifeBar	Init	0x2B05894	PENDIENTE		
+BossFightLifeBar	Init	0x2B05894	IGUAL	RecoveredBossFightBattle.cs:490, RecoveredBossFightLifeBar	coeficiente, x3 si la condicion no es de tipo 1, dos textos de condicion
 BossFightLifeBar	RefreshData	0x2B05D34	PENDIENTE		
-BossFightLifeBar	SetDifficulty	0x2B06054	PENDIENTE		
+BossFightLifeBar	SetDifficulty	0x2B06054	IGUAL	RecoveredBossFightBattle.cs:490, RecoveredBossFightLifeBar	coeficiente, x3 si la condicion no es de tipo 1, dos textos de condicion
 BossFightLifeBar	SetRightHeadIcon	0x2B06074	CORREGIDA	RecoveredRaidHeads.cs:12	Iconos con el rol y el puesto actuales
 BossFightLifeBar	SetLeftHeadIcon	0x2B061BC	PENDIENTE		
-BossFightLifeBar	UpdateLifeBar	0x2B062A0	PENDIENTE		
+BossFightLifeBar	UpdateLifeBar	0x2B062A0	IGUAL	RecoveredBossFightBattle.cs:490, RecoveredBossFightLifeBar	coeficiente, x3 si la condicion no es de tipo 1, dos textos de condicion
 BossFightLifeBar	DealNormalScore	0x2B06354	IGUAL	RecoveredBossFightLifeBar.cs	
 BossFightLifeBar	DealAssaultScore	0x2B06810	PENDIENTE		
 BossFightLifeBar	SwitchIndex	0x2B06B50	CORREGIDA	RecoveredRaidHeads.cs:12	Iconos con el rol y el puesto actuales
@@ -10274,9 +10274,9 @@ BossFightPlayRoomUDPManager	GetUDPClient	0x26C7874	DUDA		El port juega BossFight
 BossFightPlayRoomUDPManager	GetUDPEventCenter	0x26C78E8	DUDA		El port juega BossFight con registros, no con UDP en vivo; falta ver en captura si hay paquetes HIT de otros jugadores
 BossFightPlayRoomUDPManager	GetCurrentScore	0x26C795C	CORREGIDA	RecoveredBossFightBattle.cs:326	Redondeo AwayFromZero
 BossFightPlayRoomUDPManager	.ctor	0x26C79F8	DUDA		El port juega BossFight con registros, no con UDP en vivo; falta ver en captura si hay paquetes HIT de otros jugadores
-BossFightPreparePresenter._SendPrepareCancel_d__24	MoveNext	0x26CA4FC	PENDIENTE		
+BossFightPreparePresenter._SendPrepareCancel_d__24	MoveNext	0x26CA4FC	CORREGIDA	RecoveredBossFight.cs PressStatus	SE_Tap y espera
 BossFightPreparePresenter._SendPrepareCancel_d__24	SetStateMachine	0x26CAA38	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightPreparePresenter._SendPrepare_d__23	MoveNext	0x26C9FB4	PENDIENTE		
+BossFightPreparePresenter._SendPrepare_d__23	MoveNext	0x26C9FB4	CORREGIDA	RecoveredBossFight.cs PressStatus	SE_Tap y espera
 BossFightPreparePresenter._SendPrepare_d__23	SetStateMachine	0x26CA4F0	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightPreparePresenter._StartMatch_d__25	MoveNext	0x26CB79C	PENDIENTE		
 BossFightPreparePresenter._StartMatch_d__25	SetStateMachine	0x26CBEE0	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -10284,29 +10284,29 @@ BossFightPreparePresenter._Start_d__19	MoveNext	0x26CAA44	PENDIENTE
 BossFightPreparePresenter._Start_d__19	SetStateMachine	0x26CB790	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightPreparePresenter.__c	.cctor	0x26C9850	NO APLICA		(filtro automatico, no leido) clase generada por el compilador
 BossFightPreparePresenter.__c	.ctor	0x26C98B8	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
-BossFightPreparePresenter.__c	_Awake_b__15_3	0x26C98C0	PENDIENTE		
+BossFightPreparePresenter.__c	_Awake_b__15_3	0x26C98C0	CORREGIDA	RecoveredBossFight.cs AskLeave	dialogo de disolver y aviso al invitado Ready
 BossFightPreparePresenter.__c	_RolesLoadReady_b__18_0	0x26C9C9C	PENDIENTE		
 BossFightPreparePresenter.__c	_RolesLoadReady_b__18_1	0x26C9CDC	PENDIENTE		
 BossFightPreparePresenter.__c	_Start_b__19_4	0x26C9D34	PENDIENTE		
 BossFightPreparePresenter.__c	_RefreshButton_b__26_0	0x26C9E30	PENDIENTE		
 BossFightPreparePresenter.__c	_RefreshButton_b__26_1	0x26C9F40	PENDIENTE		
 BossFightPreparePresenter	Awake	0x26C7A40	PENDIENTE		
-BossFightPreparePresenter	DealReady	0x26C7CE8	PENDIENTE		
-BossFightPreparePresenter	RolesLoadReady	0x26C7D84	PENDIENTE		
+BossFightPreparePresenter	DealReady	0x26C7CE8	DISTINTA	RecoveredBossFight.cs	el port no exige tener cargados los roles de la sala antes de Ready/Battle (ResourcesNotReadyTip)
+BossFightPreparePresenter	RolesLoadReady	0x26C7D84	DISTINTA	RecoveredBossFight.cs	el port no exige tener cargados los roles de la sala antes de Ready/Battle (ResourcesNotReadyTip)
 BossFightPreparePresenter	SendPrepare	0x26C7FC0	PENDIENTE		
-BossFightPreparePresenter	DealBattle	0x26C8060	PENDIENTE		
+BossFightPreparePresenter	DealBattle	0x26C8060	DISTINTA	RecoveredBossFight.cs	el port no exige tener cargados los roles de la sala antes de Ready/Battle (ResourcesNotReadyTip)
 BossFightPreparePresenter	StartMatch	0x26C8254	PENDIENTE		
 BossFightPreparePresenter	Start	0x26C8300	PENDIENTE		
 BossFightPreparePresenter	OnDestroy	0x26C83B0	PENDIENTE		
 BossFightPreparePresenter	InitUI	0x26C83DC	PENDIENTE		
-BossFightPreparePresenter	SetLoading	0x26C8464	PENDIENTE		
+BossFightPreparePresenter	SetLoading	0x26C8464	CORREGIDA	RecoveredBossFight.cs StatusLoading	
 BossFightPreparePresenter	SendPrepareCancel	0x26C85CC	PENDIENTE		
-BossFightPreparePresenter	RefreshButton	0x26C866C	PENDIENTE		
-BossFightPreparePresenter	RefreshButton	0x26C8CAC	PENDIENTE		
+BossFightPreparePresenter	RefreshButton	0x26C866C	IGUAL	RecoveredBossFight.cs RefreshButtons	
+BossFightPreparePresenter	RefreshButton	0x26C8CAC	IGUAL	RecoveredBossFight.cs RefreshButtons	
 BossFightPreparePresenter	OnWSRefresh	0x26C9058	PENDIENTE		
-BossFightPreparePresenter	ChangePrepareStateIfNeed	0x26C9148	PENDIENTE		
+BossFightPreparePresenter	ChangePrepareStateIfNeed	0x26C9148	NO APLICA		quita Ready en segundo plano (movil)
 BossFightPreparePresenter	ShowInvite	0x26C92EC	PENDIENTE		
-BossFightPreparePresenter	OnApplicationPause	0x26C93D0	PENDIENTE		
+BossFightPreparePresenter	OnApplicationPause	0x26C93D0	NO APLICA		quita Ready en segundo plano (movil)
 BossFightPreparePresenter	.ctor	0x26C93D8	PENDIENTE		
 BossFightPreparePresenter	_Awake_b__15_0	0x26C9460	PENDIENTE		
 BossFightPreparePresenter	_Awake_b__15_1	0x26C966C	PENDIENTE		
@@ -10334,20 +10334,20 @@ BossFightRoleAssets	LoadBossTexture	0x275285C	PENDIENTE
 BossFightRoleAssets	TryLoadNPCAsset	0x2752940	PENDIENTE		
 BossFightRoleAssets	SetEntryEffectModelsForPlayer	0x2752A24	PENDIENTE		
 BossFightRoleAssets	Clear	0x2752E30	PENDIENTE		
-BossFightRoomEndPresenter._DealDummyLike_d__15	MoveNext	0x26D0048	PENDIENTE		
+BossFightRoomEndPresenter._DealDummyLike_d__15	MoveNext	0x26D0048	IGUAL	RecoveredBossFightRoomEnd.cs LikeAfter	
 BossFightRoomEndPresenter._DealDummyLike_d__15	SetStateMachine	0x26D04B4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightRoomEndPresenter._GoToNextGame_d__23	MoveNext	0x26D04C0	PENDIENTE		
 BossFightRoomEndPresenter._GoToNextGame_d__23	SetStateMachine	0x26D0B18	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightRoomEndPresenter._ShowResultEffect_d__22	MoveNext	0x26D0B24	PENDIENTE		
+BossFightRoomEndPresenter._ShowResultEffect_d__22	MoveNext	0x26D0B24	CORREGIDA	RecoveredBossFightRoomEnd.cs ShowResultEffect	podio animado
 BossFightRoomEndPresenter._ShowResultEffect_d__22	SetStateMachine	0x26D1B28	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightRoomEndPresenter._ShowSummonReward_d__24	MoveNext	0x26D1B34	PENDIENTE		
+BossFightRoomEndPresenter._ShowSummonReward_d__24	MoveNext	0x26D1B34	FALTA		summon_rewards del 1131
 BossFightRoomEndPresenter._ShowSummonReward_d__24	SetStateMachine	0x26D234C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightRoomEndPresenter.__c	.cctor	0x26CF37C	NO APLICA		(filtro automatico, no leido) clase generada por el compilador
 BossFightRoomEndPresenter.__c	.ctor	0x26CF3E4	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
-BossFightRoomEndPresenter.__c	_Start_b__11_0	0x26CF3EC	PENDIENTE		
-BossFightRoomEndPresenter.__c	_Start_b__11_1	0x26CF414	PENDIENTE		
-BossFightRoomEndPresenter.__c	_Start_b__11_2	0x26CF42C	PENDIENTE		
-BossFightRoomEndPresenter.__c	_RefreshRewards_b__18_0	0x26CF444	PENDIENTE		
+BossFightRoomEndPresenter.__c	_Start_b__11_0	0x26CF3EC	CORREGIDA	RecoveredBossFightRoomEnd.cs Simplify	
+BossFightRoomEndPresenter.__c	_Start_b__11_1	0x26CF414	CORREGIDA	RecoveredBossFightRoomEnd.cs Simplify	
+BossFightRoomEndPresenter.__c	_Start_b__11_2	0x26CF42C	CORREGIDA	RecoveredBossFightRoomEnd.cs Simplify	
+BossFightRoomEndPresenter.__c	_RefreshRewards_b__18_0	0x26CF444	CORREGIDA	RecoveredBossFightRoomEnd.cs Simplify	
 BossFightRoomEndPresenter.__c__DisplayClass20_0	.ctor	0x26CF45C	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 BossFightRoomEndPresenter.__c__DisplayClass20_0	_TryShowPassiveAD_b__0	0x26CF464	PENDIENTE		
 BossFightRoomEndPresenter.__c__DisplayClass21_0	.ctor	0x26CF480	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
@@ -10365,17 +10365,17 @@ BossFightRoomEndPresenter.__c__DisplayClass22_0	_ShowResultEffect_b__6	0x26CF8DC
 BossFightRoomEndPresenter	Awake	0x26CC678	PENDIENTE		
 BossFightRoomEndPresenter	Init	0x26CC8B8	PENDIENTE		
 BossFightRoomEndPresenter	SavePlayerLikeInfo	0x26CC8F4	PENDIENTE		
-BossFightRoomEndPresenter	Start	0x26CCD2C	PENDIENTE		
+BossFightRoomEndPresenter	Start	0x26CCD2C	CORREGIDA	RecoveredBossFightRoomEnd.cs RefreshRewards	la reliquia (tipos 8/12) va en la celda propia, no en la lista
 BossFightRoomEndPresenter	GoToNextGame	0x26CD538	PENDIENTE		
-BossFightRoomEndPresenter	DealRewards	0x26CD5D8	PENDIENTE		
-BossFightRoomEndPresenter	RefreshScorePart	0x26CD658	PENDIENTE		
-BossFightRoomEndPresenter	RefreshRewards	0x26CD7D4	PENDIENTE		
+BossFightRoomEndPresenter	DealRewards	0x26CD5D8	CORREGIDA	RecoveredBossFightRoomEnd.cs RefreshRewards	la reliquia (tipos 8/12) va en la celda propia, no en la lista
+BossFightRoomEndPresenter	RefreshScorePart	0x26CD658	CORREGIDA	RecoveredBossFightRoomEnd.cs RefreshRewards	la reliquia (tipos 8/12) va en la celda propia, no en la lista
+BossFightRoomEndPresenter	RefreshRewards	0x26CD7D4	CORREGIDA	RecoveredBossFightRoomEnd.cs RefreshRewards	la reliquia (tipos 8/12) va en la celda propia, no en la lista
 BossFightRoomEndPresenter	TryShowPassiveAD	0x26CD9F0	PENDIENTE		
-BossFightRoomEndPresenter	DealDummyLikes	0x26CDAE0	PENDIENTE		
-BossFightRoomEndPresenter	DealDummyLike	0x26CDBB4	PENDIENTE		
+BossFightRoomEndPresenter	DealDummyLikes	0x26CDAE0	IGUAL	RecoveredBossFightRoomEnd.cs	
+BossFightRoomEndPresenter	DealDummyLike	0x26CDBB4	IGUAL	RecoveredBossFightRoomEnd.cs	
 BossFightRoomEndPresenter	Deal	0x26CDC58	PENDIENTE		
-BossFightRoomEndPresenter	ShowSceneTrans	0x26CDCAC	PENDIENTE		
-BossFightRoomEndPresenter	ShowResultEffect	0x26CDDEC	PENDIENTE		
+BossFightRoomEndPresenter	ShowSceneTrans	0x26CDCAC	IGUAL	RecoveredBossFightRoomEnd.cs	
+BossFightRoomEndPresenter	ShowResultEffect	0x26CDDEC	IGUAL	RecoveredBossFightRoomEnd.cs	
 BossFightRoomEndPresenter	ShowSummonReward	0x26CDEC8	PENDIENTE		
 BossFightRoomEndPresenter	OnDestroy	0x26CDFA0	PENDIENTE		
 BossFightRoomEndPresenter	.ctor	0x26CE014	PENDIENTE		
@@ -10485,11 +10485,11 @@ OnlinePrepareManager	ClearPingHelper	0x26F26E4	PENDIENTE
 OnlinePrepareManager	.ctor	0x26F2710	PENDIENTE		
 OnlinePrepareManager	_CheckUseChoiceDiff_b__32_0	0x26F2A20	PENDIENTE		
 OnlinePrepareManager	_WaitUDPPingFinish_b__38_0	0x26F2ABC	PENDIENTE		
-OnlinePrepareSendManager._ChangeRank_d__5	MoveNext	0x26F5260	PENDIENTE		
+OnlinePrepareSendManager._ChangeRank_d__5	MoveNext	0x26F5260	CORREGIDA	RecoveredPrivateRoom.cs WaitReply	espera de 5 s (el envio ya era igual)
 OnlinePrepareSendManager._ChangeRank_d__5	SetStateMachine	0x26F5968	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlinePrepareSendManager._SendMessage_d__6	MoveNext	0x26F5974	PENDIENTE		
+OnlinePrepareSendManager._SendMessage_d__6	MoveNext	0x26F5974	CORREGIDA	RecoveredPrivateRoom.cs WaitReply	espera de 5 s (el envio ya era igual)
 OnlinePrepareSendManager._SendMessage_d__6	SetStateMachine	0x26F6030	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlinePrepareSendManager._SendPlayerStateChange_d__10	MoveNext	0x26F603C	PENDIENTE		
+OnlinePrepareSendManager._SendPlayerStateChange_d__10	MoveNext	0x26F603C	CORREGIDA	RecoveredPrivateRoom.cs WaitReply	espera de 5 s (el envio ya era igual)
 OnlinePrepareSendManager._SendPlayerStateChange_d__10	SetStateMachine	0x26F6A7C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 OnlinePrepareSendManager._StartGame_d__7	MoveNext	0x26F6AD4	PENDIENTE		
 OnlinePrepareSendManager._StartGame_d__7	SetStateMachine	0x26F6F24	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -10510,10 +10510,10 @@ OnlineVSAlertDialog.__c__DisplayClass3_0	_ShowForConfirm_b__0	0x26C26B4	PENDIENT
 OnlineVSAlertDialog.__c__DisplayClass4_0	.ctor	0x26C2524	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 OnlineVSAlertDialog.__c__DisplayClass4_0	_ShowForOKCancel_b__0	0x26C26F0	PENDIENTE		
 OnlineVSAlertDialog.__c__DisplayClass4_0	_ShowForOKCancel_b__1	0x26C2730	PENDIENTE		
-OnlineVSAlertDialog	ShowWithTitle	0x26C1F34	PENDIENTE		
-OnlineVSAlertDialog	ShowWithoutTitle	0x26C1FD4	PENDIENTE		
-OnlineVSAlertDialog	ShowForConfirm	0x26C2074	PENDIENTE		
-OnlineVSAlertDialog	ShowForOKCancel	0x26C2288	PENDIENTE		
+OnlineVSAlertDialog	ShowWithTitle	0x26C1F34	CORREGIDA	RecoveredOnlineAlert.cs Ask	el port usaba BaseDialog
+OnlineVSAlertDialog	ShowWithoutTitle	0x26C1FD4	CORREGIDA	RecoveredOnlineAlert.cs Ask	el port usaba BaseDialog
+OnlineVSAlertDialog	ShowForConfirm	0x26C2074	CORREGIDA	RecoveredOnlineAlert.cs Ask	el port usaba BaseDialog
+OnlineVSAlertDialog	ShowForOKCancel	0x26C2288	CORREGIDA	RecoveredOnlineAlert.cs Ask	el port usaba BaseDialog
 OnlineVSAlertDialog	SetRootCanvasMaskEnable	0x26C252C	PENDIENTE		
 OnlineVSAlertDialog	SetPanelMaskEnable	0x26C2614	PENDIENTE		
 OnlineVSAlertDialog	.ctor	0x26C26AC	PENDIENTE		
@@ -10616,7 +10616,7 @@ OnlineVSGameManager._TryLoadMatchAssetAsyncIfTransferBySimulation_d__207	MoveNex
 OnlineVSGameManager._TryLoadMatchAssetAsyncIfTransferBySimulation_d__207	SetStateMachine	0x26E0FA4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 OnlineVSGameManager._TryPostCreateGameRoomRequest_d__154	MoveNext	0x26E0FB0	PENDIENTE		
 OnlineVSGameManager._TryPostCreateGameRoomRequest_d__154	SetStateMachine	0x26E153C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSGameManager._TryPostExitGameRoomRequest_d__156	MoveNext	0x26E15B8	PENDIENTE		
+OnlineVSGameManager._TryPostExitGameRoomRequest_d__156	MoveNext	0x26E15B8	IGUAL	RecoveredPrivateRoom.cs Leave	
 OnlineVSGameManager._TryPostExitGameRoomRequest_d__156	SetStateMachine	0x26E1AC0	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 OnlineVSGameManager._TryPostJoinGameRoomRequest_d__155	MoveNext	0x26E1B3C	PENDIENTE		
 OnlineVSGameManager._TryPostJoinGameRoomRequest_d__155	SetStateMachine	0x26E20A0	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -10725,11 +10725,11 @@ OnlineVSGameManager	WaitForRoomInfo	0x26D3ECC	PENDIENTE
 OnlineVSGameManager	PrepareRequestGameRoomInfo	0x26D3FA8	PENDIENTE		
 OnlineVSGameManager	CleanRoomInfo	0x26D4020	PENDIENTE		
 OnlineVSGameManager	WSCheckBeforeClosed	0x26D4060	IGUAL	RecoveredRoomSocket.cs; RecoveredVsMatch.cs	1210 = traspaso a simulacion y cierre
-OnlineVSGameManager	ExitGameRoom	0x26D416C	IGUAL	RecoveredRoomBattle.cs:WatchSocket/ExitToMenu	mismo efecto; el estado reactivo no existe en el port
+OnlineVSGameManager	ExitGameRoom	0x26D416C	IGUAL	RecoveredPrivateRoom.cs LeaveWithArena, RecoveredRoomSocket.cs	para el ping y la ubicacion, cierra el WS y POST room/quit
 OnlineVSGameManager	GetNewClientID	0x26D4384	PENDIENTE		
-OnlineVSGameManager	WSClose	0x26D43E8	PENDIENTE		
+OnlineVSGameManager	WSClose	0x26D43E8	IGUAL	RecoveredPrivateRoom.cs LeaveWithArena, RecoveredRoomSocket.cs	para el ping y la ubicacion, cierra el WS y POST room/quit
 OnlineVSGameManager	TryPostExitGameRoomRequest	0x26D450C	PENDIENTE		
-OnlineVSGameManager	ExitGameRoomIfPossible	0x26D4654	PENDIENTE		
+OnlineVSGameManager	ExitGameRoomIfPossible	0x26D4654	IGUAL	RecoveredPrivateRoom.cs LeaveWithArena, RecoveredRoomSocket.cs	para el ping y la ubicacion, cierra el WS y POST room/quit
 OnlineVSGameManager	InitVSRoomAssets	0x26D472C	PENDIENTE		
 OnlineVSGameManager	SendRoomDecoratingStatusChanged	0x26D47F8	PENDIENTE		
 OnlineVSGameManager	WSSendMessage	0x26D4890	PENDIENTE		
@@ -10840,19 +10840,19 @@ OnlineVSLoadEffect	Show	0x26EE288	PENDIENTE
 OnlineVSLoadEffect	.ctor	0x26EE334	PENDIENTE		
 OnlineVSLoadEffect	.cctor	0x26EE33C	PENDIENTE		
 OnlineVSLoadEffect	_StartMove_b__12_0	0x26EE3A4	PENDIENTE		
-OnlineVSNetGroup	Awake	0x26BF7B0	PENDIENTE		
-OnlineVSNetGroup	SetPlayerPlayType	0x26BF840	PENDIENTE		
+OnlineVSNetGroup	Awake	0x26BF7B0	CORREGIDA	RecoveredVsHud.cs SetNet/SetRivalLeft	faltaba el aviso propio al caerse mi red; el resto igual
+OnlineVSNetGroup	SetPlayerPlayType	0x26BF840	CORREGIDA	RecoveredVsHud.cs SetNet/SetRivalLeft	faltaba el aviso propio al caerse mi red; el resto igual
 OnlineVSNetGroup	InitHighLatency	0x26BF980	PENDIENTE		
 OnlineVSNetGroup	SetLagText	0x26BF9A0	PENDIENTE		
-OnlineVSNetGroup	RefreshSelfNetIcon	0x26BFA30	PENDIENTE		
-OnlineVSNetGroup	RefreshRivalNetIcon	0x26BFA4C	PENDIENTE		
-OnlineVSNetGroup	SetQuitButtonVisible	0x26BFA68	PENDIENTE		
-OnlineVSNetGroup	SetQuitButtonEnabled	0x26BFA98	PENDIENTE		
-OnlineVSNetGroup	ChangeQuitToSkip	0x26BFAB8	PENDIENTE		
-OnlineVSNetGroup	SetSelfLeaveTextVisible	0x26BFB24	PENDIENTE		
-OnlineVSNetGroup	SetRivalLeaveTextVisible	0x26BFB7C	PENDIENTE		
+OnlineVSNetGroup	RefreshSelfNetIcon	0x26BFA30	CORREGIDA	RecoveredVsHud.cs SetNet/SetRivalLeft	faltaba el aviso propio al caerse mi red; el resto igual
+OnlineVSNetGroup	RefreshRivalNetIcon	0x26BFA4C	CORREGIDA	RecoveredVsHud.cs SetNet/SetRivalLeft	faltaba el aviso propio al caerse mi red; el resto igual
+OnlineVSNetGroup	SetQuitButtonVisible	0x26BFA68	CORREGIDA	RecoveredVsHud.cs SetNet/SetRivalLeft	faltaba el aviso propio al caerse mi red; el resto igual
+OnlineVSNetGroup	SetQuitButtonEnabled	0x26BFA98	CORREGIDA	RecoveredVsHud.cs SetNet/SetRivalLeft	faltaba el aviso propio al caerse mi red; el resto igual
+OnlineVSNetGroup	ChangeQuitToSkip	0x26BFAB8	DUDA		texto vs_online_cur_score_to_result; no se encontro quien lo llama en los archivos leidos
+OnlineVSNetGroup	SetSelfLeaveTextVisible	0x26BFB24	CORREGIDA	RecoveredVsHud.cs SetNet/SetRivalLeft	faltaba el aviso propio al caerse mi red; el resto igual
+OnlineVSNetGroup	SetRivalLeaveTextVisible	0x26BFB7C	CORREGIDA	RecoveredVsHud.cs SetNet/SetRivalLeft	faltaba el aviso propio al caerse mi red; el resto igual
 OnlineVSNetGroup	.ctor	0x26BFBD4	PENDIENTE		
-OnlineVSNetGroup	_Awake_b__11_0	0x26BFBDC	PENDIENTE		
+OnlineVSNetGroup	_Awake_b__11_0	0x26BFBDC	CORREGIDA	RecoveredVsHud.cs SetNet/SetRivalLeft	faltaba el aviso propio al caerse mi red; el resto igual
 OnlineVSPlayRoomUDPManager	GetUDPClient	0x26F00F4	IGUAL	RecoveredRoomUdp.cs:60	
 OnlineVSPlayRoomUDPManager	GetUDPEventCenter	0x26F0168	IGUAL	RecoveredRoomUdp.cs:60	
 OnlineVSPlayRoomUDPManager	GetCurrentScore	0x26F01DC	CORREGIDA	RecoveredRoomBattle.cs:525	Redondeo AwayFromZero
@@ -11065,13 +11065,13 @@ OnlineVsDialogHelper.__c__DisplayClass8_0	.ctor	0x26C35DC	NO APLICA		(filtro aut
 OnlineVsDialogHelper.__c__DisplayClass8_0	_ResourcesNotReadyTip_b__0	0x26C57F8	PENDIENTE		
 OnlineVsDialogHelper.__c__DisplayClass9_0	.ctor	0x26C3930	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 OnlineVsDialogHelper.__c__DisplayClass9_0	_ShowCustomBgTips_b__0	0x26C5868	PENDIENTE		
-OnlineVsDialogHelper	ShowRoomDismissTipDialog	0x26C2750	PENDIENTE		
-OnlineVsDialogHelper	ExitInquiry	0x26C2A00	PENDIENTE		
-OnlineVsDialogHelper	DissolutionInquiry	0x26C2D24	PENDIENTE		
-OnlineVsDialogHelper	ShowRoomResetTipDialog	0x26C3084	PENDIENTE		
-OnlineVsDialogHelper	ResourcesNotReadyTip	0x26C3334	PENDIENTE		
+OnlineVsDialogHelper	ShowRoomDismissTipDialog	0x26C2750	CORREGIDA	RecoveredOnlineAlert.cs Ask	
+OnlineVsDialogHelper	ExitInquiry	0x26C2A00	CORREGIDA	RecoveredOnlineAlert.cs Ask	
+OnlineVsDialogHelper	DissolutionInquiry	0x26C2D24	CORREGIDA	RecoveredOnlineAlert.cs Ask	
+OnlineVsDialogHelper	ShowRoomResetTipDialog	0x26C3084	CORREGIDA	RecoveredRoomBattle.cs OnRoomRestart	
+OnlineVsDialogHelper	ResourcesNotReadyTip	0x26C3334	FALTA		aviso vs_wait_resources_load si se pulsa Ready sin tener cargados los roles; el port carga al empezar la partida
 OnlineVsDialogHelper	ShowCustomBgTips	0x26C35E4	PENDIENTE		
-OnlineVsDialogHelper	ShowErrorDialog	0x26C3938	PENDIENTE		
+OnlineVsDialogHelper	ShowErrorDialog	0x26C3938	CORREGIDA	RecoveredOnlineAlert.cs Ask	
 OnlineVsDialogHelper	ShowLoadingRoom	0x26C3C00	PENDIENTE		
 OnlineVsDialogHelper	ShowOnlinePrepareRoom	0x26C3CE8	PENDIENTE		
 OnlineVsDialogHelper	ExitPrivateRoom	0x26C3EBC	PENDIENTE		
@@ -11148,24 +11148,24 @@ RoomDecorPresenter	.ctor	0x2DA5BC8	PENDIENTE
 RoomDecorPresenter	_InitRoomDecor_b__4_0	0x2DA5D5C	PENDIENTE		
 S12MidEffectConfig	.ctor	0x26B068C	NO APLICA		contenedor de datos, sin logica
 TeamVSLifeBar	IsFriend	0x27019AC	PENDIENTE		
-TeamVSLifeBar	InitPlayerInfo	0x2701A04	PENDIENTE		
-TeamVSLifeBar	InitSliderBg	0x2701F48	PENDIENTE		
-TeamVSLifeBar	InitIconUI	0x2702084	PENDIENTE		
-TeamVSLifeBar	SetDifficulty	0x27020CC	PENDIENTE		
-TeamVSLifeBar	GetIconInfo	0x27020EC	PENDIENTE		
-TeamVSLifeBar	SetPlayerPlayType	0x27022CC	PENDIENTE		
-TeamVSLifeBar	SetHeadIcon	0x27023CC	PENDIENTE		
-TeamVSLifeBar	SetRightHeadIcon	0x27023FC	PENDIENTE		
-TeamVSLifeBar	SetLeftHeadIcon	0x27024A8	PENDIENTE		
-TeamVSLifeBar	UpdateLife	0x2702554	PENDIENTE		
-TeamVSLifeBar	UpdateLifeTypeA	0x2702640	PENDIENTE		
-TeamVSLifeBar	UpdateLifeLegacy	0x27026D0	PENDIENTE		
-TeamVSLifeBar	UpdateLifeTypeB	0x270274C	PENDIENTE		
-TeamVSLifeBar	RefreshTextUI	0x270281C	PENDIENTE		
-TeamVSLifeBar	UpdateLifeBar	0x2702894	PENDIENTE		
-TeamVSLifeBar	UpdateLife	0x2702A0C	PENDIENTE		
-TeamVSLifeBar	GetColor	0x2702AF0	PENDIENTE		
-TeamVSLifeBar	InitIconInfoIfNeed	0x2702B40	PENDIENTE		
+TeamVSLifeBar	InitPlayerInfo	0x2701A04	IGUAL	RecoveredTeamVsBattle.cs:325-370	
+TeamVSLifeBar	InitSliderBg	0x2701F48	IGUAL	RecoveredTeamVsBattle.cs:325-370	
+TeamVSLifeBar	InitIconUI	0x2702084	CORREGIDA	RecoveredTeamVsBattle.cs TvHud.Beat	faltaba el latido del icono de faccion; iconos y colores ya iguales
+TeamVSLifeBar	SetDifficulty	0x27020CC	IGUAL	RecoveredTeamVsBattle.cs:26, :308	max = dificultad*250, mitad >>1, empate 0,5
+TeamVSLifeBar	GetIconInfo	0x27020EC	IGUAL	RecoveredTeamVsBattle.cs:325-370	
+TeamVSLifeBar	SetPlayerPlayType	0x27022CC	IGUAL	RecoveredTeamVsBattle.cs:325-370	
+TeamVSLifeBar	SetHeadIcon	0x27023CC	CORREGIDA	RecoveredTeamVsBattle.cs TvHud.Beat	faltaba el latido del icono de faccion; iconos y colores ya iguales
+TeamVSLifeBar	SetRightHeadIcon	0x27023FC	CORREGIDA	RecoveredTeamVsBattle.cs TvHud.Beat	faltaba el latido del icono de faccion; iconos y colores ya iguales
+TeamVSLifeBar	SetLeftHeadIcon	0x27024A8	CORREGIDA	RecoveredTeamVsBattle.cs TvHud.Beat	faltaba el latido del icono de faccion; iconos y colores ya iguales
+TeamVSLifeBar	UpdateLife	0x2702554	CORREGIDA	RecoveredTeamVsBattle.cs TvHud.Beat	faltaba el latido del icono de faccion; iconos y colores ya iguales
+TeamVSLifeBar	UpdateLifeTypeA	0x2702640	IGUAL	RecoveredTeamVsBattle.cs:26, :308	max = dificultad*250, mitad >>1, empate 0,5
+TeamVSLifeBar	UpdateLifeLegacy	0x27026D0	NO APLICA		variantes que nadie llama en 6.0.6 (UpdateLife usa el tipo A)
+TeamVSLifeBar	UpdateLifeTypeB	0x270274C	NO APLICA		variantes que nadie llama en 6.0.6 (UpdateLife usa el tipo A)
+TeamVSLifeBar	RefreshTextUI	0x270281C	IGUAL	RecoveredTeamVsBattle.cs:325-370	
+TeamVSLifeBar	UpdateLifeBar	0x2702894	IGUAL	RecoveredTeamVsBattle.cs:325-370	
+TeamVSLifeBar	UpdateLife	0x2702A0C	CORREGIDA	RecoveredTeamVsBattle.cs TvHud.Beat	faltaba el latido del icono de faccion; iconos y colores ya iguales
+TeamVSLifeBar	GetColor	0x2702AF0	IGUAL	RecoveredTeamVsBattle.cs:325-370	
+TeamVSLifeBar	InitIconInfoIfNeed	0x2702B40	CORREGIDA	RecoveredTeamVsBattle.cs TvHud.Beat	faltaba el latido del icono de faccion; iconos y colores ya iguales
 TeamVSLifeBar	.ctor	0x2702E7C	PENDIENTE		
 TeamVSLifeBar	.cctor	0x2702FA0	PENDIENTE		
 TeamVSPlayRoomUDPManager	GetUDPClient	0x2704108	FALTA		3v3 en vivo por UDP: el port solo juega la simulacion con registros (sin captura de 3v3 real por UDP)
@@ -11265,8 +11265,8 @@ VSKillProgressPresenter	KillSelf	0x2D5C154	NO APLICA		(clase descartada sin leer
 VSKillProgressPresenter	GeneralKillEffect	0x2D5C1F0	NO APLICA		(clase descartada sin leer) Efecto de una temporada pasada: sin datos en S29
 VSKillProgressPresenter	.ctor	0x2D5C2F0	NO APLICA		(clase descartada sin leer) Efecto de una temporada pasada: sin datos en S29
 VSLifeBar	Start	0x275381C	PENDIENTE		
-VSLifeBar	SetPlayerPlayType	0x2753820	PENDIENTE		
-VSLifeBar	SetDifficulty	0x27539BC	PENDIENTE		
+VSLifeBar	SetPlayerPlayType	0x2753820	IGUAL	RecoveredVsHud.cs	espejo para jefe; ref = dificultad*250
+VSLifeBar	SetDifficulty	0x27539BC	IGUAL	RecoveredVsHud.cs	espejo para jefe; ref = dificultad*250
 VSLifeBar	SetHeadIcon	0x27539E0	PENDIENTE		
 VSLifeBar	NeedResetIcon	0x2753A38	PENDIENTE		
 VSLifeBar	SetRightHeadIcon	0x2753B9C	PENDIENTE		
@@ -11692,7 +11692,7 @@ VSPlayRoomEndPresenter._DealDummyLike_d__47	MoveNext	0x2767EFC	PENDIENTE
 VSPlayRoomEndPresenter._DealDummyLike_d__47	SetStateMachine	0x2768304	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VSPlayRoomEndPresenter._SendWaitResultCostDurationIfInOnlineVSMode_d__36	MoveNext	0x2768310	PENDIENTE		
 VSPlayRoomEndPresenter._SendWaitResultCostDurationIfInOnlineVSMode_d__36	SetStateMachine	0x27689F0	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSPlayRoomEndPresenter._ShowSummonReward_d__42	MoveNext	0x27689FC	PENDIENTE		
+VSPlayRoomEndPresenter._ShowSummonReward_d__42	MoveNext	0x27689FC	FALTA		summon_rewards del 1131
 VSPlayRoomEndPresenter._ShowSummonReward_d__42	SetStateMachine	0x276943C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VSPlayRoomEndPresenter._UpdateCountdown_d__41	MoveNext	0x2769448	PENDIENTE		
 VSPlayRoomEndPresenter._UpdateCountdown_d__41	SetStateMachine	0x2769A80	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -11720,11 +11720,11 @@ VSPlayRoomEndPresenter	UpdateResultIfInOnlineVSModel	0x2765204	IGUAL	RecoveredRo
 VSPlayRoomEndPresenter	LateUpdate	0x2765404	DISTINTA	RecoveredRoomBattle.cs:100	el original muestra en el resultado el motivo de la sala disuelta (texto del servidor, OK -> menu); el port sale por el aviso de sala
 VSPlayRoomEndPresenter	OnDestroy	0x2765668	PENDIENTE		
 VSPlayRoomEndPresenter	SetOKButtonWaiting	0x2765784	FALTA		en sala privada el OK pasa a indicador de carga hasta el 1180; el port cierra el resultado al pulsar
-VSPlayRoomEndPresenter	AttemptReturnMainRoom	0x276608C	PENDIENTE		
-VSPlayRoomEndPresenter	ReturnMainRoom	0x27664D4	PENDIENTE		
+VSPlayRoomEndPresenter	AttemptReturnMainRoom	0x276608C	CORREGIDA	commit 79879de	SE_Tap y transicion
+VSPlayRoomEndPresenter	ReturnMainRoom	0x27664D4	CORREGIDA	commit 79879de	SE_Tap y transicion
 VSPlayRoomEndPresenter	ShowNextPrepareRoom	0x27666B8	IGUAL	RecoveredRoomBattle.cs:855-870	con el 1180 propio vuelve a la sala
 VSPlayRoomEndPresenter	SendWaitResultCostDurationIfInOnlineVSMode	0x27673FC	NO APLICA		telemetria (Tracker)
-VSPlayRoomEndPresenter	ShowSceneTrans	0x27674A4	PENDIENTE		
+VSPlayRoomEndPresenter	ShowSceneTrans	0x27674A4	CORREGIDA	commit 79879de	SE_Tap y transicion
 VSPlayRoomEndPresenter	UpdateCountdown	0x2767644	PENDIENTE		
 VSPlayRoomEndPresenter	ShowSummonReward	0x2767704	FALTA		dialogos de premio por invocacion (summon_rewards del 1131); ninguna captura los trae
 VSPlayRoomEndPresenter	OnApplicationPause	0x27677E8	PENDIENTE		
@@ -12292,20 +12292,20 @@ OnlineLoadingPresenter.__c__DisplayClass25_0	_ShowWaitReturnPrepareRoomDialog_b_
 OnlineLoadingPresenter.__c__DisplayClass25_0	_ShowWaitReturnPrepareRoomDialog_b__1	0x26EC780	PENDIENTE		
 OnlineLoadingPresenter.__c__DisplayClass25_0	_ShowWaitReturnPrepareRoomDialog_b__2	0x26EC80C	PENDIENTE		
 OnlineLoadingPresenter	Awake	0x26EAA04	PENDIENTE		
-OnlineLoadingPresenter	Start	0x26EAAD4	PENDIENTE		
-OnlineLoadingPresenter	ShowLoadAssetsFailDialog	0x26EAD5C	PENDIENTE		
+OnlineLoadingPresenter	Start	0x26EAAD4	IGUAL	RecoveredRoomBattle.cs:87-91, 868-916	sala disuelta, rival fuera, inicio ya pasado y progreso del rival
+OnlineLoadingPresenter	ShowLoadAssetsFailDialog	0x26EAD5C	IGUAL	RecoveredRoomBattle.cs:87-91, 868-916	sala disuelta, rival fuera, inicio ya pasado y progreso del rival
 OnlineLoadingPresenter	InitData	0x26EAF0C	PENDIENTE		
-OnlineLoadingPresenter	UpdateRivalLoadProgress	0x26EAFBC	PENDIENTE		
-OnlineLoadingPresenter	DealRoomRestartMessage	0x26EB0C0	PENDIENTE		
-OnlineLoadingPresenter	StartGame	0x26EB4DC	PENDIENTE		
-OnlineLoadingPresenter	ShowEnterPlayRoomFailDialog	0x26EB654	PENDIENTE		
+OnlineLoadingPresenter	UpdateRivalLoadProgress	0x26EAFBC	IGUAL	RecoveredRoomBattle.cs:87-91, 868-916	sala disuelta, rival fuera, inicio ya pasado y progreso del rival
+OnlineLoadingPresenter	DealRoomRestartMessage	0x26EB0C0	CORREGIDA	RecoveredRoomBattle.cs OnRoomRestart	faltaba el aviso cuando reinicia el otro
+OnlineLoadingPresenter	StartGame	0x26EB4DC	IGUAL	RecoveredRoomBattle.cs:87-91, 868-916	sala disuelta, rival fuera, inicio ya pasado y progreso del rival
+OnlineLoadingPresenter	ShowEnterPlayRoomFailDialog	0x26EB654	IGUAL	RecoveredRoomBattle.cs:87-91, 868-916	sala disuelta, rival fuera, inicio ya pasado y progreso del rival
 OnlineLoadingPresenter	EnterPlayRoom	0x26EB7B4	PENDIENTE		
 OnlineLoadingPresenter	LoadAssets	0x26EB988	PENDIENTE		
-OnlineLoadingPresenter	AttemptBackToPrepareRoom	0x26EBA40	PENDIENTE		
-OnlineLoadingPresenter	BackToPrepareRoom	0x26EBAB0	PENDIENTE		
-OnlineLoadingPresenter	ShowWaitReturnPrepareRoomDialog	0x26EBB24	PENDIENTE		
+OnlineLoadingPresenter	AttemptBackToPrepareRoom	0x26EBA40	DISTINTA	RecoveredRoomBattle.cs OnReturnClick	espera el 1110 igual, pero sin el dialogo vs_online_return_room_wait
+OnlineLoadingPresenter	BackToPrepareRoom	0x26EBAB0	DISTINTA	RecoveredRoomBattle.cs OnReturnClick	espera el 1110 igual, pero sin el dialogo vs_online_return_room_wait
+OnlineLoadingPresenter	ShowWaitReturnPrepareRoomDialog	0x26EBB24	DISTINTA	RecoveredRoomBattle.cs OnReturnClick	espera el 1110 igual, pero sin el dialogo vs_online_return_room_wait
 OnlineLoadingPresenter	OnDestroy	0x26EBD28	PENDIENTE		
 OnlineLoadingPresenter	.ctor	0x26EBDEC	PENDIENTE		
 OnlineLoadingPresenter	_Awake_b__14_0	0x26EBE60	PENDIENTE		
-OnlineLoadingPresenter	_Start_b__15_0	0x26EBE68	PENDIENTE		
+OnlineLoadingPresenter	_Start_b__15_0	0x26EBE68	IGUAL	RecoveredRoomBattle.cs:87-91, 868-916	sala disuelta, rival fuera, inicio ya pasado y progreso del rival
 OnlineLoadingPresenter	_LoadAssets_b__21_0	0x26EC220	PENDIENTE		

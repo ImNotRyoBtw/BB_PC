@@ -26,6 +26,7 @@ namespace BBPC.UnityRuntime
         public Action Abort;
         // ReviveButtonControl.RefreshButton (0x27D5838): VIP y reviveTimes<3 -> boton VIP; si no, StarterPackReviveTimes>0 -> boton "N/10"; si no, boton de anuncio.
         public Func<bool> VipAvailable;public Func<int> FreeTimes;
+        public Func<bool> DefaultRevive;private RecoveredRevivePreview reviveAnim; // los Revive de otros paquetes aun no tienen animacion en el port: queda el corazon
         private Button reviveTimes,reviveVip;private Text reviveTimesNum;
         private readonly GameObject pauseRoot;private readonly Text pauseLabel;
         public readonly Button PauseButton;
@@ -86,6 +87,10 @@ namespace BBPC.UnityRuntime
         {
             StartRoot.SetActive(false);showingDeath=true;RevivePending=false;deathStarted=Time.unscaledTime;
             CountdownView.Root.SetActive(false);DeathView.Root.SetActive(true);DeathView.Find("ReviveCountdownContainer").SetActive(true);pauseRoot.SetActive(false);
+            play.Find("Mask").SetActive(true); // en la 6.1 queda puesta tambien al morir, debajo del panel (brillo 0,7 x 0,4; se ven detras los avisos Custom)
+            // PlayerDeath.Awake 0x285720C: con reviveObject (el Revive equipado, por defecto default_revive del servidor) se apaga el corazon y se instancia encima su animacion, desde el principio.
+            var death=DeathView.Find("Death");if(reviveAnim==null)reviveAnim=RecoveredRevivePreview.Create(death.transform);reviveAnim.Hide();
+            death.GetComponent<Image>().enabled=!((DefaultRevive==null||DefaultRevive())&&reviveAnim.Show());
             int mode=ReviveMode();
             revive.gameObject.SetActive(mode==0);revive.interactable=true;reviveTimes.gameObject.SetActive(mode==1);reviveTimes.interactable=true;reviveVip.gameObject.SetActive(mode==2);reviveVip.interactable=true;
             if(mode==1)reviveTimesNum.text=FreeTimes()+"/10";

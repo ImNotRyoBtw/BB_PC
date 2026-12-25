@@ -119,6 +119,8 @@ namespace BBPC.UnityRuntime
         private static void Wire(RecoveredUiTree tree,string name,Action action){var b=tree.Find(name)?.GetComponent<Button>();if(b!=null){b.interactable=true;b.onClick.AddListener(()=>action());}}
         private static void Text(RecoveredUiTree tree,string name,string value){var text=tree.Find(name)?.GetComponent<Text>();if(text!=null)text.text=value;}
         public RecoveredRoleDecors.OwnBf OwnBf; // BF equipado de la cancion en curso; PrepareRemoteStageCore lo pone antes de Open
+        public bool StageProgressIcons=true; // PlayRoomTime.Start 0x2CFEA2C: los iconos de progreso propios de la cancion solo con MatchUserTs (user_ts impar); si no, los cascos por defecto.
+        private Texture2D StageIcon(bool light)=>StageProgressIcons?Roles.ProgressTexture(light):null;
         public int? CustomTips; // asset_flag de la cancion para el aviso Custom BF/GF; null = sin aviso (tutorial). Lo consume Open.
         public RecoveredRoleDecors.OwnBf OwnGf; // GF equipada, igual
         public void Open(PreparedTutorial content)
@@ -167,7 +169,7 @@ namespace BBPC.UnityRuntime
         }
         private void ResetProgress()
         {
-            var dark=Roles.ProgressTexture(false)??RecoveredUiBuilder.Asset<Texture2D>(Overlays.Data,"resources.assets:248");
+            var dark=StageIcon(false)??RecoveredUiBuilder.Asset<Texture2D>(Overlays.Data,"resources.assets:248");
             foreach(var name in new[]{"FirstImg","SecondImg","ThirdImg"}){var image=View.Find(name)?.GetComponent<RawImage>();if(image!=null)image.texture=dark;}
             var slider=View.Find("ProgressBar")?.GetComponent<Slider>();if(slider!=null)slider.value=0;
             // PlayRoomTime.Start 0x2CFEA2C: icono de inicio = SceneConfig.darkBfIcon con su tamano nativo; RefreshProgress 0x2CFEEEC lo enciende (lightBfIcon) en cuanto avanza la cancion.
@@ -181,7 +183,7 @@ namespace BBPC.UnityRuntime
         private void RefreshProgress()
         {
             var slider=View.Find("ProgressBar")?.GetComponent<Slider>();if(slider!=null&&slider.value<Session.Progress)slider.value=Session.Progress;if(Session.Progress>0)StartIcon(true);
-            int icon=RecoveredProgress.Icon((double)Session.Progress);if(icon>0){var image=View.Find(icon==1?"FirstImg":icon==2?"SecondImg":"ThirdImg")?.GetComponent<RawImage>();if(image!=null)image.texture=Roles.ProgressTexture(true)??RecoveredUiBuilder.Asset<Texture2D>(Overlays.Data,"sharedassets2.assets:63");}
+            int icon=RecoveredProgress.Icon((double)Session.Progress);if(icon>0){var image=View.Find(icon==1?"FirstImg":icon==2?"SecondImg":"ThirdImg")?.GetComponent<RawImage>();if(image!=null)image.texture=StageIcon(true)??RecoveredUiBuilder.Asset<Texture2D>(Overlays.Data,"sharedassets2.assets:63");}
         }
         private void PrewarmNoteViews()
         {

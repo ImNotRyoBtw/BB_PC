@@ -23,7 +23,7 @@ namespace BBPC.UnityRuntime
     // Ghidra: Start -> Init(TeamBattleResultDisplay.Init(result, myFaction) sobre ResultSummary), RefreshScore (una PlayerResultCell por jugador en PlayerScrollView/Content), RefreshRewards (MergeModels por tipo+args ->
     // TeamVSMissionDiamondCell.GetText con app_config/dynamic team_vs_reward + RewardDisplay), RefreshSongInfo (VSSongCell), DealDummyLikes, ShowSceneTrans -> ShowResultEffect. OK -> GoToNextGame.
     // Resultado: key 0 = Lose / 2 = Win (TeamBattleResultDisplay.results typetree); texto = TeamVSUIHelper.GetLoseStr/GetWinStr = app_config/dynamic team_vs[season].lose/win con "_$$_" = nombre de la faccion.
-    // Slider: RecoveredScrollerSlider (FixSizedScrollerSlider). NO portado: animaciones (Animator Result/WinLose/Lighting, PlayerResultScrollerAnimation, PlayerResultCellAnimation), WinParticleEffect, ShowSummonReward (reward tipo 12 como cartel), FixSizedScrollerSlider, TryShowPassiveAD,
+    // Slider: RecoveredScrollerSlider (FixSizedScrollerSlider). NO portado: ShowSummonReward (reward tipo 12 como cartel), FixSizedScrollerSlider, TryShowPassiveAD,
     // emoticonos/amigos por WS, asamblado (useAssembled, faccion 0) del texto: se escribe la cadena completa en Parent/Text y se oculta "Text (1)" (sin verificar contra el original; la faccion 1 propia del log usa Text simple).
     public sealed class RecoveredTeamVsEnd : MonoBehaviour
     {
@@ -32,7 +32,7 @@ namespace BBPC.UnityRuntime
         private const float ReferencedSize = 108f; // PlayerResultCell.referencedSize (typetree)
         private const int Base = 1000;
 
-        private RecoveredFrontend fe; private RecoveredUiData pack, rwPack; private RecoveredCoverCache covers; private RecoveredVsLoading helper; private SongMetadata stage;
+        private RecoveredFrontend fe; private RecoveredUiData pack, rwPack; private UcData anim; private readonly List<Transform> cells = new List<Transform>(); private RecoveredCoverCache covers; private RecoveredVsLoading helper; private SongMetadata stage;
         private readonly List<RecoveredUiTree> trees = new List<RecoveredUiTree>(); private Transform top; private TvEndDetail end; private TvPlayer[] room; private string selfId; private int myFaction, season;
         private readonly List<Transform> queues = new List<Transform>(); private SpriteMask roleMask; private RectTransform maskRect; private readonly Vector3[] corners = new Vector3[4];
         private Material clipMat; private bool going, alive = true; private Action onOk; private ScrollRect scroll; private Transform content;
@@ -54,7 +54,7 @@ namespace BBPC.UnityRuntime
         {
             var sc = Array.Find(pk.scenes, s => s.name == scene); if (sc == null) throw new InvalidOperationException("escena " + scene + " ausente");
             var tree = RecoveredUiBuilder.Build(pk, sc, fe.transform, fe.PortraitCamera); tree.Root.transform.SetParent(transform, false); trees.Add(tree);
-            var go = tree.Find(scene); go.transform.SetParent(parent, false); return go;
+            if (pk == pack) RecoveredBossFight.AttachAnims(tree, anim, pack); var go = tree.Find(scene); go.transform.SetParent(parent, false); return go;
         }
 
         private void Build(RecoveredFrontend frontend, TvPlayer[] pl, string self, int faction, int seasonId, SongMetadata st, TvEndDetail e, Action ok)
@@ -64,6 +64,7 @@ namespace BBPC.UnityRuntime
             rwPack = RecoveredUiPacks.Load(new RemoteSongFile { md5 = RewardsPack });
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>(); covers.AllowRemote = Application.isPlaying;
             var sc = Array.Find(pack.scenes, s => s.name == Scene); var tree = RecoveredUiBuilder.Build(pack, sc, fe.transform, fe.PortraitCamera); tree.Root.transform.SetParent(transform, false); trees.Add(tree);
+            anim = RecoveredUiAnim.Load(RecoveredUiPacks.FindDirectory(Pack)); RecoveredBossFight.AttachAnims(tree, anim, pack); /* Animators Result/WinLose/Omega/ball del prefab */
             var root = tree.Root; root.SetActive(true); root.transform.localScale = Vector3.one; RecoveredShopDialogs.Layer(root, Base); top = tree.Find(Scene).transform;
             foreach (var it in sc.objects) { GameObject g; if (it.canvas && it.canvasSettings != null && tree.Objects.TryGetValue(it.id, out g) && g != null && g.TryGetComponent<Canvas>(out var cv)) cv.sortingOrder = Base + it.canvasSettings.sortingOrder; }
             foreach (var sg in root.GetComponentsInChildren<SortingGroup>(true)) if (sg.transform.parent == null || sg.transform.parent.GetComponentInParent<SortingGroup>(true) == null) sg.sortingOrder += Base;
@@ -72,7 +73,9 @@ namespace BBPC.UnityRuntime
             Debug.Log("[BBPC.TeamVsEnd] Tracker battle_mode/team_vs_end/enter");
             On(P("Canvas/Content/BlackMask"), true);
             RefreshResult(); RefreshSongInfo(); RefreshScore(); RefreshRewards(); RecoveredRelicUsage.UpdateRelics(frontend, end.relics);
-            On(P("Canvas/Content/Parent/AnimationMask"), false);
+            On(P("Canvas/Content/Parent/AnimationMask"), true); // PlayerResultScrollerAnimation: tapa los toques hasta acabar la lista
+            On(P("Canvas/Content/FightResultPart/ResultSummary"), false); On(P("Canvas/Content/Reward/Scroll View/Viewport/Content"), false); // WinConditionAnimation.Awake 0x2A6ABF8 y Start 0x2B60670: aparecen tras la lista
+            foreach (var c in cells) On(c.Find("Parent"), false);
             var okb = P("Canvas/Content/OKButton"); if (okb != null)
             {
                 Txt(okb.Find("OKText"), RecoveredLocalization.Text("ok", "OK")); On(okb.Find("LoadingIndicator"), false);
@@ -97,13 +100,11 @@ namespace BBPC.UnityRuntime
         {
             var sum = P("Canvas/Content/FightResultPart/ResultSummary"); if (sum == null) return;
             foreach (var n in new[] { "FirstWin", "FirstLose", "SecondWin", "SecondLose" }) On(sum.Find(n), false);
-            var tv = TeamVs(); bool win = end.result == 2, draw = end.result == 1; On(sum.Find("Draw"), draw);
-            if (draw) { Debug.LogWarning("[BBPC.TeamVsEnd] empate (result 1): sin clave en results del typetree, solo Draw"); return; }
+            var tv = TeamVs(); bool win = end.result == 2 || end.result == 1; // TeamBattleResultDisplay.Init 0x2B6B38C: el empate (1) muestra el cartel de victoria; "Draw" del prefab es un objeto vacio
             var t = sum.Find((myFaction == 0 ? "First" : "Second") + (win ? "Win" : "Lose")); On(t, true); if (t == null || tv == null) { Debug.LogWarning("[BBPC.TeamVsEnd] sin team_vs en la config dinamica"); return; }
             object s; string tpl = tv.TryGetValue(win ? "win" : "lose", out s) ? s as string : ""; string str = (tpl ?? "").Replace("_$$_", FactionName(tv, myFaction));
             if (myFaction == 0) { var bg = t.Find("BG/Parent"); Txt(bg != null ? bg.Find("Text") : null, str); On(bg != null ? bg.Find("Text (1)") : null, false); }
             else Txt(t.Find("BG/Text"), str);
-            var l = P("Canvas/Content/FightResultPart/Lighting"); On(l, win);
         }
 
         // VSSongCell.RefreshData (stage propio del 1040: titulo/artista/dificultad/borde/portada)
@@ -122,7 +123,7 @@ namespace BBPC.UnityRuntime
         {
             var sv = P("Canvas/Content/Parent/PlayerScrollView"); scroll = sv != null ? sv.GetComponent<ScrollRect>() : null; content = P("Canvas/Content/Parent/PlayerScrollView/Viewport/Content");
             if (content == null || end.scores == null) return;
-            var list = new List<TvEndScore>(end.scores); list.Sort((a, b) => a.rank.CompareTo(b.rank)); var cells = new List<Transform>();
+            var list = new List<TvEndScore>(end.scores); list.Sort((a, b) => a.rank.CompareTo(b.rank));
             for (int i = 0; i < list.Count; i++)
             {
                 var sc = list[i]; TvPlayer pl = null; foreach (var p in room) if (p != null && p.player != null && p.player.user != null && p.player.user.player_id == sc.player_id) pl = p;
@@ -269,7 +270,17 @@ namespace BBPC.UnityRuntime
             RecoveredToast.ShowLiked(fe, a.player.user, a.player.rank_info, b.player.user, b.player.rank_info);
         }
 
-        public void PlayEffect() { On(P("Canvas/Content/BlackMask"), false); }
+        public void PlayEffect() { On(P("Canvas/Content/BlackMask"), false); StartCoroutine(ShowResultEffect()); }
+
+        // TeamVSRoomEndPresenter._ShowResultEffect_d__26 (0x2B63078): lista -> premios + cartel (0,3 s) -> particulas si result es 1 o 2 (hasWon, Start 0x2B60670)
+        private IEnumerator ShowResultEffect()
+        {
+            yield return RecoveredResultList.Animate(this, scroll, cells, () => alive); if (!alive) yield break;
+            On(P("Canvas/Content/Parent/AnimationMask"), false);
+            On(P("Canvas/Content/Reward/Scroll View/Viewport/Content"), true); On(P("Canvas/Content/FightResultPart/ResultSummary"), true);
+            Debug.Log("[BBPC.TeamVsEnd] lista terminada -> cartel y premios"); yield return new WaitForSecondsRealtime(0.3f);
+            if (alive && (end.result == 1 || end.result == 2)) yield return RecoveredResultList.WinParticles(P("Canvas/Content/Particals"), () => alive);
+        }
 
         private void OnOk()
         {

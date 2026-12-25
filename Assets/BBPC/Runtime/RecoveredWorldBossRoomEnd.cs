@@ -27,7 +27,6 @@ namespace BBPC.UnityRuntime
         public const string Pack = "b055f18a1d2e3a4b5c6d7e8f9a0b1c2d";
         private static readonly bool UseMask = Environment.GetEnvironmentVariable("BBPC_WB_MASK") != "0"; // original: siempre VisibleInsideMask; BBPC_WB_MASK=0 la desactiva (diagnostico)
         private const int CanvasOrder = 150; private const float ReferencedSize = 108f; // PlayerResultCell.referencedSize
-        private const float QuickInterval = 0.2f, QuickMove = 0.5f, SlowInterval = 0.5f, SlowMove = 0.5f; // PlayerResultScrollerAnimation (typetree level18)
 
         private RecoveredFrontend fe; private RecoveredUiData pack; private UcData anim; private RecoveredCoverCache covers; private RecoveredVsLoading helper; private WbExtra extra;
         private readonly List<RecoveredUiTree> trees = new List<RecoveredUiTree>(); private Transform root;
@@ -105,6 +104,7 @@ namespace BBPC.UnityRuntime
             }
             var cellH = cells.Count > 0 ? ((RectTransform)cells[0]).sizeDelta.y : 140f; var cr = (RectTransform)scrollContent; cr.sizeDelta = new Vector2(cr.sizeDelta.x, cellH * cells.Count); // PlayerResultScroller.Init: alto del Content = celdas * GetCellViewSize
             if (scroll != null) scroll.verticalNormalizedPosition = 0f; // DoAnimation: empieza abajo
+            foreach (var c in cells) { var pt = c.Find("Parent"); if (pt != null) pt.gameObject.SetActive(false); } // PlayerResultCellAnimation.Start 0x2A68734
             CreateMask();
         }
 
@@ -298,42 +298,16 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator ShowResultEffect()
         {
+            // WorldBossRoomEndPresenter._ShowResultEffect_d__27 (0x2A61DD4): 1.o la lista, 2.o premios + cartel, 3.o particulas
+            if (animMask != null) animMask.gameObject.SetActive(true);
+            yield return RecoveredResultList.Animate(this, scroll, cells, () => alive);
+            if (animMask != null) animMask.gameObject.SetActive(false); if (!alive) yield break;
+            Debug.Log("[BBPC.WBEnd] animacion de resultados terminada");
             if (missionContent != null) missionContent.gameObject.SetActive(true);
             // WinConditionAnimation.DoAnimation: activa ResultSummary + MarkParents, espera 0,3 s
             if (summary != null) summary.gameObject.SetActive(true); foreach (var m in markParents) if (m != null) m.gameObject.SetActive(true);
             yield return new WaitForSecondsRealtime(0.3f);
             if (hasWon) { StartCoroutine(WinParticles()); }
-            // PlayerResultScrollerAnimation.DoAnimation
-            if (animMask != null) animMask.gameObject.SetActive(true);
-            int n = cells.Count; var crt = new List<RectTransform>(); foreach (var c in cells) crt.Add((RectTransform)c.Find("Parent"));
-            var origX = new float[n]; for (int i = 0; i < n; i++) { origX[i] = crt[i].anchoredPosition.x; crt[i].gameObject.SetActive(false); } // PlayerResultCellAnimation.Start: Parent apagado
-            for (int i = n - 1; i >= 0 && alive; i--)
-            {
-                bool slow = i < 3; float interval = slow ? SlowInterval : QuickInterval, move = slow ? SlowMove : QuickMove;
-                yield return EnsureInRange(i, interval);
-                StartCoroutine(CellIn(crt[i], origX[i], move)); yield return new WaitForSecondsRealtime(interval);
-            }
-            if (animMask != null) animMask.gameObject.SetActive(false);
-            Debug.Log("[BBPC.WBEnd] animacion de resultados terminada");
-        }
-
-        // PlayerResultCellAnimation.DoAnimation(moveTs): Parent activo, x += referenceScreenX (1536) -> DOAnchorPosX(original, moveTs)
-        private IEnumerator CellIn(RectTransform rt, float x0, float dur)
-        {
-            rt.gameObject.SetActive(true); rt.anchoredPosition = new Vector2(x0 + 1536f, rt.anchoredPosition.y); float t = 0;
-            while (t < dur && alive) { t += Time.unscaledDeltaTime; float k = Mathf.Clamp01(t / dur); k = 1f - (1f - k) * (1f - k); rt.anchoredPosition = new Vector2(Mathf.Lerp(x0 + 1536f, x0, k), rt.anchoredPosition.y); yield return null; } // DOTween Ease por defecto (OutQuad)
-            if (alive) rt.anchoredPosition = new Vector2(x0, rt.anchoredPosition.y);
-        }
-
-        // PlayerResultScrollerAnimation.EnsureInRange(duration, index): desplaza el Content para que la celda quede dentro del viewport
-        private IEnumerator EnsureInRange(int idx, float dur)
-        {
-            if (scroll == null || scroll.content == null || scroll.viewport == null) yield break;
-            float h = ((RectTransform)cells[0]).sizeDelta.y, view = scroll.viewport.rect.height, y0 = scroll.content.anchoredPosition.y, y = y0;
-            if (idx * h < y0) y = idx * h; else if ((idx + 1) * h > y0 + view) y = (idx + 1) * h - view;
-            y = Mathf.Clamp(y, 0f, Mathf.Max(0f, scroll.content.rect.height - view)); if (Mathf.Abs(y - y0) < 0.5f) yield break;
-            float t = 0; while (t < dur && alive) { t += Time.unscaledDeltaTime; scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x, Mathf.Lerp(y0, y, Mathf.Clamp01(t / dur))); yield return null; }
-            scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x, y);
         }
 
         // WinParticleEffect.ShowWinParticles (Ghidra): apaga las 4, 0,5 s, SE_Win_Arena, 0,05 s, activa 1 (0,34 s), 2 (0,34 s), 3 (0,385 s), 4. Cada WinParticleN es un UIParticle (scale3D 120/120/120/240, typetree level18)

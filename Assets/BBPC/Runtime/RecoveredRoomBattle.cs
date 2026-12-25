@@ -68,7 +68,7 @@ namespace BBPC.UnityRuntime
 
         private readonly System.Collections.Generic.List<RecoveredEntryEffectPlayer.Pack> eeSelf = new System.Collections.Generic.List<RecoveredEntryEffectPlayer.Pack>(), eeRival = new System.Collections.Generic.List<RecoveredEntryEffectPlayer.Pack>(); private long eeShift;
         private string simSelf; private string SelfAuid() { return simSelf ?? fe.Services.Identity.Auid; }
-        private long ServerNow() { var s = fe.Services.CurrentServerTimestamp; return s.HasValue ? s.Value : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
+        private long ServerNow() { var s = fe.Services.CurrentServerTimestamp; long http = s.HasValue ? s.Value : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); return sock != null ? sock.TimeSync.Now(http) : http; } // OnlineVSTimeSyncer.GetSyncTime 0x26EB634 (el reloj HTTP solo si no hubo ecos 910)
 
         // BattleButton del anfitrion (OnlinePrepareManager 1040 con los RTT de los 5 PING UDP de la sala).
         public void HostStart()
@@ -187,6 +187,7 @@ namespace BBPC.UnityRuntime
         {
             yield return new WaitForSecondsRealtime(1.3f); // 1150 sale ~1,3 s despues del 1040 IN (LOG_NET_v2:749)
             if (sock != null) sock.Send(1150, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ServerNow() + ",\"sync_time_success\":true},\"status\":0}");
+            if (sock != null) sock.SyncTime(battleId);
             SendProgress(5);
             RecoveredStageContent.RoomBattleStage = true;
             fe.StartCoroutine(fe.PrepareRemoteStageFlow(me.stage_info, true));

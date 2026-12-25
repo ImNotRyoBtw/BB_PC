@@ -164,6 +164,7 @@ namespace BBPC.UnityRuntime
             }
             RecoveredWebSocket.SetLocation(8, 1, "");
             sock = RecoveredWorldBossSocket.Open(s, match.ws_url, "worldboss_ws.log"); if (sock == null) { busy = false; Destroy(gameObject); yield break; }
+            if (match.sync_timeout > 0) sock.TimeSync.TimeoutMs = match.sync_timeout;
             sock.Received += OnWs;
             while (!sock.Connected && !sock.ClosedByRemote) yield return null;
             yield return new WaitForSecondsRealtime(0.6f); // 5 x 910 antes del 1032 (LOG_NET_v4:69-91)

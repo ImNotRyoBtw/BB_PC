@@ -57,7 +57,7 @@ namespace BBPC.UnityRuntime
         }
 
         private static WbMsg Parse(string json) { try { return SongCatalog.Read<WbMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.WBBattle] json ilegible: " + e.Message); return null; } }
-        private long ServerNow() { var s = fe.Services != null ? fe.Services.CurrentServerTimestamp : null; return s.HasValue ? s.Value : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
+        private long ServerNow() { var s = fe.Services != null ? fe.Services.CurrentServerTimestamp : null; long http = s.HasValue ? s.Value : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); return sock != null ? sock.TimeSync.Now(http) : http; } // OnlineVSTimeSyncer.GetSyncTime 0x26EB634 (el reloj HTTP solo si no hubo ecos 910)
 
         private void StartLoading(string json)
         {

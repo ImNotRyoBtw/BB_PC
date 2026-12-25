@@ -114,7 +114,7 @@ namespace BBPC.UnityRuntime
         }
 
         private static BfMsg Parse(string json) { try { return SongCatalog.Read<BfMsg>(json); } catch (Exception e) { Debug.LogWarning("[BBPC.BossBattle] json ilegible: " + e.Message); return null; } }
-        private long ServerNow() { var s = fe.Services != null ? fe.Services.CurrentServerTimestamp : null; return s.HasValue ? s.Value : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
+        private long ServerNow() { var s = fe.Services != null ? fe.Services.CurrentServerTimestamp : null; long http = s.HasValue ? s.Value : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); return sock != null ? sock.TimeSync.Now(http) : http; } // OnlineVSTimeSyncer.GetSyncTime 0x26EB634 (el reloj HTTP solo si no hubo ecos 910)
 
         private IEnumerator SimFlow()
         {
@@ -134,7 +134,7 @@ namespace BBPC.UnityRuntime
             { var gc = me.stage.game_config; if (gc != null && gc.vs_asset != null && !string.IsNullOrEmpty(gc.vs_asset.url)) gc.asset = gc.vs_asset; } // GameConfigure.get_CurrentAsset
             Debug.Log("[BBPC.BossBattle] " + (real ? "REAL" : "SIM") + " IN 1040 sala=" + start.payload.room.id + " battle_id=" + start.payload.room.battle_id + " jugadores=" + pl.Length + " self#" + selfIdx + " stage=" + me.stage.sid + "/" + me.stage.aid + " dif=" + me.stage.CurrentDifficulty
               + " boss=" + (start.payload.event_detail.bossfight != null && start.payload.event_detail.bossfight.boss != null ? start.payload.event_detail.bossfight.boss.title : "?") + " auid=" + self);
-            if (real) { battleRoom = start.payload.room.id; sock.SetRoomToken(battleRoom); SendLoc(2); StartCoroutine(FetchRecords()); } else Debug.Log("[BBPC.BossBattle] SIM OUT 1000 game_location 2 (no enviado)");
+            if (real) { battleRoom = start.payload.room.id; sock.SetRoomToken(battleRoom); SendLoc(2); sock.SyncTime(start.payload.room.battle_id); /* BossFightLoadingPresenter._StartMatch_d__33 */ StartCoroutine(FetchRecords()); } else Debug.Log("[BBPC.BossBattle] SIM OUT 1000 game_location 2 (no enviado)");
             covers = fe.GetComponent<RecoveredCoverCache>() ?? fe.gameObject.AddComponent<RecoveredCoverCache>();
             helper = RecoveredVsLoading.Helper(fe, transform, me.stage, 300);
             roles = WorldBossRoles.Begin(fe, pl, me, true); // BossFightManager._LoadPlayerRoleAssets: rol de cada jugador mientras carga la cancion

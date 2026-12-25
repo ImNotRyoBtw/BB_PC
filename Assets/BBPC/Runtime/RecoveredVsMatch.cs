@@ -112,6 +112,7 @@ namespace BBPC.UnityRuntime
                     string pid = fe.Account != null && fe.Account.ServerProfile != null && fe.Account.ServerProfile.user != null ? fe.Account.ServerProfile.user.player_id : null; if (SimWs && string.IsNullOrEmpty(pid)) pid = "sim-self";
                     sock = RecoveredRoomSocket.OpenMatch(s, env.data.ws_url, us != null ? (!string.IsNullOrEmpty(us.ip) ? us.ip : us.host) : null, us != null ? us.port : 0, pid, clock);
                     if (sock == null) { Fail("WS de match no abierto", "vs_match_fail_error", "Match failed"); yield break; }
+                    if (env.data.sync_timeout > 0) sock.TimeSync.TimeoutMs = env.data.sync_timeout;
                     sock.Received += m => { int t = (int)RecoveredWebSocket.LongFieldPublic(m, "type"); if (t == 1210) got1210 = m; else if (t == 1040) got1040 = m; };
                     float limit = MatchTimeout(s); while (got1210 == null && got1040 == null && clock.Elapsed.TotalSeconds < limit) yield return null; // el WS se reconecta solo (RecoveredRoomSocket.RunRx); un cierre no acaba la busqueda
                     if (got1210 == null && got1040 != null)

@@ -9,6 +9,43 @@ using UnityEngine;
 
 namespace BBPC.UnityRuntime
 {
+    // OnlineVSTimeSyncer (6.0.6): reloj de las partidas online. _SyncTime_d__33 0x26F937C: 5 mensajes 910 cada 100 ms; por eco, delta = ts del servidor - (envio + recepcion) / 2 (0x26FA4D4, se empareja por client_id);
+    // se descartan los que pasan del timeout (sync_timeout del servidor, 1000 ms si falta: AttemptSyncTime 0x29D0B94) y, si quedan mas de 3, el maximo y el minimo; SyncDeltaTime = media. Si no llega ninguno conserva el delta anterior.
+    // GetSyncTime 0x26EB634 = reloj local + SyncDeltaTime. La captura real lo confirma: extra.sync_time va 41-66 ms por delante del ts del mensaje, que usa el delta HTTP (LOG_NET_v2 #401/#749/#1010).
+    public sealed class RecoveredWsTimeSync
+    {
+        private readonly ConcurrentDictionary<string, long> sent = new ConcurrentDictionary<string, long>();
+        private readonly System.Collections.Generic.List<long> deltas = new System.Collections.Generic.List<long>();
+        private readonly object runLock = new object(); private long delta; private volatile bool synced;
+        public int TimeoutMs = 1000;
+        public bool Synced { get { return synced; } }
+        private static long Local() { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }
+        public long Now(long fallback) { return synced ? Local() + Interlocked.Read(ref delta) : fallback; }
+        // Hilo de red. send(client_id) manda un 910.
+        public void Run(Action<string> send, Func<bool> stop)
+        {
+            lock (runLock)
+            {
+                sent.Clear(); lock (deltas) deltas.Clear();
+                for (int i = 0; i < 5 && !stop(); i++) { string id = Guid.NewGuid().ToString("N"); sent[id] = Local(); send(id); Thread.Sleep(100); }
+                for (int t = 0; t < TimeoutMs && !stop(); t += 20) { lock (deltas) if (deltas.Count >= 5) break; Thread.Sleep(20); }
+                lock (deltas)
+                {
+                    int n = deltas.Count; if (n == 0) { Debug.Log("[BBPC.TimeSync] sin eco 910: conserva " + (synced ? "el delta anterior" : "el reloj HTTP")); return; }
+                    deltas.Sort(); if (n > 3) { deltas.RemoveAt(n - 1); deltas.RemoveAt(0); }
+                    long sum = 0; foreach (long d in deltas) sum += d;
+                    Interlocked.Exchange(ref delta, sum / deltas.Count); synced = true;
+                    Debug.Log("[BBPC.TimeSync] ecos=" + n + "/5 delta=" + (sum / deltas.Count) + " ms");
+                }
+            }
+        }
+        public void OnEcho(string json, long serverTs)
+        {
+            long now = Local(), t0; var m = System.Text.RegularExpressions.Regex.Match(json, "\"client_id\"\\s*:\\s*\"([^\"]*)\"");
+            if (serverTs > 0 && m.Success && sent.TryRemove(m.Groups[1].Value, out t0) && now - t0 <= TimeoutMs) lock (deltas) deltas.Add(serverTs - (t0 + now) / 2);
+        }
+    }
+
     // OnlineVSWebSocket (sala privada): segunda conexion WS, aparte de /ws/home (RecoveredWebSocket). Evidencia: Frida LOG_NET.txt:1139-1239 (analysis\agent-reports\explor-ws.md "LOG_NET (Frida 2-dic)" punto 4).
     // URL = socket_info.ws_url (create/join) + query comun + "&room_id=<id>&battle_id=<n>". Mensaje de sala: {client_id,token:<room id>,auid,ts,type,payload,need_ack:false}.
     // Secuencia observada: IN 1010 (PlayerJoin, trae room.players) -> OUT 910 SyncTime x5 {battle_id,status:0} (~100 ms) -> OUT 1140 PlayerEnterPrepare
@@ -156,7 +193,7 @@ namespace BBPC.UnityRuntime
             int type = (int)LongField(json, "type"); received++;
             Debug.Log("[BBPC.RoomWS] IN type=" + type + " len=" + json.Length);
             inbox.Enqueue(json); if (legacy != null) legacy.AddWs(type, json);
-            if (type == 910) Interlocked.Increment(ref syncEchoes);
+            if (type == 910) { Interlocked.Increment(ref syncEchoes); TimeSync.OnEcho(json, LongField(json, "ts")); }
             // WSOnMessagePrepare 930: el servidor manda {server_id:N} cada 5 s y el cliente responde server_id N+1 (LOG_NET_v2:407/409, :506/508, :517/519...). Con un server_id fijo el servidor cierra el WS (~15 s).
             if (type == 920 || type == 1040 || type == 1210) pingUploaded = true; if (type == 1210) transferred = true; // con 1040 el WS sigue vivo y la partida se juega sobre el: un cierre reconecta igual que en la busqueda
             if (type == 930) Send(930, "{\"background\":false,\"server_id\":" + (LongField(json, "server_id") + 1) + ",\"app_location\":" + RecoveredWebSocket.AppLocationValue + ",\"game_location\":" + RecoveredWebSocket.GameLocationValue + ",\"is_ad_showing\":false,\"token\":\"" + Esc(room) + "\"}");
@@ -206,12 +243,16 @@ namespace BBPC.UnityRuntime
         private void RunTx()
         {
             Sleep(1000);
-            for (int i = 0; i < 5 && !stop; i++) { Send(910, "{\"battle_id\":" + battleId + ",\"status\":0}"); Sleep(100); }
-            Sleep(1000);
+            RunSync();
+            Sleep(500);
             if (stop || socket == null || socket.State != WebSocketState.Open) return;
-            long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset);
+            long ts = TimeSync.Now(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset));
             Send(1140, "{\"battle_id\":" + battleId + ",\"extra\":{\"sync_time\":" + ts.ToString(CultureInfo.InvariantCulture) + ",\"sync_time_success\":" + (Interlocked.CompareExchange(ref syncEchoes, 0, 0) >= 3 ? "true" : "false") + "},\"status\":0}");
         }
+        public readonly RecoveredWsTimeSync TimeSync = new RecoveredWsTimeSync();
+        private void RunSync() { TimeSync.Run(id => Send(910, "{\"battle_id\":" + battleId + ",\"status\":0}", false, id), () => stop); }
+        // WebSocketHelper.AttemptSyncTime: el original vuelve a sincronizar al empezar la carga de cada batalla (_TryLoadAssetsWithProgress_d__199 0x26DE098; LOG_NET_v2 l.763+).
+        public void SyncTime(int battle) { battleId = battle; new Thread(RunSync) { IsBackground = true, Name = "BBPC.RoomWS.Sync" }.Start(); }
         private void Sleep(int ms) { for (int t = 0; t < ms && !stop; t += 50) Thread.Sleep(50); }
 
         // OUT 1000 PlayerGameLocationChange (BossFight V4_2 #1167/#1209/#1315/#2440/#2530): dict de estado de AppManager {background,server_id:-1,app_location,game_location,is_ad_showing,token:<sala>}, need_ack false.

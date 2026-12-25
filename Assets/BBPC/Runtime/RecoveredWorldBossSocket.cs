@@ -82,12 +82,14 @@ namespace BBPC.UnityRuntime
         }
 
         // 5 x 910 a 100 ms (LOG_NET_v4:69-82: payload ausente, need_ack false).
-        private void Sync() { for (int i = 0; i < 5 && !stop; i++) { SendRaw(910, null, false, null); Thread.Sleep(100); } }
+        public readonly RecoveredWsTimeSync TimeSync = new RecoveredWsTimeSync(); // reloj de la partida (OnlineVSTimeSyncer)
+        private void Sync() { TimeSync.Run(id => SendRaw(910, null, false, null, id), () => stop); }
 
         private void HandleIn(string json)
         {
             int type = (int)LongField(json, "type");
             try { File.AppendAllText(LogPath, json + "\n"); } catch { }
+            if (type == 910) TimeSync.OnEcho(json, LongField(json, "ts"));
             inbox.Enqueue(json);
             // WSOnMessagePrepare 930: {server_id:N} -> responder N+1 (mismo contrato que la sala).
             if (type == 930) SendRaw(930, "{\"background\":false,\"server_id\":" + (LongField(json, "server_id") + 1) + ",\"app_location\":" + AppLocation + ",\"game_location\":" + GameLocation + ",\"is_ad_showing\":false" + (string.IsNullOrEmpty(Token) ? "" : ",\"token\":\"" + Esc(Token) + "\"") + "}", false, null);
@@ -95,10 +97,10 @@ namespace BBPC.UnityRuntime
 
         public void Send(int type, string payload, bool needAck = false) { SendRaw(type, payload, needAck, string.IsNullOrEmpty(Token) ? null : Token); }
 
-        private void SendRaw(int type, string payload, bool needAck, string token)
+        private void SendRaw(int type, string payload, bool needAck, string token, string clientId = null)
         {
             long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Interlocked.Read(ref tsOffset);
-            var sb = new StringBuilder("{\"client_id\":\"" + Guid.NewGuid().ToString("N") + "\"");
+            var sb = new StringBuilder("{\"client_id\":\"" + (clientId ?? Guid.NewGuid().ToString("N")) + "\"");
             if (token != null) sb.Append(",\"token\":\"").Append(Esc(token)).Append('"');
             sb.Append(",\"auid\":\"").Append(Esc(auid)).Append("\",\"ts\":").Append(ts.ToString(CultureInfo.InvariantCulture)).Append(",\"type\":").Append(type);
             if (payload != null) sb.Append(",\"payload\":").Append(payload);

@@ -199,7 +199,7 @@ namespace BBPC.UnityRuntime
         {
             var s = fe.PlayRoom.Session; if (hud == null || s == null) return;
             while (cursor < ghost.Count && ghost[cursor].Key <= s.TimeMs) ghostScore = Math.Min(full, Math.Max(0.0, ghostScore + ghost[cursor++].Value)); // VSAddRivalScore 0x2CF90BC
-            Replay(s.TimeMs); hud.SetScores((int)Math.Round(ownScore), (int)Math.Round(ghostScore)); hud.SetTime(s.TimeMs);
+            Replay(s.TimeMs); hud.SetScores(RecoveredVsRound.I(ownScore), RecoveredVsRound.I(ghostScore)); hud.SetTime(s.TimeMs);
         }
     }
 }

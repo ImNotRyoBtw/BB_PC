@@ -148,7 +148,7 @@ namespace BBPC.UnityRuntime
             }
             var r = (RectTransform)root; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one;
             helper = RecoveredVsLoading.Helper(fe, pr.transform, song, 109);
-            int o = Mathf.RoundToInt(own.score), v = Mathf.RoundToInt(rival.score); int type = o > v ? 0 : (v <= o ? 2 : 1); bool narrow = Math.Abs(own.score - rival.score) <= 100f;
+            int o = RecoveredVsRound.I(own.score), v = RecoveredVsRound.I(rival.score); int type = o > v ? 0 : (v <= o ? 2 : 1); bool narrow = Math.Abs(own.score - rival.score) <= 100f;
             Txt("Content/SongInfo/SongNameText", title ?? ""); Txt("Content/SongInfo/ArtistText", artist ?? "");
             var dt = P("Content/SongInfo/DifficultyText"); if (dt != null) RecoveredDifficultyStyles.ApplyLabel(dt.GetComponent<Text>(), difficulty);
             Off("Content/BlackMask"); Off("Content/OKButton/LoadingIndicator");

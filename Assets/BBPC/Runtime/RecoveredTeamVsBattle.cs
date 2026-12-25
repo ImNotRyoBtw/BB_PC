@@ -204,10 +204,10 @@ namespace BBPC.UnityRuntime
             double boss = 0, bf = 0; for (int i = 0; i < room.players.Length; i++) { var p = room.players[i]; if (p == null || p.team_vs == null) continue; if (p.team_vs.faction == 0) boss += scores[i]; else bf += scores[i]; }
             if (roles != null) // GetPlayerUIScores: por marcador redondeado (minimo 0, AddPlayerScore) de mayor a menor; a igualdad, el orden de los jugadores de la sala (el desempate por nombre mira BossFightManager, vacio en 3v3)
             {
-                uiScores.Clear(); for (int i = 0; i < room.players.Length; i++) { if (room.players[i] == null || room.players[i].team_vs == null) continue; var kv = new KeyValuePair<int, int>(i, (int)Math.Round(Math.Max(0.0, scores[i]))); int at = uiScores.Count; while (at > 0 && uiScores[at - 1].Value < kv.Value) at--; uiScores.Insert(at, kv); }
+                uiScores.Clear(); for (int i = 0; i < room.players.Length; i++) { if (room.players[i] == null || room.players[i].team_vs == null) continue; var kv = new KeyValuePair<int, int>(i, RecoveredVsRound.I(Math.Max(0.0, scores[i]))); int at = uiScores.Count; while (at > 0 && uiScores[at - 1].Value < kv.Value) at--; uiScores.Insert(at, kv); }
                 roles.RefreshScore(uiScores);
             }
-            hud.SetTime(s.TimeMs); hud.Refresh((int)Math.Round(boss), (int)Math.Round(bf)); if (roles != null) roles.RaceScore((int)Math.Round(faction == 0 ? boss : bf), (int)Math.Round(faction == 0 ? bf : boss)); if (pk != null) pk.Tick(s.TimeMs);
+            hud.SetTime(s.TimeMs); hud.Refresh(RecoveredVsRound.I(boss), RecoveredVsRound.I(bf)); if (roles != null) roles.RaceScore(RecoveredVsRound.I(faction == 0 ? boss : bf), RecoveredVsRound.I(faction == 0 ? bf : boss)); if (pk != null) pk.Tick(s.TimeMs);
         }
 
         private void OnEnded(RecoveredStageResult r)
@@ -219,7 +219,7 @@ namespace BBPC.UnityRuntime
         // OUT 1130 (result{...battle{result,room{room_id,battle_id,duty,faction},...}}) + OUT 1132 x2 + OUT 1000 game_location 4 + POST battle/process/report; luego IN 1131 grabado.
         private IEnumerator Report(RecoveredStageResult r)
         {
-            int own = (int)Math.Round(ownScore);
+            int own = RecoveredVsRound.I(ownScore);
             Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1130 GameResultReport (no enviado) score=" + own + "/" + fullScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " battle.room{battle_id:1,duty:2,faction:" + faction + "}");
             yield return new WaitForSecondsRealtime(0.4f); Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1132 {battle_id:1} (no enviado)");
             yield return new WaitForSecondsRealtime(2.6f); Debug.Log("[BBPC.TeamVsBattle] SIM OUT 1132 {battle_id:1} (no enviado)");

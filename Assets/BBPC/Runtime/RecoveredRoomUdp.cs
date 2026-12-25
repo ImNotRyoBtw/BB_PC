@@ -9,6 +9,9 @@ using Debug = UnityEngine.Debug;
 
 namespace BBPC.UnityRuntime
 {
+    // MathUtils.RoundToInt 0x26B4ADC (6.0.6): Math.Round(x, 0, AwayFromZero). Lo usan el marcador, HitAction.Score (GetCurrentScore 0x26F01DC), VSMatchResult y el informe de la partida; Mathf.RoundToInt y Math.Round(x) redondean .5 al par.
+    internal static class RecoveredVsRound { public static int I(double v) { return (int)Math.Round((double)(float)v, 0, MidpointRounding.AwayFromZero); } }
+
     // OnlineVSUDPClient (Ghidra _global\OnlineVSUDPClient.c: Connect:436, SendKeepAlivePacket:653, Send:726, ReceiveMessage:1036) para la batalla de sala privada 1v1.
     // El servidor es event_detail.udp_server (ip:port) del 1040 IN; token = room.utoken; player_id = el del jugador local (raiz del 1010 IN).
     // Comportamiento tomado de LOG_NET_v2 (UDP-WIRE-OUT/IN, decodificado con analysis\agent-reports\udp_dec.py):
@@ -182,7 +185,7 @@ namespace BBPC.UnityRuntime
         // OnlineVSUDPLagLogger.GetLastLagAverage 0x2BF328C(AckNumber): media entera de los ultimos retrasos (cancion - ts_hit_offset de la ultima accion).
         private int LagAverage() { int n = Math.Min(param.AckNumber, lags.Count), sum = 0; if (n <= 0) return 0; for (int i = lags.Count - n; i < lags.Count; i++) sum += lags[i]; return sum / n; }
         // Con el rival fuera (SetRivalLeft) sus notas las juzga el port y el marcador sigue desde el ultimo valor recibido.
-        public void LocalRivalMiss(double one) { localRival = (localRival < 0 ? RivalScore : localRival) - one; if (localRival < 0) localRival = 0; RivalScore = (int)Math.Round(localRival); RivalCombo = 0; RivalMiss++; }
+        public void LocalRivalMiss(double one) { localRival = (localRival < 0 ? RivalScore : localRival) - one; if (localRival < 0) localRival = 0; RivalScore = RecoveredVsRound.I(localRival); RivalCombo = 0; RivalMiss++; }
         private double localRival = -1;
 
         private RoomUdpPacket NewPacket(int type) { return new RoomUdpPacket { AbsId = ++absId, Token = token, Type = type, Ts = serverNow(), PlayerId = playerId }; }

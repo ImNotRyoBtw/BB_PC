@@ -175,7 +175,7 @@ namespace BBPC.UnityRuntime
             float bossScore = bossNodes > 0 ? (float)fullScore * Math.Min(done, bossNodes) / bossNodes : 0f;
             for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + l[cursor[i]++].Value)); }
             if (selfIdx >= 0) scores[selfIdx] = ownScore;
-            var ints = new int[scores.Length]; for (int i = 0; i < ints.Length; i++) ints[i] = (int)Math.Round(scores[i]);
+            var ints = new int[scores.Length]; for (int i = 0; i < ints.Length; i++) ints[i] = RecoveredVsRound.I(scores[i]);
             hud.SetTime(s.TimeMs); hud.Refresh(bossScore, ints);
         }
 
@@ -192,7 +192,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator Report(RecoveredStageResult r)
         {
             var inv = System.Globalization.CultureInfo.InvariantCulture; int battleId = start.payload.room.battle_id;
-            double score = ownScore; int own = (int)Math.Round(score);
+            double score = ownScore; int own = RecoveredVsRound.I(score);
             if (sim || sock == null)
             {
                 Debug.Log("[BBPC.WBBattle] SIM OUT 1130 (no enviado) score=" + own + "/" + fullScore + " P/G/g/M=" + r.perfect + "/" + r.great + "/" + r.good + "/" + r.miss + " battle_id=" + battleId);

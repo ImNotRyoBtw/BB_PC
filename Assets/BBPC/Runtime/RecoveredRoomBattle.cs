@@ -482,7 +482,7 @@ namespace BBPC.UnityRuntime
         }
         private RecoveredBattleReport SimResult(RecoveredStageResult r)
         {
-            int own = (int)Math.Round(vsScore), rs = udp != null ? udp.RivalScore : 0; if (Debug.isDebugBuild && RecoveredVsMatch.SimMode && Environment.GetEnvironmentVariable("BBPC_SIM_NARROW") == "1") rs = own + 50; // solo sim: marcador ajustado
+            int own = RecoveredVsRound.I(vsScore), rs = udp != null ? udp.RivalScore : 0; if (Debug.isDebugBuild && RecoveredVsMatch.SimMode && Environment.GetEnvironmentVariable("BBPC_SIM_NARROW") == "1") rs = own + 50; // solo sim: marcador ajustado
             int simRel; var simEx = Environment.GetEnvironmentVariable("BBPC_SIM_EXTRA"); int simDia; bool hasDia = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_DIAMOND"), out simDia); /* solo sim: gain_diamond + multiple_factors reales de LOG_NET_v2:18429 */ return new RecoveredBattleReport { gain_diamond = hasDia ? (int?)simDia : null, multiple_factors = hasDia ? new float[] { 2, 3, 4, 5, 4, 3, 2 } : null, extra_rewards = SimExtra(simEx), relics = int.TryParse(Environment.GetEnvironmentVariable("BBPC_SIM_RELICS"), out simRel) ? (int?)simRel : null, score = own, perfect = r.perfect, great = r.great, good = r.good, miss = r.miss, battle = new RecoveredBattleRoomResult { result = own > rs ? 2 : own < rs ? 0 : 1, rival_score = rs, rival_perfect = udp != null ? udp.RivalPerfect : 0, rival_great = udp != null ? udp.RivalGreat : 0, rival_good = udp != null ? udp.RivalGood : 0, rival_miss = udp != null ? udp.RivalMiss : 0 } };
         }
 
@@ -521,7 +521,7 @@ namespace BBPC.UnityRuntime
 
         // VSScoreHelper.GetPlayerOneComboHitScore: Miss -100%, Good 50%, Great 75%, Perfect 100% de full/total_combo_count (el miss RESTA).
         private double HitVs(HitQuality q) { double one = (double)fullScore / comboTotal; switch (q) { case HitQuality.Perfect: return one; case HitQuality.Great: return one * 0.75; case HitQuality.Good: return one * 0.5; case HitQuality.Miss: return -one; default: return 0; } }
-        private int Live5000(int unused) { return (int)Math.Round(vsScore); }
+        private int Live5000(int unused) { return RecoveredVsRound.I(vsScore); }
 
         private void OnInput(LaneContact c, float time)
         {
@@ -719,7 +719,7 @@ namespace BBPC.UnityRuntime
         private IEnumerator ReportMatch(RecoveredStageResult r)
         {
             var inv = CultureInfo.InvariantCulture;
-            double score = vsScore; /* el acumulado del marcador (suelo 0 y tope en cada golpe, VSAddPlayerScore 0x2CF8D3C), no la suma de las cuentas: TryCachePlayResult guarda PlayerScore */ int own = (int)Math.Round(score), rivalScore = udp != null ? udp.RivalScore : 0, res = own > rivalScore ? 2 : own < rivalScore ? 0 : 1;
+            double score = vsScore; /* el acumulado del marcador (suelo 0 y tope en cada golpe, VSAddPlayerScore 0x2CF8D3C), no la suma de las cuentas: TryCachePlayResult guarda PlayerScore */ int own = RecoveredVsRound.I(score), rivalScore = udp != null ? udp.RivalScore : 0, res = own > rivalScore ? 2 : own < rivalScore ? 0 : 1;
             var prof = fe.Services.Account.Profile; string bf = string.IsNullOrEmpty(prof.bf) ? "__DEFAULT_BF__" : prof.bf; int humanNotes = 0; foreach (var n in fe.PlayRoom.Session.Notes) if (n.Human) humanNotes++;
             var su = fe.Account != null && fe.Account.ServerProfile != null ? fe.Account.ServerProfile.user : null;
             var bfs = new string[3]; if (su != null && su.battle_bfs != null) for (int i = 0; i < 3 && i < su.battle_bfs.Length; i++) bfs[i] = su.battle_bfs[i] != null && !string.IsNullOrEmpty(su.battle_bfs[i].rid) ? su.battle_bfs[i].rid : null;
@@ -759,7 +759,7 @@ namespace BBPC.UnityRuntime
             if (fe.PlayRoom.UsedBotplay && !(Debug.isDebugBuild && RecoveredVsMatch.SimWs) /* simws: el WS es 127.0.0.1 */ && !(matchMode && RecoveredNetPolicy.SendUnverified("BBPC_VS_REAL"))) { Debug.Log("[BBPC.RoomBattle] botplay: no se envia 1130 (sin reporte real)"); yield break; }
             var inv = CultureInfo.InvariantCulture; var sb = new StringBuilder();
             // score/interrupt_score = suma float de VSScoreHelper (TryCachePlayResult 0x29E8834: score=RoundToInt(f), interrupt_score=f, full_score=dificultad*1000); combos = nodeCount (= total_combo_count)
-            double score = vsScore; int own = (int)Math.Round(score); // PlayerScore acumulado, igual que ReportMatch
+            double score = vsScore; int own = RecoveredVsRound.I(score); // PlayerScore acumulado, igual que ReportMatch
             int rivalScore = udp != null ? udp.RivalScore : 0;
             int res = own > rivalScore ? 2 : own < rivalScore ? 0 : 1; // VSBattleResult Fail 0 / Draw 1 / Win 2 (dump.cs:112263); el servidor decide el definitivo en 1131
             var prof = fe.Services.Account.Profile; string bf = string.IsNullOrEmpty(prof.bf) ? "__DEFAULT_BF__" : prof.bf;

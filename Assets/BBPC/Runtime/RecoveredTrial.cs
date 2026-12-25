@@ -120,7 +120,7 @@ namespace BBPC.UnityRuntime
         // VSScoreHelper (full = dificultad*1000; Miss -100 %, Good 50 %, Great 75 %, Perfect 100 % de full/nodos).
         public static int VsScore(RecoveredStageResult r, int difficulty)
         {
-            int n = Math.Max(1, r.nodeCount); double f = difficulty * 1000.0; double v = (r.perfect + r.great * 0.75 + r.good * 0.5 - r.miss) / n * f; return (int)Math.Round(Math.Max(0, v));
+            int n = Math.Max(1, r.nodeCount); double f = difficulty * 1000.0; double v = (r.perfect + r.great * 0.75 + r.good * 0.5 - r.miss) / n * f; return RecoveredVsRound.I(Math.Max(0, v));
         }
         // TrialChallengeModel (dump.cs, orden de campos = request real LOG_NET_v3 #220): client_id, season_id, level_id, sid, aid, progress, score, perfect, great, good, miss, has_full_combo, full_score, game_mode, bfs[3], exbf_levels[3], arrow, click_effect.
         private static string Q(string v) { return v == null ? "null" : "\"" + v.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\""; }
@@ -142,7 +142,7 @@ namespace BBPC.UnityRuntime
         public static void OnPlayed(RecoveredFrontend fe, RecoveredStageResult r)
         {
             var lv = Pending; Pending = null; if (lv == null) return;
-            int full = lv.stage.CurrentDifficulty * 1000, score = RecoveredTrialBattle.LiveScore >= 0 ? (int)Math.Round(RecoveredTrialBattle.LiveScore) : VsScore(r, lv.stage.CurrentDifficulty); // score = suma de HitVs juzgados (VSScoreHelper)
+            int full = lv.stage.CurrentDifficulty * 1000, score = RecoveredTrialBattle.LiveScore >= 0 ? RecoveredVsRound.I(RecoveredTrialBattle.LiveScore) : VsScore(r, lv.stage.CurrentDifficulty); // score = suma de HitVs juzgados (VSScoreHelper)
             string body = ReportBody(fe, lv, r, score, full);
             int stars = 0; if (lv.record_info != null && lv.record_info.scores != null) foreach (var t in lv.record_info.scores) if (score >= t) stars++;
             if (RecoveredNetPolicy.SendVerified("BBPC_TRIAL_REAL")) { fe.StartCoroutine(PostAndShow(fe, lv, r, score, stars, body)); return; } // build normal: envio real al terminar la partida (TrialChallengePresenter.ReportResult), como Adventure

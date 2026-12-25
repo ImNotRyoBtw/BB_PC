@@ -323,7 +323,7 @@ namespace BBPC.UnityRuntime
             int bossScore = bossNodes > 0 ? (int)((float)fullScore * Math.Min(done, bossNodes) / bossNodes) : 0;
             for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] = Math.Min(fullScore, Math.Max(0, scores[i] + l[cursor[i]++].Value)); }
             if (selfIdx >= 0) scores[selfIdx] = ownScore;
-            var ints = new int[scores.Length]; for (int i = 0; i < ints.Length; i++) ints[i] = (int)Math.Round(scores[i]);
+            var ints = new int[scores.Length]; for (int i = 0; i < ints.Length; i++) ints[i] = RecoveredVsRound.I(scores[i]);
             hud.SetTime(s.TimeMs); hud.Refresh(bossScore, ints);
         }
 
@@ -337,7 +337,7 @@ namespace BBPC.UnityRuntime
 
         private IEnumerator Report(RecoveredStageResult r)
         {
-            double one = (double)fullScore / Math.Max(1, r.nodeCount); double score = ownScore; int own = (int)Math.Round(score); int bid = start.payload.room.battle_id;
+            double one = (double)fullScore / Math.Max(1, r.nodeCount); double score = ownScore; int own = RecoveredVsRound.I(score); int bid = start.payload.room.battle_id;
             ShowWaiting(); // BossFightPlayerResultManager.ReportResult (0x2C02FB4): ShowWaitingResultDialog("vs_online_waiting_battle_result") antes de StartReportResult; sin timeout (solo el boton cancel tras 10 s)
             if (real) { yield return ReportReal(r, score, own, bid); yield break; }
             if (Environment.GetEnvironmentVariable("BBPC_BOSS_SIM_HOLD") == "1") { Debug.Log("[BBPC.BossBattle] SIM HOLD: sin IN 1131 hasta cancelar"); while (waitDlg != null) yield return null; yield break; }

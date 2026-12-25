@@ -80,7 +80,7 @@ namespace BBPC.UnityRuntime
         private void AttachSession()
         {
             var pr = fe.PlayRoom; var s = pr.Session; comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = stage.CurrentDifficulty * 1000; ownScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000
-            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore = Math.Min(fullScore, Math.Max(0.0, ownScore + HitVs(q))); /* tope por golpe, como VSAddPlayerScore 0x2CF8D3C */ if (pk != null && q != HitQuality.Miss) pk.SelfHit(n.Action.ts, (int)q); } };
+            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore = Math.Min(fullScore, Math.Max(0.0, ownScore + HitVs(q))); /* tope por golpe, como VSAddPlayerScore 0x2CF8D3C */ if (pk != null && q != HitQuality.Miss) pk.SelfHit(n.Action.ts, (int)q); if (roles != null) roles.Hit(selfIdx, n.Action.ts, n.Action.key, q == HitQuality.Miss, n.Hold); } };
             LoadRecords(); if (shownRival != null) shownRival.Attach(s); pr.StateChanged += OnPlayState; pr.SetVsMode(true); if (pr.Roles != null) pr.Roles.IgnoreAmbients(); if (pr.State == RecoveredPlayState.Prepared) pr.Overlays.Hide(); /* sin icono de inicio: arranca el servidor */
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             s.NoDeath = true; // TeamVSPlayRoomPresenter no referencia vida/Revive (Ghidra): sin input no hay muerte ni overlay Revive, la partida corre hasta el final
@@ -136,7 +136,7 @@ namespace BBPC.UnityRuntime
         private RecoveredRivalRecord shownRival;
         private void LoadRecords()
         {
-            var pl = room.players; scores = new double[pl.Length]; rec = new List<KeyValuePair<int, float>>[pl.Length]; cursor = new int[pl.Length]; comboEv = new List<int[]>[pl.Length]; comboAbs = new bool[pl.Length]; comboCur = new int[pl.Length]; comboVal = new int[pl.Length];
+            var pl = room.players; scores = new double[pl.Length]; hitsOf = new List<int[]>[pl.Length]; rec = new List<KeyValuePair<int, float>>[pl.Length]; cursor = new int[pl.Length]; comboEv = new List<int[]>[pl.Length]; comboAbs = new bool[pl.Length]; comboCur = new int[pl.Length]; comboVal = new int[pl.Length];
             TvProcRes res = null; try { res = SongCatalog.Read<TvProcRes>(System.IO.File.ReadAllText(SimPath("process_resource_v2_" + RecoveredTeamVsMatch.SimProcess + ".json"))); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVsBattle] registros: " + e.Message); }
             Debug.Log("[BBPC.TeamVsBattle] SIM GET battle/process/resource/v2 (no enviado): registros de " + (res != null && res.processes != null ? res.processes.Count : 0) + " jugadores"); int n = 0;
             for (int i = 0; i < pl.Length; i++)
@@ -150,13 +150,14 @@ namespace BBPC.UnityRuntime
                 }
                 var hits = RecordHits(w.process, fake); int side = SideCombos(w.process.role); var l = new List<KeyValuePair<int, float>>(); var ev = new List<int[]>(); int[] tot = new int[6];
                 foreach (var h in hits) { l.Add(new KeyValuePair<int, float>(h[0], (float)(HitVs((HitQuality)h[1]) * comboTotal / side))); ev.Add(new[] { h[0], h[1] >= 3 ? 1 : 0 }); if (h[1] >= 3) dst.Add(new[] { h[0], h[1] - 2, h[2] }); tot[h[1]]++; }
-                rec[i] = l; comboEv[i] = ev; n++;
+                rec[i] = l; hitsOf[i] = hits; comboEv[i] = ev; n++;
                 if (Debug.isDebugBuild) { double sc = 0; foreach (var x in l) sc += x.Value; Debug.Log("[BBPC.TeamVsBattle] registro " + i + (fake ? " (FAKEU)" : "") + (ally ? " aliado" : " rival") + " P/G/g/M=" + tot[5] + "/" + tot[4] + "/" + tot[3] + "/" + tot[2] + " score=" + (int)Math.Round(sc)); }
                 if (w.process.combo_events != null && w.process.combo_events.Length > 0) { var ce = new List<int[]>(); foreach (var c in w.process.combo_events) ce.Add(new[] { c.ts, c.combo }); ce.Sort((x, y) => x[0].CompareTo(y[0])); comboEv[i] = ce; comboAbs[i] = true; } // original (VSPlayerHitRecordManager): combo_events {ts,combo} del registro real; solo FAKEU sin combo_events usa el derivado // combo derivado del registro (acierto +1, fallo/miss -> 0); el original usa los combo_events/mensajes globales de cada jugador
             }
             Debug.Log("[BBPC.TeamVsBattle] registros cargados: " + n);
         }
 
+        private List<int[]>[] hitsOf; // {tiempo, hit_result, ts de la nota, tecla, es hold}: los mismos indices que rec
         // Registro -> golpes (tiempo, hit_result, ts de la nota), ordenados. Contrastado con el 1131 real de V4_2 (#3834): los cinco jugadores dan su P/G/g/M y su score exactos.
         // CombineRecordToBeatMap 0x29F5808 + ComputeHitResult 0x29F5C74; hit_check_count ausente en FAKEU = AssignVSData 0x29F5BB0 (todos los checkpoints del hold); los checkpoints valen Perfect y cuentan para la fase de SU nota;
         // las notas de su lado (role = hit_type de la carta) que no estan en el registro fallan a ts+150 (VSCellStateController: tsHitOffset < 0 -> Miss). Los FAKEU no traen miss_events.
@@ -169,11 +170,11 @@ namespace BBPC.UnityRuntime
             {
                 long id = ((long)a.ts << 8) | (uint)(a.key & 255); RecoveredStageNote nt; if (!side.TryGetValue(id, out nt)) continue; side.Remove(id);
                 int q = RecoveredLegacyRules.RecordedHitResult(a.hit_result == 0 ? -1 : a.hit_result, a.ts, a.ts_hit_offset, a.ts_hit_end); if (q < 2 || q > 5) continue;
-                o.Add(new[] { q == 2 ? a.ts + 150 : a.ts_hit_offset, q, a.ts }); if (q == 2 || !nt.Hold) continue;
+                o.Add(new[] { q == 2 ? a.ts + 150 : a.ts_hit_offset, q, a.ts, a.key, nt.Hold ? 1 : 0 }); if (q == 2 || !nt.Hold) continue;
                 int c = fake && a.hit_check_count <= 0 ? nt.CheckpointTimes.Length : Math.Min(a.hit_check_count, nt.CheckpointTimes.Length);
-                for (int k = 0; k < c; k++) o.Add(new[] { Math.Max(nt.CheckpointTimes[k] - 60, a.ts_hit_offset), 5, a.ts });
+                for (int k = 0; k < c; k++) o.Add(new[] { Math.Max(nt.CheckpointTimes[k] - 60, a.ts_hit_offset), 5, a.ts, a.key, 1 });
             }
-            foreach (var nt in side.Values) o.Add(new[] { nt.Action.ts + 150, 2, nt.Action.ts });
+            foreach (var nt in side.Values) o.Add(new[] { nt.Action.ts + 150, 2, nt.Action.ts, nt.Action.key, nt.Hold ? 1 : 0 });
             o.Sort((x, y) => x[0].CompareTo(y[0])); return o;
         }
 
@@ -199,7 +200,7 @@ namespace BBPC.UnityRuntime
         {
             if (hud == null || fe.PlayRoom == null || fe.PlayRoom.Session == null || ending) return;
             var s = fe.PlayRoom.Session;
-            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + l[cursor[i]++].Value)); }
+            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) { int c = cursor[i]++; scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + l[c].Value)); var h = hitsOf[i][c]; if (roles != null) roles.Hit(i, h[2], h[3], h[1] == 2, h[4] == 1); } }
             if (selfIdx >= 0) scores[selfIdx] = ownScore;
             double boss = 0, bf = 0; for (int i = 0; i < room.players.Length; i++) { var p = room.players[i]; if (p == null || p.team_vs == null) continue; if (p.team_vs.faction == 0) boss += scores[i]; else bf += scores[i]; }
             if (roles != null) // GetPlayerUIScores: por marcador redondeado (minimo 0, AddPlayerScore) de mayor a menor; a igualdad, el orden de los jugadores de la sala (el desempate por nombre mira BossFightManager, vacio en 3v3)

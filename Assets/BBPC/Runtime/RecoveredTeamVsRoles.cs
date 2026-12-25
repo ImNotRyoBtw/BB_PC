@@ -26,7 +26,7 @@ namespace BBPC.UnityRuntime
         private sealed class Slot
         {
             public int idx, pos; public bool left, self, ally; public TvPlayer p; public Transform container, info; public GameObject actor; public bool prepared, nameplateFixed, tried, entryHide; public string md5; public RecoveredServerRole role; public Vector3 fix;
-            public int rank; public bool moving; public Vector2 basePos; public float shift; public GameObject bubble; public Vector2 emojiPos; public bool emojiMirror; public float emojiScale = 0.9f; /* BgImage en level22; SetEmojiPos la pone a 1 */ // currentRank {Ranking, en movimiento}; basePos = localPosition del contenedor dentro del TeamActingComponent; shift = desplazamiento de carrera (alli lo lleva el padre)
+            public int rank; public bool moving; public Vector2 basePos; public float shift; public GameObject bubble; public Vector2 emojiPos; public bool emojiMirror; public float emojiScale = 0.9f; public readonly RecoveredRoleSing sing = new RecoveredRoleSing(); /* BgImage en level22; SetEmojiPos la pone a 1 */ // currentRank {Ranking, en movimiento}; basePos = localPosition del contenedor dentro del TeamActingComponent; shift = desplazamiento de carrera (alli lo lleva el padre)
             public void Apply() { if (container != null) container.localPosition = new Vector3(basePos.x * (left ? -1f : 1f) + shift, basePos.y, 0f); }
         }
 
@@ -203,6 +203,8 @@ namespace BBPC.UnityRuntime
             if (!alive || s.container == null) yield break; s.basePos = to; s.Apply(); s.rank = Rank[k]; SetOpposite(s); EmojiRank(s, k);
             var sg = s.container.GetComponent<SortingGroup>(); if (sg != null) sg.sortingOrder = WorldBossRoles.RoleOrderBase + s.rank; s.moving = false; if (s.nameplateFixed) Refix(s);
         }
+        // ViewModelNeedRecord 0x2B250D8 -> TeamVSAnimationPresenter.VSRefreshWith 0x2B113A0: cada golpe, propio o grabado, lo canta el rol de su jugador; el que esta en espejo lleva izquierda/derecha cambiadas.
+        public void Hit(int player, int ts, int key, bool miss, bool hold) { if (alive) foreach (var s in slots) if (s.idx == player) { s.sing.Hit(s.actor, s.left != raceSwapped, ts, key, miss, hold); return; } }
         private void ShowPlate(Slot s) { if (s.info != null) s.info.gameObject.SetActive(s.nameplateFixed && !s.moving && !raceBusy && !s.entryHide); }
         private void Refix(Slot s) { s.nameplateFixed = FixPlate(s); ShowPlate(s); } // sin sprite en este frame: LateUpdate lo reintenta
         // NameRankInfoTeam.RefreshTeamRank 0x2B3BF40 -> NameRankInfo.SetOpposite 0x2B30B94: en Second, escala y -1 en SelfPart, su texto, GuildPart, Horizontal y SkillTimer (la flecha y el gremio pasan al otro lado y los textos quedan derechos).

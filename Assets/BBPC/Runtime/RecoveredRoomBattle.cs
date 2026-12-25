@@ -234,7 +234,7 @@ namespace BBPC.UnityRuntime
         {
             if (returning || sock == null) return; returning = true;
             Debug.Log("[BBPC.RoomBattle] ReturnButton: OUT 1110 RoomRestart y espero el IN 1110");
-            sock.Send(1110, "{\"battle_id\":" + battleId + ",\"status\":0}"); StartCoroutine(ReturnTimeout());
+            WaitServer(1110); if (waitDialog == null) StartCoroutine(ReturnTimeout());
         }
         private IEnumerator ReturnTimeout() { yield return new WaitForSecondsRealtime(10f); if (returning && Active) { Debug.LogWarning("[BBPC.RoomBattle] IN 1110 no llego en 10 s: salgo de la sala"); returning = false; EndBattle(); } }
         private void OnRoomRestart(string json)
@@ -377,6 +377,13 @@ namespace BBPC.UnityRuntime
             RecoveredOnlineAlert.ShowGameInterrupted(fe, () => { if (fe.PlayRoom != null && fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); EndBattle(); });
         }
         private void CloseWait() { if (waitDialog != null) Destroy(waitDialog); waitDialog = null; }
+        private void OnDestroy() { CloseWait(); }
+        // WSWaitServerResponseDialog (Show 0x26C5CF0, .ctor 0x26C61C4): envia su WSMessageType con battle_id, espera la respuesta sin limite y a los 10 s enseña Cancel, que saca de la sala.
+        private void WaitServer(int type)
+        {
+            sock.Send(type, "{\"battle_id\":" + battleId + ",\"status\":0}"); CloseWait();
+            waitDialog = RecoveredWaitForResultDialog.Show(fe, fe.transform, RecoveredLocalization.Text("vs_online_return_room_wait", "Waiting to return to the room..."), EndBattle);
+        }
 
         public void CleanupNow() { Cleanup(); }
         private void Cleanup()
@@ -879,7 +886,7 @@ namespace BBPC.UnityRuntime
         }
         // IN 1050/1060 con el rival ya fuera mientras carga: ShowLoadAssetsFailDialog("vs_return_by_player_exit") -> OK -> OUT 1110 + espera de IN 1110 -> vuelta a la sala (OnlineLoadingPresenter.AttemptBackToPrepareRoom).
         // OnlineVSPlayRoomPresenter.AddQuitActionToVSNetGroup b__182_0 (QuitAction): isWaitQuit = isGameInterrupted = true; host (duty 1) -> WSWaitServerResponseDialog que espera IN 1180 (0x49C)
-        // -> ShowOnlinePrepareRoom (vuelta a la sala), si falla ExitPrivateRoom; invitado -> ExitPrivateRoom directo. No envia nada por WS. El dialogo de espera no se porta (queda la espera de 10 s de NextTimeout).
+        // -> ShowOnlinePrepareRoom (vuelta a la sala), si falla ExitPrivateRoom; invitado -> ExitPrivateRoom directo.
         private void QuitMatch()
         {
             if (State != Stage.Playing || awaitingNext) return;
@@ -889,7 +896,7 @@ namespace BBPC.UnityRuntime
             if (udp != null) { udp.Close(); udp = null; } fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState;
             if (hud != null) { hud.Dispose(); hud = null; }
             if (fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu();
-            if (host && !matchMode) { awaitingNext = true; StartCoroutine(NextTimeout()); } else EndBattle();
+            if (host && !matchMode && sock != null) { awaitingNext = true; WaitServer(1180); if (waitDialog == null) StartCoroutine(NextTimeout()); } else EndBattle(); // el dialogo del host lleva WSMessageType 0x49C y lo envia al abrirse
         }
         private bool rivalLeftShown;
         private void OnRivalLeftInGame(string json)

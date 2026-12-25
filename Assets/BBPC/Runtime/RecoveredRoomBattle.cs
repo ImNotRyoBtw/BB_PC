@@ -578,7 +578,7 @@ namespace BBPC.UnityRuntime
             Cleanup();
             if (sim) { State = Stage.Done; if (udp != null) { udp.Close(); udp = null; } fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState; Destroy(this); return; }
             // El jugador deja los resultados: el original pide la siguiente batalla con OUT 1180 {battle_id,status:0} (GoToNextBattle, LOG_NET_v2:19257) y vuelve a la sala con el IN 1180 propio (battle_id+1).
-            if (got1131 && !matchMode && sock != null && State != Stage.Done && !awaitingNext) { awaitingNext = true; if (udp != null) { udp.Close(); udp = null; } fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState; sock.Send(1180, "{\"battle_id\":" + battleId + ",\"status\":0}"); StartCoroutine(NextTimeout()); return; }
+            if (got1131 && !matchMode && sock != null && State != Stage.Done && !awaitingNext) { awaitingNext = true; if (udp != null) { udp.Close(); udp = null; } fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState; sock.Send(1180, "{\"battle_id\":" + battleId + ",\"status\":0}"); StartCoroutine(NextWait()); return; }
             EndBattle();
         }
 
@@ -864,6 +864,13 @@ namespace BBPC.UnityRuntime
         }
 
         private int RivalCombos() { int c = 0; var s = fe.PlayRoom != null ? fe.PlayRoom.Session : null; if (s != null) foreach (var n in s.Notes) if (!n.Human) c += 1 + (n.CheckpointTimes != null ? n.CheckpointTimes.Length : 0); return c; }
+        // GoToNextBattle(1) desde el OK del resultado -> DelayShowWaitingDialog (0x29EA7AC): si en 1 s no hay sala nueva, dialogo de espera con Cancel a los 10 s; sin salida automatica.
+        private IEnumerator NextWait()
+        {
+            yield return new WaitForSecondsRealtime(1f); if (!awaitingNext || State == Stage.Done) yield break;
+            waitDialog = RecoveredWaitForResultDialog.Show(fe, fe.transform, RecoveredLocalization.Text("vs_online_return_room_wait", "Waiting to return to the room..."), EndBattle);
+            if (waitDialog == null) StartCoroutine(NextTimeout());
+        }
         private IEnumerator NextTimeout() { yield return new WaitForSecondsRealtime(10f); if (awaitingNext && State != Stage.Done) { Debug.LogWarning("[BBPC.RoomBattle] IN 1180 no llego en 10 s: salgo de la sala"); awaitingNext = false; EndBattle(); } }
         private void OnNextBattle(string json)
         {

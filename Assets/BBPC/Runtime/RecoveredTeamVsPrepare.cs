@@ -51,6 +51,8 @@ namespace BBPC.UnityRuntime
                 Close(); Alert(null, string.IsNullOrEmpty(msg) ? "Server is busy. Load failed.Tap to retry" : msg); yield break;
             }
             data = env.data;
+            // Solo simulacion: el periodo grabado ya cerro; se alarga un dia para que el driver pueda entrar en la partida
+            long simNow = fe.Services.CurrentServerTimestamp ?? 0; if (!string.IsNullOrEmpty(SimFile) && data.team_vs_entry != null && simNow >= data.team_vs_entry.close_ts) data.team_vs_entry.close_ts = simNow + 86400000L;
             Debug.Log("[BBPC.TeamVs] teamvs/info period=" + (data.team_vs_entry != null ? data.team_vs_entry.period_id : "?") + " faction_tasks=" + Len(data.faction_tasks) + " round_tasks=" + Len(data.round_tasks));
             try { Build(); } catch (Exception e) { Debug.LogWarning("[BBPC.TeamVs] pantalla fallo: " + e); Close(); }
         }

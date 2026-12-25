@@ -80,7 +80,7 @@ namespace BBPC.UnityRuntime
         private void AttachSession()
         {
             var pr = fe.PlayRoom; var s = pr.Session; comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = stage.CurrentDifficulty * 1000; ownScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000
-            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore = Math.Min(fullScore, Math.Max(0.0, ownScore + HitVs(q))); /* tope por golpe, como VSAddPlayerScore 0x2CF8D3C */ if (pk != null && q != HitQuality.Miss) pk.SelfHit(n.Action.ts, (int)q); if (roles != null) roles.Hit(selfIdx, n.Action.ts, n.Action.key, q == HitQuality.Miss, n.Hold); } };
+            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore = Math.Min(fullScore, Math.Max(0.0, ownScore + HitVs(q))); /* tope por golpe, como VSAddPlayerScore 0x2CF8D3C */ if (pk != null && q != HitQuality.Miss) pk.SelfHit(n.Action.ts, (int)q); hud.Beat(faction); if (roles != null) roles.Hit(selfIdx, n.Action.ts, n.Action.key, q == HitQuality.Miss, n.Hold); } };
             pr.InputObserved = (c, t) => { if (roles != null && c.Phase == LaneInputPhase.Began) roles.Tap(selfIdx, c.Key); };
             LoadRecords(); if (shownRival != null) shownRival.Attach(s); pr.StateChanged += OnPlayState; pr.SetVsMode(true); if (pr.Roles != null) pr.Roles.IgnoreAmbients(); if (pr.State == RecoveredPlayState.Prepared) pr.Overlays.Hide(); /* sin icono de inicio: arranca el servidor */
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
@@ -216,7 +216,7 @@ namespace BBPC.UnityRuntime
         {
             if (hud == null || fe.PlayRoom == null || fe.PlayRoom.Session == null || ending) return;
             var s = fe.PlayRoom.Session;
-            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) { int c = cursor[i]++; scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + l[c].Value)); var h = hitsOf[i][c]; if (roles != null) roles.Hit(i, h[2], h[3], h[1] == 2, h[4] == 1); } }
+            for (int i = 0; rec != null && i < rec.Length; i++) { var l = rec[i]; if (l == null) continue; while (cursor[i] < l.Count && l[cursor[i]].Key <= s.TimeMs) { int c = cursor[i]++; scores[i] = Math.Min(fullScore, Math.Max(0.0, scores[i] + l[c].Value)); var h = hitsOf[i][c]; hud.Beat(room.players[i] != null && room.players[i].team_vs != null ? room.players[i].team_vs.faction : 0); if (roles != null) roles.Hit(i, h[2], h[3], h[1] == 2, h[4] == 1); } }
             if (selfIdx >= 0) scores[selfIdx] = ownScore;
             double boss = 0, bf = 0; for (int i = 0; i < room.players.Length; i++) { var p = room.players[i]; if (p == null || p.team_vs == null) continue; if (p.team_vs.faction == 0) boss += scores[i]; else bf += scores[i]; }
             if (roles != null) // GetPlayerUIScores: por marcador redondeado (minimo 0, AddPlayerScore) de mayor a menor; a igualdad, el orden de los jugadores de la sala (el desempate por nombre mira BossFightManager, vacio en 3v3)
@@ -346,12 +346,17 @@ namespace BBPC.UnityRuntime
                 foreach (var a in ep.assets) if (a.type == "Sprite" && a.name == sprite) { var sp = RecoveredUiBuilder.Asset<Sprite>(ep, a.id); if (sp != null) tex = sp.texture; break; }
                 var raw = h.GetComponent<RawImage>() ?? h.gameObject.AddComponent<RawImage>(); raw.texture = tex; raw.enabled = tex != null; if (tex == null) Debug.LogWarning("[BBPC.TeamVsHud] sin sprite " + sprite);
                 var an = h.GetComponent<Animator>(); if (an != null) an.enabled = false;
+                if (animData != null && animData.animators != null) foreach (var a in animData.animators) { GameObject go; if (tree.Objects.TryGetValue(a.owner, out go) && go == h.gameObject) { pulses[node == "TomHeadIcon" ? 0 : 1] = RecoveredUiClipPlayer.Attach(go, animData, a, packData); break; } }
             };
             head("TomHeadIcon", RecoveredTeamVsSeason.Icon(0)); head("JerryHeadIcon", RecoveredTeamVsSeason.Icon(1));
             timeBar = P("UI/Stage/TimeBar/ProgressBar") != null ? P("UI/Stage/TimeBar/ProgressBar").GetComponent<Slider>() : null; timeText = P("UI/Stage/TimeBar/TimeText") != null ? P("UI/Stage/TimeBar/TimeText").GetComponent<Text>() : null;
             if (timeBar != null) timeBar.value = 0; if (timeText != null) timeText.text = "00:00";
             Debug.Log("[BBPC.TeamVsHud] HUD montado dificultad=" + stage.CurrentDifficulty + " ref=" + refScore + " duracion=" + dur + " ms nombres=" + (tv != null ? FName(tv, 0) + "/" + FName(tv, 1) : "?"));
         }
+
+        // TeamVSLifeBar.UpdateLife(id) 0x2702A0C: cada accion de un jugador (acierto o fallo; DealEffectAndAction 0x2B256FC y _InitializeViewModel_b__93_0 0x2B280E8) hace latir el icono de su faccion con el trigger "Play".
+        private readonly RecoveredUiClipPlayer[] pulses = new RecoveredUiClipPlayer[2];
+        public void Beat(int faction) { var p = pulses[faction & 1]; if (p != null) p.PlayState("Play"); }
 
         // TeamVSLifeBar.UpdateLifeBar -> RefreshTextUI(boss, bf) + UpdateLifeTypeA
         public void Refresh(int boss, int bf)

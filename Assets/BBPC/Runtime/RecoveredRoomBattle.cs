@@ -239,6 +239,9 @@ namespace BBPC.UnityRuntime
         private IEnumerator ReturnTimeout() { yield return new WaitForSecondsRealtime(10f); if (returning && Active) { Debug.LogWarning("[BBPC.RoomBattle] IN 1110 no llego en 10 s: salgo de la sala"); returning = false; EndBattle(); } }
         private void OnRoomRestart(string json)
         {
+            // OnlineLoadingPresenter.DealRoomRestartMessage 0x26EB0C0: si el reinicio lo pide el otro, la carga se cancela y se avisa (ShowRoomResetTipDialog 0x26C3084, vs_load_fail_return_room) antes de volver
+            var priv = RecoveredPrivateRoom.Current;
+            if (!returning && priv != null) { returning = true; StopAllCoroutines(); priv.ShowBattleNotice("vs_load_fail_return_room", "Loading failed, back to the room", () => OnRoomRestart(json)); return; }
             Debug.Log("[BBPC.RoomBattle] IN 1110 RoomRestart: vuelvo a la sala"); returning = false; State = Stage.Done; StopAllCoroutines(); Cleanup();
             if (udp != null) { udp.Close(); udp = null; } if (fe.PlayRoom != null) { fe.PlayRoom.InputObserved = null; fe.PlayRoom.StateChanged -= OnPlayState; if (fe.PlayRoom.ReturnToMenu != null) fe.PlayRoom.ReturnToMenu(); }
             var f = ReturnedToRoom; ReturnedToRoom = null; Finished = null; if (f != null) f(json); Destroy(this);

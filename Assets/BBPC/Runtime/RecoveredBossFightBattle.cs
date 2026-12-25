@@ -287,13 +287,13 @@ namespace BBPC.UnityRuntime
             var pr = fe.PlayRoom; var s = pr.Session;
             comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = me.stage.CurrentDifficulty * 1000; ownScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000
             foreach (var n in s.Notes) if (!n.Human) bossNodes += n.Hold ? 1 + n.Checkpoints.Length : 1;
-            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) ownScore = Math.Min(fullScore, Math.Max(0, ownScore + HitVs(q))); }; // BossFightMatchResult.AddPlayerScore (Ghidra 0x2C01E78): acumulado con suelo 0 y techo maxScore
+            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore = Math.Min(fullScore, Math.Max(0, ownScore + HitVs(q))); if (hud != null && q != HitQuality.Miss) hud.HeadBeat(selfIdx); } }; // BossFightMatchResult.AddPlayerScore (Ghidra 0x2C01E78): acumulado con suelo 0 y techo maxScore
             if (pr.Roles != null) pr.Roles.BeginRaid(); if (roles != null) roles.Listen(pr); LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true); pr.Session.NoDeath = true; // modos online: sin muerte/Revive (Revive solo en GameStageController, freeplay; Ghidra NMNH/Game/PlayRoom/GameStageController.c)
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             var ev = start.payload.event_detail;
             hud = BossFightHud.Create(fe, pr, covers, me.stage, s.FinishDuration, ev.bossfight, start.payload.room.players, selfIdx, roles); roles = null; // el HUD es dueno de los roles
             // BossFightPlayRoomPresenter b__91_0 0x2C0E3B0: con assaultMode 0, efecto de tecla en cada registro de la CPU (cabeza y checkpoints).
-            if (hud != null && hud.Mc != null) { var keys = RecoveredRivalKeys.Attach(pr, hud.Mc, false); s.CpuPoint = (n, q, check) => keys(n.Action.key, false); }
+            if (hud != null && hud.Mc != null) { var keys = RecoveredRivalKeys.Attach(pr, hud.Mc, false); s.CpuPoint = (n, q, check) => { keys(n.Action.key, false); if (hud != null) hud.HeadBeat(-1); }; }
         }
 
         // Jugadores hit_type 1: registros de GET battle/process/resource/v2 (V4_2 #224 -> Sim\process_resource_v2_bossfight.json), reproducidos a su ts_hit_offset.
@@ -444,7 +444,7 @@ namespace BBPC.UnityRuntime
         public Transform Mc { get { return mc; } }
         private WorldBossRoles roles; private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText; private float durationMs, curTime;
         private int selfIdx = -1, refScore, halfRef, totalScore, winType; private float coefficient; private readonly List<Text> nameTexts = new List<Text>(), scoreTexts = new List<Text>();
-        private string[] names; private RectTransform[] heads = new RectTransform[3]; private RectTransform bossHead;
+        private string[] names; private RecoveredRaidHeads heads; private readonly float[] headX = { 35f, 70f, 105f }; // firstPos / secondPos / thirdPos del .ctor 0x2B077BC
 
         private Transform P(string path) { if (mc == null) return null; var t = mc; foreach (var s in path.Split('/')) { t = t.Find(s); if (t == null) return null; } return t; }
         private T C<T>(string path) where T : Component { var t = P(path); return t != null ? t.GetComponent<T>() : null; }
@@ -489,26 +489,16 @@ namespace BBPC.UnityRuntime
             foreach (var n in new[] { "UI/Stage/PlayerScoreInfo/PlayerScoreCellBoss", "UI/Stage/PlayerScoreInfo/PlayerScoreCellGod" }) { var t = P(n); if (t != null) t.gameObject.SetActive(false); }
             // cabezas del slider: BossHeadIcon = progress_icon del stage (jefe), BFHeadIcon1..3 = head_icon del BF de cada jugador (SetLeftHeadIcon/SetRightHeadIcon). Asignacion verificada (Ghidra BossFightLifeBar.RefreshData): Pos i (Left/Middle/Right = indice en la sala) -> Ranking First/Second/Third -> BFImage1/2/3.
             var handle = P("UI/Stage/BossFightLifeBar/Slider/Handle Slide Area/Handle"); var god = P("UI/Stage/BossFightLifeBar/Slider/Handle Slide Area/Handle/GodHeadIcon"); if (god != null) god.gameObject.SetActive(false);
-            var bh = P("UI/Stage/BossFightLifeBar/Slider/Handle Slide Area/Handle/BossHeadIcon"); if (bh != null) { bossHead = bh as RectTransform; BindHead(bh, covers, stage.progress_icon != null ? stage.progress_icon.light : null); }
-            for (int i = 0; i < 3; i++)
-            {
-                var h = P("UI/Stage/BossFightLifeBar/Slider/Handle Slide Area/Handle/BFHeadIcon" + (i + 1)); if (h == null) continue; heads[i] = h as RectTransform;
-                bool has = i < room.Length && room[i] != null && room[i].player != null && room[i].player.user != null; h.gameObject.SetActive(has);
-                if (has) { var u = room[i].player.user; var role = u.battle_bfs != null && u.battle_bfs.Length > 0 && u.battle_bfs[0] != null ? u.battle_bfs[0] : u.bf; BindHead(h, covers, role != null ? role.head_icon : null); }
-            }
-            if (roles != null) roles.RoleChanged = (i, role) => { if (i < 3 && heads[i] != null && role != null && role.head_icon != null) BindHead(heads[i], covers, role.head_icon); }; // SetRightHeadIcon 0x2B06074: sin icono se queda el anterior
+            heads = new RecoveredRaidHeads(fe, handle, 1, room, self, stage, 3, 4);
+            if (roles != null) roles.RoleChanged = heads.SetRole;
             if (roles != null) roles.AttachHud(mc, new[] { RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:1_71"), RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:2_58"), RecoveredUiBuilder.Asset<Sprite>(pack, "Sprite:3_65") }); // PlayerNameRoleComponent.Init: contenedores + NameRankInfo1..3
             { var rr = roles; var pres = P("UI/BossFightEmoticonPresenters"); if (pres != null && rr != null) RecoveredBattleEmoji.Attach(fe, pres, x => rr.InfoOf(x), self >= 0 && self < room.Length && room[self] != null && room[self].player != null && room[self].player.user != null ? room[self].player.user.auid : fe.Services.Identity.Auid, 8, "BBPC.BossHud"); } // BossFightEmoticonPresenters; play_mode 8 como el WS-OUT real de BossFightWebSocket (LOG_NET_udp_V4:2669)
             Debug.Log("[BBPC.BossHud] HUD montado dificultad=" + stage.CurrentDifficulty + " total=" + totalScore + " tipo=" + winType + " coef=" + coefficient + " ref=" + refScore + " duracion=" + dur + " ms");
             RecoveredHitTips.Attach(pr, mc);
         }
 
-        public void PlayerHit(int player, RecoveredRaidHit h) { if (roles != null) roles.Hit(player, h); }
-        private static void BindHead(Transform t, RecoveredCoverCache covers, SongImage img)
-        {
-            if (t == null) return; if (img == null || !t.TryGetComponent<RawImage>(out var raw)) { t.gameObject.SetActive(false); return; }
-            var b = t.GetComponent<RecoveredCoverBinding>() ?? t.gameObject.AddComponent<RecoveredCoverBinding>(); b.Bind(covers, img, raw, null, true);
-        }
+        public void PlayerHit(int player, RecoveredRaidHit h) { if (roles != null) roles.Hit(player, h); if (h.q != HitQuality.Miss) HeadBeat(player); }
+        public void HeadBeat(int player) { if (heads == null) return; if (player < 0) heads.BeatBoss(); else heads.Beat(player); } // b__91_0 0x2C0E3B0: UpdateLife en cada golpe valido propio y en cada registro del jefe
 
         // UpdateLifeBar: entradas (nombre, puntuacion) de los 3 jugadores; riverRaw = bossScore (tipo 1) o bossScore*3; TypeA fija el slider y las posiciones de los iconos (RefreshLife).
         public void Refresh(int bossScore, int[] sc)
@@ -525,10 +515,8 @@ namespace BBPC.UnityRuntime
             var entries = new List<KeyValuePair<string, int>>(); for (int i = 0; i < sc.Length; i++) entries.Add(new KeyValuePair<string, int>(names[i].Length > 0 ? names[i] : "p" + i, sc[i]));
             var res = RecoveredBossFightLifeBar.UpdateLifeBar(0, winType, coefficient, refScore, halfRef, bossScore, null, entries, false);
             life.maxValue = res.max; life.value = res.value;
-            if (heads[0] != null) SetX(heads[0], 35f); if (heads[1] != null && res.secondX.HasValue) SetX(heads[1], res.secondX.Value); if (heads[2] != null && res.thirdX.HasValue) SetX(heads[2], res.thirdX.Value);
+            headX[1] = res.secondX ?? headX[1]; headX[2] = res.thirdX ?? headX[2]; if (heads != null) heads.Place(order, headX);
         }
-
-        private static void SetX(RectTransform r, float x) { var p = r.anchoredPosition; r.anchoredPosition = new Vector2(x, p.y); }
 
         public void SetTime(float ms)
         {

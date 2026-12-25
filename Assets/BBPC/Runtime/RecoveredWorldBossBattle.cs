@@ -150,12 +150,12 @@ namespace BBPC.UnityRuntime
             var pr = fe.PlayRoom; var s = pr.Session;
             comboTotal = Math.Max(1, s.Summary().nodeCount); fullScore = me.stage.CurrentDifficulty * 1000; ownScore = 0; // VSScoreHelper.GetTotalScore = dificultad*1000
             foreach (var n in s.Notes) if (!n.Human) bossNodes += n.Hold ? 1 + n.Checkpoints.Length : 1;
-            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) ownScore = Math.Min(fullScore, Math.Max(0.0, ownScore + HitVs(q))); }; // ViewModelNeedRecord b__128_0 0x2A8A068: suelo 0 y tope en cada golpe
+            var prevJ = s.Judged; s.Judged = (n, q) => { if (prevJ != null) prevJ(n, q); if (n.Human) { ownScore = Math.Min(fullScore, Math.Max(0.0, ownScore + HitVs(q))); if (hud != null && q != HitQuality.Miss) hud.HeadBeat(selfIdx); } }; // ViewModelNeedRecord b__128_0 0x2A8A068: suelo 0 y tope en cada golpe
             if (pr.Roles != null) pr.Roles.BeginRaid(); if (roles != null) roles.Listen(pr); LoadRecords(); pr.StateChanged += OnPlayState; pr.SetVsMode(true); pr.Session.NoDeath = true; // modos online: sin muerte/Revive (solo GameStageController, freeplay)
             var prevE = s.Ended; s.Ended = r => { if (prevE != null) prevE(r); OnEnded(r); };
             var ev = start.payload.event_detail;
             hud = WorldBossHud.Create(fe, pr, me.stage.CurrentDifficulty, s.FinishDuration, ev.world_boss != null ? ev.world_boss.win_conditions : null, start.payload.room.players, me, roles);
-            if (hud != null && hud.Mc != null) { var keys = RecoveredRivalKeys.Attach(pr, hud.Mc, false); s.CpuPoint = (n, q, check) => keys(n.Action.key, false); } // WorldBossPlayRoomPresenter: RivalEffect en cada registro de la CPU
+            if (hud != null && hud.Mc != null) { var keys = RecoveredRivalKeys.Attach(pr, hud.Mc, false); s.CpuPoint = (n, q, check) => { keys(n.Action.key, false); if (hud != null) hud.HeadBeat(-1); }; } // WorldBossPlayRoomPresenter: RivalEffect en cada registro de la CPU
         }
 
         // Jugadores 2..9: registros de golpes (hit_type 1, process_id) de GET battle/process/resource/v2 (WorldBossFakeUserCenter): se reproducen a su ts_hit_offset con el mismo reparto de puntos; miss_events restan.
@@ -259,12 +259,12 @@ namespace BBPC.UnityRuntime
     }
 
     // Escena WorldBossPlayRoom (level19, pack b055f16e): WorldBossLifeBar (Init/CalcCoefficient/UpdateLifeBarByScore/UpdateLifeTypeA, Ghidra 0x2A8B2B0/0x2A8B834/0x2A88F24/0x2A8BE6C),
-    // VSPlayTimeBar, WorldBossScoreComponent (PlayerScoreCell: RefreshName/RefreshScore). NO portado: iconos de cabeza en el slider (RawImage), NameRankInfoWorldBoss x9 (siguen a los roles), emoticonos, LifeBar (sangre), RPG.
+    // VSPlayTimeBar, WorldBossScoreComponent (PlayerScoreCell: RefreshName/RefreshScore). NO portado: emoticonos, LifeBar (sangre), RPG.
     public sealed class WorldBossHud : MonoBehaviour
     {
         public Transform Mc { get { return mc; } }
         private WorldBossRoles roles; private RecoveredUiTree tree; private Transform mc; private Slider life, timeBar; private Text timeText; private float durationMs, curTime;
-        private int selfIdx = -1, refScore, halfRef; private readonly Dictionary<int, float> cond = new Dictionary<int, float>();
+        private RecoveredRaidHeads heads; private readonly float[] headX = { 35f, 75f, 105f, 140f, 175f, 210f, 245f, 280f, 315f }; /* iconPos = sitio de cada icono en level19 */ private int selfIdx = -1, refScore, halfRef; private readonly Dictionary<int, float> cond = new Dictionary<int, float>();
         private readonly List<Text> scoreTexts = new List<Text>(); private int players;
 
         private Transform P(string path) { return mc != null ? mc.Find(path) : null; }
@@ -287,7 +287,8 @@ namespace BBPC.UnityRuntime
             var r = (RectTransform)mc; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; r.localScale = Vector3.one;
             foreach (var n in new[] { "VSTouchEffect", "UI/LagPanel", "UI/TipsMask", "UI/CoinUI", "UI/WorldBossEmoticonPresenter", "UI/Stage/HItResult", "UI/Stage/LifeBar", "UI/Stage/VocationalProgressComponent", "UI/Stage/VSNetGroup", "Notes", "RoomDecors",
                 "Keys/KeysContainer/KeyBoard1", "Keys/KeysContainer/KeyBoard2", "Keys/KeysContainer/KeyBoard3", "Keys/KeysContainer/KeyBoard4", "Keys/KeysContainer/Drum1", "Keys/KeysContainer/Drum2", "Keys/KeysContainer/Drum3", "Keys/KeysContainer/Drum4" }) Off(n);
-            foreach (var g in tree.Objects.Values) if (g != null && g.name == "BossHeadIcon") g.SetActive(false); // sin textura de avatar: un RawImage vacio saldria blanco
+            int own = -1; for (int k = 0; room != null && k < room.Length; k++) if (ReferenceEquals(room[k], self)) own = k;
+            heads = new RecoveredRaidHeads(fe, P("UI/Stage/WorldBossLifeBar/Slider/Handle Slide Area/Handle"), 0, room, own, self.stage, 9, 9); if (roles != null) roles.RoleChanged = heads.SetRole;
             life = C<Slider>("UI/Stage/WorldBossLifeBar/Slider"); refScore = difficulty * 250; halfRef = refScore / 2; // SetDifficulty
             timeBar = C<Slider>("UI/Stage/TimeBar/ProgressBar"); timeText = C<Text>("UI/Stage/TimeBar/TimeText"); durationMs = dur; if (timeBar != null) timeBar.value = 0; if (timeText != null) timeText.text = "00:00";
             // Init(conditions): texto + coeficiente por condicion (hasta 2); el padre del texto se activa solo si hay condicion.
@@ -340,9 +341,14 @@ namespace BBPC.UnityRuntime
             float p1 = (float)((river1 - max) + halfRef) / refScore, p2 = (float)((river2 - sum) + halfRef) / refScore;
             int player, river; if (p1 <= p2) { player = max; river = river1; } else { player = sum; river = river2; }
             life.maxValue = refScore; life.value = (river - player) + halfRef;
+            // UpdateLifeTypeA 0x2A8BE6C -> RefreshLife 0x2A8C0A0: el primero en el hueco 0 y el k-esimo a (1 - barra) * 700 * (1 - suyo / mejor) + 35 k + 35, entre 35 y (1 - barra) * 700 + 35.
+            var order = new List<int>(); for (int i = 0; i < sc.Length; i++) order.Add(i); order.Sort((a, b) => sc[b] != sc[a] ? sc[b].CompareTo(sc[a]) : a.CompareTo(b));
+            if (max > 0) { float len = (1f - life.value / life.maxValue) * 700f; for (int k = 1; k < order.Count && k < headX.Length; k++) headX[k] = Math.Min(Math.Max(len * (1f - (float)sc[order[k]] / max) + 35f * k + 35f, 35f), len + 35f); }
+            if (heads != null) heads.Place(order, headX);
         }
 
-        public void PlayerHit(int player, RecoveredRaidHit h) { if (roles != null) roles.Hit(player, h); }
+        public void PlayerHit(int player, RecoveredRaidHit h) { if (roles != null) roles.Hit(player, h); if (h.q != HitQuality.Miss) HeadBeat(player); }
+        public void HeadBeat(int player) { if (heads == null) return; if (player < 0) heads.BeatBoss(); else heads.Beat(player); } // b__90_0 0x2A89BB4: UpdateLife en cada golpe valido propio y en cada registro del jefe
         public void SetTime(float ms)
         {
             if (ms < curTime || timeBar == null) return; curTime = ms; if (durationMs <= 0) return; timeBar.value = Mathf.Clamp01(ms / durationMs);

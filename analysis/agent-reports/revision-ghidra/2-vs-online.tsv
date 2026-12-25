@@ -1045,7 +1045,7 @@ NMNH.UDP.PkResult	set_PlayerId	0x2C5A8E8	NO APLICA		(filtro automatico, no leido
 NMNH.UDP.PkResult	get_Score	0x2C5A8F0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 NMNH.UDP.PkResult	set_Score	0x2C5A8F8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 NMNH.UDP.PkResult	.ctor	0x2C5A900	PENDIENTE		
-NMNH.UDP.ProtobufConvert	Serialize	0x2C59D0C	PENDIENTE		
+NMNH.UDP.ProtobufConvert	Serialize	0x2C59D0C	IGUAL	RecoveredRoomUdpProto.cs:20	
 NMNH.UDP.RecordMessage	ProtoBuf.IExtensible.GetExtensionObject	0x2C5A474	PENDIENTE		
 NMNH.UDP.RecordMessage	get_Id	0x2C5A484	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 NMNH.UDP.RecordMessage	set_Id	0x2C5A48C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -1128,20 +1128,20 @@ LatencyWatcher.NetPlayerData	get_LastReceiveUDPPackPingTime	0x2C7B394	NO APLICA	
 LatencyWatcher.NetPlayerData	set_LastReceiveUDPPackPingTime	0x2C7B39C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 LatencyWatcher.NetPlayerData	get_CurrentNetState	0x2C7B3A4	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 LatencyWatcher.NetPlayerData	set_CurrentNetState	0x2C7B3AC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-LatencyWatcher.PingTask._Ping_d__10	MoveNext	0x2C7ADEC	PENDIENTE		
+LatencyWatcher.PingTask._Ping_d__10	MoveNext	0x2C7ADEC	DISTINTA	RecoveredRoomUdp.cs:233	ICMP en el original, RTT del keep-alive en el port (documentado)
 LatencyWatcher.PingTask._Ping_d__10	SetStateMachine	0x2C7B334	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-LatencyWatcher.PingTask	Destroy	0x2C79CC8	PENDIENTE		
-LatencyWatcher.PingTask	.ctor	0x2C79D08	PENDIENTE		
+LatencyWatcher.PingTask	Destroy	0x2C79CC8	DISTINTA	RecoveredRoomUdp.cs:233	ICMP en el original, RTT del keep-alive en el port (documentado)
+LatencyWatcher.PingTask	.ctor	0x2C79D08	DISTINTA	RecoveredRoomUdp.cs:233	ICMP en el original, RTT del keep-alive en el port (documentado)
 LatencyWatcher.PingTask	get_RawID	0x2C7AC10	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 LatencyWatcher.PingTask	set_RawID	0x2C7AC18	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-LatencyWatcher.PingTask	Run	0x2C7AC50	PENDIENTE		
-LatencyWatcher.PingTask	Ping	0x2C7AC70	PENDIENTE		
-LatencyWatcher._StartWatch_d__27	MoveNext	0x2C7B594	PENDIENTE		
+LatencyWatcher.PingTask	Run	0x2C7AC50	DISTINTA	RecoveredRoomUdp.cs:233	ICMP en el original, RTT del keep-alive en el port (documentado)
+LatencyWatcher.PingTask	Ping	0x2C7AC70	DISTINTA	RecoveredRoomUdp.cs:233	ICMP en el original, RTT del keep-alive en el port (documentado)
+LatencyWatcher._StartWatch_d__27	MoveNext	0x2C7B594	IGUAL	RecoveredRoomUdp.cs:150	Ciclo de vida y predicados
 LatencyWatcher._StartWatch_d__27	SetStateMachine	0x2C7BBF8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 LatencyWatcher.__c__DisplayClass27_0	.ctor	0x2C7B3B4	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
-LatencyWatcher.__c__DisplayClass27_0	_StartWatch_b__0	0x2C7B3BC	PENDIENTE		
+LatencyWatcher.__c__DisplayClass27_0	_StartWatch_b__0	0x2C7B3BC	IGUAL	RecoveredRoomUdp.cs:150	Ciclo de vida y predicados
 LatencyWatcher.__c__DisplayClass30_0	.ctor	0x2C7A8F8	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
-LatencyWatcher.__c__DisplayClass30_0	_UpdateOtherNetState_b__0	0x2C7B4DC	PENDIENTE		
+LatencyWatcher.__c__DisplayClass30_0	_UpdateOtherNetState_b__0	0x2C7B4DC	IGUAL	RecoveredRoomUdp.cs:150	Ciclo de vida y predicados
 NMNH.Utility.LatencyWatcher	get_IsRunning	0x2C79724	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 NMNH.Utility.LatencyWatcher	set_IsRunning	0x2C7972C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 NMNH.Utility.LatencyWatcher	get_IsHighLatency	0x2C79738	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -1150,21 +1150,21 @@ NMNH.Utility.LatencyWatcher	get_LastPingTime	0x2C7974C	NO APLICA		(filtro automa
 NMNH.Utility.LatencyWatcher	set_LastPingTime	0x2C79754	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 NMNH.Utility.LatencyWatcher	get_PingConfig	0x2C7975C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 NMNH.Utility.LatencyWatcher	set_PingConfig	0x2C79764	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-NMNH.Utility.LatencyWatcher	Reset	0x2C7976C	PENDIENTE		
-NMNH.Utility.LatencyWatcher	Stop	0x2C79A40	PENDIENTE		
-NMNH.Utility.LatencyWatcher	SafePingConfig	0x2C79B64	PENDIENTE		
-NMNH.Utility.LatencyWatcher	Start	0x2C79DA4	PENDIENTE		
-NMNH.Utility.LatencyWatcher	StartWatch	0x2C79E54	PENDIENTE		
-NMNH.Utility.LatencyWatcher	SendNetInfoMessages	0x2C79F10	PENDIENTE		
-NMNH.Utility.LatencyWatcher	DealNetInfoMessages	0x2C79FD8	PENDIENTE		
-NMNH.Utility.LatencyWatcher	SafeGetNetPlayerData	0x2C7A03C	PENDIENTE		
-NMNH.Utility.LatencyWatcher	UpdateOtherNetState	0x2C7A23C	PENDIENTE		
-NMNH.Utility.LatencyWatcher	GetSelfNetState	0x2C7A900	PENDIENTE		
-NMNH.Utility.LatencyWatcher	GetOtherNetState	0x2C7AA1C	PENDIENTE		
-NMNH.Utility.LatencyWatcher	GetOtherNetPlayerData	0x2C7AA34	PENDIENTE		
-NMNH.Utility.LatencyWatcher	GetAllNetState	0x2C7AAC8	PENDIENTE		
-NMNH.Utility.LatencyWatcher	GetAllOtherNetData	0x2C7AB20	PENDIENTE		
-NMNH.Utility.LatencyWatcher	.ctor	0x2C7AB30	PENDIENTE		
+NMNH.Utility.LatencyWatcher	Reset	0x2C7976C	IGUAL	RecoveredRoomUdp.cs:150	Ciclo de vida y predicados
+NMNH.Utility.LatencyWatcher	Stop	0x2C79A40	IGUAL	RecoveredRoomUdp.cs:150	Ciclo de vida y predicados
+NMNH.Utility.LatencyWatcher	SafePingConfig	0x2C79B64	DISTINTA	RecoveredRoomUdp.cs:29	Solo si el servidor no manda ping_config: original 1500/150/150, port 1000/100/3000. En las capturas siempre llega
+NMNH.Utility.LatencyWatcher	Start	0x2C79DA4	IGUAL	RecoveredRoomUdp.cs:150	Ciclo de vida y predicados
+NMNH.Utility.LatencyWatcher	StartWatch	0x2C79E54	IGUAL	RecoveredRoomUdp.cs:150	Ciclo de vida y predicados
+NMNH.Utility.LatencyWatcher	SendNetInfoMessages	0x2C79F10	IGUAL	RecoveredRoomUdp.cs:242	
+NMNH.Utility.LatencyWatcher	DealNetInfoMessages	0x2C79FD8	IGUAL	RecoveredRoomUdp.cs:242	
+NMNH.Utility.LatencyWatcher	SafeGetNetPlayerData	0x2C7A03C	IGUAL	RecoveredRoomUdp.cs:242	
+NMNH.Utility.LatencyWatcher	UpdateOtherNetState	0x2C7A23C	CORREGIDA	RecoveredRoomUdp.cs:160	Resta el ping propio y cuenta como latencia alta al rival sin NET_INFO
+NMNH.Utility.LatencyWatcher	GetSelfNetState	0x2C7A900	DISTINTA	RecoveredRoomUdp.cs:205	El original da -1 si el WS esta cerrado o no hay red; el port solo 0/1
+NMNH.Utility.LatencyWatcher	GetOtherNetState	0x2C7AA1C	IGUAL	RecoveredRoomUdp.cs:242	
+NMNH.Utility.LatencyWatcher	GetOtherNetPlayerData	0x2C7AA34	IGUAL	RecoveredRoomUdp.cs:242	
+NMNH.Utility.LatencyWatcher	GetAllNetState	0x2C7AAC8	IGUAL	RecoveredRoomUdp.cs:150	Ciclo de vida y predicados
+NMNH.Utility.LatencyWatcher	GetAllOtherNetData	0x2C7AB20	IGUAL	RecoveredRoomUdp.cs:150	Ciclo de vida y predicados
+NMNH.Utility.LatencyWatcher	.ctor	0x2C7AB30	IGUAL	RecoveredRoomUdp.cs:150	Ciclo de vida y predicados
 BossFightRewardExtension.LiteralComparer	Equals	0x2961180	PENDIENTE		
 BossFightRewardExtension.LiteralComparer	GetHashCode	0x2961508	PENDIENTE		
 BossFightRewardExtension.LiteralComparer	.ctor	0x2961644	NO APLICA		(filtro automatico, no leido) constructor vacio
@@ -10168,9 +10168,9 @@ AppWebSocket	Reconnect	0x270863C	PENDIENTE
 AppWebSocket	ConnectWithTimeout	0x27086F0	PENDIENTE		
 AppWebSocket	InterruptReconnectAndClose	0x2708788	PENDIENTE		
 AppWebSocket	Socket_OnClose	0x27087A8	PENDIENTE		
-AudioLatencyHelper	Prepare	0x26456D8	PENDIENTE		
-AudioLatencyHelper	GetOutputPresentationLatency	0x26456DC	PENDIENTE		
-AudioLatencyHelper	Release	0x26456E4	PENDIENTE		
+AudioLatencyHelper	Prepare	0x26456D8	NO APLICA		Leido: cuerpos vacios
+AudioLatencyHelper	GetOutputPresentationLatency	0x26456DC	NO APLICA		Leido: cuerpos vacios
+AudioLatencyHelper	Release	0x26456E4	NO APLICA		Leido: cuerpos vacios
 AudioLatencyHelper	.ctor	0x26456E8	NO APLICA		(filtro automatico, no leido) constructor vacio
 BaseEmoticonPresenter.__c	.cctor	0x2712610	NO APLICA		(filtro automatico, no leido) clase generada por el compilador
 BaseEmoticonPresenter.__c	.ctor	0x2712678	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
@@ -10191,7 +10191,7 @@ BaseEmoticonPresenter	.ctor	0x2712134	PENDIENTE
 BaseEmoticonPresenter	_AddObserver_b__9_0	0x2712264	PENDIENTE		
 BaseUDPEventCenter	add_OnReceiveUDPPacket	0x2704350	NO APLICA		(filtro automatico, no leido) evento automatico
 BaseUDPEventCenter	remove_OnReceiveUDPPacket	0x2704400	NO APLICA		(filtro automatico, no leido) evento automatico
-BaseUDPEventCenter	SendPacket	0x27044B0	PENDIENTE		
+BaseUDPEventCenter	SendPacket	0x27044B0	IGUAL	RecoveredRoomUdp.cs:120	
 BaseUDPEventCenter	.ctor	0x27044CC	NO APLICA		(filtro automatico, no leido) constructor vacio
 BaseWebSocket._Reconnect_d__52	MoveNext	0x2709AE0	PENDIENTE		
 BaseWebSocket._Reconnect_d__52	SetStateMachine	0x2709E64	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -10270,10 +10270,10 @@ BossFightLifeBar	RefreshLife	0x2B07074	PENDIENTE
 BossFightLifeBar	UpdateLifeTypeB	0x2B076EC	PENDIENTE		
 BossFightLifeBar	.ctor	0x2B077BC	PENDIENTE		
 BossFightLifeBar	.cctor	0x2B0790C	PENDIENTE		
-BossFightPlayRoomUDPManager	GetUDPClient	0x26C7874	PENDIENTE		
-BossFightPlayRoomUDPManager	GetUDPEventCenter	0x26C78E8	PENDIENTE		
-BossFightPlayRoomUDPManager	GetCurrentScore	0x26C795C	PENDIENTE		
-BossFightPlayRoomUDPManager	.ctor	0x26C79F8	PENDIENTE		
+BossFightPlayRoomUDPManager	GetUDPClient	0x26C7874	DUDA		El port juega BossFight con registros, no con UDP en vivo; falta ver en captura si hay paquetes HIT de otros jugadores
+BossFightPlayRoomUDPManager	GetUDPEventCenter	0x26C78E8	DUDA		El port juega BossFight con registros, no con UDP en vivo; falta ver en captura si hay paquetes HIT de otros jugadores
+BossFightPlayRoomUDPManager	GetCurrentScore	0x26C795C	CORREGIDA	RecoveredBossFightBattle.cs:326	Redondeo AwayFromZero
+BossFightPlayRoomUDPManager	.ctor	0x26C79F8	DUDA		El port juega BossFight con registros, no con UDP en vivo; falta ver en captura si hay paquetes HIT de otros jugadores
 BossFightPreparePresenter._SendPrepareCancel_d__24	MoveNext	0x26CA4FC	PENDIENTE		
 BossFightPreparePresenter._SendPrepareCancel_d__24	SetStateMachine	0x26CAA38	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightPreparePresenter._SendPrepare_d__23	MoveNext	0x26C9FB4	PENDIENTE		
@@ -10816,10 +10816,10 @@ OnlineVSGameManager	_TryTransferBySimulation_b__205_1	0x26D9670	PENDIENTE
 OnlineVSGameManager	_WaitUDPPingFinish_b__224_0	0x26D9718	PENDIENTE		
 OnlineVSHelper	get_NeedHideRivalNotes	0x26EF440	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSHelper	set_NeedHideRivalNotes	0x26EF488	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-OnlineVSHelper	GetUDPStats	0x26EF4D8	PENDIENTE		
+OnlineVSHelper	GetUDPStats	0x26EF4D8	DISTINTA	RecoveredRoomUdp.cs:199	Sin AckTotal/AckIds (LOG_NET_v2 tampoco los trae en 1v1)
 OnlineVSHelper	DealWSCommonErrorIfNeed	0x26EFCF8	PENDIENTE		
-OnlineVSHelper	GetSyncTime	0x26EFEC0	PENDIENTE		
-OnlineVSHelper	IsRealOnlineVSBattle	0x26F0004	PENDIENTE		
+OnlineVSHelper	GetSyncTime	0x26EFEC0	CORREGIDA	RecoveredRoomBattle.cs:71	
+OnlineVSHelper	IsRealOnlineVSBattle	0x26F0004	IGUAL	RecoveredRoomBattle.cs:44	sim / matchMode
 OnlineVSHelper	.ctor	0x26F00EC	NO APLICA		(filtro automatico, no leido) constructor vacio
 OnlineVSJoinResponseModel	get_Room	0x26D25B4	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSJoinResponseModel	set_Room	0x26D25BC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -10853,10 +10853,10 @@ OnlineVSNetGroup	SetSelfLeaveTextVisible	0x26BFB24	PENDIENTE
 OnlineVSNetGroup	SetRivalLeaveTextVisible	0x26BFB7C	PENDIENTE		
 OnlineVSNetGroup	.ctor	0x26BFBD4	PENDIENTE		
 OnlineVSNetGroup	_Awake_b__11_0	0x26BFBDC	PENDIENTE		
-OnlineVSPlayRoomUDPManager	GetUDPClient	0x26F00F4	PENDIENTE		
-OnlineVSPlayRoomUDPManager	GetUDPEventCenter	0x26F0168	PENDIENTE		
-OnlineVSPlayRoomUDPManager	GetCurrentScore	0x26F01DC	PENDIENTE		
-OnlineVSPlayRoomUDPManager	.ctor	0x26F0264	PENDIENTE		
+OnlineVSPlayRoomUDPManager	GetUDPClient	0x26F00F4	IGUAL	RecoveredRoomUdp.cs:60	
+OnlineVSPlayRoomUDPManager	GetUDPEventCenter	0x26F0168	IGUAL	RecoveredRoomUdp.cs:60	
+OnlineVSPlayRoomUDPManager	GetCurrentScore	0x26F01DC	CORREGIDA	RecoveredRoomBattle.cs:525	Redondeo AwayFromZero
+OnlineVSPlayRoomUDPManager	.ctor	0x26F0264	IGUAL	RecoveredRoomUdp.cs:60	
 OnlineVSRoomLocationTracker._SendLocation_d__8	MoveNext	0x26F74D8	PENDIENTE		
 OnlineVSRoomLocationTracker._SendLocation_d__8	SetStateMachine	0x26F7AB4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 OnlineVSRoomLocationTracker	StartTrackLocation	0x26F6F30	PENDIENTE		
@@ -10904,28 +10904,28 @@ OnlineVSTimeSyncer.SyncInfo	get_CostTimeAll	0x26F8514	NO APLICA		(filtro automat
 OnlineVSTimeSyncer.SyncInfo	set_CostTimeAll	0x26F851C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSTimeSyncer.SyncInfo	get_CostTimeNet	0x26F8524	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSTimeSyncer.SyncInfo	set_CostTimeNet	0x26F852C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-OnlineVSTimeSyncer.SyncInfo	.ctor	0x26F8534	PENDIENTE		
-OnlineVSTimeSyncer._StartSyncTimer_d__30	MoveNext	0x26F8774	PENDIENTE		
+OnlineVSTimeSyncer.SyncInfo	.ctor	0x26F8534	CORREGIDA	RecoveredRoomSocket.cs:18	Registro por client_id
+OnlineVSTimeSyncer._StartSyncTimer_d__30	MoveNext	0x26F8774	DISTINTA	RecoveredRoomSocket.cs:98	El original repite la sincronizacion cada 60 s en las salas de preparacion; el port sincroniza al conectar y al cargar cada batalla. Sin efecto en la partida
 OnlineVSTimeSyncer._StartSyncTimer_d__30	SetStateMachine	0x26F8EFC	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSTimeSyncer._SyncFinish_d__39	MoveNext	0x26F8F08	PENDIENTE		
+OnlineVSTimeSyncer._SyncFinish_d__39	MoveNext	0x26F8F08	CORREGIDA	RecoveredRoomSocket.cs:29	
 OnlineVSTimeSyncer._SyncFinish_d__39	SetStateMachine	0x26F9370	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSTimeSyncer._SyncTimeFromMessage_d__37	MoveNext	0x26FA4D4	PENDIENTE		
+OnlineVSTimeSyncer._SyncTimeFromMessage_d__37	MoveNext	0x26FA4D4	CORREGIDA	RecoveredRoomSocket.cs:41	
 OnlineVSTimeSyncer._SyncTimeFromMessage_d__37	SetStateMachine	0x26FAA00	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSTimeSyncer._SyncTime_d__33	MoveNext	0x26F937C	PENDIENTE		
+OnlineVSTimeSyncer._SyncTime_d__33	MoveNext	0x26F937C	CORREGIDA	RecoveredRoomSocket.cs:24	0x26F937C
 OnlineVSTimeSyncer._SyncTime_d__33	SetStateMachine	0x26FA4C8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSTimeSyncer._WatchSyncTimeout_d__38	MoveNext	0x26FAA0C	PENDIENTE		
+OnlineVSTimeSyncer._WatchSyncTimeout_d__38	MoveNext	0x26FAA0C	CORREGIDA	RecoveredRoomSocket.cs:44	Timeout por mensaje (sync_timeout)
 OnlineVSTimeSyncer._WatchSyncTimeout_d__38	SetStateMachine	0x26FB078	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 OnlineVSTimeSyncer.__c	.cctor	0x26F854C	NO APLICA		(filtro automatico, no leido) clase generada por el compilador
 OnlineVSTimeSyncer.__c	.ctor	0x26F85B4	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
-OnlineVSTimeSyncer.__c	_SyncTime_b__33_0	0x26F85BC	PENDIENTE		
-OnlineVSTimeSyncer.__c	_SyncTime_b__33_1	0x26F85DC	PENDIENTE		
-OnlineVSTimeSyncer.__c	_SyncTime_b__33_2	0x26F85F4	PENDIENTE		
-OnlineVSTimeSyncer.__c	_SyncTime_b__33_3	0x26F8634	PENDIENTE		
-OnlineVSTimeSyncer.__c	_SyncFinish_b__39_1	0x26F8688	PENDIENTE		
+OnlineVSTimeSyncer.__c	_SyncTime_b__33_0	0x26F85BC	CORREGIDA	RecoveredRoomSocket.cs:15	Filtros y orden de los deltas dentro de SyncTime
+OnlineVSTimeSyncer.__c	_SyncTime_b__33_1	0x26F85DC	CORREGIDA	RecoveredRoomSocket.cs:15	Filtros y orden de los deltas dentro de SyncTime
+OnlineVSTimeSyncer.__c	_SyncTime_b__33_2	0x26F85F4	CORREGIDA	RecoveredRoomSocket.cs:15	Filtros y orden de los deltas dentro de SyncTime
+OnlineVSTimeSyncer.__c	_SyncTime_b__33_3	0x26F8634	CORREGIDA	RecoveredRoomSocket.cs:15	Filtros y orden de los deltas dentro de SyncTime
+OnlineVSTimeSyncer.__c	_SyncFinish_b__39_1	0x26F8688	CORREGIDA	RecoveredRoomSocket.cs:15	Filtros y orden de los deltas dentro de SyncTime
 OnlineVSTimeSyncer.__c__DisplayClass38_0	.ctor	0x26F86F0	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
-OnlineVSTimeSyncer.__c__DisplayClass38_0	_WatchSyncTimeout_b__0	0x26F86F8	PENDIENTE		
-OnlineVSTimeSyncer	.ctor	0x26EA3C4	PENDIENTE		
-OnlineVSTimeSyncer	GetSyncTime	0x26EB634	PENDIENTE		
+OnlineVSTimeSyncer.__c__DisplayClass38_0	_WatchSyncTimeout_b__0	0x26F86F8	CORREGIDA	RecoveredRoomSocket.cs:44	
+OnlineVSTimeSyncer	.ctor	0x26EA3C4	NO APLICA		Leido: ciclo de vida y conmutacion del manejador de mensajes; en el port va con la vida del socket
+OnlineVSTimeSyncer	GetSyncTime	0x26EB634	CORREGIDA	RecoveredRoomSocket.cs:15	El port usaba el delta HTTP del arranque; ahora 5x910, media sin extremos (commit f5d8f96)
 OnlineVSTimeSyncer	get_SyncState	0x26F7AC0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSTimeSyncer	set_SyncState	0x26F7AC8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSTimeSyncer	get_SyncDeltaTime	0x26F7AD0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -10936,38 +10936,38 @@ OnlineVSTimeSyncer	get_SyncFinishTime	0x26F7AF0	NO APLICA		(filtro automatico, n
 OnlineVSTimeSyncer	set_SyncFinishTime	0x26F7AF8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSTimeSyncer	get_SyncDict	0x26F7B00	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSTimeSyncer	set_SyncDict	0x26F7B08	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-OnlineVSTimeSyncer	SwitchHandler	0x26F7B10	PENDIENTE		
-OnlineVSTimeSyncer	StartSyncTimer	0x26F7CF0	PENDIENTE		
-OnlineVSTimeSyncer	StopSyncTimer	0x26F7DA4	PENDIENTE		
-OnlineVSTimeSyncer	SendMessage	0x26F7DE4	PENDIENTE		
-OnlineVSTimeSyncer	SyncTime	0x26F7E90	PENDIENTE		
-OnlineVSTimeSyncer	CalculateDeltaTime	0x26F7F74	PENDIENTE		
-OnlineVSTimeSyncer	OnWSSendMessage	0x26F7F88	PENDIENTE		
-OnlineVSTimeSyncer	OnWSReceiveSyncTimeMessage	0x26F8050	PENDIENTE		
-OnlineVSTimeSyncer	SyncTimeFromMessage	0x26F8060	PENDIENTE		
-OnlineVSTimeSyncer	WatchSyncTimeout	0x26F8130	PENDIENTE		
-OnlineVSTimeSyncer	SyncFinish	0x26F8228	PENDIENTE		
-OnlineVSTimeSyncer	Destroy	0x26F82F8	PENDIENTE		
-OnlineVSTimeSyncer	Dispose	0x26F83AC	PENDIENTE		
-OnlineVSTimeSyncer	_SyncFinish_b__39_0	0x26F83B0	PENDIENTE		
-OnlineVSUDPClient._PingAsync_d__66	MoveNext	0x270593C	PENDIENTE		
+OnlineVSTimeSyncer	SwitchHandler	0x26F7B10	NO APLICA		Leido: ciclo de vida y conmutacion del manejador de mensajes; en el port va con la vida del socket
+OnlineVSTimeSyncer	StartSyncTimer	0x26F7CF0	NO APLICA		Leido: ciclo de vida y conmutacion del manejador de mensajes; en el port va con la vida del socket
+OnlineVSTimeSyncer	StopSyncTimer	0x26F7DA4	NO APLICA		Leido: ciclo de vida y conmutacion del manejador de mensajes; en el port va con la vida del socket
+OnlineVSTimeSyncer	SendMessage	0x26F7DE4	CORREGIDA	RecoveredRoomSocket.cs:15	El port usaba el delta HTTP del arranque; ahora 5x910, media sin extremos (commit f5d8f96)
+OnlineVSTimeSyncer	SyncTime	0x26F7E90	CORREGIDA	RecoveredRoomSocket.cs:15	El port usaba el delta HTTP del arranque; ahora 5x910, media sin extremos (commit f5d8f96)
+OnlineVSTimeSyncer	CalculateDeltaTime	0x26F7F74	CORREGIDA	RecoveredRoomSocket.cs:15	El port usaba el delta HTTP del arranque; ahora 5x910, media sin extremos (commit f5d8f96)
+OnlineVSTimeSyncer	OnWSSendMessage	0x26F7F88	NO APLICA		Leido: ciclo de vida y conmutacion del manejador de mensajes; en el port va con la vida del socket
+OnlineVSTimeSyncer	OnWSReceiveSyncTimeMessage	0x26F8050	CORREGIDA	RecoveredRoomSocket.cs:15	El port usaba el delta HTTP del arranque; ahora 5x910, media sin extremos (commit f5d8f96)
+OnlineVSTimeSyncer	SyncTimeFromMessage	0x26F8060	CORREGIDA	RecoveredRoomSocket.cs:15	El port usaba el delta HTTP del arranque; ahora 5x910, media sin extremos (commit f5d8f96)
+OnlineVSTimeSyncer	WatchSyncTimeout	0x26F8130	CORREGIDA	RecoveredRoomSocket.cs:15	El port usaba el delta HTTP del arranque; ahora 5x910, media sin extremos (commit f5d8f96)
+OnlineVSTimeSyncer	SyncFinish	0x26F8228	CORREGIDA	RecoveredRoomSocket.cs:15	El port usaba el delta HTTP del arranque; ahora 5x910, media sin extremos (commit f5d8f96)
+OnlineVSTimeSyncer	Destroy	0x26F82F8	NO APLICA		Leido: ciclo de vida y conmutacion del manejador de mensajes; en el port va con la vida del socket
+OnlineVSTimeSyncer	Dispose	0x26F83AC	NO APLICA		Leido: ciclo de vida y conmutacion del manejador de mensajes; en el port va con la vida del socket
+OnlineVSTimeSyncer	_SyncFinish_b__39_0	0x26F83B0	CORREGIDA	RecoveredRoomSocket.cs:15	El port usaba el delta HTTP del arranque; ahora 5x910, media sin extremos (commit f5d8f96)
+OnlineVSUDPClient._PingAsync_d__66	MoveNext	0x270593C	DISTINTA	RecoveredRoomSocket.cs:163	Ping de seleccion de servidor: mismos 5 paquetes; el resultado se envia igual (LOG_NET_v2:318)
 OnlineVSUDPClient._PingAsync_d__66	SetStateMachine	0x2705FD8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSUDPClient._PingTask_d__64	MoveNext	0x2706030	PENDIENTE		
+OnlineVSUDPClient._PingTask_d__64	MoveNext	0x2706030	DISTINTA	RecoveredRoomSocket.cs:163	Ping de seleccion de servidor: mismos 5 paquetes; el resultado se envia igual (LOG_NET_v2:318)
 OnlineVSUDPClient._PingTask_d__64	SetStateMachine	0x2706E8C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSUDPClient._ReceiveMessage_d__57	MoveNext	0x2706E98	PENDIENTE		
+OnlineVSUDPClient._ReceiveMessage_d__57	MoveNext	0x2706E98	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
 OnlineVSUDPClient._ReceiveMessage_d__57	SetStateMachine	0x2707534	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSUDPClient._ReconnectIfNeed_d__58	MoveNext	0x2707540	PENDIENTE		
+OnlineVSUDPClient._ReconnectIfNeed_d__58	MoveNext	0x2707540	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
 OnlineVSUDPClient._ReconnectIfNeed_d__58	SetStateMachine	0x270791C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSUDPClient._ResolveIPAsync_d__65	MoveNext	0x2707928	PENDIENTE		
+OnlineVSUDPClient._ResolveIPAsync_d__65	MoveNext	0x2707928	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
 OnlineVSUDPClient._ResolveIPAsync_d__65	SetStateMachine	0x2707C8C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSUDPClient._StartKeepAlivePacketSendTimer_d__60	MoveNext	0x2707CE4	PENDIENTE		
+OnlineVSUDPClient._StartKeepAlivePacketSendTimer_d__60	MoveNext	0x2707CE4	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
 OnlineVSUDPClient._StartKeepAlivePacketSendTimer_d__60	SetStateMachine	0x2707EE8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSUDPClient._StartPing_d__63	MoveNext	0x2707EF4	PENDIENTE		
+OnlineVSUDPClient._StartPing_d__63	MoveNext	0x2707EF4	IGUAL	RecoveredRoomSocket.cs:163	
 OnlineVSUDPClient._StartPing_d__63	SetStateMachine	0x2708204	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-OnlineVSUDPClient._StartReceiveMessage_d__56	MoveNext	0x2708210	PENDIENTE		
+OnlineVSUDPClient._StartReceiveMessage_d__56	MoveNext	0x2708210	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
 OnlineVSUDPClient._StartReceiveMessage_d__56	SetStateMachine	0x2708378	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 OnlineVSUDPClient.__c__DisplayClass66_0	.ctor	0x2705918	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
-OnlineVSUDPClient.__c__DisplayClass66_0	_PingAsync_b__0	0x2705920	PENDIENTE		
+OnlineVSUDPClient.__c__DisplayClass66_0	_PingAsync_b__0	0x2705920	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
 OnlineVSUDPClient	get_RemoteIP	0x27044D4	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSUDPClient	set_RemoteIP	0x27044DC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSUDPClient	get_RemoteHostIP	0x27044E4	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -10982,32 +10982,32 @@ OnlineVSUDPClient	get_PingLoss	0x2704524	NO APLICA		(filtro automatico, no leido
 OnlineVSUDPClient	set_PingLoss	0x270452C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSUDPClient	get_PingFinishTime	0x2704534	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSUDPClient	set_PingFinishTime	0x270453C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-OnlineVSUDPClient	CrateNoConnectUDPClient	0x2704544	PENDIENTE		
-OnlineVSUDPClient	.ctor	0x2704594	PENDIENTE		
-OnlineVSUDPClient	.ctor	0x27046C0	PENDIENTE		
-OnlineVSUDPClient	CreateNewClient	0x2704860	PENDIENTE		
-OnlineVSUDPClient	GetUToken	0x27048DC	PENDIENTE		
-OnlineVSUDPClient	GetControlParameter	0x27048E4	PENDIENTE		
-OnlineVSUDPClient	CreateNewUDPPacket	0x2704948	PENDIENTE		
-OnlineVSUDPClient	Connect	0x27049EC	PENDIENTE		
-OnlineVSUDPClient	Close	0x2704B8C	PENDIENTE		
-OnlineVSUDPClient	StartPing	0x2704C74	PENDIENTE		
-OnlineVSUDPClient	StartReceiveMessage	0x2704D24	PENDIENTE		
-OnlineVSUDPClient	StopPing	0x2704DD4	PENDIENTE		
-OnlineVSUDPClient	StopKeepAlivePacketSendTimer	0x2704E00	PENDIENTE		
-OnlineVSUDPClient	SendKeepAlivePacket	0x2704E08	PENDIENTE		
-OnlineVSUDPClient	Send	0x2704E94	PENDIENTE		
-OnlineVSUDPClient	Send	0x270512C	PENDIENTE		
-OnlineVSUDPClient	ReconnectIfNeed	0x2705158	PENDIENTE		
-OnlineVSUDPClient	ReceiveMessage	0x270520C	PENDIENTE		
-OnlineVSUDPClient	UpdateControlParameter	0x27052B8	PENDIENTE		
-OnlineVSUDPClient	StartKeepAlivePacketSendTimer	0x27052C8	PENDIENTE		
-OnlineVSUDPClient	PingTask	0x2705364	PENDIENTE		
-OnlineVSUDPClient	ResolveIPAsync	0x270541C	PENDIENTE		
-OnlineVSUDPClient	PingAsync	0x2705514	PENDIENTE		
-OnlineVSUDPClient	GetSendPort	0x2705600	PENDIENTE		
-OnlineVSUDPClient	GetSendIP	0x2705724	PENDIENTE		
-OnlineVSUDPClient	.cctor	0x270587C	PENDIENTE		
+OnlineVSUDPClient	CrateNoConnectUDPClient	0x2704544	NO APLICA		Leido: accesores
+OnlineVSUDPClient	.ctor	0x2704594	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	.ctor	0x27046C0	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	CreateNewClient	0x2704860	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	GetUToken	0x27048DC	NO APLICA		Leido: accesores
+OnlineVSUDPClient	GetControlParameter	0x27048E4	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	CreateNewUDPPacket	0x2704948	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	Connect	0x27049EC	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	Close	0x2704B8C	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	StartPing	0x2704C74	IGUAL	RecoveredRoomSocket.cs:163	5 PING cada 33 ms
+OnlineVSUDPClient	StartReceiveMessage	0x2704D24	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	StopPing	0x2704DD4	IGUAL	RecoveredRoomSocket.cs:163	5 PING cada 33 ms
+OnlineVSUDPClient	StopKeepAlivePacketSendTimer	0x2704E00	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	SendKeepAlivePacket	0x2704E08	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	Send	0x2704E94	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	Send	0x270512C	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	ReconnectIfNeed	0x2705158	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	ReceiveMessage	0x270520C	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	UpdateControlParameter	0x27052B8	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	StartKeepAlivePacketSendTimer	0x27052C8	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	PingTask	0x2705364	IGUAL	RecoveredRoomSocket.cs:163	5 PING cada 33 ms
+OnlineVSUDPClient	ResolveIPAsync	0x270541C	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
+OnlineVSUDPClient	PingAsync	0x2705514	IGUAL	RecoveredRoomSocket.cs:163	5 PING cada 33 ms
+OnlineVSUDPClient	GetSendPort	0x2705600	NO APLICA		Leido: accesores
+OnlineVSUDPClient	GetSendIP	0x2705724	NO APLICA		Leido: accesores
+OnlineVSUDPClient	.cctor	0x270587C	IGUAL	RecoveredRoomUdp.cs:50	mtu 548, redundancia 1, 10/300/100/5000/5/30, doble envio, recorte por MTU y reconexion de 1 s
 OnlineVSWSEvent	get_MessageModel	0x270B320	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSWSEvent	set_MessageModel	0x270B328	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 OnlineVSWSEvent	get_Payload	0x270B330	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -11168,15 +11168,15 @@ TeamVSLifeBar	GetColor	0x2702AF0	PENDIENTE
 TeamVSLifeBar	InitIconInfoIfNeed	0x2702B40	PENDIENTE		
 TeamVSLifeBar	.ctor	0x2702E7C	PENDIENTE		
 TeamVSLifeBar	.cctor	0x2702FA0	PENDIENTE		
-TeamVSPlayRoomUDPManager	GetUDPClient	0x2704108	PENDIENTE		
-TeamVSPlayRoomUDPManager	GetUDPEventCenter	0x2704184	PENDIENTE		
-TeamVSPlayRoomUDPManager	GetCurrentScore	0x2704200	PENDIENTE		
-TeamVSPlayRoomUDPManager	.ctor	0x27042B0	PENDIENTE		
+TeamVSPlayRoomUDPManager	GetUDPClient	0x2704108	FALTA		3v3 en vivo por UDP: el port solo juega la simulacion con registros (sin captura de 3v3 real por UDP)
+TeamVSPlayRoomUDPManager	GetUDPEventCenter	0x2704184	FALTA		3v3 en vivo por UDP: el port solo juega la simulacion con registros (sin captura de 3v3 real por UDP)
+TeamVSPlayRoomUDPManager	GetCurrentScore	0x2704200	CORREGIDA	RecoveredTeamVsBattle.cs:222	Redondeo AwayFromZero
+TeamVSPlayRoomUDPManager	.ctor	0x27042B0	FALTA		3v3 en vivo por UDP: el port solo juega la simulacion con registros (sin captura de 3v3 real por UDP)
 TeamVSVsLagPanel	.ctor	0x26FB11C	PENDIENTE		
 TimeSyncException	get_EventName	0x2645AD0	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 TimeSyncException	set_EventName	0x2645AD8	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-TimeSyncException	.ctor	0x2645AE0	PENDIENTE		
-TimeSyncException	.ctor	0x2645B38	PENDIENTE		
+TimeSyncException	.ctor	0x2645AE0	NO APLICA		Leido: excepcion
+TimeSyncException	.ctor	0x2645B38	NO APLICA		Leido: excepcion
 TimeSyncerExtensions	GetSyncTs	0x26FB084	PENDIENTE		
 UDPPacketType	.ctor	0x26D277C	NO APLICA		(filtro automatico, no leido) constructor vacio
 VSComesoon	InitData	0x274EE5C	PENDIENTE		
@@ -12191,27 +12191,27 @@ VSWinEffect	ShowMaskSplash	0x2D5A75C	PENDIENTE
 VSWinEffect	Awake	0x2D5D948	PENDIENTE		
 VSWinEffect	ShowMaskSplashWithBubble	0x2D5D9A0	PENDIENTE		
 VSWinEffect	.ctor	0x2D5D9B8	PENDIENTE		
-WebSocketHelper._AttemptSyncTime_d__15	MoveNext	0x29D0B94	PENDIENTE		
+WebSocketHelper._AttemptSyncTime_d__15	MoveNext	0x29D0B94	DISTINTA	RecoveredRoomSocket.cs:216	Igual que AttemptSyncTime
 WebSocketHelper._AttemptSyncTime_d__15	SetStateMachine	0x29D1870	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-WebSocketHelper	SendMessage	0x29C5F80	PENDIENTE		
-WebSocketHelper	CreateClientStatusDict	0x29C69DC	PENDIENTE		
-WebSocketHelper	CreateWSMessageClientModel	0x29CBA84	PENDIENTE		
-WebSocketHelper	GetNewClientID	0x29CF5A8	PENDIENTE		
-WebSocketHelper	GetWSMangerFromCurrentAppLocation	0x29CF60C	PENDIENTE		
-WebSocketHelper	GetWSCommonMessageSenderFromCurrentAppLocation	0x29CF820	PENDIENTE		
-WebSocketHelper	GetWSCommonMessageReceiverFromCurrentAppLocation	0x29CFA40	PENDIENTE		
-WebSocketHelper	GetWSErrorMessageHandlerFromCurrentAppLocation	0x29CFC60	PENDIENTE		
-WebSocketHelper	GetWSTimeSyncProviderFromCurrentAppLocation	0x29CFE74	PENDIENTE		
-WebSocketHelper	GetWSGameModeDebugInfoProviderFromCurrentAppLocation	0x29D0094	PENDIENTE		
-WebSocketHelper	GetAppWSManagerDebugInfoProvider	0x29D02B4	PENDIENTE		
-WebSocketHelper	GetGameWSManagerDebugInfoProvider	0x29D0318	PENDIENTE		
-WebSocketHelper	GetUDPClientProviderFromCurrentAppLocation	0x29D0500	PENDIENTE		
-WebSocketHelper	TrackGameWillStart	0x29D06A8	PENDIENTE		
-WebSocketHelper	AttemptSyncTime	0x29D0AD8	PENDIENTE		
-WorldBossPlayRoomUDPManager	GetUDPClient	0x27115E4	PENDIENTE		
-WorldBossPlayRoomUDPManager	GetUDPEventCenter	0x2711658	PENDIENTE		
-WorldBossPlayRoomUDPManager	GetCurrentScore	0x27116CC	PENDIENTE		
-WorldBossPlayRoomUDPManager	.ctor	0x271176C	PENDIENTE		
+WebSocketHelper	SendMessage	0x29C5F80	IGUAL	RecoveredRoomSocket.cs:233	Campos y orden comprobados con LOG_NET_v2
+WebSocketHelper	CreateClientStatusDict	0x29C69DC	IGUAL	RecoveredRoomSocket.cs:233	Campos y orden comprobados con LOG_NET_v2
+WebSocketHelper	CreateWSMessageClientModel	0x29CBA84	IGUAL	RecoveredRoomSocket.cs:233	Campos y orden comprobados con LOG_NET_v2
+WebSocketHelper	GetNewClientID	0x29CF5A8	IGUAL	RecoveredRoomSocket.cs:233	Campos y orden comprobados con LOG_NET_v2
+WebSocketHelper	GetWSMangerFromCurrentAppLocation	0x29CF60C	NO APLICA		Leido: eligen el gestor por AppLocation; el port tiene un socket por modo
+WebSocketHelper	GetWSCommonMessageSenderFromCurrentAppLocation	0x29CF820	NO APLICA		Leido: eligen el gestor por AppLocation; el port tiene un socket por modo
+WebSocketHelper	GetWSCommonMessageReceiverFromCurrentAppLocation	0x29CFA40	NO APLICA		Leido: eligen el gestor por AppLocation; el port tiene un socket por modo
+WebSocketHelper	GetWSErrorMessageHandlerFromCurrentAppLocation	0x29CFC60	NO APLICA		Leido: eligen el gestor por AppLocation; el port tiene un socket por modo
+WebSocketHelper	GetWSTimeSyncProviderFromCurrentAppLocation	0x29CFE74	NO APLICA		Leido: eligen el gestor por AppLocation; el port tiene un socket por modo
+WebSocketHelper	GetWSGameModeDebugInfoProviderFromCurrentAppLocation	0x29D0094	NO APLICA		Leido: eligen el gestor por AppLocation; el port tiene un socket por modo
+WebSocketHelper	GetAppWSManagerDebugInfoProvider	0x29D02B4	NO APLICA		Leido: eligen el gestor por AppLocation; el port tiene un socket por modo
+WebSocketHelper	GetGameWSManagerDebugInfoProvider	0x29D0318	NO APLICA		Leido: eligen el gestor por AppLocation; el port tiene un socket por modo
+WebSocketHelper	GetUDPClientProviderFromCurrentAppLocation	0x29D0500	NO APLICA		Leido: eligen el gestor por AppLocation; el port tiene un socket por modo
+WebSocketHelper	TrackGameWillStart	0x29D06A8	NO APLICA		Leido: solo analitica
+WebSocketHelper	AttemptSyncTime	0x29D0AD8	DISTINTA	RecoveredRoomSocket.cs:216	Mismo momento (inicio de carga); el original aborta la carga si falla la sincronizacion, el port sigue con el reloj anterior
+WorldBossPlayRoomUDPManager	GetUDPClient	0x27115E4	DUDA		Igual que BossFight
+WorldBossPlayRoomUDPManager	GetUDPEventCenter	0x2711658	DUDA		Igual que BossFight
+WorldBossPlayRoomUDPManager	GetCurrentScore	0x27116CC	CORREGIDA	RecoveredWorldBossBattle.cs:178	Redondeo AwayFromZero
+WorldBossPlayRoomUDPManager	.ctor	0x271176C	DUDA		Igual que BossFight
 WorldBossRPGPresenter	get_SelfClass	0x270DBA8	PENDIENTE		
 WorldBossRPGPresenter	get_IsRpgMode	0x270DC1C	PENDIENTE		
 WorldBossRPGPresenter	get_bfMax	0x270DC90	PENDIENTE		

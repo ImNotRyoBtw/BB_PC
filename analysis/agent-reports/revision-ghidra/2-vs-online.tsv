@@ -2358,7 +2358,7 @@ VersusBattle.OnlineVSPlayerResultManager	set_IsReportGameResultFinish	0x29E8828	
 VersusBattle.OnlineVSPlayerResultManager	TryCachePlayResult	0x29E8834	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
 VersusBattle.OnlineVSPlayerResultManager	GetNewClientID	0x29E9220	IGUAL	RecoveredRoomBattle.cs	
 VersusBattle.OnlineVSPlayerResultManager	StartReportResult	0x29E9294	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
-VersusBattle.OnlineVSPlayerResultManager	GoToNextBattle	0x29E93B4	IGUAL	RecoveredRoomBattle.cs	
+VersusBattle.OnlineVSPlayerResultManager	GoToNextBattle	0x29E93B4	CORREGIDA	RecoveredRoomBattle.cs NextWait	dialogo al segundo y Cancel a los 10 s; el original ademas repite el 1180 cada segundo y deja el OK en espera; sin ver
 VersusBattle.OnlineVSPlayerResultManager	StartMessageObserver	0x29E9474	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
 VersusBattle.OnlineVSPlayerResultManager	IsMyCurrentWaitResponseEvent	0x29E95DC	PENDIENTE		
 VersusBattle.OnlineVSPlayerResultManager	PrepareWSSendMessage	0x29E9640	PENDIENTE		
@@ -2373,8 +2373,8 @@ VersusBattle.OnlineVSPlayerResultManager	DismissWaitingDialog	0x29E9D50	IGUAL	Re
 VersusBattle.OnlineVSPlayerResultManager	IsReceivedNextBattleInfo	0x29E9DE8	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
 VersusBattle.OnlineVSPlayerResultManager	IsRoomDismiss	0x29E9E3C	PENDIENTE		
 VersusBattle.OnlineVSPlayerResultManager	ShowWaitingResultDialog	0x29E9E90	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
-VersusBattle.OnlineVSPlayerResultManager	ShowWaitingGoToNextRoomDialog	0x29EA060	DISTINTA	RecoveredRoomBattle.cs:574	tras el resultado el port espera el 1180 sin dialogo y sale a los 10 s
-VersusBattle.OnlineVSPlayerResultManager	DelayShowWaitingDialog	0x29EA19C	DISTINTA	RecoveredRoomBattle.cs:574	tras el resultado el port espera el 1180 sin dialogo y sale a los 10 s
+VersusBattle.OnlineVSPlayerResultManager	ShowWaitingGoToNextRoomDialog	0x29EA060	CORREGIDA	RecoveredRoomBattle.cs NextWait	dialogo al segundo y Cancel a los 10 s; el original ademas repite el 1180 cada segundo y deja el OK en espera; sin ver
+VersusBattle.OnlineVSPlayerResultManager	DelayShowWaitingDialog	0x29EA19C	CORREGIDA	RecoveredRoomBattle.cs NextWait	dialogo al segundo y Cancel a los 10 s; el original ademas repite el 1180 cada segundo y deja el OK en espera; sin ver
 VersusBattle.OnlineVSPlayerResultManager	ShowDummyWaitingResultDialog	0x29EA280	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
 VersusBattle.OnlineVSPlayerResultManager	CleanPlayResultCache	0x29EA37C	PENDIENTE		
 VersusBattle.OnlineVSPlayerResultManager	Reset	0x29EA3A4	IGUAL	RecoveredRoomBattle.cs	
@@ -10814,11 +10814,11 @@ OnlineVSGameManager	_FindRivalRoomUserModel_b__190_0	0x26D95C8	PENDIENTE
 OnlineVSGameManager	_TryTransferBySimulation_b__205_0	0x26D9620	PENDIENTE		
 OnlineVSGameManager	_TryTransferBySimulation_b__205_1	0x26D9670	PENDIENTE		
 OnlineVSGameManager	_WaitUDPPingFinish_b__224_0	0x26D9718	PENDIENTE		
-OnlineVSHelper	get_NeedHideRivalNotes	0x26EF440	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-OnlineVSHelper	set_NeedHideRivalNotes	0x26EF488	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
+OnlineVSHelper	get_NeedHideRivalNotes	0x26EF440	IGUAL	RecoveredRoomBattle.cs:287,332	notas del rival ocultas con mala red
+OnlineVSHelper	set_NeedHideRivalNotes	0x26EF488	IGUAL	RecoveredRoomBattle.cs:287,332	notas del rival ocultas con mala red
 OnlineVSHelper	GetUDPStats	0x26EF4D8	DISTINTA	RecoveredRoomUdp.cs:199	Sin AckTotal/AckIds (LOG_NET_v2 tampoco los trae en 1v1)
 OnlineVSHelper	DealWSCommonErrorIfNeed	0x26EFCF8	PENDIENTE		
-OnlineVSHelper	GetSyncTime	0x26EFEC0	CORREGIDA	RecoveredRoomBattle.cs:71	
+OnlineVSHelper	GetSyncTime	0x26EFEC0	CORREGIDA	RecoveredRoomBattle.cs	hora por WS 910 (f5d8f96)
 OnlineVSHelper	IsRealOnlineVSBattle	0x26F0004	IGUAL	RecoveredRoomBattle.cs:44	sim / matchMode
 OnlineVSHelper	.ctor	0x26F00EC	NO APLICA		(filtro automatico, no leido) constructor vacio
 OnlineVSJoinResponseModel	get_Room	0x26D25B4	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
@@ -11202,45 +11202,45 @@ VSHelper.__c__DisplayClass28_0	_ReportResult_b__1	0x278CA24	PENDIENTE
 VSHelper.__c__DisplayClass28_0	_ReportResult_b__2	0x278CB04	PENDIENTE		
 VSHelper.__c__DisplayClass28_1	.ctor	0x278CAFC	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 VSHelper.__c__DisplayClass28_1	_ReportResult_b__3	0x278D300	PENDIENTE		
-VSHelper	GetPlayResult	0x276255C	PENDIENTE		
-VSHelper	IsInVSPlayMode	0x2763910	PENDIENTE		
-VSHelper	GetCurrentMatchResult	0x27639B8	PENDIENTE		
-VSHelper	GetSelfBFPrefabs	0x2763C6C	PENDIENTE		
-VSHelper	GetRivalBFPrefabs	0x2764500	PENDIENTE		
-VSHelper	GetCurrentMatchPlayType	0x2764A9C	PENDIENTE		
-VSHelper	CleanPlayResultCache	0x2764E58	PENDIENTE		
-VSHelper	IsInOnlineVSPlayMode	0x276511C	PENDIENTE		
-VSHelper	GetCurrentMatchInfo	0x27657E4	PENDIENTE		
-VSHelper	CleanMatchInfo	0x27663C4	PENDIENTE		
-VSHelper	GetSelfRank	0x2766784	PENDIENTE		
-VSHelper	GetVSScoreHelper	0x27670E4	PENDIENTE		
-VSHelper	GetTrackExtraMode	0x27672B8	PENDIENTE		
-VSHelper	IsInVSOrOnlineVSPlayRoom	0x276A820	PENDIENTE		
-VSHelper	IsInBossFightOrGodSlayingMode	0x276A8F0	PENDIENTE		
-VSHelper	IsInBossFightMode	0x276A9A4	PENDIENTE		
-VSHelper	IsInWorldBossMode	0x276AA24	PENDIENTE		
-VSHelper	IsInTeamVSMode	0x276AAA4	PENDIENTE		
-VSHelper	IsInVSOrOnlineVSPlayEndRoom	0x276AB24	PENDIENTE		
-VSHelper	GetCurrentVSRoleAssets	0x276ABF4	PENDIENTE		
-VSHelper	GetCurrentNpcInfo	0x276AD04	PENDIENTE		
-VSHelper	GetPlayerRank	0x276AE1C	PENDIENTE		
-VSHelper	SetVSScoreHelperToPlayerResultManager	0x276B038	PENDIENTE		
+VSHelper	GetPlayResult	0x276255C	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	IsInVSPlayMode	0x2763910	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetCurrentMatchResult	0x27639B8	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetSelfBFPrefabs	0x2763C6C	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetRivalBFPrefabs	0x2764500	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetCurrentMatchPlayType	0x2764A9C	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	CleanPlayResultCache	0x2764E58	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	IsInOnlineVSPlayMode	0x276511C	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetCurrentMatchInfo	0x27657E4	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	CleanMatchInfo	0x27663C4	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetSelfRank	0x2766784	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetVSScoreHelper	0x27670E4	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetTrackExtraMode	0x27672B8	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	IsInVSOrOnlineVSPlayRoom	0x276A820	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	IsInBossFightOrGodSlayingMode	0x276A8F0	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	IsInBossFightMode	0x276A9A4	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	IsInWorldBossMode	0x276AA24	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	IsInTeamVSMode	0x276AAA4	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	IsInVSOrOnlineVSPlayEndRoom	0x276AB24	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetCurrentVSRoleAssets	0x276ABF4	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetCurrentNpcInfo	0x276AD04	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetPlayerRank	0x276AE1C	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	SetVSScoreHelperToPlayerResultManager	0x276B038	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
 VSHelper	get_ReportRewardInfo	0x276B154	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VSHelper	set_ReportRewardInfo	0x276B1AC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-VSHelper	ReportResult	0x276B214	PENDIENTE		
-VSHelper	TryReportHitRecord	0x276B738	PENDIENTE		
-VSHelper	ReportResultForArena	0x276B888	PENDIENTE		
-VSHelper	CurrentSeasonID	0x276B944	PENDIENTE		
-VSHelper	TryDealJudgeFetchSeasonInfoWhileInMainRoom	0x276B9C8	PENDIENTE		
-VSHelper	EnableMania	0x276BA48	PENDIENTE		
-VSHelper	GetManiaPlayTime	0x276BBA4	PENDIENTE		
-VSHelper	UpdateManiaPlayTime	0x276BD44	PENDIENTE		
-VSHelper	GetCommonModeExtraInfo	0x276BE44	PENDIENTE		
-VSHelper	GetRivalPlayerID	0x276BF54	PENDIENTE		
-VSHelper	GetWorldFaction	0x276C0B4	PENDIENTE		
-VSHelper	GetWorldFactionMiserableTime	0x276C264	PENDIENTE		
+VSHelper	ReportResult	0x276B214	IGUAL	RecoveredRoomBattle.cs:754-817	reporte, registro de golpes y espera simulada
+VSHelper	TryReportHitRecord	0x276B738	IGUAL	RecoveredRoomBattle.cs:754-817	reporte, registro de golpes y espera simulada
+VSHelper	ReportResultForArena	0x276B888	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	CurrentSeasonID	0x276B944	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	TryDealJudgeFetchSeasonInfoWhileInMainRoom	0x276B9C8	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	EnableMania	0x276BA48	FALTA		DPS Frenzy (ver 1A)
+VSHelper	GetManiaPlayTime	0x276BBA4	FALTA		DPS Frenzy (ver 1A)
+VSHelper	UpdateManiaPlayTime	0x276BD44	FALTA		DPS Frenzy (ver 1A)
+VSHelper	GetCommonModeExtraInfo	0x276BE44	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetRivalPlayerID	0x276BF54	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetWorldFaction	0x276C0B4	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
+VSHelper	GetWorldFactionMiserableTime	0x276C264	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
 VSHelper	.ctor	0x276C26C	NO APLICA		(filtro automatico, no leido) constructor vacio
-VSHelper	.cctor	0x276C274	PENDIENTE		
+VSHelper	.cctor	0x276C274	NO APLICA		encaminamiento por modo (elige el gestor segun la pantalla); el port llama directo a cada modo. Visto por su lista de llamadas
 VSKillProgressPresenter._GeneralKillEffect_d__30	MoveNext	0x2D5C4B8	NO APLICA		(clase descartada sin leer) Efecto de una temporada pasada: sin datos en S29
 VSKillProgressPresenter._GeneralKillEffect_d__30	SetStateMachine	0x2D5CC34	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VSKillProgressPresenter._KillPlayer_d__23	MoveNext	0x2D5CC40	NO APLICA		(clase descartada sin leer) Efecto de una temporada pasada: sin datos en S29
@@ -11616,15 +11616,15 @@ VSPassVipTipDialog	SetOnClickVipListener	0x274215C	NO APLICA		(clase descartada 
 VSPassVipTipDialog	.ctor	0x2742164	NO APLICA		(clase descartada sin leer) Pase de VS: menu
 VSPassVipTipDialog	_Start_b__2_0	0x274216C	NO APLICA		(clase descartada sin leer) Pase de VS: menu
 VSPlayRoomCoinManager.PlayersScore	.ctor	0x26A4228	NO APLICA		(filtro automatico, no leido) constructor vacio
-VSPlayRoomCoinManager._DealBossFightRaceCoin_d__60	MoveNext	0x26A4348	PENDIENTE		
+VSPlayRoomCoinManager._DealBossFightRaceCoin_d__60	MoveNext	0x26A4348	FALTA		ronda Coin Frenzy; no leido
 VSPlayRoomCoinManager._DealBossFightRaceCoin_d__60	SetStateMachine	0x26A4A6C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSPlayRoomCoinManager._DealGodSlay_d__57	MoveNext	0x26A4A78	PENDIENTE		
+VSPlayRoomCoinManager._DealGodSlay_d__57	MoveNext	0x26A4A78	FALTA		ronda Coin Frenzy; no leido
 VSPlayRoomCoinManager._DealGodSlay_d__57	SetStateMachine	0x26A4F20	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSPlayRoomCoinManager._DealRaceCoin_d__59	MoveNext	0x26A4F2C	PENDIENTE		
+VSPlayRoomCoinManager._DealRaceCoin_d__59	MoveNext	0x26A4F2C	FALTA		ronda Coin Frenzy; ver 1B
 VSPlayRoomCoinManager._DealRaceCoin_d__59	SetStateMachine	0x26A547C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSPlayRoomCoinManager._DealTeamGodSlay_d__58	MoveNext	0x26A5488	PENDIENTE		
+VSPlayRoomCoinManager._DealTeamGodSlay_d__58	MoveNext	0x26A5488	FALTA		ronda Coin Frenzy; no leido
 VSPlayRoomCoinManager._DealTeamGodSlay_d__58	SetStateMachine	0x26A5BAC	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSPlayRoomCoinManager._DealTeamRaceCoin_d__65	MoveNext	0x26A5BB8	PENDIENTE		
+VSPlayRoomCoinManager._DealTeamRaceCoin_d__65	MoveNext	0x26A5BB8	FALTA		ronda Coin Frenzy; no leido
 VSPlayRoomCoinManager._DealTeamRaceCoin_d__65	SetStateMachine	0x26A636C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VSPlayRoomCoinManager._InitActiveData_d__80	MoveNext	0x26A6378	PENDIENTE		
 VSPlayRoomCoinManager._InitActiveData_d__80	SetStateMachine	0x26A67D8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -11642,8 +11642,8 @@ VSPlayRoomCoinManager.__c__DisplayClass65_0	.ctor	0x26A42E0	NO APLICA		(filtro a
 VSPlayRoomCoinManager.__c__DisplayClass65_0	_DealTeamRaceCoin_b__0	0x26A42E8	PENDIENTE		
 VSPlayRoomCoinManager.__c__DisplayClass70_0	.ctor	0x26A3A84	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 VSPlayRoomCoinManager.__c__DisplayClass70_0	_CheckTs_b__0	0x26A430C	PENDIENTE		
-VSPlayRoomCoinManager	GetSpriteWithDefault	0x26A1704	PENDIENTE		
-VSPlayRoomCoinManager	NoActivity	0x26A246C	PENDIENTE		
+VSPlayRoomCoinManager	GetSpriteWithDefault	0x26A1704	IGUAL	RecoveredRaceCoin.cs	solo 1v1
+VSPlayRoomCoinManager	NoActivity	0x26A246C	IGUAL	RecoveredRaceCoin.cs	solo 1v1
 VSPlayRoomCoinManager	get_GodSlayMode	0x26A25C8	PENDIENTE		
 VSPlayRoomCoinManager	get_GodSlay	0x26A26CC	PENDIENTE		
 VSPlayRoomCoinManager	get_TeamGodSlayMode	0x26A2728	PENDIENTE		
@@ -11661,32 +11661,32 @@ VSPlayRoomCoinManager	get_RivalFrenzyCoin	0x26A2AE4	NO APLICA		(filtro automatic
 VSPlayRoomCoinManager	set_RivalFrenzyCoin	0x26A2AEC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VSPlayRoomCoinManager	get_IsCoinFrenzyFinish	0x26A2AF4	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VSPlayRoomCoinManager	set_IsCoinFrenzyFinish	0x26A2AFC	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-VSPlayRoomCoinManager	AddSelfCoin	0x26A2B08	PENDIENTE		
-VSPlayRoomCoinManager	AddRivalCoin	0x26A2B88	PENDIENTE		
+VSPlayRoomCoinManager	AddSelfCoin	0x26A2B08	IGUAL	RecoveredRaceCoin.cs	solo 1v1
+VSPlayRoomCoinManager	AddRivalCoin	0x26A2B88	IGUAL	RecoveredRaceCoin.cs	solo 1v1
 VSPlayRoomCoinManager	InitObject	0x26A2C08	PENDIENTE		
 VSPlayRoomCoinManager	InitData	0x26A2C10	PENDIENTE		
-VSPlayRoomCoinManager	InitCoinModel	0x26A2D60	PENDIENTE		
-VSPlayRoomCoinManager	InitActiveData	0x26A3058	PENDIENTE		
-VSPlayRoomCoinManager	GetActiveID	0x26A3118	PENDIENTE		
-VSPlayRoomCoinManager	DealGodSlay	0x26A3120	PENDIENTE		
-VSPlayRoomCoinManager	DealTeamGodSlay	0x26A31F4	PENDIENTE		
-VSPlayRoomCoinManager	DealRaceCoin	0x26A32BC	PENDIENTE		
-VSPlayRoomCoinManager	DealBossFightRaceCoin	0x26A3384	PENDIENTE		
+VSPlayRoomCoinManager	InitCoinModel	0x26A2D60	IGUAL	RecoveredRaceCoin.cs	solo 1v1
+VSPlayRoomCoinManager	InitActiveData	0x26A3058	IGUAL	RecoveredRaceCoin.cs	solo 1v1
+VSPlayRoomCoinManager	GetActiveID	0x26A3118	IGUAL	RecoveredRaceCoin.cs	solo 1v1
+VSPlayRoomCoinManager	DealGodSlay	0x26A3120	FALTA		ronda Coin Frenzy (season 16); ver 1B
+VSPlayRoomCoinManager	DealTeamGodSlay	0x26A31F4	FALTA		ronda Coin Frenzy (season 16); ver 1B
+VSPlayRoomCoinManager	DealRaceCoin	0x26A32BC	FALTA		ronda Coin Frenzy (season 16); ver 1B
+VSPlayRoomCoinManager	DealBossFightRaceCoin	0x26A3384	FALTA		ronda Coin Frenzy (season 16); ver 1B
 VSPlayRoomCoinManager	get_SelfID	0x26A3458	PENDIENTE		
-VSPlayRoomCoinManager	IsSelfShow	0x26A34D4	PENDIENTE		
-VSPlayRoomCoinManager	DealTeamRaceCoin	0x26A34F4	PENDIENTE		
-VSPlayRoomCoinManager	SendFeverResultIfNeed	0x26A35F8	PENDIENTE		
-VSPlayRoomCoinManager	CheckAsCoin	0x26A36C4	PENDIENTE		
+VSPlayRoomCoinManager	IsSelfShow	0x26A34D4	FALTA	RecoveredRoomBattle.cs:293	en 1v1 si; en BossFight y 3v3 el original tambien pone monedas en las notas si hay evento activo y la cancion trae race_coin, y el port no. World Boss nunca las lleva
+VSPlayRoomCoinManager	DealTeamRaceCoin	0x26A34F4	FALTA		ronda Coin Frenzy (season 16); ver 1B
+VSPlayRoomCoinManager	SendFeverResultIfNeed	0x26A35F8	FALTA		ronda Coin Frenzy (season 16); ver 1B
+VSPlayRoomCoinManager	CheckAsCoin	0x26A36C4	FALTA	RecoveredRoomBattle.cs:293	en 1v1 si; en BossFight y 3v3 el original tambien pone monedas en las notas si hay evento activo y la cancion trae race_coin, y el port no. World Boss nunca las lleva
 VSPlayRoomCoinManager	CreatCoin	0x26A383C	PENDIENTE		
 VSPlayRoomCoinManager	GetWinResultByTime	0x26A385C	PENDIENTE		
 VSPlayRoomCoinManager	CheckTs	0x26A397C	PENDIENTE		
-VSPlayRoomCoinManager	DealCoinCell	0x26A3A8C	PENDIENTE		
-VSPlayRoomCoinManager	PlayCoinSound	0x26A3BC0	PENDIENTE		
-VSPlayRoomCoinManager	DealCoinCellFrenzy	0x26A3D88	PENDIENTE		
-VSPlayRoomCoinManager	PlayCoinSound	0x26A3EF0	PENDIENTE		
-VSPlayRoomCoinManager	DealBossFightCoin	0x26A3EF8	PENDIENTE		
-VSPlayRoomCoinManager	IsSelf	0x26A3F68	PENDIENTE		
-VSPlayRoomCoinManager	DealTeamCoin	0x26A3FF8	PENDIENTE		
+VSPlayRoomCoinManager	DealCoinCell	0x26A3A8C	FALTA	RecoveredRoomBattle.cs:293	en 1v1 si; en BossFight y 3v3 el original tambien pone monedas en las notas si hay evento activo y la cancion trae race_coin, y el port no. World Boss nunca las lleva
+VSPlayRoomCoinManager	PlayCoinSound	0x26A3BC0	IGUAL	RecoveredRaceCoin.cs	solo 1v1
+VSPlayRoomCoinManager	DealCoinCellFrenzy	0x26A3D88	FALTA		ronda Coin Frenzy (season 16); ver 1B
+VSPlayRoomCoinManager	PlayCoinSound	0x26A3EF0	IGUAL	RecoveredRaceCoin.cs	solo 1v1
+VSPlayRoomCoinManager	DealBossFightCoin	0x26A3EF8	FALTA	RecoveredRoomBattle.cs:293	en 1v1 si; en BossFight y 3v3 el original tambien pone monedas en las notas si hay evento activo y la cancion trae race_coin, y el port no. World Boss nunca las lleva
+VSPlayRoomCoinManager	IsSelf	0x26A3F68	FALTA	RecoveredRoomBattle.cs:293	en 1v1 si; en BossFight y 3v3 el original tambien pone monedas en las notas si hay evento activo y la cancion trae race_coin, y el port no. World Boss nunca las lleva
+VSPlayRoomCoinManager	DealTeamCoin	0x26A3FF8	FALTA	RecoveredRoomBattle.cs:293	en 1v1 si; en BossFight y 3v3 el original tambien pone monedas en las notas si hay evento activo y la cancion trae race_coin, y el port no. World Boss nunca las lleva
 VSPlayRoomCoinManager	.ctor	0x26A4068	PENDIENTE		
 VSPlayRoomEndPresenter._DealDummyLike_d__47	MoveNext	0x2767EFC	PENDIENTE		
 VSPlayRoomEndPresenter._DealDummyLike_d__47	SetStateMachine	0x2768304	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador

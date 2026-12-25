@@ -103,7 +103,7 @@ namespace BBPC.UnityRuntime
                     var expected=RecoveredUiBuilder.Asset<Texture2D>(room.GameplayData,i<lit?"sharedassets2.assets:63":"resources.assets:248");
                     Require(raw.gameObject.activeInHierarchy&&raw.texture==expected,"Original result progress indicator mismatch: "+ids[i]);
                 }
-                Require(room.ResultHeader.Find("ComboText").GetComponent<Text>().text==room.Result.maxCombo.ToString(),"Original combo field was replaced");
+                Require(room.ResultHeader.Find("ComboImg").activeSelf==room.Result.allCombo,"FULL COMBO only without misses");
             }))yield break;
             if(!Check(r,()=>{var a=f.Services.BuildOwnReportBody(room.Result);var b=f.Services.BuildOwnReportBody(room.Result);Require(a==b&&f.Services.LastReportClientId==round,"Report serialization changed RoundID");Require(f.Services.ReadAttempts.Count==0,"Unexpected remote service attempt");}))yield break;
             int expectedIndex=-1,expectedGain=0;

@@ -149,7 +149,7 @@ namespace BBPC.UnityRuntime
         }
         private static Sprite adIcon;
         // 6.1 cambia el icono de ADButton/Image/Image: AD-NEW (256x256) en vez de "ad".
-        private static void ApplyAdIcon(GameObject adNode)
+        internal static void ApplyAdIcon(GameObject adNode)
         {
             if(adIcon==null){var t=Resources.Load<Texture2D>("CatalogUi606/ad_new");if(t==null)return;adIcon=Sprite.Create(t,new Rect(0,0,t.width,t.height),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect);}
             var icon=adNode.transform.Find("Image/Image");if(icon!=null&&icon.TryGetComponent<Image>(out var image))image.sprite=adIcon;
@@ -157,7 +157,7 @@ namespace BBPC.UnityRuntime
         // SongCellView.RefreshStars (0x286CDEC): n = floor(top_progress/100*3) iconos encendidos (alfa 1) y el resto a 0,3; textura = GameUIConfig.mainProgressTexB del ui_config, o progress_icon.light/dark
         // de la cancion si UserProfileManager.MatchUserTs. Con versiones (more) solo queda el primer icono y el total "suma/(versiones*3+3)", sin contar las de play_type -99. Oculto si la cancion esta bloqueada por anuncio.
         private static int StarCount(SongItem item)=>item?.achievement==null?0:Mathf.Clamp(Mathf.FloorToInt(item.achievement.top_progress.GetValueOrDefault()/100f*3f),0,3);
-        private void RefreshStars(RecoveredUiTree row,SongItem item,bool unlocked)
+        internal void RefreshStars(RecoveredUiTree row,SongItem item,bool unlocked)
         {
             var stars=row.Find("Stars");if(stars==null)return;stars.SetActive(unlocked);if(!unlocked)return;
             bool many=item.more!=null&&item.more.Length>0;int n=StarCount(item);

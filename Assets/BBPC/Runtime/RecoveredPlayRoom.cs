@@ -71,8 +71,8 @@ namespace BBPC.UnityRuntime
             // EnhancedScroller's original cell is placed in the recovered ScrollRect, with its own authored height.
             content.anchorMin=new Vector2(0,1);content.anchorMax=Vector2.one;content.pivot=new Vector2(.5f,1);content.sizeDelta=new Vector2(0,header.sizeDelta.y);content.anchoredPosition=Vector2.zero;
             header.anchorMin=header.anchorMax=new Vector2(.5f,1);header.pivot=new Vector2(.5f,1);header.anchoredPosition=Vector2.zero;
-            foreach(var name in new[]{"RecordImg","RecordText","FavoritesButton","GetDiaImage","TryNewSongText","BlackBackground"})Hide(resultHeader,name);
-            foreach(var name in new[]{"NextButton","PageUpButton"})Hide(ResultView,name);
+            foreach(var name in new[]{"RecordImg","GetDiaImage"})Hide(resultHeader,name);
+            foreach(var name in new[]{"PageUpButton"})Hide(ResultView,name);
             var summaryObject=new GameObject("WindowsLocalSummary",typeof(RectTransform),typeof(Text));summaryObject.transform.SetParent(ResultView.Find("DownUI").transform,false);localSummary=summaryObject.GetComponent<Text>();localSummary.font=ResultDifficultyText.font;localSummary.fontSize=24;localSummary.color=new Color(.8f,.8f,.8f,1);localSummary.alignment=TextAnchor.MiddleCenter;localSummary.raycastTarget=false;localSummary.resizeTextForBestFit=true;localSummary.resizeTextMinSize=16;localSummary.resizeTextMaxSize=24;
             var sr=summaryObject.GetComponent<RectTransform>();sr.anchorMin=sr.anchorMax=new Vector2(.5f,0);sr.pivot=new Vector2(.5f,0);sr.anchoredPosition=new Vector2(0,160);sr.sizeDelta=new Vector2(740,48);
             Wire(ResultView,"HomeButton",()=>ReturnToMenu?.Invoke());Wire(ResultView,"ReplayButton",()=>{if(Content!=null)Replay?.Invoke(Content.Definition.variant);});
@@ -296,7 +296,7 @@ namespace BBPC.UnityRuntime
             Text(resultHeader,"ScoreText",result.score.ToString());Text(resultHeader,"PerfectScoreText",result.perfect.ToString());Text(resultHeader,"GreatScoreText",result.great.ToString());Text(resultHeader,"GoodScoreText",result.good.ToString());
             // ResultHead (CellViewResultHeader) no tiene campo cover: solo ResultTextPresenter pone el texto; la cover de SceneConfig.result es de RoomEnd/VS/Trial (antes duplicaba "SICK!!" bajo el texto).
             BindResultProgressIndicators(result);
-            Text(resultHeader,"ComboText",result.maxCombo.ToString());
+            resultHeader.Find("ComboImg").SetActive(result.allCombo);resultHeader.Find("RecordImg").SetActive(false); // CellViewResultHeader.Refresh 0x285B674: FULL COMBO = sin fallos (allCombo); NEW RECORD lo enciende la respuesta del reporte (NewRecordProperty)
             localSummary.text="LOCAL  •  MISS "+result.miss+"  •  HP "+result.blood;localSummary.enabled=false; // texto invento del port (no existe en el original); solapaba la lista de recomendaciones
             if(!VsMode)ResultView.Root.SetActive(true);ResultsShown?.Invoke();
         }
@@ -313,7 +313,7 @@ namespace BBPC.UnityRuntime
             {
                 var raw=resultHeader.Objects.TryGetValue(ids[i],out var star)?star.GetComponent<RawImage>():null;
                 if(raw==null)throw new InvalidOperationException("Original result progress indicator missing: "+ids[i]);
-                raw.texture=i<lit?light:dark;raw.gameObject.SetActive(true);
+                raw.texture=StageIcon(i<lit)??(i<lit?light:dark); /* ChangeStar 0x285BB18: iconos propios de la cancion con MatchUserTs */raw.gameObject.SetActive(true);
                 if(i<lit)resultStarPulses.Add(StartCoroutine(PulseResultIndicator(raw.rectTransform)));
                 else raw.rectTransform.localScale=Vector3.one;
             }

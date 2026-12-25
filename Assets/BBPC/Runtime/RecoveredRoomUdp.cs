@@ -41,8 +41,8 @@ namespace BBPC.UnityRuntime
         // NetState (LatencyWatcher): 0 normal, 1 latencia alta (NET_INFO State propio / del rival). -1 (rival fuera de la sala) lo pone RecoveredVsHud.SetRivalLeft con el IN 1050/1060.
         public int SelfNetState { get; private set; }
         public int RivalNetState { get { return rivalState != 0 ? rivalState : rivalSilent ? 1 : 0; } }
-        // LatencyWatcher.UpdateOtherNetState 0x2C7A23C: sin NET_INFO del rival durante mas de other_high_latency_threshold (ahora - ultima recepcion - su ping) -> latencia alta. Solo con el socket real.
-        public int RivalSilentMs = 3000; private int rivalState, rivalPing, rivalNetAbs; private long rivalNetTicks; private bool rivalSilent;
+        // LatencyWatcher.UpdateOtherNetState 0x2C7A23C: sin NET_INFO del rival durante mas de other_high_latency_threshold (ahora - ultima recepcion - ping propio) -> latencia alta. Solo con el socket real.
+        public int RivalSilentMs = 3000; private int rivalState, rivalNetAbs; private long rivalNetTicks; private bool rivalSilent;
         // Tiempo de la cancion en ms (null: aun no hay sesion). Con el se aplica la caducidad de 300 ms de DealRemoteHitActions 0x2D36600; solo con el socket real: los registros grabados se reproducen enteros.
         public Func<float> PlayTime; public int Expired { get; private set; }
         public bool Live { get { return !Sim; } }
@@ -153,7 +153,7 @@ namespace BBPC.UnityRuntime
             while (guard++ < 200 && inbox.TryDequeue(out r)) OnPacket(r.P, r.Ticks);
             DealRival();
             if (Sim) return;
-            rivalSilent = rivalNetTicks != 0 && (Stopwatch.GetTimestamp() - rivalNetTicks) * 1000 / Stopwatch.Frequency - rivalPing > RivalSilentMs;
+            rivalSilent = rivalNetTicks == 0 || (Stopwatch.GetTimestamp() - rivalNetTicks) * 1000 / Stopwatch.Frequency - ping > RivalSilentMs; // resta el ping propio (LastPingTime +0x50); sin ningun NET_INFO la ultima recepcion es 0
             float t = Time.unscaledTime;
             if (t >= nextKa) { SendKeepAlive(); nextKa = t + Mathf.Max(0.05f, param.Heartbeat / 1000f); }
             if (t >= nextNet) { SendNetInfo(); nextNet = t + netInfoMs / 1000f; }
@@ -235,7 +235,7 @@ namespace BBPC.UnityRuntime
             if (p.Type == RoomUdpPacket.HitActions) { rivalPackets++; RivalPlayerId = p.PlayerId; foreach (var m in p.BattleMessages) if (m.Id != 0) rival.Add(p.PlayerId, m); }
             else if (p.Type == RoomUdpPacket.NetInfo && p.NetMessage != null)
             {
-                if (p.AbsId <= rivalNetAbs) return; rivalNetAbs = p.AbsId; rivalNetTicks = ticks; rivalPing = p.NetMessage.Ping; // DealNetInfoMessages 0x2C79FD8: solo el AbsId mayor
+                if (p.AbsId <= rivalNetAbs) return; rivalNetAbs = p.AbsId; rivalNetTicks = ticks; // DealNetInfoMessages 0x2C79FD8: solo el AbsId mayor
                 if (rivalState != p.NetMessage.State) Debug.Log("[BBPC.RoomUdp] NET_INFO rival state=" + p.NetMessage.State + " ping=" + p.NetMessage.Ping); rivalState = p.NetMessage.State;
             }
         }

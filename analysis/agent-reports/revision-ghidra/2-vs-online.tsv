@@ -7,27 +7,27 @@ BossFightManager.BossAccessToken	get_IsValid	0x297A968	PENDIENTE
 BossFightManager.BossAccessToken	.ctor	0x297A9A4	PENDIENTE		
 BossFightManager._BeSummoned_d__258	MoveNext	0x297B970	PENDIENTE		
 BossFightManager._BeSummoned_d__258	SetStateMachine	0x297C178	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightManager._ExitGameRoomIfPossible_d__157	MoveNext	0x297C184	PENDIENTE		
+BossFightManager._ExitGameRoomIfPossible_d__157	MoveNext	0x297C184	IGUAL	RecoveredBossFight.cs Leave	cierra tiempo/ping/WS y POST quit; godslaying/quit en su sala (rutas y campos comparados)
 BossFightManager._ExitGameRoomIfPossible_d__157	SetStateMachine	0x297CC04	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightManager._FetchBeatMapModel_d__257	MoveNext	0x297CC5C	PENDIENTE		
 BossFightManager._FetchBeatMapModel_d__257	SetStateMachine	0x297D140	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightManager._GetCollection_d__163	MoveNext	0x297D198	PENDIENTE		
 BossFightManager._GetCollection_d__163	SetStateMachine	0x297D674	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightManager._GetReward_d__164	MoveNext	0x297D6CC	PENDIENTE		
+BossFightManager._GetReward_d__164	MoveNext	0x297D6CC	IGUAL	RecoveredBossFight.cs:302	POST battle/reward type 4 con receive_id (rutas y campos comparados)
 BossFightManager._GetReward_d__164	SetStateMachine	0x297DDF4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightManager._IsForceJumpFinish_d__254	MoveNext	0x297DE4C	PENDIENTE		
 BossFightManager._IsForceJumpFinish_d__254	SetStateMachine	0x297E2A8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightManager._LoadPlayerRoleAssets_d__161	MoveNext	0x297E2B4	PENDIENTE		
 BossFightManager._LoadPlayerRoleAssets_d__161	SetStateMachine	0x297E6F0	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightManager._PostReceiveRewardRequest_d__155	MoveNext	0x297E6FC	PENDIENTE		
+BossFightManager._PostReceiveRewardRequest_d__155	MoveNext	0x297E6FC	NO APLICA		bossfight/reward {tid}: el servidor real usa battle/reward type 4 (V4_2 #2478) (rutas y campos comparados)
 BossFightManager._PostReceiveRewardRequest_d__155	SetStateMachine	0x297EC80	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightManager._RefreshCollection_d__162	MoveNext	0x297ECD8	PENDIENTE		
 BossFightManager._RefreshCollection_d__162	SetStateMachine	0x297F52C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightManager._RequestBossCollection_d__171	MoveNext	0x297F584	PENDIENTE		
+BossFightManager._RequestBossCollection_d__171	MoveNext	0x297F584	IGUAL	RecoveredBossFight.cs	role/collection con collection_id (rutas y campos comparados)
 BossFightManager._RequestBossCollection_d__171	SetStateMachine	0x297F9F4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightManager._SendLoadFinishMessageToServer_d__240	MoveNext	0x297FA70	CORREGIDA	RecoveredBossFightBattle.cs:ClientOffset	client_offset original
 BossFightManager._SendLoadFinishMessageToServer_d__240	SetStateMachine	0x2980064	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightManager._TryGetBossFightRoomInfo_d__172	MoveNext	0x2980070	PENDIENTE		
+BossFightManager._TryGetBossFightRoomInfo_d__172	MoveNext	0x2980070	IGUAL	RecoveredBossFight.cs:18	bossfight/info (rutas y campos comparados)
 BossFightManager._TryGetBossFightRoomInfo_d__172	SetStateMachine	0x2980668	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightManager._TryHostGameRoomAsync_d__149	MoveNext	0x29806C0	PENDIENTE		
 BossFightManager._TryHostGameRoomAsync_d__149	SetStateMachine	0x2980DE8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -41,17 +41,17 @@ BossFightManager._TryJoinGuildGodSlayingGameRoomAsync_d__152	MoveNext	0x29826B8	
 BossFightManager._TryJoinGuildGodSlayingGameRoomAsync_d__152	SetStateMachine	0x2982E10	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightManager._TryLoadAssetsWithProgress_d__229	MoveNext	0x2982E1C	PENDIENTE		
 BossFightManager._TryLoadAssetsWithProgress_d__229	SetStateMachine	0x2985420	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightManager._TryLoadFakeUserHitRecordWithProgressIfNeed_d__231	MoveNext	0x298542C	PENDIENTE		
+BossFightManager._TryLoadFakeUserHitRecordWithProgressIfNeed_d__231	MoveNext	0x298542C	IGUAL	RecoveredBossFightBattle.cs	process/resource/v2 con process_ids (rutas y campos comparados)
 BossFightManager._TryLoadFakeUserHitRecordWithProgressIfNeed_d__231	SetStateMachine	0x2986D74	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightManager._TryPostCreateGameRoomRequest_d__165	MoveNext	0x2986DCC	PENDIENTE		
+BossFightManager._TryPostCreateGameRoomRequest_d__165	MoveNext	0x2986DCC	IGUAL	RecoveredBossFight.cs:18	bossfight/create (rutas y campos comparados)
 BossFightManager._TryPostCreateGameRoomRequest_d__165	SetStateMachine	0x29873A8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightManager._TryPostCreateGuildGodSlayingGameRoomRequest_d__168	MoveNext	0x2987400	PENDIENTE		
 BossFightManager._TryPostCreateGuildGodSlayingGameRoomRequest_d__168	SetStateMachine	0x29879DC	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightManager._TryPostExitGameRoomRequest_d__167	MoveNext	0x2987A34	PENDIENTE		
+BossFightManager._TryPostExitGameRoomRequest_d__167	MoveNext	0x2987A34	IGUAL	RecoveredBossFight.cs:19	bossfight/quit (rutas y campos comparados)
 BossFightManager._TryPostExitGameRoomRequest_d__167	SetStateMachine	0x298803C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightManager._TryPostExitGuildGodSlayingGameRoomRequest_d__170	MoveNext	0x2988094	PENDIENTE		
+BossFightManager._TryPostExitGuildGodSlayingGameRoomRequest_d__170	MoveNext	0x2988094	IGUAL	RecoveredBossFight.cs Leave	godslaying/quit (envio en seco en el port) (rutas y campos comparados)
 BossFightManager._TryPostExitGuildGodSlayingGameRoomRequest_d__170	SetStateMachine	0x298869C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-BossFightManager._TryPostJoinGameRoomRequest_d__166	MoveNext	0x29886F4	PENDIENTE		
+BossFightManager._TryPostJoinGameRoomRequest_d__166	MoveNext	0x29886F4	IGUAL	RecoveredBossFight.cs:18	bossfight/join (rutas y campos comparados)
 BossFightManager._TryPostJoinGameRoomRequest_d__166	SetStateMachine	0x2988CA8	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 BossFightManager._TryPostJoinGuildGodSlayingGameRoomRequest_d__169	MoveNext	0x2988D00	PENDIENTE		
 BossFightManager._TryPostJoinGuildGodSlayingGameRoomRequest_d__169	SetStateMachine	0x29892B4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -290,7 +290,7 @@ Manager.BossFightManager	_GetSelfPlayer_b__218_0	0x2979C78	PENDIENTE
 Manager.BossFightManager	_InitShowRivalID_b__230_1	0x2979CA8	PENDIENTE		
 Manager.BossFightManager	_IsForceJumpFinish_b__254_0	0x2979CF0	PENDIENTE		
 WorldBossManager.ReloadFakeUserEventArgs	.ctor	0x29A927C	PENDIENTE		
-WorldBossManager._ExitGameRoomIfPossible_d__134	MoveNext	0x29AA11C	PENDIENTE		
+WorldBossManager._ExitGameRoomIfPossible_d__134	MoveNext	0x29AA11C	IGUAL	RecoveredWorldBoss.cs:16	cierra tiempo/ping/WS y POST quit (rutas y campos comparados)
 WorldBossManager._ExitGameRoomIfPossible_d__134	SetStateMachine	0x29AA88C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 WorldBossManager._IsForceJumpFinish_d__228	MoveNext	0x29AA8E4	PENDIENTE		
 WorldBossManager._IsForceJumpFinish_d__228	SetStateMachine	0x29AAD40	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -312,9 +312,9 @@ WorldBossManager._TryJoinGameRoomAsync_d__132	MoveNext	0x29AE464	PENDIENTE
 WorldBossManager._TryJoinGameRoomAsync_d__132	SetStateMachine	0x29AEBE0	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 WorldBossManager._TryLoadAssetsWithProgress_d__204	MoveNext	0x29AEBEC	PENDIENTE		
 WorldBossManager._TryLoadAssetsWithProgress_d__204	SetStateMachine	0x29B0AB4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-WorldBossManager._TryLoadFakeUserHitRecordWithProgressIfNeed_d__205	MoveNext	0x29B0AC0	PENDIENTE		
+WorldBossManager._TryLoadFakeUserHitRecordWithProgressIfNeed_d__205	MoveNext	0x29B0AC0	CORREGIDA	RecoveredWorldBossBattle.cs	process/resource/v2 (commit 37e5a4e) (rutas y campos comparados)
 WorldBossManager._TryLoadFakeUserHitRecordWithProgressIfNeed_d__205	SetStateMachine	0x29B2400	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-WorldBossManager._TryPostExitGameRoomRequest_d__140	MoveNext	0x29B2458	PENDIENTE		
+WorldBossManager._TryPostExitGameRoomRequest_d__140	MoveNext	0x29B2458	IGUAL	RecoveredWorldBoss.cs:16	worldboss/quit (rutas y campos comparados)
 WorldBossManager._TryPostExitGameRoomRequest_d__140	SetStateMachine	0x29B2A0C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 WorldBossManager._TryWSSendMessageWithWaitResp_d__163	MoveNext	0x29B2A64	PENDIENTE		
 WorldBossManager._TryWSSendMessageWithWaitResp_d__163	SetStateMachine	0x29B2F20	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -1159,7 +1159,7 @@ NMNH.Utility.LatencyWatcher	SendNetInfoMessages	0x2C79F10	IGUAL	RecoveredRoomUdp
 NMNH.Utility.LatencyWatcher	DealNetInfoMessages	0x2C79FD8	IGUAL	RecoveredRoomUdp.cs:242	
 NMNH.Utility.LatencyWatcher	SafeGetNetPlayerData	0x2C7A03C	IGUAL	RecoveredRoomUdp.cs:242	
 NMNH.Utility.LatencyWatcher	UpdateOtherNetState	0x2C7A23C	CORREGIDA	RecoveredRoomUdp.cs:160	Resta el ping propio y cuenta como latencia alta al rival sin NET_INFO
-NMNH.Utility.LatencyWatcher	GetSelfNetState	0x2C7A900	DISTINTA	RecoveredRoomUdp.cs:205	El original da -1 si el WS esta cerrado o no hay red; el port solo 0/1
+NMNH.Utility.LatencyWatcher	GetSelfNetState	0x2C7A900	CORREGIDA	RecoveredRoomBattle.cs:317	sin red = -1; el corte del WS con red sigue sin contarse
 NMNH.Utility.LatencyWatcher	GetOtherNetState	0x2C7AA1C	IGUAL	RecoveredRoomUdp.cs:242	
 NMNH.Utility.LatencyWatcher	GetOtherNetPlayerData	0x2C7AA34	IGUAL	RecoveredRoomUdp.cs:242	
 NMNH.Utility.LatencyWatcher	GetAllNetState	0x2C7AAC8	IGUAL	RecoveredRoomUdp.cs:150	Ciclo de vida y predicados
@@ -2355,27 +2355,27 @@ VersusBattle.OnlineVSPlayerResultManager	get_WSSendCTS	0x29E8810	NO APLICA		(fil
 VersusBattle.OnlineVSPlayerResultManager	set_WSSendCTS	0x29E8818	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.OnlineVSPlayerResultManager	get_IsReportGameResultFinish	0x29E8820	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VersusBattle.OnlineVSPlayerResultManager	set_IsReportGameResultFinish	0x29E8828	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-VersusBattle.OnlineVSPlayerResultManager	TryCachePlayResult	0x29E8834	IGUAL	RecoveredRoomBattle.cs (cuerpo del 1130)	mismos campos; aceptado por el servidor
+VersusBattle.OnlineVSPlayerResultManager	TryCachePlayResult	0x29E8834	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
 VersusBattle.OnlineVSPlayerResultManager	GetNewClientID	0x29E9220	IGUAL	RecoveredRoomBattle.cs	
-VersusBattle.OnlineVSPlayerResultManager	StartReportResult	0x29E9294	IGUAL	RecoveredRoomBattle.cs	
+VersusBattle.OnlineVSPlayerResultManager	StartReportResult	0x29E9294	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
 VersusBattle.OnlineVSPlayerResultManager	GoToNextBattle	0x29E93B4	IGUAL	RecoveredRoomBattle.cs	
-VersusBattle.OnlineVSPlayerResultManager	StartMessageObserver	0x29E9474	PENDIENTE		
+VersusBattle.OnlineVSPlayerResultManager	StartMessageObserver	0x29E9474	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
 VersusBattle.OnlineVSPlayerResultManager	IsMyCurrentWaitResponseEvent	0x29E95DC	PENDIENTE		
 VersusBattle.OnlineVSPlayerResultManager	PrepareWSSendMessage	0x29E9640	PENDIENTE		
 VersusBattle.OnlineVSPlayerResultManager	SendBattleResultAsync	0x29E96D0	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	RequestGameResultReport	0x29E9774	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	RequestBattleResult	0x29E9880	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	RequestNextBattleInfo	0x29E9958	PENDIENTE		
+VersusBattle.OnlineVSPlayerResultManager	RequestGameResultReport	0x29E9774	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
+VersusBattle.OnlineVSPlayerResultManager	RequestBattleResult	0x29E9880	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
+VersusBattle.OnlineVSPlayerResultManager	RequestNextBattleInfo	0x29E9958	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
 VersusBattle.OnlineVSPlayerResultManager	UpdateIfInOnlineVSMode	0x29E9A30	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	AttemptInvokedReportGameResultFinish	0x29E9A9C	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	IsReceivedGameResult	0x29E9C24	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	DismissWaitingDialog	0x29E9D50	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	IsReceivedNextBattleInfo	0x29E9DE8	PENDIENTE		
+VersusBattle.OnlineVSPlayerResultManager	AttemptInvokedReportGameResultFinish	0x29E9A9C	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
+VersusBattle.OnlineVSPlayerResultManager	IsReceivedGameResult	0x29E9C24	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
+VersusBattle.OnlineVSPlayerResultManager	DismissWaitingDialog	0x29E9D50	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
+VersusBattle.OnlineVSPlayerResultManager	IsReceivedNextBattleInfo	0x29E9DE8	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
 VersusBattle.OnlineVSPlayerResultManager	IsRoomDismiss	0x29E9E3C	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	ShowWaitingResultDialog	0x29E9E90	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	ShowWaitingGoToNextRoomDialog	0x29EA060	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	DelayShowWaitingDialog	0x29EA19C	PENDIENTE		
-VersusBattle.OnlineVSPlayerResultManager	ShowDummyWaitingResultDialog	0x29EA280	PENDIENTE		
+VersusBattle.OnlineVSPlayerResultManager	ShowWaitingResultDialog	0x29E9E90	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
+VersusBattle.OnlineVSPlayerResultManager	ShowWaitingGoToNextRoomDialog	0x29EA060	DISTINTA	RecoveredRoomBattle.cs:574	tras el resultado el port espera el 1180 sin dialogo y sale a los 10 s
+VersusBattle.OnlineVSPlayerResultManager	DelayShowWaitingDialog	0x29EA19C	DISTINTA	RecoveredRoomBattle.cs:574	tras el resultado el port espera el 1180 sin dialogo y sale a los 10 s
+VersusBattle.OnlineVSPlayerResultManager	ShowDummyWaitingResultDialog	0x29EA280	IGUAL	RecoveredRoomBattle.cs:760-817	reporte 1130/1132/1131, repeticion cada 1 s y dialogo de espera
 VersusBattle.OnlineVSPlayerResultManager	CleanPlayResultCache	0x29EA37C	PENDIENTE		
 VersusBattle.OnlineVSPlayerResultManager	Reset	0x29EA3A4	IGUAL	RecoveredRoomBattle.cs	
 VersusBattle.OnlineVSPlayerResultManager	.ctor	0x29EA44C	PENDIENTE		
@@ -5973,53 +5973,53 @@ RelicExtension.__c	.ctor	0x2B79D2C	NO APLICA		(filtro automatico, no leido) cons
 RelicExtension.__c	_RelicCountObservable_b__1_0	0x2B79D34	NO APLICA		(clase descartada sin leer) Invocacion del God y Hermitage (S18-S20): sin datos en S29
 VersusBattle.Online.Scripts.Summon.Relic.RelicExtension	RelicCountObservable	0x2B79B00	NO APLICA		(clase descartada sin leer) Invocacion del God y Hermitage (S18-S20): sin datos en S29
 VersusBattle.Online.Scripts.Summon.Relic.RelicExtension	.cctor	0x2B79C28	NO APLICA		(clase descartada sin leer) Invocacion del God y Hermitage (S18-S20): sin datos en S29
-GuildTeamVSPreparePresenter._SendPrepareCancel_d__32	MoveNext	0x2B2F100	PENDIENTE		
+GuildTeamVSPreparePresenter._SendPrepareCancel_d__32	MoveNext	0x2B2F100	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
 GuildTeamVSPreparePresenter._SendPrepareCancel_d__32	SetStateMachine	0x2B2F64C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-GuildTeamVSPreparePresenter._SendPrepare_d__31	MoveNext	0x2B2EBA8	PENDIENTE		
+GuildTeamVSPreparePresenter._SendPrepare_d__31	MoveNext	0x2B2EBA8	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
 GuildTeamVSPreparePresenter._SendPrepare_d__31	SetStateMachine	0x2B2F0F4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-GuildTeamVSPreparePresenter._StartMatch_d__33	MoveNext	0x2B3048C	PENDIENTE		
+GuildTeamVSPreparePresenter._StartMatch_d__33	MoveNext	0x2B3048C	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
 GuildTeamVSPreparePresenter._StartMatch_d__33	SetStateMachine	0x2B30B98	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-GuildTeamVSPreparePresenter._Start_d__27	MoveNext	0x2B2F658	PENDIENTE		
+GuildTeamVSPreparePresenter._Start_d__27	MoveNext	0x2B2F658	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
 GuildTeamVSPreparePresenter._Start_d__27	SetStateMachine	0x2B30480	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 GuildTeamVSPreparePresenter.__c	.cctor	0x2B2E108	NO APLICA		(filtro automatico, no leido) clase generada por el compilador
 GuildTeamVSPreparePresenter.__c	.ctor	0x2B2E170	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
-GuildTeamVSPreparePresenter.__c	_Awake_b__23_5	0x2B2E178	PENDIENTE		
-GuildTeamVSPreparePresenter.__c	_Awake_b__23_1	0x2B2E214	PENDIENTE		
-GuildTeamVSPreparePresenter.__c	_Awake_b__23_3	0x2B2E370	PENDIENTE		
-GuildTeamVSPreparePresenter.__c	_RolesLoadReady_b__26_0	0x2B2E7BC	PENDIENTE		
-GuildTeamVSPreparePresenter.__c	_RolesLoadReady_b__26_1	0x2B2E7FC	PENDIENTE		
-GuildTeamVSPreparePresenter.__c	_Start_b__27_4	0x2B2E854	PENDIENTE		
-GuildTeamVSPreparePresenter.__c	_RefreshButton_b__34_0	0x2B2E950	PENDIENTE		
-GuildTeamVSPreparePresenter.__c	_RefreshButton_b__34_1	0x2B2EA24	PENDIENTE		
-GuildTeamVSPreparePresenter.__c	_RefreshButton_b__34_2	0x2B2EB34	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	Awake	0x2B2AD98	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	RefreshModeSpecial	0x2B2B2E8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	DealReady	0x2B2C290	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	RolesLoadReady	0x2B2C330	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	SendPrepare	0x2B2C574	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	DealBattle	0x2B2C614	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	StartMatch	0x2B2C6B4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	Start	0x2B2C754	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	OnDestroy	0x2B2C804	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	InitUI	0x2B2C830	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	SetLoading	0x2B2C8B8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	SendPrepareCancel	0x2B2CA20	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	RefreshButton	0x2B2CAC0	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	RefreshButton	0x2B2D204	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	OnWSRefresh	0x2B2D4D8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	ChangePrepareStateIfNeed	0x2B2D5C8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	GetDisplayedPos	0x2B2D788	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	IsSameFaction	0x2B2D7D8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	CurrentPlayerFaction	0x2B2D850	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	OnApplicationPause	0x2B2D968	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	.ctor	0x2B2D970	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Awake_b__23_0	0x2B2D9F8	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Awake_b__23_2	0x2B2DCA4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Awake_b__23_4	0x2B2DCC4	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Start_b__27_0	0x2B2DE6C	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Start_b__27_1	0x2B2DF24	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Start_b__27_2	0x2B2DFDC	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Start_b__27_3	0x2B2E0A4	PENDIENTE		
+GuildTeamVSPreparePresenter.__c	_Awake_b__23_5	0x2B2E178	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+GuildTeamVSPreparePresenter.__c	_Awake_b__23_1	0x2B2E214	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+GuildTeamVSPreparePresenter.__c	_Awake_b__23_3	0x2B2E370	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+GuildTeamVSPreparePresenter.__c	_RolesLoadReady_b__26_0	0x2B2E7BC	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+GuildTeamVSPreparePresenter.__c	_RolesLoadReady_b__26_1	0x2B2E7FC	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+GuildTeamVSPreparePresenter.__c	_Start_b__27_4	0x2B2E854	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+GuildTeamVSPreparePresenter.__c	_RefreshButton_b__34_0	0x2B2E950	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+GuildTeamVSPreparePresenter.__c	_RefreshButton_b__34_1	0x2B2EA24	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+GuildTeamVSPreparePresenter.__c	_RefreshButton_b__34_2	0x2B2EB34	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	Awake	0x2B2AD98	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	RefreshModeSpecial	0x2B2B2E8	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	DealReady	0x2B2C290	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	RolesLoadReady	0x2B2C330	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	SendPrepare	0x2B2C574	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	DealBattle	0x2B2C614	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	StartMatch	0x2B2C6B4	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	Start	0x2B2C754	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	OnDestroy	0x2B2C804	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	InitUI	0x2B2C830	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	SetLoading	0x2B2C8B8	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	SendPrepareCancel	0x2B2CA20	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	RefreshButton	0x2B2CAC0	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	RefreshButton	0x2B2D204	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	OnWSRefresh	0x2B2D4D8	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	ChangePrepareStateIfNeed	0x2B2D5C8	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	GetDisplayedPos	0x2B2D788	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	IsSameFaction	0x2B2D7D8	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	CurrentPlayerFaction	0x2B2D850	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	OnApplicationPause	0x2B2D968	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	.ctor	0x2B2D970	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Awake_b__23_0	0x2B2D9F8	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Awake_b__23_2	0x2B2DCA4	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Awake_b__23_4	0x2B2DCC4	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Start_b__27_0	0x2B2DE6C	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Start_b__27_1	0x2B2DF24	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Start_b__27_2	0x2B2DFDC	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
+VersusBattle.Online.Scripts.TeamVS.GuildTeamVSPreparePresenter	_Start_b__27_3	0x2B2E0A4	FALTA		sala 3v3 de clan: el port solo prepara teamvs/create en seco (RecoveredGuildRooms.cs:164) y no abre la sala; cuerpos vistos solo por su lista de llamadas
 VersusBattle.Online.Scripts.TeamVS.TeamVSAppearanceSelector	OnDestroy	0x2B30BA4	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVS.TeamVSAppearanceSelector	Awake	0x2B30C44	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVS.TeamVSAppearanceSelector	.ctor	0x2B31430	PENDIENTE		
@@ -6420,8 +6420,8 @@ TeamVSPreparePresenter.__c	_Start_b__13_4	0x2B581CC	PENDIENTE
 TeamVSPreparePresenter.__c__DisplayClass13_0	.ctor	0x2B57B84	NO APLICA		(filtro automatico, no leido) constructor generado por el compilador
 TeamVSPreparePresenter.__c__DisplayClass13_0	_Start_b__3	0x2B581D0	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVS.TeamVSPreparePresenter	Awake	0x2B57088	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSPreparePresenter	Start	0x2B57498	PENDIENTE		
-VersusBattle.Online.Scripts.TeamVS.TeamVSPreparePresenter	Refresh	0x2B57B8C	PENDIENTE		
+VersusBattle.Online.Scripts.TeamVS.TeamVSPreparePresenter	Start	0x2B57498	IGUAL	RecoveredTeamVsPrepare.cs:84-120	recompensas, reinicio, cierre del periodo y tres botones; el emparejamiento es en seco
+VersusBattle.Online.Scripts.TeamVS.TeamVSPreparePresenter	Refresh	0x2B57B8C	IGUAL	RecoveredTeamVsPrepare.cs:84-120	recompensas, reinicio, cierre del periodo y tres botones; el emparejamiento es en seco
 VersusBattle.Online.Scripts.TeamVS.TeamVSPreparePresenter	DoRewardAnimation	0x2B57C64	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVS.TeamVSPreparePresenter	ShowJumpScareWarning	0x2B57D34	PENDIENTE		
 VersusBattle.Online.Scripts.TeamVS.TeamVSPreparePresenter	ScrollToEnd	0x2B57DE0	PENDIENTE		
@@ -11277,15 +11277,15 @@ VSLifeBar	UpdateLifeLegacy	0x2753F90	PENDIENTE
 VSLifeBar	UpdateLifeTypeB	0x275400C	PENDIENTE		
 VSLifeBar	.ctor	0x27540DC	PENDIENTE		
 VSLifeBar	.cctor	0x27540E4	PENDIENTE		
-VSLoadingPresenter._FakeRivalLoading_d__62	MoveNext	0x2745AA8	PENDIENTE		
+VSLoadingPresenter._FakeRivalLoading_d__62	MoveNext	0x2745AA8	IGUAL	RecoveredVsMatching.cs FakeRivalLoading	
 VSLoadingPresenter._FakeRivalLoading_d__62	SetStateMachine	0x2745EC4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSLoadingPresenter._HideCancelButtonDelay_d__53	MoveNext	0x2745ED0	PENDIENTE		
+VSLoadingPresenter._HideCancelButtonDelay_d__53	MoveNext	0x2745ED0	IGUAL	RecoveredVsMatching.cs HideCancel	
 VSLoadingPresenter._HideCancelButtonDelay_d__53	SetStateMachine	0x2746340	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VSLoadingPresenter._LoadMatchAssets_d__61	MoveNext	0x274634C	PENDIENTE		
 VSLoadingPresenter._LoadMatchAssets_d__61	SetStateMachine	0x27479D0	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSLoadingPresenter._MatchGame_d__54	MoveNext	0x27479DC	PENDIENTE		
+VSLoadingPresenter._MatchGame_d__54	MoveNext	0x27479DC	IGUAL	RecoveredVsMatch.cs:86-136	espera vs_match_duration, 1210 y errores por tipo (rama arena y godslaying sin portar)
 VSLoadingPresenter._MatchGame_d__54	SetStateMachine	0x274979C	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
-VSLoadingPresenter._Miss_d__59	MoveNext	0x27497A8	PENDIENTE		
+VSLoadingPresenter._Miss_d__59	MoveNext	0x27497A8	IGUAL	RecoveredVsMatching.cs Miss	0,8 s
 VSLoadingPresenter._Miss_d__59	SetStateMachine	0x2749B18	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
 VSLoadingPresenter._OnArenaChallenge_d__69	MoveNext	0x2749B24	PENDIENTE		
 VSLoadingPresenter._OnArenaChallenge_d__69	SetStateMachine	0x2749FD4	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -11310,40 +11310,40 @@ VSLoadingPresenter	get_IsArenaFinishRound	0x2742338	NO APLICA		(filtro automatic
 VSLoadingPresenter	set_IsArenaFinishRound	0x2742340	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VSLoadingPresenter	get_IsBackedToTab	0x274234C	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
 VSLoadingPresenter	set_IsBackedToTab	0x2742354	NO APLICA		(filtro automatico, no leido) propiedad automatica (cuerpo de una linea)
-VSLoadingPresenter	Awake	0x2742360	PENDIENTE		
-VSLoadingPresenter	Start	0x27424A0	PENDIENTE		
-VSLoadingPresenter	SetMove	0x2742BA4	PENDIENTE		
+VSLoadingPresenter	Awake	0x2742360	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
+VSLoadingPresenter	Start	0x27424A0	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
+VSLoadingPresenter	SetMove	0x2742BA4	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
 VSLoadingPresenter	MatchGame	0x2742D3C	PENDIENTE		
-VSLoadingPresenter	CancelMatch	0x2742DE0	PENDIENTE		
+VSLoadingPresenter	CancelMatch	0x2742DE0	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
 VSLoadingPresenter	SendCancelMatchActionRequest	0x2742E98	PENDIENTE		
 VSLoadingPresenter	BackToTab	0x2743054	PENDIENTE		
 VSLoadingPresenter	OnDestroy	0x274333C	PENDIENTE		
 VSLoadingPresenter	CancelLoadAssetCTS	0x2743430	PENDIENTE		
-VSLoadingPresenter	HideCancelButtonDelay	0x27434CC	PENDIENTE		
-VSLoadingPresenter	ChangeSprite	0x2743570	PENDIENTE		
-VSLoadingPresenter	Update	0x2743830	PENDIENTE		
-VSLoadingPresenter	ShowMatchFailDialog	0x2743978	PENDIENTE		
-VSLoadingPresenter	ScrollerSnapped	0x2743C90	PENDIENTE		
-VSLoadingPresenter	Miss	0x2744008	PENDIENTE		
+VSLoadingPresenter	HideCancelButtonDelay	0x27434CC	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
+VSLoadingPresenter	ChangeSprite	0x2743570	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
+VSLoadingPresenter	Update	0x2743830	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
+VSLoadingPresenter	ShowMatchFailDialog	0x2743978	DISTINTA	RecoveredVsMatch.cs:60	mismos textos por tipo de error; el port no pega "Error Code: N" al error de red
+VSLoadingPresenter	ScrollerSnapped	0x2743C90	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
+VSLoadingPresenter	Miss	0x2744008	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
 VSLoadingPresenter	StartLoadAssetTimeoutTimer	0x27440B8	PENDIENTE		
 VSLoadingPresenter	LoadMatchAssets	0x2744158	PENDIENTE		
-VSLoadingPresenter	FakeRivalLoading	0x2744208	PENDIENTE		
-VSLoadingPresenter	SetRivalLoadProgress	0x27442A8	PENDIENTE		
+VSLoadingPresenter	FakeRivalLoading	0x2744208	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
+VSLoadingPresenter	SetRivalLoadProgress	0x27442A8	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
 VSLoadingPresenter	ShowVSPlayRoom	0x2744328	PENDIENTE		
 VSLoadingPresenter	StartIfNonRealTime	0x2744430	PENDIENTE		
 VSLoadingPresenter	TryStartIfTransferToOnline	0x27444D8	PENDIENTE		
 VSLoadingPresenter	ShowOnlineVSPlayRoom	0x2744578	PENDIENTE		
-VSLoadingPresenter	OnApplicationPause	0x27446E8	PENDIENTE		
-VSLoadingPresenter	OnArenaChallenge	0x2744884	PENDIENTE		
-VSLoadingPresenter	OnArenaSelfEscape	0x2744924	PENDIENTE		
-VSLoadingPresenter	OnArenaRivalEscape	0x27449F4	PENDIENTE		
+VSLoadingPresenter	OnApplicationPause	0x27446E8	NO APLICA		segundo plano en movil
+VSLoadingPresenter	OnArenaChallenge	0x2744884	NO APLICA		modo arena: sin evidencia en las capturas y no portado
+VSLoadingPresenter	OnArenaSelfEscape	0x2744924	NO APLICA		modo arena: sin evidencia en las capturas y no portado
+VSLoadingPresenter	OnArenaRivalEscape	0x27449F4	NO APLICA		modo arena: sin evidencia en las capturas y no portado
 VSLoadingPresenter	.ctor	0x2744AC4	PENDIENTE		
-VSLoadingPresenter	_Start_b__46_0	0x2744B68	PENDIENTE		
-VSLoadingPresenter	_Start_b__46_1	0x2744CC0	PENDIENTE		
-VSLoadingPresenter	_Start_b__46_2	0x2744DAC	PENDIENTE		
-VSLoadingPresenter	_SetMove_b__47_0	0x274505C	PENDIENTE		
+VSLoadingPresenter	_Start_b__46_0	0x2744B68	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
+VSLoadingPresenter	_Start_b__46_1	0x2744CC0	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
+VSLoadingPresenter	_Start_b__46_2	0x2744DAC	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
+VSLoadingPresenter	_SetMove_b__47_0	0x274505C	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
 VSLoadingPresenter	_MatchGame_b__54_0	0x2745078	PENDIENTE		
-VSLoadingPresenter	_ScrollerSnapped_b__58_0	0x2745190	PENDIENTE		
+VSLoadingPresenter	_ScrollerSnapped_b__58_0	0x2745190	IGUAL	RecoveredVsMatching.cs:9-215	ruleta, revelado del rival, reloj, cancelar con SE_Tap y barra fingida
 VSLoadingPresenter	_LoadMatchAssets_b__61_0	0x274531C	PENDIENTE		
 VSNormalPanel._LoadData_d__17	MoveNext	0x2750C3C	PENDIENTE		
 VSNormalPanel._LoadData_d__17	SetStateMachine	0x2751AE0	NO APLICA		(filtro automatico, no leido) maquina de estados generada por el compilador
@@ -12047,16 +12047,16 @@ VSScoreChangePresenter	OnApplicationPause	0x26AB240	DISTINTA		CoinSync (tipo 4):
 VSScoreChangePresenter	OnPause	0x26AB248	DISTINTA		CoinSync (tipo 4): el port no contesta con sus monedas ni suma las del rival. En el original solo alimenta rivalCoinCount, que no se muestra en 1v1; contestar cambia el trafico, asi que no se toca
 VSScoreChangePresenter	.ctor	0x26AB46C	DISTINTA		CoinSync (tipo 4): el port no contesta con sus monedas ni suma las del rival. En el original solo alimenta rivalCoinCount, que no se muestra en 1v1; contestar cambia el trafico, asi que no se toca
 VSScoreChangePresenter	_Awake_b__5_0	0x26AB474	DISTINTA		CoinSync (tipo 4): el port no contesta con sus monedas ni suma las del rival. En el original solo alimenta rivalCoinCount, que no se muestra en 1v1; contestar cambia el trafico, asi que no se toca
-VSScoreGroup	SetPlayerPlayType	0x2761CA4	PENDIENTE		
-VSScoreGroup	SetScore	0x2762094	PENDIENTE		
-VSScoreGroup	SetPlayerScore	0x27620BC	PENDIENTE		
-VSScoreGroup	SetRivalScore	0x2762104	PENDIENTE		
-VSScoreGroup	SetRivalName	0x276214C	PENDIENTE		
-VSScoreGroup	SetComboTextVisible	0x2762170	PENDIENTE		
-VSScoreGroup	SetCombo	0x27621CC	PENDIENTE		
-VSScoreGroup	SetPlayerCombo	0x27621F4	PENDIENTE		
-VSScoreGroup	SetRivalCombo	0x2762284	PENDIENTE		
-VSScoreGroup	.ctor	0x2762314	PENDIENTE		
+VSScoreGroup	SetPlayerPlayType	0x2761CA4	IGUAL	RecoveredVsHud.cs:9-48	puntos, nombre del rival y espejo; "Combo:" va por ComboCountManager
+VSScoreGroup	SetScore	0x2762094	IGUAL	RecoveredVsHud.cs:9-48	puntos, nombre del rival y espejo; "Combo:" va por ComboCountManager
+VSScoreGroup	SetPlayerScore	0x27620BC	IGUAL	RecoveredVsHud.cs:9-48	puntos, nombre del rival y espejo; "Combo:" va por ComboCountManager
+VSScoreGroup	SetRivalScore	0x2762104	IGUAL	RecoveredVsHud.cs:9-48	puntos, nombre del rival y espejo; "Combo:" va por ComboCountManager
+VSScoreGroup	SetRivalName	0x276214C	IGUAL	RecoveredVsHud.cs:9-48	puntos, nombre del rival y espejo; "Combo:" va por ComboCountManager
+VSScoreGroup	SetComboTextVisible	0x2762170	IGUAL	RecoveredVsHud.cs:9-48	puntos, nombre del rival y espejo; "Combo:" va por ComboCountManager
+VSScoreGroup	SetCombo	0x27621CC	IGUAL	RecoveredVsHud.cs:9-48	puntos, nombre del rival y espejo; "Combo:" va por ComboCountManager
+VSScoreGroup	SetPlayerCombo	0x27621F4	IGUAL	RecoveredVsHud.cs:9-48	puntos, nombre del rival y espejo; "Combo:" va por ComboCountManager
+VSScoreGroup	SetRivalCombo	0x2762284	IGUAL	RecoveredVsHud.cs:9-48	puntos, nombre del rival y espejo; "Combo:" va por ComboCountManager
+VSScoreGroup	.ctor	0x2762314	IGUAL	RecoveredVsHud.cs:9-48	puntos, nombre del rival y espejo; "Combo:" va por ComboCountManager
 VSSlotCellView	SetData	0x2734618	PENDIENTE		
 VSSlotCellView	CleanObj	0x273494C	PENDIENTE		
 VSSlotCellView	.ctor	0x27349EC	PENDIENTE		
@@ -12301,9 +12301,9 @@ OnlineLoadingPresenter	StartGame	0x26EB4DC	IGUAL	RecoveredRoomBattle.cs:87-91, 8
 OnlineLoadingPresenter	ShowEnterPlayRoomFailDialog	0x26EB654	IGUAL	RecoveredRoomBattle.cs:87-91, 868-916	sala disuelta, rival fuera, inicio ya pasado y progreso del rival
 OnlineLoadingPresenter	EnterPlayRoom	0x26EB7B4	PENDIENTE		
 OnlineLoadingPresenter	LoadAssets	0x26EB988	PENDIENTE		
-OnlineLoadingPresenter	AttemptBackToPrepareRoom	0x26EBA40	DISTINTA	RecoveredRoomBattle.cs OnReturnClick	espera el 1110 igual, pero sin el dialogo vs_online_return_room_wait
-OnlineLoadingPresenter	BackToPrepareRoom	0x26EBAB0	DISTINTA	RecoveredRoomBattle.cs OnReturnClick	espera el 1110 igual, pero sin el dialogo vs_online_return_room_wait
-OnlineLoadingPresenter	ShowWaitReturnPrepareRoomDialog	0x26EBB24	DISTINTA	RecoveredRoomBattle.cs OnReturnClick	espera el 1110 igual, pero sin el dialogo vs_online_return_room_wait
+OnlineLoadingPresenter	AttemptBackToPrepareRoom	0x26EBA40	CORREGIDA	RecoveredRoomBattle.cs WaitServer	dialogo de espera con Cancel a los 10 s; sin ver
+OnlineLoadingPresenter	BackToPrepareRoom	0x26EBAB0	CORREGIDA	RecoveredRoomBattle.cs WaitServer	dialogo de espera con Cancel a los 10 s; sin ver
+OnlineLoadingPresenter	ShowWaitReturnPrepareRoomDialog	0x26EBB24	CORREGIDA	RecoveredRoomBattle.cs WaitServer	dialogo de espera con Cancel a los 10 s; sin ver
 OnlineLoadingPresenter	OnDestroy	0x26EBD28	PENDIENTE		
 OnlineLoadingPresenter	.ctor	0x26EBDEC	PENDIENTE		
 OnlineLoadingPresenter	_Awake_b__14_0	0x26EBE60	PENDIENTE		

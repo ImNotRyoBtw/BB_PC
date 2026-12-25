@@ -12,7 +12,7 @@ namespace BBPC.UnityRuntime
     public sealed class TvAct { public int ts, key, ts_hit_offset, ts_hit_end, hit_result, hit_check_count; }
     public sealed class TvMiss { public int ts; }
     public sealed class TvComboEv { public int ts, combo; }
-    public sealed class TvProc { public int role; public TvAct[] actions; public TvMiss[] miss_events; public TvComboEv[] combo_events; }
+    public sealed class TvProc { public int role; public TvAct[] actions; public TvMiss[] miss_events; public TvComboEv[] combo_events; public WbEmoSend[] emoticon_send_actions; public Dictionary<string, WbEmoInfo> emoticon_info; }
     public sealed class TvProcWrap { public TvProc process; }
     public sealed class TvProcRes { public Dictionary<string, TvProcWrap> processes; }
 
@@ -98,7 +98,7 @@ namespace BBPC.UnityRuntime
         {
             if (hud == null || hud.Mc == null || roles == null) return;
             var pres = hud.Mc.Find("UI/VSTeamEmoticonPresenters"); var sp = selfIdx >= 0 ? room.players[selfIdx] : null; string me = sp != null && sp.player != null && sp.player.user != null ? sp.player.user.auid : fe.Services.Identity.Auid; var rr = roles;
-            var em = RecoveredBattleEmoji.Attach(fe, pres, a => rr.InfoOf(a), me, 9, "BBPC.TeamVsHud"); if (em == null) return; em.BubbleOf = a => rr.BubbleOf(a, hud.Mc); // burbuja de su RoleDecorContainer, con sitio por puesto
+            var em = RecoveredBattleEmoji.Attach(fe, pres, a => rr.InfoOf(a), me, 9, "BBPC.TeamVsHud"); if (em == null) return; emoji = em; em.BubbleOf = a => rr.BubbleOf(a, hud.Mc); // burbuja de su RoleDecorContainer, con sitio por puesto
             if (Debug.isDebugBuild && RecoveredTeamVsPrepare.SimFile != null)
             {
                 var riv = new List<string>(); for (int i = 0; i < room.players.Length; i++) { var p = room.players[i]; if (p != null && !p.self && p.player != null && p.player.user != null && !string.IsNullOrEmpty(p.player.user.auid)) riv.Add(p.player.user.auid); }
@@ -151,6 +151,7 @@ namespace BBPC.UnityRuntime
                 }
                 var hits = RecordHits(w.process, fake); int side = SideCombos(w.process.role); var l = new List<KeyValuePair<int, float>>(); var ev = new List<int[]>(); int[] tot = new int[6];
                 foreach (var h in hits) { l.Add(new KeyValuePair<int, float>(h[0], (float)(HitVs((HitQuality)h[1]) * comboTotal / side))); ev.Add(new[] { h[0], h[1] >= 3 ? 1 : 0 }); if (h[1] >= 3) dst.Add(new[] { h[0], h[1] - 2, h[2] }); tot[h[1]]++; }
+                if (w.process.emoticon_send_actions != null && w.process.emoticon_send_actions.Length > 0) { emoRecs.Add(new KeyValuePair<string, TvProc>(pl[i].player.user.auid, w.process)); emoDone.Add(new bool[w.process.emoticon_send_actions.Length]); }
                 rec[i] = l; hitsOf[i] = hits; comboEv[i] = ev; n++;
                 if (Debug.isDebugBuild) { double sc = 0; foreach (var x in l) sc += x.Value; Debug.Log("[BBPC.TeamVsBattle] registro " + i + (fake ? " (FAKEU)" : "") + (ally ? " aliado" : " rival") + " P/G/g/M=" + tot[5] + "/" + tot[4] + "/" + tot[3] + "/" + tot[2] + " score=" + (int)Math.Round(sc)); }
                 if (w.process.combo_events != null && w.process.combo_events.Length > 0) { var ce = new List<int[]>(); foreach (var c in w.process.combo_events) ce.Add(new[] { c.ts, c.combo }); ce.Sort((x, y) => x[0].CompareTo(y[0])); comboEv[i] = ce; comboAbs[i] = true; } // original (VSPlayerHitRecordManager): combo_events {ts,combo} del registro real; solo FAKEU sin combo_events usa el derivado // combo derivado del registro (acierto +1, fallo/miss -> 0); el original usa los combo_events/mensajes globales de cada jugador
@@ -196,6 +197,20 @@ namespace BBPC.UnityRuntime
             { yield return new WaitForSecondsRealtime(skip); OnEnded(new RecoveredStageResult { perfect = 1022, great = 20, good = 4, miss = 3, nodeCount = comboTotal, progress = 100 }); } // resultado del OUT 1130 grabado (#3805)
         }
 
+        // TeamVSPlayRoomPresenter.CheckEmoticonSimSend 0x2B2081C: por cada jugador con registro, el primer emoticon_send_actions sin mostrar con ts < tiempo de cancion, uno por frame
+        private RecoveredBattleEmoji emoji; private readonly List<KeyValuePair<string, TvProc>> emoRecs = new List<KeyValuePair<string, TvProc>>(); private readonly List<bool[]> emoDone = new List<bool[]>();
+        private void ReplayEmoticons(float now)
+        {
+            if (emoji == null) return;
+            for (int r = 0; r < emoRecs.Count; r++)
+            {
+                var p = emoRecs[r].Value; var done = emoDone[r]; int k = 0; while (k < done.Length && (done[k] || p.emoticon_send_actions[k] == null || p.emoticon_send_actions[k].ts >= now)) k++;
+                if (k == done.Length) continue; done[k] = true; var eid = p.emoticon_send_actions[k].eid; WbEmoInfo inf;
+                if (p.emoticon_info == null || eid == null || !p.emoticon_info.TryGetValue(eid, out inf) || inf == null || inf.asset == null || inf.asset.android == null) continue;
+                Debug.Log("[BBPC.TeamVsBattle] emoticono grabado " + eid); emoji.Receive(emoRecs[r].Key, "{\"eid\":\"" + eid + "\",\"asset\":{\"android\":{\"url\":\"" + inf.asset.android.url + "\",\"md5\":\"" + inf.asset.android.md5 + "\"}}}");
+            }
+        }
+
         private readonly List<KeyValuePair<int, int>> uiScores = new List<KeyValuePair<int, int>>();
         private void Update()
         {
@@ -209,7 +224,7 @@ namespace BBPC.UnityRuntime
                 uiScores.Clear(); for (int i = 0; i < room.players.Length; i++) { if (room.players[i] == null || room.players[i].team_vs == null) continue; var kv = new KeyValuePair<int, int>(i, RecoveredVsRound.I(Math.Max(0.0, scores[i]))); int at = uiScores.Count; while (at > 0 && uiScores[at - 1].Value < kv.Value) at--; uiScores.Insert(at, kv); }
                 roles.RefreshScore(uiScores);
             }
-            hud.SetTime(s.TimeMs); hud.Refresh(RecoveredVsRound.I(boss), RecoveredVsRound.I(bf)); if (roles != null) roles.RaceScore(RecoveredVsRound.I(faction == 0 ? boss : bf), RecoveredVsRound.I(faction == 0 ? bf : boss)); if (pk != null) pk.Tick(s.TimeMs);
+            ReplayEmoticons(s.TimeMs); hud.SetTime(s.TimeMs); hud.Refresh(RecoveredVsRound.I(boss), RecoveredVsRound.I(bf)); if (roles != null) roles.RaceScore(RecoveredVsRound.I(faction == 0 ? boss : bf), RecoveredVsRound.I(faction == 0 ? bf : boss)); if (pk != null) pk.Tick(s.TimeMs);
         }
 
         private void OnEnded(RecoveredStageResult r)
